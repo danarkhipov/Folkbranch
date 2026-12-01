@@ -12,6 +12,10 @@ await build({
   alias: { 'next/dynamic': path.join(root, 'lib/browser-demo/next-dynamic.tsx'), 'next/navigation': path.join(root, 'lib/browser-demo/next-navigation.ts') },
   define: { 'process.env.NODE_ENV': '"production"' }, loader,
 })
+await build({
+  entryPoints: ['components/map-atlas.worker.ts', 'components/map-chronicle.worker.ts'],
+  bundle: true, format: 'esm', platform: 'browser', outdir,
+})
 const css = await readFile('app/globals.css', 'utf8')
 const compiled = await postcss([tailwind()]).process(css, { from: 'app/globals.css', to: `${outdir}/global.css` })
 await build({ stdin: { contents: compiled.css, resolveDir: path.join(root, 'app'), loader: 'css' }, bundle: true, outfile: `${outdir}/global.css`, loader })

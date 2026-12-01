@@ -4,6 +4,7 @@
 import { STEPS, type FlatPolygon, type Loops } from '@/lib/chronicle-morph'
 import type { Stage } from '@/lib/chronicle'
 import { projectChroniclePolygons } from '@/lib/chronicle-world'
+import { activeApiTransport } from '@/lib/api-transport'
 
 interface Move { id: number; a: Stage; b: Stage; failed: boolean; same: boolean; asked: number; still: FlatPolygon[] | null; steps: Map<number, Loops> }
 /** What a move looks like at a step: polygons that never move, and the traced edge. */
@@ -76,7 +77,11 @@ export function flatNear(reference: Stage, stage: Stage): FlatPolygon[] {
 function start(): Worker | false {
   if (worker !== null) return worker
   if (typeof Worker === 'undefined') return (worker = false)
-  try { worker = new Worker(new URL('./map-chronicle.worker.ts', import.meta.url), { type: 'module' }) } catch { return (worker = false) }
+  try {
+    worker = activeApiTransport()
+      ? new Worker('/browser-demo/map-chronicle.worker.js', { type: 'module' })
+      : new Worker(new URL('./map-chronicle.worker.ts', import.meta.url), { type: 'module' })
+  } catch { return (worker = false) }
   worker.onmessage = ({ data }) => {
     // The worker says when it listens: what was asked before that waits, rather than being lost while it loads.
     if (data.type === 'ready') { const w = worker; ready = true; if (w) for (const msg of queue.splice(0)) w.postMessage(msg); return }
