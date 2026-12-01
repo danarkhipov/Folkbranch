@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { LANGS } from '../chronicle'
 import { OpError } from '../op-error'
 import * as chronicle from '../ops/chronicle'
-import { undo, withHistoryScope, type Actor } from '../ops/core'
+import { withHistoryScope, type Actor } from '../ops/core'
+import { undoOperation } from '../ops/undo-operation'
 import { createPerson, deletePerson, getGraph, updatePerson } from '../ops/people'
 import { listPlaces } from '../ops/places'
 import { listHistory } from '../ops/history'
@@ -57,8 +58,7 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
     }
   }
   if (parts.length === 3 && parts[0] === 'history' && parts[2] === 'undo' && method === 'POST') {
-    undo(actor, parts[1], 'Undo')
-    return { ok: true }
+    return undoOperation(actor, parts[1])
   }
   throw new OpError(404, 'This action is not available in the browser demo yet')
 }

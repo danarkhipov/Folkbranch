@@ -9,7 +9,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
     if (req.url === '/') return res.end('<!doctype html><title>Worker test</title>')
-    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|seed\/en\/(family\.sqlite3|media\.pack))$/.test(req.url)) {
+    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|seed\/en\/(family\.sqlite3|media\.pack|manifest\.json))$/.test(req.url)) {
       res.writeHead(404)
       return res.end()
     }

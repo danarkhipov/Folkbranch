@@ -3,6 +3,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 
 const lang = process.argv[2]
 if (lang !== 'ru' && lang !== 'en') throw new Error('Expected seed language ru or en')
@@ -33,7 +34,11 @@ try {
   const header = Buffer.from(JSON.stringify(index))
   const length = Buffer.alloc(4)
   length.writeUInt32BE(header.length)
-  await writeFile(path.join(destination, 'media.pack'), Buffer.concat([length, header, ...files]))
+  const media = Buffer.concat([length, header, ...files])
+  await writeFile(path.join(destination, 'media.pack'), media)
+  const database = await readFile(path.join(destination, 'family.sqlite3'))
+  const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+  await writeFile(path.join(destination, 'manifest.json'), JSON.stringify({ version: 1, database: sha256(database), media: sha256(media) }))
   getDb().$client.close()
 } finally {
   await rm(temporary, { recursive: true, force: true })

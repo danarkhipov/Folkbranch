@@ -32,4 +32,13 @@ describe('browser demo worker client', () => {
     await expect(client.request({ type: 'open' })).rejects.toThrow('closed')
     expect(worker.terminated).toBe(true)
   })
+
+  it('preserves the status of rejected local API requests', async () => {
+    const worker = new TestWorker()
+    const client = new BrowserDemoClient(worker as unknown as Worker)
+    const pending = client.request({ type: 'api', method: 'POST', path: 'persons', json: {} })
+    worker.reply({ id: worker.sent[0].id, error: 'Invalid value', status: 400 })
+    await expect(pending).rejects.toMatchObject({ message: 'Invalid value', status: 400 })
+    client.close()
+  })
 })

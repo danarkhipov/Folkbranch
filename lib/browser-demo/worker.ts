@@ -1,4 +1,5 @@
 import type { MigrationMeta } from 'drizzle-orm/migrator'
+import { ZodError } from 'zod'
 import { listChronicle, putEntry } from '../ops/chronicle'
 import { undo, withHistoryScope, type Actor } from '../ops/core'
 import { getGraph } from '../ops/people'
@@ -9,6 +10,7 @@ import { installBrowserDatabase } from './runtime-db'
 import type { DemoRequest } from './protocol'
 import { readSeedMedia } from './media-pack'
 import { demoApi } from './api'
+import { verifySeed } from './seed-integrity'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
 let opened = false
@@ -22,12 +24,15 @@ async function execute(command: DemoRequest): Promise<unknown> {
     const migrations = await response.json() as MigrationMeta[]
     const seed = command.seed === 'en' || command.seed === 'ru' ? command.seed : undefined
     const { db } = await openBrowserDatabase(migrations, seed ? async () => {
-      const [database, media] = await Promise.all([
+      const [database, media, manifest] = await Promise.all([
         fetch(`/browser-demo/seed/${seed}/family.sqlite3`),
         fetch(`/browser-demo/seed/${seed}/media.pack`),
+        fetch(`/browser-demo/seed/${seed}/manifest.json`, { cache: 'no-store' }),
       ])
-      if (!database.ok || !media.ok) throw new Error('Demo family is unavailable')
-      return { database: await database.arrayBuffer(), media: await media.arrayBuffer() }
+      if (!database.ok || !media.ok || !manifest.ok) throw new Error('Demo family is unavailable')
+      const [databaseBytes, mediaBytes, seedManifest] = await Promise.all([database.arrayBuffer(), media.arrayBuffer(), manifest.json()])
+      await verifySeed(seedManifest, databaseBytes, mediaBytes)
+      return { database: databaseBytes, media: mediaBytes }
     } : undefined)
     installBrowserDatabase(db)
     opened = true
@@ -55,6 +60,9 @@ self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
   const command = event.data
   queue = queue.then(async () => {
     try { self.postMessage({ id: command.id, result: await execute(command) }) }
-    catch (error) { self.postMessage({ id: command.id, error: error instanceof Error ? error.message : String(error), status: (error as { status?: number })?.status }) }
+    catch (error) {
+      const message = error instanceof ZodError ? error.issues.map((issue) => `${issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}`).join('; ') : error instanceof Error ? error.message : String(error)
+      self.postMessage({ id: command.id, error: message, status: error instanceof ZodError ? 400 : (error as { status?: number })?.status })
+    }
   })
 })

@@ -59,4 +59,3 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
     // In a person's card, not what merely passed through them, such as a whole family loaded at once.
     .filter((e) => !personId || e.personIds.includes(personId))
 }
-

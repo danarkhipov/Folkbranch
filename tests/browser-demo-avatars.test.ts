@@ -20,4 +20,12 @@ describe('browser demo portraits', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(revoke).toHaveBeenCalledWith('blob:demo')
   })
+
+  it('allows the graph to open when a seed portrait is missing', async () => {
+    const request = vi.fn().mockRejectedValue(Object.assign(new Error('not found'), { status: 404 }))
+    const graph = { persons: [{ avatarMediaId: 'missing' }] } as Graph
+    const release = await prepareDemoAvatars({ request } as unknown as BrowserDemoClient, graph)
+    expect(demoAvatar('missing')).toBeUndefined()
+    release()
+  })
 })

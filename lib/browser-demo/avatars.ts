@@ -9,8 +9,12 @@ export async function prepareDemoAvatars(client: BrowserDemoClient, graph: Graph
   const next = new Map<string, string>()
   try {
     for (const id of ids) {
-      const bytes = await client.request<Uint8Array>({ type: 'media.read', filename: `${id}.thumb.webp` })
-      next.set(id, URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/webp' })))
+      try {
+        const bytes = await client.request<Uint8Array>({ type: 'media.read', filename: `${id}.thumb.webp` })
+        next.set(id, URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/webp' })))
+      } catch (error) {
+        if ((error as { status?: number })?.status !== 404) throw error
+      }
     }
   } catch (error) {
     for (const url of next.values()) URL.revokeObjectURL(url)

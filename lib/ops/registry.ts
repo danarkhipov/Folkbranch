@@ -6,7 +6,7 @@ import { getDb, schema } from '../db'
 import { parseFamilyText, planFamilyText, type PlannedOp } from '../textformat'
 import * as claims from '../claims'
 import { personName, type Certainty, type ParentKind, type UnionEnd, type UnionKind } from '../types'
-import { newId, OpError, rollbackTo, undo, undoPart } from './core'
+import { newId, OpError, rollbackTo, undoPart } from './core'
 import { importGedcom } from './gedcom'
 import { caseFiles, importCase } from './kinship-case'
 import * as media from './media'
@@ -17,6 +17,7 @@ import * as people from './people'
 import * as chronicle from './chronicle'
 import { chronicleDeleteInput, chroniclePutInput, chronicleVersion } from './chronicle-contract'
 import { createPersonInput, updatePersonInput } from './op-defs'
+import { undoOperation } from './undo-operation'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
 import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
@@ -536,12 +537,7 @@ The answer lists each new person's id.`,
     description: 'Roll back a change from the history. A token can undo only its own changes.',
     input: z.object({ historyId: z.string() }),
     direct: true,
-    apply: (a, x) => {
-      const was = getDb().select({ summary: schema.history.summary }).from(schema.history).where(eq(schema.history.id, x.historyId)).get()?.summary
-      undo(a, x.historyId, say('Undone'))
-      // Said back, so a model (or a person) knows what is gone.
-      return { ok: true, ...(was ? { undone: was } : {}) }
-    },
+    apply: (a, x) => undoOperation(a, x.historyId),
     describe: () => ({ text: tell('Undone') }),
   }),
   rollback_to: def({
