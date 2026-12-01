@@ -3,7 +3,7 @@ export type DemoCommand =
   | { type: 'graph' }
   | { type: 'media.read'; filename: string }
   | { type: 'chronicle.list' }
-  | { type: 'chronicle.put'; key: string; value: unknown }
+  | { type: 'chronicle.put'; key: string; value: unknown; seen?: number | null }
   | { type: 'undo'; historyId: string }
 
 export type DemoRequest = DemoCommand & { id: number }

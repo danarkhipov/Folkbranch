@@ -2,6 +2,8 @@ import type { MigrationMeta } from 'drizzle-orm/migrator'
 import { listChronicle, putEntry } from '../ops/chronicle'
 import { undo, withHistoryScope, type Actor } from '../ops/core'
 import { getGraph } from '../ops/people'
+import { chroniclePutInput, chronicleVersion } from '../ops/chronicle-contract'
+import { cleanText } from '../ops/clean-text'
 import { openBrowserDatabase } from './open'
 import { installBrowserDatabase } from './runtime-db'
 import type { DemoRequest } from './protocol'
@@ -35,7 +37,11 @@ async function execute(command: DemoRequest): Promise<unknown> {
     case 'graph': return getGraph(actor)
     case 'media.read': return readSeedMedia(command.filename)
     case 'chronicle.list': return listChronicle(actor)
-    case 'chronicle.put': return withHistoryScope(() => putEntry(actor, command.key, command.value))
+    case 'chronicle.put': {
+      const input = cleanText(chroniclePutInput.parse({ key: command.key, entry: command.value, seen: command.seen }))
+      const { seen } = chronicleVersion(actor, input)
+      return withHistoryScope(() => putEntry(actor, input.key, input.entry, seen))
+    }
     case 'undo': return undo(actor, command.historyId, 'Undo')
     default: throw new Error('Unknown demo command')
   }
