@@ -24,7 +24,8 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 let browser
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true })
-  const page = await browser.newPage()
+  const context = await browser.newContext()
+  const page = await context.newPage()
   await page.goto(`http://127.0.0.1:${server.address().port}`)
   async function connect() {
     await page.evaluate(() => {
@@ -45,6 +46,16 @@ try {
     assert.equal(opened.archiveLang, 'en')
   }
   await connect()
+  const other = await page.context().newPage()
+  await other.goto(`http://127.0.0.1:${server.address().port}`)
+  const secondTab = await other.evaluate(() => new Promise((resolve, reject) => {
+    const worker = new Worker('/browser-demo/worker.js', { type: 'module' })
+    worker.onmessage = (event) => { worker.terminate(); resolve(event.data) }
+    worker.onerror = (event) => reject(new Error(event.message))
+    worker.postMessage({ id: 1, type: 'open', seed: 'en' })
+  }))
+  assert.match(secondTab.error, /another tab/)
+  await other.close()
   const graph = await page.evaluate(() => window.callWorker({ type: 'graph' }))
   assert.ok(graph.persons.length > 10)
   const apiGraph = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'graph' }))
