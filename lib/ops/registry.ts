@@ -14,6 +14,7 @@ import * as pages from './pages'
 import * as places from './places'
 import * as stories from './stories'
 import * as people from './people'
+import * as chronicle from './chronicle'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
 import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
@@ -30,7 +31,30 @@ const placeDetails = (p: { kind?: string; otherNames?: { name: string; years?: s
 const KIND_WORDS: Record<string, string> = { village: 'Деревня', hamlet: 'Деревня', farm: 'Деревня', 'large village': 'Село', settlement: 'Посёлок', 'urban-type settlement': 'Посёлок', town: 'Город', city: 'Город', parish: 'Приход', volost: 'Волость', county: 'Уезд', uyezd: 'Уезд', governorate: 'Губерния', province: 'Губерния', gubernia: 'Губерния', district: 'Район', region: 'Область', oblast: 'Область', state: 'Область', country: 'Страна', nation: 'Страна' }
 const placeKind = (raw: string) => { const k = raw.trim().toLowerCase().replace(/ё/g, 'е'); return PLACE_KINDS.find((w) => w.toLowerCase().replace(/ё/g, 'е') === k) ?? KIND_WORDS[k] ?? raw }
 
+const chronicleVersion = (_actor: unknown, x: { key: string; seen?: number | null }) => {
+  const current = chronicle.entryVersion(x.key)
+  if (current !== null && x.seen === undefined) throw new OpError(428, 'A version is required: read the entry and pass its updatedAt')
+  return { ...x, seen: x.seen === undefined ? null : x.seen }
+}
+
 export const OPS: Record<string, Def> = {
+  chronicle_put: def({
+    risk: 'write',
+    description: 'Create or replace a dated chronicle entry.',
+    input: z.object({ key: z.string().max(80).regex(chronicle.KEY), entry: chronicle.entryInput, seen: z.number().nullable().optional() }),
+    agentInput: z.object({ key: z.string().describe('Lowercase words joined by hyphens'), seen: z.number().optional().describe('Existing entry updatedAt; required to replace it'), entry: z.record(z.string(), z.unknown()).describe('Entry: from date and title by language; optional to, body, link, namesPeople, lead, people and shape. See chronicle API docs.') }),
+    prepare: chronicleVersion,
+    apply: (a, x) => chronicle.putEntry(a, x.key, x.entry, x.seen),
+    describe: (x) => ({ text: `Chronicle: ${x.key}` }),
+  }),
+  chronicle_delete: def({
+    risk: 'danger',
+    description: 'Delete a chronicle entry.',
+    input: z.object({ key: z.string().max(80).regex(chronicle.KEY), seen: z.number().nullable().optional() }),
+    prepare: chronicleVersion,
+    apply: (a, x) => chronicle.deleteEntry(a, x.key, x.seen),
+    describe: (x) => ({ text: `Delete chronicle: ${x.key}` }),
+  }),
   create_person: def({
     risk: 'write',
     description: 'Create a person, optionally linked to someone at once.',

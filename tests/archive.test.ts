@@ -12,6 +12,7 @@ import { applyPendingRestore, PENDING } from '../lib/db/restore'
 import { archiveStream, stageRestore, sweepArchiveLeftovers } from '../lib/ops/archive'
 import type { Actor } from '../lib/ops/core'
 import * as people from '../lib/ops/people'
+import { putEntry } from '../lib/ops/chronicle'
 
 const owner: Actor = { userId: 'u-owner', name: 'Ольга', role: 'owner', personId: null }
 const editor: Actor = { userId: 'u-e', name: 'Егор', role: 'editor', personId: null }
@@ -100,6 +101,17 @@ describe('restoring', () => {
     clear()
   })
 
+  it('accepts a copy containing a real chronicle entry and shape', async () => {
+    putEntry(owner, 'archive-test', { from: '1900', title: { en: 'A journey', de: 'Eine Reise' }, shape: { kind: 'route', stops: [{ at: [1, 2] }, { at: [3, 4] }] } })
+    await stageRestore(await saved('chronicle.zip'))
+    expect(existsSync(pendingDb())).toBe(true)
+    const copy = new Database(pendingDb(), { readonly: true })
+    expect(JSON.parse(copy.prepare('select title from chronicle where key = ?').pluck().get('archive-test') as string)).toEqual({ en: 'A journey', de: 'Eine Reise' })
+    copy.close()
+    clear()
+    getDb().$client.prepare('delete from chronicle where key = ?').run('archive-test')
+  })
+
   it('does not touch the archive while checking', async () => {
     const before = getDb().$client.prepare('select count(*) from persons').pluck().get()
     await stageRestore(await saved())
@@ -108,6 +120,9 @@ describe('restoring', () => {
   })
 
   const bad: [string, () => Promise<string>, RegExp][] = [
+    ['a malformed chronicle entry', async () => forged('bad-chronicle.zip', { 'family.db': await databaseFrom((db) => {
+      db.prepare('insert into chronicle (id, key, from_year, to_year, date_from, title, people) values (?, ?, 1900, 1901, ?, ?, ?)').run('bad-entry', 'bad-entry', '1900', '{}', '{bad')
+    }) }), /повреждён/],
     ['something that is not a zip', async () => { const f = path.join(work, 'x.zip'); writeFileSync(f, 'not a zip at all'); return f }, /не файл/],
     ['a zip without a manifest', () => forged('a.zip', { 'family.db': Buffer.from('x') }, null), /не файл/],
     ['extra files', async () => forged('b.zip', { 'family.db': await databaseFrom(), 'evil.sh': Buffer.from('x') }), /лишние/],

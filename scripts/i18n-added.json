@@ -1,6 +1,21 @@
 {
   "_note": "Lines written by hand, not found in the old tables: plural forms and anything added since the codemod. The codemod copies them into locales/ on every run.",
   "en": {
+    "Turn on Chronicle to add an entry from the map.": "Turn on Chronicle to add an entry from the map.",
+    "History on the family map and dated entries.": "History on the family map and dated entries.",
+    "You and editors using an agent token can see entries.": "You and editors using an agent token can see entries.",
+    "Historical zones, routes and places on the map.": "Historical zones, routes and places on the map.",
+    "Entries and dates beside the map.": "Entries and dates beside the map.",
+    "No entries yet. Add one from the map.": "No entries yet. Add one from the map.",
+    "Edit chronicle entry": "Edit chronicle entry",
+    "Add chronicle entry": "Add chronicle entry",
+    "Chronicle text is visible as written. Do not include private names.": "Chronicle text is visible as written. Do not include private names.",
+    "Until (optional)": "Until (optional)",
+    "Entry text": "Entry text",
+    "Write a chronicle entry": "Write a chronicle entry",
+    "Delete a chronicle entry": "Delete a chronicle entry",
+    "Writing a chronicle entry": "Writing a chronicle entry",
+    "Deleting a chronicle entry": "Deleting a chronicle entry",
     "{count} years_one": "{count} year",
     "{count} people_one": "{count} person",
     "{count} families_one": "{count} family",
@@ -26,9 +41,26 @@
     "Deleting several people": "Deleting several people",
     "Linking children to parents": "Linking children to parents",
     "Counting across the archive": "Counting across the archive",
-    "Looking for who lived together": "Looking for who lived together"
+    "Looking for who lived together": "Looking for who lived together",
+    "Show entries and historical shapes on this device.": "Show entries and historical shapes on this device.",
+    "Uncertain route segment": "Uncertain route segment"
   },
   "ru": {
+    "Turn on Chronicle to add an entry from the map.": "Включите хронику, чтобы добавить запись на карте.",
+    "History on the family map and dated entries.": "История семьи на карте и записи с датами.",
+    "You and editors using an agent token can see entries.": "Записи видны вам и редакторам с ключом агента.",
+    "Historical zones, routes and places on the map.": "Исторические области, маршруты и места на карте.",
+    "Entries and dates beside the map.": "Записи и даты рядом с картой.",
+    "No entries yet. Add one from the map.": "Записей пока нет. Добавьте запись на карте.",
+    "Edit chronicle entry": "Изменить запись хроники",
+    "Add chronicle entry": "Добавить запись в хронику",
+    "Chronicle text is visible as written. Do not include private names.": "Текст хроники виден как написан. Не указывайте личные имена.",
+    "Until (optional)": "До (необязательно)",
+    "Entry text": "Текст записи",
+    "Write a chronicle entry": "Записать событие хроники",
+    "Delete a chronicle entry": "Удалить событие хроники",
+    "Writing a chronicle entry": "Записывает событие хроники",
+    "Deleting a chronicle entry": "Удаляет событие хроники",
     "{count} years_one": "{count} год",
     "{count} years_few": "{count} года",
     "{count} years_many": "{count} лет",
@@ -94,9 +126,26 @@
     "Deleting several people": "Удаляет сразу нескольких",
     "Linking children to parents": "Связывает детей с родителями",
     "Counting across the archive": "Считает по всему архиву",
-    "Looking for who lived together": "Ищет, кто жил рядом"
+    "Looking for who lived together": "Ищет, кто жил рядом",
+    "Show entries and historical shapes on this device.": "Показывать записи и исторические фигуры на этом устройстве.",
+    "Uncertain route segment": "Участок маршрута под вопросом"
   },
   "es": {
+    "Turn on Chronicle to add an entry from the map.": "Activa la crónica para añadir una entrada desde el mapa.",
+    "History on the family map and dated entries.": "Historia en el mapa familiar y entradas con fecha.",
+    "You and editors using an agent token can see entries.": "Tú y los editores con una clave de agente podéis ver las entradas.",
+    "Historical zones, routes and places on the map.": "Zonas, rutas y lugares históricos en el mapa.",
+    "Entries and dates beside the map.": "Entradas y fechas junto al mapa.",
+    "No entries yet. Add one from the map.": "Aún no hay entradas. Añade una desde el mapa.",
+    "Edit chronicle entry": "Editar entrada de la crónica",
+    "Add chronicle entry": "Añadir entrada a la crónica",
+    "Chronicle text is visible as written. Do not include private names.": "El texto de la crónica se ve tal como está escrito. No incluyas nombres privados.",
+    "Until (optional)": "Hasta (opcional)",
+    "Entry text": "Texto de la entrada",
+    "Write a chronicle entry": "Escribir una entrada de la crónica",
+    "Delete a chronicle entry": "Eliminar una entrada de la crónica",
+    "Writing a chronicle entry": "Escribiendo una entrada de la crónica",
+    "Deleting a chronicle entry": "Eliminando una entrada de la crónica",
     "{count} years_one": "{count} año",
     "{count} years_other": "{count} años",
     "{count} people_one": "{count} persona",
@@ -196,9 +245,26 @@
     "Deleting several people": "Eliminando a varias personas",
     "Linking children to parents": "Vinculando hijos con sus padres",
     "Counting across the archive": "Contando en todo el archivo",
-    "Looking for who lived together": "Buscando quién vivió junto"
+    "Looking for who lived together": "Buscando quién vivió junto",
+    "Show entries and historical shapes on this device.": "Mostrar las entradas y las figuras históricas en este dispositivo.",
+    "Uncertain route segment": "Tramo de ruta incierto"
   },
   "ca": {
+    "Turn on Chronicle to add an entry from the map.": "Activa la crònica per afegir una entrada des del mapa.",
+    "History on the family map and dated entries.": "Història al mapa familiar i entrades amb data.",
+    "You and editors using an agent token can see entries.": "Tu i els editors amb una clau d’agent podeu veure les entrades.",
+    "Historical zones, routes and places on the map.": "Zones, rutes i llocs històrics al mapa.",
+    "Entries and dates beside the map.": "Entrades i dates al costat del mapa.",
+    "No entries yet. Add one from the map.": "Encara no hi ha entrades. Afegeix-ne una des del mapa.",
+    "Edit chronicle entry": "Edita una entrada de la crònica",
+    "Add chronicle entry": "Afegeix una entrada a la crònica",
+    "Chronicle text is visible as written. Do not include private names.": "El text de la crònica es veu tal com està escrit. No hi incloguis noms privats.",
+    "Until (optional)": "Fins a (opcional)",
+    "Entry text": "Text de l’entrada",
+    "Write a chronicle entry": "Escriure una entrada de la crònica",
+    "Delete a chronicle entry": "Eliminar una entrada de la crònica",
+    "Writing a chronicle entry": "Escrivint una entrada de la crònica",
+    "Deleting a chronicle entry": "Eliminant una entrada de la crònica",
     "{count} years_one": "{count} any",
     "{count} years_other": "{count} anys",
     "{count} people_one": "{count} persona",
@@ -298,6 +364,36 @@
     "Deleting several people": "Eliminant diverses persones",
     "Linking children to parents": "Vinculant fills amb els pares",
     "Counting across the archive": "Comptant a tot l'arxiu",
-    "Looking for who lived together": "Cercant qui va viure junt"
+    "Looking for who lived together": "Cercant qui va viure junt",
+    "Show entries and historical shapes on this device.": "Mostra les entrades i les figures històriques en aquest dispositiu.",
+    "Uncertain route segment": "Tram de ruta incert"
+  },
+  "pt-BR": {
+    "Show entries and historical shapes on this device.": "Mostrar entradas e formas históricas neste dispositivo.",
+    "Uncertain route segment": "Trecho de rota incerto"
+  },
+  "fr": {
+    "Show entries and historical shapes on this device.": "Afficher les entrées et les formes historiques sur cet appareil.",
+    "Uncertain route segment": "Tronçon incertain"
+  },
+  "de": {
+    "Show entries and historical shapes on this device.": "Einträge und historische Formen auf diesem Gerät anzeigen.",
+    "Uncertain route segment": "Unsicherer Streckenabschnitt"
+  },
+  "it": {
+    "Show entries and historical shapes on this device.": "Mostra le voci e le forme storiche su questo dispositivo.",
+    "Uncertain route segment": "Tratto di percorso incerto"
+  },
+  "uk": {
+    "Show entries and historical shapes on this device.": "Показувати записи та історичні фігури на цьому пристрої.",
+    "Uncertain route segment": "Ділянка маршруту під питанням"
+  },
+  "pl": {
+    "Show entries and historical shapes on this device.": "Pokazuj wpisy i historyczne kształty na tym urządzeniu.",
+    "Uncertain route segment": "Niepewny odcinek trasy"
+  },
+  "xx": {
+    "Show entries and historical shapes on this device.": "[Šhøŵ ëñţŕîëš åñð ħîšţøŕîçåļ šħåþëš øñ ţħîš ðëvîçë.]",
+    "Uncertain route segment": "[Ûñçëŕţåîñ ŕøûţë šëĝmëñţ]"
   }
 }

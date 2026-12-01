@@ -78,6 +78,8 @@ export const OUTPUTS: Record<string, z.ZodType> = {
   query_people: z.object({ notes: z.array(text).optional(), total: z.number(), people: z.array(brief.extend({ birthPlace: text.optional(), deathPlace: text.optional() })), groups: z.array(z.object({ key: text, count: z.number() })).optional() }),
   search_archive: z.object({ total: z.number(), results: z.array(z.object({ kind: text, id, personId: id.nullish(), title: text, snippet: text })) }),
 
+  chronicle_put: write(z.object({ key: text, created: z.boolean() })),
+  chronicle_delete: write(ok),
   create_person: write(written),
   update_person: write(written),
   add_fact: write(written),

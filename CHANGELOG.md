@@ -4,9 +4,40 @@ All notable changes are listed here, newest first. Versions follow [Semantic Ver
 
 ## Unreleased
 
+## 1.9.0 - 2026-12-01
+
+Folkbranch 1.9.0 brings dated stories to the family map and introduces a public demo with an invented family.
+
+### Highlights
+
+- **Read the chronicle alongside the map.** Follow dated entries, routes and changing regions without losing your place on the timeline.
+- **Write from the chronicle panel.** Owners can add and edit entries, choose who can see them and specify an end date when needed.
+- **Try a temporary demo archive.** Explore a sample family in a copy that expires automatically.
+
+### Upgrading
+
+- Run the installer again, or pull the new Docker image and restart your existing container with its data volume.
+- The chronicle adds a table automatically. Existing family data and photos stay in the archive.
+
+### Security
+
+- Updated the Windows process-launch dependency to a corrected version.
+
 ### Added
-- **A chronicle on the map**: dated entries agents write through the API (`PUT /api/v1/chronicle/<key>`), drawn as zones, a route or places under the family, with marks on the timeline, an entry card and a front page. Off by default.
-- **Settings > Map** (owner only): turn on the history on the map (zones, routes and places agents drew under the family) and the chronicle (marks on the timeline, the year's entry and the front page) separately, and choose who sees them. Both start off on a new archive; an archive where agents already wrote entries keeps showing them. Switched off, the map does not load them at all.
+- **A chronicle on the map**: dated entries the owner can add and edit in one panel on desktop and mobile, or agents can write through the API (`PUT /api/v1/chronicle/<key>`). Entries can show places, routes, or changing zones on the map. Pick a start date and add an end date if needed. Off by default. Agent edits respect Review and can be undone; replacing or deleting an existing entry through the API requires its current `updatedAt` in `If-Match`.
+- **Settings > Map** (owner only): turn on the history on the map (zones, routes and places agents drew under the family) and the chronicle (marks on the timeline and dated entries) separately, and choose who sees them. Both start off on a new archive; an archive where agents already wrote entries keeps showing them. Switched off, the map does not load them at all.
+- **A public demo you can host.** With `FOLKBRANCH_DEMO=1` and the router in `demo/`, every visitor gets their own throwaway copy with an invented family, signed in with no sign-up, and the assistant works within limits; keys, accounts, mail, updates and restores are closed. Nothing changes on a normal install. See `docs/DEMO.md`.
+- **A personal map layer** lets each viewer hide the chronicle on their own device without changing the archive's visibility settings.
+- Chronicle entries can carry text in every language offered by the app.
+
+### Fixed
+- Family event captions stay visible while the map plays. Opening the chronicle keeps the timeline in place, and controls have room on narrow screens.
+- The reconnect screen uses your chosen language, or your browser’s language if you have not chosen one.
+- Chronicle access respects hidden people, restricted links and the text switch. Deleted people no longer make an entry disappear for its owner; merging people updates chronicle references. Damaged entries are contained, and map geometry loads without scanning every large shape.
+- Chronicle text is limited to 64 KiB per entry to keep large lists manageable; existing larger entries remain readable and can be edited without increasing their text size.
+- A standard person mention follows the card's name when that person is renamed or merged; custom wording stays as written, and undo restores the earlier name and text together.
+- Screen readers can read the active chronicle's named zones, route stops and coordinates alongside the map.
+- An unchanged chronicle list can be revalidated without retransmitting it; the cache tag is calculated from the response visible to the current reader.
 
 ## 1.8.0 - 2026-11-18
 

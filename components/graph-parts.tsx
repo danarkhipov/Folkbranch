@@ -1,11 +1,23 @@
 'use client'
-import { memo, useState, type RefObject } from 'react'
+import { Fragment, memo, useState, type RefObject } from 'react'
 import { Plus } from 'lucide-react'
 import { type EdgePos, type Layout } from '@/lib/graph/layout'
 import { avatarUrl, useApp, type QuickType } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { translate } from '@/lib/i18n'
 import { lifeYears, personName, unionEnd, type Lang, type Person } from '@/lib/types'
+
+/** A full date as the archive writes it (1976-03-14, 1976-03): the only dates that must not break inside. */
+const ISO_DATE = /^\d{4}-\d{2}(-\d{2})?$/
+
+/**
+ * The life line of a card cut at its " – ", with the parts that are ISO dates marked, or null when none is.
+ * A date is free text ("ca. 1876", "between 1880 and 1885", "1 мая 1900"): only an ISO date is kept whole, anything else wraps as it always did.
+ */
+export function lifeLineParts(line: string): { text: string; whole: boolean }[] | null {
+  const parts = line.split(' – ').map((text) => ({ text, whole: ISO_DATE.test(text) }))
+  return parts.some((x) => x.whole) ? parts : null
+}
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 
@@ -75,6 +87,9 @@ export const Lines = memo(function Lines({ families, unions, active, hotPairs, l
   )
 })
 
+/** The life line, its ISO dates unbreakable, the pair breaking only after the dash. */
+const lifeLine = (line: string) => lifeLineParts(line)?.map((x, i) => <Fragment key={i}>{i > 0 && '\u00a0– '}{x.whole ? <span className="d">{x.text}</span> : x.text}</Fragment>) ?? line
+
 export const PersonCard = memo(function PersonCard({ p, left, top, wait, className, selected, label, mine, folded, canEdit, rootsBelow, lang, acts }: { p: Person; left: number; top: number; /** Steps from the person under the cursor: when this card's glow starts. */ wait?: number; className: string; selected: boolean; label?: string; mine?: string; folded?: number; canEdit: boolean; rootsBelow: boolean; lang: Lang; acts: Acts }) {
   const t = (key: string) => translate(lang, key)
   const open = () => acts.current.open(p.id)
@@ -103,7 +118,7 @@ export const PersonCard = memo(function PersonCard({ p, left, top, wait, classNa
       {/* Opaque, so a line coming from below stops at the text however tall it wraps. */}
       <div className={cn('cap', canEdit && 'movable')} onPointerDown={canEdit ? (e) => acts.current.move(e, p.id) : undefined}>
         <div className="nm" title={p.hidden ? undefined : personName(p) || undefined}>{p.hidden ? t('Living relative') : personName(p) || t('Untitled')}</div>
-        {!p.hidden && <div className="yr">{lifeYears(p)}</div>}
+        {!p.hidden && <div className="yr">{lifeLine(lifeYears(p))}</div>}
         {label && <div className="rel kin" title={label}>{label}</div>}
         {mine && <div className="rel me" title={mine}>{mine}</div>}
       </div>

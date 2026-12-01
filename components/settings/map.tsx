@@ -29,18 +29,17 @@ export function MapSettings() {
   }
   const show: Show = data.show === 'all' ? 'all' : 'owner'
   const who: [Show, string, string][] = [
-    ['owner', t('Only you'), t('Agents fill it in while you check it.')],
+    ['owner', t('Only you'), t('You and editors using an agent token can see entries.')],
     ['all', t('Everyone with access'), t('Editors, readers and share links, each without the relatives hidden from them.')],
   ]
   return (
     <div className="flex min-w-0 max-w-xl flex-col gap-7 text-sm">
       <Section title={t('On the family map')}>
-        <SwitchRow title={t('History on the map')} description={t('Zones, routes and places of the past drawn under the family, added by agents through the API.')} checked={data.history} onChange={(history) => set({ history })} />
-        <SwitchRow title={t('Chronicle')} description={t('Marks on the timeline, the year\'s entry and a front page beside the map, written by agents through the API.')} checked={data.chronicle} onChange={(chronicle) => set({ chronicle })} />
-        {data.entries === 0 && <p className="text-xs text-ink-soft">{t('No entries yet. Agents add them through the API.')}</p>}
+        <SwitchRow title={t('History on the map')} description={t('Historical zones, routes and places on the map.')} checked={data.history} onChange={(history) => set({ history })} />
+        <SwitchRow title={t('Chronicle')} description={t('Entries and dates beside the map.')} checked={data.chronicle} onChange={(chronicle) => set({ chronicle })} />
+        {data.entries === 0 && <p className="text-xs text-ink-soft">{data.chronicle ? t('No entries yet. Add one from the map.') : t('Turn on Chronicle to add an entry from the map.')}</p>}
       </Section>
-      {(data.history || data.chronicle) && (
-        <Section title={t('Who sees it')}>
+      <Section title={t('Who sees it')}>
           <div role="radiogroup" aria-label={t('Who sees it')} className="grid gap-2 sm:grid-cols-2">
             {who.map(([value, title, about]) => (
               <button key={value} type="button" role="radio" aria-checked={show === value} onClick={() => show !== value && set({ show: value })}
@@ -50,8 +49,7 @@ export function MapSettings() {
               </button>
             ))}
           </div>
-        </Section>
-      )}
+      </Section>
       {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}</p>}
     </div>
   )

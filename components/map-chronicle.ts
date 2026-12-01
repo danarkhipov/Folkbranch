@@ -2,9 +2,10 @@
 // own pane, above the atlas and below everything of the family's own. Between two dated outlines a zone's edge slides
 // from the one to the other (lib/chronicle-morph.ts, traced in a worker); until a step of that is ready, or where no
 // worker can run, the two stages cross-fade instead.
-import { activeAt, entryFade, stopPoint, zoneBlend, type Blend, type Entry, type LonLat, type Polygon, type MultiPolygon, type RouteStop, type Shape, type Stage, type Tone, type Zone } from '@/lib/chronicle'
+import { activeAt, entryFade, stopPoint, zoneBlend, type Blend, type Entry, type RouteStop, type Shape, type Stage, type Tone, type Zone } from '@/lib/chronicle'
+import { projectChroniclePolygons } from '@/lib/chronicle-world'
 import { morphStep, type FlatPolygon } from '@/lib/chronicle-morph'
-import { flatOf, morphShape, soonMorph, wantMorph, type MorphShape } from './map-chronicle-morph'
+import { flatOf, flatNear, morphShape, soonMorph, wantMorph, type MorphShape } from './map-chronicle-morph'
 import { legPath, mercator, type World } from '@/lib/map-motion'
 import type * as Leaflet from 'leaflet'
 import type { View } from './map-canvas'
@@ -73,10 +74,9 @@ function hatch(ctx: CanvasRenderingContext2D, tone: Tone, dpr: number, c: Colors
 
 /** Each stage's rings in the map's own pixels at zoom 0, worked out once. */
 const worlds = new WeakMap<Stage, World[][]>()
-function ringsOf(o: Polygon | MultiPolygon): LonLat[][] { return o.type === 'Polygon' ? o.coordinates : o.coordinates.flat() }
 function worldOf(st: Stage): World[][] {
   let w = worlds.get(st)
-  if (!w) { w = ringsOf(st.outline).map((r) => r.map(([lon, lat]) => mercator([lat, lon]))); worlds.set(st, w) }
+  if (!w) { w = projectChroniclePolygons(st.outline).flat(); worlds.set(st, w) }
   return w
 }
 function pathOf(rings: World[][], v: View): Path2D {
@@ -115,7 +115,7 @@ function polysPath(polys: FlatPolygon[][], v: View): Path2D {
  */
 function drawMorph(ctx: CanvasRenderingContext2D, v: View, m: MorphShape, a: Stage, b: Stage, alpha: number, look: Look, pat: CanvasPattern | null, under: boolean) {
   if (alpha <= 0.001) return false
-  const room = polysPath([flatOf(a), flatOf(b)], v)
+  const room = polysPath([flatOf(a), flatNear(a, b)], v)
   const edge = new Path2D()
   const { xy, starts } = m.loops
   for (let k = 0; k < starts.length; k++) addFlat(edge, xy, 2 * starts[k], k + 1 < starts.length ? 2 * starts[k + 1] : xy.length, v)
@@ -259,17 +259,20 @@ export function drawChronicle(v: View, st: ChronicleState) {
   const { ctx } = v
   const y = st.year, firm = !!st.story
   const active = shown(st, y)
-  let under = false
-  for (const e of active) {
-    const s = st.shapes.get(e.key)!
-    if (s.kind !== 'zones') continue
-    const fade = entryFade(e, y)
-    for (const zn of s.zones) under = drawZone(ctx, v, zn, y, fade, firm, st.colors, under)
-  }
-  for (const e of active) {
-    const s = st.shapes.get(e.key)!
-    if (s.kind === 'route') drawRoute(ctx, v, s, entryFade(e, y), firm, st)
-    else if (s.kind === 'places') drawPlaces(ctx, v, s, entryFade(e, y), st)
+  for (const shift of [-256, 0, 256]) {
+    const copy = { ...v, ox: v.ox - shift * v.scale }
+    let under = false
+    for (const e of active) {
+      const s = st.shapes.get(e.key)!
+      if (s.kind !== 'zones') continue
+      const fade = entryFade(e, y)
+      for (const zn of s.zones) under = drawZone(ctx, copy, zn, y, fade, firm, st.colors, under)
+    }
+    for (const e of active) {
+      const s = st.shapes.get(e.key)!
+      if (s.kind === 'route') drawRoute(ctx, copy, s, entryFade(e, y), firm, st)
+      else if (s.kind === 'places') drawPlaces(ctx, copy, s, entryFade(e, y), st)
+    }
   }
   if (stats) stats.push(performance.now() - t0)
 }

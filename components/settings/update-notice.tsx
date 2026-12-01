@@ -15,7 +15,15 @@ export interface UpdateInfo {
   updating?: boolean
 }
 
-export const useUpdate = (enabled = true) => useQuery({ queryKey: ['update'], queryFn: () => api<UpdateInfo>('update'), staleTime: 3_600_000, enabled })
+// The public demo refuses this route (403), so it is not asked there. The banner is how a screen knows it is the demo: DemoShell renders it
+// on the server around the whole app, so it is already in the page on the first client render, and where there is no document (server render) nothing is asked either way.
+// The check only switches the fetch: it changes no markup, so there is no hydration difference between server and client.
+const inDemo = () => typeof document !== 'undefined' && !!document.querySelector('[data-demo-banner]')
+
+/** The options of the update query; the hook and the test share them. */
+export const updateQuery = (enabled = true) => ({ queryKey: ['update'], queryFn: () => api<UpdateInfo>('update'), staleTime: 3_600_000, enabled: enabled && !inDemo() })
+
+export const useUpdate = (enabled = true) => useQuery(updateQuery(enabled))
 
 const MINUTES = 10
 

@@ -316,6 +316,7 @@ export const TOOL_GROUPS: Record<string, { about: string; tools: string[] }> = {
   sources: { about: 'adding or removing a source, versions of values', tools: ['add_source', 'remove_source', 'add_version', 'choose_version', 'reject_version', 'restore_version'] },
   files: { about: 'photos, scans, avatars, attached files, GEDCOM, research cases', tools: ['import_kinship_case', 'list_photos', 'view_photo', 'save_attachment', 'set_avatar', 'tag_photo', 'untag_photo', 'update_photo', 'delete_photo', 'upload_photo', 'read_attachment', 'import_gedcom_attachment', 'export_gedcom', 'preview_gedcom', 'import_gedcom'] },
   pages: { about: 'pages about people', tools: ['list_pages', 'get_page', 'create_page', 'update_page', 'move_page', 'delete_page'] },
+  chronicle: { about: 'dated history on the family map', tools: ['chronicle_put', 'chronicle_delete'] },
   places: { about: 'places, old names, merging places, points for places', tools: ['list_places', 'create_place', 'update_place', 'list_similar_places', 'merge_places', 'get_place_suggestions'] },
   merging: { about: 'duplicate cards, what a merge would do, story links, rolling back', tools: ['find_duplicates', 'preview_merge', 'list_story_requests', 'create_story_request', 'revoke_story_request', 'undo_person', 'rollback_to'] },
   screen: { about: 'show someone, a branch or a path', tools: ['focus_person', 'show_branch', 'show_path', 'set_chart_direction'] },

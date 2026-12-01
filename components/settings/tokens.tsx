@@ -20,6 +20,13 @@ const CLIENTS: [Client, string, BrandName | null][] = [['claude', 'Claude Code',
 /** Where each program keeps its connections, for the ones with no command for it. */
 const FILES: Partial<Record<Client, string>> = { cursor: '~/.cursor/mcp.json', windsurf: '~/.codeium/windsurf/mcp_config.json' }
 
+/**
+ * The banner is how a screen knows it is the public demo, which refuses to make a key (lib/demo-mode.ts).
+ * The key list is reached only through the settings dialog (family-app loads it with dynamic(..., { ssr: false }) and mounts it on demand),
+ * directly or inside the setup guide, so the state initializer below never runs on the server and there is no server/client pair to differ.
+ */
+const inDemo = () => typeof document !== 'undefined' && !!document.querySelector('[data-demo-banner]')
+
 export function TokensTab() {
   const { t, lang, confirm: ask } = useApp()
   const qc = useQueryClient()
@@ -31,6 +38,7 @@ export function TokensTab() {
   const [trustBulk, setTrustBulk] = useState(false)
   const [days, setDays] = useState('365')
   const [made, setMade] = useState('')
+  const [demo] = useState(inDemo)
   const refresh = () => qc.invalidateQueries({ queryKey: ['tokens'] })
   const origin = typeof location === 'undefined' ? '' : location.origin
   const [client, setClient] = useState<Client>('claude')
@@ -50,7 +58,8 @@ export function TokensTab() {
   ].join(' · ')
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">
-      <Section title={t('New key')} description={t('A key is shown once. Give each program its own, so you can revoke one without touching the rest.')}>
+      {demo && <p className="text-xs leading-snug text-ink-soft">{t('The demo does not make keys: install your own copy to connect a program.')}</p>}
+      {!demo && <Section title={t('New key')} description={t('A key is shown once. Give each program its own, so you can revoke one without touching the rest.')}>
         <form className="flex flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault()
           if (!name.trim()) return
@@ -80,7 +89,7 @@ export function TokensTab() {
             <CopyField value={snippet} primary multiline />
           </div>
         )}
-      </Section>
+      </Section>}
       <Section title={t('Keys in use')}>
         {!rows.length && <p className="text-xs text-ink-soft">{t('None yet. No program can reach the archive.')}</p>}
         <List>

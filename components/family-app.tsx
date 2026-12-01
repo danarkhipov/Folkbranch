@@ -372,7 +372,7 @@ export function FamilyApp({ me, lang, archiveLang, familyName, providers, assist
       <a href="#chart" className="skip-link bar-btn float" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('.card-main')?.focus() }}>{t('Skip to the chart')}</a>
       <MainBar folded={barsHidden} onHide={() => hideBars(true)} onShow={() => hideBars(false)} guest={!!me.guest} familyName={familyName} present={present} mode={barMode} navRef={nav} side={side} draftOps={draftOps} onSearch={() => setSearch(true)} onSide={(next) => { setSide(next); setPath(null) }} onAssistant={toggleAssistant} onSettings={() => openSettings()} />
       <main id="chart" aria-label={t('Family chart')}>
-      {mapOn ? <MapView card={panelOpen} onCard={setMapCard} root={scope.scope === 'all' ? null : scope.rootId} /> : <>
+      {mapOn ? <MapView card={panelOpen} onCard={setMapCard} sideOpen={!!side} root={scope.scope === 'all' ? null : scope.rootId} /> : <>
       <GraphCanvas ref={canvas} scope={scope} pathIds={path} groupIds={groupIds} panelOpen={panelOpen} leftInset={side === 'assistant' ? assistantWidth + 12 : 0}/>
 
       </>}

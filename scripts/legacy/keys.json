@@ -1,4 +1,8 @@
 [
+ ["Записать событие хроники", "Write a chronicle entry", "Write a chronicle entry"],
+ ["Удалить событие хроники", "Delete a chronicle entry", "Delete a chronicle entry"],
+ ["Записывает событие хроники", "Writing a chronicle entry", "Writing a chronicle entry"],
+ ["Удаляет событие хроники", "Deleting a chronicle entry", "Deleting a chronicle entry"],
  [
   "Профессия",
   "Occupation",

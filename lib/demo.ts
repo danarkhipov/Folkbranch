@@ -1,159 +1,328 @@
 // A fictional family, so the app can be tried without real data.
-import sharp from 'sharp'
+// The structure is lib/demo-family.ts, the drawn portraits and photos are lib/demo-art.ts, and the words are lib/demo-text.ts.
+import { count, sum } from 'drizzle-orm'
+import { groupJpeg, groupScene, portraitJpeg, type Look, type SceneKind } from './demo-art'
+import { getDb, schema } from './db'
+import { demoOn, demoPeople, demoStorageBytes } from './demo-mode'
+import { DEMO_FAMILY } from './demo-family'
+import type { DemoFamilyData, FactRow, Lang as FamilyLang, PersonRow, PhotoRow, UnionRow } from './demo-family-types'
+import { TEXTS } from './demo-text'
+import type { Bi, Block, Inline, Texts } from './demo-text-types'
 import { Actor, mutate, newId } from './ops/core'
 import { addParent, addUnion, insertPerson } from './ops/people'
 import { insertPage } from './ops/pages'
-import { storeUpload } from './ops/media'
+import { discardUpload, storeUpload, type StoredUpload } from './ops/media'
 import { translate } from './i18n'
-import type { Lang, Sex } from './types'
+import { fullName, type Box, type Lang, type Reliability, type UnionEnd, type UnionKind } from './types'
 
-type Row = [key: string, given: string, surname: string, sex: Sex, birth: string, death: string, place: string, parents?: string[], maiden?: string]
+/** The visible words of a mention: the hand-written case form in Russian, else the nominative full name. The link is the person's id, never this label. */
+export const mentionLabel = (x: { as?: string }, lang: Lang, nominative: string): string => (lang === 'ru' && x.as ? x.as : nominative)
 
-export const PEOPLE: Row[] = [
-  ['nik', 'Николай', 'Соколов', 'M', '1890', '1962', 'Кострома'], ['var', 'Варвара', 'Соколова', 'F', '~1895', '1970', 'Кострома', [], 'Лебедева'],
-  ['fed', 'Фёдор', 'Белов', 'M', '1888', '1941', 'Вологда'], ['olg', 'Ольга', 'Белова', 'F', '1892', '1965', 'Вологда'],
-  ['iva', 'Иван', 'Соколов', 'M', '1918', '1985', 'Кострома', ['nik', 'var']], ['ann', 'Анна', 'Соколова', 'F', '1921', '1999', 'Вологда', ['fed', 'olg'], 'Белова'],
-  ['pet', 'Пётр', 'Соколов', 'M', '1922', '1943', 'Кострома', ['nik', 'var']], ['mar', 'Мария', 'Орлова', 'F', '1925', '2004', 'Кострома', ['nik', 'var'], 'Соколова'],
-  ['gri', 'Григорий', 'Орлов', 'M', '1920', '1990', 'Ярославль'], ['tam', 'Тамара', 'Белова', 'F', '1926', '2010', 'Вологда', ['fed', 'olg']],
-  ['ser', 'Сергей', 'Соколов', 'M', '1946', '2019', 'Ярославль', ['iva', 'ann']], ['lud', 'Людмила', 'Соколова', 'F', '1948', '1980', 'Ярославль'],
-  ['gal', 'Галина', 'Соколова', 'F', '1952', '', 'Рыбинск'], ['ele', 'Елена', 'Морозова', 'F', '1950', '', 'Ярославль', ['iva', 'ann'], 'Соколова'],
-  ['vik', 'Виктор', 'Морозов', 'M', '1947', '2015', 'Тверь'], ['pav', 'Павел', 'Орлов', 'M', '1950', '', 'Ярославль', ['mar', 'gri']],
-  ['nin', 'Нина', 'Орлова', 'F', '1953', '', 'Ярославль', ['mar', 'gri']],
-  ['ale', 'Алексей', 'Соколов', 'M', '1972', '', 'Ярославль', ['ser', 'lud']], ['eka', 'Екатерина', 'Соколова', 'F', '1974', '', 'Москва'],
-  ['dar', 'Дарья', 'Соколова', 'F', '1976', '', 'Ярославль', ['ser', 'lud']], ['mak', 'Максим', 'Соколов', 'M', '1985', '', 'Рыбинск', ['ser', 'gal']],
-  ['iri', 'Ирина', 'Ким', 'F', '1975', '', 'Тверь', ['ele', 'vik'], 'Морозова'], ['dmi', 'Дмитрий', 'Ким', 'M', '1973', '', 'Москва'],
-  ['kir', 'Кирилл', 'Орлов', 'M', '1980', '', 'Ярославль', ['pav']],
-  ['ali', 'Алиса', 'Соколова', 'F', '2005', '', 'Москва', ['ale', 'eka']], ['son', 'Соня', 'Ким', 'F', '2003', '', 'Москва', ['iri', 'dmi']],
-  ['tim', 'Тимур', 'Ким', 'M', '2006', '', 'Москва', ['iri', 'dmi']],
+/** The summary of the demo's history entry, in the family's two languages. */
+const SUMMARY: Record<FamilyLang, string> = { ru: 'Демо-семья', en: 'Demo family' }
+
+/** The kinds the Places screen stores for each level of a place. */
+const PLACE_KIND: Record<'country' | 'region' | 'city', string> = { country: 'Страна', region: 'Область', city: 'Город' }
+
+/** How a union ended, in the words the app stores. */
+const UNION_END: Record<UnionRow['endKind'], UnionEnd> = { '': '', divorce: 'divorced', death: 'widowed' }
+
+/**
+ * The drawn scene of each photo, by its occasion. The occasion is written in both languages; the first row whose
+ * pattern matches the two of them together decides. Anything else is drawn in a yard.
+ */
+export const SCENE_OF_OCCASION: [pattern: RegExp, scene: SceneKind][] = [
+  [/wedding|свадьб/, 'wedding'],
+  [/portrait|портрет/, 'studio'],
+  [/holiday|отдых|каникул|праздник/, 'harbor'],
+  [/reunion|встреч|dinner|обед/, 'table'],
+  [/house|дом/, 'house'],
+  [/school|школ/, 'school'],
+  [/station|вокзал|farewell|проводы/, 'station'],
 ]
-// The same family for an English archive: every link and date stays, only the words change.
-const GIVEN_EN: Record<string, string> = {
-  nik: 'Nicholas', var: 'Barbara', fed: 'Frederick', olg: 'Olive', iva: 'John', ann: 'Anne', pet: 'Peter', mar: 'Mary', gri: 'Gregory', tam: 'Tamsin', ser: 'Stephen', lud: 'Lucy', gal: 'Grace', ele: 'Helen',
-  vik: 'Victor', pav: 'Paul', nin: 'Nina', ale: 'Alex', eka: 'Kate', dar: 'Dana', mak: 'Max', iri: 'Irene', dmi: 'Daniel', kir: 'Kyle', ali: 'Alice', son: 'Sonia', tim: 'Tim',
-}
-const SURNAME_EN: Record<string, string> = { Соколов: 'Whitlock', Соколова: 'Whitlock', Белов: 'Bell', Белова: 'Bell', Орлов: 'Harlan', Орлова: 'Harlan', Морозов: 'Frost', Морозова: 'Frost', Лебедева: 'Lowell', Ким: 'Kim' }
-const PLACE_EN: Record<string, string> = { Кострома: 'Salem', Вологда: 'Concord', Ярославль: 'Portland', Рыбинск: 'Bangor', Тверь: 'Augusta', Москва: 'Boston', Ленинград: 'Cambridge', Нерехта: 'Ipswich', Калинин: 'Augusta', Владивосток: 'Seattle', Гамбург: 'Glasgow' }
-const inEnglish = ([key, , surname, sex, birth, death, place, parents, maiden]: Row): Row =>
-  [key, GIVEN_EN[key], SURNAME_EN[surname], sex, birth, death, PLACE_EN[place], parents, maiden && SURNAME_EN[maiden]]
-
-// Where the family lived and moved, with a point on the map. Real towns, invented lives; a parent comes before what is inside it.
-type PlaceRow = [name: string, kind: string, lat: number | null, lon: number | null, parent?: string, otherName?: [name: string, years: string]]
-const PLACES: Record<'ru' | 'en', PlaceRow[]> = {
-  ru: [
-    ['Россия', 'Страна', null, null], ['Костромская область', 'Область', null, null, 'Россия'], ['Вологодская область', 'Область', null, null, 'Россия'],
-    ['Ярославская область', 'Область', null, null, 'Россия'], ['Тверская область', 'Область', null, null, 'Россия'],
-    ['Кострома', 'Город', 57.7677, 40.9264, 'Костромская область'], ['Нерехта', 'Город', 57.456, 40.573, 'Костромская область'],
-    ['Вологда', 'Город', 59.2181, 39.8886, 'Вологодская область'], ['Ярославль', 'Город', 57.6261, 39.8845, 'Ярославская область'],
-    ['Рыбинск', 'Город', 58.0446, 38.8426, 'Ярославская область'], ['Тверь', 'Город', 56.8587, 35.9176, 'Тверская область', ['Калинин', '1931–1990']],
-    ['Москва', 'Город', 55.7558, 37.6173, 'Россия'], ['Санкт-Петербург', 'Город', 59.9386, 30.3141, 'Россия', ['Ленинград', '1924–1991']],
-    ['Приморский край', 'Область', null, null, 'Россия'], ['Владивосток', 'Город', 43.1155, 131.8855, 'Приморский край'],
-    ['Германия', 'Страна', null, null], ['Гамбург', 'Город', 53.5511, 9.9937, 'Германия'],
-  ],
-  en: [
-    ['United States', 'Страна', null, null], ['Massachusetts', 'Область', null, null, 'United States'], ['New Hampshire', 'Область', null, null, 'United States'], ['Maine', 'Область', null, null, 'United States'],
-    ['Salem', 'Город', 42.5195, -70.8967, 'Massachusetts'], ['Ipswich', 'Город', 42.6792, -70.8412, 'Massachusetts'], ['Boston', 'Город', 42.3601, -71.0589, 'Massachusetts'],
-    ['Cambridge', 'Город', 42.3736, -71.1097, 'Massachusetts'], ['Concord', 'Город', 43.2081, -71.5376, 'New Hampshire'],
-    ['Portland', 'Город', 43.6591, -70.2568, 'Maine'], ['Bangor', 'Город', 44.8012, -68.7778, 'Maine'], ['Augusta', 'Город', 44.3106, -69.7795, 'Maine'],
-    ['Washington', 'Область', null, null, 'United States'], ['Seattle', 'Город', 47.6062, -122.3321, 'Washington'],
-    ['United Kingdom', 'Страна', null, null], ['Scotland', 'Область', null, null, 'United Kingdom'], ['Glasgow', 'Город', 55.8642, -4.2518, 'Scotland'],
-  ],
-}
-// Where each life went besides its birth: facts (kinds are the stored keys, notes are WORDS), and where those who died did.
-type FactRow = [key: string, kind: string, date: string, place: string, note?: keyof (typeof WORDS)['ru']]
-const FACTS: FactRow[] = [
-  ['nik', 'Профессия', '1912', 'Нерехта', 'joiner'], ['iva', 'Образование', '1936', 'Ленинград', 'ships'], ['iva', 'Профессия', '1941', 'Ярославль', 'shipyard'],
-  ['pet', 'Воинская служба', '1941', 'Ярославль', 'called'], ['ann', 'Образование', '1939', 'Ярославль'], ['ann', 'Место жительства', '1942', 'Вологда'],
-  ['iva', 'Место жительства', '1946', 'Ярославль'], ['ann', 'Место жительства', '1946', 'Ярославль'],
-  ['mar', 'Место жительства', '1946', 'Ярославль'], ['vik', 'Профессия', '1970', 'Ярославль'], ['vik', 'Место жительства', '1974', 'Калинин'],
-  ['ser', 'Место жительства', '1982', 'Рыбинск'], ['ale', 'Образование', '1989', 'Москва'],
-  // One line moves far: Stephen builds ships across the continent for a few years, Alex works abroad before he marries.
-  ['ser', 'Профессия', '1968', 'Владивосток', 'yard'], ['ser', 'Место жительства', '1971', 'Ярославль'],
-  ['ale', 'Профессия', '1996', 'Гамбург', 'port'], ['ale', 'Место жительства', '2001', 'Москва'],
-]
-const DIED: Record<string, string> = {
-  nik: 'Ярославль', var: 'Ярославль', fed: 'Вологда', olg: 'Вологда', iva: 'Ярославль', ann: 'Ярославль', mar: 'Ярославль', gri: 'Ярославль',
-  tam: 'Вологда', ser: 'Ярославль', lud: 'Ярославль', vik: 'Тверь',
+export const sceneOf = (photo: PhotoRow): SceneKind => {
+  const occasion = `${photo.occasion.en} ${photo.occasion.ru}`.toLowerCase()
+  return SCENE_OF_OCCASION.find(([pattern]) => pattern.test(occasion))?.[1] ?? 'yard'
 }
 
-const WORDS = {
-  ru: {
-    file: 'семья-1978.jpg', summary: 'Демо-семья', atHome: 'У дома в Ярославле', place: 'Ярославль', biography: 'Биография', childhood: 'Детство', born: 'Родился в Ярославле, в семье инженера. Отец, ', worked: ', работал на судостроительном заводе.',
-    summers: 'Каждое лето мы уезжали на Волгу, и отец учил меня ставить парус.', invented: 'Этот текст и все люди в демо-семье вымышлены.', war: 'Война', front: 'Ушёл на фронт в 1941 году. Последнее письмо домой датировано весной 1943.', letters: 'Письма', dear: 'Мама, у нас всё хорошо, не волнуйся.', carpenter: 'Плотник из-под Костромы, строил дома по всему уезду.',
-    joiner: 'Плотничья артель', ships: 'Кораблестроительный институт', shipyard: 'Инженер на судостроительном заводе', called: 'Призван, ушёл на фронт', yard: 'Инженер на судоверфи', port: 'Логист в порту',
-  },
-  en: {
-    file: 'family-1978.jpg', summary: 'Demo family', atHome: 'Outside the house in Portland', place: 'Portland', biography: 'Biography', childhood: 'Childhood', born: 'Born in Portland to an engineer. His father, ', worked: ', worked at the shipyard.',
-    summers: 'Every summer we went to the coast, and my father taught me to set a sail.', invented: 'This text and everyone in the demo family are invented.', war: 'The war', front: 'Went to the front in 1941. His last letter home is dated spring 1943.', letters: 'Letters', dear: 'Mother, all is well here, do not worry.', carpenter: 'A carpenter from near Salem who built houses across the county.',
-    joiner: 'A crew of carpenters', ships: 'Naval architecture', shipyard: 'Engineer at the shipyard', called: 'Called up, went to the front', yard: 'Engineer at a shipyard on the Pacific', port: 'Shipping clerk at the docks',
-  },
+/** A life is drawn from the year the person was about thirty; a person who never got there, in the last year they lived. */
+const LAST_YEAR = 2024
+const AGE_IN_PORTRAIT = 30
+/** A birth year when the family wrote none and no child gives one: the year is a guess, and the portrait is drawn so. */
+const GUESSED_BIRTH = 1950
+/** Where a portrait's face sits in its 480 x 600 picture, as the fractions of the picture the avatar shows (x, y, w, h). */
+const AVATAR_CROP = { x: 0, y: 0.04, w: 1, h: 0.8 }
+
+/** How many pictures are drawn at once. */
+const DRAWING = 6
+
+/** Runs `fn` over the items, `n` at a time, and returns the results in the order of the items. */
+async function inPool<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i])
+    }
+  }))
+  return out
 }
 
-export const UNIONS: [a: string, b: string, date?: string, place?: string][] = [
-  ['nik', 'var'], ['fed', 'olg'], ['iva', 'ann', '1945', 'Вологда'], ['mar', 'gri', '1948', 'Ярославль'], ['ser', 'lud'], ['ser', 'gal'], ['ele', 'vik', '1972', 'Ярославль'], ['ale', 'eka', '2002', 'Москва'], ['iri', 'dmi'],
-]
-
-const figure = (sex: Sex, cx: number, cy: number, r: number, skin: string, cloth: string) => `
-  <path d="M${cx - r * 1.9} ${cy + r * 4.4} C${cx - r * 1.9} ${cy + r * 1.7} ${cx + r * 1.9} ${cy + r * 1.7} ${cx + r * 1.9} ${cy + r * 4.4}Z" fill="${cloth}"/>
-  ${sex === 'F' ? `<path d="M${cx - r * 1.12} ${cy + r * 1.1} C${cx - r * 1.3} ${cy - r * 1.5} ${cx + r * 1.3} ${cy - r * 1.5} ${cx + r * 1.12} ${cy + r * 1.1}Z" fill="${cloth}" opacity=".85"/>` : ''}
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="${skin}"/>
-  ${sex === 'M' ? `<path d="M${cx - r} ${cy - r * .2} C${cx - r} ${cy - r * 1.3} ${cx + r} ${cy - r * 1.3} ${cx + r} ${cy - r * .2} C${cx + r * .4} ${cy - r * .7} ${cx - r * .4} ${cy - r * .7} ${cx - r} ${cy - r * .2}Z" fill="${cloth}"/>` : ''}`
-
-function groupPhoto() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9cdb6"/><stop offset="1" stop-color="#a99a7f"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><rect y="620" width="1200" height="180" fill="#8d8069"/>
-  ${figure('M', 340, 290, 78, '#efe3cd', '#4f4739')}${figure('F', 620, 320, 72, '#efe3cd', '#6d5f4b')}${figure('M', 880, 400, 54, '#f3e9d6', '#5c6058')}</svg>`
+const yearOf = (text: string) => {
+  const m = /\d{4}/.exec(text)
+  return m ? Number(m[0]) : null
 }
 
-const p = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] })
-const h = (text: string) => ({ type: 'heading', props: { level: 2 }, content: [{ type: 'text', text, styles: {} }] })
-const quote = (text: string) => ({ type: 'quote', content: [{ type: 'text', text, styles: {} }] })
+/** The years a person was alive by the family's dates: the birth year (guessed from a child when unknown) and the last year. */
+export function lifeOf(data: DemoFamilyData) {
+  const childBirths = new Map<string, number[]>()
+  for (const child of data.people) for (const parent of [child.father, child.mother]) {
+    const y = yearOf(child.birth)
+    if (parent && y) childBirths.set(parent, [...(childBirths.get(parent) ?? []), y])
+  }
+  return new Map(data.people.map((p): [string, { birth: number; last: number }] => {
+    const birth = yearOf(p.birth) ?? (childBirths.has(p.key) ? Math.min(...childBirths.get(p.key)!) - 28 : GUESSED_BIRTH)
+    const last = Math.max(birth, yearOf(p.death) ?? LAST_YEAR)
+    return [p.key, { birth, last }]
+  }))
+}
 
-export async function loadDemo(userId: string, name: string, lang: Lang) {
+/** The year of a portrait: about thirty, never before the birth or after the death (or 2024 for the living). */
+export function portraitYear(birth: number, last: number) {
+  return Math.min(Math.max(birth + AGE_IN_PORTRAIT, birth), last)
+}
+
+/** Clamps a face box into the photo, so that every tag lies inside [0, 1]. */
+function clampBox(f: { x: number; y: number; w: number; h: number }) {
+  const x0 = Math.min(1, Math.max(0, f.x)), y0 = Math.min(1, Math.max(0, f.y))
+  const x1 = Math.min(1, Math.max(0, f.x + f.w)), y1 = Math.min(1, Math.max(0, f.y + f.h))
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+}
+
+/**
+ * The family branch each person is tagged with, by the English birth surname (the maiden name when there is one).
+ * A birth surname not listed here gets no branch tag.
+ */
+export const BRANCH_TAGS: Record<string, Bi<string>> = {
+  Whitlock: { en: 'Whitlock', ru: 'Соколовы' },
+  Lowell: { en: 'Lowell', ru: 'Лебедевы' },
+  Bell: { en: 'Bell', ru: 'Беловы' },
+  Harlan: { en: 'Harlan', ru: 'Орловы' },
+  Frost: { en: 'Frost', ru: 'Морозовы' },
+  McLeod: { en: 'McLeod', ru: 'Келлеры' },
+  Kim: { en: 'Kim', ru: 'Ким' },
+  Pankov: { en: 'Pankov', ru: 'Панковы' },
+  Gorin: { en: 'Gorin', ru: 'Горины' },
+  Ivanov: { en: 'Ivanov', ru: 'Ивановы' },
+}
+/** A service in one of the two world wars is tagged Front; any other military service, Service. */
+export const FRONT_TAG: Bi<string> = { en: 'Front', ru: 'Фронт' }
+export const SERVICE_TAG: Bi<string> = { en: 'Service', ru: 'Служба' }
+const FRONT_YEARS: [from: number, to: number][] = [[1914, 1918], [1941, 1945]]
+/** How far a family's word for a document's reliability goes, by how sure the family is of the person's record. */
+const RELIABILITY: Record<PersonRow['certainty'], Reliability> = { documented: 'copy', family: 'witness', assumed: 'hearsay' }
+
+/** The tags of one person: the branch and, when there is one, the military service (Front or Service). */
+export function tagsOf(p: PersonRow, facts: FactRow[], demo: FamilyLang): string[] {
+  const branch = BRANCH_TAGS[p.names.en.maiden || p.names.en.surname]
+  const years = facts.filter((f) => f.person === p.key && f.kind === 'Воинская служба').map((f) => yearOf(f.date)).filter((y): y is number => y !== null)
+  const front = years.some((y) => FRONT_YEARS.some(([from, to]) => y >= from && y <= to))
+  const service = years.length ? (front ? FRONT_TAG : SERVICE_TAG) : null
+  return [branch?.[demo], service?.[demo]].filter((t): t is string => !!t)
+}
+
+/** The members of a photo, in the order of its `people` list: the drawing takes them in that order (a couple first, in a wedding). */
+export function membersOf(photo: PhotoRow, data: DemoFamilyData, life: Map<string, { birth: number; last: number }>): Look[] {
+  const year = yearOf(photo.year)!
+  const byKey = new Map(data.people.map((p) => [p.key, p]))
+  return photo.people.map((key) => ({ key, sex: byKey.get(key)!.sex, age: Math.max(0, year - life.get(key)!.birth), year }))
+}
+
+/**
+ * Refuses the words before anything is stored: a person, photo or parent page that is not in the family, a page id written
+ * twice, a parent that is not an earlier page of the same person.
+ */
+export function checkTexts(texts: Texts, data: DemoFamilyData) {
+  const people = new Set(data.people.map((p) => p.key))
+  const photos = new Set((data.photos ?? []).map((p) => p.id))
+  for (const [key, text] of Object.entries(texts)) {
+    if (!people.has(key)) throw new Error(`the demo text names ${key}, who is not in the family`)
+    const earlier = new Set<string>()
+    for (const page of text.pages) {
+      if (earlier.has(page.id)) throw new Error(`the demo text of ${key} has the page ${page.id} twice`)
+      if (page.parent !== undefined && !earlier.has(page.parent)) throw new Error(`the demo text of ${key}: page ${page.id} is under ${page.parent}, which is not an earlier page of ${key}`)
+      earlier.add(page.id)
+      for (const lang of ['en', 'ru'] as const)
+        for (const b of page.blocks[lang]) {
+          if ('img' in b && !photos.has(b.img)) throw new Error(`the demo text of ${key} shows photo ${b.img}, which the family does not have`)
+          if ('p' in b) for (const x of b.p) if (typeof x !== 'string' && !people.has(x.m)) throw new Error(`the demo text of ${key} mentions ${x.m}, who is not in the family`)
+        }
+    }
+  }
+}
+
+const megabytes = (bytes: number) => (bytes / 1048576).toFixed(1)
+
+/** On a demo copy, the family must fit in the people the copy holds. Checked before any picture is drawn. */
+function checkDemoPeopleRoom(people: number) {
+  if (!demoOn()) return
+  const held = getDb().select({ n: count() }).from(schema.persons).get()?.n ?? 0
+  if (held + people > demoPeople()) throw new Error(`The demo family has ${people} people, and this demo copy holds ${Math.max(0, demoPeople() - held)} more (up to ${demoPeople()} in all).`)
+}
+
+/** On a demo copy, the pictures must fit in the storage the copy has left. Checked before any picture is stored. */
+function checkDemoBytesRoom(bytes: number) {
+  if (!demoOn()) return
+  const used = Number(getDb().select({ n: sum(schema.media.size) }).from(schema.media).get()?.n ?? 0)
+  const room = Math.max(0, demoStorageBytes() - used)
+  if (bytes > room) throw new Error(`The demo family's pictures take ${megabytes(bytes)} MB, and this demo copy has ${megabytes(room)} MB of room left (up to ${megabytes(demoStorageBytes())} MB in all).`)
+}
+
+/** The ids the load gave the family's records, by their keys in DEMO_FAMILY (so a test can find each one). */
+export type DemoIds = { people: Map<string, string>; places: Map<string, string>; photos: Map<string, string> }
+
+/**
+ * Writes the demo family into this archive, in the language given. Returns the ids of what it wrote.
+ * Either all of it is written, or nothing: the limits and the words are checked first, and when the build fails every
+ * picture stored so far is removed (the rows are one change, which is not written when it fails).
+ */
+export async function loadDemo(userId: string, name: string, lang: Lang): Promise<DemoIds> {
+  checkTexts(TEXTS, DEMO_FAMILY)
+  checkDemoPeopleRoom(DEMO_FAMILY.people.length)
+  const stored: string[] = []
+  try {
+    return await buildDemo(userId, name, lang, stored)
+  } catch (e) {
+    for (const id of stored) await discardUpload(id)
+    throw e
+  }
+}
+
+async function buildDemo(userId: string, name: string, lang: Lang, stored: string[]): Promise<DemoIds> {
   const actor: Actor = { userId, name, role: 'owner', personId: null }
   // Spanish and Catalan archives get the English family for now.
-  const demo = lang === 'ru' ? 'ru' : 'en'
-  const w = WORDS[demo]
-  const people = demo === 'ru' ? PEOPLE : PEOPLE.map(inEnglish)
-  const where = (place: string) => (demo === 'ru' ? place : PLACE_EN[place])
-  const fullName = (key: string) => { const r = people.find((x) => x[0] === key)!; return `${r[1]} ${r[2]}` }
-  const group = await storeUpload(await sharp(Buffer.from(groupPhoto())).jpeg({ quality: 88 }).toBuffer(), w.file, userId)
+  const demo: FamilyLang = lang === 'ru' ? 'ru' : 'en'
+  const data = DEMO_FAMILY
+  const life = lifeOf(data)
+  const personByKey = new Map(data.people.map((p) => [p.key, p]))
+  const placeByKey = new Map(data.places.map((pl) => [pl.key, pl]))
+  const placeName = (key: string) => (key ? placeByKey.get(key)!.names[demo].name : '')
+  // The full name the page's language writes: with the patronymic where that language has one.
+  const personName = (key: string) => {
+    const n = personByKey.get(key)!.names[demo]
+    return fullName({ givenName: n.given, surname: n.surname, patronymic: n.patronymic ?? '' }, demo)
+  }
 
-  mutate(actor, { summary: w.summary }, (c) => {
+  // The pictures are drawn a few at a time, then stored one after another (the app makes an upload's copies one at a time too).
+  // The rows are written in one change below.
+  const portraitPictures = await inPool(data.people, DRAWING, async (p) => {
+    const { birth, last } = life.get(p.key)!
+    const year = portraitYear(birth, last)
+    return { key: p.key, year, name: `${personName(p.key)}.jpg`, jpeg: await portraitJpeg({ key: p.key, sex: p.sex, age: year - birth, year }) }
+  })
+  const photoPictures = await inPool(data.photos ?? [], DRAWING, async (photo) => {
+    const members = membersOf(photo, data, life)
+    const scene = groupScene(sceneOf(photo), yearOf(photo.year)!, members)
+    return { id: photo.id, name: `${photo.id}.jpg`, jpeg: await groupJpeg(scene), faces: scene.faces.map((f) => ({ person: members[f.index].key, box: clampBox(f) })) }
+  })
+  // The room is known now, before any picture is stored: the storage cap counts the stored bytes, and a picture kept
+  // here is not in the archive yet, so the cap cannot see the pictures of this load one by one.
+  checkDemoBytesRoom([...portraitPictures, ...photoPictures].reduce((n, pic) => n + pic.jpeg.length, 0))
+  const portraits = new Map<string, { media: StoredUpload; year: number }>()
+  for (const { key, year, name, jpeg } of portraitPictures) {
+    const media = await storeUpload(jpeg, name, userId)
+    stored.push(media.id)
+    portraits.set(key, { media, year })
+  }
+  const photos = new Map<string, { media: StoredUpload; faces: { person: string; box: Box }[] }>()
+  for (const { id, name, jpeg, faces } of photoPictures) {
+    const media = await storeUpload(jpeg, name, userId)
+    stored.push(media.id)
+    photos.set(id, { media, faces })
+  }
+
+  // The words, as the app's blocks. A mention needs the person's record, and an image the photo's stored file.
+  const inline = (x: Inline, ids: Map<string, string>) => {
+    if (typeof x === 'string') return { type: 'text', text: x, styles: {} }
+    if (!ids.has(x.m)) throw new Error(`the demo text mentions ${x.m}, who is not in the family`)
+    return { type: 'mention', props: { personId: ids.get(x.m)!, label: mentionLabel(x, lang, personName(x.m)) } }
+  }
+  const mediaOfPhoto = (id: string) => {
+    const photo = photos.get(id)
+    if (!photo) throw new Error(`the demo text shows photo ${id}, which the family does not have`)
+    return photo.media.id
+  }
+  const block = (b: Block, ids: Map<string, string>) => {
+    if ('h' in b) return { type: 'heading', props: { level: 2 }, content: [{ type: 'text', text: b.h, styles: {} }] }
+    if ('p' in b) return { type: 'paragraph', content: b.p.map((x) => inline(x, ids)) }
+    if ('q' in b) return { type: 'quote', content: [{ type: 'text', text: b.q, styles: {} }] }
+    return { type: 'image', props: { url: `/api/v1/media/${mediaOfPhoto(b.img)}/file?size=medium`, caption: b.caption ?? '', previewWidth: 520 } }
+  }
+
+  return mutate(actor, { summary: SUMMARY[demo] }, (c) => {
     // Places the way the Places screen saves them, so the cards' words find their points on the map.
     const placeIds = new Map<string, string>()
-    for (const [name, kind, lat, lon, parent, other] of PLACES[demo]) {
+    for (const pl of data.places) {
       const id = newId()
-      c.insert('places', { id, name, kind, parentId: parent ? placeIds.get(parent)! : null, otherNames: JSON.stringify(other ? [{ name: other[0], years: other[1] }] : []), lat, lon, note: '', updatedAt: Date.now() })
-      placeIds.set(name, id)
+      const names = pl.names[demo]
+      c.insert('places', { id, name: names.name, kind: PLACE_KIND[pl.kind], parentId: pl.parent ? placeIds.get(pl.parent)! : null, otherNames: JSON.stringify(names.other ? [{ name: names.other.name, years: names.other.years }] : []), lat: names.lat, lon: names.lon, note: '', updatedAt: Date.now() })
+      placeIds.set(pl.key, id)
     }
+
     const ids = new Map<string, string>()
-    people.forEach(([key, givenName, surname, sex, birthDate, deathDate, birthPlace, , maidenName = ''], i) => {
-      const facts = FACTS.filter((f) => f[0] === key).map(([, kind, date, place, note]) => ({ kind: translate(lang, kind), date, place: where(place), note: note ? w[note] : '' }))
-      const deathPlace = DIED[key] ? where(DIED[key]) : ''
-      const id = insertPerson(c, { givenName, surname, sex, birthDate, deathDate, birthPlace, deathPlace, maidenName, facts, certainty: i % 7 === 3 ? 'assumed' : i % 3 ? 'family' : 'documented' })
-      ids.set(key, id)
-    })
-    for (const [key, , , , , , , parents = []] of people)
-      for (const par of parents) addParent(c, ids.get(par)!, ids.get(key)!, key === 'nin' ? 'adopted' : 'birth', key === 'kir' ? 'assumed' : 'family')
-    for (const [a, b, date = '', place = ''] of UNIONS) addUnion(c, ids.get(a)!, ids.get(b)!, 'marriage', date, '', place && where(place))
+    for (const p of data.people) {
+      const n = p.names[demo]
+      const facts = data.facts.filter((f) => f.person === p.key).map((f) => ({ kind: translate(lang, f.kind), date: f.date, place: placeName(f.place), note: f.note[demo] }))
+      // The nickname goes in the field the app shows as "nickname, baptismal name". The person's note is kept as a source of the record.
+      const note = TEXTS[p.key]?.note
+      const sources = note ? [{ id: newId(), title: note[demo], ref: '', page: '', url: '', reliability: RELIABILITY[p.certainty] }] : []
+      const id = insertPerson(c, {
+        givenName: n.given, surname: n.surname, maidenName: n.maiden ?? '', patronymic: n.patronymic ?? '', otherNames: n.nick ?? '', sex: p.sex,
+        birthDate: p.birth, birthPlace: placeName(p.birthPlace), deathDate: p.death, deathPlace: placeName(p.deathPlace), certainty: p.certainty, facts,
+        tags: tagsOf(p, data.facts, demo), sources,
+      })
+      ids.set(p.key, id)
+    }
+    // A child of adoptive parents is linked with that kind; the link is as sure as the child's record.
+    for (const p of data.people)
+      for (const parent of [p.father, p.mother])
+        if (parent) addParent(c, ids.get(parent)!, ids.get(p.key)!, p.parentKind, p.certainty)
+    for (const u of data.unions)
+      addUnion(c, ids.get(u.a)!, ids.get(u.b)!, (u.kind === 'partners' ? 'civil' : 'marriage') as UnionKind, u.date, u.endDate, placeName(u.place), undefined, UNION_END[u.endKind])
 
-    c.insert('media', { ...group, caption: w.atHome, date: '1978', place: w.place })
-    const tag = (k: string, x: number, y: number, w: number, h: number) => c.insert('mediaTags', { id: newId(), mediaId: group.id, personId: ids.get(k)!, x, y, w, h })
-    tag('ser', 0.2, 0.22, 0.17, 0.32)
-    tag('lud', 0.44, 0.26, 0.16, 0.32)
-    tag('ale', 0.67, 0.42, 0.13, 0.24)
+    // Each portrait is a picture of its person, the way an upload of a card's picture is stored, and the avatar.
+    for (const p of data.people) {
+      const { media, year } = portraits.get(p.key)!
+      c.insert('media', { ...media, date: String(year) })
+      c.insert('mediaTags', { id: newId(), mediaId: media.id, personId: ids.get(p.key)! })
+      c.update('persons', ids.get(p.key)!, { avatarMediaId: media.id, avatarCrop: JSON.stringify(AVATAR_CROP), updatedAt: Date.now() })
+    }
 
-    const mention = (k: string) => ({ type: 'mention', props: { personId: ids.get(k)!, label: fullName(k) } })
-    insertPage(c, {
-      personId: ids.get('ser')!, title: w.biography, icon: '📖', content: [
-        h(w.childhood),
-        { type: 'paragraph', content: [{ type: 'text', text: w.born, styles: {} }, mention('iva'), { type: 'text', text: w.worked, styles: {} }] },
-        { type: 'image', props: { url: `/api/v1/media/${group.id}/file?size=medium`, caption: `${w.atHome}, 1978`, previewWidth: 520 } },
-        quote(w.summers),
-        p(w.invented),
-      ],
-    })
-    const war = insertPage(c, { personId: ids.get('pet')!, title: w.war, icon: '🎖️', content: [p(w.front)] })
-    insertPage(c, { personId: ids.get('pet')!, parentPageId: war, title: w.letters, icon: '✉️', content: [quote(w.dear)] })
-    insertPage(c, { personId: ids.get('nik')!, title: w.biography, icon: '📖', content: [p(w.carpenter)] })
+    // Each photo with its caption, date and place, and a tag for each face the drawing found.
+    for (const photo of data.photos ?? []) {
+      const { media, faces } = photos.get(photo.id)!
+      c.insert('media', { ...media, caption: photo.caption[demo], date: photo.year, place: placeName(photo.place) })
+      for (const f of faces) c.insert('mediaTags', { id: newId(), mediaId: media.id, personId: ids.get(f.person)!, ...f.box })
+    }
+
+    // The words: each person's pages, the biography first. A parent page is written before the pages under it.
+    for (const [key, text] of Object.entries(TEXTS)) {
+      const personId = ids.get(key)
+      if (!personId) throw new Error(`the demo text names ${key}, who is not in the family`)
+      const pageIds = new Map<string, string>()
+      text.pages.forEach((page, i) => {
+        const id = insertPage(c, {
+          personId,
+          title: page.title[demo],
+          icon: page.icon,
+          parentPageId: page.parent ? pageIds.get(page.parent)! : null,
+          position: i + 1,
+          content: page.blocks[demo].map((b) => block(b, ids)),
+        })
+        pageIds.set(page.id, id)
+      })
+    }
+    return { people: ids, places: placeIds, photos: new Map([...photos].map(([id, p]) => [id, p.media.id])) }
   })
 }

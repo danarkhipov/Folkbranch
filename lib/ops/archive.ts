@@ -15,6 +15,8 @@ import { PENDING } from '../db/restore'
 import { publicUrl } from '../public-url'
 import { Actor, OpError, requireRole } from './core'
 import { tell } from './settings'
+import { entryInput } from './chronicle'
+import { refuseInDemo } from '../demo-mode'
 
 const FORMAT = 1
 const STAGING = 'restore-staging'
@@ -178,6 +180,19 @@ async function inspectDatabase(file: string, newestKnown: number, inCopy: Set<st
     if (db.pragma('integrity_check', { simple: true }) !== 'ok') throw refuse('The copy file is damaged')
     const made = db.prepare('select max(created_at) from __drizzle_migrations').pluck().get() as number
     if (made > newestKnown) throw refuse('The copy comes from a newer version of the app. Update the app first', 409)
+    if (tables.has('chronicle')) {
+      try {
+        const rows = db.prepare('select date_from, date_to, lead, names_people, title, body, link, shape, people from chronicle').iterate() as Iterable<Record<string, string | number | null>>
+        for (const r of rows) {
+          const entry = { from: r.date_from, ...(r.date_to ? { to: r.date_to } : {}), lead: !!r.lead, namesPeople: !!r.names_people,
+            title: JSON.parse(String(r.title)), body: JSON.parse(String(r.body)), link: JSON.parse(String(r.link)),
+            shape: r.shape === null ? null : JSON.parse(String(r.shape)), people: JSON.parse(String(r.people)) }
+          if (!entryInput.safeParse(entry).success) throw new Error('invalid chronicle')
+        }
+      } catch {
+        throw refuse('The copy file is damaged')
+      }
+    }
     // A file name from the copy is later joined to the media folder: it must not lead out of it.
     const names = db.prepare('select filename from media').pluck().all() as string[]
     if (names.some((n) => !isMediaFileName(n))) throw refuse('The copy holds unexpected files')
@@ -210,6 +225,7 @@ let staging = false
 
 /** Checks a saved copy completely and lays it out next to the archive, which is not touched. The swap comes at the next start. */
 export async function stageRestore(zipFile: string) {
+  refuseInDemo()
   if (staging) throw refuse('A restore is already running', 409)
   staging = true
   const stage = inData(STAGING)

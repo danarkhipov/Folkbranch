@@ -13,7 +13,8 @@
 </style>
 </head>
 <body>
-<main>
+<noscript><style>main[hidden] { display: block; }</style></noscript>
+<main hidden>
   <h1 id="title">The archive is updating or unreachable</h1>
   <p id="text">This page opens by itself as soon as the archive answers. If nothing happens for long, check your connection. Your data is safe on the server.</p>
   <a id="again" href="/">Open again</a>
@@ -27,13 +28,26 @@
       en: ['The archive is updating or unreachable', 'This page opens by itself as soon as the archive answers. If nothing happens for long, check your connection. Your data is safe on the server.', 'Open again', 'Archive'],
       es: ['El archivo se está actualizando o no responde', 'Esta página se abrirá sola en cuanto el archivo responda. Si no pasa nada durante un rato, revisa tu conexión. Tus datos están a salvo en el servidor.', 'Abrir de nuevo', 'Archivo'],
       ca: ["L'arxiu s'està actualitzant o no respon", "Aquesta pàgina s'obrirà sola tan bon punt l'arxiu respongui. Si no passa res durant una estona, comprova la connexió. Les teves dades són segures al servidor.", 'Obre de nou', 'Arxiu'],
+      'pt-BR': ['O arquivo está sendo atualizado ou está inacessível', 'A página abrirá assim que o arquivo voltar a responder. Se demorar, verifique sua conexão.', 'Tentar novamente', 'Arquivo'],
+      fr: ['L’archive est en cours de mise à jour ou injoignable', 'La page se rouvrira dès que l’archive répondra. Si cela prend du temps, vérifiez votre connexion.', 'Réessayer', 'Archive'],
+      de: ['Das Archiv wird aktualisiert oder ist nicht erreichbar', 'Die Seite öffnet sich automatisch, sobald das Archiv wieder antwortet. Prüfe bei längerer Wartezeit deine Verbindung.', 'Erneut versuchen', 'Archiv'],
+      it: ['L’archivio è in aggiornamento o non è raggiungibile', 'La pagina si riaprirà appena l’archivio risponderà. Se l’attesa si prolunga, controlla la connessione.', 'Riprova', 'Archivio'],
+      uk: ['Архів оновлюється або недоступний', 'Сторінка відкриється автоматично, щойно архів відповість. Якщо очікування затягнулося, перевірте з’єднання.', 'Спробувати ще раз', 'Архів'],
+      pl: ['Archiwum jest aktualizowane lub niedostępne', 'Strona otworzy się automatycznie, gdy archiwum odpowie. Jeśli trwa to dłużej, sprawdź połączenie.', 'Spróbuj ponownie', 'Archiwum'],
     }
     function pick() {
-      var m = document.cookie.match(/(?:^|;\s*)folkbranch-lang=([a-z]{2})/)
-      if (m && WORDS[m[1]]) return m[1]
+      var known = function (lang) { return Object.prototype.hasOwnProperty.call(WORDS, lang) }
+      var m = document.cookie.match(/(?:^|;\s*)folkbranch-lang=([^;]+)/)
+      if (m) {
+        try { var chosen = decodeURIComponent(m[1]); if (known(chosen)) return chosen } catch (e) {}
+      }
       var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']
-      for (var i = 0; i < list.length; i++) { var two = String(list[i]).slice(0, 2).toLowerCase(); if (WORDS[two]) return two }
-      try { var a = localStorage.getItem('folkbranch-archive-lang'); if (a && WORDS[a]) return a } catch (e) {}
+      for (var i = 0; i < list.length; i++) {
+        var base = String(list[i]).toLowerCase().split('-')[0]
+        if (base === 'pt') return 'pt-BR'
+        if (known(base)) return base
+      }
+      try { var a = localStorage.getItem('folkbranch-archive-lang'); if (known(a)) return a } catch (e) {}
       return 'en'
     }
     var lang = pick(), w = WORDS[lang]
@@ -42,6 +56,7 @@
     document.getElementById('title').textContent = w[0]
     document.getElementById('text').textContent = w[1]
     document.getElementById('again').textContent = w[2]
+    document.querySelector('main').hidden = false
   })()
   // Asks the server until it answers, then opens the archive: the moments of an update pass without anyone pressing anything.
   ;(function () {

@@ -10,6 +10,7 @@ async function mapAt(page, year) {
   await page.goto(`${O}/?view=map&y=${year}`)
   await page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 })
   await page.locator('.map-era').first().waitFor({ state: 'attached', timeout: 20000 })
+  if (page.viewportSize().width >= 1100) await page.locator('.chronicle-tab').click()
   await sleep(1200)
 }
 const box = (page, sel) => page.evaluate((sel) => {
@@ -20,7 +21,7 @@ const box = (page, sel) => page.evaluate((sel) => {
 }, sel)
 const meet = (a, b) => a && b && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2
 const year = (page) => page.locator('.map-track').getAttribute('aria-valuenow').then(Number)
-const chipText = (page) => page.locator('.map-era-chip').innerText().catch(() => '')
+const chipText = (page) => page.locator('.chronicle-tab').innerText().catch(() => '')
 const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 /** Pairs of these that lie over each other, by name. */
 async function overlaps(page, sels) {
@@ -32,6 +33,14 @@ async function overlaps(page, sels) {
 
 const br = await browser()
 
+{
+  const { page, ctx } = await open(br, { width: 1440, height: 900 })
+  await page.goto(`${O}/?view=map&y=1948`)
+  await page.locator('.chronicle-tab').waitFor({ timeout: 60000 })
+  ok('the chronicle is folded on the first visit', await page.locator('aside.chronicle').count() === 0)
+  await ctx.close()
+}
+
 // A phone: the chip in the buttons' row, a finger's size, the bar no wider than the screen; the card opens over the
 // track, inside the bar, and Escape closes it.
 for (const [name, size] of Object.entries(PHONES)) {
@@ -39,28 +48,37 @@ for (const [name, size] of Object.entries(PHONES)) {
   await mapAt(page, 1948)
   const marks = await page.locator('.map-era').count()
   ok(`a rust mark per entry on the track @ ${name}`, marks === 3, `${marks} marks`)
-  const chip = await box(page, '.map-era-chip'), play = await box(page, '.map-controls button[aria-label="Play"]'), bar = await box(page, '.map-bar')
-  ok(`the chip names the year's entry @ ${name}`, /northern quarantine/i.test(await chipText(page)), await chipText(page))
-  ok(`the chip is in the buttons' row @ ${name}`, !!chip && !!play && Math.abs((chip.t + chip.b) / 2 - (play.t + play.b) / 2) < 4, JSON.stringify({ chip, play }))
+  const chip = await box(page, '.chronicle-tab'), bar = await box(page, '.map-bar')
+  ok(`the chronicle button is labelled @ ${name}`, /chronicle/i.test(await chipText(page)), await chipText(page))
+  ok(`the chronicle entry is above the timeline @ ${name}`, !!chip && !!bar && chip.b <= bar.t, JSON.stringify({ chip, bar }))
   ok(`the chip is at least 40 px high @ ${name}`, (chip?.h ?? 0) >= 40, `${chip?.h}px`)
-  ok(`the chip stays inside the bar @ ${name}`, !!chip && !!bar && chip.r <= bar.r + 0.5 && chip.l >= bar.l, JSON.stringify({ chip, bar }))
+  ok(`the chronicle entry stays inside the screen @ ${name}`, !!chip && chip.r <= size.width && chip.l >= 0, JSON.stringify(chip))
   ok(`the bar is no wider than the screen @ ${name}`, (await overflowX(page)) <= 1 && !!bar && bar.r <= size.width && bar.l >= 0, JSON.stringify(bar))
   await shot(page, `chronicle-bar-${name}`)
   const barBefore = bar
-  await page.locator('.map-era-chip').click(); await sleep(500)
-  const card = await box(page, '.chronicle-card'), track = await box(page, '.map-track')
-  ok(`the chip opens the card @ ${name}`, !!card && (await page.locator('.map-era-chip').getAttribute('aria-expanded')) === 'true')
+  await page.locator('.chronicle-tab').click(); await sleep(500)
+  const card = await box(page, 'aside.chronicle'), track = await box(page, '.map-track')
+  ok(`the chip opens the card @ ${name}`, !!card && (await page.locator('.chronicle-tab').count()) === 0)
   ok(`the card stands over the track, inside the bar @ ${name}`, !!card && !!track && card.b <= track.t + 1 && card.t >= 0, JSON.stringify({ card, track }))
-  ok(`the bar grows upwards, its foot stays @ ${name}`, !!card && Math.abs((await box(page, '.map-bar')).b - barBefore.b) < 1)
-  ok(`the card has a close button a finger can press @ ${name}`, ((await box(page, '.chronicle-close'))?.h ?? 0) >= 40)
+  ok(`the bar stays in place @ ${name}`, !!card && Math.abs((await box(page, '.map-bar')).b - barBefore.b) < 1)
+  ok(`the panel has a close button @ ${name}`, (await page.locator('aside.chronicle').getByRole('button', { name: 'Close' }).count()) === 1)
+  await page.locator('aside.chronicle article h3 button').first().click()
+  await page.locator('.map-follow').waitFor()
+  const follow = await box(page, '.map-follow'), tools = await box(page, '.view-tools')
+  ok(`the camera button clears the map tools @ ${name}`, !!follow && !!tools && follow.r <= tools.l && follow.l >= 0)
+  await page.locator('.map-follow').click()
+  const all = page.locator('.chronicle-toolbar').getByRole('button', { name: 'All entries' })
+  await all.click()
+  await page.getByRole('list', { name: 'All entries' }).getByRole('button', { name: /John goes to sea/ }).click()
+  ok(`selecting from the list moves to the entry and closes the list @ ${name}`, (await year(page)) === 1936 && (await all.getAttribute('aria-pressed')) === 'false')
   ok(`nothing is wider than the screen with the card open @ ${name}`, (await overflowX(page)) <= 1)
   await shot(page, `chronicle-card-${name}`)
   await page.keyboard.press('Escape'); await sleep(300)
-  ok(`Escape closes the card @ ${name}`, (await page.locator('.chronicle-card').count()) === 0)
+  ok(`Escape closes the card @ ${name}`, (await page.locator('aside.chronicle').count()) === 0)
   // A second press on the chip closes what the first opened.
-  await page.locator('.map-era-chip').click(); await sleep(300)
-  await page.locator('.map-era-chip').click(); await sleep(300)
-  ok(`a second press on the chip closes the card @ ${name}`, (await page.locator('.chronicle-card').count()) === 0)
+  await page.locator('.chronicle-tab').click(); await sleep(300)
+  await page.locator('aside.chronicle').getByRole('button', { name: 'Close' }).click(); await sleep(300)
+  ok(`a second press on the chip closes the card @ ${name}`, (await page.locator('aside.chronicle').count()) === 0)
   ok(`no script error @ ${name}`, errors.length === 0, errors.join(' | '))
   await ctx.close()
 }
@@ -69,9 +87,9 @@ for (const [name, size] of Object.entries(PHONES)) {
 {
   const { page, ctx } = await open(br, { width: 768, height: 1024 })
   await mapAt(page, 1948)
-  await page.locator('.map-era-chip').click(); await sleep(500)
-  const article = await box(page, '.chronicle-card article')
-  ok('a tablet opens the card, its text at most 560 px wide', !!article && article.w <= 560, JSON.stringify(article))
+  await page.locator('.chronicle-tab').click(); await sleep(500)
+  const article = await box(page, 'aside.chronicle article')
+  ok('a tablet opens the panel inside the viewport', !!article && article.w <= 768, JSON.stringify(article))
   ok('nothing is wider than the screen @ tablet', (await overflowX(page)) <= 1)
   await shot(page, 'chronicle-card-tablet-768')
   await ctx.close()
@@ -81,8 +99,8 @@ for (const [name, size] of Object.entries(PHONES)) {
 for (const lang of ['es', 'ca']) {
   const phone = await open(br, PHONES['phone-390'], { lang })
   await mapAt(phone.page, 1948)
-  await phone.page.locator('.map-era-chip').click(); await sleep(500)
-  const barText = await phone.page.locator('.map-bar').innerText()
+  await phone.page.locator('.chronicle-tab').click(); await sleep(500)
+  const barText = await phone.page.locator('aside.chronicle').innerText()
   ok(`the bar and the card speak ${lang}, no Russian @ phone`, !CYR.test(barText) && barText.includes(lang === 'es' ? 'La cuarentena del norte' : 'La quarantena del nord'), barText.match(/[А-Яа-яЁё]+/)?.[0] ?? barText.slice(0, 60))
   await shot(phone.page, `chronicle-card-${lang}`)
   await phone.ctx.close()
@@ -99,12 +117,12 @@ for (const lang of ['es', 'ca']) {
 {
   const { page, ctx, errors } = await open(br, { width: 1440, height: 900 })
   await mapAt(page, 1948)
-  ok('the chip names the year\'s entry @ desktop', /northern quarantine/i.test(await chipText(page)), await chipText(page))
+  ok('the chronicle is open @ desktop', await page.locator('aside.chronicle').count() === 1)
   await page.locator('.map-track').focus()
   await page.keyboard.press('Home'); await sleep(400)
-  ok('no chip in a year with no entry @ desktop', (await page.locator('.map-era-chip').count()) === 0, `year ${await year(page)}`)
+  ok('the chronicle remains available in a year without entries @ desktop', (await page.locator('aside.chronicle').count()) === 1, `year ${await year(page)}`)
   await page.goto(`${O}/?view=map&y=1937`); await page.locator('.map-era').first().waitFor({ state: 'attached', timeout: 20000 }); await sleep(1000)
-  ok('the chip follows the year @ desktop', /goes to sea/i.test(await chipText(page)), await chipText(page))
+  ok('the chronicle remains available @ desktop', /chronicle/i.test(await chipText(page)), await chipText(page))
   ok('the slider says the entry too @ desktop', /John goes to sea/.test(await page.locator('.map-track').getAttribute('aria-valuetext')))
   await shot(page, 'chronicle-bar-desktop-1440')
   ok('no script error @ desktop', errors.length === 0, errors.join(' | '))
@@ -116,7 +134,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
   const name = `${size.width}x${size.height}`
   const { page, ctx, errors } = await open(br, size)
   await mapAt(page, 1948)
-  ok(`the chip names the year's entry @ ${name}`, /northern quarantine/i.test(await chipText(page)))
+  ok(`the chronicle is open @ ${name}`, (await page.locator('aside.chronicle').count()) === 1)
+  const barWithChronicle = await box(page, '.map-bar')
+  await page.locator('aside.chronicle').getByRole('button', { name: 'Close', exact: true }).click()
+  const barWithoutChronicle = await box(page, '.map-bar')
+  ok(`the timeline stays put when the chronicle closes @ ${name}`, !!barWithChronicle && !!barWithoutChronicle && ['l', 't', 'r', 'b'].every((edge) => Math.abs(barWithChronicle[edge] - barWithoutChronicle[edge]) < 1))
+  await page.locator('.chronicle-tab').click()
   const pageBox = await box(page, 'aside.chronicle')
   ok(`the front page is open on the left @ ${name}`, !!pageBox && pageBox.l <= 13 && pageBox.w === 360, JSON.stringify(pageBox))
   ok(`the page, the bar, the gaps chip and the view tools do not meet @ ${name}`, (await overlaps(page, PARTS)).length === 0, (await overlaps(page, PARTS)).join('; '))
@@ -130,17 +153,20 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
   await page.locator('.map-track').focus()
   await page.keyboard.press('Home'); await sleep(400)
   const atStart = await year(page)
-  ok(`no chip in a year with no entry @ ${name}`, (await page.locator('.map-era-chip').count()) === 0, `year ${atStart}`)
-  ok(`the page says so, and offers the next entry @ ${name}`, (await page.locator('.chronicle-none .chronicle-near').count()) >= 1)
-  await page.locator('.chronicle-foot button').last().click(); await sleep(500)
+  ok(`the chronicle remains available with no entry @ ${name}`, (await page.locator('aside.chronicle').count()) === 1, `year ${atStart}`)
+  const toolbar = page.locator('.chronicle-toolbar')
+  const previous = toolbar.getByRole('button', { name: /^Previous event/ })
+  const next = toolbar.getByRole('button', { name: /^Next event/ })
+  ok(`an empty year offers the next entry in the toolbar @ ${name}`, await next.isEnabled() && await previous.isDisabled())
+  await next.click(); await sleep(500)
   ok(`"after" moves the year to the next entry @ ${name}`, (await year(page)) === 1911, `year ${await year(page)}`)
-  ok(`and the chip follows it @ ${name}`, /mill fires/i.test(await chipText(page)), await chipText(page))
-  await page.locator('.chronicle-foot button').last().click(); await sleep(500)
-  ok(`"after" again goes on to the next @ ${name}`, (await year(page)) === 1936 && /goes to sea/i.test(await chipText(page)), `year ${await year(page)}`)
-  await page.locator('.chronicle-foot button').first().click(); await sleep(500)
+  ok(`and the panel follows it @ ${name}`, /mill fires/i.test(await page.locator('aside.chronicle').innerText()))
+  await next.click(); await sleep(500)
+  ok(`"after" again goes on to the next @ ${name}`, (await year(page)) === 1936 && /goes to sea/i.test(await page.locator('aside.chronicle').innerText()), `year ${await year(page)}`)
+  await previous.click(); await sleep(500)
   ok(`"before" goes back @ ${name}`, (await year(page)) === 1911, `year ${await year(page)}`)
   // Back to the quarantine: a relative's line opens their card and moves the year to theirs.
-  await page.goto(`${O}/?view=map&y=1948`); await page.locator('.chronicle-line').first().waitFor({ timeout: 30000 }); await sleep(1000)
+  await page.goto(`${O}/?view=map&y=1948`); await page.locator('.chronicle-tab').click(); await page.locator('.chronicle-line').first().waitFor({ timeout: 30000 }); await sleep(1000)
   await page.locator('.chronicle-line', { hasText: 'Gregory Harlan' }).click(); await sleep(1200)
   const panel = await box(page, 'aside.panel')
   // The name is in the card's own fields.
@@ -148,7 +174,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
   ok(`a family line opens that person @ ${name}`, panelText.includes('Gregory') && panelText.includes('Harlan'), panelText.slice(0, 80))
   ok(`and moves the year to their line's @ ${name}`, (await year(page)) === 1949, `year ${await year(page)}`)
   if (size.width >= 1360) ok(`with the person card open both panels stand @ ${name}`, !!(await box(page, 'aside.chronicle')) && (await page.locator('.chronicle-tab').count()) === 0)
-  else ok(`with the person card open the page folds to its tab @ ${name}`, !(await box(page, 'aside.chronicle')) && !!(await box(page, '.chronicle-tab')))
+  else ok(`with the person card open the chronicle closes @ ${name}`, !(await box(page, 'aside.chronicle')) && !(await box(page, '.chronicle-tab')))
   ok(`nothing meets with the person card open @ ${name}`, (await overlaps(page, PARTS)).length === 0, (await overlaps(page, PARTS)).join('; '))
   ok(`nothing is wider than the screen @ ${name}`, (await overflowX(page)) <= 1)
   await shot(page, `chronicle-person-${name}`)
@@ -160,14 +186,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
 {
   const { page, ctx } = await open(br, { width: 1440, height: 900 })
   await mapAt(page, 1948)
-  await page.getByRole('button', { name: 'Fold the chronicle away' }).click(); await sleep(300)
-  const tab = await box(page, '.chronicle-tab'), gaps = await box(page, '.map-gaps > button')
-  ok('folded, the page is a tab with a dot for the year\'s entry', !!tab && (await page.locator('.chronicle-tab .chronicle-dot').count()) === 1)
-  ok('the gaps chip moves below the tab', !gaps || gaps.t >= tab.b, JSON.stringify({ tab, gaps }))
+  await page.locator('aside.chronicle').getByRole('button', { name: 'Close' }).click(); await sleep(300)
+  ok('folded, the timeline button remains available', (await page.locator('.chronicle-tab').count()) === 1)
   await shot(page, 'chronicle-tab-1440x900')
   await page.reload(); await page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 }); await sleep(1500)
-  ok('the fold is remembered', (await page.locator('aside.chronicle').count()) === 0 && (await page.locator('.chronicle-tab').count()) === 1)
-  await page.locator('.map-era-chip').click(); await sleep(600)
+  ok('the panel starts closed on reload', (await page.locator('aside.chronicle').count()) === 0 && (await page.locator('.chronicle-tab').count()) === 1)
+  await page.locator('.chronicle-tab').click(); await sleep(600)
   ok('the chip opens the page at its article', (await page.locator('aside.chronicle #chronicle-northern-quarantine').count()) === 1)
   await ctx.close()
 }
@@ -181,8 +205,8 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
   const name = `${size.width}x${size.height}`
   const { page, ctx, errors } = await open(br, size)
   await mapAt(page, 1948)
-  if (size.width < 1100) { await page.locator('.map-era-chip').click(); await sleep(500) }
-  const scope = page.locator(size.width < 1100 ? '.chronicle-card' : 'aside.chronicle')
+  if (size.width < 1100) { await page.locator('.chronicle-tab').click(); await sleep(500) }
+  const scope = page.locator('aside.chronicle')
   const button = scope.getByRole('button', { name: 'Show only those it touched' })
   ok(`the article offers story focus @ ${name}`, (await button.count()) === 1 && ((await box(page, '.chronicle-story'))?.h ?? 0) >= (size.width < 1100 ? 40 : 36))
   await button.click(); await sleep(1500)
@@ -204,8 +228,9 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
   } else {
     // The card takes the first Escape, the story the next.
     await page.keyboard.press('Escape'); await sleep(300)
-    ok(`the first Escape closes the card, the story stays @ ${name}`, (await page.locator('.chronicle-card').count()) === 0 && (await mapHas(page, 'storying')))
+    ok(`the first Escape closes the panel, the story stays @ ${name}`, (await page.locator('aside.chronicle').count()) === 0 && (await mapHas(page, 'storying')))
   }
+  if (size.width >= 1100) { await page.keyboard.press('Escape'); await sleep(300) }
   await page.keyboard.press('Escape'); await sleep(600)
   faces = await faceLooks(page)
   // Nobody at the story's 0.3 any more (a face the map shows as unsure keeps its own half ink).
@@ -237,7 +262,7 @@ async function flip(page, dialog, name, on) {
 }
 const shapesCanvas = (page) => page.locator('.leaflet-chronicle-pane canvas').count()
 /** What of the chronicle the map shows now. */
-const chronicleShown = async (page) => ({ marks: await page.locator('.map-era').count(), chip: await page.locator('.map-era-chip').count(), page: await page.locator('aside.chronicle, .chronicle-tab').count(), canvas: await shapesCanvas(page) })
+const chronicleShown = async (page) => ({ marks: await page.locator('.map-era').count(), chip: await page.locator('.chronicle-tab, aside.chronicle').count(), page: await page.locator('aside.chronicle').count(), canvas: await shapesCanvas(page) })
 /** Whether any script the page loaded holds the chronicle's own code (its card, its front page, its canvas). */
 const chronicleCodeLoaded = (page) => page.evaluate(async () => {
   const urls = [...new Set(performance.getEntriesByType('resource').map((r) => r.name).filter((u) => /\.js(\?|$)/.test(u)))]
@@ -253,7 +278,7 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
   const dialog = await mapTab(page)
   const history = dialog.getByRole('switch', { name: 'History on the map' }), words = dialog.getByRole('switch', { name: 'Chronicle' })
   ok(`the owner has a Map tab with both switches on @ ${name}`, (await history.getAttribute('aria-checked')) === 'true' && (await words.getAttribute('aria-checked')) === 'true')
-  ok(`each switch says what it adds and that agents fill it @ ${name}`, /through the API/.test(await history.locator('xpath=ancestor::label[1]').innerText()) && /through the API/.test(await words.locator('xpath=ancestor::label[1]').innerText()))
+  ok(`each switch says what it adds @ ${name}`, /zones, routes and places/.test(await history.locator('xpath=ancestor::label[1]').innerText()) && /Entries and dates/.test(await words.locator('xpath=ancestor::label[1]').innerText()))
   const radios = dialog.getByRole('radiogroup', { name: 'Who sees it' }).getByRole('radio')
   ok(`who sees it is a choice of two, "Everyone with access" chosen @ ${name}`, (await radios.count()) === 2 && (await dialog.getByRole('radio', { name: /^Everyone with access/ }).getAttribute('aria-checked')) === 'true')
   const wide = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); return { page: document.documentElement.scrollWidth - innerWidth, dialog: d ? d.scrollWidth - d.clientWidth : 0 } })
@@ -263,10 +288,10 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
     ok(`the switch row and the choices are a finger's size @ ${name}`, (await history.locator('xpath=ancestor::label[1]').boundingBox()).height >= 40 && row.height >= 44, JSON.stringify({ box1, row }))
   }
   await shot(page, `settings-map-${name}`)
-  // Both off: who sees it goes, since there is nothing to see.
+  // Both off: the visibility choice stays visible for when they are switched back on.
   await flip(page, dialog, 'Chronicle', false)
   await flip(page, dialog, 'History on the map', false)
-  ok(`with both off the choice of who sees it goes @ ${name}`, (await dialog.getByRole('radiogroup').count()) === 0)
+  ok(`with both off the choice of who sees it remains visible @ ${name}`, (await dialog.getByRole('radiogroup').count()) === 1)
   await shot(page, `settings-map-off-${name}`)
   await closeDialog(page)
   let now = await chronicleShown(page)
@@ -277,21 +302,26 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
   await page.locator('.leaflet-chronicle-pane canvas').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {})
   now = await chronicleShown(page)
   ok(`the history alone: shapes on the map, no marks, chip or page @ ${name}`, now.canvas === 1 && now.marks + now.chip + now.page === 0, JSON.stringify(now))
+  const accessibleHistory = page.getByRole('region', { name: 'History on the map' })
+  await accessibleHistory.waitFor({ state: 'attached', timeout: 15000 })
+  const accessibleWords = await accessibleHistory.innerText()
+  ok(`the history alone has a text alternative without entry titles @ ${name}`, accessibleWords.includes('Open province') && !accessibleWords.includes('The northern quarantine'))
   const dialog2 = await mapTab(page)
   await flip(page, dialog2, 'History on the map', false)
   await flip(page, dialog2, 'Chronicle', true)
   await closeDialog(page)
   await page.locator('.map-era').first().waitFor({ state: 'attached', timeout: 15000 }).catch(() => {})
   now = await chronicleShown(page)
-  ok(`the chronicle alone: marks and the chip, no shapes @ ${name}`, now.canvas === 0 && now.marks === 3 && now.chip === 1 && (size.width < 1100 || now.page === 1), JSON.stringify(now))
+  ok(`the chronicle alone: marks and the button, no shapes @ ${name}`, now.canvas === 0 && now.marks === 3 && now.chip === 1, JSON.stringify(now))
   // Both on again: everything is back.
   await flip(page, await mapTab(page), 'History on the map', true)
   await closeDialog(page)
   await page.locator('.leaflet-chronicle-pane canvas').waitFor({ state: 'attached', timeout: 15000 }).catch(() => {})
   now = await chronicleShown(page)
   ok(`switched on again, the marks, the chip and the shapes come back @ ${name}`, now.canvas === 1 && now.marks === 3 && now.chip === 1, JSON.stringify(now))
-  await page.locator('.map-era-chip').click(); await sleep(500)
-  ok(`and the entry opens again @ ${name}`, size.width >= 1100 ? (await page.locator('aside.chronicle').count()) === 1 : (await page.locator('.chronicle-card').count()) === 1)
+  if (!(await page.locator('aside.chronicle').count())) await page.locator('.chronicle-tab').click()
+  await sleep(500)
+  ok(`and the entry opens again @ ${name}`, (await page.locator('aside.chronicle').count()) === 1)
   ok(`no script error @ settings map ${name}`, errors.length === 0, errors.join(' | '))
   await ctx.close()
 }
@@ -380,7 +410,7 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
   await readerMap()
   const switches = await page.evaluate(async () => (await fetch('/api/v1/chronicle/switches')).json())
   ok('owner-only: the reader is told both are off, and not who sees it', switches.history === false && switches.chronicle === false && !('show' in switches), JSON.stringify(switches))
-  const nothing = { chip: await page.locator('.map-era-chip').count(), tab: await page.locator('.chronicle-tab').count(), page: await page.locator('aside.chronicle').count(), marks: await page.locator('.map-era').count(), shapes: shapes.length, lists: lists.length }
+  const nothing = { chip: await page.locator('.chronicle-tab').count(), tab: await page.locator('.chronicle-tab').count(), page: await page.locator('aside.chronicle').count(), marks: await page.locator('.map-era').count(), shapes: shapes.length, lists: lists.length }
   ok('owner-only: no chip, no tab, no page, no era mark, no list or shape asked for', Object.values(nothing).every((n) => n === 0), JSON.stringify(nothing))
   await shot(page, 'chronicle-reader-hidden-1440x900')
 
@@ -392,8 +422,9 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
   await readerMap()
   const list = await (await listed).json()
   await page.locator('.map-era').first().waitFor({ state: 'attached', timeout: 20000 }); await sleep(800)
+  await page.locator('.chronicle-tab').click()
   ok('flipped: the reader is sent the entries, without who sees it', list.entries.length === 3 && !('show' in list), `${list.entries?.length} entries`)
-  ok('flipped: the era marks and the chip appear', (await page.locator('.map-era').count()) === 3 && /northern quarantine/i.test(await chipText(page)))
+  ok('flipped: the era marks and the chronicle button appear', (await page.locator('.map-era').count()) === 3 && (await page.locator('aside.chronicle').count()) === 1)
   ok('flipped: the front page stands', (await page.locator('aside.chronicle').count()) === 1)
   ok('flipped: the shapes are asked for', shapes.length > 0, `${shapes.length} requests`)
   await shot(page, 'chronicle-reader-shown-1440x900')

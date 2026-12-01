@@ -4,9 +4,11 @@
 // stay, and which kinds of event count at all (a place of birth, of marriage, of a move, of work, of death). Under it,
 // folded away, what the map's own marks mean. The button says by a dot when something is switched off.
 import { Check, Layers } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SwitchRow } from '@/components/ui/switch'
-import { useApp } from '@/lib/client'
+import { api, useApp } from '@/lib/client'
+import type { ChronicleSwitches } from '@/lib/chronicle'
 import { GLYPH } from '@/lib/map-glyphs'
 import { isChanged, KINDS, resetLayers, setLayers, useLayers } from '@/lib/map-layers'
 import type { EventKind } from '@/lib/map-timeline'
@@ -18,6 +20,7 @@ const KIND_TEXT: Record<EventKind, string> = {
 export function MapLayers() {
   const { t } = useApp()
   const layers = useLayers()
+  const switches = useQuery({ queryKey: ['chronicle', 'switches'], queryFn: () => api<ChronicleSwitches>('chronicle/switches') })
   const changed = isChanged(layers)
   const shownKinds = KINDS.length - layers.hidden.length
   const toggleKind = (k: EventKind) => setLayers({ hidden: layers.hidden.includes(k) ? layers.hidden.filter((x) => x !== k) : [...layers.hidden, k] })
@@ -29,7 +32,7 @@ export function MapLayers() {
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="end" collisionPadding={8} className="map-key w-72 max-w-[calc(100vw-24px)] p-3 text-sm">
+      <PopoverContent side="left" align="end" collisionPadding={8} className="map-key max-h-[calc(100dvh-16px)] w-72 max-w-[calc(100vw-24px)] overflow-y-auto p-3 text-sm">
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <h3 className="font-serif text-base text-ink">{t('Map layers')}</h3>
           {changed && <button type="button" className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={resetLayers}>{t('Reset')}</button>}
@@ -38,6 +41,7 @@ export function MapLayers() {
           <SwitchRow title={t('People')} description={t('People on the map')} checked={layers.people} disabled={layers.people && !layers.events} onChange={(on) => setLayers({ people: on })} />
           <SwitchRow title={t('Events')} description={t('Icons for births, marriages and other events')} checked={layers.events} disabled={layers.events && !layers.people} onChange={(on) => setLayers({ events: on })} />
           <SwitchRow title={t('Routes')} description={t('Move lines')} checked={layers.trails} onChange={(on) => setLayers({ trails: on })} />
+          {(switches.data?.history || switches.data?.chronicle) && <SwitchRow title={t('Chronicle')} description={t('Show entries and historical shapes on this device.')} checked={layers.chronicle} onChange={(on) => setLayers({ chronicle: on })} />}
           <SwitchRow title={t('People who have died')} description={layers.departed ? t('On: a person stays on the map, faded, where they were last placed, with all their moves.') : t('Off: a person leaves the map, and their lines with them, when their life ends.')} checked={layers.departed} onChange={(on) => setLayers({ departed: on })} />
           <SwitchRow title={t('All past moves')} description={layers.routes === 'all' ? t('Every move builds up into a pattern that shows where the family spread.') : t('Off: each person\'s latest move stays visible for one generation, then disappears.')} checked={layers.routes === 'all'} disabled={!layers.trails} onChange={(on) => setLayers({ routes: on ? 'all' : 'recent' })} />
         </div>

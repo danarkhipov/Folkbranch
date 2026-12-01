@@ -234,8 +234,7 @@ export const views = sqliteTable('views', {
   updatedAt: integer('updated_at').notNull().default(0),
 })
 
-// The chronicle: what was going on around the family, written by its agents. Not a fact about a person,
-// so it is not in the history.
+// The chronicle: what was going on around the family, written by its agents.
 export const chronicle = sqliteTable('chronicle', {
   id: text('id').primaryKey(),
   key: text('key').notNull().unique(),
@@ -249,6 +248,7 @@ export const chronicle = sqliteTable('chronicle', {
   body: text('body').notNull().default('{}'),
   link: text('link').notNull().default('{}'),
   shape: text('shape'),
+  shapeKind: text('shape_kind'),
   people: text('people').notNull().default('[]'),
   createdBy: text('created_by').notNull().default(''),
   updatedBy: text('updated_by').notNull().default(''),

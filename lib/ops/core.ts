@@ -3,6 +3,8 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 import { getDb, schema } from '../db'
 import { announceChange } from '../live'
+import { checkDemoPeople } from '../demo-mode'
+import { OpError } from '../op-error'
 import type { Role } from '../types'
 
 export interface Actor {
@@ -26,11 +28,7 @@ export interface Actor {
 /** Sees only people who have died: a reader, or a model the data would be sent to. */
 export const seesOnlyPublic = (a: Actor) => a.role === 'reader'
 
-export class OpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message)
-  }
-}
+export { OpError }
 
 const RANK: Record<Role, number> = { reader: 0, editor: 1, owner: 2 }
 export const can = (a: Actor, role: Role) => RANK[a.role] >= RANK[role]
@@ -50,6 +48,7 @@ export const TRACKED = {
   places: schema.places,
   repositories: schema.repositories,
   contacts: schema.contacts,
+  chronicle: schema.chronicle,
   // What pointed at a card when the tree was replaced: an undo puts the accounts, invitations and views back too.
   user: schema.user,
   invites: schema.invites,
@@ -81,6 +80,8 @@ export class Changes {
   private db = getDb()
 
   insert(table: Tracked, row: Row) {
+    // Every way a person appears passes here: adding, importing, and undoing a delete.
+    if (table === 'persons') checkDemoPeople()
     this.db.insert(TRACKED[table]).values(row as never).run()
     const after = this.get(table, row.id)
     this.list.push({ table, id: row.id, before: null, after })
@@ -129,6 +130,8 @@ interface Meta {
   personIds?: string[]
   /** Consecutive edits with the same key by one user merge into a single history entry. */
   key?: string
+  /** A write which compares its full value can avoid a live event when it made no changes. */
+  silentWhenUnchanged?: boolean
 }
 
 const COALESCE_MS = 10 * 60 * 1000
@@ -136,16 +139,18 @@ const COALESCE_MS = 10 * 60 * 1000
 /** The one write path: UI, REST and (later) MCP all go through here. */
 export function mutate<T>(actor: Actor, meta: Meta, fn: (c: Changes) => T): T {
   const db = getDb()
+  let changed = false
   const result = db.transaction(() => {
     const c = new Changes()
     const out = fn(c)
+    changed = c.list.length > 0
     if (group) {
       group.changes.push(...c.list)
       meta.personIds?.forEach((id) => group!.personIds.add(id))
     } else if (c.list.length) writeHistory(actor, meta, c.list)
     return out
   })
-  announceChange()
+  if (changed || !meta.silentWhenUnchanged) announceChange()
   return result
 }
 

@@ -40,12 +40,9 @@ export interface TimelineBarProps {
   onPlay: () => void; onSpeed: () => void
   /** The chronicle's entries, in the order they stand (framing ones first, then the latest begun). */
   eras?: BarEra[]
-  /** The chip pressed: the entry it names. */
-  onEra?: (key: string) => void
-  /** Whether the chip has opened the entry's card (phones and tablets). */
-  eraOpen?: boolean
   /** The entry card on phones and tablets, over everything else in the bar. */
   card?: ReactNode
+  action?: ReactNode
 }
 
 const speedText = (s: number) => (s === 0.5 ? '½×' : `${s}×`)
@@ -54,7 +51,7 @@ const NO_ERAS: BarEra[] = []
 /** The entries going on at some point of a whole year, in the order given. */
 const erasIn = (eras: BarEra[], y: number) => eras.filter((e) => e.from < y + 1 && y < e.to)
 
-export function TimelineBar({ min, max, year, playing, speed, show, counts, events, focus, chip, listen, onSeek, onPlay, onSpeed, eras = NO_ERAS, onEra, eraOpen, card }: TimelineBarProps) {
+export function TimelineBar({ min, max, year, playing, speed, show, counts, events, focus, chip, listen, onSeek, onPlay, onSpeed, eras = NO_ERAS, card, action }: TimelineBarProps) {
   const { t, lang } = useApp()
   const track = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLDivElement>(null)
@@ -143,16 +140,13 @@ export function TimelineBar({ min, max, year, playing, speed, show, counts, even
   const count = show === 'events'
     ? `${eventWords(counts.events, lang)} ${t('on the map now')}`
     : `${peopleWords(counts.people, lang)} ${t('on the map now')}`
-  const atRest = !playing && !drag
-  // Who is followed is in the chip over the track, so a quiet year says nothing.
-  const told = atRest ? lineOf(whole) : ''
+  // Keep family events visible as the clock advances and while the track is dragged.
+  const told = lineOf(whole)
   const bubble = drag ? whole : hover
   const bar = (list: number[]) => list.map((v, i) => (v ? `M${i + 0.12} 1V${1 - Math.max(0.12, v / hist.peak)}h0.76V1Z` : '')).join('')
   const ticksAt = (ys: number[]) => ys.map((y) => `M${y - min + 0.5} 0V1`).join('')
   // A three-year war on a 500-year track would be under 2 px: every mark is at least 3 px wide.
   const least = width ? (3 * n) / width : 0
-  const shownEras = erasIn(eras, whole)
-  const era = shownEras[0] ?? null
   const bubbleEra = bubble === null ? null : eraOf(bubble)
   // The bubble keeps inside the track: its half width, measured once its words change.
   const bubbleRef = useRef<HTMLSpanElement>(null)
@@ -202,14 +196,9 @@ export function TimelineBar({ min, max, year, playing, speed, show, counts, even
         <button type="button" className="bar-btn !px-0" aria-label={t('Next event')} title={t('Next event')} disabled={next === null} onClick={() => step(1)}><SkipForward size={15} /></button>
         <button type="button" className="bar-btn map-speed !px-1 font-serif tabular-nums" aria-label={`${t('Speed')}: ${speedText(speed)}`} title={t('Speed')} onClick={onSpeed}>{speedText(speed)}</button>
         <span className="map-now ml-1 w-14 flex-none font-serif text-xl tabular-nums" aria-hidden>{whole}</span>
-        {era && (
-          <button type="button" key={era.key} className="map-era-chip" aria-label={`${t('Chronicle')}: ${era.title}`} title={era.title} aria-expanded={eraOpen ?? undefined} onClick={() => onEra?.(era.key)}>
-            <span><span className="map-era-title">{era.title}</span>{shownEras.length > 1 && <span className="map-era-more">+{shownEras.length - 1}</span>}</span>
-          </button>
-        )}
-        {/* On a phone the year leads the caption line, so the buttons and the choice fit one row. */}
-        <span className="map-caption min-w-0 flex-1 truncate font-serif text-sm italic text-ink-soft" title={told || undefined}><span className="map-now-inline not-italic text-ink" aria-hidden>{whole}{told && ' · '}</span>{told}</span>
-        <span className="map-count ml-2 flex-none text-sm text-ink-soft">{count}</span>
+        {told && <span className="map-caption min-w-0 flex-1 truncate font-serif text-sm italic text-ink-soft" title={told}>{t('Family')} · {told}</span>}
+        {action}
+        <span className="map-count ml-auto flex-none text-sm text-ink-soft">{count}</span>
       </div>
       <span className="sr-only" aria-live="polite">{said}</span>
     </div>

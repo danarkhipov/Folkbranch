@@ -39,7 +39,7 @@ const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }
   assistant: ['Assistant', 'A chat in the app: it answers questions about the family and makes changes once you confirm.', AssistantIcon],
   agents: ['MCP server and access tokens', 'The archive is an MCP server: Claude, ChatGPT, Cursor and other clients connect with an access token.', KeyRound],
   data: ['Data and backups', 'Add people from a file, download data, make a copy of the archive.', DatabaseBackup],
-  map: ['Map', 'History and the chronicle on the family map, filled in by agents.', MapIcon],
+  map: ['Map', 'History on the family map and dated entries.', MapIcon],
 }
 
 /** The pages that open from the AI screen. */

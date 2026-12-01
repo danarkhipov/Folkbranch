@@ -6,6 +6,7 @@ import { saveAttachment } from '../lib/agent/attachments'
 import { getDb, schema } from '../lib/db'
 import type { Actor } from '../lib/ops/core'
 import { TOOLS } from '../lib/ops/tools'
+import { entryVersion } from '../lib/ops/chronicle'
 import { loadFamily, owner } from './fixture-family'
 
 let f: Awaited<ReturnType<typeof loadFamily>>
@@ -48,6 +49,8 @@ async function cases(): Promise<[string, (made: Record<string, any>) => unknown,
     ['my_proposals', () => ({}), token],
     ['query_people', () => ({ place: 'Тула', groupBy: 'surname' })],
     ['search_archive', () => ({ query: 'кузница' })],
+    ['chronicle_put', () => ({ key: 'test-entry', entry: { from: '1900', title: { en: 'A date' } } })],
+    ['chronicle_delete', () => ({ key: 'test-entry', seen: entryVersion('test-entry') })],
     ['create_person', () => ({ person: { givenName: 'Тест', surname: 'Новый', birthDate: '1925', deathDate: '1950' }, relation: { type: 'son', to: f.maria.id } })],
     ['update_person', () => ({ id: f.varvara.id, patch: { deathPlace: 'Тула' } })],
     ['add_fact', () => ({ personId: f.nikolai.id, fact: { kind: 'Переезд', date: '1893', place: 'Тула', note: 'к реке' } })],

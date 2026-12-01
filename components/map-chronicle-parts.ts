@@ -3,5 +3,7 @@
 // the map's own code, so a map without it fetches none of this.
 export { ChronicleCard } from './chronicle-card'
 export { ChroniclePage } from './chronicle-page'
+export { ChronicleEditor } from './chronicle-editor'
+export { ChronicleMapDescription } from './chronicle-map-description'
 export { ChronicleNames, chronicleLook, drawChronicle } from './map-chronicle'
 export { onMorph } from './map-chronicle-morph'

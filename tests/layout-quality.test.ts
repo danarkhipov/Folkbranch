@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CARD_W, layoutFamily, PITCH } from '../lib/graph/layout'
 import { orderRows, type OrderEdge, type OrderNode } from '../lib/graph/order'
 import { assignTracks, type Net } from '../lib/graph/tracks'
-import { bushyFamily, demoGraph, lineMetrics } from './layout-metrics'
+import { bigDemoGraph, bushyFamily, lineMetrics, smallDemoGraph } from './layout-metrics'
 import { buildGraph, kinship, nearLines, quality, randomFamily, TANGLE } from './layout-quality'
 
 describe('lines on the chart', () => {
@@ -43,8 +43,8 @@ describe('lines on the chart', () => {
   })
 
   it('puts a partner on the side their lines run to when the crossings are the same', () => {
-    // The demo family was 1,689 px wide before partners were turned to their own side, 1,595 after.
-    const m = lineMetrics(demoGraph())
+    // The 27-person demo family was 1,689 px wide before partners were turned to their own side, 1,595 after.
+    const m = lineMetrics(smallDemoGraph())
     expect(m.widthPx).toBeLessThanOrEqual(1650)
     expect(m.meanSpanCards).toBeLessThanOrEqual(0.75)
   })
@@ -183,9 +183,9 @@ describe('how tidy the lines are', () => {
   })
 
   it('draws no corner squeezed by a line that almost runs straight', () => {
-    // The demo family had a child 13 px off the stem of its single parent: two clamped corners and a wobble.
-    expect(lineMetrics(demoGraph())).toMatchObject({ clampedCorners: 0 })
-    expect(lineMetrics(demoGraph()).jogs).toBeLessThanOrEqual(1)
+    // The 27-person demo family had a child 13 px off the stem of its single parent: two clamped corners and a wobble.
+    expect(lineMetrics(smallDemoGraph())).toMatchObject({ clampedCorners: 0 })
+    expect(lineMetrics(smallDemoGraph()).jogs).toBeLessThanOrEqual(1)
     expect(lineMetrics(randomFamily(4, 150)).clampedCorners).toBeLessThanOrEqual(1)
     // A block with no free room beside it pushes its neighbours the few pixels that bring its line straight.
     expect(lineMetrics(randomFamily(6, 600)).clampedCorners).toBeLessThanOrEqual(2)
@@ -196,4 +196,30 @@ describe('how tidy the lines are', () => {
     expect(m.totalLengthPerPerson).toBeLessThanOrEqual(4.4)
     expect(m.p95SpanCards).toBeLessThanOrEqual(15) // 23.7 before
   }, 30_000)
+})
+
+// The 82-person demo family (lib/demo-family.ts). Its chart is not held to the 27-person budgets: it is 4,396 px wide
+// and fits a 375 px phone at 8.5%. Only what holds on any honest layout is asserted here, plus the numbers measured
+// when the family was 82 people (9 crossings, 2 clamped corners), so a change that makes them worse shows up.
+describe('the 82-person demo family', () => {
+  const g = bigDemoGraph()
+  const l = layoutFamily(g)
+
+  it('has a card for everyone, and no two cards in a row closer than the pitch', () => {
+    expect(l.cards.size).toBe(g.persons.length)
+    for (const p of g.persons) expect(l.cards.has(p.id)).toBe(true)
+    for (const row of Map.groupBy([...l.cards.values()], (c) => c.y).values()) {
+      const xs = row.map((c) => c.x).sort((a, b) => a - b)
+      for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(PITCH - 0.01)
+    }
+  })
+
+  it('draws no line over another and none through a portrait', () => {
+    expect(quality(l, g)).toMatchObject({ overlaps: 0, throughCards: 0 })
+  })
+
+  it('keeps crossings and squeezed corners at the measured count, 9 and 2', () => {
+    expect(quality(l, g).crossings).toBeLessThanOrEqual(9)
+    expect(lineMetrics(g).clampedCorners).toBeLessThanOrEqual(2)
+  })
 })

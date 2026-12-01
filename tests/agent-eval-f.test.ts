@@ -21,8 +21,8 @@ describe('the list of tools', () => {
   it('stays near what it was with sixteen more tools in it, and has no ornament', async () => {
     const { tools } = await (await client(editor)).listTools()
     const size = JSON.stringify(tools).length
-    // Was 45 KB with the new tools in the old shape (36 KB without them); a budget so it cannot creep back.
-    expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(36_500)
+    // Two chronicle tools add about 700 bytes to the previous 36.5 KB budget.
+    expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(37_500)
     const text = JSON.stringify(tools)
     expect(text).not.toContain('$schema')
     expect(text).not.toContain('taskSupport')

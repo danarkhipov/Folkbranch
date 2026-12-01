@@ -35,7 +35,7 @@ ok('the choice survives a reload', (await checkbox('Births').getAttribute('aria-
 // Reset puts everything back.
 await page.getByRole('button', { name: 'Reset', exact: true }).click(); await sleep(500)
 ok('Reset checks every kind again', (await Promise.all(KINDS.map((k) => checkbox(k).getAttribute('aria-checked')))).every((v) => v === 'true'))
-ok('and the saved choice is the default', JSON.stringify(await saved()) === JSON.stringify({ people: true, events: true, trails: true, routes: 'recent', departed: false, hidden: [] }))
+ok('and the saved choice is the default', JSON.stringify(await saved()) === JSON.stringify({ people: true, events: true, trails: true, routes: 'recent', departed: false, chronicle: true, hidden: [] }))
 
 // The last kind cannot go: a map of nothing is not a choice anyone means.
 for (const k of KINDS.slice(0, -1)) await checkbox(k).click()

@@ -1,4 +1,15 @@
 {
+  "Discard unsaved changes?": "Discard unsaved changes?",
+  "Discard": "Discard",
+  "No entries yet. Use + to add one.": "No entries yet. Use + to add one.",
+  "Month": "Month",
+  "Day": "Day",
+  "Start date": "Start date",
+  "End date": "End date",
+  "Year is required; month and day are optional.": "Year is required; month and day are optional.",
+  "Specify an end date": "Specify an end date",
+  "Shown on the timeline": "Shown on the timeline",
+  "Enter a valid date and make sure the end is not before the start.": "Enter a valid date and make sure the end is not before the start.",
   "Never married_female": "Never married",
   "Not saved_failed": "Not saved",
   "Other_feminine": "Other",
@@ -57,5 +68,7 @@
   "{count} families_one": "{count} family",
   "{count} events_one": "{count} event",
   "{count} generations_one": "{count} generation",
-  "Import GEDCOM_noun": "Import GEDCOM"
+  "Import GEDCOM_noun": "Import GEDCOM",
+  "Show entries and historical shapes on this device.": "Show entries and historical shapes on this device.",
+  "Uncertain route segment": "Uncertain route segment"
 }

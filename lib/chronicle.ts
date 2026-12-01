@@ -2,8 +2,9 @@
 // Shared by the server and the browser, and pure: dates, the order entries stand in, the text in a reader's language,
 // and how a zone's dated outlines blend from one to the next.
 
-export const LANGS = ['ru', 'en', 'es', 'ca'] as const
-export type Lang = (typeof LANGS)[number]
+import { LANGS, type Lang } from './languages'
+export { LANGS }
+export type { Lang }
 /** Words in one or more languages: at least one. */
 export type Text = Partial<Record<Lang, string>>
 export type Tone = 1 | 2 | 3
@@ -134,11 +135,14 @@ export function topEntry<E extends Pick<Entry, 'lead' | 'fromYear' | 'key'>>(act
 }
 
 /** The words in the reader's language, else the archive's, else English, else the first there are. */
+export function textLanguage(text: Text | undefined, lang: string, archiveLang?: string): Lang | undefined {
+  if (!text) return undefined
+  for (const l of [lang, archiveLang, 'en', ...LANGS]) if (l && text[l as Lang]) return l as Lang
+  return undefined
+}
 export function pickText(text: Text | undefined, lang: string, archiveLang?: string): string {
-  if (!text) return ''
-  for (const l of [lang, archiveLang, 'en']) if (l && text[l as Lang]) return text[l as Lang]!
-  for (const l of LANGS) if (text[l]) return text[l]!
-  return ''
+  const selected = textLanguage(text, lang, archiveLang)
+  return selected ? text![selected]! : ''
 }
 
 /** A date as a reader reads it, to the precision it was written with. */
@@ -176,6 +180,13 @@ export function zoneBlend(zone: Pick<Zone, 'stages'>, y: number): Blend | null {
 
 /** How long an entry takes to come in and to go, in years. */
 export const FADE = 0.08
+/** A visible moment inside an entry, including short entries. */
+export const entryMoment = (e: Pick<Entry, 'fromYear' | 'toYear'>) => e.fromYear + Math.min(FADE, (e.toYear - e.fromYear) / 2)
+/** Include chronicle entries in the same range used by the timeline and clock. */
+export function chronicleRange(min: number, max: number, entries: Pick<Entry, 'fromYear' | 'toYear'>[]) {
+  for (const e of entries) { min = Math.min(min, Math.floor(e.fromYear)); max = Math.max(max, Math.ceil(e.toYear)) }
+  return { min, max }
+}
 /** How strongly an entry is drawn at a moment: 0 outside its years, rising over its first FADE and falling over its last. */
 export function entryFade(e: Pick<Entry, 'fromYear' | 'toYear'>, y: number): number {
   if (y < e.fromYear || y >= e.toYear) return 0
@@ -199,12 +210,23 @@ function* outlinePoints(o: Polygon | MultiPolygon): Generator<[number, number]> 
 
 /** The box a shape covers, as [[south, west], [north, east]], or null when it has no point. */
 export function entryBounds(shape: Shape): [[number, number], [number, number]] | null {
-  let s = Infinity, w = Infinity, n = -Infinity, e = -Infinity
-  const add = ([lat, lon]: [number, number]) => { s = Math.min(s, lat); n = Math.max(n, lat); w = Math.min(w, lon); e = Math.max(e, lon) }
+  let s = Infinity, n = -Infinity
+  const lons: number[] = []
+  const add = ([lat, lon]: [number, number]) => { s = Math.min(s, lat); n = Math.max(n, lat); lons.push((lon + 360) % 360) }
   if (shape.kind === 'places') for (const p of shape.places) { const at = stopPoint(p); if (at) add(at) }
   else if (shape.kind === 'route') for (const st of shape.stops) { const at = stopPoint(st); if (at) add(at) }
   else for (const z of shape.zones) for (const st of z.stages) for (const at of outlinePoints(st.outline)) add(at)
-  return s === Infinity ? null : [[s, w], [n, e]]
+  if (s === Infinity) return null
+  lons.sort((a, b) => a - b)
+  let gap = -1, next = 0
+  for (let i = 0; i < lons.length; i++) {
+    const d = (i + 1 < lons.length ? lons[i + 1] : lons[0] + 360) - lons[i]
+    if (d > gap) { gap = d; next = (i + 1) % lons.length }
+  }
+  let w = lons[next], e = lons[(next + lons.length - 1) % lons.length]
+  if (e < w) e += 360
+  if (w > 180) { w -= 360; e -= 360 }
+  return [[s, w], [n, e]]
 }
 
 /** A mention of a relative in an entry's text, as the app writes it: `[@Name](person:<id>)`. */

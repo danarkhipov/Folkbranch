@@ -8,6 +8,7 @@ import { say } from './app-config'
 import { reconcile } from './merge'
 import { subgraph } from '../graph/select'
 import { hiddenFor, hiddenIn, isPrivate, maskPerson } from './privacy'
+import { renameChronicleMentions } from './chronicle-mentions'
 
 export { hiddenFor }
 
@@ -295,11 +296,14 @@ export function updatePerson(actor: Actor, id: string, input: PersonInput, seen?
   const p = getPersonRow(id)
   return mutate(actor, { summary: `${label(p)}: ${Object.keys(input).map((k) => say(FIELD[k] ?? k)).join(', ')}`, personIds: [id], key: `person:${id}` }, (c) => {
     // Read here, inside the write: nothing can slip in between the comparison and the change.
-    const row = normalize(linkPlaces(seen ? reconcile(getPersonRow(id), input as Record<string, unknown>, seen) as PersonInput : input, PERSON_JSON(getPersonRow(id)) as Person))
+    const current = getPersonRow(id)
+    const row = normalize(linkPlaces(seen ? reconcile(current, input as Record<string, unknown>, seen) as PersonInput : input, PERSON_JSON(current) as Person))
     // Only an edit of a date is checked: a card saved wrong by an older version can still have its other fields fixed.
     if ('birthDate' in row || 'deathDate' in row) assertDates((row.birthDate ?? p.birthDate) as string, (row.deathDate ?? p.deathDate) as string)
     if (input.deathDate && input.living === undefined) row.living = false
-    return c.update('persons', id, row)
+    const updated = c.update('persons', id, row) as Person
+    renameChronicleMentions(c, id, personName(current), personName(updated))
+    return updated
   }) as Person
 }
 

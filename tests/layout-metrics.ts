@@ -2,8 +2,9 @@
 // numbers are measured before and after a change to routing or placement, so a change can be judged by them.
 import { CARD_W, layoutFamily, PITCH, type Layout } from '../lib/graph/layout'
 import type { Graph } from '../lib/types'
-import { PEOPLE, UNIONS } from '../lib/demo'
+import { DEMO_FAMILY } from '../lib/demo-family'
 import type { Person } from '../lib/types'
+import { PEOPLE, UNIONS } from './fixtures/demo-old-family'
 import { buildGraph, nearLines, quality } from './layout-quality'
 
 /** The corner radius the routing draws (lib/graph/layout.ts, CORNER). */
@@ -119,13 +120,26 @@ export function lineMetrics(g: Graph, opts: Parameters<typeof layoutFamily>[1] =
   }
 }
 
-/** The demo family of lib/demo.ts, as the chart sees it. */
-export function demoGraph() {
-  const year = (s: string) => +(s.match(/\d{4}/)?.[0] ?? NaN) || undefined
+const year = (s: string) => +(s.match(/\d{4}/)?.[0] ?? NaN) || undefined
+
+/**
+ * The old 27-person demo family, frozen in tests/fixtures/demo-old-family.ts. The layout budgets below were
+ * measured on it, so they keep their meaning while the demo grows.
+ */
+export function smallDemoGraph() {
   return buildGraph(
     PEOPLE.map(([id, , , sex, birth]) => [id, sex as Person['sex'], year(birth)]),
     PEOPLE.flatMap(([id, , , , , , , parents]) => (parents ?? []).map((p): [string, string] => [p, id])),
     UNIONS.map(([a, b]): [string, string] => [a, b]),
+  )
+}
+
+/** The current demo family of lib/demo-family.ts (82 people), as the chart sees it. */
+export function bigDemoGraph() {
+  return buildGraph(
+    DEMO_FAMILY.people.map((p) => [p.key, p.sex, year(p.birth)]),
+    DEMO_FAMILY.people.flatMap((p) => [p.father, p.mother].filter((x): x is string => !!x).map((parent): [string, string] => [parent, p.key])),
+    DEMO_FAMILY.unions.map((u): [string, string] => [u.a, u.b]),
   )
 }
 

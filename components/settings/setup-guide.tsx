@@ -41,6 +41,9 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
   const qc = useQueryClient()
   const { data: s } = useQuery({ queryKey: ['setup'], queryFn: () => api<Status>('setup/status') })
   const [open, setOpen] = useState<string | null>(null)
+  // The public demo shows no server folder, disk space or operator advice; the banner is how a screen knows it is the demo.
+  // The settings open only on the client (family-app loads them with dynamic(..., { ssr: false }) and mounts them on demand), so reading the document here is safe.
+  const [demo] = useState(() => !!document.querySelector('[data-demo-banner]'))
   if (!s) return <div className="h-40" />
   const toggle = (id: string) => () => setOpen(open === id ? null : id)
   // In the settings a step leads to its own screen; the same form is not repeated here.
@@ -79,9 +82,9 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
       </Step>
       <Step title={'Address and storage'} state={addressState} open={open === 'address' || addressState === 'problem'} onToggle={toggle('address')}>
         <p><span className="text-ink-soft">{t('Address')}:</span> <code className="break-all">{s.address}</code></p>
-        {s.addressWrong && <p role="alert" className="text-destructive break-anywhere">{t('The settings name another address, so sign-in will not work')}: <b>{s.addressWrong}</b>. {t('Change BETTER_AUTH_URL and restart the app.')}</p>}
+        {s.addressWrong && <p role="alert" className="text-destructive break-anywhere">{t('The settings name another address, so sign-in will not work')}: <b>{s.addressWrong}</b>.{!demo && ` ${t('Change BETTER_AUTH_URL and restart the app.')}`}</p>}
         {s.insecure && <p role="alert" className="text-destructive">{t('No https: sign-in links travel in the open. On a server, install with --domain.')}</p>}
-        <p><span className="text-ink-soft">{t('Data is in')}:</span> <code className="break-all">{s.dataDir}</code>{gb && ` · ${t('free_available')} ${gb} ${t('GB')}`}</p>
+        {!demo && <p><span className="text-ink-soft">{t('Data is in')}:</span> <code className="break-all">{s.dataDir}</code>{gb && ` · ${t('free_available')} ${gb} ${t('GB')}`}</p>}
         {s.lowDisk && <p role="alert" className="text-destructive">{t('The disk is almost full. Free some room or new files will not be saved.')}</p>}
       </Step>
     </div>

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { describe, it } from 'vitest'
 import { buildGraph, randomFamily } from './layout-quality'
-import { demoGraph, lineMetrics } from './layout-metrics'
+import { bigDemoGraph, lineMetrics, smallDemoGraph } from './layout-metrics'
 import type { Person } from '../lib/types'
 
 const year = (s: string) => +(s.match(/\d{4}/)?.[0] ?? NaN) || undefined
@@ -28,7 +28,7 @@ function generated(n: number) {
 
 describe.skipIf(!process.env.LINE_METRICS)('line metrics', () => {
   it('prints the numbers', () => {
-    const rows = { 'demo family': lineMetrics(demoGraph()), 'generated 2000': lineMetrics(generated(2000)), 'random 150': lineMetrics(randomFamily(4, 150)), 'random 600': lineMetrics(randomFamily(6, 600)) }
+    const rows = { 'demo family, 27 people (frozen)': lineMetrics(smallDemoGraph()), 'demo family, 82 people': lineMetrics(bigDemoGraph()), 'generated 2000': lineMetrics(generated(2000)), 'random 150': lineMetrics(randomFamily(4, 150)), 'random 600': lineMetrics(randomFamily(6, 600)) }
     writeFileSync(process.env.LINE_METRICS!, JSON.stringify(rows, null, 1))
   }, 120_000)
 })

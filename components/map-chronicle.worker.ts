@@ -6,6 +6,7 @@ import { morphAt, prepare, STEPS, type FlatPolygon, type Prepared } from '@/lib/
 type In =
   | { type: 'want'; id: number; q: number; a?: FlatPolygon[]; b?: FlatPolygon[]; others?: FlatPolygon[][] }
   | { type: 'soon'; id: number; a: FlatPolygon[]; b: FlatPolygon[]; others: FlatPolygon[][] }
+  | { type: 'drop'; id: number }
 
 interface Job { id: number; a: FlatPolygon[]; b: FlatPolygon[]; others: FlatPolygon[][]; prep: Prepared | null; done: Uint8Array; left: number; q: number }
 
@@ -62,6 +63,13 @@ scope.onmessage = (e) => {
   // A dedicated worker hears only the page that made it; this says so, and ignores a message from any other origin.
   if (e.origin && e.origin !== (self as unknown as { location: { origin: string } }).location.origin) return
   const m = e.data
+  if (m.type === 'drop') {
+    jobs.delete(m.id)
+    if (current === m.id) current = null
+    const i = later.indexOf(m.id)
+    if (i >= 0) later.splice(i, 1)
+    return
+  }
   const j = jobOf(m.id, m.a, m.b, m.others)
   if (!j) return
   if (m.type === 'want') { j.q = m.q; current = m.id }

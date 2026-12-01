@@ -3,9 +3,9 @@
 // touched and where to read more. The front page (wide screens) and the card in the bar (phones and tablets) both
 // print entries this way.
 import { useEffect, useState, type CSSProperties } from 'react'
-import { X } from 'lucide-react'
+import { Pencil, X } from 'lucide-react'
 import { useApp } from '@/lib/client'
-import { formatSpan, pickText, type Entry, type Shape, type Tone } from '@/lib/chronicle'
+import { formatSpan, pickText, textLanguage, type Entry, type Shape, type Tone } from '@/lib/chronicle'
 import { shortUrl } from '@/lib/linkify'
 import { ChronicleText, paragraphs } from './chronicle-text'
 
@@ -24,6 +24,7 @@ export interface ArticleActions {
   /** Story focus: the entry whose relatives alone stay in full ink, or none; pressed again, the whole family. */
   story?: string | null
   onStory?: (e: Entry | null) => void
+  onEdit?: (e: Entry) => void
 }
 
 /** A zone's swatch in the key, drawn as the map draws its hatch. */
@@ -43,17 +44,26 @@ export function ChronicleArticle({ entry, shape, short = false, actions }: { ent
   const when = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(entry.updatedAt))
   return (
     <article id={`chronicle-${entry.key}`} className="chronicle-article" aria-label={title}>
-      <p className="chronicle-kicker">{formatSpan(entry.from, entry.to, lang)}</p>
-      <h3 className="chronicle-headline">
-        {actions.onHeadline ? <button type="button" onClick={() => actions.onHeadline!(entry)}>{title}</button> : title}
-      </h3>
+      <header className="chronicle-entry-header">
+        <div>
+          <p className="chronicle-kicker">{formatSpan(entry.from, entry.to, lang)}</p>
+          <h3 className="chronicle-headline" lang={textLanguage(entry.title, lang, archiveLang)}>
+            {actions.onHeadline ? <button type="button" onClick={() => actions.onHeadline!(entry)}>{title}</button> : title}
+          </h3>
+        </div>
+        {actions.onEdit && (
+          <button type="button" className="chronicle-icon chronicle-edit" aria-label={t('Edit')} title={t('Edit')} onClick={() => actions.onEdit?.(entry)}>
+            <Pencil size={16} aria-hidden="true" />
+          </button>
+        )}
+      </header>
       {shape?.kind === 'zones' && (
         <ul className="chronicle-legend">
           {shape.zones.map((z) => <li key={z.id}><span className="chronicle-swatch" style={swatch(z.tone)} aria-hidden />{pick(z.name)}</li>)}
         </ul>
       )}
       {body && (
-        <div className="chronicle-body">
+        <div className="chronicle-body" lang={textLanguage(entry.body, lang, archiveLang)}>
           <ChronicleText value={body} first={cut} onPerson={(id) => actions.onPerson(id)} />
           {cut && <button type="button" className="chronicle-more" onClick={() => setMore(true)}>{t('Keep reading')}</button>}
         </div>
@@ -61,18 +71,18 @@ export function ChronicleArticle({ entry, shape, short = false, actions }: { ent
       {entry.people.length > 0 && (
         <section className="chronicle-family" aria-label={t('In the family')}>
           <p className="chronicle-kicker">{t('In the family')}</p>
-          {entry.people.map((l) => {
+          {entry.people.map((l, i) => {
             const year = l.year === undefined ? undefined : Math.floor(l.year)
             const face = actions.faceFor(l.personId)
             return (
-              <button key={`${l.personId}-${l.at ?? ''}`} type="button" className="chronicle-line" onClick={() => actions.onPerson(l.personId, l.year)}
+              <button key={`${l.personId}-${l.at ?? ''}-${i}`} type="button" className="chronicle-line" onClick={() => actions.onPerson(l.personId, l.year)}
                 onPointerEnter={() => actions.onHover?.(l.personId)} onPointerLeave={() => actions.onHover?.(null)} onFocus={() => actions.onHover?.(l.personId)} onBlur={() => actions.onHover?.(null)}>
                 <span className="chronicle-line-head">
                   {face ? <img src={face} alt="" className="chronicle-face" /> : <span className="chronicle-face" aria-hidden />}
                   <span className="chronicle-line-name">{actions.nameOf(l.personId)}</span>
                   {year !== undefined && <span className="chronicle-line-year">{year}</span>}
                 </span>
-                <span className="chronicle-line-text">{pick(l.text)}</span>
+                <span className="chronicle-line-text" lang={textLanguage(l.text, lang, archiveLang)}>{pick(l.text)}</span>
               </button>
             )
           })}

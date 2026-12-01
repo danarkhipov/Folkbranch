@@ -14,6 +14,8 @@ describe('what is saved of the layers', () => {
   it('reads nothing, damage and unknown values as the default', () => {
     expect(parseLayers(null)).toEqual(DEFAULT_LAYERS)
     expect(parseLayers('{not json')).toEqual(DEFAULT_LAYERS)
+    expect(parseLayers('{"chronicle":false}').chronicle).toBe(false)
+    expect(parseLayers('{"chronicle":"no"}').chronicle).toBe(true)
     expect(parseLayers('{"routes":"sideways","hidden":["birth","nonsense"],"trails":"yes"}')).toMatchObject({ routes: 'recent', hidden: ['birth'], trails: true })
   })
   it('keeps faces or marks on, and at least one kind of event', () => {

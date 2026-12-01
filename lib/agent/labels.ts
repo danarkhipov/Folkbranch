@@ -45,6 +45,7 @@ const READ: Record<string, [string, string]> = {
 }
 /** Ordinary edits: these can be allowed for a whole conversation. */
 const WRITE: Record<string, [string, string]> = {
+  chronicle_put: ['Записать событие хроники', 'Write a chronicle entry'],
   save_attachment: ['Сохранить файл в архив', 'Save the file to the archive'],
   create_person: ['Добавить человека', 'Add a person'],
   update_person: ['Изменить карточку', 'Change a card'],
@@ -70,6 +71,7 @@ const WRITE: Record<string, [string, string]> = {
 }
 /** Always asked. */
 const CAREFUL: Record<string, [string, string]> = {
+  chronicle_delete: ['Удалить событие хроники', 'Delete a chronicle entry'],
   delete_person: ['Удалить человека', 'Delete a person'],
   update_people: ['Изменить сразу нескольких', 'Change several people'],
   add_fact_to_people: ['Добавить факт нескольким', 'Add a fact to several people'],
@@ -99,6 +101,8 @@ const CAREFUL: Record<string, [string, string]> = {
 
 /** What an edit is while it runs, for the line of steps; the labels above ask for it, on the confirmation card. */
 const DOING: Record<string, [string, string]> = {
+  chronicle_put: ['Записывает событие хроники', 'Writing a chronicle entry'],
+  chronicle_delete: ['Удаляет событие хроники', 'Deleting a chronicle entry'],
   save_attachment: ["Сохраняет файл в архив", "Saving the file to the archive"],
   create_person: ["Добавляет человека", "Adding a person"],
   update_person: ["Меняет карточку", "Changing a card"],

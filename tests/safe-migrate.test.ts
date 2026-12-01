@@ -41,6 +41,19 @@ function oldArchive(count = 8) {
 }
 
 describe('a migration on an archive that holds data', () => {
+  it('indexes the kind of existing chronicle shapes without losing malformed rows', () => {
+    const data = temp()
+    run(data, migrationsUpTo(18))
+    const old = new Database(path.join(data, 'family.db'))
+    const insert = old.prepare('insert into chronicle (id, key, from_year, to_year, date_from, title, shape) values (?, ?, 1900, 1901, ?, ?, ?)')
+    insert.run('a', 'valid', '1900', '{}', JSON.stringify({ kind: 'route', stops: [] }))
+    insert.run('b', 'bad', '1900', '{}', '{broken')
+    old.close()
+    run(data, 'drizzle')
+    const now = new Database(path.join(data, 'family.db'), { readonly: true })
+    expect(now.prepare('select key, shape_kind from chronicle order by key').all()).toEqual([{ key: 'bad', shape_kind: null }, { key: 'valid', shape_kind: 'route' }])
+    now.close()
+  })
   it('leaves a copy as it was before, then moves on', () => {
     const data = oldArchive()
     run(data, 'drizzle')

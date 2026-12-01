@@ -12,12 +12,20 @@ import { RestoreForm } from './restore-form'
 
 interface BackupStatus { on: boolean; last: number | null; count: number; bytes: number; keep: number; problem: 'disk' | 'failed' | null }
 
+/**
+ * The banner is how a screen knows it is the public demo, which refuses a copy on the server and a restore (lib/demo-mode.ts).
+ * The data settings open only on the client (family-app loads the dialog with dynamic(..., { ssr: false }) and mounts it on demand),
+ * so reading the document in a state initializer is safe here, as in components/assistant-panel.tsx.
+ */
+const inDemo = () => !!document.querySelector('[data-demo-banner]')
+
 /** The server's own daily copies: when the last one was made, and what they are good for. */
 function DailyCopies() {
   const { t, lang } = useApp()
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: ['backups'], queryFn: () => api<BackupStatus>('backups/status') })
   const [busy, setBusy] = useState(false)
+  const [demo] = useState(inDemo)
   if (!data) return null
   const when = data.last ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(data.last) : null
   const mb = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(data.bytes / 1024 / 1024)
@@ -27,7 +35,8 @@ function DailyCopies() {
       {data.problem === 'disk' && <p role="alert" className="text-xs text-destructive">{t('No copy was made: the disk is almost full.')}</p>}
       {data.problem === 'failed' && <p role="alert" className="text-xs text-destructive">{t('The last copy failed. The server log says why.')}</p>}
       <p className="text-sm">{when ? `${t('Last copy')}: ${when}, ${mb} ${t('MB')}. ${t('Copies kept')}: ${data.count} ${t('of')} ${data.keep}.` : t('No copies yet. The first comes a few minutes after the start.')}</p>
-      <Button variant="outline" className="self-start" disabled={busy} onClick={async () => { setBusy(true); try { qc.setQueryData(['backups'], await api<BackupStatus>('backups/now', { method: 'POST' })) } finally { setBusy(false) } }}><DatabaseBackup /> {t(busy ? 'Copying…' : 'Copy now')}</Button>
+      {demo && <p className="text-xs leading-snug text-ink-soft">{t('The demo cannot make a copy on the server or restore from a file.')}</p>}
+      {!demo && <Button variant="outline" className="self-start" disabled={busy} onClick={async () => { setBusy(true); try { qc.setQueryData(['backups'], await api<BackupStatus>('backups/now', { method: 'POST' })) } finally { setBusy(false) } }}><DatabaseBackup /> {t(busy ? 'Copying…' : 'Copy now')}</Button>}
     </Section>
   )
 }
@@ -36,6 +45,7 @@ export function Files({ onText }: { onText: () => void }) {
   const { t, canEdit, me } = useApp()
   const [hide, setHide] = useState(true)
   const [importing, setImporting] = useState(false)
+  const [demo] = useState(inDemo)
   const { data: voices } = useQuery({ queryKey: ['stories', 'usage'], queryFn: () => api<{ used: number; limit: number }>('stories/usage'), enabled: me.role === 'owner' })
   const mb = (n: number) => Math.ceil(n / 1024 / 1024)
   return (
@@ -69,9 +79,10 @@ export function Files({ onText }: { onText: () => void }) {
           <p className="text-xs text-ink-soft">{t('Used')} {mb(voices.used)} {t('MB of')} {mb(voices.limit)} {t('MB')}.</p>
         </Section>
           )}
-          <Section danger title={t('Restore from a copy')} description={t('Replaces the whole current archive. We will ask once more first.')}>
+          {demo && <p className="text-xs leading-snug text-ink-soft">{t('The demo cannot make a copy on the server or restore from a file.')}</p>}
+          {!demo && <Section danger title={t('Restore from a copy')} description={t('Replaces the whole current archive. We will ask once more first.')}>
             <RestoreForm t={t} warning={t('The current archive will be replaced by this file. The old one stays on the server in the backups folder, but cannot be brought back from the app.')} />
-          </Section>
+          </Section>}
         </>
       )}
     </div>

@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { getDb, schema } from '../lib/db'
 import { loadDemo } from '../lib/demo'
+import { DEMO_FAMILY } from '../lib/demo-family'
 import { langFromHeader } from '../lib/i18n'
 import { langFromCookie, viewerLang } from '../lib/languages'
 import { archiveLang, say, setSetting } from '../lib/ops/app-config'
@@ -59,6 +60,6 @@ describe('the language', () => {
     const words = JSON.stringify([db.select().from(schema.persons).all(), db.select().from(schema.pages).all(), db.select().from(schema.media).all()])
     expect(words).toContain('Whitlock')
     expect(words).not.toMatch(/[а-яё]/i)
-    expect(db.select().from(schema.persons).all()).toHaveLength(27)
-  })
+    expect(db.select().from(schema.persons).all()).toHaveLength(DEMO_FAMILY.people.length)
+  }, 60_000) // loading 82 people with their portraits takes several seconds on a busy machine
 })

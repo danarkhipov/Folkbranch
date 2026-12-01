@@ -36,6 +36,9 @@ const checks = [
   { file: 'tests/ui/assistant-panel.mjs', port: 3595, stub: true },
   { file: 'tests/e2e/map.mjs', port: 3592 },
   { file: 'tests/ui/map-chronicle.mjs', port: 3599, chronicle: true },
+  { file: 'tests/ui/chronicle-editor.mjs', port: 3599, chronicle: true },
+  { file: 'tests/ui/chronicle-playback.mjs', port: 3599, chronicle: true },
+  { file: 'tests/ui/chronicle-layers.mjs', port: 3599, chronicle: true },
   { file: 'tests/ui/story-ask.mjs', port: 3597 },
   { file: 'tests/ui/map-reload.mjs', port: 3593, people: 2000, perf: true, chronicle: true },
 ].filter((c) => (perf || !c.perf) && (!only.length || only.some((o) => c.file.includes(o))))

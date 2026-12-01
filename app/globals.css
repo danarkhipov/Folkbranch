@@ -162,7 +162,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .pcard .ava img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
 .pcard:hover .ava { transform: translateY(-1px); }
 .pcard .nm { width: max-content; max-width: 150px; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; text-wrap: balance; font-family: var(--font-serif); font-weight: 600; font-size: calc(15px * var(--lbl, 1)); line-height: 1.25; padding: 0 6px; color: var(--ink); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.pcard .yr { font-size: calc(14px * var(--lbl, 1)); line-height: 1.3; color: #5c564a; margin-top: 2px; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.pcard .yr { font-size: calc(14px * var(--lbl, 1)); line-height: 1.3; color: #5c564a; margin-top: 2px; font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere; }
+/* An ISO date (1976-03-14) never breaks inside; the pair breaks only at the dash, which the .d spans keep apart. Any other date text wraps as before. */
+.pcard .yr .d { white-space: nowrap; }
 .pcard .rel { font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; margin-top: 3px; padding: 0 7px; border-radius: 10px; width: max-content; max-width: 166px; padding: 0 6px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .pcard .rel.me { color: var(--accent); background: #fffdf8; }
 /* The rare label longer than three lines shows whole while the card is under the cursor or in focus, above its neighbours. */
@@ -436,8 +438,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .family-map { transition: opacity .15s; }
 .family-map.map-waiting { opacity: 0; }
 .family-map.leaflet-container { background: color-mix(in srgb, var(--paper-dot) 75%, var(--ink-faint) 6%); font-family: var(--font-serif); overscroll-behavior: none; }
-/* Our own canvases (atlas, trails) sit in Leaflet panes; the bar lifts the map's buttons where they would meet. */
-.family-map .leaflet-bottom { bottom: var(--map-lift, 0px); }
 /* A face: centred on its spot, moved within a stack or ring by --dx/--dy, its name beside it on the side that was free. */
 .map-face { overflow: visible; }
 .map-face-in { position: absolute; left: 12px; top: 12px; width: 0; height: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
@@ -512,17 +512,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 /* The bar under the map: the track (a quiet histogram of the family's events, the line, decade ticks, labels every
    50 years), then the controls. On a phone it sits above the app's own bar, with room for fingers. */
 .map-bar { bottom: 12px; }
-/* With the person card open beside it, the bar centres in the room left of the card (and right of the chronicle's page). */
-.map-bar { left: calc(var(--map-left, 0px) + (100vw - var(--map-left, 0px) - var(--map-card, 0px)) / 2); max-width: calc(100vw - 16px - var(--map-left, 0px) - var(--map-card, 0px)); }
+/* The person card can narrow the bar. The chronicle fits above it. */
+.map-bar { left: calc((100vw - var(--map-card, 0px)) / 2); max-width: calc(100vw - 16px - var(--map-card, 0px)); }
 /* The view's corner (zoom, tree or map) holds the bottom right; the timeline stays centred on the screen where that
-   clears the corner, otherwise it moves left of it. The map's own zoom is pressed from the corner and stays hidden; the
-   map's credit sits above the corner. */
+   clears the corner, otherwise it moves left of it. The map's own zoom is pressed from the corner and stays hidden. */
 @media (min-width: 641px) {
   .map-bar {
-    left: min(calc(var(--map-left, 0px) + (100vw - var(--map-left, 0px) - var(--map-card, 0px)) / 2), calc(100vw - var(--map-card, 0px) - var(--view-tools-w, 0px) - 12px - min(960px, 100vw - var(--map-left, 0px) - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px)) / 2));
-    max-width: calc(100vw - var(--map-left, 0px) - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px));
+    left: min(calc((100vw - var(--map-card, 0px)) / 2), calc(100vw - var(--map-card, 0px) - var(--view-tools-w, 0px) - 12px - min(960px, 100vw - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px)) / 2));
+    max-width: calc(100vw - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px));
   }
-  .family-map .leaflet-bottom.leaflet-right { bottom: calc(16px + var(--view-tools-h, 0px)); }
 }
 .family-map .leaflet-control-zoom { display: none; }
 /* Where room is short the count of people on the map gives its room to the controls; the map itself shows them. */
@@ -580,14 +578,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 /* A chronicle entry as an article: on the front page (wide screens) and in the card inside the bar (phones, tablets). */
 .chronicle-article { animation: era-in .15s ease-out; }
 .chronicle-article + .chronicle-article { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.chronicle-entry-header { display: flex; align-items: flex-start; gap: 8px; }
+.chronicle-entry-header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chronicle-icon.chronicle-edit { flex: none; width: 44px; height: 44px; }
+.chronicle-edit:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .chronicle-kicker { display: block; margin: 0; font: 500 12px/16px var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
 .chronicle-headline { margin: 4px 0 0; font: 600 20px/24px var(--font-serif); color: var(--ink); }
 .chronicle-headline button { text-align: left; border-radius: 4px; }
 .chronicle-headline button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.chronicle-legend { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font: 13px/18px var(--font-sans); color: var(--ink); }
+.chronicle-legend { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font: 13px/18px var(--font-sans); color: var(--ink); }
 .chronicle-legend li { display: flex; align-items: center; gap: 8px; }
 .chronicle-swatch { flex: none; width: 14px; height: 14px; border-radius: 2px; }
-.chronicle-body { margin-top: 12px; font: 400 15px/23px var(--font-serif); color: var(--ink); }
+.chronicle-body { margin-top: 16px; font: 400 15px/23px var(--font-serif); color: var(--ink); }
 .chronicle-body p { margin: 0; }
 .chronicle-body p + p { margin-top: 10px; }
 .chronicle-body a, .chronicle-link { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
@@ -595,7 +597,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .chronicle-more { margin-top: 6px; font: 500 13px/20px var(--font-sans); color: var(--ink-soft); text-decoration: underline; text-underline-offset: 2px; }
 .chronicle-family { margin-top: 16px; }
 .chronicle-family .chronicle-kicker { margin-bottom: 4px; }
-.chronicle-line { display: block; width: 100%; padding: 6px 4px; border-radius: 6px; text-align: left; }
+.chronicle-line { display: block; width: 100%; padding: 8px; border-radius: 6px; text-align: left; }
 .chronicle-line:hover, .chronicle-line:focus-visible { background: var(--muted); }
 .chronicle-line-head { display: flex; align-items: center; gap: 8px; }
 .chronicle-face { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--muted); box-shadow: 0 0 0 1px var(--ink); filter: grayscale(.6) sepia(.35) contrast(.95); }
@@ -603,10 +605,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .chronicle-line-year { flex: none; font: 13px/20px var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ink-faint); }
 .chronicle-line-text { display: block; margin: 2px 0 0 32px; font: 14px/20px var(--font-serif); color: var(--ink-soft); }
 .chronicle-link { display: inline-block; margin-top: 12px; font: 13px/20px var(--font-sans); }
-.chronicle-story { display: flex; width: 100%; height: 36px; margin-top: 12px; border: 1px solid var(--border); }
+.chronicle-story { display: flex; width: 100%; min-height: 36px; height: auto; margin-top: 16px; padding-block: 6px; border: 1px solid var(--border); white-space: normal; }
 .chronicle-story[aria-pressed=true] { border-color: var(--ink); color: var(--ink); }
-@media (pointer: coarse) { .chronicle-story { height: 44px; } }
-.chronicle-print { margin: 10px 0 0; font: 12px/16px var(--font-sans); color: var(--ink-faint); }
+@media (pointer: coarse) { .chronicle-story { min-height: 44px; } }
+.chronicle-print { margin: 8px 0 0; font: 12px/16px var(--font-sans); color: var(--ink-faint); }
 @media (prefers-reduced-motion: reduce) { .chronicle-article { animation: none; } }
 /* The card inside the bar, above the track: its own scroll, a close button in the corner. */
 .chronicle-card { position: relative; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; padding: 10px 6px 8px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
@@ -617,53 +619,71 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .chronicle-switch button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 10px; height: 28px; border-radius: 6px; border: 1px solid var(--border); font: 13px/26px var(--font-sans); color: var(--ink-soft); }
 @media (pointer: coarse) { .map-bar .chronicle-switch button { min-height: 44px; } }
 /* The front page, from 1100 px: a column on the left of the map. */
-.chronicle { position: fixed; left: 12px; top: 64px; bottom: 12px; width: 360px; z-index: 15; display: flex; flex-direction: column; overflow: hidden; }
-.chronicle-mast { flex: none; display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--border); }
-.chronicle-label { flex: 1; font: 600 12px/1 var(--font-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
-.chronicle-year { margin-right: 6px; font: 500 24px/1 var(--font-serif); font-variant-numeric: tabular-nums; color: var(--ink); }
+.chronicle { position: fixed; left: 12px; top: 64px; max-height: calc(100dvh - 64px - var(--map-timeline-clearance, 150px)); width: 360px; z-index: 15; display: flex; flex-direction: column; overflow: hidden; }
+.chronicle-mast { flex: none; display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 2px 5px 2px 12px; border-bottom: 1px solid var(--border); }
+.chronicle-label { margin-inline-end: auto; font: 600 12px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
 .chronicle-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 6px; color: var(--ink-soft); }
 .chronicle-icon:hover:not(:disabled), .chronicle-icon[aria-pressed=true] { background: var(--muted); color: var(--ink); }
 .chronicle-icon:disabled { opacity: .35; }
-.chronicle-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 16px; }
+.chronicle-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 .chronicle-loading { display: flex; flex-direction: column; gap: 10px; }
 .chronicle-loading i { display: block; height: 12px; border-radius: 4px; background: var(--muted); }
 .chronicle-empty { margin: 0; font: 15px/23px var(--font-serif); color: var(--ink-soft); }
-.chronicle-none { display: flex; flex-direction: column; gap: 10px; }
 .chronicle-near, .chronicle-list button { display: block; width: 100%; padding: 8px 10px; border-radius: 6px; text-align: left; }
 .chronicle-near { border: 1px solid var(--border); }
 .chronicle-near:hover, .chronicle-list button:hover { background: var(--muted); }
 .chronicle-list-title { display: block; margin-top: 2px; font: 600 16px/20px var(--font-serif); color: var(--ink); }
 .chronicle-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .chronicle-list button.current { box-shadow: inset 3px 0 0 var(--accent); }
-.chronicle-foot { flex: none; display: flex; height: 48px; border-top: 1px solid var(--border); }
-.chronicle-foot button { flex: 1 1 0; min-width: 0; padding: 0 12px; font: 13px/1 var(--font-sans); color: var(--ink-soft); }
-.chronicle-foot button > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chronicle-foot button:first-child { text-align: left; border-right: 1px solid var(--border); }
-.chronicle-foot button:last-child { text-align: right; }
-.chronicle-foot button:hover:not(:disabled) { background: var(--muted); color: var(--ink); }
-.chronicle-foot button:disabled { opacity: .35; }
+.chronicle-toolbar { min-width: 0; display: flex; align-items: center; }
+.chronicle-mast .chronicle-icon { flex: none; width: 40px; height: 44px; font-size: 18px; }
+.chronicle-tool { display: inline-flex; align-items: center; gap: 4px; min-width: 0; min-height: 44px; padding: 0 4px; border-radius: 6px; color: var(--ink-soft); font-size: 13px; line-height: 1.15; text-align: start; }
+.chronicle-tool svg { flex: none; }
+.chronicle-tool:hover:not(:disabled), .chronicle-tool[aria-pressed=true] { background: var(--muted); color: var(--ink); }
+.chronicle-tool:disabled { opacity: .35; }
+@media (max-width: 1099px) {
+  .chronicle { top: auto; left: 12px; right: calc(var(--view-tools-w, 0px) + 12px); bottom: var(--map-timeline-clearance, 150px); width: auto; max-height: min(60dvh, 520px, calc(100dvh - var(--map-timeline-clearance, 150px) - 72px)); }
+  .chronicle-scroll { flex: 0 1 auto; }
+}
 /* The owner's switch: who sees the chronicle. A small eye beside the title while only the owner does. */
 .chronicle-draft { display: inline-block; margin-left: 6px; vertical-align: -1px; color: var(--ink-soft); }
 .chronicle-tab { position: fixed; left: 12px; top: 64px; z-index: 15; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; font: 500 14px/1 var(--font-sans); color: var(--ink); }
+@media (max-width: 1099px) { .chronicle-tab { top: auto; bottom: var(--map-timeline-clearance, 150px); min-height: 44px; } }
 .chronicle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .map-era-chip { animation: none; } }
 /* A phone: the chip goes to the buttons' row, on the right; the coarse pointer makes it 44 px tall, the pill stays 28. */
 @media (max-width: 640px) {
   .map-bar .map-era-chip { order: 5; margin-left: auto; max-width: calc(100% - 190px); }
+  .map-bar .map-controls:has(.map-chronicle-add) .map-era-chip { max-width: calc(100% - 240px); }
   .map-bar .map-era-chip > span { height: 28px; line-height: 28px; }
 }
-.map-now-inline { display: none; }
-@media (max-width: 640px) { .map-now-inline { display: inline; } }
 .map-bar .bar-btn:disabled { opacity: .35; cursor: default; background: none; }
 @media (max-width: 640px) {
-  .map-bar { bottom: 72px; }
-  .map-bar .map-controls { flex-wrap: wrap; }
+  .map-bar { bottom: 64px; padding-inline: 8px; }
+  .map-bar .map-controls { flex-wrap: wrap; column-gap: 2px; }
   .map-bar .map-count { display: none; }
-  /* The caption is one small line between the track and the buttons, so the bar is two rows of controls, not three. */
+  /* Only years with a family event need a caption row. */
   .map-bar .map-caption { order: -1; flex: 1 1 100%; padding: 0 4px; font-size: 12.5px; line-height: 18px; }
-  .map-bar .map-now { display: none; }
-  .map-bar { padding-inline: 8px; }
-  .map-bar .map-controls { column-gap: 2px; }
+  .map-bar .map-now { width: auto; margin-inline-start: 8px; }
+  /* The right rail is 50 px wide on touch screens, inset 8 px. Leave a 6 px gap. */
+  .map-follow { top: 8px; right: 64px; }
+  .chronicle { left: 8px; right: 8px; max-height: min(50dvh, calc(100dvh - var(--map-timeline-clearance, 150px) - 158px)); }
+  .chronicle-tab { left: 8px; }
+  .chronicle-scroll { padding: 12px; }
+}
+@media (max-width: 640px) and (max-height: 480px) {
+  .chronicle { right: 64px; max-height: calc(100dvh - var(--map-timeline-clearance, 150px) - 58px); }
+}
+@media (max-width: 1099px) {
+  .map-follow { width: 44px; height: 44px; padding: 0; }
+  .map-follow > span { display: none; }
+}
+@media (min-width: 641px) and (max-width: 1099px) {
+  .map-follow { top: auto; right: 8px; bottom: calc(var(--view-tools-h, 0px) + 12px); }
+}
+@media (min-width: 641px) and (max-width: 1099px) and (max-height: 480px) {
+  .map-follow { top: 68px; left: 12px; right: auto; bottom: auto; }
+  .chronicle { max-height: calc(100dvh - var(--map-timeline-clearance, 150px) - 120px); }
 }
 @media (pointer: coarse) { .map-bar button { min-height: 44px; min-width: 44px; } .map-track { height: 48px; } }
 .map-card { display: flex; flex-direction: column; gap: 4px; max-width: 240px; font-size: 14px; line-height: 1.35; color: var(--ink); }

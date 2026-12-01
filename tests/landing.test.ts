@@ -62,6 +62,7 @@ describe('site pages', () => {
       expect(title.length, `${p.rel} title length`).toBeGreaterThan(20)
       expect(title.length, `${p.rel} title length`).toBeLessThanOrEqual(70)
       expect(titles.has(title), `${p.rel} repeats a title`).toBe(false)
+      expect(title, `${p.rel} title separator is '·', not a dash`).not.toMatch(/ [—–-] /)
       titles.add(title)
       const d = tags(p.html, 'meta').filter((m) => attr(m, 'name') === 'description')
       expect(d, `${p.rel} description`).toHaveLength(1)
@@ -231,5 +232,51 @@ describe('404 page', () => {
     const robots = tags(html, 'meta').find((m) => attr(m, 'name') === 'robots')
     expect(attr(robots ?? '', 'content')).toMatch(/noindex/)
     expect(sitemapUrls.some((u) => u.endsWith('404.html'))).toBe(false)
+  })
+})
+
+describe('home pages', () => {
+  const homes = pages.filter((p) => ['index.html', 'ru/index.html'].includes(p.rel))
+  const installCommand = 'curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh'
+
+  it('offers the live demo first, the steps next and the install block after them, with the real command to copy', () => {
+    for (const p of homes) {
+      expect(p.html, p.rel).toContain(`href="https://demo.folkbranch.com/${p.rel.startsWith('ru/') ? '?lang=ru' : ''}"`)
+      expect(p.html, p.rel).toContain('href="#install"')
+      expect(p.html, p.rel).toMatch(/<section id="install"/)
+      expect(p.html, p.rel).toContain(`<code id="c-mac">${installCommand}</code>`)
+      expect(p.html.indexOf('id="how"'), p.rel).toBeLessThan(p.html.indexOf('id="install"'))
+    }
+  })
+
+  it('has six questions, the first three open and the rest closed', () => {
+    for (const p of homes) {
+      const faq = p.html.match(/<div class="faq">[\s\S]*?<\/div>/)![0]
+      const items = faq.match(/<details[^>]*>/g) ?? []
+      expect(items.length, p.rel).toBe(6)
+      expect(items.map((t) => t.includes('open')), p.rel).toEqual([true, true, true, false, false, false])
+    }
+  })
+
+  it('keeps the old decoration and the claims we cannot stand behind off the page', () => {
+    const banned = [/chapter (one|two|three|four|five|six|seven)/i, /глава (первая|вторая|третья|четвёртая|пятая|шестая|седьмая)/i, /kept for good/i, /not even we can see/i, /nobody can close/i, /family\.db/i]
+    for (const p of homes) for (const re of banned) expect(visibleText(p.html), `${p.rel} ${re}`).not.toMatch(re)
+  })
+})
+
+describe('demo links', () => {
+  it('open the demo in the language of the page they sit on', () => {
+    let seen = 0
+    for (const p of pages) {
+      const ru = p.rel.startsWith('ru/')
+      for (const t of tags(p.html, 'a')) {
+        const href = attr(t, 'href')
+        if (!/^https:\/\/demo\.folkbranch\.com(\/|$)/.test(href)) continue
+        seen++
+        const lang = new URL(href).searchParams.get('lang')
+        expect(lang, `${p.rel} demo link ${href}`).toBe(ru ? 'ru' : null)
+      }
+    }
+    expect(seen).toBeGreaterThan(0)
   })
 })

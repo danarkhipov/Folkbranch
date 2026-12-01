@@ -1,6 +1,7 @@
 // The demo family gives the map something to draw, in either language: towns with a point, and lives that move.
 import { describe, expect, it } from 'vitest'
 import { loadDemo } from '../lib/demo'
+import { DEMO_FAMILY } from '../lib/demo-family'
 import { translate } from '../lib/i18n'
 import { descentLine } from '../lib/map-line'
 import { mapTimeline } from '../lib/map-timeline'
@@ -21,7 +22,7 @@ describe('the demo family on the map', () => {
       const all = getGraph(owner)
       const graph: Graph = { ...all, persons: all.persons.filter((p) => !seen.has(p.id)) }
       graph.persons.forEach((p) => seen.add(p.id))
-      expect(graph.persons).toHaveLength(27)
+      expect(graph.persons).toHaveLength(DEMO_FAMILY.people.length)
       const places = listPlaces(owner)
       const tl = mapTimeline(graph, places, (k) => translate(lang, k))
 
@@ -49,6 +50,6 @@ describe('the demo family on the map', () => {
 
       // A place written by an old name still finds its record.
       if (lang === 'ru') expect(findPlace('Ленинград', places)?.name).toBe('Санкт-Петербург')
-    })
+    }, 60_000) // loading 82 people with their portraits takes several seconds on a busy machine
   }
 })

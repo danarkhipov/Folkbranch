@@ -55,7 +55,7 @@ describe('the chronicle on the map, loaded on demand', () => {
 
   it('the entries are asked for only with a switch on, and the shapes only with the history on', () => {
     const src = readFileSync('components/map-view.tsx', 'utf8')
-    expect(src).toMatch(/useQuery\(\{ queryKey: \['chronicle'\], queryFn: \(\) => api<ChronicleList>\('chronicle'\), enabled: history \|\| words \}\)/)
+    expect(src).toMatch(/const chronicle = useQuery\(\{[^\n]*api<ChronicleList>\([^\n]*enabled: history \|\| words \}\)/)
     expect(src).toMatch(/const entries = \(history \|\| words\) && chronicle\.data\?\.entries \|\| NO_ENTRIES/)
     expect(src).toMatch(/entries\.filter\(\(e\) => history && e\.hasShape\)/)
     // No other way to the list or a shape in the map.

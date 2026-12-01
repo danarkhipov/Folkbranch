@@ -19,6 +19,7 @@ export type RemoteDraw = (view: Omit<View, 'ctx'>, pw: number, ph: number) => Pr
 export function canvasLayer(L: typeof Leaflet, pane: string, draw: ((v: View) => void) | null, remote?: RemoteDraw, stop?: () => void): CanvasLayer {
   let map: Leaflet.Map | null = null
   const canvas = document.createElement('canvas')
+  if (pane === 'chronicle') canvas.setAttribute('aria-hidden', 'true')
   // A picture drawn elsewhere is put in at once, without a copy.
   const shown = remote ? canvas.getContext('bitmaprenderer')! : null
   let busy = false, again = false

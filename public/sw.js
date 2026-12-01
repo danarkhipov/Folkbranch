@@ -1,6 +1,6 @@
 // Only what holds no family data: the app's own hashed files, the fonts, and a page for when there is no connection.
 // Nothing from /api is ever stored here, so a shared computer keeps no one's archive.
-const CACHE = 'folkbranch-v2'
+const CACHE = 'folkbranch-v3'
 const OFFLINE = '/offline.html'
 // Every release brings new hashed files and the old ones are never asked for again: after a year of updates the cache would only grow.
 const KEEP = 400

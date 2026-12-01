@@ -6,7 +6,7 @@ import { OPS } from '@/lib/ops/registry'
 
 export type Ctx = { actor: Actor; params: Record<string, string>; req: Request; query: URLSearchParams; body: () => Promise<any> }
 export type Handler = (c: Ctx) => unknown | Promise<unknown>
-export interface Route { method: string; path: string; handler: Handler; summary: string; op?: string; human?: boolean; guest?: boolean }
+export interface Route { method: string; path: string; handler: Handler; summary: string; op?: string; bodySchema?: z.ZodType; versionHeader?: boolean; conditional?: boolean; human?: boolean; guest?: boolean }
 
 export const role = z.enum(['owner', 'editor', 'reader'])
 
@@ -27,12 +27,14 @@ export function openApi(routes: Route[]) {
     if (r.human) continue
     const path = `/api/v1/${r.path.replace(/:(\w+)/g, '{$1}')}`
     const parameters = [...r.path.matchAll(/:(\w+)/g)].map((m) => ({ name: m[1], in: 'path', required: true, schema: { type: 'string' } }))
-    const schema = r.op && r.method !== 'DELETE' ? z.toJSONSchema(OPS[r.op].input, { unrepresentable: 'any' }) : null
+    if (r.versionHeader) parameters.push({ name: 'If-Match', in: 'header', required: false, schema: { type: 'string' } })
+    if (r.conditional) parameters.push({ name: 'If-None-Match', in: 'header', required: false, schema: { type: 'string' } })
+    const schema = r.op && r.method !== 'DELETE' ? z.toJSONSchema(r.bodySchema ?? OPS[r.op].input, { unrepresentable: 'any' }) : null
     ;(paths[path] ??= {})[r.method.toLowerCase()] = {
       summary: r.summary,
       ...(parameters.length ? { parameters } : {}),
       ...(schema ? { requestBody: { content: { 'application/json': { schema } } } } : {}),
-      responses: { 200: { description: 'Done' }, ...(r.op ? { 202: { description: 'Queued for review: status pending_review, with a temporary id' } } : {}), 401: { description: 'No valid token' }, 403: { description: 'Not allowed' } },
+      responses: { 200: { description: 'Done', ...(r.conditional ? { headers: { ETag: { description: 'Validator for the filtered response', schema: { type: 'string' } } } } : {}) }, ...(r.conditional ? { 304: { description: 'The filtered response is unchanged' } } : {}), ...(r.op ? { 202: { description: 'Queued for review: status pending_review, with a temporary id' } } : {}), 401: { description: 'No valid token' }, 403: { description: 'Not allowed' } },
     }
   }
   return {

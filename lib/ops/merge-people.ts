@@ -7,6 +7,7 @@ import { getDb, schema } from '../db'
 import { personName, yearOf, type Claim, type ClaimField, type Fact, type Source } from '../types'
 import { Actor, Changes, mutate, mutateGroup, newId, OpError, requireRole } from './core'
 import { getPersonRow } from './people'
+import { mapChronicleStrings, replaceDefaultMention } from './chronicle-mentions'
 import { getSetting, say, tell, setSetting } from './settings'
 
 export const MERGE_FIELDS = ['givenName', 'patronymic', 'surname', 'maidenName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'sex', 'otherNames'] as const
@@ -145,8 +146,35 @@ function movePeopleLinks(c: Changes, keepId: string, dropId: string) {
   }
 }
 
-function moveContent(c: Changes, keepId: string, dropId: string) {
+function moveContent(c: Changes, keepId: string, dropId: string, keepName: string, dropName: string, chosenName: string) {
   const db = getDb()
+  // Keep a chronicle's person references and explicit mentions attached to the surviving card.
+  // Tracked updates make the entire change reversible with the merge.
+  const { id, people: peopleColumn, title: titleColumn, body: bodyColumn, updatedAt } = schema.chronicle
+  for (const row of db.select({ id, people: peopleColumn, title: titleColumn, body: bodyColumn, updatedAt }).from(schema.chronicle).all()) {
+    let lines: { personId: string }[], titleValue: unknown, bodyValue: unknown
+    try {
+      const parsed: unknown = JSON.parse(row.people)
+      titleValue = JSON.parse(row.title); bodyValue = JSON.parse(row.body)
+      if (!Array.isArray(parsed) || parsed.some((line) => !line || typeof line !== 'object' || typeof line.personId !== 'string')) throw new Error('invalid people')
+      lines = parsed
+    } catch {
+      // Leave an unrelated damaged entry untouched. If it may name the person, do not silently orphan it.
+      if ([row.people, row.title, row.body].some((value) => value.includes(dropId) || value.includes('\\u'))) throw new OpError(409, 'A damaged chronicle entry may reference this person; repair it before merging')
+      continue
+    }
+    const relabel = (value: unknown) => replaceDefaultMention(replaceDefaultMention(value, keepId, keepName, chosenName), dropId, dropName, chosenName)
+    const transform = (value: unknown) => mapChronicleStrings(relabel(value), (text) => text.replaceAll(`person:${dropId})`, `person:${keepId})`))
+    const people = JSON.stringify((transform(lines) as typeof lines).map((line) => line.personId === dropId ? { ...line, personId: keepId } : line))
+    const text = (raw: string, value: unknown) => {
+      const next = JSON.stringify(transform(value))
+      return next === JSON.stringify(value) ? raw : next
+    }
+    const title = text(row.title, titleValue), body = text(row.body, bodyValue)
+    if (people !== row.people || title !== row.title || body !== row.body) {
+      c.update('chronicle', row.id, { people, title, body, updatedAt: Math.max(Date.now(), row.updatedAt + 1) })
+    }
+  }
   for (const p of db.select({ id: schema.pages.id }).from(schema.pages).where(eq(schema.pages.personId, dropId)).all()) c.update('pages', p.id, { personId: keepId })
   for (const p of db.select({ id: schema.pages.id, content: schema.pages.content }).from(schema.pages).all()) {
     const next = renamed(p.content, dropId, keepId)
@@ -239,7 +267,7 @@ export function mergePeople(actor: Actor, raw: unknown) {
       updatedAt: Math.max(Date.now(), keep.updatedAt + 1),
     }
     movePeopleLinks(c, keepId, dropId)
-    moveContent(c, keepId, dropId)
+    moveContent(c, keepId, dropId, personName(keep), personName(drop), personName({ givenName: String(chosen.givenName ?? ''), surname: String(chosen.surname ?? '') }))
     c.update('persons', keepId, row)
     c.remove('persons', dropId)
     moveOutsideHistory(keepId, dropId)

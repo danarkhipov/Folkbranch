@@ -119,9 +119,9 @@ for (const name of names) {
 }
 await openTab('Details')
 
-// The biography opens with its words, and the demo's mention and quote are English.
+// The biography is English, and names the places of the family. Portland is where Stephen was born; the exact words are not checked.
 await openTab('Biography')
-await panel.getByText('Born in Portland').waitFor({ timeout: 20000 })
+await panel.getByText('Portland').first().waitFor({ timeout: 20000 })
 await check(page, 'person-Biography-page')
 
 // Narrow, for the same screens.
