@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { parseFamilyText, planFamilyText, type PlannedOp } from '../textformat'
 import * as claims from '../claims'
-import { personName, type Certainty, type ParentKind, type UnionEnd, type UnionKind } from '../types'
+import { personName } from '../types'
 import { newId, OpError, rollbackTo, undoPart } from './core'
 import { importGedcom } from './gedcom'
 import { caseFiles, importCase } from './kinship-case'
@@ -20,8 +20,9 @@ import { movePageInput } from './op-defs'
 import { undoOperation } from './undo-operation'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
-import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkPatch, assertVersion, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { certainty, personInput, claimField, sourceInput, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkPatch, assertVersion, FIELD, REL, nameOfReal, pageName } from './op-defs'
 import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from './person-page-writes'
+import { addRelationWrite } from './relation-write'
 
 /** What a place change says to the person accepting it. */
 const placeDetails = (p: { kind?: string; otherNames?: { name: string; years?: string }[]; lat?: number | null; lon?: number | null; note?: string }) => [
@@ -191,11 +192,7 @@ export const OPS: Record<string, Def> = {
   add_relation: def({
     risk: 'write',
     description: 'Link two existing people: `other` becomes the father, mother, son, daughter or spouse of `to`.',
-    input: z.object({
-      type: relationType, to: z.string(), other: z.string(), otherParentId: z.string().nullish(),
-      kind: z.enum(['birth', 'adopted', 'foster', 'step']).optional(), certainty: certainty.optional(),
-      unionKind: z.enum(['marriage', 'civil']).optional(), startDate: z.string().optional(), endDate: z.string().optional(), endKind: z.enum(['divorced', 'separated', 'widowed']).optional(),
-    }),
+    ...addRelationWrite,
     refs: { to: 'persons', other: 'persons' },
     prepare: (a, x) => {
       if (!isAgent(a) || isTemp(x.to) || isTemp(x.other)) return x
@@ -210,7 +207,6 @@ export const OPS: Record<string, Def> = {
       if (x.otherParentId && !isTemp(x.otherParentId)) personFor(a, x.otherParentId)
       return x
     },
-    apply: (a, x) => people.linkPeople(a, x.type, x.to, x.other, x.otherParentId, { kind: x.kind as ParentKind, certainty: x.certainty as Certainty, unionKind: x.unionKind as UnionKind, startDate: x.startDate, endDate: x.endDate, endKind: x.endKind as UnionEnd | undefined }),
     describe: (x, c) => ({ text: `${c.name(x.other)} — ${tell(REL[x.type])}: ${c.name(x.to)}`, details: [x.startDate, x.kind && x.kind !== 'birth' && x.kind, x.certainty === 'assumed' && tell('assumption')].filter(Boolean) }),
   }),
   update_relation: def({
