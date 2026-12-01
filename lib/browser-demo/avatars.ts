@@ -8,13 +8,16 @@ export async function prepareDemoAvatars(client: BrowserDemoClient, graph: Graph
   const ids = [...new Set(graph.persons.map((person) => person.avatarMediaId).filter((id): id is string => !!id))]
   const next = new Map<string, string>()
   try {
+    let files: { name: string; bytes: Uint8Array }[] = []
+    try {
+      if (ids.length) files = await client.request({ type: 'media.readMany', filenames: ids.map((id) => `${id}.thumb.webp`) })
+    } catch (error) {
+      if ((error as { status?: number })?.status !== 404) throw error
+    }
+    const byName = new Map(files.map((file) => [file.name, file.bytes]))
     for (const id of ids) {
-      try {
-        const bytes = await client.request<Uint8Array>({ type: 'media.read', filename: `${id}.thumb.webp` })
-        next.set(id, URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/webp' })))
-      } catch (error) {
-        if ((error as { status?: number })?.status !== 404) throw error
-      }
+      const bytes = byName.get(`${id}.thumb.webp`)
+      if (bytes) next.set(id, URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/webp' })))
     }
   } catch (error) {
     for (const url of next.values()) URL.revokeObjectURL(url)

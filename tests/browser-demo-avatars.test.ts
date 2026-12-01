@@ -7,12 +7,13 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('browser demo portraits', () => {
   it('uses local image URLs and releases them after the demo closes', async () => {
-    const request = vi.fn().mockResolvedValue(new Uint8Array([1, 2]))
+    const request = vi.fn().mockResolvedValue([{ name: 'portrait.thumb.webp', bytes: new Uint8Array([1, 2]) }])
     const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:demo')
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     const graph = { persons: [{ avatarMediaId: 'portrait' }, { avatarMediaId: 'portrait' }] } as Graph
     const release = await prepareDemoAvatars({ request } as unknown as BrowserDemoClient, graph)
     expect(request).toHaveBeenCalledTimes(1)
+    expect(request).toHaveBeenCalledWith({ type: 'media.readMany', filenames: ['portrait.thumb.webp'] })
     expect(demoAvatar('portrait')).toBe('blob:demo')
     expect(demoAvatar('missing')).toBeUndefined()
     release()

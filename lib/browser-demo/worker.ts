@@ -8,9 +8,11 @@ import { cleanText } from '../ops/clean-text'
 import { openBrowserDatabase } from './open'
 import { installBrowserDatabase } from './runtime-db'
 import type { DemoRequest } from './protocol'
-import { readSeedMedia } from './media-pack'
+import { readSeedMedia, readSeedMediaBatch } from './media-pack'
 import { demoApi } from './api'
 import { verifySeed } from './seed-integrity'
+import { getSetting } from '../ops/app-config'
+import { isLang } from '../languages'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
 let opened = false
@@ -18,7 +20,10 @@ let queue = Promise.resolve()
 
 async function execute(command: DemoRequest): Promise<unknown> {
   if (command.type === 'open') {
-    if (opened) return null
+    if (opened) {
+      const language = getSetting('language')
+      return { archiveLang: isLang(language) ? language : 'en' }
+    }
     const response = await fetch('/browser-demo/migrations.json')
     if (!response.ok) throw new Error('Demo migrations are unavailable')
     const migrations = await response.json() as MigrationMeta[]
@@ -36,12 +41,14 @@ async function execute(command: DemoRequest): Promise<unknown> {
     } : undefined)
     installBrowserDatabase(db)
     opened = true
-    return null
+    const language = getSetting('language')
+    return { archiveLang: isLang(language) ? language : 'en' }
   }
   if (!opened) throw new Error('The demo database is not open')
   switch (command.type) {
     case 'graph': return getGraph(actor)
     case 'media.read': return readSeedMedia(command.filename)
+    case 'media.readMany': return readSeedMediaBatch(command.filenames)
     case 'api': return demoApi(actor, command.method, command.path, command.json)
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': {
