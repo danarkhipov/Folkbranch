@@ -1,5 +1,6 @@
 // An unmounted HTTP boundary for the future demo AI gateway. It deliberately provides no CORS policy, origin-based
-// authorization, provider, or route: callers must inject the existing trusted visitor-grant verifier.
+// authorization, provider, or route: callers must inject the existing trusted visitor-grant verifier. Raw request
+// framing remains the trusted ingress's job; a bridge that converts an HTTP request to Request may normalize headers.
 import { performance } from 'node:perf_hooks'
 import { DemoAiGatewayError, runDemoAiGateway, type DemoAiGatewayOptions } from './ai-gateway'
 
@@ -12,7 +13,8 @@ const MAX_BODY_TIMEOUT_MS = 15_000
 type HttpErrorCode = 'invalid_request' | 'payload_too_large' | 'cancelled' | 'timeout'
 
 class HttpInputError extends Error {
-  constructor(readonly code: HttpErrorCode) { super(code) }
+  readonly code: HttpErrorCode
+  constructor(code: HttpErrorCode) { super(code); this.code = code }
 }
 
 function jsonResponse(status: number, error: string) {
@@ -42,12 +44,14 @@ function errorResponse(code: string, request: Request) {
 
 async function readBoundedJson(request: Request, timeoutMs: number): Promise<unknown> {
   const declared = request.headers.get('content-length')
+  let declaredLength: bigint | undefined
   if (declared !== null) {
     if (!/^\d+$/.test(declared)) {
       cancelRequestBody(request)
       throw new HttpInputError('invalid_request')
     }
-    if (BigInt(declared) > BigInt(DEMO_AI_HTTP_BODY_LIMIT)) {
+    declaredLength = BigInt(declared)
+    if (declaredLength > BigInt(DEMO_AI_HTTP_BODY_LIMIT)) {
       cancelRequestBody(request)
       throw new HttpInputError('payload_too_large')
     }
@@ -108,12 +112,18 @@ async function readBoundedJson(request: Request, timeoutMs: number): Promise<unk
         void reader.cancel().catch(() => {})
         throw new HttpInputError('payload_too_large')
       }
+      if (!(value instanceof Uint8Array)) {
+        void reader.cancel().catch(() => {})
+        throw new HttpInputError('invalid_request')
+      }
       size += value.byteLength
       if (size > DEMO_AI_HTTP_BODY_LIMIT) {
         void reader.cancel().catch(() => {})
         throw new HttpInputError('payload_too_large')
       }
-      chunks.push(value)
+      const ownedChunk = new Uint8Array(value.byteLength)
+      ownedChunk.set(value)
+      chunks.push(ownedChunk)
     }
   } catch (error) {
     if (error instanceof HttpInputError) throw error
@@ -123,6 +133,7 @@ async function readBoundedJson(request: Request, timeoutMs: number): Promise<unk
     try { reader.releaseLock() } catch { /* the stream may already have been cancelled */ }
   }
 
+  if (declaredLength !== undefined && BigInt(size) !== declaredLength) throw new HttpInputError('invalid_request')
   const bytes = new Uint8Array(size)
   let offset = 0
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
@@ -147,7 +158,10 @@ export async function handleDemoAiRequest(request: Request, options: DemoAiHttpO
     cancelRequestBody(request)
     return jsonResponse(404, 'not_found')
   }
-  if (request.signal.aborted) return errorResponse('cancelled', request)
+  if (request.signal.aborted) {
+    cancelRequestBody(request)
+    return errorResponse('cancelled', request)
+  }
   if (request.method !== 'POST') {
     cancelRequestBody(request)
     return new Response(JSON.stringify({ error: 'method_not_allowed' }), {
@@ -159,6 +173,15 @@ export async function handleDemoAiRequest(request: Request, options: DemoAiHttpO
     cancelRequestBody(request)
     return jsonResponse(415, 'unsupported_media_type')
   }
+  if (request.headers.has('content-length') && request.headers.has('transfer-encoding')) {
+    cancelRequestBody(request)
+    return jsonResponse(400, 'invalid_request')
+  }
+  const contentEncoding = request.headers.get('content-encoding')
+  if (contentEncoding !== null && contentEncoding.trim().toLowerCase() !== 'identity') {
+    cancelRequestBody(request)
+    return jsonResponse(415, 'unsupported_media_type')
+  }
 
   try {
     const bodyTimeoutMs = Number.isSafeInteger(options.bodyTimeoutMs) && options.bodyTimeoutMs! > 0
@@ -166,6 +189,7 @@ export async function handleDemoAiRequest(request: Request, options: DemoAiHttpO
       : DEMO_AI_HTTP_BODY_TIMEOUT_MS
     const input = await readBoundedJson(request, bodyTimeoutMs)
     const answer = await runDemoAiGateway(input, { ...options, signal: request.signal })
+    if (request.signal.aborted) return errorResponse('cancelled', request)
     const serialized = JSON.stringify(answer)
     if (new TextEncoder().encode(serialized).byteLength > DEMO_AI_HTTP_OUTPUT_LIMIT) return jsonResponse(502, 'model_unavailable')
     return new Response(serialized, { status: 200, headers: { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' } })

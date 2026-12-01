@@ -111,6 +111,38 @@ describe('unmounted demo AI HTTP adapter', () => {
     expect(remaining()).toBe(2)
   })
 
+  it('rejects framing conflicts, unsupported encodings, and false or malformed lengths before grant or debit', async () => {
+    initializeLedger(3)
+    const verifier = vi.fn(() => true)
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    const deps = options({ verifyVisitorGrant: verifier, model: { complete } })
+    const body = JSON.stringify(input)
+    const bytes = new TextEncoder().encode(body)
+    const makeRequest = (headers: Record<string, string>) => {
+      const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(bytes); controller.close() } }, { highWaterMark: 0 })
+      return new Request('http://localhost/unused-ai-adapter', {
+        method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: stream, duplex: 'half',
+      } as RequestInit & { duplex: 'half' })
+    }
+    const invalidHeaders: { name: string; headers: Record<string, string>; status: number }[] = [
+      { name: 'zero content length', headers: { 'content-length': '0' }, status: 400 },
+      { name: 'short content length', headers: { 'content-length': '1' }, status: 400 },
+      { name: 'long content length', headers: { 'content-length': String(bytes.byteLength + 1) }, status: 400 },
+      { name: 'content length plus transfer encoding', headers: { 'content-length': String(bytes.byteLength), 'transfer-encoding': 'chunked' }, status: 400 },
+      { name: 'unsupported gzip encoding', headers: { 'content-encoding': 'gzip' }, status: 415 },
+      { name: 'malformed content length', headers: { 'content-length': '1x' }, status: 400 },
+      { name: 'conflicting content lengths', headers: { 'content-length': '1, 2' }, status: 400 },
+    ]
+    for (const invalid of invalidHeaders) {
+      const res = await handleDemoAiRequest(makeRequest(invalid.headers), deps)
+      expect(res.status, invalid.name).toBe(invalid.status)
+      expect(await res.json(), invalid.name).toEqual({ error: invalid.status === 415 ? 'unsupported_media_type' : 'invalid_request' })
+      expect(remaining(), invalid.name).toBe(3)
+      expect(verifier, invalid.name).not.toHaveBeenCalled()
+      expect(complete, invalid.name).not.toHaveBeenCalled()
+    }
+  })
+
   it('rejects declared and streamed oversized bodies before grant, debit, or model calls', async () => {
     initializeLedger(2)
     const verifier = vi.fn(() => true)
@@ -215,6 +247,34 @@ describe('unmounted demo AI HTTP adapter', () => {
     expect(remaining()).toBe(2)
   })
 
+  it('cancels a body that is already aborted before the adapter starts reading it', async () => {
+    initializeLedger(2)
+    const controller = new AbortController()
+    let cancelled = false
+    let pulled = 0
+    const stream = new ReadableStream<Uint8Array>({
+      pull() { pulled++ },
+      cancel() { cancelled = true },
+    }, { highWaterMark: 0 })
+    const req = {
+      method: 'POST',
+      headers: new Headers({ 'content-type': 'application/json' }),
+      body: stream,
+      signal: controller.signal,
+    } as Request
+    controller.abort(new Error('already disconnected'))
+    const verifier = vi.fn(() => true)
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    const res = await handleDemoAiRequest(req, options({ verifyVisitorGrant: verifier, model: { complete } }))
+    expect(res.status).toBe(408)
+    expect(await res.json()).toEqual({ error: 'request_cancelled' })
+    expect(cancelled).toBe(true)
+    expect(pulled).toBe(0)
+    expect(verifier).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
+    expect(remaining()).toBe(2)
+  })
+
   it('requires an injected grant verifier even when a request includes Origin', async () => {
     initializeLedger(2)
     const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
@@ -254,7 +314,8 @@ describe('unmounted demo AI HTTP adapter', () => {
     initializeLedger(2)
     const complete = vi.fn(async (text: string) => ({ type: 'text', text: `Reply to: ${text}` }))
     const deps = options({ model: { complete } })
-    const res = await handleDemoAiRequest(request(), deps)
+    const body = JSON.stringify(input)
+    const res = await handleDemoAiRequest(request(input, { headers: { 'content-length': String(Buffer.byteLength(body)), 'content-encoding': 'identity' } }), deps)
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toBe('no-store')
     expect(res.headers.get('access-control-allow-origin')).toBeNull()
@@ -279,6 +340,61 @@ describe('unmounted demo AI HTTP adapter', () => {
     expect(await response.json()).toEqual({ error: 'request_cancelled' })
     expect(modelSignal?.aborted).toBe(true)
     expect(remaining()).toBe(0)
+  })
+
+  it('does not send a success response if the request aborts as a completed model result returns', async () => {
+    initializeLedger(1)
+    const controller = new AbortController()
+    const complete = vi.fn(() => {
+      const result = Promise.resolve({ type: 'text', text: 'A bounded answer.' })
+      result.then(() => queueMicrotask(() => controller.abort(new Error('disconnect after completion'))))
+      return result
+    })
+    const res = await handleDemoAiRequest(request(input, { signal: controller.signal }), options({ model: { complete } }))
+    expect(res.status).toBe(408)
+    expect(await res.json()).toEqual({ error: 'request_cancelled' })
+    expect(complete).toHaveBeenCalledTimes(1)
+    expect(remaining()).toBe(0)
+  })
+
+  it('rejects non-byte chunks and copies slices instead of retaining oversized backing buffers', async () => {
+    initializeLedger(3)
+    const verifier = vi.fn(() => true)
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    const deps = options({ verifyVisitorGrant: verifier, model: { complete } })
+    const nonBytes = new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue({ byteLength: 1 } as unknown as Uint8Array); controller.close() },
+    }, { highWaterMark: 0 })
+    const invalid = new Request('http://localhost/unused-ai-adapter', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: nonBytes, duplex: 'half',
+    } as RequestInit & { duplex: 'half' })
+    const invalidResponse = await handleDemoAiRequest(invalid, deps)
+    expect(invalidResponse.status).toBe(400)
+    expect(await invalidResponse.json()).toEqual({ error: 'invalid_request' })
+    expect(verifier).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
+    expect(remaining()).toBe(3)
+
+    const body = JSON.stringify(input)
+    const bytes = new TextEncoder().encode(body)
+    const largeBacking = new Uint8Array(1024 * 1024)
+    largeBacking.set(bytes)
+    let pulls = 0
+    const sliced = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls++
+        if (pulls === 1) controller.enqueue(largeBacking.subarray(0, bytes.byteLength))
+        else { largeBacking.fill(0, 0, bytes.byteLength); controller.close() }
+      },
+    }, { highWaterMark: 0 })
+    const exact = new Request('http://localhost/unused-ai-adapter', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(bytes.byteLength) }, body: sliced, duplex: 'half',
+    } as RequestInit & { duplex: 'half' })
+    const copied = await handleDemoAiRequest(exact, deps)
+    expect(copied.status).toBe(200)
+    expect(await copied.json()).toEqual({ type: 'text', text: 'A bounded answer.' })
+    expect(complete).toHaveBeenCalledTimes(1)
+    expect(remaining()).toBe(2)
   })
 
   it('allows only one of two concurrent adapter requests to spend the last unit', async () => {
