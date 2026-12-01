@@ -118,7 +118,8 @@ async function cases(): Promise<[string, (made: Record<string, any>) => unknown,
 }
 
 describe('tool answers', () => {
-  it('every tool answers in its declared type, and none keeps a field it does not declare', async () => {
+  // This runs every tool against the database in sequence, including chronicle writes.
+  it('every tool answers in its declared type, and none keeps a field it does not declare', { timeout: 20_000 }, async () => {
     const table = await cases()
     expect([...new Set(table.map(([n]) => n))].sort()).toEqual(TOOLS.map((t) => t.name).filter((n) => n !== 'set_user_role').sort())
     const made: Record<string, any> = {}
