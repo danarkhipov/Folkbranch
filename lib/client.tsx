@@ -9,6 +9,7 @@ import { useTable } from './i18n-load'
 import { drawnAvatar } from './avatar'
 import { activeApiTransport, type ApiInit } from './api-transport'
 import { demoAvatar } from './browser-demo/avatars'
+import { demoMediaUrl } from './browser-demo/media-url'
 
 export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
   const transport = activeApiTransport()
@@ -116,7 +117,8 @@ export const avatarUrl = (p: Person) => {
   const local = demoAvatar(p.avatarMediaId)
   return local === null ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : local ?? drawnAvatar(p)
 }
-export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') => `/api/v1/media/${id}/file?size=${size}`
+export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') =>
+  activeApiTransport() ? demoMediaUrl(id, size) : `/api/v1/media/${id}/file?size=${size}`
 
 /** Where a link made now should lead: the outside address while ./folkbranch share is on, or this page's own. */
 export function useLinkOrigin() {

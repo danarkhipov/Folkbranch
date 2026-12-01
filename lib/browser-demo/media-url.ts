@@ -1,8 +1,9 @@
-import { BrowserDemoClient } from './client'
+import type { BrowserDemoClient } from './client'
 
 let active: BrowserDemoClient | null = null
 const urls = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
+const EMPTY_DEMO_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
 
 export function activateDemoMedia(client: BrowserDemoClient) {
   if (active) throw new Error('Demo media is already active')
@@ -14,6 +15,15 @@ export function activateDemoMedia(client: BrowserDemoClient) {
     urls.clear()
     pending.clear()
   }
+}
+
+/** Direct img consumers may only use an already-loaded local file in preview. */
+export function demoMediaUrl(id: string, size: 'thumb' | 'medium' | 'orig'): string {
+  if (size !== 'orig') {
+    const cached = urls.get(`${id}.${size}.webp`)
+    if (cached) return cached
+  }
+  return EMPTY_DEMO_IMAGE
 }
 
 /** Resolve stored media IDs locally; never send a page's image URL to a server. */
