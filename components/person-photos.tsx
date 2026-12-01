@@ -1,8 +1,24 @@
 'use client'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, mediaUrl, useApp, useWrite } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
+import { resolveDemoFileUrl } from '@/lib/browser-demo/media-url'
 import { type Media, type Person } from '@/lib/types'
+
+function PhotoThumbnail({ media }: { media: Media }) {
+  const demo = activeApiTransport()
+  const [localUrl, setLocalUrl] = useState('')
+  useEffect(() => {
+    if (!demo) return
+    let current = true
+    void resolveDemoFileUrl(`/api/v1/media/${media.id}/file?size=thumb`).then((url) => {
+      if (current && url) setLocalUrl(url)
+    }).catch(() => { if (current) setLocalUrl('') })
+    return () => { current = false }
+  }, [demo, media.id])
+  return <img src={demo && localUrl ? localUrl : mediaUrl(media.id, 'thumb')} alt={media.caption} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" />
+}
 
 export function PhotosTab({ person }: { person: Person }) {
   const { t, canEdit, openPhoto } = useApp()
@@ -35,7 +51,7 @@ export function PhotosTab({ person }: { person: Person }) {
       <div className="grid grid-cols-3 gap-2">
         {images.map((m) => (
           <button key={m.id} className="min-w-0 text-left hover:opacity-90 transition" onClick={() => openPhoto(m.id, images.map((i) => i.id))}>
-            <img src={mediaUrl(m.id, 'thumb')} alt={m.caption} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" />
+            <PhotoThumbnail media={m} />
             {m.caption && <span className="mt-0.5 block text-xs text-ink-soft line-clamp-2 break-anywhere" title={m.caption}>{m.caption}</span>}
           </button>
         ))}

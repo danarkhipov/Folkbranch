@@ -43,6 +43,7 @@ try {
     const NativeWorker = window.Worker
     window.__demoPageWrites = []
     window.__demoWorkerOpens = []
+    window.__demoGraph = null
     const pending = new Map()
     window.Worker = class extends NativeWorker {
       constructor(url, options) {
@@ -53,6 +54,10 @@ try {
           const observation = pending.get(event.data.id)
           if (!observation) return
           pending.delete(event.data.id)
+          if (observation.graph) {
+            if (!event.data.error) window.__demoGraph = event.data.result
+            return
+          }
           observation.responded = true
           observation.failed = !!event.data.error
           observation.status = event.data.status ?? null
@@ -64,6 +69,7 @@ try {
             pending.set(command.id, observation)
             window.__demoWorkerOpens.push(observation)
           }
+          if (command?.type === 'graph' || command?.type === 'api' && command.method === 'GET' && command.path === 'graph') pending.set(command.id, { graph: true })
           if (command?.type === 'api' && command.method === 'PATCH' && command.path.startsWith('pages/')) {
             const write = {
               path: command.path,
@@ -164,6 +170,22 @@ try {
   await restoredEditor.waitFor()
   await page.waitForFunction((text) => document.querySelector('.bn-editor[contenteditable="true"]')?.innerText.includes(text), body, { timeout: 10000 })
   assert.ok((await restoredEditor.innerText()).includes(body), 'the saved biography text must remain visible after reload')
+
+  stage = 'select a seed person and show their local photo'
+  await page.waitForFunction(() => window.__demoGraph?.persons?.length > 0, null, { timeout: 10000 })
+  const photoPersonId = await page.evaluate(() => window.__demoGraph.persons.find((person) => person.givenName === 'Nicholas' && person.surname === 'Whitlock')?.id)
+  assert.ok(photoPersonId, 'the English seed must include the known person with a photo')
+  await page.goto(`${origin}/browser-demo/?p=${encodeURIComponent(photoPersonId)}`)
+  await page.locator('.pcard').first().waitFor({ timeout: 20000 })
+  await page.getByRole('tab', { name: 'Photos' }).click()
+  const photo = page.locator('button img[src^="blob:"]').first()
+  await photo.waitFor({ timeout: 10000 })
+  await page.waitForFunction(() => {
+    const image = document.querySelector('button img[src^="blob:"]')
+    return image instanceof HTMLImageElement && image.naturalWidth > 0 && image.naturalHeight > 0
+  }, null, { timeout: 10000 })
+  const photoDimensions = await photo.evaluate((image) => ({ width: image.naturalWidth, height: image.naturalHeight }))
+  assert.ok(photoDimensions.width > 0 && photoDimensions.height > 0, 'the local seed thumbnail must decode as an image')
 
   stage = 'verify offline network boundary'
   assert.deepEqual(apiRequests, [], 'the static preview must not request a server API')
