@@ -5,6 +5,7 @@ import { getGraph } from '../ops/people'
 import { openBrowserDatabase } from './open'
 import { installBrowserDatabase } from './runtime-db'
 import type { DemoRequest } from './protocol'
+import { readSeedMedia } from './media-pack'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
 let opened = false
@@ -18,9 +19,12 @@ async function execute(command: DemoRequest): Promise<unknown> {
     const migrations = await response.json() as MigrationMeta[]
     const seed = command.seed === 'en' || command.seed === 'ru' ? command.seed : undefined
     const { db } = await openBrowserDatabase(migrations, seed ? async () => {
-      const initial = await fetch(`/browser-demo/seed/${seed}/family.sqlite3`)
-      if (!initial.ok) throw new Error('Demo family is unavailable')
-      return initial.arrayBuffer()
+      const [database, media] = await Promise.all([
+        fetch(`/browser-demo/seed/${seed}/family.sqlite3`),
+        fetch(`/browser-demo/seed/${seed}/media.pack`),
+      ])
+      if (!database.ok || !media.ok) throw new Error('Demo family is unavailable')
+      return { database: await database.arrayBuffer(), media: await media.arrayBuffer() }
     } : undefined)
     installBrowserDatabase(db)
     opened = true
@@ -29,6 +33,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
   if (!opened) throw new Error('The demo database is not open')
   switch (command.type) {
     case 'graph': return getGraph(actor)
+    case 'media.read': return readSeedMedia(command.filename)
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': return withHistoryScope(() => putEntry(actor, command.key, command.value))
     case 'undo': return undo(actor, command.historyId, 'Undo')

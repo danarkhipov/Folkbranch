@@ -1,6 +1,6 @@
 // Build an entirely fictional starting archive using the same loader as the
 // installed app. The temporary data directory can never point at a real archive.
-import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -21,7 +21,19 @@ try {
   await rm(destination, { recursive: true, force: true })
   await mkdir(destination, { recursive: true })
   await getDb().$client.backup(path.join(destination, 'family.sqlite3'))
-  await cp(path.join(temporary, 'media'), path.join(destination, 'media'), { recursive: true })
+  const source = path.join(temporary, 'media')
+  const names = (await readdir(source)).sort()
+  const files = await Promise.all(names.map((name) => readFile(path.join(source, name))))
+  let offset = 0
+  const index = Object.fromEntries(names.map((name, index) => {
+    const entry = { offset, size: files[index].length }
+    offset += entry.size
+    return [name, entry]
+  }))
+  const header = Buffer.from(JSON.stringify(index))
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(header.length)
+  await writeFile(path.join(destination, 'media.pack'), Buffer.concat([length, header, ...files]))
   getDb().$client.close()
 } finally {
   await rm(temporary, { recursive: true, force: true })

@@ -9,7 +9,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
     if (req.url === '/') return res.end('<!doctype html><title>Worker test</title>')
-    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|seed\/en\/family\.sqlite3)$/.test(req.url)) {
+    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|seed\/en\/(family\.sqlite3|media\.pack))$/.test(req.url)) {
       res.writeHead(404)
       return res.end()
     }
@@ -44,12 +44,19 @@ try {
     await page.evaluate(() => window.callWorker({ type: 'open', seed: 'en' }))
   }
   await connect()
-  assert.ok((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.length > 10)
+  const graph = await page.evaluate(() => window.callWorker({ type: 'graph' }))
+  assert.ok(graph.persons.length > 10)
+  const avatar = graph.persons.find((person) => person.avatarMediaId)?.avatarMediaId
+  assert.ok(avatar)
+  const image = await page.evaluate(async (id) => Array.from(await window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` })), avatar)
+  assert.equal(Buffer.from(image.slice(0, 4)).toString(), 'RIFF')
   const saved = await page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1901', title: { en: 'Worker proof' } } }))
   assert.ok(saved.historyId)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
   await page.reload()
   await connect()
+  const savedImage = await page.evaluate(async (id) => Array.from(await window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` })), avatar)
+  assert.deepEqual(savedImage, image)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
   await page.evaluate((id) => window.callWorker({ type: 'undo', historyId: id }), saved.historyId)
   assert.ok(!(await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))

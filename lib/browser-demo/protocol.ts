@@ -1,6 +1,7 @@
 export type DemoCommand =
   | { type: 'open'; seed?: 'en' | 'ru' }
   | { type: 'graph' }
+  | { type: 'media.read'; filename: string }
   | { type: 'chronicle.list' }
   | { type: 'chronicle.put'; key: string; value: unknown }
   | { type: 'undo'; historyId: string }
