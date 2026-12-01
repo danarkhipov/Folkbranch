@@ -3,7 +3,11 @@
 import { readFileSync } from 'node:fs'
 import Database from 'better-sqlite3'
 import initSqlite from '@sqlite.org/sqlite-wasm'
+import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
+import { readMigrationFiles } from 'drizzle-orm/migrator'
 import { describe, expect, it } from 'vitest'
+import { migrateBrowserDatabase } from '../lib/browser-demo/migrate'
 
 describe('browser SQLite migration compatibility', () => {
   it('creates the same schema as the native SQLite engine', async () => {
@@ -25,6 +29,44 @@ describe('browser SQLite migration compatibility', () => {
     } finally {
       browser.close()
       native.close()
+    }
+  })
+
+  it('matches the native migration journal and safely reruns after an upgrade', async () => {
+    const sqlite = await initSqlite()
+    const browser = new sqlite.oo1.DB(':memory:')
+    const native = new Database(':memory:')
+    try {
+      const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' })
+      const split = migrations.length - 1
+      expect(split).toBeGreaterThan(0)
+      migrateBrowserDatabase(browser, migrations.slice(0, split))
+      migrateBrowserDatabase(browser, migrations)
+      migrateBrowserDatabase(browser, migrations)
+      migrate(drizzle(native), { migrationsFolder: 'drizzle' })
+      const sql = 'select hash, created_at from __drizzle_migrations order by rowid'
+      expect(browser.exec({ sql, rowMode: 'object', returnValue: 'resultRows' })).toEqual(native.prepare(sql).all())
+      const schemaSql = "select type, name, tbl_name, sql from sqlite_master where name not like 'sqlite_%' and name != '__drizzle_migrations' order by type, name"
+      expect(browser.exec({ sql: schemaSql, rowMode: 'object', returnValue: 'resultRows' })).toEqual(native.prepare(schemaSql).all())
+      expect(browser.exec({ sql: 'pragma table_info(__drizzle_migrations)', rowMode: 'object', returnValue: 'resultRows' })).toEqual(native.prepare('pragma table_info(__drizzle_migrations)').all())
+    } finally {
+      browser.close()
+      native.close()
+    }
+  })
+
+  it('rolls back all pending schema changes when a migration fails', async () => {
+    const sqlite = await initSqlite()
+    const browser = new sqlite.oo1.DB(':memory:')
+    try {
+      const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' })
+      const failing = { ...migrations[1], sql: ['CREATE TABLE browser_test (id INTEGER)', 'INVALID SQL'] }
+      migrateBrowserDatabase(browser, migrations.slice(0, 1))
+      expect(() => migrateBrowserDatabase(browser, [failing])).toThrow()
+      expect(browser.selectValue("select count(*) from sqlite_master where name='browser_test'")).toBe(0)
+      expect(browser.selectValue('select count(*) from __drizzle_migrations')).toBe(1)
+    } finally {
+      browser.close()
     }
   })
 })
