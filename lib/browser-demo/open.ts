@@ -4,7 +4,7 @@ import { browserDatabase } from './database'
 import { migrateBrowserDatabase } from './migrate'
 
 /** Open one persistent demo database inside a dedicated browser worker. */
-export async function openBrowserDatabase(migrations: MigrationMeta[]) {
+export async function openBrowserDatabase(migrations: MigrationMeta[], seed?: () => Promise<ArrayBuffer>) {
   const sqlite = await initSqlite()
   // Never clear a pool on startup or on an initialization error: a second tab
   // must not be able to remove the first tab's data.
@@ -13,7 +13,10 @@ export async function openBrowserDatabase(migrations: MigrationMeta[]) {
     directory: '.folkbranch-demo',
     preserveOnInitFailure: true,
   })
-  const engine = new pool.OpfsSAHPoolDb('/family.sqlite3')
+  const filename = '/family.sqlite3'
+  // Import only into a new pool. Never overwrite a visitor's existing archive.
+  if (seed && !pool.getFileNames().includes(filename)) await pool.importDb(filename, await seed())
+  const engine = new pool.OpfsSAHPoolDb(filename)
   try {
     engine.exec('PRAGMA foreign_keys = ON')
     migrateBrowserDatabase(engine, migrations)

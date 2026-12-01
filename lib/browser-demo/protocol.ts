@@ -1,5 +1,5 @@
 export type DemoCommand =
-  | { type: 'open' }
+  | { type: 'open'; seed?: 'en' | 'ru' }
   | { type: 'graph' }
   | { type: 'chronicle.list' }
   | { type: 'chronicle.put'; key: string; value: unknown }

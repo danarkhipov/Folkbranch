@@ -9,11 +9,11 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
     if (req.url === '/') return res.end('<!doctype html><title>Worker test</title>')
-    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm)$/.test(req.url)) {
+    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|seed\/en\/family\.sqlite3)$/.test(req.url)) {
       res.writeHead(404)
       return res.end()
     }
-    res.setHeader('Content-Type', req.url.endsWith('.wasm') ? 'application/wasm' : req.url.endsWith('.json') ? 'application/json' : 'text/javascript')
+    res.setHeader('Content-Type', req.url.endsWith('.wasm') ? 'application/wasm' : req.url.endsWith('.sqlite3') ? 'application/octet-stream' : req.url.endsWith('.json') ? 'application/json' : 'text/javascript')
     res.end(await readFile(`public${req.url}`))
   } catch (error) {
     res.writeHead(500)
@@ -41,10 +41,10 @@ try {
         window.worker.postMessage({ ...command, id })
       })
     })
-    await page.evaluate(() => window.callWorker({ type: 'open' }))
+    await page.evaluate(() => window.callWorker({ type: 'open', seed: 'en' }))
   }
   await connect()
-  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons, [])
+  assert.ok((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.length > 10)
   const saved = await page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1901', title: { en: 'Worker proof' } } }))
   assert.ok(saved.historyId)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
