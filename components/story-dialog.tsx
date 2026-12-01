@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Circle, Square, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { personName, type Person, type Story } from '@/lib/types'
 import { PersonPopover } from './person-pickers'
@@ -48,8 +49,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
         const voice = rec.clip?.blob ?? file
         form.set('story', JSON.stringify({ ...fields, ...(rec.clip ? { durationSec: rec.clip.seconds } : {}) }))
         if (voice) form.set('audio', voice, file?.name ?? 'voice')
-        const r = await fetch('/api/v1/stories', { method: 'POST', body: form })
-        if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => null))?.error ?? r.statusText), { status: r.status })
+        await api('stories', { method: 'POST', body: form })
         if (!canEdit) notify(t('Story sent. The archive owner will review it.'))
       }
       await qc.invalidateQueries({ queryKey: ['stories'] })
@@ -134,7 +134,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
           <label className={label}>{t('Text or transcript')}
             <textarea className={`${textareaClass} min-h-24`} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
-          {(preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
+          {(preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; if (activeApiTransport()) throw new Error('This action is not available in the browser demo yet'); const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <button className={primary} disabled={busy || rec.recording || (!story && !preview && !body.trim())}>{t('Save')}</button>
         </form>

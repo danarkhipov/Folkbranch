@@ -423,7 +423,7 @@ export function FamilyApp({ me, lang, archiveLang, familyName, providers, assist
       {tour && <FeatureTour onClose={endTour} onGo={(s) => { endTour(); openSettings(s) }} />}
       {printing && lookups && <PrintDialog graph={scope.shown ?? ctx.graph} whole={ctx.graph} family={lookups.family} focusId={scope.rootId ?? focusId} onClose={() => setPrinting(false)} />}
       <ConfirmDialog state={confirmState} onClose={() => setConfirm(null)} />
-      {settings && <SettingsDialog open initial={settingsAt} onOpenChange={setSettings} familyName={familyName} providers={providers} onText={() => setTextOpen(true)} />}
+      {settings && <SettingsDialog open initial={settingsAt} browserDemo={browserDemo} onOpenChange={setSettings} familyName={familyName} providers={providers} onText={() => setTextOpen(true)} />}
       </Presence.Provider>
     </App.Provider>
   )

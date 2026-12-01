@@ -12,6 +12,7 @@ import '@blocknote/core/fonts/inter.css'
 import '@blocknote/mantine/style.css'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, useApp } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
 import { autosave, clearDraft, loadDraft, type SaveStatus } from '@/lib/autosave'
 import { decorateBlocks } from '@/lib/linkify'
 import { personName, shownTags, type Media, type Page } from '@/lib/types'
@@ -117,6 +118,9 @@ function Editor({ page, personId, onChanged }: { page: Page; personId: string; o
     const hide = () => {
       const text = s.hide()
       if (!text || !navigator.onLine) return
+      // In the browser demo hide() has kept the draft locally. Never send that
+      // private text to the server when the tab goes away.
+      if (activeApiTransport()) return
       const body = JSON.stringify({ title: text.title, content: text.content, baseUpdatedAt: text.base })
       if (body.length < 60_000) void fetch(`/api/v1/pages/${page.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
     }

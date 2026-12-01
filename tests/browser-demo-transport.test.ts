@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { activateApiTransport } from '../lib/api-transport'
 import { api } from '../lib/client'
+import { browserDemoTransport } from '../lib/browser-demo/api-transport'
+import type { BrowserDemoClient } from '../lib/browser-demo/client'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,5 +27,21 @@ describe('browser demo API boundary', () => {
     release()
     await expect(api('graph')).resolves.toEqual({ ok: true })
     expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a multipart story locally without sending the recording to the server', async () => {
+    const fetch = vi.fn()
+    const request = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    const release = activateApiTransport(browserDemoTransport({ request } as unknown as BrowserDemoClient))
+    try {
+      const form = new FormData()
+      form.set('story', 'private text')
+      await expect(api('stories', { method: 'POST', body: form })).rejects.toMatchObject({ status: 404 })
+      expect(fetch).not.toHaveBeenCalled()
+      expect(request).not.toHaveBeenCalled()
+    } finally {
+      release()
+    }
   })
 })
