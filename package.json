@@ -36,6 +36,7 @@
     "lint": "tsc --noEmit && eslint .",
     "test": "vitest run",
     "test:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node tests/browser-demo-worker.mjs",
+    "test:browser-demo-ui": "pnpm build:browser-demo && node tests/browser-demo-ui.mjs",
     "build:browser-demo-seeds": "node scripts/browser-demo-seeds.mjs",
     "build:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node scripts/browser-demo-ui.mjs",
     "db:generate": "drizzle-kit generate",
