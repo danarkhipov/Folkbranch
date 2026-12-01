@@ -181,8 +181,8 @@ function withAbortTimeout<T>(work: (signal: AbortSignal) => T | Promise<T>, ms: 
 
 /**
  * Validates consent and grant, atomically commits a fixed ledger debit, then calls an injected model. This is only a
- * foundation: no route, provider, credential, database provisioning, or automatic application of proposals exists.
- * The input is already parsed; a future HTTP adapter must cap raw body bytes before JSON parsing.
+ * foundation: no mounted route, provider, credential, database provisioning, or automatic application of proposals exists.
+ * The separate unmounted HTTP adapter caps raw body bytes before JSON parsing.
  */
 export async function runDemoAiGateway(input: unknown, options: DemoAiGatewayOptions): Promise<DemoAiAnswer> {
   if (options.enabled !== true) throw new DemoAiGatewayError('disabled')
