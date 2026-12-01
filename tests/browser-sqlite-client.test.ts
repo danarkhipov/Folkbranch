@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import initSqlite from '@sqlite.org/sqlite-wasm'
 import { describe, expect, it } from 'vitest'
 import { browserDatabase } from '../lib/browser-demo/database'
+import { createSqliteClient } from '../lib/browser-demo/sqlite-client'
 import * as schema from '../lib/db/schema'
 import { listChronicle, putEntry } from '../lib/ops/chronicle'
 import { mutateGroup, undo, withHistoryScope, type Actor } from '../lib/ops/core'
@@ -9,6 +10,27 @@ import { mutateGroup, undo, withHistoryScope, type Actor } from '../lib/ops/core
 const owner: Actor = { userId: 'browser-test', name: 'Browser Test', role: 'owner', personId: null }
 
 describe('WASM SQLite synchronous client', () => {
+  it('rolls back an inner savepoint while preserving the outer transaction', async () => {
+    const sqlite = await initSqlite()
+    const engine = new sqlite.oo1.DB(':memory:')
+    const client = createSqliteClient(engine)
+    try {
+      engine.exec('create table numbers (n integer)')
+      client.transaction(() => {
+        client.prepare('insert into numbers values (?)').run(1)
+        expect(() => client.transaction(() => {
+          client.prepare('insert into numbers values (?)').run(2)
+          throw new Error('inner failure')
+        })()).toThrow('inner failure')
+        client.prepare('insert into numbers values (?)').run(3)
+      })()
+      expect(client.prepare('select n from numbers order by n').all()).toEqual([{ n: 1 }, { n: 3 }])
+      expect(client.inTransaction).toBe(false)
+    } finally {
+      engine.close()
+    }
+  })
+
   it('runs the actual chronicle operation with history, undo and atomic grouped rollback', async () => {
     const sqlite = await initSqlite()
     const engine = new sqlite.oo1.DB(':memory:')
