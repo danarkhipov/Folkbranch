@@ -25,23 +25,19 @@ const { page, ctx, errors } = await open(br, { width: 1440, height: 900 })
 await page.goto(O)
 await page.locator(`.pcard[data-person="${ilya}"]`).waitFor({ timeout: 30000 })
 await sleep(800)
-// The invented people stand apart from the demo family: pan the chart until they are all in view.
-const reach = async () => (await Promise.all([pavel, elena, ilya, igor, oleg, tanya, vera].map((id) => page.locator(`.pcard[data-person="${id}"]`).boundingBox()))).map((b) => b.x + b.width)
-const over = Math.max(...await reach()) - 1300
-if (over > 0) {
-  await page.mouse.move(900, 450); await page.mouse.down()
-  await page.mouse.move(900 - over - 60, 450, { steps: 8 }); await page.mouse.up()
-  await sleep(500)
-}
+// The chart keeps its camera in place when a link changes the layout. Fit again before the next drag.
+const fit = async () => { await page.keyboard.press('0'); await sleep(550) }
 const unionId = (await call('graph', null, 'GET')).unions.find((u) => [u.aId, u.bId].includes(pavel) && [u.aId, u.bId].includes(elena))?.id
 ok('the couple has its dot', !!unionId && await page.locator(`.dot-group[data-union="${unionId}"]`).count() === 1)
 const centre = async (sel) => { const b = await page.locator(sel).first().boundingBox(); return b && { x: b.x + b.width / 2, y: b.y + Math.min(30, b.height / 2) } }
 const drag = async (to) => {
-  const from = await centre(`.dot-group[data-union="${unionId}"] .dot`)
+  await fit()
+  await page.locator(`.dot-group[data-union="${unionId}"]`).hover({ timeout: 5000 })
+  const from = await centre(`.dot-group[data-union="${unionId}"] .dot-hit`)
   const end = await centre(`.pcard[data-person="${to}"] .card-main`)
   await page.mouse.move(from.x, from.y); await page.mouse.down()
   await page.mouse.move(end.x, end.y, { steps: 10 }); await sleep(150)
-  const label = await page.locator('.fixed.z-50.float').first().innerText().catch(() => '')
+  const label = await page.locator('.fixed.z-50.float').first().innerText({ timeout: 2000 }).catch(() => '')
   await shot(page, `chart-drag-${to === ilya ? 'adds-mother' : 'refused'}`)
   await page.mouse.up(); await sleep(800)
   return label
@@ -67,11 +63,12 @@ const plusOf = async (id) => {
   return centre(`.pcard[data-person="${id}"] .tool.add.top`)
 }
 const dragPlus = async (child, point) => {
+  if (page.viewportSize().width > 640) await fit()
   const from = await plusOf(child)
   await page.mouse.move(from.x, from.y); await page.mouse.down()
   const end = await point()
   await page.mouse.move(end.x, end.y, { steps: 12 }); await sleep(200)
-  const label = await page.locator('.fixed.z-50.float').first().innerText().catch(() => '')
+  const label = await page.locator('.fixed.z-50.float').first().innerText({ timeout: 2000 }).catch(() => '')
   const lit = { card: await page.locator('.pcard.drop-target').count(), dot: await page.locator('.dot-group.drop-target').count() }
   return { label, lit, done: async (name) => { await shot(page, name); await page.mouse.up(); await sleep(900) } }
 }
@@ -98,6 +95,7 @@ ok('and he is a child of both again', (await parentsOf(ilya)).join() === [pavel,
 
 // Moving an end of a link that is already there: select the line, drag its handle onto another person.
 const selectLine = async (sel, along = 0.5) => {
+  await fit()
   const at = await page.evaluate(([sel, along]) => { const el = document.querySelector(sel); const m = el.getScreenCTM(), q = el.getPointAtLength(el.getTotalLength() * along); return { x: q.x * m.a + q.y * m.c + m.e, y: q.x * m.b + q.y * m.d + m.f } }, [sel, along])
   await page.mouse.click(at.x, at.y); await sleep(300)
 }
@@ -105,7 +103,7 @@ const dragHandle = async (handle, to) => {
   const from = await centre(`[data-link-handle="${handle}"]`), end = await centre(`.pcard[data-person="${to}"] .card-main`)
   await page.mouse.move(from.x, from.y); await page.mouse.down()
   await page.mouse.move(end.x, end.y, { steps: 10 }); await sleep(150)
-  const label = await page.locator('.fixed.z-50.float').first().innerText().catch(() => '')
+  const label = await page.locator('.fixed.z-50.float').first().innerText({ timeout: 2000 }).catch(() => '')
   await shot(page, `chart-drag-handle-${handle}`)
   await page.mouse.up(); await sleep(800)
   return label
@@ -143,17 +141,16 @@ console.log('cards on the phone:', await page.locator('.pcard').count(), 'ilya:'
 await page.keyboard.press('Escape'); await sleep(400)
 const pan = async (...need) => {
   // Bring the child and what he is dropped on into the phone's view, as a person would by dragging the chart.
+  await fit()
   const sels = [ilya, ...need].map((x) => x === 'dot' ? `.dot-group[data-union="${unionId}"] .dot` : `.pcard[data-person="${x}"]`)
-  const drag = async (dx, dy) => { await page.mouse.move(195, 300); await page.mouse.down(); await page.mouse.move(195 + dx, 300 + dy, { steps: 6 }); await page.mouse.up(); await sleep(350) }
-  for (let i = 0; i < 40; i++) {
-    const here = await Promise.all(sels.map((q) => page.locator(q).count()))
-    if (here.some((n) => !n)) { await drag(i < 20 ? -240 : 240, i % 4 === 3 ? -200 : 0); continue }
-    const bs = await Promise.all(sels.map((q) => page.locator(q).first().boundingBox()))
-    if (bs.every((b) => b.x > 0 && b.x + b.width < 390 && b.y > 60 && b.y + b.height < 780)) return true
-    const mid = { x: bs.reduce((a, b) => a + b.x + b.width / 2, 0) / bs.length, y: bs.reduce((a, b) => a + b.y + b.height / 2, 0) / bs.length }
-    await drag(195 - mid.x, 420 - mid.y)
-  }
-  return false
+  const boxes = () => Promise.all(sels.map((q) => page.locator(q).boundingBox({ timeout: 2000 })))
+  const bounds = await boxes()
+  if (bounds.some((b) => !b)) return false
+  const left = Math.min(...bounds.map((b) => b.x)), right = Math.max(...bounds.map((b) => b.x + b.width))
+  await page.mouse.move(195, 150); await page.mouse.down()
+  await page.mouse.move(390 - (left + right) / 2, 150, { steps: 6 }); await page.mouse.up()
+  await sleep(350)
+  return (await boxes()).every((b) => b && b.x > 0 && b.x + b.width < 390 && b.y > 60 && b.y + b.height < 780)
 }
 ok('at 390 px the child and his father fit in view', await pan(pavel))
 const phoneOnly = await dragPlus(ilya, onCard(pavel))

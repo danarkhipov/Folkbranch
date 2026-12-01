@@ -132,17 +132,22 @@ if (stack) {
   await A.keyboard.press('Escape'); await sleep(300)
   ok('Escape closes it', (await card.count()) === 0)
 }
-await A.getByRole('button', { name: 'Follow' }).click(); await sleep(1500)
 
-// Picking a person shows their whole life as a numbered route.
-let route = 0, who = ''
-for (const label of (await shownFaces(A)).filter((l) => !/ people, /.test(l))) {
+// John stands in Salem in 1925, and his later moves give his route more than one stop.
+const familyMember = 'John Whitlock'
+for (const label of await shownFaces(A)) {
+  if (label.startsWith(familyMember)) { await pressFace(A, label); break }
+  if (!/ people, /.test(label)) continue
   await pressFace(A, label); await sleep(1500)
-  route = await A.locator('.map-stop-in').count()
-  who = label
-  if (route >= 2) break
+  const member = A.locator('.map-place li button').filter({ hasText: familyMember })
+  if (await member.count()) { await member.click(); break }
+  await A.keyboard.press('Escape')
 }
-ok('a person picked opens their card', (await A.locator('aside.panel').count()) === 1, who)
+const personCard = A.locator('aside.panel').and(A.getByRole('complementary', { name: familyMember, exact: true }))
+await personCard.waitFor({ timeout: 5000 })
+await A.locator('.map-stop-in').nth(1).waitFor({ state: 'attached', timeout: 5000 })
+const route = await A.locator('.map-stop-in').count()
+ok('a person picked opens their card', (await personCard.count()) === 1, familyMember)
 ok('and their route is drawn with numbered stops', route >= 2 && (await A.locator('.map-stop-in b').first().innerText()) === '1', `${route} stops`)
 ok('the person followed is marked', (await A.locator('.map-face-in.focused').count()) === 1)
 // Someone picked at the right edge, where their card opens: the camera moves them out from under it, even when the

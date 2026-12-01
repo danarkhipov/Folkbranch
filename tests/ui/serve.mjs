@@ -21,11 +21,12 @@ async function waitUp(B, ms = 90000) {
 }
 
 /**
- * Starts `next start` on a free-ish port with the demo family (or `people` invented people from gen-family.py on top).
+ * Starts `next start` on a free-ish port with the demo family (or an empty archive with `demo: false`).
+ * With `people`, adds invented people from gen-family.py.
  * With `chronicle`, the invented chronicle entries of tests/fixtures/chronicle-demo.json too, shown to everyone.
  * Returns the address, an owner's cookie, and `stop()`.
  */
-export async function startApp({ port = 3590, language = 'en', people = 0, chronicle = false, env = {} } = {}) {
+export async function startApp({ port = 3590, language = 'en', demo = true, people = 0, chronicle = false, env = {} } = {}) {
   const data = mkdtempSync(path.join(tmpdir(), 'folkbranch-ui-'))
   const B = `http://127.0.0.1:${port}`
   const child = spawn('pnpm', ['exec', 'next', 'start', '-H', '127.0.0.1', '-p', String(port)], {
@@ -39,7 +40,7 @@ export async function startApp({ port = 3590, language = 'en', people = 0, chron
     await waitUp(B)
     const r = await fetch(B + '/api/auth/family/setup', {
       method: 'POST', headers: { 'content-type': 'application/json', origin: B },
-      body: JSON.stringify({ name: 'Ann', familyName: 'Woods', language, demo: true, code: 'ui-check' }),
+      body: JSON.stringify({ name: 'Ann', familyName: 'Woods', language, demo, code: 'ui-check' }),
     })
     if (!r.ok) throw new Error('setup answered ' + r.status)
     const cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
