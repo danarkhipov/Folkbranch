@@ -7,6 +7,8 @@ import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   DEMO_AI_LEDGER_APPLICATION_ID,
+  DEMO_AI_LEDGER_SCHEMA_SQL,
+  DEMO_AI_LEDGER_SCHEMA_VERSION,
   DEMO_AI_REQUEST_COST,
   runDemoAiGateway,
 } from '../demo/ai-gateway'
@@ -20,16 +22,22 @@ describe('demo AI gateway foundation', () => {
   let previousDataDir: string | undefined
   let previousVolumePath: string | undefined
 
-  function initializeLedger(remaining: number) {
-    const db = new Database(ledger)
+  function initializeLedger(remaining: number, file = ledger) {
+    const db = new Database(file)
+    expect(db.pragma('journal_mode', { simple: true })).toBe('delete')
     db.pragma(`application_id = ${DEMO_AI_LEDGER_APPLICATION_ID}`)
-    db.exec('CREATE TABLE demo_ai_budget (id TEXT PRIMARY KEY, remaining INTEGER NOT NULL CHECK (remaining >= 0))')
+    db.pragma(`user_version = ${DEMO_AI_LEDGER_SCHEMA_VERSION}`)
+    db.exec(DEMO_AI_LEDGER_SCHEMA_SQL)
     db.prepare("INSERT INTO demo_ai_budget (id, remaining) VALUES ('public-demo', ?)").run(remaining)
     db.close()
   }
 
   function remaining() {
-    const db = new Database(ledger, { readonly: true, fileMustExist: true })
+    return remainingAt(ledger)
+  }
+
+  function remainingAt(file: string) {
+    const db = new Database(file, { readonly: true, fileMustExist: true })
     try { return db.prepare("SELECT remaining FROM demo_ai_budget WHERE id = 'public-demo'").pluck().get() as number | undefined }
     finally { db.close() }
   }
@@ -82,14 +90,40 @@ describe('demo AI gateway foundation', () => {
 
   it('refuses invalid grants without spending or calling the model', async () => {
     initializeLedger(3)
-    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
-    const deps = options({ verifyVisitorGrant: vi.fn(() => false), model: { complete } })
-    await expect(runDemoAiGateway(request, deps)).rejects.toMatchObject({ code: 'grant_denied' })
-    expect(complete).not.toHaveBeenCalled()
+    for (const value of [false, 'true', 1, null]) {
+      const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+      const deps = options({ verifyVisitorGrant: vi.fn(() => value), model: { complete } })
+      await expect(runDemoAiGateway(request, deps)).rejects.toMatchObject({ code: 'grant_denied' })
+      expect(complete).not.toHaveBeenCalled()
+      expect(remaining()).toBe(3)
+    }
+  })
+
+  it('checks injected dependencies before grant or debit and denies verifier errors or timeout', async () => {
+    initializeLedger(3)
+    const model = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    const missingVerifier = options({ verifyVisitorGrant: undefined, model: { complete: model } })
+    await expect(runDemoAiGateway(request, missingVerifier)).rejects.toMatchObject({ code: 'misconfigured' })
+    const missingModel = options({ model: { complete: undefined } })
+    await expect(runDemoAiGateway(request, missingModel)).rejects.toMatchObject({ code: 'misconfigured' })
+    expect(model).not.toHaveBeenCalled()
+    expect(remaining()).toBe(3)
+
+    const throwing = options({ verifyVisitorGrant: vi.fn(() => { throw new Error('grant checker failed') }), model: { complete: model } })
+    await expect(runDemoAiGateway(request, throwing)).rejects.toMatchObject({ code: 'grant_denied' })
+    let verifierSignal: AbortSignal | undefined
+    const never = options({
+      grantTimeoutMs: 15,
+      verifyVisitorGrant: vi.fn((_grant, { signal }) => { verifierSignal = signal; return new Promise(() => {}) }),
+      model: { complete: model },
+    })
+    await expect(runDemoAiGateway(request, never)).rejects.toMatchObject({ code: 'grant_denied' })
+    expect(verifierSignal?.aborted).toBe(true)
+    expect(model).not.toHaveBeenCalled()
     expect(remaining()).toBe(3)
   })
 
-  it('fails closed for a missing file, the archive database, an unmarked file, and a missing budget row', async () => {
+  it('fails closed for a missing file, the archive database, an unmarked file, a missing row, and exhausted budget', async () => {
     const missingComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
     const missing = options({ budgetDbPath: path.join(dir, 'missing.sqlite'), model: { complete: missingComplete } })
     await expect(runDemoAiGateway(request, missing)).rejects.toMatchObject({ code: 'budget_unavailable' })
@@ -118,14 +152,102 @@ describe('demo AI gateway foundation', () => {
     checkWrong.close()
 
     const empty = path.join(dir, 'empty.sqlite')
+    initializeLedger(1, empty)
     const emptyDb = new Database(empty)
-    emptyDb.pragma(`application_id = ${DEMO_AI_LEDGER_APPLICATION_ID}`)
-    emptyDb.exec('CREATE TABLE demo_ai_budget (id TEXT PRIMARY KEY, remaining INTEGER NOT NULL CHECK (remaining >= 0))')
+    emptyDb.prepare("DELETE FROM demo_ai_budget WHERE id = 'public-demo'").run()
     emptyDb.close()
     const noRowComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
     const noRow = options({ budgetDbPath: empty, model: { complete: noRowComplete } })
-    await expect(runDemoAiGateway(request, noRow)).rejects.toMatchObject({ code: 'budget_exhausted' })
+    await expect(runDemoAiGateway(request, noRow)).rejects.toMatchObject({ code: 'budget_unavailable' })
     expect(noRowComplete).not.toHaveBeenCalled()
+
+    const exhausted = path.join(dir, 'exhausted.sqlite')
+    initializeLedger(0, exhausted)
+    const exhaustedComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    await expect(runDemoAiGateway(request, options({ budgetDbPath: exhausted, model: { complete: exhaustedComplete } }))).rejects.toMatchObject({ code: 'budget_exhausted' })
+    expect(exhaustedComplete).not.toHaveBeenCalled()
+  })
+
+  it('rejects REAL balances, non-exact schemas, and trigger-bearing ledgers without calling the model or changing balances', async () => {
+    const realFile = path.join(dir, 'real.sqlite')
+    const realDb = new Database(realFile)
+    realDb.pragma(`application_id = ${DEMO_AI_LEDGER_APPLICATION_ID}`)
+    realDb.pragma(`user_version = ${DEMO_AI_LEDGER_SCHEMA_VERSION}`)
+    realDb.exec('CREATE TABLE demo_ai_budget (id TEXT PRIMARY KEY, remaining REAL NOT NULL); INSERT INTO demo_ai_budget VALUES (\'public-demo\', 1e300)')
+    realDb.close()
+    const realComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    await expect(runDemoAiGateway(request, options({ budgetDbPath: realFile, model: { complete: realComplete } }))).rejects.toMatchObject({ code: 'budget_unavailable' })
+    const realCheck = new Database(realFile, { readonly: true })
+    expect(realCheck.prepare('SELECT remaining, typeof(remaining) AS kind FROM demo_ai_budget').get()).toEqual({ remaining: 1e300, kind: 'real' })
+    realCheck.close()
+    expect(realComplete).not.toHaveBeenCalled()
+
+    const invalidFile = path.join(dir, 'invalid-schema.sqlite')
+    const invalidDb = new Database(invalidFile)
+    invalidDb.pragma(`application_id = ${DEMO_AI_LEDGER_APPLICATION_ID}`)
+    invalidDb.pragma(`user_version = ${DEMO_AI_LEDGER_SCHEMA_VERSION}`)
+    invalidDb.exec("CREATE TABLE demo_ai_budget (id TEXT, remaining INTEGER); INSERT INTO demo_ai_budget VALUES ('public-demo', 3), ('extra', 7)")
+    invalidDb.close()
+    const invalidComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    await expect(runDemoAiGateway(request, options({ budgetDbPath: invalidFile, model: { complete: invalidComplete } }))).rejects.toMatchObject({ code: 'budget_unavailable' })
+    const invalidCheck = new Database(invalidFile, { readonly: true })
+    expect(invalidCheck.prepare('SELECT id, remaining FROM demo_ai_budget ORDER BY id').all()).toEqual([{ id: 'extra', remaining: 7 }, { id: 'public-demo', remaining: 3 }])
+    invalidCheck.close()
+    expect(invalidComplete).not.toHaveBeenCalled()
+
+    initializeLedger(3)
+    const triggerDb = new Database(ledger)
+    triggerDb.exec("CREATE TRIGGER restore_budget AFTER UPDATE ON demo_ai_budget BEGIN UPDATE demo_ai_budget SET remaining = OLD.remaining WHERE id = NEW.id; END")
+    triggerDb.close()
+    const triggerComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    await expect(runDemoAiGateway(request, options({ model: { complete: triggerComplete } }))).rejects.toMatchObject({ code: 'budget_unavailable' })
+    expect(remaining()).toBe(3)
+    expect(triggerComplete).not.toHaveBeenCalled()
+  })
+
+  it('fails closed on a held SQLite write lock without spending or calling the model', async () => {
+    initializeLedger(1)
+    const blocker = new Database(ledger)
+    blocker.exec('BEGIN IMMEDIATE')
+    try {
+      const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+      await expect(runDemoAiGateway(request, options({ model: { complete } }))).rejects.toMatchObject({ code: 'budget_unavailable' })
+      expect(blocker.prepare("SELECT remaining FROM demo_ai_budget WHERE id = 'public-demo'").pluck().get()).toBe(1)
+      expect(complete).not.toHaveBeenCalled()
+    } finally {
+      blocker.exec('ROLLBACK')
+      blocker.close()
+    }
+    expect(remaining()).toBe(1)
+  })
+
+  it('times out and aborts a model after the committed debit without refunding it', async () => {
+    initializeLedger(2)
+    let modelSignal: AbortSignal | undefined
+    const complete = vi.fn((_text: string, { signal }: { signal: AbortSignal }) => {
+      modelSignal = signal
+      return new Promise<never>(() => {})
+    })
+    await expect(runDemoAiGateway(request, options({ modelTimeoutMs: 15, model: { complete } }))).rejects.toMatchObject({ code: 'model_failed' })
+    expect(complete).toHaveBeenCalledTimes(1)
+    expect(modelSignal?.aborted).toBe(true)
+    expect(remaining()).toBe(1)
+  })
+
+  it('propagates request abort after debit and keeps the spent unit', async () => {
+    initializeLedger(2)
+    const controller = new AbortController()
+    let modelSignal: AbortSignal | undefined
+    const complete = vi.fn((_text: string, { signal }: { signal: AbortSignal }) => new Promise<never>((_resolve, reject) => {
+      modelSignal = signal
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    }))
+    const running = runDemoAiGateway(request, options({ signal: controller.signal, model: { complete } }))
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1))
+    controller.abort(new Error('request closed'))
+    await expect(running).rejects.toMatchObject({ code: 'model_failed' })
+    expect(modelSignal?.aborted).toBe(true)
+    expect(remaining()).toBe(1)
   })
 
   it('atomically allows only one of two synchronized processes to spend the last unit', async () => {
