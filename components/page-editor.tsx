@@ -13,6 +13,7 @@ import '@blocknote/mantine/style.css'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, useApp } from '@/lib/client'
 import { activeApiTransport } from '@/lib/api-transport'
+import { resolveDemoFileUrl } from '@/lib/browser-demo/media-url'
 import { autosave, clearDraft, loadDraft, type SaveStatus } from '@/lib/autosave'
 import { decorateBlocks } from '@/lib/linkify'
 import { personName, shownTags, type Media, type Page } from '@/lib/types'
@@ -83,6 +84,7 @@ function Editor({ page, personId, onChanged }: { page: Page; personId: string; o
     initialContent: initial,
     // BlockNote has no Catalan (or most other languages): their page editor reads in English.
     dictionary: (({ ru, en, es }) as Record<string, typeof en>)[lang] ?? en,
+    resolveFileUrl: activeApiTransport() ? resolveDemoFileUrl : undefined,
     uploadFile: async (file: File) => {
       const form = new FormData()
       form.set('file', file)

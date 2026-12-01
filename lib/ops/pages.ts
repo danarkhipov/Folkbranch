@@ -4,7 +4,7 @@ import type { Page, PageMeta } from '../types'
 import { personName } from '../types'
 import { Actor, Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
 import { getPersonRow, hiddenFor, hiddenPeople } from './people'
-import { say, tell } from './settings'
+import { say, tell } from './app-config'
 
 
 function assertPersonVisible(actor: Actor, personId: string) {

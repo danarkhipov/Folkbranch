@@ -7,7 +7,8 @@ import { undoOperation } from '../ops/undo-operation'
 import { createPerson, deletePerson, getGraph, updatePerson } from '../ops/people'
 import { listPlaces } from '../ops/places'
 import { listHistory } from '../ops/history'
-import { checkNewPerson, checkPatch, createPersonInput, updatePersonInput } from '../ops/op-defs'
+import { checkNewPerson, checkPatch, createPersonInput, updatePersonInput, createPageInput, updatePageInput, movePageInput, pageContent } from '../ops/op-defs'
+import * as pages from '../ops/pages'
 import { cleanText } from '../ops/clean-text'
 import { withPlaces } from '../ops/place-warnings'
 
@@ -30,6 +31,31 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
     return withPlaces(args, updatePerson(actor, args.id, args.patch, args.seen))
   }
   if (parts.length === 2 && parts[0] === 'persons' && method === 'DELETE') return deletePerson(actor, parts[1])
+  if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'pages') return pages.listPages(actor, parts[1])
+  if (key === 'POST pages') {
+    const args = cleanText(createPageInput.parse(body))
+    const prepared = pageContent(actor, args)
+    return withPlaces(prepared, pages.createPage(actor, { ...args, content: prepared.content }))
+  }
+  if (parts[0] === 'pages' && parts.length === 2) {
+    const id = parts[1]
+    if (method === 'GET') return pages.getPage(actor, id)
+    if (method === 'PATCH') {
+      const args = cleanText(updatePageInput.parse({ ...z.record(z.string(), z.unknown()).parse(body), id }))
+      const { id: pageId, ...patch } = args
+      const prepared = pageContent(actor, patch)
+      return withPlaces({ id: pageId, ...prepared }, pages.updatePage(actor, pageId, prepared))
+    }
+    if (method === 'DELETE') {
+      const saved = pages.snapshot(id)
+      return pages.deletePage(actor, id, saved.pageIds, saved.pageUpdatedAt)
+    }
+  }
+  if (parts[0] === 'pages' && parts.length === 3 && parts[2] === 'move' && method === 'POST') {
+    const args = cleanText(movePageInput.parse({ ...z.record(z.string(), z.unknown()).parse(body), id: parts[1] }))
+    const { id, ...patch } = args
+    return pages.updatePage(actor, id, patch)
+  }
   if (key === 'GET places') return listPlaces(actor)
   if (key === 'GET history') return listHistory(actor, Math.min(Number(url.searchParams.get('limit')) || 100, 500))
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'history') return listHistory(actor, 100, parts[1])

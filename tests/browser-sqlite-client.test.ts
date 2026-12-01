@@ -43,11 +43,17 @@ describe('WASM SQLite synchronous client', () => {
     const previous = globalDb.__familyDb
     globalDb.__familyDb = db
     try {
-      const person = await demoApi(owner, 'POST', 'persons', { person: { givenName: 'Unique', surname: 'Example' } }) as { id: string }
+      const person = await demoApi(owner, 'POST', 'persons', { person: { givenName: 'Unique', surname: 'Example' } }) as unknown as { id: string }
       expect(person.id).toBeTruthy()
       await demoApi(owner, 'PATCH', `persons/${person.id}`, { givenName: 'Revised', seen: { givenName: 'Unique' } })
       const graph = await demoApi(owner, 'GET', 'graph', undefined) as { persons: { id: string; givenName: string }[] }
       expect(graph.persons.find((p) => p.id === person.id)?.givenName).toBe('Revised')
+      const page = await demoApi(owner, 'POST', 'pages', { personId: person.id, title: 'A page' }) as { id: string; updatedAt: number }
+      const saved = await demoApi(owner, 'PATCH', `pages/${page.id}`, { title: 'Edited', baseUpdatedAt: page.updatedAt }) as { updatedAt: number }
+      expect(saved.updatedAt).toBeGreaterThan(page.updatedAt)
+      await expect(demoApi(owner, 'PATCH', `pages/${page.id}`, { title: 'Stale', baseUpdatedAt: page.updatedAt })).rejects.toMatchObject({ status: 409 })
+      const loaded = await demoApi(owner, 'GET', `pages/${page.id}`, undefined) as unknown as { title: string }
+      expect(loaded.title).toBe('Edited')
       await demoApi(owner, 'DELETE', `persons/${person.id}`, undefined)
       expect(db.select().from(schema.persons).all()).toHaveLength(0)
       db.delete(schema.history).run()

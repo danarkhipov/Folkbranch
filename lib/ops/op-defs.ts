@@ -68,6 +68,9 @@ export const box = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).
 export const blocks = z.array(z.record(z.string(), z.unknown()))
 
 export const markdown = z.string().describe('Page text in Markdown. Mention a person as [@Name](person:ID), a photo as ![caption](/api/v1/media/ID/file?size=medium).')
+export const createPageInput = z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional() })
+export const updatePageInput = z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional() })
+export const movePageInput = z.object({ id: z.string(), parentPageId: z.string().nullable().optional(), position: z.number().optional() })
 
 type Table = 'persons' | 'pages' | 'media' | 'mediaTags' | 'history'
 

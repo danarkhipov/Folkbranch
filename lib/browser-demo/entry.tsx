@@ -5,6 +5,7 @@ import { activateApiTransport } from '../api-transport'
 import { browserDemoTransport } from './api-transport'
 import { BrowserDemoClient } from './client'
 import { prepareDemoAvatars } from './avatars'
+import { activateDemoMedia } from './media-url'
 import type { Graph, Lang } from '../types'
 
 async function start() {
@@ -16,6 +17,7 @@ async function start() {
     const opened = await client.request<{ archiveLang: Lang }>({ type: 'open', seed: lang })
     const graph = await client.request<Graph>({ type: 'graph' })
     await prepareDemoAvatars(client, graph)
+    activateDemoMedia(client)
     activateApiTransport(browserDemoTransport(client))
     createRoot(element).render(<Providers browserDemo><FamilyApp browserDemo
       me={{ id: 'demo', name: 'Demo', role: 'owner', personId: null }}

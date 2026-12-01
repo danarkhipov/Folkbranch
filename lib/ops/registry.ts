@@ -16,11 +16,11 @@ import * as stories from './stories'
 import * as people from './people'
 import * as chronicle from './chronicle'
 import { chronicleDeleteInput, chroniclePutInput, chronicleVersion } from './chronicle-contract'
-import { createPersonInput, updatePersonInput } from './op-defs'
+import { createPageInput, updatePageInput, movePageInput, createPersonInput, updatePersonInput } from './op-defs'
 import { undoOperation } from './undo-operation'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
-import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
 
 /** What a place change says to the person accepting it. */
 const placeDetails = (p: { kind?: string; otherNames?: { name: string; years?: string }[]; lat?: number | null; lon?: number | null; note?: string }) => [
@@ -271,7 +271,7 @@ export const OPS: Record<string, Def> = {
   create_page: def({
     risk: 'write',
     description: 'Create a page about a person. Give the text as `markdown` (preferred) or BlockNote `content`.',
-    input: z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional() }),
+    input: createPageInput,
     refs: { personId: 'persons', parentPageId: 'pages' },
     creates: true,
     prepare: pageContent,
@@ -281,7 +281,7 @@ export const OPS: Record<string, Def> = {
   update_page: def({
     risk: 'write',
     description: 'Change the title, icon or text of a page. New text replaces the old one entirely. Pass baseUpdatedAt from get_page to be refused if somebody changed the page meanwhile.',
-    input: z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional() }),
+    input: updatePageInput,
     refs: { id: 'pages' },
     prepare: pageContent,
     apply: (a, { id, ...patch }) => pages.updatePage(a, id, patch),
@@ -290,7 +290,7 @@ export const OPS: Record<string, Def> = {
   move_page: def({
     risk: 'write',
     description: 'Put a page under another page, or at the top level with parentPageId null.',
-    input: z.object({ id: z.string(), parentPageId: z.string().nullable().optional(), position: z.number().optional() }),
+    input: movePageInput,
     refs: { id: 'pages', parentPageId: 'pages' },
     apply: (a, { id, ...patch }) => pages.updatePage(a, id, patch),
     describe: (x, c) => ({ text: `${tell('Page')}: ${pageName(x.id, c)}` }),
