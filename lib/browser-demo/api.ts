@@ -12,7 +12,7 @@ import * as pages from '../ops/pages'
 import { cleanText } from '../ops/clean-text'
 import { withPlaces } from '../ops/place-warnings'
 import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from '../ops/person-page-writes'
-import { addRelationWrite, setParentsWrite } from '../ops/relation-write'
+import { addRelationWrite, removeRelationWrite, setParentsWrite, updateRelationWrite } from '../ops/relation-write'
 import { getMedia, listPersonMedia } from '../ops/media-read'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
@@ -46,6 +46,15 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   if (key === 'POST relations/set-parents') {
     const args = cleanText(setParentsWrite.input.parse(body))
     return setParentsWrite.apply(actor, args)
+  }
+  if (parts.length === 3 && parts[0] === 'relations' && method === 'PATCH') {
+    const parsed = cleanText(updateRelationWrite.input.parse({ ...z.record(z.string(), z.unknown()).parse(body), type: parts[1], id: parts[2] }))
+    const args = updateRelationWrite.prepare(actor, parsed)
+    return updateRelationWrite.apply(actor, args)
+  }
+  if (parts.length === 3 && parts[0] === 'relations' && method === 'DELETE') {
+    const args = removeRelationWrite.input.parse({ type: parts[1], id: parts[2] })
+    return removeRelationWrite.apply(actor, args)
   }
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'pages') return pages.listPages(actor, parts[1])
   if (key === 'POST pages') {

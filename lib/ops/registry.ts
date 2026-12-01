@@ -20,9 +20,9 @@ import { movePageInput } from './op-defs'
 import { undoOperation } from './undo-operation'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
-import { certainty, personInput, claimField, sourceInput, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkPatch, assertVersion, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { personInput, claimField, sourceInput, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkPatch, assertVersion, FIELD, REL, nameOfReal, pageName } from './op-defs'
 import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from './person-page-writes'
-import { addRelationWrite, setParentsWrite } from './relation-write'
+import { addRelationWrite, removeRelationWrite, setParentsWrite, updateRelationWrite } from './relation-write'
 
 /** What a place change says to the person accepting it. */
 const placeDetails = (p: { kind?: string; otherNames?: { name: string; years?: string }[]; lat?: number | null; lon?: number | null; note?: string }) => [
@@ -212,17 +212,7 @@ export const OPS: Record<string, Def> = {
   update_relation: def({
     risk: 'write',
     description: 'Change a link: kind, certainty and, for a union, its dates and place. Link ids come from get_person.',
-    input: z.object({ type: z.enum(['parent', 'union']), id: z.string(), kind: z.string().optional(), certainty: certainty.optional(), startDate: z.string().max(60).optional(), endDate: z.string().max(60).optional(), endKind: z.enum(['', 'divorced', 'separated', 'widowed']).optional(), place: z.string().max(120).optional() }),
-    prepare: (_a, x) => {
-      const { type, id, ...patch } = x
-      if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
-      const table = type === 'parent' ? schema.parentChild : schema.unions
-      if (!getDb().select({ id: table.id }).from(table).where(eq(table.id, id)).get()) throw new OpError(404, `link ${id} not found`)
-      if (x.kind && !(type === 'parent' ? ['birth', 'adopted', 'foster', 'step'] : ['marriage', 'civil']).includes(x.kind)) throw new OpError(400, `${x.kind} is not a kind of ${type} link`)
-      if (type === 'parent' && (x.startDate !== undefined || x.endDate !== undefined || x.endKind !== undefined || x.place !== undefined)) throw new OpError(400, 'dates and place belong to a union, not a parent link')
-      return x
-    },
-    apply: (a, { type, id, ...patch }) => people.updateRelation(a, type, id, patch),
+    ...updateRelationWrite,
     describe: (x) => ({ text: `${tell('Link_relation')}: ${[x.kind, x.certainty, x.startDate, x.endDate, x.endKind, x.place].filter(Boolean).join(', ')}` }),
   }),
   move_relation: def({
@@ -243,8 +233,7 @@ export const OPS: Record<string, Def> = {
   remove_relation: def({
     risk: 'danger',
     description: 'Remove a link. Link ids come from get_person.',
-    input: z.object({ type: z.enum(['parent', 'union']), id: z.string() }),
-    apply: (a, x) => people.removeRelation(a, x.type, x.id),
+    ...removeRelationWrite,
     describe: (x) => {
       const db = getDb()
       const r = x.type === 'parent' ? db.select().from(schema.parentChild).where(eq(schema.parentChild.id, x.id)).get() : db.select().from(schema.unions).where(eq(schema.unions.id, x.id)).get()
