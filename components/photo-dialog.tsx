@@ -7,6 +7,8 @@ import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import 'yet-another-react-lightbox/styles.css'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, mediaUrl, useApp, useWrite } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
+import { resolveDemoFileUrl } from '@/lib/browser-demo/media-url'
 import { overlap, squareCrop } from '@/lib/faces'
 import { useModel } from '@/lib/smart/models'
 import { useSmart } from '@/lib/smart/settings'
@@ -31,9 +33,21 @@ export function PhotoDialog({ state, onClose }: { state: { id: string; list?: st
 }
 
 function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: string[]; index: number; setIndex: (i: number) => void; onClose: () => void }) {
-  const { t, canEdit, byId, focus, confirm } = useApp()
+  const { t, canEdit: canWrite, byId, focus, confirm } = useApp()
+  const demo = !!activeApiTransport()
+  const canEdit = canWrite && !demo
   const qc = useQueryClient()
   const { data: m } = useQuery({ queryKey: ['photo', id], queryFn: () => api<Media>(`media/${id}`) })
+  const [localImage, setLocalImage] = useState('')
+  useEffect(() => {
+    if (!demo || !m) return
+    let current = true
+    void resolveDemoFileUrl(`/api/v1/media/${id}/file?size=medium`).then((url) => {
+      if (current && url) setLocalImage(url)
+    }).catch(() => { if (current) setLocalImage('') })
+    return () => { current = false }
+  }, [demo, id, m?.id])
+  const imageSource = demo && localImage ? localImage : mediaUrl(id)
   const refresh = [['photo', id], ['media']]
   const img = useRef<HTMLImageElement>(null)
   const [draft, setDraft] = useState<Box | null>(null)
@@ -123,7 +137,7 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
             else setDraft(null)
           }}
         >
-          <img ref={img} src={mediaUrl(id)} alt={m.caption} draggable={false} className="max-h-[calc(100vh-96px)] max-w-full block rounded-sm" />
+          <img ref={img} src={imageSource} alt={m.caption} draggable={false} className="max-h-[calc(100vh-96px)] max-w-full block rounded-sm" />
           {boxes.map((tag) => {
             const p = tag.personId ? byId.get(tag.personId) : undefined
             return (
@@ -240,10 +254,10 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
         open={full}
         close={() => setFull(false)}
         plugins={[Zoom]}
-        slides={(list ?? [id]).map((x) => ({ src: mediaUrl(x) }))}
-        index={list ? index : 0}
+        slides={(demo ? [id] : list ?? [id]).map((x) => ({ src: x === id ? imageSource : mediaUrl(x) }))}
+        index={demo ? 0 : list ? index : 0}
         on={{ view: ({ index: i }) => list && setIndex(i) }}
-        carousel={{ finite: !list || list.length < 2 }}
+        carousel={{ finite: demo || !list || list.length < 2 }}
       />
     </div>
   )

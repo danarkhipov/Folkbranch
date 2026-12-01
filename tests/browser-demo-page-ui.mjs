@@ -178,14 +178,35 @@ try {
   await page.goto(`${origin}/browser-demo/?p=${encodeURIComponent(photoPersonId)}`)
   await page.locator('.pcard').first().waitFor({ timeout: 20000 })
   await page.getByRole('tab', { name: 'Photos' }).click()
-  const photo = page.locator('button img[src^="blob:"]').first()
+  assert.equal(await page.getByRole('button', { name: 'Upload photo' }).count(), 0, 'the read-only preview must not offer photo uploads')
+  const photoButton = page.getByRole('button').filter({ hasText: 'Nicholas and Barbara marry in Salem' })
+  const photo = photoButton.locator('img[src^="blob:"]')
   await photo.waitFor({ timeout: 10000 })
-  await page.waitForFunction(() => {
-    const image = document.querySelector('button img[src^="blob:"]')
+  await page.waitForFunction((caption) => {
+    const button = Array.from(document.querySelectorAll('button')).find((candidate) => candidate.textContent?.includes(caption))
+    const image = button?.querySelector('img[src^="blob:"]')
     return image instanceof HTMLImageElement && image.naturalWidth > 0 && image.naturalHeight > 0
-  }, null, { timeout: 10000 })
+  }, 'Nicholas and Barbara marry in Salem', { timeout: 10000 })
   const photoDimensions = await photo.evaluate((image) => ({ width: image.naturalWidth, height: image.naturalHeight }))
   assert.ok(photoDimensions.width > 0 && photoDimensions.height > 0, 'the local seed thumbnail must decode as an image')
+
+  stage = 'open the read-only photo dialog from its thumbnail'
+  await photoButton.click()
+  const dialog = page.getByRole('dialog')
+  await dialog.waitFor({ timeout: 10000 })
+  const enlarged = dialog.locator('img[src^="blob:"]').first()
+  await enlarged.waitFor({ timeout: 10000 })
+  await page.waitForFunction(() => {
+    const image = document.querySelector('[role="dialog"] img[src^="blob:"]')
+    return image instanceof HTMLImageElement && image.naturalWidth > 0 && image.naturalHeight > 0
+  }, null, { timeout: 10000 })
+  const enlargedPhoto = await enlarged.evaluate((image) => ({ src: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight }))
+  assert.match(enlargedPhoto.src ?? '', /^blob:/, 'the dialog image must use a local blob URL')
+  assert.ok(enlargedPhoto.width > 0 && enlargedPhoto.height > 0, 'the enlarged seed photo must decode locally')
+  assert.equal(await dialog.locator('button[title="Delete"]').count(), 0, 'the read-only preview must not offer photo or tag deletion')
+  assert.equal(await dialog.locator('input:not([readonly])').count(), 0, 'the read-only preview must not offer photo metadata editing')
+  await dialog.locator('button[title="Close"]').click()
+  await dialog.waitFor({ state: 'hidden', timeout: 10000 })
 
   stage = 'verify offline network boundary'
   assert.deepEqual(apiRequests, [], 'the static preview must not request a server API')

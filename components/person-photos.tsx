@@ -21,7 +21,8 @@ function PhotoThumbnail({ media }: { media: Media }) {
 }
 
 export function PhotosTab({ person }: { person: Person }) {
-  const { t, canEdit, openPhoto } = useApp()
+  const { t, canEdit: canWrite, openPhoto } = useApp()
+  const canEdit = canWrite && !activeApiTransport()
   const { data: photos = [] } = useQuery({ queryKey: ['media', person.id], queryFn: () => api<Media[]>(`persons/${person.id}/media`) })
   const input = useRef<HTMLInputElement>(null)
   const upload = useWrite(async (files: File[]) => {

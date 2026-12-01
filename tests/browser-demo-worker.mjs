@@ -69,6 +69,8 @@ try {
   const photos = await page.evaluate((id) => window.callWorker({ type: 'api', method: 'GET', path: `persons/${id}/media` }), photographedPerson.id)
   assert.ok(photos.some((photo) => photo.kind === 'image' && photo.tags.some((tag) => tag.personId === photographedPerson.id)), 'the shared media read must return the seed photo with its person tag')
   const photo = photos.find((entry) => entry.kind === 'image')
+  const photoDetails = await page.evaluate((id) => window.callWorker({ type: 'api', method: 'GET', path: `media/${id}` }), photo.id)
+  assert.deepEqual(photoDetails, photo, 'the shared metadata read must preserve the person-photo response shape')
   const photoBytes = await page.evaluate(async (id) => Array.from(await window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` })), photo.id)
   assert.equal(Buffer.from(photoBytes.slice(0, 4)).toString(), 'RIFF')
   assert.equal(Buffer.from(photoBytes.slice(8, 12)).toString(), 'WEBP', 'the photo thumbnail must come from the local OPFS media pack')

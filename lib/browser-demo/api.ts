@@ -13,7 +13,7 @@ import { cleanText } from '../ops/clean-text'
 import { withPlaces } from '../ops/place-warnings'
 import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from '../ops/person-page-writes'
 import { addRelationWrite } from '../ops/relation-write'
-import { listPersonMedia } from '../ops/media-read'
+import { getMedia, listPersonMedia } from '../ops/media-read'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -38,6 +38,7 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
     return deletePersonWrite.apply(actor, args)
   }
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'media') return listPersonMedia(actor, parts[1])
+  if (method === 'GET' && parts.length === 2 && parts[0] === 'media') return getMedia(actor, parts[1])
   if (key === 'POST relations') {
     const args = cleanText(addRelationWrite.input.parse(body))
     return addRelationWrite.apply(actor, args)
