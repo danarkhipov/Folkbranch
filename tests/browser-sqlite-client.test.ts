@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs'
 import initSqlite from '@sqlite.org/sqlite-wasm'
-import type Database from 'better-sqlite3'
-import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { describe, expect, it } from 'vitest'
-import { createSqliteClient } from '../lib/browser-demo/sqlite-client'
+import { browserDatabase } from '../lib/browser-demo/database'
 import * as schema from '../lib/db/schema'
-import { putEntry } from '../lib/ops/chronicle'
+import { listChronicle, putEntry } from '../lib/ops/chronicle'
 import { mutateGroup, undo, withHistoryScope, type Actor } from '../lib/ops/core'
 
 const owner: Actor = { userId: 'browser-test', name: 'Browser Test', role: 'owner', personId: null }
@@ -16,8 +14,7 @@ describe('WASM SQLite synchronous client', () => {
     const engine = new sqlite.oo1.DB(':memory:')
     const journal = JSON.parse(readFileSync('drizzle/meta/_journal.json', 'utf8')) as { entries: { tag: string }[] }
     for (const { tag } of journal.entries) engine.exec(readFileSync(`drizzle/${tag}.sql`, 'utf8'))
-    const client = createSqliteClient(engine)
-    const db = drizzle(client as unknown as Database.Database, { schema })
+    const db = browserDatabase(engine)
     const globalDb = globalThis as unknown as { __familyDb: unknown }
     const previous = globalDb.__familyDb
     globalDb.__familyDb = db
@@ -25,6 +22,7 @@ describe('WASM SQLite synchronous client', () => {
       const result = await withHistoryScope(() => putEntry(owner, 'test-one', { from: '1901', title: { en: 'Test' } }))
       expect(result.historyId).toBeTruthy()
       expect(db.select().from(schema.chronicle).all()).toHaveLength(1)
+      expect(listChronicle(owner).entries.map((entry) => entry.key)).toContain('test-one')
       expect(db.select().from(schema.history).all()).toHaveLength(1)
       undo(owner, result.historyId!, 'Undo test')
       expect(db.select().from(schema.chronicle).all()).toHaveLength(0)
@@ -35,7 +33,7 @@ describe('WASM SQLite synchronous client', () => {
       })).toThrow('rollback')
       expect(db.select().from(schema.chronicle).all()).toHaveLength(0)
       expect(db.select().from(schema.history).all()).toHaveLength(histories)
-      expect(client.inTransaction).toBe(false)
+      expect(db.$client.inTransaction).toBe(false)
     } finally {
       globalDb.__familyDb = previous
       engine.close()

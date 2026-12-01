@@ -27,6 +27,18 @@ export function createSqliteClient(db: WasmDatabase) {
       pluck: () => prepare(sql, true, true),
       get: (...params: unknown[]) => rows(params, true)[0],
       all: (...params: unknown[]) => rows(params, false),
+      *iterate(...params: unknown[]) {
+        const stmt = db.prepare(sql)
+        try {
+          if (params.length) stmt.bind(params as SqlValue[])
+          while (stmt.step()) {
+            const row = arrayRows || scalar ? stmt.get([]) : stmt.get({})
+            yield scalar ? (row as SqlValue[])[0] : row
+          }
+        } finally {
+          stmt.finalize()
+        }
+      },
       run: (...params: unknown[]) => {
         const stmt = db.prepare(sql)
         try {
