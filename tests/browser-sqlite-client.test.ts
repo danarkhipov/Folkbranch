@@ -6,6 +6,7 @@ import { createSqliteClient } from '../lib/browser-demo/sqlite-client'
 import * as schema from '../lib/db/schema'
 import { listChronicle, putEntry } from '../lib/ops/chronicle'
 import { mutateGroup, undo, withHistoryScope, type Actor } from '../lib/ops/core'
+import { listHistory } from '../lib/ops/history'
 
 const owner: Actor = { userId: 'browser-test', name: 'Browser Test', role: 'owner', personId: null }
 
@@ -46,6 +47,7 @@ describe('WASM SQLite synchronous client', () => {
       expect(db.select().from(schema.chronicle).all()).toHaveLength(1)
       expect(listChronicle(owner).entries.map((entry) => entry.key)).toContain('test-one')
       expect(db.select().from(schema.history).all()).toHaveLength(1)
+      expect(listHistory(owner).some((entry) => entry.id === result.historyId)).toBe(true)
       undo(owner, result.historyId!, 'Undo test')
       expect(db.select().from(schema.chronicle).all()).toHaveLength(0)
       const histories = db.select().from(schema.history).all().length

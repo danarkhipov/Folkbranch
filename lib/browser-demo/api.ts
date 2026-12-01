@@ -5,6 +5,7 @@ import * as chronicle from '../ops/chronicle'
 import { undo, withHistoryScope, type Actor } from '../ops/core'
 import { getGraph } from '../ops/people'
 import { listPlaces } from '../ops/places'
+import { listHistory } from '../ops/history'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -14,6 +15,8 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   const key = `${method} ${parts.join('/')}`
   if (key === 'GET graph') return getGraph(actor)
   if (key === 'GET places') return listPlaces(actor)
+  if (key === 'GET history') return listHistory(actor, Math.min(Number(url.searchParams.get('limit')) || 100, 500))
+  if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'history') return listHistory(actor, 100, parts[1])
   if (key === 'GET chronicle/switches') return chronicle.getSwitches(actor)
   if (key === 'GET chronicle') {
     const language = (name: string) => LANGS.find((lang) => lang === url.searchParams.get(name)) ?? ''

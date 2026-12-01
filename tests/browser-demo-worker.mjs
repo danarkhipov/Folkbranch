@@ -62,6 +62,8 @@ try {
   assert.equal(Buffer.from(image.slice(0, 4)).toString(), 'RIFF')
   const saved = await page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1901', title: { en: 'Worker proof' } } }))
   assert.ok(saved.historyId)
+  const history = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=20' }))
+  assert.ok(history.some((entry) => entry.id === saved.historyId))
   await assert.rejects(page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1902', title: { en: 'Overwrite' } } })), /version is required/)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
   await page.reload()
