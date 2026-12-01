@@ -11,7 +11,7 @@ export class BrowserDemoClient {
       const pending = this.pending.get(event.data.id)
       if (!pending) return
       this.pending.delete(event.data.id)
-      if (event.data.error) pending.reject(new Error(event.data.error))
+      if (event.data.error) pending.reject(Object.assign(new Error(event.data.error), { status: event.data.status }))
       else pending.resolve(event.data.result)
     })
     worker.addEventListener('error', () => this.close(new Error('The demo worker stopped unexpectedly')))

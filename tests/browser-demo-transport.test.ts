@@ -1,0 +1,29 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { activateApiTransport } from '../lib/api-transport'
+import { api } from '../lib/client'
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('browser demo API boundary', () => {
+  it('never falls back to the server when a local action is unavailable', async () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    const release = activateApiTransport(async () => { throw Object.assign(new Error('Unavailable'), { status: 404 }) })
+    try {
+      await expect(api('not-implemented')).rejects.toMatchObject({ status: 404 })
+      expect(fetch).not.toHaveBeenCalled()
+    } finally {
+      release()
+    }
+  })
+
+  it('uses the server again after the demo transport is released', async () => {
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) })
+    vi.stubGlobal('fetch', fetch)
+    const release = activateApiTransport(async () => ({ local: true }))
+    await expect(api('graph')).resolves.toEqual({ local: true })
+    release()
+    await expect(api('graph')).resolves.toEqual({ ok: true })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+})

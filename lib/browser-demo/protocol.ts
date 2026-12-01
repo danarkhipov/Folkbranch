@@ -2,9 +2,10 @@ export type DemoCommand =
   | { type: 'open'; seed?: 'en' | 'ru' }
   | { type: 'graph' }
   | { type: 'media.read'; filename: string }
+  | { type: 'api'; method: string; path: string; json?: unknown }
   | { type: 'chronicle.list' }
   | { type: 'chronicle.put'; key: string; value: unknown; seen?: number | null }
   | { type: 'undo'; historyId: string }
 
 export type DemoRequest = DemoCommand & { id: number }
-export type DemoResponse = { id: number; result?: unknown; error?: string }
+export type DemoResponse = { id: number; result?: unknown; error?: string; status?: number }

@@ -7,8 +7,11 @@ import type { Graph, HistoryEntry, Lang, Me, Person } from './types'
 import { translate } from './i18n'
 import { useTable } from './i18n-load'
 import { drawnAvatar } from './avatar'
+import { activeApiTransport, type ApiInit } from './api-transport'
 
-export async function api<T = any>(path: string, init?: { method?: string; json?: unknown; body?: BodyInit }): Promise<T> {
+export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
+  const transport = activeApiTransport()
+  if (transport) return transport(path, init) as Promise<T>
   const res = await fetch(`/api/v1/${path}`, {
     method: init?.method ?? (init?.json !== undefined || init?.body ? 'POST' : 'GET'),
     headers: init?.json !== undefined ? { 'Content-Type': 'application/json' } : undefined,

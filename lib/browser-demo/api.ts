@@ -1,0 +1,46 @@
+import { z } from 'zod'
+import { LANGS } from '../chronicle'
+import { OpError } from '../op-error'
+import * as chronicle from '../ops/chronicle'
+import { undo, withHistoryScope, type Actor } from '../ops/core'
+import { getGraph } from '../ops/people'
+import { listPlaces } from '../ops/places'
+
+/** Only explicit local routes are allowed. Unsupported actions never reach the server. */
+export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
+  const url = new URL(path, 'https://demo.invalid/')
+  if (url.origin !== 'https://demo.invalid') throw new OpError(400, 'Invalid local path')
+  const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
+  const key = `${method} ${parts.join('/')}`
+  if (key === 'GET graph') return getGraph(actor)
+  if (key === 'GET places') return listPlaces(actor)
+  if (key === 'GET chronicle/switches') return chronicle.getSwitches(actor)
+  if (key === 'GET chronicle') {
+    const language = (name: string) => LANGS.find((lang) => lang === url.searchParams.get(name)) ?? ''
+    return chronicle.listChronicle(actor, url.searchParams.get('display') === '1' ? { lang: language('lang'), archiveLang: language('archiveLang') } : undefined)
+  }
+  if (key === 'PUT chronicle') return chronicle.setSwitches(actor, body)
+  if (parts.length === 3 && parts[0] === 'chronicle' && parts[2] === 'shape' && method === 'GET') return chronicle.shapeFor(actor, parts[1])
+  if (parts.length === 3 && parts[0] === 'chronicle' && parts[2] === 'edit') {
+    if (method === 'GET') return chronicle.entryForEditing(actor, parts[1])
+    if (method === 'PUT') {
+      const { result, historyId } = await withHistoryScope(() => chronicle.putEntry(actor, parts[1], body, null))
+      return { ...result, historyId }
+    }
+    if (method === 'PATCH') {
+      const { result, historyId } = await withHistoryScope(() => chronicle.editEntry(actor, parts[1], body))
+      return { ...result, historyId }
+    }
+    if (method === 'DELETE') {
+      chronicle.entryForEditing(actor, parts[1])
+      const { seen } = z.object({ seen: z.number() }).strict().parse(body)
+      const { historyId } = await withHistoryScope(() => chronicle.deleteEntry(actor, parts[1], seen))
+      return { historyId }
+    }
+  }
+  if (parts.length === 3 && parts[0] === 'history' && parts[2] === 'undo' && method === 'POST') {
+    undo(actor, parts[1], 'Undo')
+    return { ok: true }
+  }
+  throw new OpError(404, 'This action is not available in the browser demo yet')
+}

@@ -8,6 +8,7 @@ import { openBrowserDatabase } from './open'
 import { installBrowserDatabase } from './runtime-db'
 import type { DemoRequest } from './protocol'
 import { readSeedMedia } from './media-pack'
+import { demoApi } from './api'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
 let opened = false
@@ -36,6 +37,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
   switch (command.type) {
     case 'graph': return getGraph(actor)
     case 'media.read': return readSeedMedia(command.filename)
+    case 'api': return demoApi(actor, command.method, command.path, command.json)
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': {
       const input = cleanText(chroniclePutInput.parse({ key: command.key, entry: command.value, seen: command.seen }))
@@ -53,6 +55,6 @@ self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
   const command = event.data
   queue = queue.then(async () => {
     try { self.postMessage({ id: command.id, result: await execute(command) }) }
-    catch (error) { self.postMessage({ id: command.id, error: error instanceof Error ? error.message : String(error) }) }
+    catch (error) { self.postMessage({ id: command.id, error: error instanceof Error ? error.message : String(error), status: (error as { status?: number })?.status }) }
   })
 })
