@@ -2202,5 +2202,6 @@
   "The demo cannot make a copy on the server or restore from a file.": "La demostració no pot fer una còpia al servidor ni restaurar des d'un fitxer.",
   "The demo does not make keys: install your own copy to connect a program.": "La demostració no crea claus: instal·la la teva còpia per connectar un programa.",
   "Show entries and historical shapes on this device.": "Mostra les entrades i les figures històriques en aquest dispositiu.",
-  "Uncertain route segment": "Tram de ruta incert"
+  "Uncertain route segment": "Tram de ruta incert",
+  "Audio playback is unavailable in the browser demo.": "L’àudio no està disponible a la demo del navegador."
 }

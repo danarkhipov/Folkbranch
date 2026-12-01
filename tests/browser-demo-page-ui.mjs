@@ -42,6 +42,7 @@ try {
   await page.addInitScript((expectedBody) => {
     const NativeWorker = window.Worker
     window.__demoPageWrites = []
+    window.__demoStoryWrites = []
     window.__demoWorkerOpens = []
     window.__demoGraph = null
     window.__demoPersonMedia = null
@@ -50,8 +51,7 @@ try {
       constructor(url, options) {
         super(url, options)
         if (new URL(url, location.href).pathname !== '/browser-demo/worker.js') return
-        const worker = this
-        worker.addEventListener('message', (event) => {
+        this.addEventListener('message', (event) => {
           const observation = pending.get(event.data.id)
           if (!observation) return
           pending.delete(event.data.id)
@@ -66,9 +66,13 @@ try {
           observation.responded = true
           observation.failed = !!event.data.error
           observation.status = event.data.status ?? null
+          if (observation.story) {
+            observation.result = event.data.result
+            observation.error = event.data.error ?? null
+          }
         })
-        const post = worker.postMessage.bind(worker)
-        worker.postMessage = (command, transfer) => {
+        const post = this.postMessage.bind(this)
+        this.postMessage = (command, transfer) => {
           if (command?.type === 'open') {
             const observation = { responded: false, failed: false, status: null }
             pending.set(command.id, observation)
@@ -87,6 +91,15 @@ try {
             }
             pending.set(command.id, write)
             window.__demoPageWrites.push(write)
+          }
+          if (command?.type === 'api' && (
+            command.method === 'POST' && command.path === 'stories'
+            || command.path.startsWith('stories/')
+            || command.method === 'GET' && /^persons\/[^/]+\/stories$/.test(command.path)
+          )) {
+            const observation = { story: true, method: command.method, path: command.path, json: command.json ?? null, responded: false, failed: false, status: null, error: null, result: null }
+            pending.set(command.id, observation)
+            window.__demoStoryWrites.push(observation)
           }
           return transfer === undefined ? post(command) : post(command, transfer)
         }
@@ -144,7 +157,7 @@ try {
   assert.ok((await editor.innerText()).includes(body), 'typed biography text must be visible before reload')
 
   stage = 'observe the body PATCH and worker response'
-  await page.waitForFunction((text) => window.__demoPageWrites.some((write) => write.bodyIncluded && write.responded), body, { timeout: 10000 })
+  await page.waitForFunction((text) => document.querySelector('.bn-editor[contenteditable="true"]')?.innerText.includes(text) && window.__demoPageWrites.some((write) => write.bodyIncluded && write.responded), body, { timeout: 10000 })
   pageWritesAtSave = await page.evaluate(() => window.__demoPageWrites.map(({ path, contentIncluded, bodyIncluded, responded, failed, status }) => ({ path, contentIncluded, bodyIncluded, responded, failed, status })))
   assert.ok(pageWritesAtSave.some((write) => write.contentIncluded && write.bodyIncluded), 'a local page PATCH must include the typed body in its content')
   assert.ok(pageWritesAtSave.some((write) => write.bodyIncluded && write.responded && !write.failed), `the local page PATCH with the typed body must succeed: ${JSON.stringify(pageWritesAtSave)}`)
@@ -176,6 +189,46 @@ try {
   await restoredEditor.waitFor()
   await page.waitForFunction((text) => document.querySelector('.bn-editor[contenteditable="true"]')?.innerText.includes(text), body, { timeout: 10000 })
   assert.ok((await restoredEditor.innerText()).includes(body), 'the saved biography text must remain visible after reload')
+
+  stage = 'create and edit a text-only story locally'
+  await page.getByRole('tab', { name: 'Stories' }).click()
+  await page.getByRole('button', { name: 'Add a story' }).click()
+  const storyDialog = page.getByRole('dialog')
+  await storyDialog.waitFor()
+  assert.equal(await storyDialog.getByRole('button', { name: 'Record a voice' }).count(), 0, 'the preview must not offer microphone recording')
+  assert.equal(await storyDialog.locator('input[type="file"]').count(), 0, 'the preview must not offer audio upload')
+  assert.equal(await storyDialog.locator('audio').count(), 0, 'the text story dialog must not render an audio player')
+  assert.equal(await storyDialog.getByRole('button', { name: 'Or ask someone to tell it by a link' }).count(), 0, 'the preview must not offer share links')
+  const storyTitle = 'Local browser story'
+  const storyBody = 'The first saved telling.'
+  await storyDialog.getByRole('textbox', { name: 'Title' }).fill(storyTitle)
+  await storyDialog.getByRole('textbox', { name: 'Text or transcript' }).fill(storyBody)
+  await storyDialog.getByRole('button', { name: 'Save' }).click()
+  await page.waitForFunction(() => window.__demoStoryWrites.some((write) => write.method === 'POST' && write.path === 'stories' && write.responded))
+  const createdStoryRequest = await page.evaluate(() => window.__demoStoryWrites.find((write) => write.method === 'POST' && write.path === 'stories'))
+  assert.ok(createdStoryRequest && !createdStoryRequest.failed, `text creation must use the local JSON worker route: ${JSON.stringify(createdStoryRequest)}`)
+  assert.deepEqual({ title: createdStoryRequest.json.title, body: createdStoryRequest.json.body, about: createdStoryRequest.json.about }, { title: storyTitle, body: storyBody, about: [personId] })
+  let storyArticle = page.locator('article').filter({ hasText: storyTitle })
+  await storyArticle.getByText(storyBody).waitFor()
+  assert.equal(await storyArticle.getByRole('button', { name: 'Make it a fact' }).count(), 1, 'the preview may offer fact creation because person PATCH supports facts')
+
+  await storyArticle.getByRole('button', { name: 'Edit the story' }).click()
+  const editStoryDialog = page.getByRole('dialog')
+  const editedBody = 'The revised local telling.'
+  await editStoryDialog.getByRole('textbox', { name: 'Text or transcript' }).fill(editedBody)
+  await editStoryDialog.getByRole('button', { name: 'Save' }).click()
+  await page.waitForFunction(() => window.__demoStoryWrites.some((write) => write.method === 'PATCH' && write.path.startsWith('stories/') && write.responded))
+  storyArticle = page.locator('article').filter({ hasText: storyTitle })
+  await storyArticle.getByText(editedBody).waitFor()
+  assert.equal(await storyArticle.locator('audio[src^="/api/"]').count(), 0, 'preview stories must never attach a server audio src')
+
+  await page.reload()
+  await page.locator('.pcard').first().waitFor({ timeout: 20000 })
+  await page.locator(`[data-person="${personId}"]`).click()
+  await page.getByRole('tab', { name: 'Stories' }).click()
+  storyArticle = page.locator('article').filter({ hasText: storyTitle })
+  await storyArticle.getByText(editedBody).waitFor()
+  assert.equal(await page.locator('audio[src^="/api/"]').count(), 0, 'reloaded preview stories must not cause direct audio API requests')
 
   stage = 'select a seed person and show their local photo'
   await page.waitForFunction(() => window.__demoGraph?.persons?.length > 0, null, { timeout: 10000 })

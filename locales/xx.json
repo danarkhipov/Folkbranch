@@ -2198,5 +2198,6 @@
   "{count} generations_one": "⟦{count} géñérátíöñ······⟧",
   "{count} generations_other": "⟦{count} géñérátíöñs·······⟧",
   "Show entries and historical shapes on this device.": "[Šhøŵ ëñţŕîëš åñð ħîšţøŕîçåļ šħåþëš øñ ţħîš ðëvîçë.]",
-  "Uncertain route segment": "[Ûñçëŕţåîñ ŕøûţë šëĝmëñţ]"
+  "Uncertain route segment": "[Ûñçëŕţåîñ ŕøûţë šëĝmëñţ]",
+  "Audio playback is unavailable in the browser demo.": "⟦Áúdíö pláýbáçk ís úñáváíláblé íñ thé bröwsér démö.··············⟧"
 }

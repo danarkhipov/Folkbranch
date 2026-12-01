@@ -14,6 +14,7 @@ import { withPlaces } from '../ops/place-warnings'
 import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from '../ops/person-page-writes'
 import { addRelationWrite, removeRelationWrite, setParentsWrite, updateRelationWrite } from '../ops/relation-write'
 import { getMedia, listPersonMedia } from '../ops/media-read'
+import * as stories from '../ops/story-content'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -36,6 +37,12 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   if (parts.length === 2 && parts[0] === 'persons' && method === 'DELETE') {
     const args = deletePersonWrite.input.parse({ id: parts[1] })
     return deletePersonWrite.apply(actor, args)
+  }
+  if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'stories') return stories.listStories(actor, parts[1])
+  if (key === 'POST stories') return stories.createTextStory(actor, body)
+  if (parts.length === 2 && parts[0] === 'stories') {
+    if (method === 'PATCH') return stories.updateStory(actor, parts[1], body)
+    if (method === 'DELETE') return stories.deleteStory(actor, parts[1])
   }
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'media') return listPersonMedia(actor, parts[1])
   if (method === 'GET' && parts.length === 2 && parts[0] === 'media') return getMedia(actor, parts[1])

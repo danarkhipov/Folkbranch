@@ -2207,5 +2207,6 @@
   "The demo cannot make a copy on the server or restore from a file.": "У демо не можна зробити копію на сервері чи відновити архів із файлу.",
   "The demo does not make keys: install your own copy to connect a program.": "У демо ключі не створюються: щоб підключити програму, встановіть свою копію.",
   "Show entries and historical shapes on this device.": "Показувати записи та історичні фігури на цьому пристрої.",
-  "Uncertain route segment": "Ділянка маршруту під питанням"
+  "Uncertain route segment": "Ділянка маршруту під питанням",
+  "Audio playback is unavailable in the browser demo.": "Відтворення аудіо недоступне в демо у браузері."
 }

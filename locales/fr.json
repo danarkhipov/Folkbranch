@@ -2202,5 +2202,6 @@
   "The demo cannot make a copy on the server or restore from a file.": "La démo ne peut pas faire de copie sur le serveur ni restaurer depuis un fichier.",
   "The demo does not make keys: install your own copy to connect a program.": "La démo ne crée pas de clés : installez votre propre copie pour connecter un programme.",
   "Show entries and historical shapes on this device.": "Afficher les entrées et les formes historiques sur cet appareil.",
-  "Uncertain route segment": "Tronçon incertain"
+  "Uncertain route segment": "Tronçon incertain",
+  "Audio playback is unavailable in the browser demo.": "La lecture audio est indisponible dans la démo du navigateur."
 }
