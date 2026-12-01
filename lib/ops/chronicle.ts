@@ -18,6 +18,7 @@ const MAX_ENTRIES = 300
 const MAX_POINTS = 5000
 const MAX_SHAPE_BYTES = 4 * 1024 * 1024
 const MAX_TEXT_BYTES = 64 * 1024
+const utf8Bytes = (text: string) => new TextEncoder().encode(text).byteLength
 export const KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** Words in any of the app's languages, each checked the same way. */
@@ -98,7 +99,7 @@ export function putEntry(actor: Actor, key: string, raw: unknown, seen?: number 
   const stray = [...new Set(mentioned.filter((id) => !lines.has(id)))]
   if (stray.length) throw new OpError(400, `mentioned but not in people: ${stray.join(', ')}`)
   const savedShape = e.shape ? JSON.stringify(storedShape(e.shape)) : null
-  if (savedShape && Buffer.byteLength(savedShape, 'utf8') > MAX_SHAPE_BYTES) {
+  if (savedShape && utf8Bytes(savedShape) > MAX_SHAPE_BYTES) {
     const oldShape = db.select({ shape: schema.chronicle.shape }).from(schema.chronicle).where(eq(schema.chronicle.key, key)).get()?.shape
     if (savedShape !== oldShape) throw new OpError(413, 'shape is too large: at most 4 MiB')
   }
@@ -115,7 +116,7 @@ export function putEntry(actor: Actor, key: string, raw: unknown, seen?: number 
   }
   const t = schema.chronicle
   const textBytes = (v: { title: string; body: string; link: string; people: string }) =>
-    Buffer.byteLength(v.title, 'utf8') + Buffer.byteLength(v.body, 'utf8') + Buffer.byteLength(v.link, 'utf8') + Buffer.byteLength(v.people, 'utf8')
+    utf8Bytes(v.title) + utf8Bytes(v.body) + utf8Bytes(v.link) + utf8Bytes(v.people)
   const size = textBytes(values)
   if (size > MAX_TEXT_BYTES) {
     const old = db.select({ title: t.title, body: t.body, link: t.link, people: t.people }).from(t).where(eq(t.key, key)).get()

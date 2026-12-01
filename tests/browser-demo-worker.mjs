@@ -1,0 +1,59 @@
+// A real browser worker exercises the shared operation against an OPFS database.
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+
+const server = createServer(async (req, res) => {
+  try {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+    if (req.url === '/') return res.end('<!doctype html><title>Worker test</title>')
+    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm)$/.test(req.url)) {
+      res.writeHead(404)
+      return res.end()
+    }
+    res.setHeader('Content-Type', req.url.endsWith('.wasm') ? 'application/wasm' : req.url.endsWith('.json') ? 'application/json' : 'text/javascript')
+    res.end(await readFile(`public${req.url}`))
+  } catch (error) {
+    res.writeHead(500)
+    res.end(String(error))
+  }
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+let browser
+try {
+  browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const page = await browser.newPage()
+  await page.goto(`http://127.0.0.1:${server.address().port}`)
+  async function connect() {
+    await page.evaluate(() => {
+      window.worker = new Worker('/browser-demo/worker.js', { type: 'module' })
+      window.callWorker = (command) => new Promise((resolve, reject) => {
+        const id = Math.random()
+        const handler = (event) => {
+          if (event.data.id !== id) return
+          window.worker.removeEventListener('message', handler)
+          if (event.data.error) reject(new Error(event.data.error))
+          else resolve(event.data.result)
+        }
+        window.worker.addEventListener('message', handler)
+        window.worker.postMessage({ ...command, id })
+      })
+    })
+    await page.evaluate(() => window.callWorker({ type: 'open' }))
+  }
+  await connect()
+  const saved = await page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1901', title: { en: 'Worker proof' } } }))
+  assert.ok(saved.historyId)
+  assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
+  await page.reload()
+  await connect()
+  assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
+  await page.evaluate((id) => window.callWorker({ type: 'undo', historyId: id }), saved.historyId)
+  assert.ok(!(await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
+  console.log('PASS: browser worker persists a chronicle entry, its history and undo across reload')
+} finally {
+  await browser?.close()
+  await new Promise((resolve) => server.close(resolve))
+}

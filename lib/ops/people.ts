@@ -66,7 +66,7 @@ function wholeGraph() {
     unions: db.select().from(schema.unions).all(),
   } as unknown as Graph
   const entry: GraphEntry = { stamp: stamp ?? '', graph }
-  if (process.env.VITEST) deepFreeze(graph)
+  if (typeof process !== 'undefined' && process.env.VITEST) deepFreeze(graph)
   if (stamp) shared.__folkbranch = entry
   return entry
 }
