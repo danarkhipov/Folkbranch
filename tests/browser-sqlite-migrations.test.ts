@@ -1,6 +1,7 @@
 // The browser database must understand the same SQL migrations as the installed application.
 // OPFS and the application operation layer are tested separately in a real browser.
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import Database from 'better-sqlite3'
 import initSqlite from '@sqlite.org/sqlite-wasm'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
@@ -10,6 +11,12 @@ import { describe, expect, it } from 'vitest'
 import { migrateBrowserDatabase } from '../lib/browser-demo/migrate'
 
 describe('browser SQLite migration compatibility', () => {
+  it('generates the browser migration bundle from the server migration files', () => {
+    execFileSync(process.execPath, ['scripts/browser-demo-assets.mjs'])
+    const bundled = JSON.parse(readFileSync('public/browser-demo/migrations.json', 'utf8'))
+    expect(bundled).toEqual(readMigrationFiles({ migrationsFolder: 'drizzle' }))
+  })
+
   it('creates the same schema as the native SQLite engine', async () => {
     const sqlite = await initSqlite()
     const browser = new sqlite.oo1.DB(':memory:')
