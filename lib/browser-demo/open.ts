@@ -15,19 +15,23 @@ export async function openBrowserDatabase(migrations: MigrationMeta[], seed?: ()
     preserveOnInitFailure: true,
   })
   const filename = '/family.sqlite3'
-  // Import only into a new pool. Never overwrite a visitor's existing archive.
-  if (seed && !pool.getFileNames().includes(filename)) {
-    const initial = await seed()
-    await saveSeedMedia(initial.media)
-    await pool.importDb(filename, initial.database)
-  }
-  const engine = new pool.OpfsSAHPoolDb(filename)
+  let engine: InstanceType<typeof pool.OpfsSAHPoolDb> | undefined
   try {
+    // Import only into a new pool. Never overwrite a visitor's existing archive.
+    if (seed && !pool.getFileNames().includes(filename)) {
+      const initial = await seed()
+      await saveSeedMedia(initial.media)
+      await pool.importDb(filename, initial.database)
+    }
+    engine = new pool.OpfsSAHPoolDb(filename)
     engine.exec('PRAGMA foreign_keys = ON')
     migrateBrowserDatabase(engine, migrations)
-    return { db: browserDatabase(engine), close: () => engine.close() }
+    const opened = engine
+    return { db: browserDatabase(opened), close: () => { opened.close(); pool.pauseVfs() } }
   } catch (error) {
-    engine.close()
+    engine?.close()
+    // Release exclusive OPFS handles without deleting a visitor's files.
+    try { pool.pauseVfs() } catch { /* The worker will release its handles when terminated. */ }
     throw error
   }
 }

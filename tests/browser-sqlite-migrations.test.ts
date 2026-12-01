@@ -69,9 +69,24 @@ describe('browser SQLite migration compatibility', () => {
       const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' })
       const failing = { ...migrations[1], sql: ['CREATE TABLE browser_test (id INTEGER)', 'INVALID SQL'] }
       migrateBrowserDatabase(browser, migrations.slice(0, 1))
-      expect(() => migrateBrowserDatabase(browser, [failing])).toThrow()
+      expect(() => migrateBrowserDatabase(browser, [migrations[0], failing])).toThrow()
       expect(browser.selectValue("select count(*) from sqlite_master where name='browser_test'")).toBe(0)
       expect(browser.selectValue('select count(*) from __drizzle_migrations')).toBe(1)
+    } finally {
+      browser.close()
+    }
+  })
+
+  it('refuses an older build without changing the newer archive', async () => {
+    const sqlite = await initSqlite()
+    const browser = new sqlite.oo1.DB(':memory:')
+    try {
+      const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' })
+      migrateBrowserDatabase(browser, migrations)
+      const count = browser.selectValue('select count(*) from __drizzle_migrations')
+      expect(() => migrateBrowserDatabase(browser, migrations.slice(0, -1))).toThrow('newer or incompatible')
+      expect(browser.selectValue('select count(*) from __drizzle_migrations')).toBe(count)
+      expect(browser.selectValue("select count(*) from sqlite_master where name='chronicle'")).toBe(1)
     } finally {
       browser.close()
     }
