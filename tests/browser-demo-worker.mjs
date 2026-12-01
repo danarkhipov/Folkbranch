@@ -4,18 +4,22 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
+const missing = []
 const server = createServer(async (req, res) => {
   try {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
-    if (req.url === '/') return res.end('<!doctype html><title>Worker test</title>')
-    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|seed\/en\/(family\.sqlite3|media\.pack|manifest\.json))$/.test(req.url)) {
+    const pathname = new URL(req.url, 'http://localhost').pathname
+    if (pathname === '/') return res.end('<!doctype html><title>Worker test</title>')
+    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|sqlite3-opfs-async-proxy\.js|seed\/en\/(family\.sqlite3|media\.pack|manifest\.json))$/.test(pathname)) {
+      if (pathname !== '/favicon.ico') missing.push(pathname)
       res.writeHead(404)
       return res.end()
     }
-    res.setHeader('Content-Type', req.url.endsWith('.wasm') ? 'application/wasm' : req.url.endsWith('.sqlite3') ? 'application/octet-stream' : req.url.endsWith('.json') ? 'application/json' : 'text/javascript')
-    res.end(await readFile(`public${req.url}`))
+    res.setHeader('Content-Type', pathname.endsWith('.wasm') ? 'application/wasm' : pathname.endsWith('.sqlite3') ? 'application/octet-stream' : pathname.endsWith('.json') ? 'application/json' : 'text/javascript')
+    res.end(await readFile(`public${pathname}`))
   } catch (error) {
+    missing.push(`${req.url}: ${error}`)
     res.writeHead(500)
     res.end(String(error))
   }
@@ -64,7 +68,8 @@ try {
   assert.ok(person.id)
   await page.evaluate((id) => window.callWorker({ type: 'api', method: 'PATCH', path: `persons/${id}`, json: { givenName: 'Updated', seen: { givenName: 'BrowserUnique' } } }), person.id)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'graph' }))).persons.some((entry) => entry.id === person.id && entry.givenName === 'Updated'))
-  await page.evaluate((id) => window.callWorker({ type: 'api', method: 'DELETE', path: `persons/${id}` }), person.id)
+  const deleted = await page.evaluate((id) => window.callWorker({ type: 'api', method: 'DELETE', path: `persons/${id}` }), person.id)
+  assert.deepEqual(deleted, { ok: true })
   await assert.rejects(page.evaluate(() => window.callWorker({ type: 'api', method: 'POST', path: 'unknown' })), /not available/)
   await page.evaluate(() => window.callWorker({ type: 'api', method: 'PUT', path: 'chronicle/worker-edit/edit', json: { from: '1900', title: { en: 'Original' } } }))
   const editing = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'chronicle/worker-edit/edit' }))
@@ -93,6 +98,7 @@ try {
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
   await page.evaluate((id) => window.callWorker({ type: 'undo', historyId: id }), saved.historyId)
   assert.ok(!(await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
+  assert.deepEqual(missing, [], 'all browser worker resources must be served')
   console.log('PASS: browser worker persists a chronicle entry, its history and undo across reload')
 } finally {
   await browser?.close()

@@ -10,7 +10,11 @@ const migrations = readMigrationFiles({ migrationsFolder: 'drizzle' })
 await mkdir('public/browser-demo', { recursive: true })
 await writeFile('public/browser-demo/migrations.json', JSON.stringify(migrations))
 const require = createRequire(import.meta.url)
-await copyFile(require.resolve('@sqlite.org/sqlite-wasm/sqlite3.wasm'), 'public/browser-demo/sqlite3.wasm')
+const sqliteWasm = require.resolve('@sqlite.org/sqlite-wasm/sqlite3.wasm')
+await copyFile(sqliteWasm, 'public/browser-demo/sqlite3.wasm')
+// SQLite probes its OPFS VFS implementations while initializing, even when
+// this demo ultimately opens the SAH pool. Keep its companion worker nearby.
+await copyFile(path.join(path.dirname(sqliteWasm), 'sqlite3-opfs-async-proxy.js'), 'public/browser-demo/sqlite3-opfs-async-proxy.js')
 
 // The same operations are bundled with worker-only implementations of their
 // platform boundaries; the normal server build keeps its existing imports.

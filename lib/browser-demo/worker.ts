@@ -49,7 +49,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
     case 'graph': return getGraph(actor)
     case 'media.read': return readSeedMedia(command.filename)
     case 'media.readMany': return readSeedMediaBatch(command.filenames)
-    case 'api': return demoApi(actor, command.method, command.path, command.json)
+    case 'api': return (await demoApi(actor, command.method, command.path, command.json)) ?? { ok: true }
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': {
       const input = cleanText(chroniclePutInput.parse({ key: command.key, entry: command.value, seen: command.seen }))
