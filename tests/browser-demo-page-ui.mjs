@@ -1,0 +1,182 @@
+// Create and save a biography in the built static demo, including its offline network boundary.
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+
+const unexpected = []
+const apiRequests = []
+const externalRequests = []
+const body = 'Localbrowserpagepersistedcontent'
+const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', wasm: 'application/wasm', woff2: 'font/woff2', woff: 'font/woff', png: 'image/png' }
+const server = createServer(async (req, res) => {
+  const pathname = new URL(req.url, 'http://localhost').pathname
+  if (pathname === '/favicon.ico') { res.writeHead(204); return res.end() }
+  if (!pathname.startsWith('/browser-demo/') && !pathname.startsWith('/atlas/')) {
+    unexpected.push(pathname)
+    res.writeHead(404)
+    return res.end()
+  }
+  const file = pathname === '/browser-demo/' ? '/browser-demo/index.html' : pathname
+  try {
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
+    res.setHeader('Content-Type', types[file.split('.').pop()] ?? 'application/octet-stream')
+    res.end(await readFile(`public${file}`))
+  } catch {
+    unexpected.push(`missing ${file}`)
+    res.writeHead(404)
+    res.end()
+  }
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+let browser
+let page
+let stage = 'launch'
+let pageWritesAtSave = []
+try {
+  browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const context = await browser.newContext({ locale: 'en-US' })
+  page = await context.newPage()
+  const origin = `http://127.0.0.1:${server.address().port}`
+  await page.addInitScript((expectedBody) => {
+    const NativeWorker = window.Worker
+    window.__demoPageWrites = []
+    window.__demoWorkerOpens = []
+    const pending = new Map()
+    window.Worker = class extends NativeWorker {
+      constructor(url, options) {
+        super(url, options)
+        if (new URL(url, location.href).pathname !== '/browser-demo/worker.js') return
+        const worker = this
+        worker.addEventListener('message', (event) => {
+          const observation = pending.get(event.data.id)
+          if (!observation) return
+          pending.delete(event.data.id)
+          observation.responded = true
+          observation.failed = !!event.data.error
+          observation.status = event.data.status ?? null
+        })
+        const post = worker.postMessage.bind(worker)
+        worker.postMessage = (command, transfer) => {
+          if (command?.type === 'open') {
+            const observation = { responded: false, failed: false, status: null }
+            pending.set(command.id, observation)
+            window.__demoWorkerOpens.push(observation)
+          }
+          if (command?.type === 'api' && command.method === 'PATCH' && command.path.startsWith('pages/')) {
+            const write = {
+              path: command.path,
+              contentIncluded: Array.isArray(command.json?.content),
+              bodyIncluded: JSON.stringify(command.json?.content ?? '').includes(expectedBody),
+              responded: false,
+              failed: false,
+              status: null,
+            }
+            pending.set(command.id, write)
+            window.__demoPageWrites.push(write)
+          }
+          return transfer === undefined ? post(command) : post(command, transfer)
+        }
+      }
+    }
+  }, body)
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin !== origin) {
+      externalRequests.push(`${url.origin}${url.pathname}`)
+      unexpected.push(`external request: ${url.origin}${url.pathname}`)
+      return route.abort()
+    }
+    if (/^\/api(?:\/|$)/.test(url.pathname)) {
+      apiRequests.push(url.pathname)
+      unexpected.push(`server API request: ${url.pathname}`)
+      return route.abort()
+    }
+    return route.continue()
+  })
+  page.on('pageerror', (error) => unexpected.push(`page error: ${error.message}`))
+
+  stage = 'load the static demo'
+  await page.goto(`${origin}/browser-demo/`)
+  await page.locator('.pcard').first().waitFor({ timeout: 20000 })
+  // The chart is transformed and some cards are outside its viewport or under the toolbar.
+  const visible = await page.waitForFunction(() => Array.from(document.querySelectorAll('.pcard')).find((card) => {
+    const box = card.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    return x > 0 && y > 0 && x < innerWidth && y < innerHeight && card.contains(document.elementFromPoint(x, y))
+  })?.getAttribute('data-person'))
+  const personId = await visible.jsonValue()
+  assert.ok(personId, 'an accessible person must be visible in the chart')
+  await page.locator(`[data-person="${personId}"]`).click()
+
+  stage = 'create a biography in the person panel'
+  await page.getByRole('tab', { name: 'Biography' }).click()
+  const startBiography = page.getByRole('button', { name: 'Start a biography' })
+  if (await startBiography.isVisible()) {
+    await startBiography.click()
+  } else {
+    await page.getByRole('button', { name: 'New page' }).click()
+    await page.locator('.group.bg-accent').filter({ hasText: 'Untitled' }).waitFor()
+  }
+  const title = page.getByRole('textbox', { name: 'Title' })
+  await title.waitFor()
+  await title.fill('Local browser biography')
+  const editor = page.locator('.bn-editor[contenteditable="true"]').first()
+  await editor.click()
+  await page.keyboard.type(body)
+
+  stage = 'verify typed text before reload'
+  await page.waitForFunction((text) => document.querySelector('.bn-editor[contenteditable="true"]')?.innerText.includes(text), body, { timeout: 10000 })
+  assert.ok((await editor.innerText()).includes(body), 'typed biography text must be visible before reload')
+
+  stage = 'observe the body PATCH and worker response'
+  await page.waitForFunction((text) => window.__demoPageWrites.some((write) => write.bodyIncluded && write.responded), body, { timeout: 10000 })
+  pageWritesAtSave = await page.evaluate(() => window.__demoPageWrites.map(({ path, contentIncluded, bodyIncluded, responded, failed, status }) => ({ path, contentIncluded, bodyIncluded, responded, failed, status })))
+  assert.ok(pageWritesAtSave.some((write) => write.contentIncluded && write.bodyIncluded), 'a local page PATCH must include the typed body in its content')
+  assert.ok(pageWritesAtSave.some((write) => write.bodyIncluded && write.responded && !write.failed), `the local page PATCH with the typed body must succeed: ${JSON.stringify(pageWritesAtSave)}`)
+
+  stage = 'reload and verify saved biography'
+  await page.reload()
+  const startup = await page.waitForFunction(() => {
+    if (document.querySelector('.pcard')) return 'chart'
+    const text = document.querySelector('#app')?.textContent?.toLowerCase() ?? ''
+    if (text.includes('another tab')) return 'locked'
+    return text.trim() ? 'startup-error' : null
+  }, null, { timeout: 15000 })
+  const startupState = await startup.jsonValue()
+  if (startupState !== 'chart') {
+    const openDiagnostics = await page.evaluate(() => ({
+      opens: window.__demoWorkerOpens?.map(({ responded, failed, status }) => ({ responded, failed, status })) ?? [],
+      lockMessage: (document.querySelector('#app')?.textContent?.toLowerCase() ?? '').includes('another tab'),
+    }))
+    assert.equal(startupState, 'chart', `the demo must reopen after reload: ${JSON.stringify(openDiagnostics)}`)
+  }
+  await page.locator(`[data-person="${personId}"]`).click()
+  await page.getByRole('tab', { name: 'Biography' }).click()
+  const savedPageRow = page.locator('.group').filter({ hasText: 'Local browser biography' })
+  if (await savedPageRow.count()) await savedPageRow.first().click()
+  const restoredTitle = page.getByRole('textbox', { name: 'Title' })
+  await restoredTitle.waitFor()
+  assert.equal(await restoredTitle.inputValue(), 'Local browser biography', 'the biography title must survive reload')
+  const restoredEditor = page.locator('.bn-editor[contenteditable="true"]').first()
+  await restoredEditor.waitFor()
+  await page.waitForFunction((text) => document.querySelector('.bn-editor[contenteditable="true"]')?.innerText.includes(text), body, { timeout: 10000 })
+  assert.ok((await restoredEditor.innerText()).includes(body), 'the saved biography text must remain visible after reload')
+
+  stage = 'verify offline network boundary'
+  assert.deepEqual(apiRequests, [], 'the static preview must not request a server API')
+  assert.deepEqual(externalRequests, [], 'the static preview must not request an external origin')
+  assert.deepEqual(unexpected, [], 'the static preview must not call the server API or miss assets')
+  console.log('PASS: static demo creates a person biography, saves it across reloads, and makes no API or external requests')
+} catch (error) {
+  if (page && !pageWritesAtSave.length) {
+    pageWritesAtSave = await page.evaluate(() => window.__demoPageWrites?.map(({ path, contentIncluded, bodyIncluded, responded, failed, status }) => ({ path, contentIncluded, bodyIncluded, responded, failed, status })) ?? []).catch(() => [])
+  }
+  console.error(`FAIL at ${stage}; page writes: ${JSON.stringify(pageWritesAtSave)}; server API requests: ${apiRequests.length}; external requests: ${externalRequests.length}; other unexpected requests/errors: ${unexpected.length}`)
+  throw error
+} finally {
+  await browser?.close()
+  await new Promise((resolve) => server.close(resolve))
+}
