@@ -123,6 +123,44 @@ describe('demo AI gateway foundation', () => {
     expect(remaining()).toBe(3)
   })
 
+  it('does not start a verifier when the request is aborted after scheduling its microtask', async () => {
+    initializeLedger(2)
+    const controller = new AbortController()
+    const verifyVisitorGrant = vi.fn(() => true)
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    const running = runDemoAiGateway(request, options({ signal: controller.signal, verifyVisitorGrant, model: { complete } }))
+    controller.abort(new Error('request closed'))
+    await expect(running).rejects.toMatchObject({ code: 'cancelled' })
+    expect(verifyVisitorGrant).not.toHaveBeenCalled()
+    expect(complete).not.toHaveBeenCalled()
+    expect(remaining()).toBe(2)
+  })
+
+  it('rechecks request cancellation after grant verification and before spending', async () => {
+    initializeLedger(2)
+    const controller = new AbortController()
+    const verifyVisitorGrant = vi.fn(() => { controller.abort(new Error('request closed')); return true })
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    await expect(runDemoAiGateway(request, options({ signal: controller.signal, verifyVisitorGrant, model: { complete } }))).rejects.toMatchObject({ code: 'cancelled' })
+    expect(verifyVisitorGrant).toHaveBeenCalledTimes(1)
+    expect(complete).not.toHaveBeenCalled()
+    expect(remaining()).toBe(2)
+  })
+
+  it('rejects a synchronous verifier result that completes after the monotonic deadline', async () => {
+    initializeLedger(2)
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    const verifyVisitorGrant = vi.fn(() => {
+      // Synchronous work cannot be interrupted by an event-loop timer; its late result must still be rejected.
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 35)
+      return true
+    })
+    await expect(runDemoAiGateway(request, options({ grantTimeoutMs: 5, verifyVisitorGrant, model: { complete } }))).rejects.toMatchObject({ code: 'grant_denied' })
+    expect(verifyVisitorGrant).toHaveBeenCalledTimes(1)
+    expect(complete).not.toHaveBeenCalled()
+    expect(remaining()).toBe(2)
+  })
+
   it('fails closed for a missing file, the archive database, an unmarked file, a missing row, and exhausted budget', async () => {
     const missingComplete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
     const missing = options({ budgetDbPath: path.join(dir, 'missing.sqlite'), model: { complete: missingComplete } })
@@ -203,6 +241,20 @@ describe('demo AI gateway foundation', () => {
     await expect(runDemoAiGateway(request, options({ model: { complete: triggerComplete } }))).rejects.toMatchObject({ code: 'budget_unavailable' })
     expect(remaining()).toBe(3)
     expect(triggerComplete).not.toHaveBeenCalled()
+  })
+
+  it('rejects unexpected names beginning with sqlite plus a non-underscore character', async () => {
+    initializeLedger(3)
+    const db = new Database(ledger)
+    db.exec('CREATE TABLE sqliteXextra (value INTEGER)')
+    db.close()
+    const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
+    await expect(runDemoAiGateway(request, options({ model: { complete } }))).rejects.toMatchObject({ code: 'budget_unavailable' })
+    const check = new Database(ledger, { readonly: true })
+    expect(check.prepare("SELECT remaining FROM demo_ai_budget WHERE id = 'public-demo'").pluck().get()).toBe(3)
+    expect(check.prepare("SELECT name FROM sqlite_master WHERE name = 'sqliteXextra'").pluck().get()).toBe('sqliteXextra')
+    check.close()
+    expect(complete).not.toHaveBeenCalled()
   })
 
   it('fails closed on a held SQLite write lock without spending or calling the model', async () => {

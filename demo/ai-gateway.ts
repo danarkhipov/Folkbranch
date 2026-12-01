@@ -3,6 +3,7 @@
 // replica-local volume is not a shared budget and does not provide a cross-replica spend limit.
 import fs from 'node:fs'
 import path from 'node:path'
+import { performance } from 'node:perf_hooks'
 import Database from 'better-sqlite3'
 import { z } from 'zod'
 
@@ -77,7 +78,7 @@ function checkLedgerSchema(db: Database.Database) {
     throw new DemoAiGatewayError('budget_unavailable')
   }
   if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'trigger' LIMIT 1").get()) throw new DemoAiGatewayError('budget_unavailable')
-  const objects = db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name").all() as { type: string; name: string; sql: string | null }[]
+  const objects = db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*' ORDER BY type, name").all() as { type: string; name: string; sql: string | null }[]
   if (objects.length !== 1 || objects[0].type !== 'table' || objects[0].name !== 'demo_ai_budget' || !objects[0].sql || normalizeSql(objects[0].sql) !== normalizeSql(DEMO_AI_LEDGER_SCHEMA_SQL)) {
     throw new DemoAiGatewayError('budget_unavailable')
   }
@@ -129,16 +130,18 @@ function timeout(value: number | undefined, maximum: number) {
 /** Race a trusted cancellable operation against a hard wall-clock bound. Abort is cooperative for the operation. */
 function withAbortTimeout<T>(work: (signal: AbortSignal) => T | Promise<T>, ms: number, parent?: AbortSignal): Promise<T> {
   const controller = new AbortController()
+  const deadline = performance.now() + ms
   return new Promise<T>((resolve, reject) => {
     let settled = false
+    const abortForTimeout = () => {
+      controller.abort(new Error('timed out'))
+      finish(new Error('timed out'))
+    }
     const abortFromParent = () => {
       controller.abort(parent?.reason)
       finish(new Error('aborted'))
     }
-    const timer = setTimeout(() => {
-      controller.abort(new Error('timed out'))
-      finish(new Error('timed out'))
-    }, ms)
+    const timer = setTimeout(abortForTimeout, ms)
     function finish(error: unknown, value?: T) {
       if (settled) return
       settled = true
@@ -147,12 +150,32 @@ function withAbortTimeout<T>(work: (signal: AbortSignal) => T | Promise<T>, ms: 
       if (error !== null) reject(error ?? new Error('operation failed'))
       else resolve(value as T)
     }
+    function complete(error: unknown, value?: T) {
+      // Timers cannot run while synchronous work blocks the event loop. Reject late results by monotonic time instead.
+      if (performance.now() >= deadline) abortForTimeout()
+      else finish(error, value)
+    }
     if (parent?.aborted) {
       abortFromParent()
       return
     }
     parent?.addEventListener('abort', abortFromParent, { once: true })
-    Promise.resolve().then(() => work(controller.signal)).then((value) => finish(null, value), finish)
+    Promise.resolve().then(() => {
+      // Cancellation/timeout may settle the promise after scheduling but before this microtask starts.
+      if (settled) return
+      if (parent?.aborted) {
+        abortFromParent()
+        return
+      }
+      if (performance.now() >= deadline) {
+        abortForTimeout()
+        return
+      }
+      let result: T | Promise<T>
+      try { result = work(controller.signal) }
+      catch (error) { complete(error); return }
+      Promise.resolve(result).then((value) => complete(null, value), (error) => complete(error))
+    })
   })
 }
 
@@ -171,9 +194,14 @@ export async function runDemoAiGateway(input: unknown, options: DemoAiGatewayOpt
   let grant: unknown
   try {
     grant = await withAbortTimeout((signal) => options.verifyVisitorGrant!(parsed.data.visitorGrant, { signal }), timeout(options.grantTimeoutMs, DEMO_AI_GRANT_TIMEOUT_MS), options.signal)
-  } catch { throw new DemoAiGatewayError('grant_denied') }
+  } catch {
+    if (options.signal?.aborted) throw new DemoAiGatewayError('cancelled')
+    throw new DemoAiGatewayError('grant_denied')
+  }
+  if (options.signal?.aborted) throw new DemoAiGatewayError('cancelled')
   if (grant !== true) throw new DemoAiGatewayError('grant_denied')
 
+  if (options.signal?.aborted) throw new DemoAiGatewayError('cancelled')
   spendOne(options.budgetDbPath)
 
   let raw: unknown
