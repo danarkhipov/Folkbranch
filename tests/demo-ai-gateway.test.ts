@@ -136,12 +136,16 @@ describe('demo AI gateway foundation', () => {
     expect(remaining()).toBe(2)
   })
 
-  it('rechecks request cancellation after grant verification and before spending', async () => {
+  it('rechecks cancellation after a successful grant settles but before spending', async () => {
     initializeLedger(2)
     const controller = new AbortController()
-    const verifyVisitorGrant = vi.fn(() => { controller.abort(new Error('request closed')); return true })
+    let grantReturned = false
+    const verifyVisitorGrant = vi.fn(() => { grantReturned = true; return true })
     const complete = vi.fn(async () => ({ type: 'text', text: 'A bounded answer.' }))
-    await expect(runDemoAiGateway(request, options({ signal: controller.signal, verifyVisitorGrant, model: { complete } }))).rejects.toMatchObject({ code: 'cancelled' })
+    const running = runDemoAiGateway(request, options({ signal: controller.signal, verifyVisitorGrant, model: { complete } }))
+    queueMicrotask(() => queueMicrotask(() => controller.abort(new Error('request closed'))))
+    await expect(running).rejects.toMatchObject({ code: 'cancelled' })
+    expect(grantReturned).toBe(true)
     expect(verifyVisitorGrant).toHaveBeenCalledTimes(1)
     expect(complete).not.toHaveBeenCalled()
     expect(remaining()).toBe(2)

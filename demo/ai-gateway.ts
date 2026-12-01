@@ -198,9 +198,9 @@ export async function runDemoAiGateway(input: unknown, options: DemoAiGatewayOpt
     if (options.signal?.aborted) throw new DemoAiGatewayError('cancelled')
     throw new DemoAiGatewayError('grant_denied')
   }
-  if (options.signal?.aborted) throw new DemoAiGatewayError('cancelled')
   if (grant !== true) throw new DemoAiGatewayError('grant_denied')
 
+  // Keep the single cancellation check immediately before the irreversible debit.
   if (options.signal?.aborted) throw new DemoAiGatewayError('cancelled')
   spendOne(options.budgetDbPath)
 
