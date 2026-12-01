@@ -44,6 +44,7 @@ try {
     window.__demoPageWrites = []
     window.__demoWorkerOpens = []
     window.__demoGraph = null
+    window.__demoPersonMedia = null
     const pending = new Map()
     window.Worker = class extends NativeWorker {
       constructor(url, options) {
@@ -58,6 +59,10 @@ try {
             if (!event.data.error) window.__demoGraph = event.data.result
             return
           }
+          if (observation.photoList) {
+            if (!event.data.error) window.__demoPersonMedia = event.data.result
+            return
+          }
           observation.responded = true
           observation.failed = !!event.data.error
           observation.status = event.data.status ?? null
@@ -70,6 +75,7 @@ try {
             window.__demoWorkerOpens.push(observation)
           }
           if (command?.type === 'graph' || command?.type === 'api' && command.method === 'GET' && command.path === 'graph') pending.set(command.id, { graph: true })
+          if (command?.type === 'api' && command.method === 'GET' && /^persons\/[^/]+\/media$/.test(command.path)) pending.set(command.id, { photoList: true })
           if (command?.type === 'api' && command.method === 'PATCH' && command.path.startsWith('pages/')) {
             const write = {
               path: command.path,
@@ -173,20 +179,25 @@ try {
 
   stage = 'select a seed person and show their local photo'
   await page.waitForFunction(() => window.__demoGraph?.persons?.length > 0, null, { timeout: 10000 })
-  const photoPersonId = await page.evaluate(() => window.__demoGraph.persons.find((person) => person.givenName === 'Nicholas' && person.surname === 'Whitlock')?.id)
-  assert.ok(photoPersonId, 'the English seed must include the known person with a photo')
+  const photoPersonId = await page.evaluate(() => window.__demoGraph.persons.find((person) => person.givenName === 'Alex' && person.surname === 'Whitlock')?.id)
+  assert.ok(photoPersonId, 'the English seed must include the known person with multiple photos')
   await page.goto(`${origin}/browser-demo/?p=${encodeURIComponent(photoPersonId)}`)
   await page.locator('.pcard').first().waitFor({ timeout: 20000 })
   await page.getByRole('tab', { name: 'Photos' }).click()
   assert.equal(await page.getByRole('button', { name: 'Upload photo' }).count(), 0, 'the read-only preview must not offer photo uploads')
-  const photoButton = page.getByRole('button').filter({ hasText: 'Nicholas and Barbara marry in Salem' })
+  await page.waitForFunction(() => window.__demoPersonMedia?.length > 1, null, { timeout: 10000 })
+  const photos = await page.evaluate(() => window.__demoPersonMedia.filter((entry) => entry.kind === 'image'))
+  assert.ok(photos.length > 1, 'Alex must have multiple seed photos for the fullscreen regression')
+  const selectedPhoto = photos[1]
+  assert.ok(selectedPhoto.caption, 'the second seed photo must have a caption to target its thumbnail')
+  const photoButton = page.getByRole('button').filter({ hasText: selectedPhoto.caption })
   const photo = photoButton.locator('img[src^="blob:"]')
   await photo.waitFor({ timeout: 10000 })
   await page.waitForFunction((caption) => {
     const button = Array.from(document.querySelectorAll('button')).find((candidate) => candidate.textContent?.includes(caption))
     const image = button?.querySelector('img[src^="blob:"]')
     return image instanceof HTMLImageElement && image.naturalWidth > 0 && image.naturalHeight > 0
-  }, 'Nicholas and Barbara marry in Salem', { timeout: 10000 })
+  }, selectedPhoto.caption, { timeout: 10000 })
   const photoDimensions = await photo.evaluate((image) => ({ width: image.naturalWidth, height: image.naturalHeight }))
   assert.ok(photoDimensions.width > 0 && photoDimensions.height > 0, 'the local seed thumbnail must decode as an image')
 
@@ -194,7 +205,8 @@ try {
   await photoButton.click()
   const dialog = page.getByRole('dialog')
   await dialog.waitFor({ timeout: 10000 })
-  const enlarged = dialog.locator('img[src^="blob:"]').first()
+  const photoDialog = page.locator('[data-slot="dialog-content"]')
+  const enlarged = photoDialog.locator('img[src^="blob:"]').first()
   await enlarged.waitFor({ timeout: 10000 })
   await page.waitForFunction(() => {
     const image = document.querySelector('[role="dialog"] img[src^="blob:"]')
@@ -203,9 +215,23 @@ try {
   const enlargedPhoto = await enlarged.evaluate((image) => ({ src: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight }))
   assert.match(enlargedPhoto.src ?? '', /^blob:/, 'the dialog image must use a local blob URL')
   assert.ok(enlargedPhoto.width > 0 && enlargedPhoto.height > 0, 'the enlarged seed photo must decode locally')
-  assert.equal(await dialog.locator('button[title="Delete"]').count(), 0, 'the read-only preview must not offer photo or tag deletion')
-  assert.equal(await dialog.locator('input:not([readonly])').count(), 0, 'the read-only preview must not offer photo metadata editing')
-  await dialog.locator('button[title="Close"]').click()
+  const captionField = photoDialog.locator('input[aria-label="Caption"]')
+  const selectedCaption = await captionField.inputValue()
+  assert.equal(selectedCaption, selectedPhoto.caption, 'the second selected photo must open in the dialog')
+  await photoDialog.locator('button[title="Full screen"]').click()
+  const fullscreenImage = page.locator('.yarl__portal_open .yarl__slide_image[src^="blob:"]')
+  await fullscreenImage.waitFor({ timeout: 10000 })
+  await page.waitForFunction(() => {
+    const image = document.querySelector('.yarl__portal_open .yarl__slide_image[src^="blob:"]')
+    return image instanceof HTMLImageElement && image.naturalWidth > 0 && image.naturalHeight > 0
+  }, null, { timeout: 10000 })
+  assert.equal(await captionField.inputValue(), selectedPhoto.caption, 'opening fullscreen must not reset the selected photo to the first item')
+  await page.locator('.yarl__portal_open button[aria-label="Close"]').click()
+  await page.waitForFunction(() => !document.querySelector('.yarl__portal_open'))
+  assert.equal(await captionField.inputValue(), selectedPhoto.caption, 'closing fullscreen must keep the selected photo open in the dialog')
+  assert.equal(await photoDialog.locator('button[title="Delete"]').count(), 0, 'the read-only preview must not offer photo or tag deletion')
+  assert.equal(await photoDialog.locator('input:not([readonly])').count(), 0, 'the read-only preview must not offer photo metadata editing')
+  await photoDialog.locator('button[title="Close"]').click()
   await dialog.waitFor({ state: 'hidden', timeout: 10000 })
 
   stage = 'verify offline network boundary'
