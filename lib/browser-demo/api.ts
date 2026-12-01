@@ -3,9 +3,12 @@ import { LANGS } from '../chronicle'
 import { OpError } from '../op-error'
 import * as chronicle from '../ops/chronicle'
 import { undo, withHistoryScope, type Actor } from '../ops/core'
-import { getGraph } from '../ops/people'
+import { createPerson, deletePerson, getGraph, updatePerson } from '../ops/people'
 import { listPlaces } from '../ops/places'
 import { listHistory } from '../ops/history'
+import { checkNewPerson, checkPatch, createPersonInput, updatePersonInput } from '../ops/op-defs'
+import { cleanText } from '../ops/clean-text'
+import { withPlaces } from '../ops/place-warnings'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -14,6 +17,18 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   const key = `${method} ${parts.join('/')}`
   if (key === 'GET graph') return getGraph(actor)
+  if (key === 'POST persons') {
+    const parsed = cleanText(createPersonInput.parse(body))
+    checkNewPerson(actor, parsed)
+    return withPlaces(parsed, createPerson(actor, parsed.person, parsed.relation))
+  }
+  if (parts.length === 2 && parts[0] === 'persons' && method === 'PATCH') {
+    const { seen, ...patch } = z.record(z.string(), z.unknown()).parse(body)
+    const args = cleanText(updatePersonInput.parse({ id: parts[1], patch, seen }))
+    checkPatch(actor, args.id, args.patch)
+    return withPlaces(args, updatePerson(actor, args.id, args.patch, args.seen))
+  }
+  if (parts.length === 2 && parts[0] === 'persons' && method === 'DELETE') return deletePerson(actor, parts[1])
   if (key === 'GET places') return listPlaces(actor)
   if (key === 'GET history') return listHistory(actor, Math.min(Number(url.searchParams.get('limit')) || 100, 500))
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'history') return listHistory(actor, 100, parts[1])

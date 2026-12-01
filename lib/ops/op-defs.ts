@@ -7,7 +7,7 @@ import * as claims from '../claims'
 import { lifeYears, personName, yearOf, type ClaimField, type Person } from '../types'
 import { Actor, newId, OpError } from './core'
 import * as people from './people'
-import { tell } from './settings'
+import { tell } from './app-config'
 
 export const certainty = z.enum(['documented', 'family', 'assumed'])
 
@@ -60,6 +60,8 @@ export const agentCreate = personInput.omit(notForAgents).extend({ facts: agentF
 export const agentPatch = personInput.omit(notForAgents).extend({ facts: agentFacts.describe('Replaces the whole list: include the facts to keep. To add one fact, use add_fact.') }).strict()
 
 export const relationInput = z.object({ type: relationType.describe('New person is to `to`'), to: z.string(), otherParentId: z.string().nullish(), unionKind: z.enum(['marriage', 'civil']).optional().describe('For a spouse'), startDate: z.string().max(60).optional().describe('Spouse: union began'), endDate: z.string().max(60).optional().describe('Spouse: union ended'), endKind: z.enum(['divorced', 'separated', 'widowed']).optional() })
+export const createPersonInput = z.object({ person: personInput, relation: relationInput.optional(), notDuplicate: z.boolean().optional() })
+export const updatePersonInput = z.object({ id: z.string(), patch: personInput, seen: z.record(z.string(), z.unknown()).optional() })
 
 export const box = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().min(0).max(1), h: z.number().min(0).max(1) })
 

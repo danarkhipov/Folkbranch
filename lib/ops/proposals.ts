@@ -6,12 +6,12 @@ import { personName } from '../types'
 import { Actor, mutateGroup, newId, OpError, requireRole,  } from './core'
 import * as media from './media'
 import * as people from './people'
-import * as places from './places'
 import { say, tell } from './settings'
 import { type Ctx, type Def, nameOfReal } from './op-defs'
 import { announceChange } from '../live'
 import { OPS } from './registry'
 import { cleanText } from './clean-text'
+import { withPlaces } from './place-warnings'
 export { cleanText } from './clean-text'
 
 const tmpId = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10)
@@ -82,29 +82,6 @@ export async function dispatch(actor: Actor, name: string, raw: unknown) {
   const args = await (d.prepare ? d.prepare(actor, withKnownIds(actor, parsed)) : withKnownIds(actor, parsed))
   if (queue) return withPlaces(args, enqueue(actor, [{ op: name, args: args as PlannedOp['args'] }]))
   return withPlaces(args, d.apply(actor, args))
-}
-
-/** The fields that name a place, wherever they sit in an operation's arguments. */
-const PLACE_FIELDS = new Set(['place', 'birthPlace', 'deathPlace'])
-
-/** Every place a write names: a card's fields, a fact, a marriage. */
-function namedPlaces(value: unknown, out: places.NamedPlace[] = []): places.NamedPlace[] {
-  if (Array.isArray(value)) value.forEach((v) => namedPlaces(v, out))
-  else if (value && typeof value === 'object') {
-    const o = value as Record<string, unknown>
-    // A place field and its link beside it: place and placeId, birthPlace and birthPlaceId.
-    for (const [k, v] of Object.entries(o)) {
-      if (typeof v === 'string' && PLACE_FIELDS.has(k) && v.trim()) out.push({ text: v, id: typeof o[`${k}Id`] === 'string' ? (o[`${k}Id`] as string) : null })
-      else if (v && typeof v === 'object') namedPlaces(v, out)
-    }
-  }
-  return out
-}
-
-/** A write whose place the map cannot show says so with the place's name, so a model does not tell the person it is on the map. */
-function withPlaces<T>(args: unknown, answer: T): T & { places?: places.PlaceWarning[] } {
-  const warnings = places.placeWarnings(namedPlaces(args))
-  return (warnings.length && answer && typeof answer === 'object' ? { ...answer, places: warnings } : answer) as T & { places?: places.PlaceWarning[] }
 }
 
 /** What now stands for each new person, read from the graph: the model checks its work against this for free. */

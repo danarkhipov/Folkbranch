@@ -16,6 +16,7 @@ import * as stories from './stories'
 import * as people from './people'
 import * as chronicle from './chronicle'
 import { chronicleDeleteInput, chroniclePutInput, chronicleVersion } from './chronicle-contract'
+import { createPersonInput, updatePersonInput } from './op-defs'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
 import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
@@ -53,7 +54,7 @@ export const OPS: Record<string, Def> = {
   create_person: def({
     risk: 'write',
     description: 'Create a person, optionally linked to someone at once.',
-    input: z.object({ person: personInput, relation: relationInput.optional(), notDuplicate: z.boolean().optional() }),
+    input: createPersonInput,
     agentInput: z.object({ person: agentCreate, relation: relationInput.optional(), notDuplicate: z.boolean().optional().describe('Only after the person said this is someone new') }),
     creates: true,
     prepare: checkNewPerson,
@@ -67,7 +68,7 @@ export const OPS: Record<string, Def> = {
     risk: 'write',
     description: 'Change fields of a person. Only the given fields change. Add a fact with add_fact: facts replaces the list.',
     // `seen`: each field as the editor last saw it, so a relative's edit made meanwhile is not lost.
-    input: z.object({ id: z.string(), patch: personInput, seen: z.record(z.string(), z.unknown()).optional() }),
+    input: updatePersonInput,
     agentInput: z.object({ id: z.string(), patch: agentPatch }),
     refs: { id: 'persons' },
     prepare: (a, x) => { checkPatch(a, x.id, x.patch); return x },

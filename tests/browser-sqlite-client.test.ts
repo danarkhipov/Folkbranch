@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import initSqlite from '@sqlite.org/sqlite-wasm'
 import { describe, expect, it } from 'vitest'
 import { browserDatabase } from '../lib/browser-demo/database'
+import { demoApi } from '../lib/browser-demo/api'
 import { createSqliteClient } from '../lib/browser-demo/sqlite-client'
 import * as schema from '../lib/db/schema'
 import { listChronicle, putEntry } from '../lib/ops/chronicle'
@@ -42,6 +43,14 @@ describe('WASM SQLite synchronous client', () => {
     const previous = globalDb.__familyDb
     globalDb.__familyDb = db
     try {
+      const person = await demoApi(owner, 'POST', 'persons', { person: { givenName: 'Unique', surname: 'Example' } }) as { id: string }
+      expect(person.id).toBeTruthy()
+      await demoApi(owner, 'PATCH', `persons/${person.id}`, { givenName: 'Revised', seen: { givenName: 'Unique' } })
+      const graph = await demoApi(owner, 'GET', 'graph', undefined) as { persons: { id: string; givenName: string }[] }
+      expect(graph.persons.find((p) => p.id === person.id)?.givenName).toBe('Revised')
+      await demoApi(owner, 'DELETE', `persons/${person.id}`, undefined)
+      expect(db.select().from(schema.persons).all()).toHaveLength(0)
+      db.delete(schema.history).run()
       const result = await withHistoryScope(() => putEntry(owner, 'test-one', { from: '1901', title: { en: 'Test' } }))
       expect(result.historyId).toBeTruthy()
       expect(db.select().from(schema.chronicle).all()).toHaveLength(1)
