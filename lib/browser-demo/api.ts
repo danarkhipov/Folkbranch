@@ -4,13 +4,14 @@ import { OpError } from '../op-error'
 import * as chronicle from '../ops/chronicle'
 import { withHistoryScope, type Actor } from '../ops/core'
 import { undoOperation } from '../ops/undo-operation'
-import { createPerson, deletePerson, getGraph, updatePerson } from '../ops/people'
+import { getGraph } from '../ops/people'
 import { listPlaces } from '../ops/places'
 import { listHistory } from '../ops/history'
-import { checkNewPerson, checkPatch, createPersonInput, updatePersonInput, createPageInput, updatePageInput, movePageInput, pageContent } from '../ops/op-defs'
+import { movePageInput } from '../ops/op-defs'
 import * as pages from '../ops/pages'
 import { cleanText } from '../ops/clean-text'
 import { withPlaces } from '../ops/place-warnings'
+import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from '../ops/person-page-writes'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -20,35 +21,38 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   const key = `${method} ${parts.join('/')}`
   if (key === 'GET graph') return getGraph(actor)
   if (key === 'POST persons') {
-    const parsed = cleanText(createPersonInput.parse(body))
-    checkNewPerson(actor, parsed)
-    return withPlaces(parsed, createPerson(actor, parsed.person, parsed.relation))
+    const parsed = cleanText(createPersonWrite.input.parse(body))
+    const args = createPersonWrite.prepare(actor, parsed)
+    return withPlaces(args, createPersonWrite.apply(actor, args))
   }
   if (parts.length === 2 && parts[0] === 'persons' && method === 'PATCH') {
     const { seen, ...patch } = z.record(z.string(), z.unknown()).parse(body)
-    const args = cleanText(updatePersonInput.parse({ id: parts[1], patch, seen }))
-    checkPatch(actor, args.id, args.patch)
-    return withPlaces(args, updatePerson(actor, args.id, args.patch, args.seen))
+    const parsed = cleanText(updatePersonWrite.input.parse({ id: parts[1], patch, seen }))
+    const args = updatePersonWrite.prepare(actor, parsed)
+    return withPlaces(args, updatePersonWrite.apply(actor, args))
   }
-  if (parts.length === 2 && parts[0] === 'persons' && method === 'DELETE') return deletePerson(actor, parts[1])
+  if (parts.length === 2 && parts[0] === 'persons' && method === 'DELETE') {
+    const args = deletePersonWrite.input.parse({ id: parts[1] })
+    return deletePersonWrite.apply(actor, args)
+  }
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'pages') return pages.listPages(actor, parts[1])
   if (key === 'POST pages') {
-    const args = cleanText(createPageInput.parse(body))
-    const prepared = pageContent(actor, args)
-    return withPlaces(prepared, pages.createPage(actor, { ...args, content: prepared.content }))
+    const parsed = cleanText(createPageWrite.input.parse(body))
+    const args = createPageWrite.prepare(actor, parsed)
+    return withPlaces(args, createPageWrite.apply(actor, args))
   }
   if (parts[0] === 'pages' && parts.length === 2) {
     const id = parts[1]
     if (method === 'GET') return pages.getPage(actor, id)
     if (method === 'PATCH') {
-      const args = cleanText(updatePageInput.parse({ ...z.record(z.string(), z.unknown()).parse(body), id }))
-      const { id: pageId, ...patch } = args
-      const prepared = pageContent(actor, patch)
-      return withPlaces({ id: pageId, ...prepared }, pages.updatePage(actor, pageId, prepared))
+      const parsed = cleanText(updatePageWrite.input.parse({ ...z.record(z.string(), z.unknown()).parse(body), id }))
+      const args = updatePageWrite.prepare(actor, parsed)
+      return withPlaces(args, updatePageWrite.apply(actor, args))
     }
     if (method === 'DELETE') {
-      const saved = pages.snapshot(id)
-      return pages.deletePage(actor, id, saved.pageIds, saved.pageUpdatedAt)
+      const parsed = deletePageWrite.input.parse({ id })
+      const args = deletePageWrite.prepare(actor, parsed)
+      return deletePageWrite.apply(actor, args)
     }
   }
   if (parts[0] === 'pages' && parts.length === 3 && parts[2] === 'move' && method === 'POST') {

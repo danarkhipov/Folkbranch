@@ -16,11 +16,12 @@ import * as stories from './stories'
 import * as people from './people'
 import * as chronicle from './chronicle'
 import { chronicleDeleteInput, chroniclePutInput, chronicleVersion } from './chronicle-contract'
-import { createPageInput, updatePageInput, movePageInput, createPersonInput, updatePersonInput } from './op-defs'
+import { movePageInput } from './op-defs'
 import { undoOperation } from './undo-operation'
 import { PLACE_KINDS } from '../places'
 import { say, tell } from './settings'
-import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkPatch, assertVersion, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from './person-page-writes'
 
 /** What a place change says to the person accepting it. */
 const placeDetails = (p: { kind?: string; otherNames?: { name: string; years?: string }[]; lat?: number | null; lon?: number | null; note?: string }) => [
@@ -55,11 +56,9 @@ export const OPS: Record<string, Def> = {
   create_person: def({
     risk: 'write',
     description: 'Create a person, optionally linked to someone at once.',
-    input: createPersonInput,
+    ...createPersonWrite,
     agentInput: z.object({ person: agentCreate, relation: relationInput.optional(), notDuplicate: z.boolean().optional().describe('Only after the person said this is someone new') }),
     creates: true,
-    prepare: checkNewPerson,
-    apply: (a, x) => people.createPerson(a, x.person, x.relation),
     describe: (x, c) => ({
       text: `${tell('Add')}: ${[x.person.givenName, x.person.surname].filter(Boolean).join(' ')}`,
       details: [x.person.birthDate && `${tell('Date of birth')}: ${x.person.birthDate}`, x.person.deathDate && `${tell('Date of death')}: ${x.person.deathDate}`, x.relation && `${tell(REL[x.relation.type])} — ${c.name(x.relation.to)}`].filter(Boolean),
@@ -69,11 +68,9 @@ export const OPS: Record<string, Def> = {
     risk: 'write',
     description: 'Change fields of a person. Only the given fields change. Add a fact with add_fact: facts replaces the list.',
     // `seen`: each field as the editor last saw it, so a relative's edit made meanwhile is not lost.
-    input: updatePersonInput,
+    ...updatePersonWrite,
     agentInput: z.object({ id: z.string(), patch: agentPatch }),
     refs: { id: 'persons' },
-    prepare: (a, x) => { checkPatch(a, x.id, x.patch); return x },
-    apply: (a, x) => people.updatePerson(a, x.id, isAgent(a) ? withVersions(personFor(a, x.id), x.patch) : x.patch, x.seen),
     describe: (x, c) => {
       const cur = x.id.startsWith('tmp_') ? null : people.getPersonRow(x.id) as Record<string, unknown>
       return { text: c.name(x.id), details: Object.entries(x.patch).map(([k, v]) => `${tell(FIELD[k] ?? k)}: ${cur?.[k] ?? ''} → ${v}`) }
@@ -187,9 +184,8 @@ export const OPS: Record<string, Def> = {
   delete_person: def({
     risk: 'danger',
     description: 'Delete a person with their relations, pages and photo tags. Can be undone.',
-    input: z.object({ id: z.string() }),
+    ...deletePersonWrite,
     refs: { id: 'persons' },
-    apply: (a, x) => people.deletePerson(a, x.id),
     describe: (x, c) => ({ text: `${tell('Delete person')}: ${c.name(x.id)}` }),
   }),
   add_relation: def({
@@ -271,20 +267,16 @@ export const OPS: Record<string, Def> = {
   create_page: def({
     risk: 'write',
     description: 'Create a page about a person. Give the text as `markdown` (preferred) or BlockNote `content`.',
-    input: createPageInput,
+    ...createPageWrite,
     refs: { personId: 'persons', parentPageId: 'pages' },
     creates: true,
-    prepare: pageContent,
-    apply: (a, x) => pages.createPage(a, { personId: x.personId, title: x.title, parentPageId: x.parentPageId, icon: x.icon, content: x.content }),
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${tell('New page')} «${x.title ?? ''}»` }),
   }),
   update_page: def({
     risk: 'write',
     description: 'Change the title, icon or text of a page. New text replaces the old one entirely. Pass baseUpdatedAt from get_page to be refused if somebody changed the page meanwhile.',
-    input: updatePageInput,
+    ...updatePageWrite,
     refs: { id: 'pages' },
-    prepare: pageContent,
-    apply: (a, { id, ...patch }) => pages.updatePage(a, id, patch),
     describe: (x, c) => ({ text: `${tell('Page')}: ${pageName(x.id, c)}`, details: [x.title !== undefined && `${tell('Title_name')}: ${x.title}`, x.content && `${x.content.length} ${tell('blocks')}`].filter(Boolean) as string[] }),
   }),
   move_page: def({
@@ -298,12 +290,8 @@ export const OPS: Record<string, Def> = {
   delete_page: def({
     risk: 'danger',
     description: 'Delete a page with its subpages. Can be undone.',
-    input: z.object({ id: z.string() }),
+    ...deletePageWrite,
     refs: { id: 'pages' },
-    // A draft keeps the page as it was seen, so accepting it later neither sweeps up pages written
-    // under it meanwhile nor deletes a page that was changed since.
-    prepare: (_a, x) => (x.id.startsWith('tmp_') ? x : { ...x, ...pages.snapshot(x.id) }),
-    apply: (a, x) => pages.deletePage(a, x.id, x.pageIds, x.pageUpdatedAt),
     describe: (x, c) => ({ text: `${tell('Delete')}: ${pageName(x.id, c)}` }),
   }),
   upload_photo: def({
