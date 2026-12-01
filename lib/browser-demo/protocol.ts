@@ -1,0 +1,9 @@
+export type DemoCommand =
+  | { type: 'open' }
+  | { type: 'graph' }
+  | { type: 'chronicle.list' }
+  | { type: 'chronicle.put'; key: string; value: unknown }
+  | { type: 'undo'; historyId: string }
+
+export type DemoRequest = DemoCommand & { id: number }
+export type DemoResponse = { id: number; result?: unknown; error?: string }

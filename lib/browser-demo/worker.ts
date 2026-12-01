@@ -1,20 +1,16 @@
 import type { MigrationMeta } from 'drizzle-orm/migrator'
 import { listChronicle, putEntry } from '../ops/chronicle'
 import { undo, withHistoryScope, type Actor } from '../ops/core'
+import { getGraph } from '../ops/people'
 import { openBrowserDatabase } from './open'
 import { installBrowserDatabase } from './runtime-db'
-
-type Command =
-  | { id: number; type: 'open' }
-  | { id: number; type: 'chronicle.list' }
-  | { id: number; type: 'chronicle.put'; key: string; value: unknown }
-  | { id: number; type: 'undo'; historyId: string }
+import type { DemoRequest } from './protocol'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
 let opened = false
 let queue = Promise.resolve()
 
-async function execute(command: Command): Promise<unknown> {
+async function execute(command: DemoRequest): Promise<unknown> {
   if (command.type === 'open') {
     if (opened) return null
     const response = await fetch('/browser-demo/migrations.json')
@@ -27,6 +23,7 @@ async function execute(command: Command): Promise<unknown> {
   }
   if (!opened) throw new Error('The demo database is not open')
   switch (command.type) {
+    case 'graph': return getGraph(actor)
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': return withHistoryScope(() => putEntry(actor, command.key, command.value))
     case 'undo': return undo(actor, command.historyId, 'Undo')
@@ -36,7 +33,7 @@ async function execute(command: Command): Promise<unknown> {
 
 // Serializing the whole operation also keeps worker-local request contexts and
 // synchronous transaction groups from overlapping.
-self.addEventListener('message', (event: MessageEvent<Command>) => {
+self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
   const command = event.data
   queue = queue.then(async () => {
     try { self.postMessage({ id: command.id, result: await execute(command) }) }

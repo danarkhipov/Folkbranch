@@ -44,6 +44,7 @@ try {
     await page.evaluate(() => window.callWorker({ type: 'open' }))
   }
   await connect()
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons, [])
   const saved = await page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1901', title: { en: 'Worker proof' } } }))
   assert.ok(saved.historyId)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
