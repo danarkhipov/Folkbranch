@@ -21,6 +21,8 @@ import { useTable } from '@/lib/i18n-load'
 import { useAssistantWidth } from './panel-size'
 
 interface Props {
+  /** This archive lives in the visitor's browser and has no server event stream. */
+  browserDemo?: boolean
   me: Me
   /** The language this person reads the interface in. */
   lang: Lang
@@ -70,14 +72,14 @@ function useFocusReturn(open: boolean) {
   }, [open])
 }
 
-export function FamilyApp({ me, lang, archiveLang, familyName, providers, assistant }: Props) {
+export function FamilyApp({ me, lang, archiveLang, familyName, providers, assistant, browserDemo = false }: Props) {
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
   const { data: graph } = useQuery({ queryKey: ['graph'], queryFn: () => api<Graph>('graph') })
   const canvas = useRef<CanvasHandle>(null)
   const [focusId, setFocusId] = useState<string | null>(() => (typeof location !== 'undefined' ? new URLSearchParams(location.search).get('p') : null))
-  const present = useLive(focusId, !me.guest)
+  const present = useLive(focusId, !me.guest && !browserDemo)
   const [search, setSearch] = useState(false)
   const [overview, setOverview] = useState(false)
   // Nothing of the bars is drawn before the data comes, so reading this here cannot differ from the server's page.
@@ -109,7 +111,7 @@ export function FamilyApp({ me, lang, archiveLang, familyName, providers, assist
   }, [lang, archiveLang])
   useEffect(() => { if (focusId && window.innerWidth < NARROW) setSide((s) => (s === 'assistant' ? null : s)) }, [focusId])
   const [textOpen, setTextOpen] = useState(false)
-  const { data: drafts = [] } = useProposals(me.role !== 'reader')
+  const { data: drafts = [] } = useProposals(me.role !== 'reader' && !browserDemo)
   const draftOps = drafts.reduce((n, d) => n + d.ops.length, 0)
   const [settings, setSettings] = useState(false)
   const [settingsAt, setSettingsAt] = useState<GuideSection | undefined>(undefined)
@@ -366,7 +368,7 @@ export function FamilyApp({ me, lang, archiveLang, familyName, providers, assist
   return (
     <App.Provider value={ctx}>
       <Presence.Provider value={present}>
-      <ConnectionNotice t={t} />
+      {!browserDemo && <ConnectionNotice t={t} />}
       <PendingWrites t={t} />
       <UndoKeys />
       <a href="#chart" className="skip-link bar-btn float" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('.card-main')?.focus() }}>{t('Skip to the chart')}</a>

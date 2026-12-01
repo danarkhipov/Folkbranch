@@ -8,6 +8,7 @@ import { translate } from './i18n'
 import { useTable } from './i18n-load'
 import { drawnAvatar } from './avatar'
 import { activeApiTransport, type ApiInit } from './api-transport'
+import { demoAvatar } from './browser-demo/avatars'
 
 export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
   const transport = activeApiTransport()
@@ -110,7 +111,11 @@ export const undoFailure = (e: unknown, t: (key: string) => string) =>
   (e as { status?: number }).status === 409 ? t('This was changed later. Undo the newer edit first') : `${t('Could not save')}: ${(e as Error).message}`
 
 /** The person's photo, or a drawn portrait when there is none. */
-export const avatarUrl = (p: Person) => (p.avatarMediaId ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : drawnAvatar(p))
+export const avatarUrl = (p: Person) => {
+  if (!p.avatarMediaId) return drawnAvatar(p)
+  const local = demoAvatar(p.avatarMediaId)
+  return local === null ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : local ?? drawnAvatar(p)
+}
 export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') => `/api/v1/media/${id}/file?size=${size}`
 
 /** Where a link made now should lead: the outside address while ./folkbranch share is on, or this page's own. */
