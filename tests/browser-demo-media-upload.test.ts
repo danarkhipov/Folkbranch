@@ -37,6 +37,7 @@ const root = { async getDirectoryHandle() { return directory } }
 afterEach(() => {
   files.clear()
   vi.restoreAllMocks()
+  for (const id of ['abcdefghijkl', 'postcommit12']) db.getDb().delete(db.schema.media).where(eq(db.schema.media.id, id)).run()
   vi.unstubAllGlobals()
 })
 
@@ -75,15 +76,20 @@ describe('browser demo user media staging', () => {
     expect(files.size).toBe(0)
   })
 
-  it('retains staged files when the post-commit metadata readback fails', async () => {
+  it('reports an unknown result when successful metadata commit is followed by a readback failure', async () => {
     vi.stubGlobal('navigator', { storage: { getDirectory: async () => root } })
-    files.set('abcdefghijkl.thumb.webp', Uint8Array.of(1, 2, 3))
-    const row = { id: 'abcdefghijkl', kind: 'image', filename: 'abcdefghijkl.orig.png', originalName: 'photo.png', mime: 'image/png', width: 2, height: 2, size: 12, caption: '', date: '', place: '', uploadedBy: 'demo', createdAt: 1 }
-    vi.spyOn(mediaMetadata, 'commitMediaUploadMetadata').mockImplementation(() => {})
+    const id = 'abcdefghijkl'
+    files.set(`${id}.thumb.webp`, Uint8Array.of(1, 2, 3))
+    const row = { id, kind: 'image', filename: `${id}.orig.png`, originalName: 'photo.png', mime: 'image/png', width: 2, height: 2, size: 12, caption: '', date: '', place: '', uploadedBy: 'demo', createdAt: 1 }
+    vi.spyOn(mediaMetadata, 'commitMediaUploadMetadata').mockImplementation(() => {
+      db.getDb().insert(db.schema.media).values(row as never).run()
+    })
     vi.spyOn(mediaRead, 'getMedia').mockImplementation(() => { throw new Error('readback failed') })
 
-    await expect(commitStagedPhoto(actor, row, 'person-id', ['abcdefghijkl.thumb.webp'])).rejects.toThrow('readback failed')
-    expect(files.has('abcdefghijkl.thumb.webp')).toBe(true)
+    await expect(commitStagedPhoto(actor, row, 'person-id', [`${id}.thumb.webp`]))
+      .rejects.toMatchObject({ status: 503, message: expect.stringContaining('Check the gallery before trying again.') })
+    expect(files.has(`${id}.thumb.webp`)).toBe(true)
+    expect(db.getDb().select({ id: db.schema.media.id }).from(db.schema.media).where(eq(db.schema.media.id, id)).all()).toEqual([{ id }])
   })
 
   it('returns the committed row when notification throws after SQLite commit, without creating a duplicate', async () => {

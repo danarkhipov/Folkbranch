@@ -44,6 +44,7 @@ try {
     window.__demoPageWrites = []
     window.__demoStoryWrites = []
     window.__demoMediaUploads = []
+    window.__demoFailUploadName = null
     window.__demoMediaReads = []
     window.__demoWorkerOpens = []
     window.__demoGraph = null
@@ -115,6 +116,11 @@ try {
             const observation = { mediaUpload: true, name: command.file?.name ?? '', responded: false, failed: false, status: null, result: null, error: null }
             pending.set(command.id, observation)
             window.__demoMediaUploads.push(observation)
+            if (command.file?.name === window.__demoFailUploadName) {
+              window.__demoFailUploadName = null
+              queueMicrotask(() => this.dispatchEvent(new MessageEvent('message', { data: { id: command.id, error: 'unknown result', status: 503 } })))
+              return
+            }
           }
           if (command?.type === 'media.read') {
             const observation = { mediaRead: true, filename: command.filename, responded: false, failed: false, status: null, bytes: null, error: null }
@@ -357,6 +363,28 @@ try {
     return image instanceof HTMLImageElement && image.naturalWidth === 11 && image.naturalHeight === 7
   }, null, { timeout: 10000 })
   assert.equal((await page.evaluate((length) => window.__demoMediaUploads.length, priorUploads)), priorUploads + 2, 'the already-saved photo must not be submitted again')
+
+  stage = 'stop a batch on an unknown result, refresh the first save, and skip the sentinel'
+  await page.evaluate(() => { window.__demoFailUploadName = 'simulated-unknown.png' })
+  const beforeUnknownBatch = await page.evaluate(() => window.__demoMediaUploads.length)
+  await fileInput.setInputFiles([
+    { name: 'before-unknown.png', mimeType: 'image/png', buffer: Buffer.from(uploadPng) },
+    { name: 'simulated-unknown.png', mimeType: 'image/png', buffer: Buffer.from(uploadPng) },
+    { name: 'must-not-send.png', mimeType: 'image/png', buffer: Buffer.from(uploadPng) },
+  ])
+  await page.waitForFunction((length) => window.__demoMediaUploads.length === length + 2 && window.__demoMediaUploads.slice(length).every((entry) => entry.responded), beforeUnknownBatch, { timeout: 15000 })
+  const unknownBatch = await page.evaluate((length) => window.__demoMediaUploads.slice(length), beforeUnknownBatch)
+  assert.equal(unknownBatch[0].name, 'before-unknown.png')
+  assert.ok(!unknownBatch[0].failed && unknownBatch[0].result?.kind === 'image', 'the first photo must commit before the injected unknown result')
+  assert.equal(unknownBatch[1].name, 'simulated-unknown.png')
+  assert.ok(unknownBatch[1].failed && unknownBatch[1].status === 503, 'the injected unknown result must reach the UI as a 503')
+  assert.ok(!unknownBatch.some((entry) => entry.name === 'must-not-send.png'), 'the batch must stop without submitting the sentinel file')
+  await page.getByRole('alert').filter({ hasText: 'A photo may have been saved, but confirmation failed. Check the gallery before trying again.' }).waitFor({ timeout: 10000 })
+  assert.equal(await fileInput.inputValue(), '', 'the input must clear after an unknown result')
+  await page.waitForFunction((id) => window.__demoPersonMedia?.some((entry) => entry.id === id), unknownBatch[0].result.id, { timeout: 10000 })
+  const afterUnknown = await page.evaluate(() => window.__demoPersonMedia.map((entry) => entry.id))
+  assert.equal(afterUnknown.filter((id) => id === unknownBatch[0].result.id).length, 1, 'query refresh must show the first committed photo exactly once')
+  assert.equal((await page.evaluate((length) => window.__demoMediaUploads.length, beforeUnknownBatch)), beforeUnknownBatch + 2, 'no upload is automatically retried after the unknown result')
 
   stage = 'reload and verify the uploaded photo is still local'
   await page.reload()

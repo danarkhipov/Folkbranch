@@ -52,7 +52,10 @@ export async function commitStagedPhoto(actor: Actor, row: Parameters<typeof com
   }
   // Readback happens after the commit boundary. If it ever fails, retain the
   // files because metadata may already be durable and undo must still work.
-  return getMedia(actor, row.id!)
+  try { return await getMedia(actor, row.id!) }
+  catch {
+    throw new OpError(503, 'A photo may have been saved, but confirmation failed. Check the gallery before trying again.')
+  }
 }
 
 export async function assertDemoMediaIdAvailable(id: string) {
