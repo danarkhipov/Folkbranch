@@ -10,7 +10,7 @@ export function readOrCreateSecret(file: string, make: () => string): string {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
   }
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const temp = path.join(path.dirname(file), `.${path.basename(file)}.${randomBytes(16).toString('hex')}`)
+  const temp = path.join(/*turbopackIgnore: true*/ path.dirname(file), `.${path.basename(file)}.${randomBytes(16).toString('hex')}`)
   try {
     fs.writeFileSync(temp, make(), { mode: 0o600, flag: 'wx' })
     try {
