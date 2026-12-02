@@ -64,6 +64,12 @@ try {
   await page.getByRole('radio', { name: 'Map', exact: true }).click()
   await page.locator('.family-map .leaflet-pane canvas').first().waitFor({ state: 'attached', timeout: 20000 })
   await page.waitForFunction(() => document.querySelectorAll('.family-map .leaflet-pane canvas').length >= 3, null, { timeout: 20000 })
+  await page.locator('.map-face-in img').first().waitFor({ state: 'attached', timeout: 20000 })
+  const portraitSize = await page.locator('.map-face-in img').first().evaluate((image) => {
+    const { width, height } = image.getBoundingClientRect()
+    return { width, height }
+  })
+  assert.deepEqual(portraitSize, { width: 24, height: 24 }, 'map portraits must remain round when Leaflet CSS is loaded')
   assert.ok(await page.evaluate(() => [...performance.getEntriesByType('resource')].some((entry) => entry.name.includes('/atlas/labels.json'))), 'map must load its local atlas')
   await page.getByRole('button', { name: 'AI assistant' }).click()
   await page.getByText('The AI assistant is not available in this browser preview.').waitFor()

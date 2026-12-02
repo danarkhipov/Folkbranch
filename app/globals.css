@@ -441,7 +441,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 /* A face: centred on its spot, moved within a stack or ring by --dx/--dy, its name beside it on the side that was free. */
 .map-face { overflow: visible; }
 .map-face-in { position: absolute; left: 12px; top: 12px; width: 0; height: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
-.map-face-in img { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px var(--paper); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); cursor: pointer; }
+.family-map .map-face-in img { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px var(--paper); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); cursor: pointer; }
 /* On the way: the one accent on the map, a ring in the app's rust. */
 .map-face-in.moving img { box-shadow: 0 0 0 2px var(--accent), 0 0 0 3.5px var(--paper); filter: grayscale(.35) sepia(.25); }
 .map-face-in.hidden-face { display: none; }

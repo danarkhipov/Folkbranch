@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Map as LeafletMap } from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { Map as MapIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/lib/client'

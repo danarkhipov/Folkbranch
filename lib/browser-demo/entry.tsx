@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import 'leaflet/dist/leaflet.css'
+import '../../app/vendor-styles'
 import { FamilyApp } from '../../components/family-app'
 import { Providers } from '../../components/providers'
 import { activateApiTransport } from '../api-transport'

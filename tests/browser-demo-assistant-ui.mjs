@@ -33,7 +33,7 @@ await build({
   alias: { 'next/dynamic': path.join(root, 'lib/browser-demo/next-dynamic.tsx'), 'next/navigation': path.join(root, 'lib/browser-demo/next-navigation.ts') },
   define: { 'process.env.NODE_ENV': '"production"' }, loader: { '.woff2': 'file', '.woff': 'file', '.png': 'file', '.svg': 'file' },
 })
-await writeFile(path.join(demo, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="./global.css"><link rel="stylesheet" href="./browser-demo-assistant-entry.css"></head><body><div id="app"></div><script type="module" src="./browser-demo-assistant-entry.js"></script></body></html>')
+await writeFile(path.join(demo, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="./browser-demo-assistant-entry.css"><link rel="stylesheet" href="./global.css"></head><body><div id="app"></div><script type="module" src="./browser-demo-assistant-entry.js"></script></body></html>')
 const fixture = createStaticPreviewServer(temp)
 let browser
 try {

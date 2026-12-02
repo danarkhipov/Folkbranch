@@ -1,7 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
 import Cropper from 'react-easy-crop'
-import 'react-easy-crop/react-easy-crop.css'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, avatarUrl, useApp, useWrite } from '@/lib/client'
 import { type Media, type Person } from '@/lib/types'

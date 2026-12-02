@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type * as Leaflet from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { LocateFixed, Newspaper } from 'lucide-react'
 import { api, avatarUrl, useApp } from '@/lib/client'
 import { peopleWords } from '@/lib/names'

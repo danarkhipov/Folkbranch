@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { headers } from 'next/headers'
+import './vendor-styles'
 import './globals.css'
 import { Providers } from '@/components/providers'
 import { viewerLang, langDef } from '@/lib/languages'
