@@ -383,7 +383,8 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   useEffect(() => {
     if (!box.current) return
     let gone = false
-    void import('leaflet').then(async (L) => {
+    void import('leaflet').then(async (module) => {
+      const L = ('map' in module ? module : (module as unknown as { default: typeof import('leaflet') }).default)
       if (gone || !box.current) return
       // No zoom steps: a pinch on a phone ends where the fingers left it, as the trackpad one does, instead of zooming on
       // to the nearest step and sliding; + and − and a wheel notch still move one whole level.

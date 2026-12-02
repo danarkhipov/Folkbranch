@@ -8,7 +8,7 @@ import { personName, yearOf, type Claim, type ClaimField, type Fact, type Source
 import { Actor, Changes, mutate, mutateGroup, newId, OpError, requireRole } from './core'
 import { getPersonRow } from './people'
 import { mapChronicleStrings, replaceDefaultMention } from './chronicle-mentions'
-import { getSetting, say, tell, setSetting } from './settings'
+import { getSetting, say, tell, setSetting } from './app-config'
 
 export const MERGE_FIELDS = ['givenName', 'patronymic', 'surname', 'maidenName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'sex', 'otherNames'] as const
 export type MergeField = (typeof MERGE_FIELDS)[number]

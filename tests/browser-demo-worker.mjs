@@ -102,6 +102,18 @@ try {
     assert.equal(opened.archiveLang, 'en')
   }
   await connect()
+  const gaps = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'gaps' }))
+  assert.ok(gaps.length > 0 && gaps[0].id && Array.isArray(gaps[0].missing), 'review must show actual incomplete records')
+  const duplicates = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'duplicates' }))
+  assert.ok(Array.isArray(duplicates))
+  const originalViews = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'views' }))
+  assert.ok(Array.isArray(originalViews))
+  await page.evaluate(() => window.callWorker({ type: 'api', method: 'PUT', path: 'views/main/pin', json: { personId: 'test-person', x: 42 } }))
+  const pinnedViews = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'views' }))
+  assert.equal(pinnedViews.find((view) => view.id === 'main')?.pins['test-person'], 42)
+  await page.evaluate(() => window.callWorker({ type: 'api', method: 'DELETE', path: 'views/main/pins' }))
+  const clearedViews = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'views' }))
+  assert.deepEqual(clearedViews.find((view) => view.id === 'main')?.pins, {})
   const other = await page.context().newPage()
   await other.goto(`http://127.0.0.1:${server.address().port}`)
   const secondTab = await other.evaluate(() => new Promise((resolve, reject) => {
