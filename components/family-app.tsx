@@ -398,7 +398,7 @@ export function FamilyApp({ me, lang, archiveLang, familyName, providers, assist
 
       {side === 'history' && <HistoryPanel onClose={() => setSide(null)} />}
       {side === 'review' && <ReviewPanel onClose={() => setSide(null)} />}
-      {!assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup state={assistant} open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} />}
+      {!assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup browserDemo={browserDemo} state={assistant} open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} />}
       {(assistant.ready || (browserDemo && browserAssistant)) && assistantUsed && <AssistantPanel browserAssistant={browserDemo ? browserAssistant : undefined} open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
       {panelOpen && <PersonPanel key={focused!.id} person={focused!} hit={searchHit?.personId === focused!.id ? searchHit : null} onClearHit={() => setSearchHit(null)} onClose={() => (mapOn ? setMapCard(false) : focus(null))} onDelete={onDelete} />}
 

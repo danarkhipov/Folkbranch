@@ -2206,5 +2206,6 @@
   "Audio playback is unavailable in the browser demo.": "El audio no está disponible en la demo del navegador.",
   "Some photos were saved, but one or more selected files could not be uploaded.": "Se guardaron algunas fotos, pero no se pudieron subir uno o más archivos seleccionados.",
   "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "Es posible que la foto se haya guardado, pero no se pudo confirmar. Revisa la galería antes de volver a intentarlo.",
-  "Send this message to a cloud AI service?": "¿Enviar este mensaje a un servicio de IA en la nube?"
+  "Send this message to a cloud AI service?": "¿Enviar este mensaje a un servicio de IA en la nube?",
+  "The AI assistant is not available in this browser preview.": "El asistente de IA no está disponible en esta vista previa del navegador."
 }

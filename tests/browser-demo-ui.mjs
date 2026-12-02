@@ -38,6 +38,8 @@ try {
   await page.locator('.pcard', { hasText: 'Localbrowserproof' }).first().waitFor()
   await page.reload()
   await page.locator('.pcard', { hasText: 'Localbrowserproof' }).first().waitFor({ timeout: 20000 })
+  await page.getByRole('button', { name: 'AI assistant' }).click()
+  await page.getByText('The AI assistant is not available in this browser preview.').waitFor()
   assert.deepEqual(unexpected, [], 'the static preview must not call the server API or miss assets')
   console.log('PASS: static demo edits and reloads a person without server API requests')
 } finally {
