@@ -6,9 +6,14 @@ export function migrateBrowserDatabase(db: WasmDatabase, migrations: MigrationMe
   db.exec('CREATE TABLE IF NOT EXISTS __drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)')
   // An older or different build must never operate on an archive whose schema
   // it does not understand, even when the newest timestamp happens to match.
-  const applied = db.exec({ sql: 'SELECT hash FROM __drizzle_migrations', rowMode: 'array', returnValue: 'resultRows' })
-  const known = new Set(migrations.map((migration) => migration.hash))
-  if (applied.some(([hash]) => typeof hash !== 'string' || !known.has(hash))) throw new Error('This demo was created by a newer or incompatible version. Open it in that version to recover your data.')
+  const applied = db.exec({ sql: 'SELECT hash, created_at FROM __drizzle_migrations', rowMode: 'array', returnValue: 'resultRows' })
+  const known = new Map(migrations.map((migration) => [migration.hash, migration.folderMillis]))
+  const seen = new Set<string>()
+  if (applied.some(([hash, timestamp]) => {
+    if (typeof hash !== 'string' || !known.has(hash) || seen.has(hash) || Number(timestamp) !== known.get(hash)) return true
+    seen.add(hash)
+    return false
+  })) throw new Error('This demo was created by a newer or incompatible version. Open it in that version to recover your data.')
   const last = db.selectValue('SELECT created_at FROM __drizzle_migrations ORDER BY created_at DESC LIMIT 1')
   const stamp = last == null ? null : Number(last)
   db.exec('BEGIN')
