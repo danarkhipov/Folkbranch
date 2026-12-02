@@ -1,5 +1,7 @@
 // soak.mjs <image> <minutes>: steady mixed use with constant comings and goings. A leak shows as a rising floor.
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { boot, IMAGE, sleep, stats, listen } from '../e2e/lib.mjs'
 const img = IMAGE, min = process.argv[2] ?? '10'
 const { B, cookie } = await boot('fg-soak', 3421, img, { args: '-m 512m' })
@@ -61,11 +63,13 @@ const uploader = (async () => {
   }
 })()
 const samples = []
+const sampleFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'family-soak-')), 'samples.json')
+console.log(`Samples: ${sampleFile}`)
 const t0 = Date.now(), c0 = stats('fg-soak').cpuS
 const sampler = (async () => {
   while (Date.now() < end) {
     const s = { min: +((Date.now() - t0) / 60000).toFixed(1), ...stats('fg-soak') }
-    samples.push(s); fs.writeFileSync('/tmp/family-soak.json', JSON.stringify({ samples, n }, null, 0))
+    samples.push(s); fs.writeFileSync(sampleFile, JSON.stringify({ samples, n }, null, 0))
     await sleep(20000)
   }
 })()

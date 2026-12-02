@@ -1,6 +1,6 @@
 // Stand-in for the model API, scripted by the last thing the person said.
-import http from 'node:http'; import fs from 'node:fs'
-const LOG=process.env.STUB_LOG??'/tmp/model-stub.log'; fs.writeFileSync(LOG,'')
+import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
+const LOG=process.env.STUB_LOG??path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'model-stub-')), 'requests.log'); fs.writeFileSync(LOG,'')
 const FIRST={'кто в костроме':['query_people',{place:'Кострома'}],'добавь':['create_person',{person:{givenName:'Проба',surname:'Агентова',deathDate:'1950'}}],'удали':['delete_person',{id:'__ID__'}],'открой':['focus_person',{id:'__ID__'}],'схема':['set_chart_direction',{rootsBelow:false}],'переименуй':['update_settings',{familyName:'Новые Лесные'}],'пригласи':['create_invite',{name:'Тётя',role:'reader'}],'путь':['show_path',{from:'__ID__',to:'__ID2__'}]}
 let ids=['','']
 http.createServer((req,res)=>{let b='';req.on('data',d=>b+=d);req.on('end',()=>{

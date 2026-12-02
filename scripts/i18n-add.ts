@@ -1,7 +1,7 @@
 // `pnpm i18n:add <code> --name "Native name" [--locale tag] [--dir rtl] [--surname-first] [--patronymic] [--open-end word] [--whisper name]`
 // Adds a language: one line in lib/languages.ts (hidden from the pickers until it is finished), locales/<code>.json with a line for
 // every phrase the code asks for (empty, so `pnpm i18n:check` lists what is missing), and a glossary to fill in. See docs/TRANSLATING.md.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { LANGUAGES } from '../lib/languages'
 import { askedPhrases, localesDir, PLURAL_SUFFIX, pluralCategories, readTable, root, scanSources } from './i18n-lib'
@@ -42,7 +42,11 @@ writeFileSync(path.join(localesDir, `${code}.json`), JSON.stringify(table, null,
 const glossaryDir = path.join(localesDir, 'glossary')
 mkdirSync(glossaryDir, { recursive: true })
 const glossary = path.join(glossaryDir, `${code}.md`)
-if (!existsSync(glossary)) writeFileSync(glossary, readFileSync(path.join(glossaryDir, '_template.md'), 'utf8').replaceAll('<code>', code).replaceAll('<name>', name))
+try {
+  writeFileSync(glossary, readFileSync(path.join(glossaryDir, '_template.md'), 'utf8').replaceAll('<code>', code).replaceAll('<name>', name), { flag: 'wx' })
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+}
 
 console.log(`Added ${code} (${name}): ${Object.keys(table).length} empty lines in locales/${code}.json, a glossary in locales/glossary/${code}.md,
 and a line in lib/languages.ts marked hidden (not in the pickers yet).

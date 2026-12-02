@@ -4,10 +4,13 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { IMAGE, sh, sleep, waitUp } from './lib.mjs'
-const OUT = process.argv[2] ?? '/tmp/family-screens'
+const OUT = process.argv[2] ?? fs.mkdtempSync(path.join(os.tmpdir(), 'family-screens-'))
 const img = IMAGE
-fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true })
+fs.mkdirSync(OUT, { recursive: true })
+console.log(`Screenshots: ${OUT}`)
 const stub = spawn('node', [fileURLToPath(new URL('model-stub.mjs', import.meta.url))], { stdio: 'ignore' })
 
 async function demo(name, port, env = '') {

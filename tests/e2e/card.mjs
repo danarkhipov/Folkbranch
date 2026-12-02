@@ -2,11 +2,13 @@
 // Measures what a person would notice. Prints a score; screenshots and details go to CARD_OUT.
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import { chromium } from 'playwright-core'
 import { boot, cookiesOf, IMAGE, sh, sleep } from './lib.mjs'
 
-const OUT = process.env.CARD_OUT ?? '/tmp/family-card'
-fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true })
+const OUT = process.env.CARD_OUT ?? fs.mkdtempSync(path.join(os.tmpdir(), 'family-card-'))
+fs.mkdirSync(OUT, { recursive: true })
+console.log(`Screenshots: ${OUT}`)
 const { B, cookie } = await boot('fg-card', 3448, IMAGE, { people: 0 })
 const call = async (method, p, json) => {
   const r = await fetch(`${B}/api/v1/${p}`, { method, headers: { cookie, origin: B, ...(json ? { 'content-type': 'application/json' } : {}) }, ...(json ? { body: JSON.stringify(json) } : {}) })

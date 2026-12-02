@@ -1,11 +1,11 @@
 // A copy of the archive, and what a file from elsewhere must not get away with.
 import { createHash } from 'node:crypto'
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import Database from 'better-sqlite3'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import yazl from 'yazl'
 import { DATA_DIR, getDb, MEDIA_DIR } from '../lib/db'
 import { applyPendingRestore, PENDING } from '../lib/db/restore'
@@ -16,7 +16,7 @@ import { putEntry } from '../lib/ops/chronicle'
 
 const owner: Actor = { userId: 'u-owner', name: 'Ольга', role: 'owner', personId: null }
 const editor: Actor = { userId: 'u-e', name: 'Егор', role: 'editor', personId: null }
-const work = path.join(tmpdir(), `archive-test-${process.pid}`)
+const work = mkdtempSync(path.join(tmpdir(), 'archive-test-'))
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
 
 async function saved(name = 'copy.zip') {
@@ -52,7 +52,6 @@ async function databaseFrom(change?: (db: Database.Database) => void) {
 }
 
 beforeAll(() => {
-  mkdirSync(work, { recursive: true })
   people.createPerson(owner, { givenName: 'Копия', surname: 'Проверкина', living: false } as never)
   writeFileSync(path.join(MEDIA_DIR, 'abc123.orig.jpg'), 'photo bytes')
   writeFileSync(path.join(MEDIA_DIR, 'abc123.avatar.1_2_3_4.webp'), 'cut again on demand')
@@ -60,6 +59,7 @@ beforeAll(() => {
   getDb().$client.prepare("insert into user (id, name, email, email_verified, role, created_at, updated_at) values ('u-owner', 'Ольга', 'o@example.org', 0, 'owner', 0, 0)").run()
   getDb().$client.prepare("insert into session (id, token, expires_at, user_id, created_at, updated_at) values ('s1', 'SECRET-SESSION-TOKEN', 9999999999999, 'u-owner', 0, 0)").run()
 })
+afterAll(() => rmSync(work, { recursive: true, force: true }))
 
 describe('making a copy', () => {
   it('is for the owner only', async () => {
