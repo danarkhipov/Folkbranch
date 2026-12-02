@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 
 const lang = process.argv[2]
 if (lang !== 'ru' && lang !== 'en') throw new Error('Expected seed language ru or en')
+const outputRoot = path.resolve(process.argv[3] ?? 'public/browser-demo')
 const temporary = await mkdtemp(path.join(tmpdir(), 'folkbranch-browser-seed-'))
 process.env.DATA_DIR = temporary
 delete process.env.RAILWAY_VOLUME_MOUNT_PATH
@@ -18,7 +19,7 @@ try {
   const { setSetting } = await import('../lib/ops/app-config')
   setSetting('language', lang)
   await loadDemo('demo', 'Demo', lang)
-  const destination = path.resolve('public/browser-demo/seed', lang)
+  const destination = path.join(outputRoot, 'seed', lang)
   await rm(destination, { recursive: true, force: true })
   await mkdir(destination, { recursive: true })
   await getDb().$client.backup(path.join(destination, 'family.sqlite3'))

@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 import postcss from 'postcss'
 import tailwind from '@tailwindcss/postcss'
 
-const outdir = 'public/browser-demo'
+const outdir = path.resolve(process.argv[2] ?? 'public/browser-demo')
 const loader = { '.woff2': 'file', '.woff': 'file', '.png': 'file', '.svg': 'file' }
 const root = process.cwd()
 await build({

@@ -37,6 +37,8 @@
     "test": "vitest run",
     "test:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node tests/browser-demo-worker.mjs",
     "test:browser-demo-ui": "pnpm build:browser-demo && node tests/browser-demo-ui.mjs && node tests/browser-demo-page-ui.mjs",
+    "build:landing-browser-preview": "node scripts/build-landing-browser-preview.mjs",
+    "test:landing-browser-preview": "pnpm build:landing-browser-preview && pnpm exec vitest run tests/landing-preview-output.test.ts && node tests/landing-browser-preview.mjs",
     "build:browser-demo-seeds": "node scripts/browser-demo-seeds.mjs",
     "build:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node scripts/browser-demo-ui.mjs",
     "db:generate": "drizzle-kit generate",

@@ -11,7 +11,10 @@ import type { Graph, Lang } from '../types'
 async function start() {
   const element = document.getElementById('app')
   if (!element) throw new Error('Missing demo root')
-  const lang = navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
+  const requestedLang = new URLSearchParams(location.search).get('lang')
+  const lang = requestedLang === 'en' || requestedLang === 'ru'
+    ? requestedLang
+    : navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
   const client = new BrowserDemoClient(new Worker('/browser-demo/worker.js', { type: 'module' }))
   try {
     const opened = await client.request<{ archiveLang: Lang }>({ type: 'open', seed: lang })

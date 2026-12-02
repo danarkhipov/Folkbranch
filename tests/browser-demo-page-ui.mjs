@@ -1,35 +1,14 @@
 // Create and save a biography in the built static demo, including its offline network boundary.
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { createStaticPreviewServer } from './static-preview-server.mjs'
 
-const unexpected = []
 const apiRequests = []
 const externalRequests = []
 const body = 'Localbrowserpagepersistedcontent'
-const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', json: 'application/json', wasm: 'application/wasm', woff2: 'font/woff2', woff: 'font/woff', png: 'image/png' }
-const server = createServer(async (req, res) => {
-  const pathname = new URL(req.url, 'http://localhost').pathname
-  if (pathname === '/favicon.ico') { res.writeHead(204); return res.end() }
-  if (!pathname.startsWith('/browser-demo/') && !pathname.startsWith('/atlas/')) {
-    unexpected.push(pathname)
-    res.writeHead(404)
-    return res.end()
-  }
-  const file = pathname === '/browser-demo/' ? '/browser-demo/index.html' : pathname
-  try {
-    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
-    res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
-    res.setHeader('Content-Type', types[file.split('.').pop()] ?? 'application/octet-stream')
-    res.end(await readFile(`public${file}`))
-  } catch {
-    unexpected.push(`missing ${file}`)
-    res.writeHead(404)
-    res.end()
-  }
-})
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const host = createStaticPreviewServer(process.env.BROWSER_DEMO_STATIC_ROOT ?? 'public', { allowPath: (pathname) => pathname.startsWith('/browser-demo/') || pathname.startsWith('/atlas/') })
+const { unexpected } = host
+const origin = await host.listen()
 let browser
 let page
 let stage = 'launch'
@@ -38,7 +17,6 @@ try {
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const context = await browser.newContext({ locale: 'en-US' })
   page = await context.newPage()
-  const origin = `http://127.0.0.1:${server.address().port}`
   await page.addInitScript((expectedBody) => {
     const NativeWorker = window.Worker
     window.__demoPageWrites = []
@@ -416,5 +394,5 @@ try {
   throw error
 } finally {
   await browser?.close()
-  await new Promise((resolve) => server.close(resolve))
+  await host.close()
 }
