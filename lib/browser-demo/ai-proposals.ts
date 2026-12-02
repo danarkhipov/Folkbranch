@@ -22,16 +22,19 @@ const TABLE_SQL = `CREATE TABLE ${TABLE} (
   )
 ) STRICT`
 
+const proposalPayloadSchema = z.object({
+  type: z.literal('create_person'),
+  firstName: z.string().trim().min(1).max(120),
+  lastName: z.string().trim().min(1).max(120),
+}).strict()
+
 const proposalInput = z.object({
   proposalId: z.string().min(8).max(80).regex(/^[a-zA-Z0-9_-]+$/),
-  proposal: z.object({
-    type: z.literal('create_person'),
-    firstName: z.string().trim().min(1).max(120),
-    lastName: z.string().trim().min(1).max(120),
-  }).strict(),
+  proposal: proposalPayloadSchema,
 }).strict()
 
 const decisionInput = z.object({ proposalId: z.string().min(8).max(80).regex(/^[a-zA-Z0-9_-]+$/) }).strict()
+const confirmInput = decisionInput.extend({ proposal: proposalPayloadSchema }).strict()
 
 type ProposalRow = {
   proposal_id: string
@@ -97,6 +100,10 @@ function validateRow(row: ProposalRow | undefined): ProposalRow {
     typeof row.proposal_id !== 'string' || typeof row.first_name !== 'string' || row.first_name.length < 1 || row.first_name.length > 120 ||
     typeof row.last_name !== 'string' || row.last_name.length < 1 || row.last_name.length > 120 || !Number.isSafeInteger(row.created_at)
   ) throw new Error('Local proposal is invalid or from an unsupported version; this archive was left unchanged.')
+  const storedProposal = proposalPayloadSchema.safeParse({ type: row.kind, firstName: row.first_name, lastName: row.last_name })
+  if (!storedProposal.success || storedProposal.data.firstName !== row.first_name || storedProposal.data.lastName !== row.last_name) {
+    throw new Error('Local proposal payload is invalid or was changed; this archive was left unchanged.')
+  }
   return row
 }
 
@@ -140,16 +147,17 @@ export function proposeCreatePerson(value: unknown) {
 }
 
 export function confirmCreatePerson(actor: Actor, value: unknown) {
-  const { proposalId } = decisionInput.parse(cleanText(value))
+  const { proposalId, proposal: expectedProposal } = confirmInput.parse(cleanText(value))
   initializeLocalAiProposalStore()
   const db = getDb()
   return db.transaction(() => {
     verifyStore()
     const row = readProposal(proposalId)
+    if (row.first_name !== expectedProposal.firstName || row.last_name !== expectedProposal.lastName) throw new OpError(409, 'proposal contents changed; review the exact names again')
     if (row.status === 'accepted') return asProposal(row)
     if (row.status === 'denied') throw new OpError(409, 'a denied proposal cannot be confirmed')
 
-    const input = createPersonWrite.input.parse(cleanText({ person: { givenName: row.first_name, surname: row.last_name } }))
+    const input = createPersonWrite.input.parse(cleanText({ person: { givenName: expectedProposal.firstName, surname: expectedProposal.lastName } }))
     const prepared = createPersonWrite.prepare(actor, input)
     const person = createPersonWrite.apply(actor, prepared)
     const updated = client().prepare(`UPDATE ${TABLE} SET status = 'accepted', person_id = ?, decided_at = ? WHERE proposal_id = ? AND status = 'pending'`).run(person.id, Date.now(), proposalId)

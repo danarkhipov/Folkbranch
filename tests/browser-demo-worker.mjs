@@ -16,6 +16,25 @@ const fixture = new Database(fixtureDatabase)
 fixture.exec(`CREATE TRIGGER browser_test_fail_proposal_history BEFORE INSERT ON history
   WHEN NEW.summary LIKE '%ProposalRollback%'
   BEGIN SELECT RAISE(ABORT, 'injected proposal history failure'); END`)
+fixture.exec(`CREATE TABLE __folkbranch_browser_ai_proposals_v1 (
+  proposal_id TEXT PRIMARY KEY NOT NULL CHECK(length(proposal_id) BETWEEN 8 AND 80),
+  schema_version INTEGER NOT NULL CHECK(schema_version = 1),
+  kind TEXT NOT NULL CHECK(kind = 'create_person'),
+  status TEXT NOT NULL CHECK(status IN ('pending', 'accepted', 'denied')),
+  first_name TEXT NOT NULL CHECK(length(first_name) BETWEEN 1 AND 120),
+  last_name TEXT NOT NULL CHECK(length(last_name) BETWEEN 1 AND 120),
+  person_id TEXT,
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER,
+  CHECK(
+    (status = 'pending' AND person_id IS NULL AND decided_at IS NULL) OR
+    (status = 'accepted' AND person_id IS NOT NULL AND decided_at IS NOT NULL) OR
+    (status = 'denied' AND person_id IS NULL AND decided_at IS NOT NULL)
+  )
+) STRICT`)
+fixture.prepare(`INSERT INTO __folkbranch_browser_ai_proposals_v1
+  (proposal_id, schema_version, kind, status, first_name, last_name, person_id, created_at, decided_at)
+  VALUES (?, 1, 'create_person', 'pending', ?, ?, NULL, ?, NULL)`).run('proposal-corrupt-row-01', '   ', 'Corrupted', Date.now())
 fixture.close()
 const proposalSeed = await readFile(fixtureDatabase)
 const incompatibleDatabase = path.join(fixtureDirectory, 'incompatible.sqlite3')
@@ -99,6 +118,10 @@ try {
   const proposalGraphBefore = await page.evaluate(() => window.callWorker({ type: 'graph' }))
   const proposalHistoryBefore = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
   const proposalHistoryIdsBefore = new Set(proposalHistoryBefore.map((entry) => entry.id))
+  const corruptedProposal = await page.evaluate(() => window.tryWorker({ type: 'ai.proposal.confirm', proposalId: 'proposal-corrupt-row-01', proposal: { type: 'create_person', firstName: 'ShownName', lastName: 'Corrupted' } }))
+  assert.match(corruptedProposal.error, /payload is invalid|proposal is invalid/, 'a whitespace-only stored name must not be confirmed as an empty card')
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.map((person) => person.id), proposalGraphBefore.persons.map((person) => person.id), 'a damaged stored proposal must not write a person')
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))).map((entry) => entry.id).sort(), [...proposalHistoryIdsBefore].sort(), 'a damaged stored proposal must not add history')
   confirmedProposalId = 'proposal-confirm-replay-01'
   const proposal = { type: 'create_person', firstName: 'SuggestedLocal', lastName: 'WorkerTest' }
   const pendingProposal = await page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal }), { proposalId: confirmedProposalId, proposal })
@@ -116,7 +139,8 @@ try {
   assert.equal(deniedProposal.status, 'denied')
   assert.equal((await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.deny', proposalId }), deniedId)).status, 'denied', 'repeated denial must be idempotent')
   assert.equal((await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'DeniedLocal', lastName: 'WorkerTest' } }), deniedId)).status, 'denied', 'redelivering the same denied proposal must not reset its decision')
-  const confirmDenied = await page.evaluate((proposalId) => window.tryWorker({ type: 'ai.proposal.confirm', proposalId }), deniedId)
+  const deniedPayload = { type: 'create_person', firstName: 'DeniedLocal', lastName: 'WorkerTest' }
+  const confirmDenied = await page.evaluate(({ proposalId, proposal }) => window.tryWorker({ type: 'ai.proposal.confirm', proposalId, proposal }), { proposalId: deniedId, proposal: deniedPayload })
   assert.equal(confirmDenied.status, 409, 'a denied proposal cannot be confirmed')
   const replaceDenied = await page.evaluate((proposalId) => window.tryWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'Changed', lastName: 'Denied' } }), deniedId)
   assert.equal(replaceDenied.status, 409, 'a decided proposal payload cannot be replaced')
@@ -133,7 +157,8 @@ try {
   }))
   const rollbackId = 'proposal-rollback-01'
   await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'ProposalRollback', lastName: 'WorkerTest' } }), rollbackId)
-  await assert.rejects(page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), rollbackId), /injected proposal history failure/)
+  const rollbackProposal = { type: 'create_person', firstName: 'ProposalRollback', lastName: 'WorkerTest' }
+  await assert.rejects(page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.confirm', proposalId, proposal }), { proposalId: rollbackId, proposal: rollbackProposal }), /injected proposal history failure/)
   const pendingAfterFailure = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'ProposalRollback', lastName: 'WorkerTest' } }), rollbackId)
   assert.equal(pendingAfterFailure.status, 'pending', 'a failed create must leave the proposal pending')
   const afterInjectedFailure = await page.evaluate(async () => ({
@@ -143,7 +168,11 @@ try {
   assert.deepEqual(afterInjectedFailure.graph.persons.map((person) => person.id), (await beforeInjectedFailure.graph).persons.map((person) => person.id), 'a failed create must roll back the person row')
   assert.deepEqual(afterInjectedFailure.history.map((entry) => entry.id).sort(), (await beforeInjectedFailure.history).map((entry) => entry.id).sort(), 'a failed create must roll back history')
 
-  const acceptedProposal = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), confirmedProposalId)
+  const alteredConfirmation = await page.evaluate(({ proposalId }) => window.tryWorker({ type: 'ai.proposal.confirm', proposalId, proposal: { type: 'create_person', firstName: 'ChangedAfterReview', lastName: 'WorkerTest' } }), { proposalId: confirmedProposalId })
+  assert.equal(alteredConfirmation.status, 409, 'confirmation must match the exact names reviewed by the user')
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.map((person) => person.id), proposalGraphBefore.persons.map((person) => person.id), 'mismatched confirmation must not create a person')
+
+  const acceptedProposal = await page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.confirm', proposalId, proposal }), { proposalId: confirmedProposalId, proposal })
   assert.equal(acceptedProposal.status, 'accepted')
   confirmedProposalPersonId = acceptedProposal.personId
   const afterConfirmGraph = await page.evaluate(() => window.callWorker({ type: 'graph' }))
@@ -151,7 +180,9 @@ try {
   const afterConfirmHistory = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
   confirmedProposalHistoryIds = afterConfirmHistory.filter((entry) => !proposalHistoryIdsBefore.has(entry.id)).map((entry) => entry.id)
   assert.equal(confirmedProposalHistoryIds.length, 1, 'confirmed create adds one ordinary undoable history record')
-  assert.deepEqual(await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), confirmedProposalId), acceptedProposal, 'repeated confirmation must return the stored result without another create')
+  assert.deepEqual(await page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.confirm', proposalId, proposal }), { proposalId: confirmedProposalId, proposal }), acceptedProposal, 'repeated confirmation must return the stored result without another create')
+  const changedReplay = await page.evaluate(({ proposalId }) => window.tryWorker({ type: 'ai.proposal.confirm', proposalId, proposal: { type: 'create_person', firstName: 'ChangedReplay', lastName: 'WorkerTest' } }), { proposalId: confirmedProposalId })
+  assert.equal(changedReplay.status, 409, 'even an accepted proposal replay must match the exact payload reviewed')
   assert.equal((await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))).filter((entry) => !proposalHistoryIdsBefore.has(entry.id)).length, 1, 'replay must not add duplicate history')
 
   const apiGraph = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'graph' }))
@@ -490,7 +521,7 @@ try {
 
   await page.reload()
   await connect()
-  const replayedProposal = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), confirmedProposalId)
+  const replayedProposal = await page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.confirm', proposalId, proposal }), { proposalId: confirmedProposalId, proposal })
   assert.equal(replayedProposal.personId, confirmedProposalPersonId, 'a restarted worker must return the same accepted person')
   assert.equal((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.filter((person) => person.id === confirmedProposalPersonId).length, 1, 'worker restart and confirm replay must not duplicate the card')
   const restartedHistory = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))

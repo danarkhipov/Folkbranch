@@ -55,7 +55,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
     case 'media.upload': return uploadDemoPhoto(actor, command.file, command.personId)
     case 'api': return (await demoApi(actor, command.method, command.path, command.json)) ?? { ok: true }
     case 'ai.proposal.propose': return proposeCreatePerson({ proposalId: command.proposalId, proposal: command.proposal })
-    case 'ai.proposal.confirm': return confirmCreatePerson(actor, { proposalId: command.proposalId })
+    case 'ai.proposal.confirm': return confirmCreatePerson(actor, { proposalId: command.proposalId, proposal: command.proposal })
     case 'ai.proposal.deny': return denyCreatePerson({ proposalId: command.proposalId })
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': {

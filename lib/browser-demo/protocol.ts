@@ -6,7 +6,7 @@ export type DemoCommand =
   | { type: 'media.upload'; file: File; personId: string }
   | { type: 'api'; method: string; path: string; json?: unknown }
   | { type: 'ai.proposal.propose'; proposalId: string; proposal: { type: 'create_person'; firstName: string; lastName: string } }
-  | { type: 'ai.proposal.confirm'; proposalId: string }
+  | { type: 'ai.proposal.confirm'; proposalId: string; proposal: { type: 'create_person'; firstName: string; lastName: string } }
   | { type: 'ai.proposal.deny'; proposalId: string }
   | { type: 'chronicle.list' }
   | { type: 'chronicle.put'; key: string; value: unknown; seen?: number | null }
