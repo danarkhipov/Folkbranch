@@ -6,6 +6,7 @@ import { browserDemoTransport } from './api-transport'
 import { BrowserDemoClient } from './client'
 import { prepareDemoAvatars } from './avatars'
 import { activateDemoMedia } from './media-url'
+import { storageUnavailableMessage } from './open-error'
 import type { Graph, Lang } from '../types'
 
 async function start() {
@@ -29,7 +30,7 @@ async function start() {
     /></Providers>)
   } catch (error) {
     client.close()
-    element.textContent = error instanceof Error ? error.message : String(error)
+    element.textContent = (error as { status?: number } | null)?.status === 503 ? storageUnavailableMessage(lang) : error instanceof Error ? error.message : String(error)
   }
 }
 

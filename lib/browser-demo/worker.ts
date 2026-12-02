@@ -15,6 +15,7 @@ import { demoApi } from './api'
 import { verifySeed } from './seed-integrity'
 import { getSetting } from '../ops/app-config'
 import { isLang } from '../languages'
+import { storageOpenStatus } from './open-error'
 import { confirmCreatePerson, denyCreatePerson, proposeCreatePerson } from './ai-proposals'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
@@ -76,7 +77,7 @@ self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
     try { self.postMessage({ id: command.id, result: await execute(command) }) }
     catch (error) {
       const message = error instanceof ZodError ? error.issues.map((issue) => `${issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}`).join('; ') : error instanceof Error ? error.message : String(error)
-      self.postMessage({ id: command.id, error: message, status: error instanceof ZodError ? 400 : (error as { status?: number })?.status })
+      self.postMessage({ id: command.id, error: message, status: error instanceof ZodError ? 400 : (error as { status?: number })?.status ?? (command.type === 'open' ? storageOpenStatus(error) : undefined) })
     }
   })
 })

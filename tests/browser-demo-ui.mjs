@@ -1,16 +1,32 @@
 // Exercise the built static UI, including its network boundary and local data.
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { chromium, firefox, webkit } from 'playwright-core'
 import { createStaticPreviewServer } from './static-preview-server.mjs'
 
 const host = createStaticPreviewServer(process.env.BROWSER_DEMO_STATIC_ROOT ?? 'public', { allowPath: (pathname) => pathname.startsWith('/browser-demo/') || pathname.startsWith('/atlas/') })
 const { unexpected } = host
 const origin = await host.listen()
 let browser
+let context
+let profile
 try {
-  browser = await chromium.launch({ channel: 'chrome', headless: true })
-  const context = await browser.newContext({ locale: 'en-US' })
+  const engine = process.env.BROWSER_DEMO_TEST_BROWSER ?? 'chrome'
+  if (!['chrome', 'firefox', 'webkit'].includes(engine)) throw new Error(`Unsupported browser: ${engine}`)
+  if (process.env.BROWSER_DEMO_PERSISTENT === '1') {
+    profile = await mkdtemp(path.join(tmpdir(), 'folkbranch-browser-profile-'))
+    const type = engine === 'chrome' ? chromium : engine === 'firefox' ? firefox : webkit
+    context = await type.launchPersistentContext(profile, { locale: 'en-US', headless: true, ...(engine === 'chrome' ? { channel: 'chrome' } : {}) })
+  } else {
+    browser = engine === 'chrome' ? await chromium.launch({ channel: 'chrome', headless: true })
+      : await (engine === 'firefox' ? firefox : webkit).launch({ headless: true })
+    context = await browser.newContext({ locale: 'en-US' })
+  }
   const page = await context.newPage()
+  const diagnostic = []
+  page.on('console', (message) => { if (message.type() === 'error' || message.type() === 'warning') diagnostic.push(message.text()) })
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
     if (url.origin === origin) return route.continue()
@@ -19,7 +35,11 @@ try {
   })
   page.on('pageerror', (error) => unexpected.push(`page error: ${error.message}`))
   await page.goto(`${origin}/browser-demo/`)
-  await page.locator('.pcard').first().waitFor({ timeout: 20000 })
+  try { await page.locator('.pcard').first().waitFor({ timeout: 20000 }) }
+  catch (error) {
+    const startup = await page.locator('#app').innerText().catch(() => '')
+    throw new Error(`${engine} preview did not start: ${startup || '(no startup message)'}; browser diagnostics: ${diagnostic.join(' | ') || '(none)'}`, { cause: error })
+  }
   // The chart is transformed and some cards are outside its viewport or under
   // the toolbar; choose one a person can actually click.
   const visible = await page.waitForFunction(() => Array.from(document.querySelectorAll('.pcard')).find((card) => {
@@ -41,8 +61,10 @@ try {
   await page.getByRole('button', { name: 'AI assistant' }).click()
   await page.getByText('The AI assistant is not available in this browser preview.').waitFor()
   assert.deepEqual(unexpected, [], 'the static preview must not call the server API or miss assets')
-  console.log('PASS: static demo edits and reloads a person without server API requests')
+  console.log(`PASS: ${engine} static demo edits and reloads a person without server API requests`)
 } finally {
+  if (profile) await context?.close()
   await browser?.close()
   await host.close()
+  if (profile) await rm(profile, { recursive: true, force: true })
 }

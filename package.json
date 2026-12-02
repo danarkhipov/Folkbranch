@@ -37,6 +37,7 @@
     "test": "vitest run",
     "test:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node tests/browser-demo-worker.mjs && node tests/browser-demo-chat-transport-worker.mjs",
     "test:browser-demo-ui": "pnpm build:browser-demo && node tests/browser-demo-ui.mjs && node tests/browser-demo-page-ui.mjs && node --import ./scripts/ts-register.mjs tests/browser-demo-assistant-ui.mjs",
+    "test:browser-demo-compat": "pnpm build:browser-demo && node tests/browser-demo-compat.mjs",
     "build:landing-browser-preview": "node scripts/build-landing-browser-preview.mjs",
     "test:landing-browser-preview": "pnpm build:landing-browser-preview && pnpm exec vitest run tests/landing-preview-output.test.ts && node tests/landing-browser-preview.mjs",
     "test:landing-browser-preview-nginx": "pnpm build:landing-browser-preview && pnpm exec vitest run tests/landing-preview-output.test.ts && node tests/landing-browser-preview-nginx.mjs",
