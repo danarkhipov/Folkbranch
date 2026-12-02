@@ -4,9 +4,15 @@ import { chromium } from 'playwright-core'
 import { createStaticPreviewServer } from './static-preview-server.mjs'
 
 const output = path.resolve('landing/.generated-browser-preview')
-const host = createStaticPreviewServer(output, { allowPath: (pathname) => !pathname.startsWith('/api/') && pathname !== '/api' })
-const { unexpected } = host
-const origin = await host.listen()
+const suppliedOrigin = process.env.LANDING_PREVIEW_ORIGIN
+if (suppliedOrigin) {
+  const url = new URL(suppliedOrigin)
+  assert.equal(url.protocol, 'http:')
+  assert.ok(url.hostname === '127.0.0.1' || url.hostname === 'localhost', 'real nginx smoke is restricted to a local container')
+}
+const host = suppliedOrigin ? null : createStaticPreviewServer(output, { allowPath: (pathname) => !pathname.startsWith('/api/') && pathname !== '/api' })
+const unexpected = host?.unexpected ?? []
+const origin = suppliedOrigin ?? await host.listen()
 const apiRequests = []
 const externalRequests = []
 let browser
@@ -37,6 +43,11 @@ async function clickPreview(page, landingPath, linkName, language, archiveLangua
   const responseHeaders = await navigation?.allHeaders()
   assert.equal(responseHeaders?.['cross-origin-opener-policy'], 'same-origin')
   assert.equal(responseHeaders?.['cross-origin-embedder-policy'], 'require-corp')
+  assert.equal(responseHeaders?.['x-content-type-options'], 'nosniff')
+  assert.equal(responseHeaders?.['referrer-policy'], 'strict-origin-when-cross-origin')
+  assert.equal(responseHeaders?.['x-frame-options'], 'SAMEORIGIN')
+  assert.equal(responseHeaders?.['strict-transport-security'], 'max-age=31536000')
+  assert.equal(responseHeaders?.['cache-control'], 'no-cache')
   await page.locator('.pcard').first().waitFor({ timeout: 20000 })
   await page.waitForFunction(([lang, archive]) => document.documentElement.lang === lang && document.documentElement.dataset.archiveLang === archive, [language, archiveLanguage])
   assert.equal(new URL(page.url()).origin, origin, 'the landing CTA must enter the preview on the same origin')
@@ -58,9 +69,16 @@ try {
   await englishPage.locator('.pcard', { hasText: 'Stephen Whitlock' }).first().waitFor({ timeout: 10000 })
   const wasmHeaders = await englishPage.evaluate(async () => {
     const response = await fetch('/browser-demo/sqlite3.wasm', { method: 'HEAD' })
-    return { ok: response.ok, type: response.headers.get('content-type') }
+    return {
+      ok: response.ok,
+      type: response.headers.get('content-type'),
+      cache: response.headers.get('cache-control'),
+      noSniff: response.headers.get('x-content-type-options'),
+      opener: response.headers.get('cross-origin-opener-policy'),
+      embedder: response.headers.get('cross-origin-embedder-policy'),
+    }
   })
-  assert.deepEqual(wasmHeaders, { ok: true, type: 'application/wasm' }, 'the static server must expose SQLite WASM with its executable MIME type')
+  assert.deepEqual(wasmHeaders, { ok: true, type: 'application/wasm', cache: 'no-cache', noSniff: 'nosniff', opener: 'same-origin', embedder: 'require-corp' }, 'the static server must expose SQLite WASM with correct security headers and MIME type')
 
   // A person edit proves that a later RU query changes only the UI language; the stored EN archive remains intact.
   const visibleCard = await englishPage.waitForFunction(() => Array.from(document.querySelectorAll('.pcard')).find((card) => {
@@ -103,5 +121,5 @@ try {
   throw error
 } finally {
   await browser?.close()
-  await host.close()
+  await host?.close()
 }

@@ -32,6 +32,10 @@ export function createStaticPreviewServer(rootDirectory, { allowPath = () => tru
       res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
       res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
       res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+      res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000')
+      res.setHeader('Cache-Control', pathname.startsWith('/browser-demo/') || pathname.startsWith('/atlas/') ? 'no-cache' : 'public, max-age=300')
       res.setHeader('Content-Type', types[path.extname(file).slice(1).toLowerCase()] ?? 'application/octet-stream')
       res.end(bytes)
     } catch {
