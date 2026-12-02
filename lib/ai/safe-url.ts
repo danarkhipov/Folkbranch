@@ -139,6 +139,7 @@ const MAX_BODY = 16 * 1024 * 1024
  */
 export async function safeFetch(input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
   const target = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
+  if (target.username || target.password) throw new Refused('address refused')
   const first = checkBaseUrl(`${target.origin}${target.pathname}`)
   if (!first.ok) throw new Refused('address refused')
   const plain = target.protocol === 'http:'

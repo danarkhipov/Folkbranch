@@ -52,6 +52,10 @@ describe('update check', () => {
     stub(() => new Response('{}'))
     expect((await updateStatus(owner)).latest).toBeNull()
   })
+  it('rejects a release tag that could alter a filesystem path', async () => {
+    stub(() => release('v99.0.0/../../outside'))
+    expect(await updateStatus(owner)).toEqual({ current: pkg.version, latest: null, newer: false })
+  })
   it('switched off, GitHub is not asked', async () => {
     process.env.FOLKBRANCH_UPDATE_CHECK = 'off'
     const f = stub(() => release(bump(0)))

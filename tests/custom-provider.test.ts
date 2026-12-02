@@ -130,6 +130,14 @@ describe('the address of a provider of your own', () => {
 })
 
 describe('the provider is only called at its own address', () => {
+  it('refuses credentials embedded in the request URL before connecting', async () => {
+    const url = new URL(`${base}/models`)
+    url.username = 'user'
+    url.password = 'secret'
+    await expect(safeFetch(url)).rejects.toThrow('address refused')
+    expect(seen).toHaveLength(0)
+  })
+
   it('sends the key in the header to the address it was saved for, and follows no redirect to another server', async () => {
     reply = (_req, res) => { res.writeHead(302, { location: `${otherBase}/steal` }).end() }
     const res = await safeFetch(`${base}/models`, { headers: { authorization: `Bearer ${KEY}` } })

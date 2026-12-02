@@ -18,7 +18,7 @@ async function latestRelease() {
     const res = await fetch(URL(), { headers: { 'User-Agent': 'folkbranch' }, signal: AbortSignal.timeout(5000) })
     if (res.ok) {
       const b = await res.json() as { tag_name?: unknown; html_url?: unknown }
-      if (typeof b.tag_name === 'string' && typeof b.html_url === 'string') release = { tag: b.tag_name, url: b.html_url }
+      if (typeof b.tag_name === 'string' && /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(b.tag_name) && typeof b.html_url === 'string') release = { tag: b.tag_name, url: b.html_url }
     }
   } catch { /* offline, slow or rate-limited: no answer */ }
   cached = { at: Date.now(), ttl: release ? 12 * HOUR : HOUR, release }
