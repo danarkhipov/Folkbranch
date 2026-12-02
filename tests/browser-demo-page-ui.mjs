@@ -43,6 +43,8 @@ try {
     const NativeWorker = window.Worker
     window.__demoPageWrites = []
     window.__demoStoryWrites = []
+    window.__demoMediaUploads = []
+    window.__demoMediaReads = []
     window.__demoWorkerOpens = []
     window.__demoGraph = null
     window.__demoPersonMedia = null
@@ -63,11 +65,19 @@ try {
             if (!event.data.error) window.__demoPersonMedia = event.data.result
             return
           }
+          if (observation.mediaRead) {
+            observation.bytes = event.data.result?.byteLength ?? null
+            observation.error = event.data.error ?? null
+          }
           observation.responded = true
           observation.failed = !!event.data.error
           observation.status = event.data.status ?? null
           if (observation.story) {
             observation.result = event.data.result
+            observation.error = event.data.error ?? null
+          }
+          if (observation.mediaUpload) {
+            observation.result = event.data.result ?? null
             observation.error = event.data.error ?? null
           }
         })
@@ -100,6 +110,16 @@ try {
             const observation = { story: true, method: command.method, path: command.path, json: command.json ?? null, responded: false, failed: false, status: null, error: null, result: null }
             pending.set(command.id, observation)
             window.__demoStoryWrites.push(observation)
+          }
+          if (command?.type === 'media.upload') {
+            const observation = { mediaUpload: true, name: command.file?.name ?? '', responded: false, failed: false, status: null, result: null, error: null }
+            pending.set(command.id, observation)
+            window.__demoMediaUploads.push(observation)
+          }
+          if (command?.type === 'media.read') {
+            const observation = { mediaRead: true, filename: command.filename, responded: false, failed: false, status: null, bytes: null, error: null }
+            pending.set(command.id, observation)
+            window.__demoMediaReads.push(observation)
           }
           return transfer === undefined ? post(command) : post(command, transfer)
         }
@@ -237,20 +257,21 @@ try {
   await page.goto(`${origin}/browser-demo/?p=${encodeURIComponent(photoPersonId)}`)
   await page.locator('.pcard').first().waitFor({ timeout: 20000 })
   await page.getByRole('tab', { name: 'Photos' }).click()
-  assert.equal(await page.getByRole('button', { name: 'Upload photo' }).count(), 0, 'the read-only preview must not offer photo uploads')
+  assert.equal(await page.getByRole('button', { name: 'Upload photo' }).count(), 1, 'an editor may upload a local photo in the preview')
   await page.waitForFunction(() => window.__demoPersonMedia?.length > 1, null, { timeout: 10000 })
   const photos = await page.evaluate(() => window.__demoPersonMedia.filter((entry) => entry.kind === 'image'))
   assert.ok(photos.length > 1, 'Alex must have multiple seed photos for the fullscreen regression')
   const selectedPhoto = photos[1]
-  assert.ok(selectedPhoto.caption, 'the second seed photo must have a caption to target its thumbnail')
-  const photoButton = page.getByRole('button').filter({ hasText: selectedPhoto.caption })
-  const photo = photoButton.locator('img[src^="blob:"]')
+  assert.ok(selectedPhoto.originalName, 'the second seed photo must have a filename to target its thumbnail')
+  const photoGrid = page.locator('div.grid.grid-cols-3')
+  assert.equal(await photoGrid.locator('button').count(), photos.length, 'the photo grid must preserve the worker list order')
+  const photoButton = photoGrid.locator('button').nth(1)
+  const photo = photoButton.locator('img')
   await photo.waitFor({ timeout: 10000 })
-  await page.waitForFunction((caption) => {
-    const button = Array.from(document.querySelectorAll('button')).find((candidate) => candidate.textContent?.includes(caption))
-    const image = button?.querySelector('img[src^="blob:"]')
-    return image instanceof HTMLImageElement && image.naturalWidth > 0 && image.naturalHeight > 0
-  }, selectedPhoto.caption, { timeout: 10000 })
+  await page.waitForFunction(() => {
+    const image = document.querySelector('div.grid.grid-cols-3 button:nth-child(2) img')
+    return image instanceof HTMLImageElement && image.src.startsWith('blob:') && image.naturalWidth > 0 && image.naturalHeight > 0
+  }, null, { timeout: 10000 })
   const photoDimensions = await photo.evaluate((image) => ({ width: image.naturalWidth, height: image.naturalHeight }))
   assert.ok(photoDimensions.width > 0 && photoDimensions.height > 0, 'the local seed thumbnail must decode as an image')
 
@@ -287,16 +308,83 @@ try {
   await photoDialog.locator('button[title="Close"]').click()
   await dialog.waitFor({ state: 'hidden', timeout: 10000 })
 
+  stage = 'reject the same invalid photo twice and reset the input'
+  const fileInput = page.locator('input[type="file"]').last()
+  const invalidFile = { name: 'not-a-photo.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3, 4]) }
+  let priorUploads = await page.evaluate(() => window.__demoMediaUploads.length)
+  await fileInput.setInputFiles(invalidFile)
+  await page.waitForFunction((length) => window.__demoMediaUploads.length === length + 1 && window.__demoMediaUploads.at(-1).responded, priorUploads, { timeout: 10000 })
+  let invalidObservation = await page.evaluate(() => window.__demoMediaUploads.at(-1))
+  assert.ok(invalidObservation.failed && invalidObservation.status === 400, 'a fully invalid upload must fail through the local worker')
+  assert.equal(await fileInput.inputValue(), '', 'the input must clear after a complete refusal')
+  await page.getByRole('alert').filter({ hasText: 'That did not work. Check the connection and try again.' }).waitFor({ timeout: 10000 })
+  priorUploads++
+  await fileInput.setInputFiles(invalidFile)
+  await page.waitForFunction((length) => window.__demoMediaUploads.length === length + 1 && window.__demoMediaUploads.at(-1).responded, priorUploads, { timeout: 10000 })
+  invalidObservation = await page.evaluate(() => window.__demoMediaUploads.at(-1))
+  assert.ok(invalidObservation.failed && invalidObservation.status === 400, 'choosing the same refused file again must submit and fail again')
+  assert.equal(await fileInput.inputValue(), '', 'the input must clear after the repeated refusal')
+  assert.deepEqual((await page.evaluate(() => window.__demoPersonMedia.map((entry) => entry.id))).sort(), photos.map((entry) => entry.id).sort(), 'complete upload failures must add no media rows')
+  assert.equal(unexpected.some((entry) => entry.startsWith('page error:')), false, 'failed uploads must not produce unhandled page errors')
+
+  stage = 'upload a valid photo before an invalid one and report the partial save'
+  const uploadPng = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(11, 7)
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#743c9b'
+    context.fillRect(0, 0, 11, 7)
+    return Array.from(new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()))
+  })
+  priorUploads = await page.evaluate(() => window.__demoMediaUploads.length)
+  await fileInput.setInputFiles([
+    { name: 'browser-upload.png', mimeType: 'image/png', buffer: Buffer.from(uploadPng) },
+    { name: 'not-a-photo.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3, 4]) },
+  ])
+  await page.waitForFunction((length) => window.__demoMediaUploads.length === length + 2 && window.__demoMediaUploads.slice(length).every((entry) => entry.responded), priorUploads, { timeout: 15000 })
+  const uploadResults = await page.evaluate((length) => window.__demoMediaUploads.slice(length), priorUploads)
+  const uploadResult = uploadResults.find((entry) => entry.name === 'browser-upload.png')
+  const invalidResult = uploadResults.find((entry) => entry.name === 'not-a-photo.png')
+  assert.ok(uploadResult && !uploadResult.failed && uploadResult.result?.kind === 'image', `photo upload must commit through the worker: ${JSON.stringify(uploadResults)}`)
+  assert.ok(invalidResult?.failed && invalidResult.status === 400, 'the invalid second file must fail without undoing the saved first file')
+  await page.waitForFunction((id) => window.__demoPersonMedia?.some((entry) => entry.id === id), uploadResult.result.id, { timeout: 10000 })
+  const afterPartialSave = await page.evaluate(() => window.__demoPersonMedia.map((entry) => entry.id))
+  assert.deepEqual(afterPartialSave.filter((id) => !photos.some((photo) => photo.id === id)), [uploadResult.result.id], 'the valid file must be saved exactly once and the invalid file must add no row')
+  await page.getByRole('alert').filter({ hasText: 'Some photos were saved, but one or more selected files could not be uploaded.' }).waitFor({ timeout: 10000 })
+  assert.equal(await page.locator('input[type="file"]').last().inputValue(), '', 'the input must reset after a partial upload so the same selection can be retried')
+  assert.equal(await page.getByRole('dialog').count(), 0, 'partial success must leave the gallery and warning visible instead of covering them with a photo dialog')
+  await page.waitForFunction(() => {
+    const image = Array.from(document.querySelectorAll('div.grid.grid-cols-3 img[src^="blob:"]')).find((item) => item.getAttribute('alt') === 'browser-upload.png')
+    return image instanceof HTMLImageElement && image.naturalWidth === 11 && image.naturalHeight === 7
+  }, null, { timeout: 10000 })
+  assert.equal((await page.evaluate((length) => window.__demoMediaUploads.length, priorUploads)), priorUploads + 2, 'the already-saved photo must not be submitted again')
+
+  stage = 'reload and verify the uploaded photo is still local'
+  await page.reload()
+  await page.locator('.pcard').first().waitFor({ timeout: 20000 })
+  await page.getByRole('tab', { name: 'Photos' }).click()
+  await page.waitForFunction((id) => window.__demoPersonMedia?.some((entry) => entry.id === id), uploadResult.result.id, { timeout: 10000 })
+  const reloadedPhoto = page.getByRole('img', { name: 'browser-upload.png' }).first()
+  await reloadedPhoto.waitFor({ timeout: 10000 })
+  await page.waitForFunction(() => {
+    const image = Array.from(document.querySelectorAll('img[src^="blob:"]')).find((item) => item.getAttribute('alt') === 'browser-upload.png')
+    return image instanceof HTMLImageElement && image.naturalWidth === 11 && image.naturalHeight === 7
+  }, null, { timeout: 10000 })
+
   stage = 'verify offline network boundary'
   assert.deepEqual(apiRequests, [], 'the static preview must not request a server API')
   assert.deepEqual(externalRequests, [], 'the static preview must not request an external origin')
   assert.deepEqual(unexpected, [], 'the static preview must not call the server API or miss assets')
-  console.log('PASS: static demo creates a person biography, saves it across reloads, and makes no API or external requests')
+  console.log('PASS: static demo saves a biography and uploaded photo across reloads without API or external requests')
 } catch (error) {
   if (page && !pageWritesAtSave.length) {
     pageWritesAtSave = await page.evaluate(() => window.__demoPageWrites?.map(({ path, contentIncluded, bodyIncluded, responded, failed, status }) => ({ path, contentIncluded, bodyIncluded, responded, failed, status })) ?? []).catch(() => [])
   }
-  console.error(`FAIL at ${stage}; page writes: ${JSON.stringify(pageWritesAtSave)}; server API requests: ${apiRequests.length}; external requests: ${externalRequests.length}; other unexpected requests/errors: ${unexpected.length}`)
+  const mediaReads = await page?.evaluate(() => window.__demoMediaReads?.map(({ filename, responded, failed, status, bytes, error }) => ({ filename, responded, failed, status, bytes, error })) ?? []).catch(() => [])
+  const uiDiagnostics = await page?.evaluate(() => ({
+    uploads: window.__demoMediaUploads?.map(({ name, responded, failed, status, result, error }) => ({ name, responded, failed, status, id: result?.id ?? null, error })) ?? [],
+    messages: Array.from(document.querySelectorAll('[role="alert"], [role="status"]')).map((element) => element.textContent),
+  })).catch(() => null)
+  console.error(`FAIL at ${stage}; page writes: ${JSON.stringify(pageWritesAtSave)}; media reads: ${JSON.stringify(mediaReads)}; ui: ${JSON.stringify(uiDiagnostics)}; server API requests: ${apiRequests.length}; external requests: ${externalRequests.length}; other unexpected requests/errors: ${unexpected.length}`)
   throw error
 } finally {
   await browser?.close()

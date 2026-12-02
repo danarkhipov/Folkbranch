@@ -39,12 +39,16 @@ try {
         const handler = (event) => {
           if (event.data.id !== id) return
           window.worker.removeEventListener('message', handler)
-          if (event.data.error) reject(new Error(event.data.error))
+          if (event.data.error) reject(Object.assign(new Error(event.data.error), { status: event.data.status }))
           else resolve(event.data.result)
         }
         window.worker.addEventListener('message', handler)
         window.worker.postMessage({ ...command, id })
       })
+      window.tryWorker = async (command) => {
+        try { return { result: await window.callWorker(command) } }
+        catch (error) { return { error: error.message, status: error.status } }
+      }
     })
     const opened = await page.evaluate(() => window.callWorker({ type: 'open', seed: 'en' }))
     assert.equal(opened.archiveLang, 'en')
@@ -74,6 +78,135 @@ try {
   const photoBytes = await page.evaluate(async (id) => Array.from(await window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` })), photo.id)
   assert.equal(Buffer.from(photoBytes.slice(0, 4)).toString(), 'RIFF')
   assert.equal(Buffer.from(photoBytes.slice(8, 12)).toString(), 'WEBP', 'the photo thumbnail must come from the local OPFS media pack')
+
+  const uploadPerson = await page.evaluate(() => window.callWorker({ type: 'api', method: 'POST', path: 'persons', json: { person: { givenName: 'LocalPhoto', surname: 'WorkerTest' } } }))
+  const uploadSnapshot = async () => {
+    const [mediaRows, historyRows] = await Promise.all([
+      page.evaluate((id) => window.callWorker({ type: 'api', method: 'GET', path: `persons/${id}/media` }), uploadPerson.id),
+      page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' })),
+    ])
+    return { mediaIds: mediaRows.map((entry) => entry.id).sort(), historyIds: historyRows.map((entry) => entry.id).sort() }
+  }
+  const beforeBadUpload = await uploadSnapshot()
+  const invalidUpload = await page.evaluate((personId) => {
+    const file = new File([new Uint8Array([1, 2, 3, 4])], 'fake.png', { type: 'image/png' })
+    return window.tryWorker({ type: 'media.upload', file, personId })
+  }, uploadPerson.id)
+  assert.equal(invalidUpload.status, 400, 'invalid file contents must be rejected')
+  for (const format of [{ mime: 'image/jpeg', extension: 'jpg' }, { mime: 'image/webp', extension: 'webp' }]) {
+    const oversized = await page.evaluate(({ personId, mime, extension }) => {
+      const file = new File([new Uint8Array(5 * 1024 * 1024 + 1)], `oversized.${extension}`, { type: mime })
+      return window.tryWorker({ type: 'media.upload', file, personId })
+    }, { personId: uploadPerson.id, ...format })
+    assert.equal(oversized.status, 413, `${format.mime} byte limit must reject before sniffing or decoding`)
+  }
+  const bombBytes = new Uint8Array(24)
+  bombBytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+  bombBytes.set([0x49, 0x48, 0x44, 0x52], 12)
+  new DataView(bombBytes.buffer).setUint32(16, 5000)
+  new DataView(bombBytes.buffer).setUint32(20, 5000)
+  const bombUpload = await page.evaluate(({ bytes, personId }) => {
+    const file = new File([Uint8Array.from(bytes)], 'oversized.png', { type: 'image/png' })
+    return window.tryWorker({ type: 'media.upload', file, personId })
+  }, { bytes: Array.from(bombBytes), personId: uploadPerson.id })
+  assert.equal(bombUpload.status, 400, 'oversized decoded-pixel dimensions must be rejected before decode')
+  assert.deepEqual(await uploadSnapshot(), beforeBadUpload, 'invalid and oversized image headers must leave no metadata, tags, or history')
+
+  const uploadedPhoto = await page.evaluate(async (personId) => {
+    const canvas = new OffscreenCanvas(8, 6)
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#b34d6a'
+    context.fillRect(0, 0, 8, 6)
+    const png = await canvas.convertToBlob({ type: 'image/png' })
+    const file = new File([png], 'browser-upload.png', { type: 'image/png' })
+    return window.callWorker({ type: 'media.upload', file, personId })
+  }, uploadPerson.id)
+  assert.equal(uploadedPhoto.kind, 'image')
+  assert.ok(uploadedPhoto.tags.some((tag) => tag.personId === uploadPerson.id), 'the uploaded photo must be tagged with its selected person')
+  const otherFormatUploads = []
+  for (const format of [{ mime: 'image/jpeg', extension: 'jpg' }, { mime: 'image/webp', extension: 'webp' }]) {
+    const result = await page.evaluate(async ({ personId, mime, extension }) => {
+      const canvas = new OffscreenCanvas(8, 6)
+      const context = canvas.getContext('2d')
+      context.fillStyle = '#357a54'
+      context.fillRect(0, 0, 8, 6)
+      const blob = await canvas.convertToBlob({ type: mime })
+      const file = new File([blob], `browser-upload.${extension}`, { type: mime })
+      return window.callWorker({ type: 'media.upload', file, personId })
+    }, { personId: uploadPerson.id, ...format })
+    assert.equal(result.mime, format.mime, `${format.mime} must be accepted by decoded signature rather than only filename/type`)
+    assert.equal(result.kind, 'image')
+    otherFormatUploads.push(result)
+  }
+  const committedUpload = await uploadSnapshot()
+  assert.equal(committedUpload.mediaIds.length, beforeBadUpload.mediaIds.length + 3)
+  assert.equal(committedUpload.historyIds.length, beforeBadUpload.historyIds.length + 3, 'each photo metadata/tag pair must make one history entry')
+  const uploadedThumb = await page.evaluate((id) => window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` }), uploadedPhoto.id)
+  const decodedThumb = await page.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/webp' }))
+    const size = { width: bitmap.width, height: bitmap.height }
+    bitmap.close()
+    return size
+  }, uploadedThumb)
+  assert.deepEqual(decodedThumb, { width: 8, height: 6 }, 'the closed OPFS thumbnail must decode from the local user-media directory')
+  for (const other of otherFormatUploads) {
+    const bytes = await page.evaluate((id) => window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` }), other.id)
+    const decoded = await page.evaluate(async (data) => {
+      const bitmap = await createImageBitmap(new Blob([data], { type: 'image/webp' }))
+      const size = { width: bitmap.width, height: bitmap.height }
+      bitmap.close()
+      return size
+    }, bytes)
+    assert.deepEqual(decoded, { width: 8, height: 6 }, `the ${other.mime} upload must produce a decodable local WebP thumbnail`)
+  }
+  const filesBeforeUndo = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const directory = await root.getDirectoryHandle('folkbranch-demo-user-media')
+    const names = []
+    for await (const [name] of directory.entries()) names.push(name)
+    return names.sort()
+  })
+  const uploadHistoryRows = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
+  const uploadHistory = uploadHistoryRows.find((entry) => !beforeBadUpload.historyIds.includes(entry.id) && entry.summary.includes('browser-upload.png'))
+  assert.ok(uploadHistory, 'the PNG upload must have its own undoable history entry')
+  const uploadHistoryId = uploadHistory.id
+  await page.evaluate((id) => window.callWorker({ type: 'api', method: 'POST', path: `history/${id}/undo` }), uploadHistoryId)
+  await assert.rejects(page.evaluate((id) => window.callWorker({ type: 'api', method: 'GET', path: `media/${id}` }), uploadedPhoto.id), /not found/)
+  assert.deepEqual(await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const directory = await root.getDirectoryHandle('folkbranch-demo-user-media')
+    const names = []
+    for await (const [name] of directory.entries()) names.push(name)
+    return names.sort()
+  }), filesBeforeUndo, 'undo removes SQLite metadata but retains the staged image files')
+
+  const quotaFile = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const directory = await root.getDirectoryHandle('folkbranch-demo-user-media', { create: true })
+    const handle = await directory.getFileHandle('quota-fixture.bin', { create: true })
+    const writable = await handle.createWritable()
+    await writable.truncate(50 * 1024 * 1024)
+    await writable.close()
+    return true
+  })
+  assert.equal(quotaFile, true)
+  const beforeQuotaFailure = await uploadSnapshot()
+  const quotaFailure = await page.evaluate(async (personId) => {
+    const canvas = new OffscreenCanvas(8, 6)
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#b34d6a'
+    context.fillRect(0, 0, 8, 6)
+    const file = new File([await canvas.convertToBlob({ type: 'image/png' })], 'browser-upload.png', { type: 'image/png' })
+    return window.tryWorker({ type: 'media.upload', file, personId })
+  }, uploadPerson.id)
+  assert.equal(quotaFailure.status, 413, 'a full per-media OPFS directory must reject before reading and committing')
+  assert.deepEqual(await uploadSnapshot(), beforeQuotaFailure, 'a physically full user-media directory must reject before metadata/history changes')
+  await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const directory = await root.getDirectoryHandle('folkbranch-demo-user-media')
+    await directory.removeEntry('quota-fixture.bin')
+  })
+
   const person = await page.evaluate(() => window.callWorker({ type: 'api', method: 'POST', path: 'persons', json: { person: { givenName: 'BrowserUnique', surname: 'Test' } } }))
   assert.ok(person.id)
   await page.evaluate((id) => window.callWorker({ type: 'api', method: 'PATCH', path: `persons/${id}`, json: { givenName: 'Updated', seen: { givenName: 'BrowserUnique' } } }), person.id)

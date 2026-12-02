@@ -71,5 +71,7 @@
   "Import GEDCOM_noun": "Import GEDCOM",
   "Show entries and historical shapes on this device.": "Show entries and historical shapes on this device.",
   "Uncertain route segment": "Uncertain route segment",
-  "Audio playback is unavailable in the browser demo.": "Audio playback is unavailable in the browser demo."
+  "Audio playback is unavailable in the browser demo.": "Audio playback is unavailable in the browser demo.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Some photos were saved, but one or more selected files could not be uploaded.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "A photo may have been saved, but confirmation failed. Check the gallery before trying again."
 }

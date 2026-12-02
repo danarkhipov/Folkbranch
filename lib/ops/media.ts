@@ -13,7 +13,8 @@ import { Actor, Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } f
 import { getPersonRow } from './people'
 import { say, tell } from './settings'
 import { checkDemoUpload, refuseInDemo } from '../demo-mode'
-import { canSeeMedia, getMedia } from './media-read'
+import { canSeeMedia } from './media-read'
+import { commitMediaUpload } from './media-metadata'
 
 export { canSeeMedia, getMedia, listAllMedia, listPersonMedia } from './media-read'
 
@@ -112,15 +113,8 @@ export async function storeAudio(buf: Buffer, originalName: string, uploadedBy: 
 
 export type StoredUpload = Awaited<ReturnType<typeof storeUpload>>
 
-export function commitUpload(actor: Actor, r: StoredUpload, personId?: string | null) {
-  requireRole(actor, 'editor')
-  // The person may have been deleted while the draft waited: a tag must not point at nobody.
-  if (personId) getPersonRow(personId)
-  mutate(actor, { summary: `${say('Upload photo')}: ${r.originalName}`, personIds: personId ? [personId] : [] }, (c) => {
-    c.insert('media', r)
-    if (personId) c.insert('mediaTags', { id: newId(), mediaId: r.id, personId })
-  })
-  return getMedia(actor, r.id)
+export function commitUpload(actor: Actor, row: StoredUpload, personId?: string | null) {
+  return commitMediaUpload(actor, row, personId, `${say('Upload photo')}: ${row.originalName}`)
 }
 
 export async function uploadMedia(actor: Actor, buf: Buffer, name: string, personId?: string | null) {

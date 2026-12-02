@@ -9,6 +9,8 @@ import { openBrowserDatabase } from './open'
 import { installBrowserDatabase } from './runtime-db'
 import type { DemoRequest } from './protocol'
 import { readSeedMedia, readSeedMediaBatch } from './media-pack'
+import { userMediaBytes } from './user-media'
+import { uploadDemoPhoto } from './photo-upload'
 import { demoApi } from './api'
 import { verifySeed } from './seed-integrity'
 import { getSetting } from '../ops/app-config'
@@ -47,8 +49,9 @@ async function execute(command: DemoRequest): Promise<unknown> {
   if (!opened) throw new Error('The demo database is not open')
   switch (command.type) {
     case 'graph': return getGraph(actor)
-    case 'media.read': return readSeedMedia(command.filename)
+    case 'media.read': return (await userMediaBytes(command.filename)) ?? readSeedMedia(command.filename)
     case 'media.readMany': return readSeedMediaBatch(command.filenames)
+    case 'media.upload': return uploadDemoPhoto(actor, command.file, command.personId)
     case 'api': return (await demoApi(actor, command.method, command.path, command.json)) ?? { ok: true }
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': {

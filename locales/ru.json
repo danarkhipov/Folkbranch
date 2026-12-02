@@ -2208,5 +2208,7 @@
   "The demo does not make keys: install your own copy to connect a program.": "В демо ключи не создаются: чтобы подключить программу, установите свою копию.",
   "Show entries and historical shapes on this device.": "Показывать записи и исторические фигуры на этом устройстве.",
   "Uncertain route segment": "Участок маршрута под вопросом",
-  "Audio playback is unavailable in the browser demo.": "В демо в браузере аудио недоступно."
+  "Audio playback is unavailable in the browser demo.": "В демо в браузере аудио недоступно.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Некоторые фотографии сохранены, но один или несколько выбранных файлов загрузить не удалось.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "Возможно, фотография сохранена, но подтвердить это не удалось. Проверьте галерею, прежде чем повторять загрузку."
 }

@@ -2203,5 +2203,7 @@
   "The demo does not make keys: install your own copy to connect a program.": "La demostració no crea claus: instal·la la teva còpia per connectar un programa.",
   "Show entries and historical shapes on this device.": "Mostra les entrades i les figures històriques en aquest dispositiu.",
   "Uncertain route segment": "Tram de ruta incert",
-  "Audio playback is unavailable in the browser demo.": "L’àudio no està disponible a la demo del navegador."
+  "Audio playback is unavailable in the browser demo.": "L’àudio no està disponible a la demo del navegador.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "S'han desat algunes fotos, però no s'han pogut pujar un o més fitxers seleccionats.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "És possible que la foto s’hagi desat, però no s’ha pogut confirmar. Comprova la galeria abans de tornar-ho a provar."
 }

@@ -2198,5 +2198,7 @@
   "The demo does not make keys: install your own copy to connect a program.": "Die Demo erstellt keine Schlüssel: Installieren Sie Ihre eigene Kopie, um ein Programm zu verbinden.",
   "Show entries and historical shapes on this device.": "Einträge und historische Formen auf diesem Gerät anzeigen.",
   "Uncertain route segment": "Unsicherer Streckenabschnitt",
-  "Audio playback is unavailable in the browser demo.": "Die Audiowiedergabe ist in der Browser-Demo nicht verfügbar."
+  "Audio playback is unavailable in the browser demo.": "Die Audiowiedergabe ist in der Browser-Demo nicht verfügbar.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Einige Fotos wurden gespeichert, aber eine oder mehrere ausgewählte Dateien konnten nicht hochgeladen werden.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "Das Foto wurde möglicherweise gespeichert, aber die Bestätigung ist fehlgeschlagen. Prüfen Sie die Galerie, bevor Sie es erneut versuchen."
 }
