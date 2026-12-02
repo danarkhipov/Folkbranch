@@ -1,10 +1,33 @@
 // A real browser worker exercises the shared operation against an OPFS database.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import Database from 'better-sqlite3'
+import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { chromium } from 'playwright-core'
 
 const missing = []
+const fixtureDirectory = await mkdtemp(path.join(tmpdir(), 'folkbranch-ai-proposal-worker-'))
+const fixtureDatabase = path.join(fixtureDirectory, 'family.sqlite3')
+await copyFile('public/browser-demo/seed/en/family.sqlite3', fixtureDatabase)
+const fixture = new Database(fixtureDatabase)
+fixture.exec(`CREATE TRIGGER browser_test_fail_proposal_history BEFORE INSERT ON history
+  WHEN NEW.summary LIKE '%ProposalRollback%'
+  BEGIN SELECT RAISE(ABORT, 'injected proposal history failure'); END`)
+fixture.close()
+const proposalSeed = await readFile(fixtureDatabase)
+const incompatibleDatabase = path.join(fixtureDirectory, 'incompatible.sqlite3')
+await copyFile('public/browser-demo/seed/en/family.sqlite3', incompatibleDatabase)
+const incompatibleFixture = new Database(incompatibleDatabase)
+incompatibleFixture.exec('CREATE TABLE __folkbranch_browser_ai_proposals_v1 (proposal_id TEXT PRIMARY KEY, unknown_payload TEXT)')
+incompatibleFixture.close()
+const incompatibleSeed = await readFile(incompatibleDatabase)
+const mediaSeed = await readFile('public/browser-demo/seed/en/media.pack')
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const proposalManifest = JSON.stringify({ version: 1, database: sha256(proposalSeed), media: sha256(mediaSeed) })
+const incompatibleManifest = JSON.stringify({ version: 1, database: sha256(incompatibleSeed), media: sha256(mediaSeed) })
 const server = createServer(async (req, res) => {
   try {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
@@ -17,6 +40,9 @@ const server = createServer(async (req, res) => {
       return res.end()
     }
     res.setHeader('Content-Type', pathname.endsWith('.wasm') ? 'application/wasm' : pathname.endsWith('.sqlite3') ? 'application/octet-stream' : pathname.endsWith('.json') ? 'application/json' : 'text/javascript')
+    const incompatibleHost = req.headers.host?.startsWith('localhost:')
+    if (pathname === '/browser-demo/seed/en/family.sqlite3') return res.end(incompatibleHost ? incompatibleSeed : proposalSeed)
+    if (pathname === '/browser-demo/seed/en/manifest.json') return res.end(incompatibleHost ? incompatibleManifest : proposalManifest)
     res.end(await readFile(`public${pathname}`))
   } catch (error) {
     missing.push(`${req.url}: ${error}`)
@@ -26,6 +52,9 @@ const server = createServer(async (req, res) => {
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
 let browser
+let confirmedProposalId
+let confirmedProposalPersonId
+let confirmedProposalHistoryIds
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   const context = await browser.newContext()
@@ -66,8 +95,67 @@ try {
   await other.close()
   const graph = await page.evaluate(() => window.callWorker({ type: 'graph' }))
   assert.ok(graph.persons.length > 10)
+
+  const proposalGraphBefore = await page.evaluate(() => window.callWorker({ type: 'graph' }))
+  const proposalHistoryBefore = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
+  const proposalHistoryIdsBefore = new Set(proposalHistoryBefore.map((entry) => entry.id))
+  confirmedProposalId = 'proposal-confirm-replay-01'
+  const proposal = { type: 'create_person', firstName: 'SuggestedLocal', lastName: 'WorkerTest' }
+  const pendingProposal = await page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal }), { proposalId: confirmedProposalId, proposal })
+  assert.deepEqual({ proposal: pendingProposal.proposal, status: pendingProposal.status, personId: pendingProposal.personId }, { proposal, status: 'pending', personId: null })
+  assert.deepEqual(await page.evaluate(({ proposalId, proposal }) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal }), { proposalId: confirmedProposalId, proposal }), pendingProposal, 're-delivery with the same proposal ID and payload must be idempotent')
+  const conflictingProposal = await page.evaluate(({ proposalId }) => window.tryWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'Changed', lastName: 'Payload' } }), { proposalId: confirmedProposalId })
+  assert.equal(conflictingProposal.status, 409, 'a proposal ID cannot be reused for different content')
+  const noTreeWrite = await page.evaluate(() => window.callWorker({ type: 'graph' }))
+  assert.deepEqual(noTreeWrite.persons.map((person) => person.id), proposalGraphBefore.persons.map((person) => person.id), 'registration must not create a card')
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))).map((entry) => entry.id).sort(), [...proposalHistoryIdsBefore].sort(), 'registration must not create history')
+
+  const deniedId = 'proposal-deny-01'
+  await page.evaluate(({ proposalId }) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'DeniedLocal', lastName: 'WorkerTest' } }), { proposalId: deniedId })
+  const deniedProposal = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.deny', proposalId }), deniedId)
+  assert.equal(deniedProposal.status, 'denied')
+  assert.equal((await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.deny', proposalId }), deniedId)).status, 'denied', 'repeated denial must be idempotent')
+  assert.equal((await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'DeniedLocal', lastName: 'WorkerTest' } }), deniedId)).status, 'denied', 'redelivering the same denied proposal must not reset its decision')
+  const confirmDenied = await page.evaluate((proposalId) => window.tryWorker({ type: 'ai.proposal.confirm', proposalId }), deniedId)
+  assert.equal(confirmDenied.status, 409, 'a denied proposal cannot be confirmed')
+  const replaceDenied = await page.evaluate((proposalId) => window.tryWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'Changed', lastName: 'Denied' } }), deniedId)
+  assert.equal(replaceDenied.status, 409, 'a decided proposal payload cannot be replaced')
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.map((person) => person.id), proposalGraphBefore.persons.map((person) => person.id), 'deny must not create a card')
+  assert.deepEqual((await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))).map((entry) => entry.id).sort(), [...proposalHistoryIdsBefore].sort(), 'deny must not create history')
+
+  const invalidProposal = await page.evaluate(() => window.tryWorker({ type: 'ai.proposal.propose', proposalId: 'proposal-invalid-01', proposal: { type: 'create_person', firstName: ' ', lastName: 'No' } }))
+  assert.equal(invalidProposal.status, 400, 'blank names must fail strict proposal validation')
+  const arbitraryOperation = await page.evaluate(() => window.tryWorker({ type: 'ai.proposal.propose', proposalId: 'proposal-arbitrary-01', proposal: { type: 'create_person', firstName: 'No', lastName: 'Extra', url: 'https://invalid.example' } }))
+  assert.equal(arbitraryOperation.status, 400, 'unknown fields and URLs must not enter the typed proposal')
+  const beforeInjectedFailure = await page.evaluate(async () => ({
+    graph: await window.callWorker({ type: 'graph' }),
+    history: await window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }),
+  }))
+  const rollbackId = 'proposal-rollback-01'
+  await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'ProposalRollback', lastName: 'WorkerTest' } }), rollbackId)
+  await assert.rejects(page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), rollbackId), /injected proposal history failure/)
+  const pendingAfterFailure = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.propose', proposalId, proposal: { type: 'create_person', firstName: 'ProposalRollback', lastName: 'WorkerTest' } }), rollbackId)
+  assert.equal(pendingAfterFailure.status, 'pending', 'a failed create must leave the proposal pending')
+  const afterInjectedFailure = await page.evaluate(async () => ({
+    graph: await window.callWorker({ type: 'graph' }),
+    history: await window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }),
+  }))
+  assert.deepEqual(afterInjectedFailure.graph.persons.map((person) => person.id), (await beforeInjectedFailure.graph).persons.map((person) => person.id), 'a failed create must roll back the person row')
+  assert.deepEqual(afterInjectedFailure.history.map((entry) => entry.id).sort(), (await beforeInjectedFailure.history).map((entry) => entry.id).sort(), 'a failed create must roll back history')
+
+  const acceptedProposal = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), confirmedProposalId)
+  assert.equal(acceptedProposal.status, 'accepted')
+  confirmedProposalPersonId = acceptedProposal.personId
+  const afterConfirmGraph = await page.evaluate(() => window.callWorker({ type: 'graph' }))
+  assert.equal(afterConfirmGraph.persons.filter((person) => person.id === confirmedProposalPersonId && person.givenName === 'SuggestedLocal' && person.surname === 'WorkerTest').length, 1, 'explicit confirm creates exactly one named card')
+  const afterConfirmHistory = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
+  confirmedProposalHistoryIds = afterConfirmHistory.filter((entry) => !proposalHistoryIdsBefore.has(entry.id)).map((entry) => entry.id)
+  assert.equal(confirmedProposalHistoryIds.length, 1, 'confirmed create adds one ordinary undoable history record')
+  assert.deepEqual(await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), confirmedProposalId), acceptedProposal, 'repeated confirmation must return the stored result without another create')
+  assert.equal((await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))).filter((entry) => !proposalHistoryIdsBefore.has(entry.id)).length, 1, 'replay must not add duplicate history')
+
   const apiGraph = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'graph' }))
-  assert.equal(apiGraph.persons.length, graph.persons.length)
+  assert.equal(apiGraph.persons.length, graph.persons.length + 1)
   const photographedPerson = graph.persons.find((person) => person.givenName === 'Nicholas' && person.surname === 'Whitlock')
   assert.ok(photographedPerson, 'the English seed must include the known photographed person')
   const photos = await page.evaluate((id) => window.callWorker({ type: 'api', method: 'GET', path: `persons/${id}/media` }), photographedPerson.id)
@@ -369,8 +457,44 @@ try {
   assert.ok(history.some((entry) => entry.id === saved.historyId))
   await assert.rejects(page.evaluate(() => window.callWorker({ type: 'chronicle.put', key: 'worker-proof', value: { from: '1902', title: { en: 'Overwrite' } } })), /version is required/)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
+
+  const incompatiblePage = await context.newPage()
+  await incompatiblePage.goto(`http://localhost:${server.address().port}`)
+  await incompatiblePage.evaluate(() => {
+    window.worker = new Worker('/browser-demo/worker.js', { type: 'module' })
+    window.callWorker = (command) => new Promise((resolve, reject) => {
+      const id = Math.random()
+      const handler = (event) => {
+        if (event.data.id !== id) return
+        window.worker.removeEventListener('message', handler)
+        if (event.data.error) reject(Object.assign(new Error(event.data.error), { status: event.data.status }))
+        else resolve(event.data.result)
+      }
+      window.worker.addEventListener('message', handler)
+      window.worker.postMessage({ ...command, id })
+    })
+    window.tryWorker = async (command) => {
+      try { return { result: await window.callWorker(command) } }
+      catch (error) { return { error: error.message, status: error.status } }
+    }
+  })
+  await incompatiblePage.evaluate(() => window.callWorker({ type: 'open', seed: 'en' }))
+  const incompatibleGraph = await incompatiblePage.evaluate(() => window.callWorker({ type: 'graph' }))
+  const incompatibleHistory = await incompatiblePage.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
+  const refusedProposal = await incompatiblePage.evaluate(() => window.tryWorker({ type: 'ai.proposal.propose', proposalId: 'proposal-unsupported-01', proposal: { type: 'create_person', firstName: 'NotWritten', lastName: 'UnsupportedStore' } }))
+  assert.match(refusedProposal.error, /unsupported schema/, 'unknown AI proposal schema must fail closed only for AI operations')
+  assert.deepEqual((await incompatiblePage.evaluate(() => window.callWorker({ type: 'graph' }))).persons.map((person) => person.id), incompatibleGraph.persons.map((person) => person.id), 'an incompatible AI store must not prevent ordinary graph reads or change the archive')
+  assert.deepEqual((await incompatiblePage.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))).map((entry) => entry.id), incompatibleHistory.map((entry) => entry.id), 'an incompatible AI store must leave archive history untouched')
+  await incompatiblePage.evaluate(() => window.worker.terminate())
+  await incompatiblePage.close()
+
   await page.reload()
   await connect()
+  const replayedProposal = await page.evaluate((proposalId) => window.callWorker({ type: 'ai.proposal.confirm', proposalId }), confirmedProposalId)
+  assert.equal(replayedProposal.personId, confirmedProposalPersonId, 'a restarted worker must return the same accepted person')
+  assert.equal((await page.evaluate(() => window.callWorker({ type: 'graph' }))).persons.filter((person) => person.id === confirmedProposalPersonId).length, 1, 'worker restart and confirm replay must not duplicate the card')
+  const restartedHistory = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'history?limit=500' }))
+  assert.deepEqual(restartedHistory.filter((entry) => entry.personIds.includes(confirmedProposalPersonId)).map((entry) => entry.id), confirmedProposalHistoryIds, 'worker restart and confirm replay must not add another history record')
   const savedImage = await page.evaluate(async (id) => Array.from(await window.callWorker({ type: 'media.read', filename: `${id}.thumb.webp` })), avatar)
   assert.deepEqual(savedImage, image)
   assert.ok((await page.evaluate(() => window.callWorker({ type: 'chronicle.list' }))).entries.some((entry) => entry.key === 'worker-proof'))
@@ -381,4 +505,5 @@ try {
 } finally {
   await browser?.close()
   await new Promise((resolve) => server.close(resolve))
+  await rm(fixtureDirectory, { recursive: true, force: true })
 }

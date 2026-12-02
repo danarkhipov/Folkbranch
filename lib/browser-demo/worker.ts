@@ -15,6 +15,7 @@ import { demoApi } from './api'
 import { verifySeed } from './seed-integrity'
 import { getSetting } from '../ops/app-config'
 import { isLang } from '../languages'
+import { confirmCreatePerson, denyCreatePerson, proposeCreatePerson } from './ai-proposals'
 
 const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: null }
 let opened = false
@@ -53,6 +54,9 @@ async function execute(command: DemoRequest): Promise<unknown> {
     case 'media.readMany': return readSeedMediaBatch(command.filenames)
     case 'media.upload': return uploadDemoPhoto(actor, command.file, command.personId)
     case 'api': return (await demoApi(actor, command.method, command.path, command.json)) ?? { ok: true }
+    case 'ai.proposal.propose': return proposeCreatePerson({ proposalId: command.proposalId, proposal: command.proposal })
+    case 'ai.proposal.confirm': return confirmCreatePerson(actor, { proposalId: command.proposalId })
+    case 'ai.proposal.deny': return denyCreatePerson({ proposalId: command.proposalId })
     case 'chronicle.list': return listChronicle(actor)
     case 'chronicle.put': {
       const input = cleanText(chroniclePutInput.parse({ key: command.key, entry: command.value, seen: command.seen }))
