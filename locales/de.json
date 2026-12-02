@@ -2200,5 +2200,6 @@
   "Uncertain route segment": "Unsicherer Streckenabschnitt",
   "Audio playback is unavailable in the browser demo.": "Die Audiowiedergabe ist in der Browser-Demo nicht verfügbar.",
   "Some photos were saved, but one or more selected files could not be uploaded.": "Einige Fotos wurden gespeichert, aber eine oder mehrere ausgewählte Dateien konnten nicht hochgeladen werden.",
-  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "Das Foto wurde möglicherweise gespeichert, aber die Bestätigung ist fehlgeschlagen. Prüfen Sie die Galerie, bevor Sie es erneut versuchen."
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "Das Foto wurde möglicherweise gespeichert, aber die Bestätigung ist fehlgeschlagen. Prüfen Sie die Galerie, bevor Sie es erneut versuchen.",
+  "Send this message to a cloud AI service?": "Diese Nachricht an einen KI-Clouddienst senden?"
 }

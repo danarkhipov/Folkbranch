@@ -22,11 +22,12 @@ const workerProposalSchema = z.object({
 
 type WorkerClient = Pick<BrowserDemoClient, 'request'>
 type Ask = (question: string, consent: true, signal?: AbortSignal) => Promise<unknown>
+export type BrowserDemoAssistant = { ask: Ask; worker: WorkerClient }
 type Options = {
   ask: Ask
   worker: WorkerClient
-  /** Must return true only after a person explicitly agreed to send their prompt to a cloud service. */
-  hasCloudConsent: () => boolean
+  /** Ask for explicit consent for this particular prompt before any cloud request. */
+  requestCloudConsent: (question: string) => Promise<boolean>
 }
 
 const toolPartSchema = z.object({
@@ -102,7 +103,7 @@ function questionFrom(messages: UIMessage[]) {
 }
 
 /** Local ChatTransport foundation: no fetch, model configuration, archive context, files, or provider SDK. */
-export function createBrowserDemoChatTransport({ ask, worker, hasCloudConsent }: Options): ChatTransport<UIMessage> {
+export function createBrowserDemoChatTransport({ ask, worker, requestCloudConsent }: Options): ChatTransport<UIMessage> {
   return {
     async sendMessages({ messages, chatId, abortSignal }) {
       abortIfNeeded(abortSignal)
@@ -124,8 +125,9 @@ export function createBrowserDemoChatTransport({ ask, worker, hasCloudConsent }:
 
       const question = questionFrom(messages)
       let consent = false
-      try { consent = hasCloudConsent() === true } catch { /* consent is fail-closed */ }
+      try { consent = await requestCloudConsent(question) === true } catch { /* consent is fail-closed */ }
       if (!consent) throw new Error('Explicit cloud consent is required before sending a question.')
+      abortIfNeeded(abortSignal)
       const raw = await ask(question, true, abortSignal)
       abortIfNeeded(abortSignal)
       const answer = demoAiResponseSchema.parse(raw) as DemoAiResponse

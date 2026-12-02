@@ -2205,5 +2205,6 @@
   "Uncertain route segment": "Tronçon incertain",
   "Audio playback is unavailable in the browser demo.": "La lecture audio est indisponible dans la démo du navigateur.",
   "Some photos were saved, but one or more selected files could not be uploaded.": "Certaines photos ont été enregistrées, mais un ou plusieurs fichiers sélectionnés n'ont pas pu être importés.",
-  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "La photo a peut-être été enregistrée, mais la confirmation a échoué. Vérifiez la galerie avant de réessayer."
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "La photo a peut-être été enregistrée, mais la confirmation a échoué. Vérifiez la galerie avant de réessayer.",
+  "Send this message to a cloud AI service?": "Envoyer ce message à un service d’IA dans le cloud ?"
 }

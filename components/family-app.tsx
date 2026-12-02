@@ -19,10 +19,12 @@ import type { AssistantState } from '@/lib/types'
 import { useLive } from '@/lib/use-live'
 import { useTable } from '@/lib/i18n-load'
 import { useAssistantWidth } from './panel-size'
+import type { BrowserDemoAssistant } from '@/lib/browser-demo/chat-transport'
 
 interface Props {
   /** This archive lives in the visitor's browser and has no server event stream. */
   browserDemo?: boolean
+  browserAssistant?: BrowserDemoAssistant
   me: Me
   /** The language this person reads the interface in. */
   lang: Lang
@@ -72,7 +74,7 @@ function useFocusReturn(open: boolean) {
   }, [open])
 }
 
-export function FamilyApp({ me, lang, archiveLang, familyName, providers, assistant, browserDemo = false }: Props) {
+export function FamilyApp({ me, lang, archiveLang, familyName, providers, assistant, browserDemo = false, browserAssistant }: Props) {
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
@@ -396,8 +398,8 @@ export function FamilyApp({ me, lang, archiveLang, familyName, providers, assist
 
       {side === 'history' && <HistoryPanel onClose={() => setSide(null)} />}
       {side === 'review' && <ReviewPanel onClose={() => setSide(null)} />}
-      {!assistant.ready && <AssistantSetup state={assistant} open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} />}
-      {assistant.ready && assistantUsed && <AssistantPanel open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
+      {!assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup state={assistant} open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} />}
+      {(assistant.ready || (browserDemo && browserAssistant)) && assistantUsed && <AssistantPanel browserAssistant={browserDemo ? browserAssistant : undefined} open={side === 'assistant'} width={assistantWidth} onWidth={setAssistantWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
       {panelOpen && <PersonPanel key={focused!.id} person={focused!} hit={searchHit?.personId === focused!.id ? searchHit : null} onClearHit={() => setSearchHit(null)} onClose={() => (mapOn ? setMapCard(false) : focus(null))} onDelete={onDelete} />}
 
       {search && <SearchDialog open onOpenChange={setSearch} onPick={(id, hit) => { setSearchHit(hit ?? null); focus(id) }} />}

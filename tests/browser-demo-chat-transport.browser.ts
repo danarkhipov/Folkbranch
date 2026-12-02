@@ -36,7 +36,7 @@ window.runBrowserDemoChatTransportFlow = async () => {
         return { type: 'create_person', firstName: 'BrowserTransport', lastName: 'WorkerTest' }
       },
       worker: client,
-      hasCloudConsent: () => true,
+      requestCloudConsent: async () => true,
     })
     const pending = await collect(transport, [question], chatId)
     const pendingPart = pending.parts.find((part) => part.type === 'dynamic-tool') as { type: string; toolName: string; toolCallId: string; state: string; input: unknown; approval?: { id: string; requestReason?: string } } | undefined
@@ -66,7 +66,7 @@ window.runBrowserDemoChatTransportFlow = async () => {
     const replayTransport = createBrowserDemoChatTransport({
       ask: async () => { throw new Error('Approval replay must not ask the gateway again') },
       worker: client,
-      hasCloudConsent: () => false,
+      requestCloudConsent: async () => false,
     })
     const replay = await collect(replayTransport, [question, approved], chatId)
     const replayOutput = replay.parts.find((part) => part.type === 'dynamic-tool') as { state: string; output?: { personId?: string } } | undefined

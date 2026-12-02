@@ -51,13 +51,13 @@ beforeEach(() => {
 describe('browser preview AI ChatTransport', () => {
   it('requires explicit consent and sends only the current text to the injected gateway', async () => {
     const { client, commands } = createWorker()
-    const ask = vi.fn(async (question: string, consent: true, _signal?: AbortSignal) => ({ type: 'text' as const, text: `${consent}:${question}` }))
-    const denied = createBrowserDemoChatTransport({ ask, worker: client, hasCloudConsent: () => false })
+    const ask = vi.fn(async (question: string, consent: true, signal?: AbortSignal) => { void signal; return { type: 'text' as const, text: `${consent}:${question}` } })
+    const denied = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: async () => false })
     await expect(run(denied, [user('private old message'), user('question')])).rejects.toThrow(/consent/i)
     expect(ask).not.toHaveBeenCalled()
     expect(commands).toEqual([])
 
-    const allowed = createBrowserDemoChatTransport({ ask, worker: client, hasCloudConsent: () => true })
+    const allowed = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: async () => true })
     const answer = await run(allowed, [user('private old message'), user('question')])
     expect(ask).toHaveBeenCalledOnce()
     expect(ask).toHaveBeenCalledWith('question', true, undefined)
@@ -66,10 +66,25 @@ describe('browser preview AI ChatTransport', () => {
     expect(commands).toEqual([])
   })
 
+  it('requests consent separately for each question and does not send after cancellation', async () => {
+    const { client } = createWorker()
+    const consent = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const ask = vi.fn(async () => ({ type: 'text' as const, text: 'ok' }))
+    const transport = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: consent })
+    await run(transport, [user('first')])
+    await expect(run(transport, [user('second')])).rejects.toThrow(/consent/i)
+    expect(consent.mock.calls).toEqual([['first'], ['second']])
+    expect(ask).toHaveBeenCalledTimes(1)
+    const controller = new AbortController()
+    const aborted = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: async () => { controller.abort(); return true } })
+    await expect(run(aborted, [user('third')], 'chat-abort', controller.signal)).rejects.toThrow(/abort|cancel/i)
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
   it('presents a durable create-person proposal without writes and denial leaves graph/history unchanged', async () => {
     const { client, commands } = createWorker()
     const ask = vi.fn(async () => ({ type: 'create_person' as const, firstName: 'Canonical', lastName: 'Proposal' }))
-    const transport = createBrowserDemoChatTransport({ ask, worker: client, hasCloudConsent: () => true })
+    const transport = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: async () => true })
     const chatId = `chat-${randomUUID()}`
     const graphBefore = getGraph(actor)
     const historyBefore = getDb().select({ id: schema.history.id }).from(schema.history).all().map((row) => row.id).sort()
@@ -100,7 +115,7 @@ describe('browser preview AI ChatTransport', () => {
   it('confirms only the displayed payload and replays approval idempotently', async () => {
     const { client, commands } = createWorker()
     const ask = vi.fn(async () => ({ type: 'create_person' as const, firstName: 'One', lastName: 'Person' }))
-    const transport = createBrowserDemoChatTransport({ ask, worker: client, hasCloudConsent: () => true })
+    const transport = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: async () => true })
     const chatId = `chat-${randomUUID()}`
     const question = user('Create One Person')
     const pending = await run(transport, [question], chatId)
@@ -139,7 +154,7 @@ describe('browser preview AI ChatTransport', () => {
 
   it('rejects malformed gateway output and cancellation before proposal persistence', async () => {
     const { client, commands } = createWorker()
-    const malformed = createBrowserDemoChatTransport({ ask: async () => ({ type: 'create_person', firstName: 'Name', lastName: 'Person', url: 'https://invalid.example' }), worker: client, hasCloudConsent: () => true })
+    const malformed = createBrowserDemoChatTransport({ ask: async () => ({ type: 'create_person', firstName: 'Name', lastName: 'Person', url: 'https://invalid.example' }), worker: client, requestCloudConsent: async () => true })
     await expect(run(malformed, [user('question')])).rejects.toThrow()
     expect(commands).toEqual([])
 
@@ -148,7 +163,7 @@ describe('browser preview AI ChatTransport', () => {
       controller.abort()
       return { type: 'create_person' as const, firstName: 'Cancelled', lastName: 'Proposal' }
     })
-    const cancelled = createBrowserDemoChatTransport({ ask, worker: client, hasCloudConsent: () => true })
+    const cancelled = createBrowserDemoChatTransport({ ask, worker: client, requestCloudConsent: async () => true })
     await expect(run(cancelled, [user('question')], 'chat-cancelled', controller.signal)).rejects.toThrow(/abort|cancel/i)
     expect(commands).toEqual([])
   })
