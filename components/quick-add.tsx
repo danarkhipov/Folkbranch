@@ -85,8 +85,8 @@ export function QuickAdd({ state, onClose }: { state: State; onClose: (createdId
 
   return (
     <Dialog open={!!state} onOpenChange={(o) => !o && reset()}>
-      <DialogContent className="max-w-sm gap-3" showCloseButton={false} onInteractOutside={(e) => { if (name.trim()) e.preventDefault() }}>
-        <DialogTitle className="font-serif font-medium text-lg">
+      <DialogContent className="max-w-sm gap-3" onInteractOutside={(e) => { if (name.trim()) e.preventDefault() }}>
+        <DialogTitle className="pr-8 font-serif font-medium text-lg">
           {type ? t(TITLE[type]) : t(graph.persons.length ? 'A new person, no relation yet' : 'First person in the archive')}
           {target && <span className="block font-sans font-normal text-xs text-ink-soft mt-0.5">{personName(target)}</span>}
         </DialogTitle>
