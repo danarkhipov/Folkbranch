@@ -6,6 +6,7 @@ import { browserDemoTransport } from '../lib/browser-demo/api-transport'
 import { BrowserDemoClient } from '../lib/browser-demo/client'
 import { prepareDemoAvatars } from '../lib/browser-demo/avatars'
 import { activateDemoMedia } from '../lib/browser-demo/media-url'
+import { createPreviewGatewayClient } from '../lib/browser-demo/ai-gateway-client'
 import type { Graph } from '../lib/types'
 
 async function start() {
@@ -15,11 +16,10 @@ async function start() {
   await prepareDemoAvatars(worker, graph)
   activateDemoMedia(worker)
   activateApiTransport(browserDemoTransport(worker))
+  const gateway = createPreviewGatewayClient({ getVisitorGrant: async () => 'test-grant' })
   const ask = async (text: string, consent: true, signal?: AbortSignal) => {
     document.documentElement.dataset.testAiCalls = String(Number(document.documentElement.dataset.testAiCalls ?? 0) + 1)
-    const response = await fetch('/api/preview-ai/turn', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, consent, visitorGrant: 'test-grant' }), signal })
-    if (!response.ok) throw new Error('Test gateway refused the request')
-    return response.json()
+    return gateway(text, consent, signal)
   }
   createRoot(document.getElementById('app')!).render(<Providers browserDemo><FamilyApp browserDemo
     browserAssistant={{ worker, ask }} me={{ id: 'demo', name: 'Demo', role: 'owner', personId: null }}
