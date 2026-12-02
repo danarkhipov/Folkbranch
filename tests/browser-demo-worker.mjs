@@ -102,6 +102,8 @@ try {
     assert.equal(opened.archiveLang, 'en')
   }
   await connect()
+  const search = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'search?q=Smith' }))
+  assert.ok(search.length > 0, 'search must find the seeded family locally')
   const gaps = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'gaps' }))
   assert.ok(gaps.length > 0 && gaps[0].id && Array.isArray(gaps[0].missing), 'review must show actual incomplete records')
   const duplicates = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'duplicates' }))

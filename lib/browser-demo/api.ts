@@ -18,6 +18,7 @@ import * as stories from '../ops/story-content'
 import * as views from '../ops/views'
 import { findGaps } from '../ops/gaps'
 import { dismissDuplicate, duplicateCandidates } from '../ops/merge-people'
+import { searchPeople } from '../ops/people-search'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -26,6 +27,7 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   const key = `${method} ${parts.join('/')}`
   if (key === 'GET graph') return getGraph(actor)
+  if (key === 'GET search') return searchPeople(actor, (url.searchParams.get('q') ?? '').slice(0, 200))
   if (key === 'GET gaps') return findGaps(actor, { limit: 200 }).map(({ person, ...rest }) => ({ id: person.id, ...rest }))
   if (key === 'GET duplicates') return duplicateCandidates(actor)
   if (key === 'POST duplicates/dismiss') {
