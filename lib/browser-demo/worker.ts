@@ -30,7 +30,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
     const response = await fetch('/browser-demo/migrations.json')
     if (!response.ok) throw new Error('Demo migrations are unavailable')
     const migrations = await response.json() as MigrationMeta[]
-    const seed = command.seed === 'en' || command.seed === 'ru' ? command.seed : undefined
+    const seed = (['en', 'ru'] as const).find((supported) => supported === command.seed)
     const { db } = await openBrowserDatabase(migrations, seed ? async () => {
       const [database, media, manifest] = await Promise.all([
         fetch(`/browser-demo/seed/${seed}/family.sqlite3`),
