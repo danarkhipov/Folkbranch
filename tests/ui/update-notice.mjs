@@ -1,0 +1,22 @@
+// The owner sees a new release in the normal app, including after a reload.
+import { browser, finish, ok, open, O, sleep } from './lib.mjs'
+
+const br = await browser()
+const { page, ctx, errors } = await open(br, { width: 1440, height: 900 }, { lang: 'en' })
+await page.goto(O)
+await page.locator('.pcard').first().waitFor({ timeout: 30000 })
+const settings = page.getByRole('button', { name: 'Settings. A new version is out' })
+await settings.first().waitFor({ timeout: 30000 })
+ok('Settings announces the new release', await settings.count() > 0)
+await settings.first().click()
+await page.getByText('Version released: 9999.0.0', { exact: false }).waitFor({ timeout: 30000 })
+ok('the notice shows the release version', await page.getByText('Version released: 9999.0.0', { exact: false }).isVisible())
+ok('the release notes link points to the announced release', await page.getByRole('link', { name: "What's new in this version" }).getAttribute('href') === 'https://example.org/releases/v9999.0.0')
+await page.reload()
+await settings.first().waitFor({ timeout: 30000 })
+ok('the notice is available after a reload', await settings.count() > 0)
+await sleep(100)
+ok('no page errors', errors.length === 0, errors.join(' | '))
+await ctx.close()
+await br.close()
+finish()

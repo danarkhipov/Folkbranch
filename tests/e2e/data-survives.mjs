@@ -9,6 +9,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import Database from 'better-sqlite3'
 import { sleep, waitUp } from './lib.mjs'
 
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x && !c ? '  ' + x : ''}`); if (!c) process.exitCode = 1 }
@@ -34,6 +35,9 @@ const unpack = (file, name) => {
   return dir
 }
 const OLD = unpack(oldBundle, 'old'), NEW = unpack(newBundle, 'new')
+const oldVersion = JSON.parse(fs.readFileSync(path.join(OLD, 'package.json'), 'utf8')).version
+const [oldMajor, oldMinor] = oldVersion.split('.').map(Number)
+const expectsChronicle = oldMajor > 1 || (oldMajor === 1 && oldMinor >= 9)
 const DATA = path.join(work, 'data')
 fs.mkdirSync(DATA)
 
@@ -61,6 +65,7 @@ const stop = async (signal = 'SIGTERM') => {
 }
 
 let cookie = ''
+let hasChronicle = false
 const api = async (method, p, body) => {
   const r = await fetch(`${B}/api/v1/${p}`, { method, headers: { cookie, origin: B, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
   if (!r.ok) throw new Error(`${method} ${p}: ${r.status} ${await r.text()}`)
@@ -72,13 +77,16 @@ const sha = (b) => createHash('sha256').update(b).digest('hex')
 async function snapshot() {
   const g = await api('GET', 'graph')
   const byId = (a) => [...a].sort((x, y) => String(x.id).localeCompare(String(y.id)))
-  const pages = {}, photos = {}
+  const pages = {}, photos = {}, stories = {}
   for (const p of g.persons) {
     const list = await api('GET', `persons/${p.id}/pages`)
     if (list.length) pages[p.id] = await Promise.all(list.map((x) => api('GET', `pages/${x.id}`)))
+    const told = await api('GET', `persons/${p.id}/stories`)
+    if (told.length) stories[p.id] = byId(told)
   }
   for (const m of await api('GET', 'media')) {
     const file = await fetch(`${B}/api/v1/media/${m.id}/file?size=orig`, { headers: { cookie } })
+    if (!file.ok) throw new Error(`media ${m.id}: ${file.status}`)
     photos[m.id] = { ...m, bytes: sha(Buffer.from(await file.arrayBuffer())) }
   }
   const settings = await api('GET', 'settings')
@@ -86,7 +94,14 @@ async function snapshot() {
   const signIn = (await api('GET', 'sign-in-methods')).methods.map((m) => ({ id: m.id, on: m.on, values: m.values }))
   const invites = (await api('GET', 'invites')).map((i) => ({ id: i.id, name: i.name, role: i.role }))
   const users = (await api('GET', 'users')).map((u) => ({ id: u.id, name: u.name, role: u.role }))
-  return { signIn, invites, users, persons: byId(g.persons), unions: byId(g.unions), parentChild: byId(g.parentChild), pages, photos, familyName: settings.familyName, language: settings.language }
+  const places = byId(await api('GET', 'places'))
+  const views = byId(await api('GET', 'views'))
+  const chronicle = hasChronicle ? {
+    entry: await api('GET', 'chronicle/survival-entry/edit'),
+    shape: await api('GET', 'chronicle/survival-entry/shape'),
+    switches: await api('GET', 'chronicle/switches'),
+  } : null
+  return { signIn, invites, users, persons: byId(g.persons), unions: byId(g.unions), parentChild: byId(g.parentChild), pages, photos, stories, places, views, chronicle, familyName: settings.familyName, language: settings.language }
 }
 
 /** The newer version may add fields; it may not lose or change any that were there. */
@@ -113,12 +128,32 @@ await api('PATCH', `persons/${someone.id}`, { birthPlace: 'Тверь', facts: [
 const added = await api('POST', 'persons', { person: { givenName: 'Ёжик', surname: 'Длинноимённый-Проверочный', sex: 'M', birthDate: '~1876', birthPlace: 'деревня «Кривое Колено»' } })
 const addedId = added.id ?? added.person?.id ?? added.result?.id
 await api('POST', 'pages', { personId: someone.id, title: 'Воспоминания', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Текст, который нельзя потерять. 😊' }] }] })
+const story = new FormData()
+story.set('story', JSON.stringify({ about: [someone.id], title: 'A family story', body: 'A memory to preserve.' }))
+const storyResponse = await fetch(`${B}/api/v1/stories`, { method: 'POST', headers: { cookie, origin: B }, body: story })
+if (!storyResponse.ok) throw new Error(`story: ${storyResponse.status} ${await storyResponse.text()}`)
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8Dwn4GBgYGJgYEBAB0EAgFVZ3G9AAAAAElFTkSuQmCC', 'base64')
 await api('POST', 'media', { base64: png.toString('base64'), filename: 'семья.png', personId: someone.id })
 await api('PUT', 'sign-in-methods/google', { clientId: '1-survive.apps.googleusercontent.com', clientSecret: 'GOCSPX-survive-1234' })
 await api('POST', 'invites', { name: 'Бабушка Вера', role: 'editor' })
+await api('POST', 'places', { name: 'Upgrade Test Village', lat: 51.5, lon: -0.12, note: 'A place on the family map' })
+await api('POST', 'views', { name: 'Saved family branch', scope: 'descendants', focusId: someone.id, collapsed: [], pins: { [someone.id]: 123 } })
+const chronicleProbe = await fetch(`${B}/api/v1/chronicle/switches`, { headers: { cookie } })
+if (chronicleProbe.ok) {
+  hasChronicle = true
+  await api('PUT', 'chronicle/survival-entry/edit', {
+    from: '1937', to: '1941', title: { en: 'A family journey' }, body: { en: 'A story on the map.' },
+    shape: { kind: 'route', stops: [{ at: [51.5, -0.12] }, { at: [48.85, 2.35] }] },
+  })
+  await api('PUT', 'chronicle', { show: 'all', history: true, chronicle: true })
+} else if (chronicleProbe.status !== 404 || expectsChronicle) {
+  throw new Error(`chronicle capability check returned ${chronicleProbe.status}`)
+}
 const before = await snapshot()
 ok('the archive holds what was entered', before.persons.length > 3 && Object.keys(before.photos).length > 0 && Object.keys(before.pages).length > 0 && before.invites.length > 0 && before.signIn.some((m) => m.on), JSON.stringify({ persons: before.persons.length, photos: Object.keys(before.photos).length }))
+ok('the archive holds the saved place and chart view', before.places.some((p) => p.name === 'Upgrade Test Village') && before.views.some((v) => v.name === 'Saved family branch'))
+ok('the archive holds the family story', before.stories[someone.id]?.some((s) => s.title === 'A family story'))
+if (hasChronicle) ok('the archive holds the chronicle entry and its map shape', !!before.chronicle.entry && !!before.chronicle.shape)
 await stop()
 
 // ---------- this version on the same data ----------
@@ -132,6 +167,17 @@ ok('the added person is still there', after.persons.some((p) => p.id === addedId
 const copies = fs.existsSync(path.join(DATA, 'backups')) ? fs.readdirSync(path.join(DATA, 'backups')).filter((n) => n.startsWith('before-migration-')) : []
 const migrated = /Applied \d+ migration/.test(server.log)
 ok('a copy of the database is made before any migration', !migrated || copies.length > 0, server.log.slice(-300))
+const checkDatabase = (file) => {
+  const db = new Database(file, { readonly: true })
+  try { return db.pragma('integrity_check', { simple: true }) } finally { db.close() }
+}
+ok('the upgraded database passes the SQLite integrity check', checkDatabase(path.join(DATA, 'family.db')) === 'ok')
+if (!expectsChronicle) {
+  ok('the older archive has a pre-migration backup', copies.length > 0)
+  for (const copy of copies) {
+    ok(`the pre-migration backup is readable: ${copy}`, checkDatabase(path.join(DATA, 'backups', copy, 'family.db')) === 'ok')
+  }
+}
 
 // ---------- a restart ----------
 await stop()

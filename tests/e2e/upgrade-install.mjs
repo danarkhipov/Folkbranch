@@ -33,7 +33,7 @@ const env = { HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin
 const run = (script, bundle) => spawnSync('sh', [script, '--local', '--dir', dir, '--port', String(PORT)], { cwd: work, env: { ...env, FOLKBRANCH_BUNDLE: pathToFileURL(bundle).href }, encoding: 'utf8', timeout: 300000 })
 try {
   const a = run(oldInstaller, withSum(oldBundle, 'old'))
-  ok('1.5.1 installs with its own installer', a.status === 0, (a.stdout + a.stderr).slice(-300))
+  ok('the released version installs with its own installer', a.status === 0, (a.stdout + a.stderr).slice(-300))
   await waitUp(B, 90000)
   const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=(.*)$/m)[1]
   const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Проверка', language: 'ru', demo: true, code }) })

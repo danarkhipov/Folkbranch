@@ -68,6 +68,20 @@ describe('update check', () => {
     await updateStatus(owner); await updateStatus(owner)
     expect(f).toHaveBeenCalledTimes(1)
   })
+  it('retries after an outage and reports the release when the network recovers', async () => {
+    vi.useFakeTimers()
+    try {
+      const f = vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response('', { status: 503 }))
+        .mockResolvedValueOnce(release(bump(1)))
+      expect((await updateStatus(owner)).newer).toBe(false)
+      await vi.advanceTimersByTimeAsync(3_600_000)
+      expect((await updateStatus(owner)).newer).toBe(true)
+      expect(f).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it('only the owner may ask', async () => {
     const f = stub(() => release(bump(1)))
     await expect(updateStatus(editor)).rejects.toMatchObject({ status: 403 })
