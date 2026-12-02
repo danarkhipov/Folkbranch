@@ -1,7 +1,7 @@
-import fs from 'node:fs'
 import path from 'node:path'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { DATA_DIR } from './db'
+import { readOrCreateSecret } from './secret-file'
 
 /**
  * The code that protects an empty instance, so a stranger who finds it first cannot claim it.
@@ -12,11 +12,7 @@ export function setupCode(): string | null {
   if (process.env.SETUP_TOKEN) return process.env.SETUP_TOKEN
   if (process.env.NODE_ENV !== 'production') return null
   const file = path.join(/*turbopackIgnore: true*/ DATA_DIR, 'setup-code')
-  if (!fs.existsSync(file)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true })
-    fs.writeFileSync(file, randomBytes(18).toString('base64url'), { mode: 0o600 })
-  }
-  return fs.readFileSync(file, 'utf8').trim()
+  return readOrCreateSecret(file, () => randomBytes(18).toString('base64url')).trim()
 }
 
 export function setupCodeMatches(given: string | undefined) {

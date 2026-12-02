@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 jobs:
   image:
+    permissions:
+      contents: write
+      packages: write
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
@@ -53,6 +55,8 @@ jobs:
 
   # What the install command downloads when it does not use Docker. Each is built and tried on its own platform.
   bundles:
+    permissions:
+      contents: write
     needs: image
     if: ${{ !cancelled() && needs.image.result != 'failure' }}
     strategy:

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a plain script with no types
-import { buildNotes, parseSection, sectionOf } from '../scripts/release-notes.mjs'
+import { buildNotes, parseSection, releaseDate, sectionOf } from '../scripts/release-notes.mjs'
 
 const changelog = `# Changelog
 
@@ -28,6 +28,10 @@ Old.
 `
 
 describe('release notes', () => {
+  it('matches a release heading literally', () => {
+    expect(releaseDate(changelog, '2.1.0')).toBe('2026-01-02')
+    expect(releaseDate(changelog, '2.1.*')).toBeUndefined()
+  })
   it('take exactly one version section and split it into its parts', () => {
     const section = sectionOf(changelog, '2.1.0')
     expect(section).not.toContain('Old.')

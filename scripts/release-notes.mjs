@@ -31,6 +31,12 @@ export function sectionOf(changelog, version) {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim()
 }
 
+/** The release date on the version heading, without interpreting the version as a pattern. */
+export function releaseDate(changelog, version) {
+  const prefix = `## ${version} - `
+  return changelog.split('\n').find((line) => line.startsWith(prefix))?.slice(prefix.length).trim()
+}
+
 /** The opening paragraphs, then each `### Name` block. */
 export function parseSection(section) {
   const parts = section.split(/^### /m)
@@ -88,7 +94,7 @@ function main() {
   const prev = process.argv[3] ?? previousTag(version)
   const repo = process.env.GITHUB_REPOSITORY ?? 'danarkhipov/Folkbranch'
   const changelog = readFileSync('CHANGELOG.md', 'utf8')
-  const date = changelog.match(new RegExp(`^## ${version.replace(/\./g, '\\.')} - (\\S+)`, 'm'))?.[1]
+  const date = releaseDate(changelog, version)
   const prs = []
   const contributors = new Map()
   if (prev) {
