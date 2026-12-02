@@ -6,6 +6,7 @@ import path from 'node:path'
 import { performance } from 'node:perf_hooks'
 import Database from 'better-sqlite3'
 import { z } from 'zod'
+import { demoAiResponseSchema } from '../lib/browser-demo/ai-response'
 
 if (typeof window !== 'undefined') throw new Error('The demo AI gateway is server-only')
 
@@ -26,12 +27,7 @@ const requestSchema = z.object({
   visitorGrant: z.string().min(1).max(512),
 }).strict()
 
-const answerSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), text: z.string().min(1).max(2_400) }).strict(),
-  z.object({ type: z.literal('create_person'), firstName: z.string().trim().min(1).max(80), lastName: z.string().trim().min(1).max(80) }).strict(),
-])
-
-export type DemoAiAnswer = z.infer<typeof answerSchema>
+export type DemoAiAnswer = z.infer<typeof demoAiResponseSchema>
 
 export class DemoAiGatewayError extends Error {
   readonly code: 'disabled' | 'misconfigured' | 'invalid_request' | 'grant_denied' | 'budget_unavailable' | 'budget_exhausted' | 'model_failed' | 'invalid_model_output' | 'cancelled'
@@ -208,7 +204,7 @@ export async function runDemoAiGateway(input: unknown, options: DemoAiGatewayOpt
   try {
     raw = await withAbortTimeout((signal) => options.model!.complete!(parsed.data.text, { signal }), timeout(options.modelTimeoutMs, DEMO_AI_MODEL_TIMEOUT_MS), options.signal)
   } catch { throw new DemoAiGatewayError('model_failed') }
-  const answer = answerSchema.safeParse(raw)
+  const answer = demoAiResponseSchema.safeParse(raw)
   if (!answer.success) throw new DemoAiGatewayError('invalid_model_output')
   return answer.data
 }

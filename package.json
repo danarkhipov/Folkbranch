@@ -35,7 +35,7 @@
     "start": "next start",
     "lint": "tsc --noEmit && eslint .",
     "test": "vitest run",
-    "test:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node tests/browser-demo-worker.mjs",
+    "test:browser-demo": "node scripts/browser-demo-assets.mjs && node scripts/browser-demo-seeds.mjs && node tests/browser-demo-worker.mjs && node tests/browser-demo-chat-transport-worker.mjs",
     "test:browser-demo-ui": "pnpm build:browser-demo && node tests/browser-demo-ui.mjs && node tests/browser-demo-page-ui.mjs",
     "build:landing-browser-preview": "node scripts/build-landing-browser-preview.mjs",
     "test:landing-browser-preview": "pnpm build:landing-browser-preview && pnpm exec vitest run tests/landing-preview-output.test.ts && node tests/landing-browser-preview.mjs",
