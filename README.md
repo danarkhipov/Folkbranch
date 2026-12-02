@@ -129,7 +129,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - Sign in with Google, email code, Telegram, Yandex ID or VK ID, each switched on in the settings with its steps on the screen. See [ways to sign in](docs/SIGN_IN.md).
 - Keep a person who died, or a single story, from readers. Addresses and phones of the living are for editors only.
 - A view-only link, with an optional password and an expiry date.
-- Works in a browser on a phone or a computer. The interface is available in English, Español, Català and Русский, with Português (Brasil), Français, Deutsch, Italiano, Українська and Polski in beta. In the beta languages, relationship labels currently appear in English. [Help review a translation](docs/TRANSLATING.md). A short guide introduces the app on the first visit.
+- Works in a browser on a phone or a computer. The interface is available in English, Spanish, Catalan and Russian, with Brazilian Portuguese, French, German, Italian, Ukrainian and Polish in beta. In the beta languages, relationship labels currently appear in English. [Help review a translation](docs/TRANSLATING.md). A short guide introduces the app on the first visit.
 
 **Your data stays yours**
 - One SQLite file and a folder of photos on your server. No telemetry, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it.
