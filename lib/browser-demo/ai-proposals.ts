@@ -100,7 +100,7 @@ function validateRow(row: ProposalRow | undefined): ProposalRow {
     typeof row.proposal_id !== 'string' || typeof row.first_name !== 'string' || row.first_name.length < 1 || row.first_name.length > 120 ||
     typeof row.last_name !== 'string' || row.last_name.length < 1 || row.last_name.length > 120 || !Number.isSafeInteger(row.created_at)
   ) throw new Error('Local proposal is invalid or from an unsupported version; this archive was left unchanged.')
-  const storedProposal = proposalPayloadSchema.safeParse({ type: row.kind, firstName: row.first_name, lastName: row.last_name })
+  const storedProposal = proposalPayloadSchema.safeParse(cleanText({ type: row.kind, firstName: row.first_name, lastName: row.last_name }))
   if (!storedProposal.success || storedProposal.data.firstName !== row.first_name || storedProposal.data.lastName !== row.last_name) {
     throw new Error('Local proposal payload is invalid or was changed; this archive was left unchanged.')
   }
