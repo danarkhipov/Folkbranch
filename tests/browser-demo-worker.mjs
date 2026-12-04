@@ -100,6 +100,7 @@ try {
     })
     const opened = await page.evaluate(() => window.callWorker({ type: 'open', seed: 'en' }))
     assert.equal(opened.archiveLang, 'en')
+    assert.equal(opened.familyName, 'Whitlock')
   }
   await connect()
   const search = await page.evaluate(() => window.callWorker({ type: 'api', method: 'GET', path: 'search?q=Smith' }))

@@ -40,6 +40,7 @@ try {
     const startup = await page.locator('#app').innerText().catch(() => '')
     throw new Error(`${engine} preview did not start: ${startup || '(no startup message)'}; browser diagnostics: ${diagnostic.join(' | ') || '(none)'}`, { cause: error })
   }
+  assert.equal(await page.locator('nav').first().getByText('Whitlock', { exact: true }).count(), 1, 'the preview must display the fictional family name')
   // The chart is transformed and some cards are outside its viewport or under
   // the toolbar; choose one a person can actually click.
   const visible = await page.waitForFunction(() => Array.from(document.querySelectorAll('.pcard')).find((card) => {

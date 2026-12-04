@@ -15,6 +15,7 @@ import { demoApi } from './api'
 import { verifySeed } from './seed-integrity'
 import { getSetting } from '../ops/app-config'
 import { isLang } from '../languages'
+import { DEMO_NAMES } from '../demo-names'
 import { storageOpenStatus } from './open-error'
 import { confirmCreatePerson, denyCreatePerson, proposeCreatePerson } from './ai-proposals'
 
@@ -22,11 +23,16 @@ const actor: Actor = { userId: 'demo', name: 'Demo', role: 'owner', personId: nu
 let opened = false
 let queue = Promise.resolve()
 
+function archiveDetails() {
+  const language = getSetting('language')
+  const archiveLang = isLang(language) ? language : 'en'
+  return { archiveLang, familyName: getSetting('familyName') ?? DEMO_NAMES[archiveLang === 'ru' ? 'ru' : 'en'].family }
+}
+
 async function execute(command: DemoRequest): Promise<unknown> {
   if (command.type === 'open') {
     if (opened) {
-      const language = getSetting('language')
-      return { archiveLang: isLang(language) ? language : 'en' }
+      return archiveDetails()
     }
     const response = await fetch('/browser-demo/migrations.json')
     if (!response.ok) throw new Error('Demo migrations are unavailable')
@@ -45,8 +51,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
     } : undefined)
     installBrowserDatabase(db)
     opened = true
-    const language = getSetting('language')
-    return { archiveLang: isLang(language) ? language : 'en' }
+    return archiveDetails()
   }
   if (!opened) throw new Error('The demo database is not open')
   switch (command.type) {

@@ -18,14 +18,14 @@ async function start() {
     ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en')
   const client = new BrowserDemoClient(new Worker('/browser-demo/worker.js', { type: 'module' }))
   try {
-    const opened = await client.request<{ archiveLang: Lang }>({ type: 'open', seed: lang })
+    const opened = await client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang })
     const graph = await client.request<Graph>({ type: 'graph' })
     await prepareDemoAvatars(client, graph)
     activateDemoMedia(client)
     activateApiTransport(browserDemoTransport(client))
     createRoot(element).render(<Providers browserDemo><FamilyApp browserDemo
       me={{ id: 'demo', name: 'Demo', role: 'owner', personId: null }}
-      lang={lang} archiveLang={opened.archiveLang} familyName=""
+      lang={lang} archiveLang={opened.archiveLang} familyName={opened.familyName}
       providers={{ google: false, yandex: false, vk: false, telegram: null, email: false }}
       assistant={{ ready: false, reason: 'off', canFix: false }}
     /></Providers>)
