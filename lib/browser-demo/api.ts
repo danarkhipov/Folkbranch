@@ -15,10 +15,9 @@ import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite,
 import { addRelationWrite, removeRelationWrite, setParentsWrite, updateRelationWrite } from '../ops/relation-write'
 import { getMedia, listPersonMedia } from '../ops/media-read'
 import * as stories from '../ops/story-content'
-import * as views from '../ops/views'
-import { findGaps } from '../ops/gaps'
-import { dismissDuplicate, duplicateCandidates } from '../ops/merge-people'
-import { searchPeople } from '../ops/people-search'
+import { match } from '../api/route-primitives'
+import { viewRoutes } from '../api/routes/shared-views'
+import { duplicateRoutes, gapsRoute, searchRoute } from '../api/routes/shared-discovery'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
 export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
@@ -27,18 +26,8 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   const key = `${method} ${parts.join('/')}`
   if (key === 'GET graph') return getGraph(actor)
-  if (key === 'GET search') return searchPeople(actor, (url.searchParams.get('q') ?? '').slice(0, 200))
-  if (key === 'GET gaps') return findGaps(actor, { limit: 200 }).map(({ person, ...rest }) => ({ id: person.id, ...rest }))
-  if (key === 'GET duplicates') return duplicateCandidates(actor)
-  if (key === 'POST duplicates/dismiss') {
-    const { a, b } = z.object({ a: z.string(), b: z.string() }).parse(body)
-    return dismissDuplicate(actor, a, b)
-  }
-  if (key === 'GET views') return views.listViews(actor)
-  if (key === 'POST views') return views.createView(actor, body)
-  if (parts[0] === 'views' && parts.length === 2 && method === 'DELETE') return views.deleteView(actor, parts[1])
-  if (parts[0] === 'views' && parts.length === 3 && parts[2] === 'pin' && method === 'PUT') return views.setPin(actor, parts[1], body)
-  if (parts[0] === 'views' && parts.length === 3 && parts[2] === 'pins' && method === 'DELETE') return views.clearPins(actor, parts[1])
+  const sharedRoute = match([...viewRoutes, searchRoute, gapsRoute, ...duplicateRoutes], method, parts)
+  if (sharedRoute) return sharedRoute.route.handler({ actor, params: sharedRoute.params, req: new Request(url), query: url.searchParams, body: async () => body })
   if (key === 'POST persons') {
     const parsed = cleanText(createPersonWrite.input.parse(body))
     const args = createPersonWrite.prepare(actor, parsed)

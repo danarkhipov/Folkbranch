@@ -1,4 +1,4 @@
-import { findGaps } from '@/lib/ops/gaps'
+import { gapsRoute } from './shared-discovery'
 import * as gedcom from '@/lib/ops/gedcom'
 import { caseFiles, previewCase } from '@/lib/ops/kinship-case'
 import * as people from '@/lib/ops/people'
@@ -9,7 +9,7 @@ import { parseFamilyText, planFamilyText, serializeFamilyText } from '@/lib/text
 import { get, human, op, type Route } from '../router'
 
 export const exchangeRoutes: Route[] = [
-  get('gaps', 'What is unfinished, person by person', ({ actor }) => findGaps(actor, { limit: 200 }).map(({ person, ...r }) => ({ id: person.id, ...r }))),
+  gapsRoute,
   get('history', 'Recent changes', ({ actor, query }) => settings.listHistory(actor, Math.min(Number(query.get('limit')) || 100, 500))),
   get('persons/:id/history', 'What was changed about one person, by whom and when', ({ actor, params }) => settings.listHistory(actor, 100, params.id)),
   op('POST', 'history/:id/undo', 'undo', ({ params }) => ({ historyId: params.id })),
