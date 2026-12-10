@@ -4,6 +4,8 @@ All notable changes are listed here, newest first. Versions follow [Semantic Ver
 
 ## Unreleased
 
+## 1.10.0 - 2026-12-10
+
 This release adds a genogram to the chart (markers on people and relationship lines between them) and makes pages work like a notebook. Saving is safe, two people can type in the same page, and there is one set of icons, a docked assistant, a family overview and a key on prints. It also tidies history and settings.
 
 ### Highlights
