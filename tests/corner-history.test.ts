@@ -136,10 +136,23 @@ describe('a draft that waited while the archive moved', () => {
     const queued = await proposals.dispatch(b, 'delete_page', { id: page.id })
     expect(queued.status).toBe('pending_review')
     const later = pages.createPage(owner, { personId: p.id, title: 'Написано позже', parentPageId: page.id })
-    proposals.acceptProposal(owner, queued.proposalId!)
-    // Right behaviour: refuse the accept, or keep what was written after the draft was made.
+    // The page is the person's main page and now has another inside it, so the accept is refused (and nothing is deleted).
+    expect(() => proposals.acceptProposal(owner, queued.proposalId!)).toThrow(/main page/)
     const left = pages.listPages(owner, p.id).find((x) => x.id === later.id)
     expect(left).toBeDefined()
+    expect(pages.listPages(owner, p.id).some((x) => x.id === page.id)).toBe(true)
+  })
+
+  it('an accepted delete_page keeps what was written under a page after the draft was made, inside the main page', async () => {
+    const b = bot(true)
+    const p = people.createPerson(owner, { givenName: 'Удаляемый', deathDate: '1950' })
+    const main = pages.createPage(owner, { personId: p.id, title: 'Главная' })
+    const page = pages.createPage(owner, { personId: p.id, title: 'Старое', parentPageId: main.id })
+    const queued = await proposals.dispatch(b, 'delete_page', { id: page.id })
+    const later = pages.createPage(owner, { personId: p.id, title: 'Написано позже', parentPageId: page.id })
+    proposals.acceptProposal(owner, queued.proposalId!)
+    expect(pages.listPages(owner, p.id).some((x) => x.id === page.id)).toBe(false)
+    expect(pages.getPage(owner, later.id).parentPageId).toBe(main.id)
   })
 })
 

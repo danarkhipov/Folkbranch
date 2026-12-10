@@ -1,0 +1,1 @@
+{ "clientId": "3f2a9c1e-7b4d-4e", "mutations": [ { "id": "5e6f7a8b-9c0d-4e1f-2a3b-4c5d6e7f8a9b", "entity": "view", "op": "pin", "key": "view:main", "payload": { "viewId": "main", "personId": "$person", "x": 412 } }, { "id": "6f7a8b9c-0d1e-4f2a-3b4c-5d6e7f8a9b0c", "entity": "view", "op": "unpinAll", "key": "view:main", "payload": { "viewId": "main" } } ] }

@@ -173,7 +173,7 @@ for (const role of ['owner', 'reader']) {
         if (SHOTS.has(W.name) && (role === 'owner' || name === 'heavy')) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-${tab}.png`) })
         // The value versions: the popover that opens from a field.
         if (tab === 'Сведения' && name === 'heavy' && role === 'owner') {
-          const v = page.locator('aside.panel button', { hasText: /⚠/ }).first()
+          const v = page.locator('aside.panel button', { has: page.locator('svg.lucide-triangle-alert') }).first()
           if (await v.count()) {
             await v.click(); await sleep(250)
             note(`${key}/версии`, await page.evaluate(scan, '[data-slot=popover-content]'))

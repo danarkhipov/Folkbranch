@@ -1,11 +1,13 @@
 'use client'
-import { useContext, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { pendingCardTab, useCardTabRequests } from '@/lib/card-tab'
+import { appWidth } from '@/lib/app-box'
+import { useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
-import { History, Maximize2, Minimize2, MoreHorizontal, PencilLine, Printer, Search, Trash2, X } from 'lucide-react'
+import { History, MoreHorizontal, PencilLine, Printer, Search, Trash2, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { api, avatarUrl, Presence, useApp, usePersonSave } from '@/lib/client'
+import { api, avatarUrl, Presence, useApp, useDates, usePersonSave } from '@/lib/client'
 import { yourTerm } from '@/lib/kinship'
 import { editValue,  } from '@/lib/claims'
 import { patronymicFrom } from '@/lib/names'
@@ -16,12 +18,13 @@ import { PanelEdge, useStoredSize } from './panel-size'
 import { MatchLine, useEsc, type SearchHit } from './person-pickers'
 import { Field, SearchTerms } from './person-fields'
 import { AvatarButton } from './person-avatar'
-import { Pages } from './person-pages'
 import { FamilyTab } from './person-family'
 import { PhotosTab } from './person-photos'
 import { Details } from './person-details'
 import { StoriesTab } from './person-stories'
 import { PersonHistory } from './side-panels'
+import { CardMarkerStrip, GenogramTab } from './genogram'
+import { DialogControl } from '@/components/ui/icon-button'
 
 const NO_TERMS: string[] = []
 const RECENT = 7 * 24 * 3600 * 1000
@@ -74,14 +77,17 @@ function useSearchMarks(box: RefObject<HTMLElement | null>, terms: string[], tab
 }
 
 const SuggestDialog = dynamic(() => import('./suggest-dialog').then((m) => m.SuggestDialog), { ssr: false })
+// The Biography tab's tree and pages load when the tab is first opened, not with the card.
+const Pages = dynamic(() => import('./person-pages').then((m) => m.Pages), { ssr: false })
 
 /** When a panel last went away: the next one that opens straight after it does not slide in again. */
 let closedAt = 0
 
 export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { person: Person; hit: SearchHit | null; onClearHit: () => void; onClose: () => void; onDelete: (id: string) => void }) {
-  const [width, setWidth] = useStoredSize('person-panel-width', 480, (w) => Math.round(Math.max(360, Math.min(w, window.innerWidth - 80))))
+  const [width, setWidth] = useStoredSize('person-panel-width', 480, (w) => Math.round(Math.max(360, Math.min(w, appWidth() - 80))))
   const [height, setHeight] = useStoredSize('person-panel-height', 560, (h) => Math.round(Math.max(240, Math.min(h, window.innerHeight - 16))))
   const app = useApp()
+  const fmt = useDates()
   const { t, canEdit, me, family, lang, archiveLang, graph, byId, notify } = app
   const present = useContext(Presence)
   const hereToo = present.filter((o) => o.focusId === person.id).map((o) => o.name)
@@ -99,12 +105,20 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   })
   /** A name with versions keeps them in step: typing corrects the main one. */
   const saveName = (key: ClaimField) => (v: string) => patch.mutate(person.claims.some((c) => c.field === key) ? editValue(person, key, v) : { [key]: v })
-  const { data: pageList } = useQuery({ queryKey: ['pages', person.id], queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`) })
-  const { data: changes } = useQuery({ queryKey: ['history', person.id], queryFn: () => api<HistoryEntry[]>(`persons/${person.id}/history`), enabled: !me.guest })
+  // What the card asks the server for is asked once its first frame is out (settledTab, below, is empty until then).
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const frame = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(frame) }, [])
+  const { data: pageList, isPending: pagesPending } = useQuery({ queryKey: ['pages', person.id], queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`), enabled: ready })
+  const { data: changes } = useQuery({ queryKey: ['history', person.id], queryFn: () => api<HistoryEntry[]>(`persons/${person.id}/history`), enabled: !me.guest && ready })
   // Someone else's recent edit is worth a word before anyone relies on the card.
   const last = changes?.find((r) => !r.undoOf && !r.undoneAt)
   const changedByOther = last && last.userId !== me.id && Date.now() - last.at < RECENT ? last : null
-  const [tab, setTab] = useState<string | null>(hit?.matches.find((m) => !HEADER_KEYS.has(m.key))?.tab ?? (hit ? 'details' : null))
+  const [tab, setTab] = useState<string | null>(hit?.matches.find((m) => !HEADER_KEYS.has(m.key))?.tab ?? (hit ? 'details' : pendingCardTab(person.id)))
+  const activeTab = tab ?? (pageList && !pageList.length ? (!canEdit ? 'family' : person.birthDate || person.deathDate ? 'details' : 'pages') : 'pages')
+  // The card's frame (name, buttons, tabs) is drawn first, and a tab's content in the render right after it: on opening and on every change of tab.
+  const settledTab = useDeferredValue(activeTab, '')
+  // A marker on the chart opens the card on its Genogram tab, at that marker.
+  useCardTabRequests(person.id, setTab)
   const [pageId, setPageId] = useState<string | undefined>(hit?.matches.find((m) => m.tab === 'pages')?.refId)
   const box = useRef<HTMLElement>(null)
   // From the keyboard, the card that just opened is where to go on from. A mouse stays where it is.
@@ -149,6 +163,8 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   }
   // Beside the buttons a long name would break inside its words, so it takes a line of its own.
   const longName = personName(person).length > 28
+  // On a phone the controls are 40 px wide, and a name of more than a few letters would break inside its words beside them.
+  const midName = personName(person).length > 14
 
   // Sliding in is for opening the panel; going from one person to the next only changes what is inside.
   const [entering] = useState(() => Date.now() - closedAt > 300)
@@ -158,10 +174,10 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
     <aside ref={box} tabIndex={-1} aria-label={personName(person) || t('Untitled')} className={cn('panel', full && 'full', !entering && 'panel-still')} style={{ '--panel-w': `${width}px`, '--panel-h': `${height}px` } as React.CSSProperties}>
       <PanelEdge edge="left" label={'Card width'} width={width} home={480} onWidth={setWidth} className="max-sm:hidden" />
       <PanelEdge edge="top" label={'Card height'} width={height} home={Math.round((typeof window === 'undefined' ? 800 : window.innerHeight) * 0.7)} onWidth={setHeight} className="sm:hidden" />
-      <header className={cn('flex flex-none items-start gap-3 pl-4 pr-2 pt-3 pb-2 max-h-[38%] overflow-y-auto max-[360px]:flex-wrap', longName && 'flex-wrap')}>
+      <header className={cn('flex flex-none items-start gap-3 pl-4 pr-2 pt-3 pb-2 max-h-[38%] overflow-y-auto max-[360px]:flex-wrap', longName && 'flex-wrap', midName && 'max-sm:flex-wrap')}>
         <div className="flex-none"><AvatarButton person={person} /></div>
-        <div className={cn('min-w-0 flex-1 max-[360px]:order-last max-[360px]:basis-full', longName && 'order-last basis-full')}>
-          <div className="flex flex-wrap items-baseline gap-x-1.5 font-serif text-lg font-medium leading-snug min-w-0">
+        <div className={cn('min-w-0 flex-1 max-[360px]:order-last max-[360px]:basis-full', longName && 'order-last basis-full', midName && 'max-sm:order-last max-sm:basis-full')}>
+          <div className="flex flex-wrap items-baseline gap-x-1.5 font-serif text-lg font-medium leading-snug min-w-0 max-sm:text-[17px]">
             <Field fit readOnly={ro} value={person.givenName} placeholder={t('Given name')} onSave={saveName('givenName')} />
             {(person.patronymic || addPatronymic) && <Field id="f-patronymic" fit readOnly={ro} value={person.patronymic} placeholder={t('Patronymic')} onSave={saveName('patronymic')} />}
             <Field fit readOnly={ro} value={person.surname} placeholder={t('Surname')} onSave={saveName('surname')} />
@@ -179,7 +195,7 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
         <div className="sticky top-0 z-10 flex flex-none gap-0.5 -mt-1 ml-auto rounded-lg bg-[#fffdf8]">
           {(
             <Popover open={menu} onOpenChange={setMenu}>
-              <PopoverTrigger asChild><button className="bar-btn !p-0 w-7 !h-7" aria-label={t('More')} title={t('More')}><MoreHorizontal size={15} /></button></PopoverTrigger>
+              <PopoverTrigger asChild><DialogControl icon={MoreHorizontal} label={t('More')} /></PopoverTrigger>
               <PopoverContent align="end" className="flex w-56 flex-col gap-0.5 p-1.5 text-sm">
                 <button className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left hover:bg-muted" onClick={() => { setMenu(false); void printSheet() }}><Printer size={15} className="text-ink-soft" /> {t('Print or save as PDF')}</button>
                 {!me.guest && <button className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left hover:bg-muted" onClick={() => { setMenu(false); setTab('history') }}><History size={15} className="text-ink-soft" /> {t('Change history')}</button>}
@@ -187,15 +203,17 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
               </PopoverContent>
             </Popover>
           )}
-          <button className="bar-btn !p-0 w-7 !h-7" aria-label={t(full ? 'Collapse' : 'Expand')} title={t(full ? 'Collapse' : 'Expand')} onClick={() => setFull(!full)}>{full ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</button>
-          <button className="bar-btn !p-0 w-7 !h-7" aria-label={t('Close')} title={t('Close')} onClick={onClose}><X size={15} /></button>
+          <DialogControl kind={full ? 'collapse' : 'expand'} aria-expanded={full} label={t(full ? 'Collapse' : 'Expand')} onClick={() => setFull(!full)} />
+          <DialogControl label={t('Close')} onClick={onClose} />
         </div>
       </header>
+      {/* Under the name, the whole width of the card: a phone's narrow name column would break the words. */}
+      <div className="flex-none px-4 pb-2 empty:hidden"><CardMarkerStrip person={person} onOpen={() => setTab('genogram')} /></div>
 
       {changedByOther && !hit && (
         <button className="mx-3 mb-2 flex flex-none items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1.5 text-left text-xs text-ink-soft hover:text-ink" onClick={() => setTab('history')}>
           <History size={13} className="flex-none" />
-          <span className="min-w-0 break-anywhere">{t('Last change')}: {changedByOther.actorName}, {new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(changedByOther.at)}{changedByOther.details?.length ? ` · ${changedByOther.details.map((d) => d.label).join(', ')}` : ''}</span>
+          <span className="min-w-0 break-anywhere">{t('Last change')}: {changedByOther.actorName}, {fmt.stamp(changedByOther.at)}{changedByOther.details?.length ? ` · ${changedByOther.details.map((d) => d.label).join(', ')}` : ''}</span>
         </button>
       )}
       {hit && (
@@ -208,25 +226,29 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
           <button className="flex-none text-ink-faint hover:text-ink" aria-label={t('Remove the marks')} title={t('Remove the marks')} onClick={onClearHit}><X size={13} /></button>
         </div>
       )}
-      <Tabs value={tab ?? (pageList && !pageList.length ? (!canEdit ? 'family' : person.birthDate || person.deathDate ? 'details' : 'pages') : 'pages')} onValueChange={setTab} className="flex-1 min-h-0 flex flex-col gap-0">
-        <TabsList className="panel-tabs mx-3 w-fit max-w-[calc(100%-1.5rem)] overflow-x-auto justify-start bg-muted">
+      <Tabs value={activeTab} onValueChange={setTab} className="flex-1 min-h-0 flex flex-col gap-0">
+        <TabsList className="panel-tabs mx-3 w-fit max-w-[calc(100%-1.5rem)] justify-start bg-muted">
           <TabsTrigger value="details" className="text-sm">{t('Details_info')}</TabsTrigger>
           <TabsTrigger value="pages" className="text-sm">{t('Biography')}</TabsTrigger>
           <TabsTrigger value="family" className="text-sm">{t('Family')}</TabsTrigger>
           <TabsTrigger value="photos" className="text-sm">{t('Photos_short')}</TabsTrigger>
           <TabsTrigger value="stories" className="text-sm">{t('Stories')}</TabsTrigger>
+          {(canEdit || !!person.markers?.length || !!graph.ties?.some((x) => x.aId === person.id || x.bId === person.id)) && <TabsTrigger value="genogram" className="text-sm">{t('Genogram')}</TabsTrigger>}
         </TabsList>
-        <TabsContent value="pages" className="flex-1 min-h-0 overflow-hidden"><Pages key={pageId} person={person} full={full} startAt={pageId} onDetails={() => go('details')} /></TabsContent>
+        {/* Which tab a card opens on depends on whether it has pages: until that is known the editor is not built, only to be thrown away. */}
+        <TabsContent value="pages" className="flex-1 min-h-0 overflow-hidden">{settledTab === 'pages' && !(tab === null && pagesPending) && <Pages key={pageId} person={person} full={full} startAt={pageId} onDetails={() => go('details')} />}</TabsContent>
         <TabsContent value="details" className="flex-1 min-h-0 overflow-auto pt-3">
-          <Details person={person} patch={patch.mutateAsync} />
+          {settledTab === 'details' && <Details person={person} patch={patch.mutateAsync} />}
         </TabsContent>
-        <TabsContent value="family" className="flex-1 min-h-0 overflow-auto pt-3"><FamilyTab person={person} /></TabsContent>
-        <TabsContent value="photos" className="flex-1 min-h-0 overflow-auto"><PhotosTab person={person} /></TabsContent>
-        <TabsContent value="stories" className="flex-1 min-h-0 overflow-auto"><StoriesTab person={person} /></TabsContent>
-        {!me.guest && <TabsContent value="history" className="flex-1 min-h-0 overflow-auto pt-3"><PersonHistory personId={person.id} /></TabsContent>}
+        <TabsContent value="family" className="flex-1 min-h-0 overflow-auto pt-3">{settledTab === 'family' && <FamilyTab person={person} />}</TabsContent>
+        <TabsContent value="photos" className="flex-1 min-h-0 overflow-auto">{settledTab === 'photos' && <PhotosTab person={person} />}</TabsContent>
+        <TabsContent value="stories" className="flex-1 min-h-0 overflow-auto">{settledTab === 'stories' && <StoriesTab person={person} />}</TabsContent>
+        <TabsContent value="genogram" className="flex-1 min-h-0 overflow-auto pt-3">{settledTab === 'genogram' && <GenogramTab person={person} save={patch.mutateAsync} />}</TabsContent>
+        {!me.guest && <TabsContent value="history" className="flex-1 min-h-0 overflow-auto pt-3">{settledTab === 'history' && <PersonHistory personId={person.id} />}</TabsContent>}
       </Tabs>
       {suggesting && <SuggestDialog person={person} onClose={() => setSuggesting(false)} />}
     </aside>
     </SearchTerms.Provider>
   )
 }
+

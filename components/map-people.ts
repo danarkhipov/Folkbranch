@@ -79,7 +79,7 @@ export class PeopleLayer {
   private order: string[] = []
   private active: string | null = null
 
-  constructor(private L: typeof Leaflet, private map: Leaflet.Map, private opts: { avatar: (id: string) => string; pick: (id: string) => void; stack: (s: StackHit) => void; t: (k: string) => string; people: (n: number) => string; hover?: (id: string | null) => void }) {
+  constructor(private L: typeof Leaflet, private map: Leaflet.Map, private opts: { avatar: (id: string) => string; pick: (id: string) => void; stack: (s: StackHit) => void; t: (k: string) => string; /** A stored date as the reader's format writes it. */ date: (v: string) => string; people: (n: number) => string; hover?: (id: string | null) => void }) {
     this.group = L.layerGroup().addTo(map)
     const serif = getComputedStyle(document.documentElement).getPropertyValue('--font-serif').trim() || 'serif'
     this.font = `500 11px ${serif}`
@@ -366,7 +366,7 @@ export class PeopleLayer {
       const t = this.opts.t
       this.setFlag(face, 'unsure', pos.after !== undefined)
       this.setFlag(face, 'gone', !!pos.gone)
-      const at = pos.moving ? `${clipPlace(pos.at.place)} → ${clipPlace(pos.moving.place)} (${pos.moving.date})` : `${clipPlace(pos.at.place)} · ${pos.at.what}, ${pos.at.date}${pos.after !== undefined ? ` · ${t('whereabouts after that unknown')}` : ''}`
+      const at = pos.moving ? `${clipPlace(pos.at.place)} → ${clipPlace(pos.moving.place)} (${this.opts.date(pos.moving.date)})` : `${clipPlace(pos.at.place)} · ${pos.at.what}, ${this.opts.date(pos.at.date)}${pos.after !== undefined ? ` · ${t('whereabouts after that unknown')}` : ''}`
       if (face.at !== at) { face.at = at; face.where.textContent = at }
       this.setFlag(face, 'focused', tr.personId === this.focusId)
       this.setFlag(face, 'kin', !!this.kin?.has(tr.personId))

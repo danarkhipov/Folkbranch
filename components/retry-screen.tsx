@@ -2,6 +2,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { isLang, langFromCookie, matchLanguage, setPageLang } from '@/lib/languages'
 import type { Lang } from '@/lib/types'
+import { LoaderMark, LOADER_CSS } from './ui/loader'
 
 // Its own words, beside the code: this screen shows when the server cannot send anything, the tables included.
 type Words = { title: string; text: string; again: string }
@@ -49,11 +50,16 @@ export function RetryScreen({ onRetry }: { onRetry?: () => void }) {
   }, [onRetry])
   return (
     <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#f7f3ea', color: '#2a241c', font: "16px/1.45 Georgia, 'Times New Roman', serif", padding: 24, boxSizing: 'border-box' }}>
-      {w && <div role="status" style={{ maxWidth: '26rem', textAlign: 'center' }}>
+      {/* Drawn without the app's styles: the mark brings its own, and waits 0.4 s like everywhere else. */}
+      <style>{LOADER_CSS}</style>
+      <div role="status" aria-busy="true" style={{ maxWidth: '26rem', textAlign: 'center' }}>
+        <div className="fb-wait" style={{ display: 'grid', placeItems: 'center', marginBottom: '1.5rem', minHeight: 96, ['--fb-a' as string]: '#2a2620', ['--fb-b' as string]: '#a4502e' }}><LoaderMark size={96} /></div>
+        {w && <>
         <h1 style={{ fontSize: '1.35rem', fontWeight: 500, margin: '0 0 .4rem' }}>{w.title}</h1>
         <p style={{ margin: '0 0 1rem', color: '#5d5446', fontSize: '.95rem' }}>{w.text}</p>
         <button onClick={() => (onRetry ? onRetry() : location.reload())} style={{ padding: '.55rem 1rem', border: '1px solid #b9ae98', borderRadius: 8, background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer' }}>{w.again}</button>
-      </div>}
+        </>}
+      </div>
     </main>
   )
 }

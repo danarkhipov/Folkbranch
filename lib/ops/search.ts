@@ -6,7 +6,7 @@ import MiniSearch from 'minisearch'
 import { z } from 'zod'
 import { dataStamp } from '../db'
 import { blocksToMarkdown } from '../markdown'
-import { lifeYears, shownTags, type Person } from '../types'
+import { lifeYearsData, shownTags, type Person } from '../types'
 import { seesOnlyPublic, type Actor } from './core'
 import { listAllMedia } from './media'
 import { readablePages } from './pages'
@@ -128,7 +128,8 @@ export function queryPeople(actor: Actor, x: z.infer<typeof queryInput>) {
     && (x.hasParents === undefined || withParents.has(p.id) === x.hasParents)
     && (x.missing ?? []).every((m) => (m === 'parents' ? !withParents.has(p.id) : m === 'sources' ? p.sources.length === 0 : m.startsWith('death') && p.living ? false : !p[m])))
   const year = (v: number | null) => v ?? Infinity
-  found.sort(x.sort === 'name' ? (a, b) => collator(archiveLang()).compare(fullName(a), fullName(b)) : x.sort === 'death' ? (a, b) => year(a.deathYear) - year(b.deathYear) : (a, b) => year(a.birthYear) - year(b.birthYear))
+  const cmp = collator(archiveLang())
+  found.sort(x.sort === 'name' ? (a, b) => cmp.compare(fullName(a), fullName(b)) : x.sort === 'death' ? (a, b) => year(a.deathYear) - year(b.deathYear) : (a, b) => year(a.birthYear) - year(b.birthYear))
   const groupKey = (p: Person) => (x.groupBy === 'decade' ? (p.birthYear ? `${Math.floor(p.birthYear / 10) * 10}s` : '') : x.groupBy ? String(p[x.groupBy as 'birthPlace' | 'surname' | 'sex'] ?? '') : '') || 'unknown'
   const notes = [
     x.bornFrom !== undefined && x.bornTo !== undefined && x.bornFrom > x.bornTo ? 'bornFrom is after bornTo: no one can match' : '',
@@ -137,7 +138,7 @@ export function queryPeople(actor: Actor, x: z.infer<typeof queryInput>) {
   return {
     ...(notes.length ? { notes } : {}),
     total: found.length,
-    people: found.slice(0, x.limit).map((p) => ({ id: p.id, name: fullName(p), years: lifeYears(p), sex: p.sex, living: p.living, birthPlace: p.birthPlace, deathPlace: p.deathPlace })),
+    people: found.slice(0, x.limit).map((p) => ({ id: p.id, name: fullName(p), years: lifeYearsData(p), sex: p.sex, living: p.living, birthPlace: p.birthPlace, deathPlace: p.deathPlace })),
     ...(x.groupBy ? { groups: [...Map.groupBy(found, groupKey)].map(([key, list]) => ({ key, count: list.length })).sort((a, b) => b.count - a.count) } : {}),
   }
 }

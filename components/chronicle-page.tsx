@@ -3,13 +3,14 @@
 // year shown. It follows the clock; between entries it says so and offers the nearest before and after. Folded, it is
 // a small tab. The missing-people chip uses the panel's left clearance and the tab's height.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { EyeOff, List, Plus, X } from 'lucide-react'
+import { useAppAtLeast } from '@/lib/app-box'
+import { EyeOff, List, Plus } from 'lucide-react'
 import { useApp } from '@/lib/client'
 import { activeIn, around, byStanding, formatSpan, pickText, type Entry, type Shape } from '@/lib/chronicle'
 import { ChronicleArticle, type ArticleActions, type ChronicleShow } from './chronicle-card'
+import { DialogControl } from '@/components/ui/icon-button'
 
 /** Below this width the page and the person card do not both fit: the page folds while the card is open. */
-const BOTH = '(min-width: 1360px)'
 
 export interface ChroniclePageProps {
   entries: Entry[]
@@ -35,13 +36,9 @@ export interface ChroniclePageProps {
 }
 
 export function ChroniclePage({ entries, shapes, year, status, owner, personCard, sideOpen, open: wanted, onClose, onAdd, onJump, onRetry, actions, show }: ChroniclePageProps) {
-  const { t, lang, archiveLang } = useApp()
-  const [both, setBoth] = useState(() => matchMedia(BOTH).matches)
-  useEffect(() => {
-    const q = matchMedia(BOTH), on = () => setBoth(q.matches)
-    q.addEventListener('change', on)
-    return () => q.removeEventListener('change', on)
-  }, [])
+  const { t, lang, archiveLang, dates } = useApp()
+  const both = useAppAtLeast(1360)
+  const wide = useAppAtLeast(1100)
   const [listing, setListing] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -53,9 +50,9 @@ export function ChroniclePage({ entries, shapes, year, status, owner, personCard
   // Keep the missing-people chip clear of the chronicle.
   useLayoutEffect(() => {
     const root = document.documentElement.style
-    root.setProperty('--map-left', open && matchMedia('(min-width: 1100px)').matches ? '372px' : '0px')
-    root.setProperty('--chronicle-tab', !absent && !open && matchMedia('(min-width: 1100px)').matches ? '44px' : '0px')
-  }, [open, absent])
+    root.setProperty('--map-left', open && wide ? '372px' : '0px')
+    root.setProperty('--chronicle-tab', !absent && !open && wide ? '44px' : '0px')
+  }, [open, absent, wide])
   useEffect(() => () => { const root = document.documentElement.style; root.removeProperty('--map-left'); root.removeProperty('--chronicle-tab') }, [])
 
   // The chip asked for an entry: the page opens (and leaves the list of all entries), then brings its article into view.
@@ -91,7 +88,7 @@ export function ChroniclePage({ entries, shapes, year, status, owner, personCard
           <button type="button" className="chronicle-tool" aria-pressed={listing} disabled={!entries.length} onClick={() => { setListing(!listing); scroller.current?.scrollTo(0, 0) }}><List size={16} aria-hidden="true" />{t('All entries')}</button>
           {owner && <button type="button" className="chronicle-icon" aria-label={t('Add chronicle entry')} title={t('Add chronicle entry')} onClick={onAdd}><Plus size={18} aria-hidden="true" /></button>}
         </div>
-        <button type="button" className="chronicle-icon" aria-label={t('Close')} title={t('Close')} onClick={onClose}><X size={18} aria-hidden="true" /></button>
+        <DialogControl label={t('Close')} onClick={onClose} />
       </header>
       <div ref={scroller} className="chronicle-scroll">
         {status === 'loading' ? (
@@ -105,7 +102,7 @@ export function ChroniclePage({ entries, shapes, year, status, owner, personCard
             {[...entries].sort((a, b) => a.fromYear - b.fromYear || a.key.localeCompare(b.key)).map((e) => (
               <li key={e.key}>
                 <button type="button" className={active.includes(e) ? 'current' : undefined} aria-current={active.includes(e) || undefined} onClick={() => jump(e)}>
-                  <span className="chronicle-kicker">{formatSpan(e.from, e.to, lang)}</span>
+                  <span className="chronicle-kicker">{formatSpan(e.from, e.to, lang, dates.format)}</span>
                   <span className="chronicle-list-title">{title(e)}</span>
                 </button>
               </li>

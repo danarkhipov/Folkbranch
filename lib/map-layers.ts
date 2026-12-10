@@ -2,7 +2,7 @@
 // moves stay, and which kinds of event count at all (births, marriages, moves, work, deaths). A preference of this
 // device, remembered in this browser, not of the archive.
 import { useSyncExternalStore } from 'react'
-import type { EventKind } from './map-timeline'
+import { EVENT_KINDS, type EventKind } from './map-timeline'
 
 export interface Layers {
   /** Faces of people on the map. */
@@ -21,7 +21,7 @@ export interface Layers {
   hidden: EventKind[]
 }
 
-export const KINDS: EventKind[] = ['birth', 'union', 'move', 'work', 'death', 'other']
+export const KINDS: EventKind[] = EVENT_KINDS
 export const DEFAULT_LAYERS: Layers = { people: true, events: true, trails: true, routes: 'recent', departed: false, chronicle: true, hidden: [] }
 const KEY = 'folkbranch.map.layers'
 const listeners = new Set<() => void>()

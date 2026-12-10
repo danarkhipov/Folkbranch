@@ -6,7 +6,7 @@ import { getDb, schema } from '../db'
 import { parseFamilyText, planFamilyText, type PlannedOp } from '../textformat'
 import * as claims from '../claims'
 import { personName, type Certainty, type ParentKind, type UnionEnd, type UnionKind } from '../types'
-import { newId, OpError, rollbackTo, undo, undoPart } from './core'
+import { newId, OpError, rollbackTo, undo, undoPart, type Actor } from './core'
 import { importGedcom } from './gedcom'
 import { caseFiles, importCase } from './kinship-case'
 import * as media from './media'
@@ -14,9 +14,17 @@ import * as pages from './pages'
 import * as places from './places'
 import * as stories from './stories'
 import * as people from './people'
+import { assertAgentKeepsVisibility } from './privacy'
 import * as chronicle from './chronicle'
+import { cardsWith, checkMarkers, deleteMarkerKind, kindPatch, ownMarkerKinds, saveMarkerKind } from './genogram'
+import { checkMarkerImage, MARKER_IMAGE_TYPES, MARKER_IMAGE_URL_MAX } from '../marker-image'
+import { catalogueMarker, MARKER_CATEGORIES, MARKER_COLORS, OWN_CATEGORY } from '../genogram'
+import type { Marker } from '../types'
+import { normaliseTie, tieDef, tieYears } from '../genogram-ties'
+import * as ties from './ties'
+import { CHART_OPS } from './registry-chart'
 import { PLACE_KINDS } from '../places'
-import { say, tell } from './settings'
+import { archiveLang, say, sayDate, sayRange, tell } from './settings'
 import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
 
 /** What a place change says to the person accepting it. */
@@ -37,6 +45,108 @@ const chronicleVersion = (_actor: unknown, x: { key: string; seen?: number | nul
   return { ...x, seen: x.seen === undefined ? null : x.seen }
 }
 
+/** A marker kind in the archive's words: the catalogue's label translated, or the archive's own as typed. */
+const markerName = (kind: string) => {
+  const own = catalogueMarker(kind)
+  if (own) return tell(own.label)
+  return ownMarkerKinds().find((k) => k.id === kind)?.label ?? kind
+}
+
+/** A marker group in the archive's words. */
+const categoryName = (id: string | undefined) => { if (!id) return ''; const c = MARKER_CATEGORIES.find((x) => x.id === id); return c ? tell(c.label) : id === OWN_CATEGORY ? tell('Own markers') : id }
+
+/** One of the archive's own marker kinds, or a 404 an agent can read. */
+const ownKindOr404 = (id: string) => {
+  const own = ownMarkerKinds().find((k) => k.id === id && !k.builtin)
+  if (!own) throw new OpError(404, `marker kind ${id} not found among the archive's own kinds (list_markers)`)
+  return own
+}
+
+/** The fields of a marker kind an agent may set: its words, group, a Lucide icon, a colour and an uploaded picture. */
+const kindWords = {
+  label: z.string().trim().min(1).max(40),
+  description: z.string().trim().max(140).optional(),
+  category: z.string().max(40).optional().describe(`A category from list_markers; ${OWN_CATEGORY} by default`),
+  color: z.enum(MARKER_COLORS).optional(),
+  icon: z.string().trim().max(60).optional().describe('A Lucide icon name, such as flower-2'),
+  image: z.string().max(MARKER_IMAGE_URL_MAX).nullable().optional().describe('Badge picture drawn instead of icon: a data URI, or bare base64 with imageType. PNG, SVG or WebP, up to 64 KB, no scripts. null removes it.'),
+  imageType: z.enum(MARKER_IMAGE_TYPES).optional(),
+}
+
+/** The picture as the screen stores it (a data URI), checked by the rules the screen uses; `imageType` is folded in. */
+function withPicture<T extends { image?: string | null; imageType?: string }>(x: T): Omit<T, 'imageType'> {
+  const { imageType, ...rest } = x
+  if (rest.image === undefined || rest.image === null) {
+    if (imageType) throw new OpError(400, 'imageType needs an image')
+    return rest
+  }
+  const image = rest.image.startsWith('data:') ? rest.image : imageType ? `data:${imageType};base64,${rest.image.trim()}` : ''
+  if (!image) throw new OpError(400, 'send image as a data URI (data:image/png;base64,…) or as base64 with imageType')
+  const check = checkMarkerImage(image)
+  if (!check.ok) throw new OpError(400, check.reason === 'size' ? 'the icon file is larger than 64 KB' : check.reason === 'type' ? 'an icon must be a PNG, SVG or WebP file' : 'the icon file is not a usable PNG, SVG or WebP image (an SVG may hold no scripts)')
+  return { ...rest, image }
+}
+
+/** What a picture change says to the person accepting it, never the bytes. */
+const pictureText = (x: { image?: string | null; imageType?: string }) => {
+  if (x.image === undefined) return ''
+  if (x.image === null) return `${tell('Icon')}: ${tell('Remove')}`
+  try {
+    const url = withPicture(x).image as string
+    const r = checkMarkerImage(url)
+    return r.ok ? `${tell('Icon')}: ${r.type === 'image/svg+xml' ? 'SVG' : r.type.slice(6).toUpperCase()}, ${Math.max(1, Math.round(r.bytes / 1024))} KB` : tell('Icon')
+  } catch { return tell('Icon') }
+}
+
+/** A kind's words checked before a draft is queued, as saveMarkerKind will check them, with a category the picker knows. */
+function checkKindWords(x: { category?: string }) {
+  if (x.category !== undefined && x.category !== OWN_CATEGORY && !MARKER_CATEGORIES.some((c) => c.id === x.category)) throw new OpError(400, `unknown category ${x.category}: use one from list_markers, or ${OWN_CATEGORY}`)
+  kindPatch.parse(x)
+}
+
+/** Who may see a card or a marker is a person's choice on the card: an agent cannot send it, over MCP or REST alike. */
+function noAgentPrivacy(a: Actor, person: Record<string, unknown> | undefined) {
+  if (!isAgent(a) || !person) return
+  if (person.keepPrivate !== undefined) throw new OpError(403, 'an agent cannot choose who sees a card; an editor sets it on the card')
+  if (person.markers !== undefined) throw new OpError(403, 'an agent changes markers one at a time with add_marker, update_marker and remove_marker; who sees a marker is set on the card')
+}
+
+/** The marker on a person, or a 404 an agent can read. */
+const markerOn = (a: Actor, personId: string, markerId: string) => {
+  const p = personFor(a, personId)
+  const list = (p.markers ?? []) as Marker[]
+  const m = list.find((x) => x.id === markerId)
+  if (!m) throw new OpError(404, `marker ${markerId} not found on this person`)
+  return { list, m }
+}
+
+/** A chronicle entry's title in the archive's language, or the first one it has. */
+const entryTitle = (title: Record<string, string | undefined> | undefined) => (title ? title[archiveLang()] ?? Object.values(title).find(Boolean) ?? '' : '')
+
+/** A relationship kind in the archive's words, as markerName. */
+const tieName = (kind: string) => {
+  const def = tieDef(kind)
+  if (def) return tell(def.label)
+  return ties.tieKindRows().find((k) => k.id === kind)?.label || kind
+}
+
+/** "A → B: Conflict, 1960–1975": who, which way, what, when. */
+const tieText = (t: { aId: string; bId: string; kind: string; direction?: string; from?: string; to?: string }, name: (id: string) => string) => {
+  const n = normaliseTie({ aId: t.aId, bId: t.bId, kind: t.kind, direction: t.direction as 'forward' | 'mutual' | 'backward' | undefined })
+  return `${name(n.aId)} ${n.direction === 'forward' ? '→' : '↔'} ${name(n.bId)}: ${[tieName(t.kind), tieYears(t)].filter(Boolean).join(', ')}`
+}
+
+const tieRowOr404 = (id: string) => {
+  const row = getDb().select().from(schema.ties).where(eq(schema.ties.id, id)).get()
+  if (!row) throw new OpError(404, `relationship ${id} not found`)
+  return ties.tieOfRow(row)
+}
+
+/** Who may see a relationship line is chosen by a person on the card, never by a token or the assistant (also over REST). */
+function noAgentVisibility(a: Actor, x: { visibility?: unknown }) {
+  if (isAgent(a) && x.visibility !== undefined) throw new OpError(403, 'an agent cannot choose who sees a relationship; an editor sets it on the card')
+}
+
 export const OPS: Record<string, Def> = {
   chronicle_put: def({
     risk: 'write',
@@ -45,7 +155,7 @@ export const OPS: Record<string, Def> = {
     agentInput: z.object({ key: z.string().describe('Lowercase words joined by hyphens'), seen: z.number().optional().describe('Existing entry updatedAt; required to replace it'), entry: z.record(z.string(), z.unknown()).describe('Entry: from date and title by language; optional to, body, link, namesPeople, lead, people and shape. See chronicle API docs.') }),
     prepare: chronicleVersion,
     apply: (a, x) => chronicle.putEntry(a, x.key, x.entry, x.seen),
-    describe: (x) => ({ text: `Chronicle: ${x.key}` }),
+    describe: (x) => ({ text: `${tell('Chronicle')}: ${entryTitle(x.entry?.title) || x.key}`, details: [sayRange(x.entry?.from, x.entry?.to), x.key] }),
   }),
   chronicle_delete: def({
     risk: 'danger',
@@ -53,7 +163,10 @@ export const OPS: Record<string, Def> = {
     input: z.object({ key: z.string().max(80).regex(chronicle.KEY), seen: z.number().nullable().optional() }),
     prepare: chronicleVersion,
     apply: (a, x) => chronicle.deleteEntry(a, x.key, x.seen),
-    describe: (x) => ({ text: `Delete chronicle: ${x.key}` }),
+    describe: (x) => {
+      const row = getDb().select({ title: schema.chronicle.title }).from(schema.chronicle).where(eq(schema.chronicle.key, x.key)).get()
+      return { text: `${tell('Delete')}: ${tell('Chronicle')} «${(row && entryTitle(JSON.parse(row.title))) || x.key}»` }
+    },
   }),
   create_person: def({
     risk: 'write',
@@ -61,11 +174,11 @@ export const OPS: Record<string, Def> = {
     input: z.object({ person: personInput, relation: relationInput.optional(), notDuplicate: z.boolean().optional() }),
     agentInput: z.object({ person: agentCreate, relation: relationInput.optional(), notDuplicate: z.boolean().optional().describe('Only after the person said this is someone new') }),
     creates: true,
-    prepare: checkNewPerson,
+    prepare: (a, x) => { noAgentPrivacy(a, x.person); return checkNewPerson(a, x) },
     apply: (a, x) => people.createPerson(a, x.person, x.relation),
     describe: (x, c) => ({
       text: `${tell('Add')}: ${[x.person.givenName, x.person.surname].filter(Boolean).join(' ')}`,
-      details: [x.person.birthDate && `${tell('Date of birth')}: ${x.person.birthDate}`, x.person.deathDate && `${tell('Date of death')}: ${x.person.deathDate}`, x.relation && `${tell(REL[x.relation.type])} — ${c.name(x.relation.to)}`].filter(Boolean),
+      details: [x.person.birthDate && `${tell('Date of birth')}: ${sayDate(x.person.birthDate)}`, x.person.deathDate && `${tell('Date of death')}: ${sayDate(x.person.deathDate)}`, x.relation && `${tell(REL[x.relation.type])} — ${c.name(x.relation.to)}`].filter(Boolean),
     }),
   }),
   update_person: def({
@@ -75,7 +188,7 @@ export const OPS: Record<string, Def> = {
     input: z.object({ id: z.string(), patch: personInput, seen: z.record(z.string(), z.unknown()).optional() }),
     agentInput: z.object({ id: z.string(), patch: agentPatch }),
     refs: { id: 'persons' },
-    prepare: (a, x) => { checkPatch(a, x.id, x.patch); return x },
+    prepare: (a, x) => { noAgentPrivacy(a, x.patch); checkPatch(a, x.id, x.patch); return x },
     apply: (a, x) => people.updatePerson(a, x.id, isAgent(a) ? withVersions(personFor(a, x.id), x.patch) : x.patch, x.seen),
     describe: (x, c) => {
       const cur = x.id.startsWith('tmp_') ? null : people.getPersonRow(x.id) as Record<string, unknown>
@@ -100,6 +213,169 @@ export const OPS: Record<string, Def> = {
       return { ...people.updatePerson(a, x.personId, { facts: [...p.facts, fact] }, { facts: p.facts }), factId: fact.id }
     },
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.fact.kind}`, details: [x.fact.date, x.fact.place, x.fact.note].filter(Boolean) }),
+  }),
+  add_marker: def({
+    risk: 'write',
+    description: 'Add one genogram marker to a person, keeping the others. Kind ids: list_markers.',
+    input: z.object({
+      personId: z.string(),
+      marker: z.strictObject({
+        kind: z.string().min(1).max(80),
+        note: z.string().max(800).optional(), from: z.string().max(60).optional(), to: z.string().max(60).optional(),
+        source: z.string().max(300).optional(), certainty: certainty.optional(),
+      }),
+    }),
+    refs: { personId: 'persons' },
+    prepare: (_a, x) => { checkMarkers([{ id: 'new', ...x.marker }], { was: [] }); return x },
+    apply: (a, x) => {
+      const p = personFor(a, x.personId)
+      const marker = { ...x.marker, id: newId() }
+      // Appended to the list as it stands, merged as a card edit is, so a marker added meanwhile stays.
+      return { ...people.updatePerson(a, x.personId, { markers: [...(p.markers ?? []), marker] }, { markers: p.markers ?? [] }), markerId: marker.id }
+    },
+    describe: (x, c) => ({ text: `${c.name(x.personId)}: ${markerName(x.marker.kind)}`, details: [sayRange(x.marker.from, x.marker.to), x.marker.note, x.marker.source].filter(Boolean) }),
+  }),
+  update_marker: def({
+    risk: 'write',
+    description: 'Change one genogram marker on a person: years, note, source, certainty. Only the given fields change; "" clears one. Ids from get_person.',
+    input: z.strictObject({
+      personId: z.string(), markerId: z.string(),
+      from: z.string().max(60).optional(), to: z.string().max(60).optional(), note: z.string().max(800).optional(),
+      source: z.string().max(300).optional(), certainty: z.enum(['', 'documented', 'family', 'assumed']).optional(),
+    }),
+    refs: { personId: 'persons' },
+    prepare: (a, x) => {
+      const { personId, markerId, ...patch } = x
+      if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
+      if (!isTemp(personId)) markerOn(a, personId, markerId)
+      return x
+    },
+    apply: (a, { personId, markerId, ...patch }) => {
+      const { list, m } = markerOn(a, personId, markerId)
+      // An empty value clears the field; the kind, the id and who may see it are kept as they were.
+      const next = Object.fromEntries(Object.entries({ ...m, ...patch }).filter(([, v]) => v !== '' && v !== undefined)) as unknown as Marker
+      return { ...people.updatePerson(a, personId, { markers: list.map((x) => (x.id === markerId ? next : x)) }, { markers: list }), markerId }
+    },
+    describe: (x, c) => {
+      const row = isTemp(x.personId) ? null : people.getPersonRow(x.personId)
+      const was = row ? (JSON.parse(row.markers) as Marker[]).find((m) => m.id === x.markerId) : undefined
+      // The years as they will read, so "1925" is not taken for a start when it is the end.
+      const from = x.from ?? was?.from ?? '', to = x.to ?? was?.to ?? ''
+      const years = (x.from !== undefined || x.to !== undefined) && (from || to) ? sayRange(from, to) : ''
+      return { text: `${c.name(x.personId)}${was ? `: ${markerName(was.kind)}` : ''}`, details: [years, x.note, x.source, x.certainty].filter(Boolean) }
+    },
+  }),
+  create_marker_kind: def({
+    risk: 'write',
+    description: "Add a marker kind of the archive's own, for add_marker; image may give it an uploaded picture. Readers do not see it until a person opens it in Settings.",
+    input: z.strictObject(kindWords),
+    creates: true,
+    prepare: (_a, x) => { const v = withPicture(x); checkKindWords(v); return v },
+    // Sensitive whoever asks: nobody knows yet what a new kind will be used for (see kindInput).
+    apply: (a, x) => saveMarkerKind(a, null, { ...x, sensitive: true }),
+    describe: (x) => ({ text: `${tell('Genogram marker')}: ${x.label}`, details: [categoryName(x.category), x.description, pictureText(x), tell('Hidden from readers')].filter(Boolean) }),
+  }),
+  update_marker_kind: def({
+    risk: 'write',
+    description: 'Change the words, category, icon, uploaded picture (image) or colour of an own marker kind. hidden true takes any kind out of the picker (markers on cards stay), false offers it again.',
+    // Who sees a kind's markers (sensitive) is left out: only a person opens a kind to readers, in Settings.
+    input: z.strictObject({ id: z.string(), ...kindWords, label: kindWords.label.optional(), hidden: z.boolean().optional() }),
+    prepare: (a, x) => {
+      const { id, ...asked } = x
+      const patch = withPicture(asked)
+      if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
+      if (catalogueMarker(id)) {
+        if (Object.keys(patch).some((k) => k !== 'hidden')) throw new OpError(400, 'a catalogue kind can only be hidden or offered again (hidden); its words belong to the app')
+        return x
+      }
+      ownKindOr404(id)
+      checkKindWords(patch)
+      return { id, ...patch }
+    },
+    apply: (a, { id, ...patch }) => saveMarkerKind(a, id, patch),
+    describe: (x) => ({
+      text: `${tell('Genogram marker')}: ${markerName(x.id)}`,
+      details: [
+        x.label !== undefined && `${tell('Title_name')}: ${x.label}`, x.description, x.category && `${tell('Category')}: ${categoryName(x.category)}`,
+        x.icon && `${tell('Icon')}: ${x.icon}`, pictureText(x), x.color && `${tell('Color')}: ${x.color}`,
+        x.hidden !== undefined && (x.hidden ? tell('Leaves the list when adding') : tell('Back in the list when adding')),
+      ].filter(Boolean) as string[],
+    }),
+  }),
+  delete_marker_kind: def({
+    risk: 'danger',
+    description: 'Delete an own marker kind. Every card loses that marker in the same change; one undo brings all back. Hide a catalogue kind with update_marker_kind.',
+    input: z.object({ id: z.string() }),
+    prepare: (_a, x) => { ownKindOr404(x.id); return x },
+    apply: (a, x) => deleteMarkerKind(a, x.id),
+    // Whoever allows it reads how many cards lose the marker, not only the kind's name.
+    describe: (x) => ({ text: `${tell('Delete')}: ${tell('Genogram marker')} «${markerName(x.id)}»`, details: [`${tell('Cards that lose this marker')}: ${cardsWith(x.id).length}`] }),
+  }),
+  remove_marker: def({
+    risk: 'write',
+    description: 'Remove one genogram marker from a person; ids from get_person.',
+    input: z.object({ personId: z.string(), markerId: z.string() }),
+    refs: { personId: 'persons' },
+    apply: (a, x) => {
+      const p = personFor(a, x.personId)
+      if (!(p.markers ?? []).some((m) => m.id === x.markerId)) throw new OpError(404, `marker ${x.markerId} not found on this person`)
+      return people.updatePerson(a, x.personId, { markers: (p.markers ?? []).filter((m) => m.id !== x.markerId) }, { markers: p.markers ?? [] })
+    },
+    describe: (x, c) => {
+      const row = x.personId.startsWith('tmp_') ? null : people.getPersonRow(x.personId)
+      const kind = row ? (JSON.parse(row.markers) as { id: string; kind: string }[]).find((m) => m.id === x.markerId)?.kind : undefined
+      return { text: `${tell('Delete')}: ${c.name(x.personId)}${kind ? ` · ${markerName(kind)}` : ''}` }
+    },
+  }),
+  add_tie: def({
+    risk: 'write',
+    description: 'Add a relationship line between two people (close, cut off, conflict, care). Kinds: list_tie_kinds. direction, seen from aId: forward, backward or mutual.',
+    input: ties.tieInput,
+    // Who may see a line is an editor's choice on the card, as it is for markers: an agent cannot open one to readers.
+    agentInput: ties.tieInput.omit({ visibility: true }).strict(),
+    refs: { aId: 'persons', bId: 'persons' },
+    prepare: (a, x: ties.TieInput) => { noAgentVisibility(a, x); ties.checkTie(normaliseTie(x)); return x },
+    apply: (a, x) => ties.addTie(a, x),
+    describe: (x, c) => ({ text: tieText(x, c.name), details: [x.note, x.source].filter(Boolean) }),
+  }),
+  update_tie: def({
+    risk: 'write',
+    description: 'Change a relationship line; only the given fields change, "" clears certainty. Ids from get_person.',
+    input: ties.tiePatch.extend({ id: z.string() }),
+    agentInput: ties.tiePatch.omit({ visibility: true }).extend({ id: z.string() }).strict(),
+    prepare: (a, x: z.infer<typeof ties.tiePatch> & { id: string }) => {
+      noAgentVisibility(a, x)
+      const { id, ...patch } = x
+      if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
+      const was = tieRowOr404(id)
+      ties.checkTie(normaliseTie({ ...was, ...patch, direction: patch.direction ?? was.direction }))
+      return x
+    },
+    apply: (a, { id, ...patch }) => ties.updateTie(a, id, patch),
+    describe: (x) => {
+      const row = getDb().select().from(schema.ties).where(eq(schema.ties.id, x.id)).get()
+      const was = row ? ties.tieOfRow(row) : null
+      return { text: was ? tieText({ ...was, ...x, direction: x.direction ?? was.direction }, nameOfReal) : x.id, details: [x.note, x.source].filter(Boolean) }
+    },
+  }),
+  remove_tie: def({
+    risk: 'write',
+    description: 'Remove a relationship line; ids from get_person.',
+    input: z.object({ id: z.string() }),
+    prepare: (_a, x) => { tieRowOr404(x.id); return x },
+    apply: (a, x) => ties.removeTie(a, x.id),
+    describe: (x) => {
+      const row = getDb().select().from(schema.ties).where(eq(schema.ties.id, x.id)).get()
+      return { text: `${tell('Delete')}: ${row ? tieText(ties.tieOfRow(row), nameOfReal) : x.id}` }
+    },
+  }),
+  set_tie_kind_hidden: def({
+    risk: 'write',
+    description: 'Hide a relationship kind from the add_tie list (hidden true) or offer it again. Drawn lines keep their kind.',
+    input: z.object({ id: z.string(), hidden: z.boolean() }),
+    prepare: (_a, x) => { if (!tieDef(x.id)) throw new OpError(404, `relationship kind ${x.id} not found (list_tie_kinds)`); return x },
+    apply: (a, x) => ties.setTieKindHidden(a, x.id, x.hidden),
+    describe: (x) => ({ text: `${tell('Relationship_tie')}: ${tieName(x.id)}`, details: [(x.hidden ? tell('Leaves the list when adding') : tell('Back in the list when adding'))] }),
   }),
   update_people: def({
     risk: 'danger',
@@ -218,7 +494,7 @@ export const OPS: Record<string, Def> = {
       return x
     },
     apply: (a, x) => people.linkPeople(a, x.type, x.to, x.other, x.otherParentId, { kind: x.kind as ParentKind, certainty: x.certainty as Certainty, unionKind: x.unionKind as UnionKind, startDate: x.startDate, endDate: x.endDate, endKind: x.endKind as UnionEnd | undefined }),
-    describe: (x, c) => ({ text: `${c.name(x.other)} — ${tell(REL[x.type])}: ${c.name(x.to)}`, details: [x.startDate, x.kind && x.kind !== 'birth' && x.kind, x.certainty === 'assumed' && tell('assumption')].filter(Boolean) }),
+    describe: (x, c) => ({ text: `${c.name(x.other)} — ${tell(REL[x.type])}: ${c.name(x.to)}`, details: [sayDate(x.startDate ?? ''), x.kind && x.kind !== 'birth' && x.kind, x.certainty === 'assumed' && tell('assumption')].filter(Boolean) }),
   }),
   update_relation: def({
     risk: 'write',
@@ -234,7 +510,7 @@ export const OPS: Record<string, Def> = {
       return x
     },
     apply: (a, { type, id, ...patch }) => people.updateRelation(a, type, id, patch),
-    describe: (x) => ({ text: `${tell('Link_relation')}: ${[x.kind, x.certainty, x.startDate, x.endDate, x.endKind, x.place].filter(Boolean).join(', ')}` }),
+    describe: (x) => ({ text: `${tell('Link_relation')}: ${[x.kind, x.certainty, sayDate(x.startDate ?? ''), sayDate(x.endDate ?? ''), x.endKind, x.place].filter(Boolean).join(', ')}` }),
   }),
   move_relation: def({
     risk: 'write',
@@ -273,8 +549,8 @@ export const OPS: Record<string, Def> = {
   }),
   create_page: def({
     risk: 'write',
-    description: 'Create a page about a person. Give the text as `markdown` (preferred) or BlockNote `content`.',
-    input: z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional() }),
+    description: 'Create a page about a person (without parentPageId it goes inside their main page). Give the text as `markdown` (preferred) or BlockNote `content`.',
+    input: z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional().describe('A Lucide icon name such as scroll-text; an emoji is turned into the nearest Lucide icon'), markdown: markdown.optional(), content: blocks.optional() }),
     refs: { personId: 'persons', parentPageId: 'pages' },
     creates: true,
     prepare: pageContent,
@@ -284,7 +560,7 @@ export const OPS: Record<string, Def> = {
   update_page: def({
     risk: 'write',
     description: 'Change the title, icon or text of a page. New text replaces the old one entirely. Pass baseUpdatedAt from get_page to be refused if somebody changed the page meanwhile.',
-    input: z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional() }),
+    input: z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional().describe('A Lucide icon name such as scroll-text; an emoji is turned into the nearest Lucide icon'), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional(), intentional: z.boolean().optional(), separate: z.boolean().optional() }),
     refs: { id: 'pages' },
     prepare: pageContent,
     apply: (a, { id, ...patch }) => pages.updatePage(a, id, patch),
@@ -292,21 +568,30 @@ export const OPS: Record<string, Def> = {
   }),
   move_page: def({
     risk: 'write',
-    description: 'Put a page under another page, or at the top level with parentPageId null.',
+    description: 'Put a page under another page. Every page lives inside the main (first) page of the person: null means directly inside it.',
     input: z.object({ id: z.string(), parentPageId: z.string().nullable().optional(), position: z.number().optional() }),
     refs: { id: 'pages', parentPageId: 'pages' },
     apply: (a, { id, ...patch }) => pages.updatePage(a, id, patch),
     describe: (x, c) => ({ text: `${tell('Page')}: ${pageName(x.id, c)}` }),
   }),
+  duplicate_page: def({
+    risk: 'write',
+    description: 'Copy a page with the pages inside it, next to it, as one change. Without a title the copy keeps the title.',
+    input: z.object({ id: z.string(), title: z.string().max(300).optional() }),
+    refs: { id: 'pages' },
+    creates: true,
+    apply: (a, x) => pages.duplicatePage(a, x.id, x.title),
+    describe: (x, c) => ({ text: `${tell('Page')}: ${pageName(x.id, c)}`, details: [tell('Duplicate'), x.title && `${tell('Title_name')}: ${x.title}`].filter(Boolean) }),
+  }),
   delete_page: def({
     risk: 'danger',
     description: 'Delete a page with its subpages. Can be undone.',
-    input: z.object({ id: z.string() }),
+    input: z.object({ id: z.string(), ifBlank: z.boolean().optional() }),
     refs: { id: 'pages' },
     // A draft keeps the page as it was seen, so accepting it later neither sweeps up pages written
     // under it meanwhile nor deletes a page that was changed since.
     prepare: (_a, x) => (x.id.startsWith('tmp_') ? x : { ...x, ...pages.snapshot(x.id) }),
-    apply: (a, x) => pages.deletePage(a, x.id, x.pageIds, x.pageUpdatedAt),
+    apply: (a, x) => pages.deletePage(a, x.id, x.pageIds, x.pageUpdatedAt, x.ifBlank),
     describe: (x, c) => ({ text: `${tell('Delete')}: ${pageName(x.id, c)}` }),
   }),
   upload_photo: def({
@@ -413,6 +698,8 @@ export const OPS: Record<string, Def> = {
       source: sourceInput.optional().describe('A new source for this person'),
     }),
     refs: { personId: 'persons' },
+    // A death for a living person would show their card to readers, so an agent is refused before anything is queued.
+    prepare: (a, x) => { if (x.field === 'deathDate' || x.field === 'deathPlace') assertAgentKeepsVisibility(a, personFor(a, x.personId), { [x.field]: x.value }); return x },
     apply: (a, x) => {
       const p = personFor(a, x.personId)
       const source = x.source ? { ...x.source, id: newId(), ref: x.source.ref ?? '', page: x.source.page ?? '', url: x.source.url ?? '' } : null
@@ -431,6 +718,10 @@ export const OPS: Record<string, Def> = {
     description: 'Add a source to a person: an archive, a book or who told it. The answer has its sourceId, for add_version.',
     input: z.object({ personId: z.string() }).extend(sourceInput.shape),
     refs: { personId: 'persons' },
+    prepare: (_a, x) => {
+      if (x.repositoryId && !isTemp(x.repositoryId) && !getDb().select({ id: schema.repositories.id }).from(schema.repositories).where(eq(schema.repositories.id, x.repositoryId)).get()) throw new OpError(404, `archive ${x.repositoryId} not found (list_archives)`)
+      return x
+    },
     apply: (a, { personId, ...s }) => {
       const p = personFor(a, personId)
       const source = { ...s, id: newId(), ref: s.ref ?? '', page: s.page ?? '', url: s.url ?? '' }
@@ -565,4 +856,5 @@ The answer lists each new person's id.`,
     apply: (a, x) => undoPart(a, x.historyId, x.personId, say('Undone')),
     describe: () => ({ text: tell('Undone') }),
   }),
+  ...CHART_OPS,
 }

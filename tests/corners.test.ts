@@ -247,9 +247,12 @@ describe('odd data', () => {
 
   it('page nesting cannot make a loop, and a deleted parent page takes its children back on undo', () => {
     const p = person()
-    const a = pages.createPage(owner, { personId: p.id, title: 'A' })
+    const main = pages.createPage(owner, { personId: p.id, title: 'Main' })
+    const a = pages.createPage(owner, { personId: p.id, title: 'A', parentPageId: main.id })
     const b = pages.createPage(owner, { personId: p.id, title: 'B', parentPageId: a.id })
     expect(() => pages.updatePage(owner, a.id, { parentPageId: b.id })).toThrow()
+    // The main page holds the rest: it cannot be deleted while they are there.
+    expect(() => pages.deletePage(owner, main.id)).toThrow(/main page/)
     pages.deletePage(owner, a.id)
     expect(() => pages.getPage(owner, b.id)).toThrow()
     undo(owner, lastId(), 'undo')

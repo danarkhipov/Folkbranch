@@ -45,7 +45,7 @@ export function ViewMenu({ scope }: { scope: ChartScope }) {
     <>
       <Popover>
         <PopoverTrigger asChild><button className={narrowed ? 'bar-btn on' : 'bar-btn'} title={t('Who to show')} data-hint={t('The whole family, or one person\'s ancestors, descendants or closest family.')} aria-label={t('Who to show')}><Filter size={15} /></button></PopoverTrigger>
-        <PopoverContent side="top" align="start" className="w-80 max-w-[calc(100vw-24px)] text-sm flex flex-col gap-0.5 p-2 max-h-[80vh] overflow-auto">
+        <PopoverContent side="top" align="start" className="w-80 max-w-[calc(var(--app-w)-24px)] text-sm flex flex-col gap-0.5 p-2 max-h-[80vh] overflow-auto">
           <h3 className="text-base font-medium px-2 pb-1">{t('Who to show')}</h3>
           <button className={row} aria-pressed={!narrowed} onClick={scope.showAll}><Network size={16} className="flex-none text-ink-soft" />{label('The whole family', 'everyone in the archive')}{!narrowed && <Check size={15} className="flex-none" />}</button>
           <div className="mt-2 flex flex-col gap-1 px-2 pb-1 text-xs text-ink-soft">
@@ -53,7 +53,7 @@ export function ViewMenu({ scope }: { scope: ChartScope }) {
             <PersonPopover onPick={pick}>
               <button className="flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-input bg-white px-2.5 text-left text-sm text-ink">
                 {person ? <Mini person={person} /> : <UserRound size={15} className="flex-none text-ink-soft" />}
-                <span className={person ? 'min-w-0 flex-1 truncate' : 'min-w-0 flex-1 truncate text-ink-faint'}>{person ? rootName : t('Choose a person')}</span>
+                <span className={person ? 'min-w-0 flex-1 break-anywhere' : 'min-w-0 flex-1 break-anywhere text-ink-faint'}>{person ? rootName : t('Choose a person')}</span>
                 <ChevronsUpDown size={14} className="flex-none text-ink-soft" />
               </button>
             </PersonPopover>
@@ -74,7 +74,7 @@ export function ViewMenu({ scope }: { scope: ChartScope }) {
           {canEdit && narrowed && (
             <form className="flex flex-col gap-1 mt-3 px-2 text-xs text-ink-soft" onSubmit={(e) => { e.preventDefault(); if (name.trim()) scope.saveAs(name.trim()).then(() => setName('')).catch(fail) }}>
               <label htmlFor="view-name">{t('Save this view to come back to it or share it')}</label>
-              <div className="flex gap-1.5"><Input id="view-name" placeholder={t('Mother\'s branch')} value={name} onChange={(e) => setName(e.target.value)} /><Button variant="outline" disabled={!name.trim()}>{t('Save')}</Button></div>
+              <div className="flex gap-1.5"><Input id="view-name" placeholder={t('Mother\'s branch')} value={name} onChange={(e) => setName(e.target.value)} /><Button variant="secondary" disabled={!name.trim()}>{t('Save')}</Button></div>
             </form>
           )}
           {canEdit && Object.keys(scope.pins).length > 0 && <button className={`${row} mt-2`} onClick={() => scope.clearPins().catch(fail)}>{t('Put the cards back in place')}</button>}

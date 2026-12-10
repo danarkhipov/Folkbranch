@@ -17,7 +17,7 @@ if (!process.env.FG_URL) {
   cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
 }
 
-const br = await chromium.launch({ channel: 'chrome', headless: true })
+const br = await chromium.launch({ headless: true, ...(process.env.FG_CHANNEL === 'bundled' ? { args: ['--use-mock-keychain', '--password-store=basic'] } : { channel: process.env.FG_CHANNEL || 'chrome' }) })
 const errs = [], outside = []
 const session = async (name, viewport = { width: 1440, height: 900 }) => {
   const phone = viewport.width < 600
@@ -60,7 +60,6 @@ const openMap = async (p) => {
 
 // The owner opens the map from the main bar.
 const A = await session('owner')
-if (process.env.FG_URL) await A.goto(O + '/api/auth/family/local')
 await A.goto(O + '/'); await A.locator('.pcard').first().waitFor({ timeout: 30000 }); await sleep(600)
 const graph = await A.evaluate(async () => (await fetch('/api/v1/graph')).json())
 const fullName = (p) => [p.givenName, p.surname].filter(Boolean).join(' ')
@@ -171,7 +170,6 @@ ok('nothing was asked of another server', outside.length === 0, outside.slice(0,
 
 // On a phone the year bar stands clear of the main bar at the bottom.
 const P = await session('owner', { width: 390, height: 844 })
-if (process.env.FG_URL) await P.goto(O + '/api/auth/family/local')
 await P.goto(O + '/'); await P.locator('.pcard').first().waitFor({ timeout: 30000 }); await sleep(600)
 await openMap(P)
 const [bar, menu] = await P.evaluate(() => ['.map-bar', '.main-bar'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()))

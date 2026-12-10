@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { List, ListRow, Section } from '@/components/ui/section'
 import { Select } from '@/components/ui/select'
 import { SwitchRow } from '@/components/ui/switch'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
 import { Brand, type BrandName } from '../brand-icons'
 
 interface TokenRow { id: string; name: string; role: 'reader' | 'editor'; review: boolean; createdAt: number; lastUsedAt: number | null; revokedAt: number | null; expiresAt: number | null }
@@ -28,7 +28,8 @@ const FILES: Partial<Record<Client, string>> = { cursor: '~/.cursor/mcp.json', w
 const inDemo = () => typeof document !== 'undefined' && !!document.querySelector('[data-demo-banner]')
 
 export function TokensTab() {
-  const { t, lang, confirm: ask } = useApp()
+  const { t, confirm: ask } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const { data = [] } = useQuery({ queryKey: ['tokens'], queryFn: () => api<TokenRow[]>('tokens') })
   const rows = data.filter((r) => !r.revokedAt)
@@ -49,7 +50,7 @@ export function TokensTab() {
     : client !== 'prompt'
       ? JSON.stringify({ mcpServers: { folkbranch: { type: 'http', url: `${origin}/api/mcp`, headers: { Authorization: `Bearer ${made}` } } } }, null, 2)
       : t('Connect to the family archive over MCP. Call get_overview first, then find_gaps. Before creating anyone, look them up with search_people. Record every value you find with add_version, with its source and reliability, rather than overwriting fields.')
-  const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = { format: fmt.moment }
   const meta = (r: TokenRow) => [
     t(r.role === 'reader' ? 'Read only' : r.review ? 'Changes need review' : 'Changes apply directly'),
     `${t('created')} ${date.format(r.createdAt)}`,
@@ -69,7 +70,7 @@ export function TokensTab() {
           refresh()
         }}>
           <Field label={t('Token name')}><Input placeholder={t('For example, Claude on my laptop')} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
             <Field label={t('What they can do')}><Select aria-label={t('What they can do')} value={role} onChange={(v) => setRole(v as 'reader' | 'editor')} options={[{ value: 'reader', label: t('Read only') }, { value: 'editor', label: t('Read and suggest edits') }]} /></Field>
             <Field label={t('Valid for')}><Select aria-label={t('Valid for')} value={days} onChange={setDays} options={[{ value: '1', label: t('one day') }, { value: '30', label: t('one month') }, { value: '365', label: t('one year') }, { value: '', label: t('no expiry') }]} /></Field>
           </div>

@@ -54,6 +54,34 @@ await page.getByRole('button', { name: 'Reset', exact: true }).click()
 ok('the page raised no error', errors.length === 0, errors.join(' | '))
 await page.close()
 
+// The map itself comes up, at 914 and 390 px as at 1440, switched to from the chart as well as opened by address: the
+// bundled world map is painted, the people stand on it, nothing says the archive is updating or the map did not load,
+// and the page raised no error. (A page that fails to draw shows "The archive is updating or unreachable".)
+for (const [name, size] of [['914', { width: 914, height: 992 }], ['390', { width: 390, height: 844 }], ['1440', { width: 1440, height: 900 }]]) {
+  const m = await open(br, size)
+  await m.page.goto(O + '/')
+  await m.page.locator('.pcard').first().waitFor({ timeout: 60000 })
+  await m.page.getByRole('radio', { name: 'Map' }).click()
+  await m.page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 })
+  const painted = await m.page.waitForFunction(() => {
+    const c = document.querySelector('.leaflet-atlas-pane canvas')
+    if (!c || !c.width) return false
+    // The atlas may be drawn by a worker into a bitmap canvas, which cannot be read directly: copy it small.
+    const t = document.createElement('canvas'); t.width = 64; t.height = 64
+    const x = t.getContext('2d'); x.drawImage(c, 0, 0, 64, 64)
+    const d = x.getImageData(0, 0, 64, 64).data
+    for (let i = 3; i < d.length; i += 4) if (d[i]) return true
+    return false
+  }, null, { timeout: 30000 }).then(() => true).catch(() => false)
+  await sleep(800)
+  const body = await m.page.locator('body').innerText()
+  ok(`the map comes up at ${name}: the world map is painted and the people stand on it`, painted && (await m.page.locator('.map-face').count()) > 0)
+  ok(`the map at ${name} says nothing of an archive updating, and the map did not fail to load`, !/updating or unreachable|did not load/.test(body), JSON.stringify(await m.page.locator('[role=alert]').allInnerTexts()))
+  ok(`the map at ${name} raised no script error`, m.errors.length === 0, m.errors.join(' | '))
+  await shot(m.page, `map-up-${name}`)
+  await m.ctx.close()
+}
+
 // Every word of the panel in Spanish and Catalan: no Russian, no English left in.
 const CYR = /[А-Яа-яЁё]/
 for (const [lang, title, expected] of [['es', 'Capas del mapa', 'Nacimientos'], ['ca', 'Capes del mapa', 'Naixements'], ['ru', 'Слои карты', 'Рождения']]) {

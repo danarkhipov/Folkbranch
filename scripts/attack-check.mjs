@@ -38,6 +38,22 @@ for (const [p, json] of [['/api/auth/sign-up/email', { email: 'x@evil.test', pas
   const session = await j('/api/v1/me')
   say(session.status === 401, `sign-in via ${p} ${json.code ? 'with a code' : ''}`, `${r.status}, /me ${session.status}`)
 }
+// Developer sign-in must not exist on a server started without FOLKBRANCH_DEV_LOGIN: a plain 404 whatever the request claims.
+for (const headers of [{}, { host: '127.0.0.1:3000' }, { 'x-forwarded-for': '127.0.0.1' }, { 'x-forwarded-for': '127.0.0.1', 'x-forwarded-host': 'localhost' }, { forwarded: 'for=127.0.0.1;host=localhost' }, { 'x-real-ip': '127.0.0.1' }, { 'cf-connecting-ip': '127.0.0.1' }]) {
+  for (const p of ['/dev-login', '/dev-login?next=/', '/api/auth/family/dev-session', '/api/auth/family/local']) {
+    const r = await anon(p, { anon: true, headers })
+    say(r.status === 404 && !r.headers.getSetCookie().length, `developer sign-in ${p} ${Object.keys(headers).join(',') || 'plain'}`, `${r.status}`)
+  }
+}
+// ...and it is the app's own 404, not a bare one: same status, type and caching as a page that is not there.
+{
+  const sig = (r) => [r.status, r.headers.get('content-type'), r.headers.get('cache-control')].join(' | ')
+  const [a, b] = [await anon('/dev-login', { anon: true, headers: { 'x-forwarded-for': '127.0.0.1', host: 'localhost' } }), await anon('/no-such-page-x1', { anon: true })]
+  say(sig(a) === sig(b), '/dev-login looks like a page that is not there', `${sig(a)} vs ${sig(b)}`)
+  const [c, d] = [await anon('/api/auth/family/dev-session', { anon: true }), await anon('/api/auth/family/no-such-door', { anon: true })]
+  say(sig(c) === sig(d), 'the dev-session door looks like an unknown auth path', `${sig(c)} vs ${sig(d)}`)
+}
+{ const r = await anon('/dev-login', { anon: true, method: 'POST', json: {} }); say(r.status === 404 && !r.headers.getSetCookie().length, 'developer sign-in by POST is a 404 too', r.status) }
 { const fake = jar(); fake.setCookie('better-auth.session_token=abc.def'); say((await fake('/api/v1/me')).status === 401, 'forged cookie') }
 
 await new Promise((r) => setTimeout(r, 62000))
@@ -94,6 +110,52 @@ for (const [m, p, json] of [['POST', '/api/v1/persons', { person: { givenName: '
   const r = await reader(p, { method: m, ...(json ? { json } : {}) }); say(r.status === 403, `reader writes: ${m} ${p.split('/').slice(3, 4)}`, r.status)
 }
 { const h = await js(await owner('/api/v1/history?limit=1')); const r = await reader(`/api/v1/history/${h[0].id}/undo`, { json: {} }); say(r.status === 403, 'reader undoes', r.status) }
+
+// ---- Genogram markers: a sensitive one, and a kind of the archive's own, never reach a reader by any road
+{
+  const own = await js(await editor('/api/v1/marker-kinds', { json: { label: 'Тайный долг' } }))
+  const now = (await js(await owner('/api/v1/graph'))).persons.find((p) => p.id === dead.id)
+  const r = await editor(`/api/v1/persons/${dead.id}`, { method: 'PATCH', json: { markers: [...(now.markers ?? []), { id: 'atk-1', kind: 'alcohol-misuse', note: 'ЗНАЧОК-ТАЙНА' }, { id: 'atk-2', kind: own.id, note: 'СВОЙ-ТАЙНА' }] } })
+  say(r.ok, 'editor puts a sensitive marker on a card', r.status)
+  for (const p of ['/api/v1/graph', `/api/v1/persons/${dead.id}`, '/api/v1/marker-kinds', '/api/v1/history?limit=500', '/api/v1/text/export', '/api/v1/gedcom/export', '/api/v1/search?q=' + encodeURIComponent('ЗНАЧОК-ТАЙНА')]) {
+    const t = await (await reader(p)).text()
+    say(!/ЗНАЧОК-ТАЙНА|СВОЙ-ТАЙНА|alcohol-misuse|Тайный долг/.test(t), `reader: no sensitive marker in ${p.split('?')[0]}`, t.slice(0, 80))
+  }
+  await editor(`/api/v1/marker-kinds/${own.id}`, { method: 'DELETE' })
+  say(!/Тайный долг/.test(await (await reader('/api/v1/history?limit=500')).text()), 'reader: a deleted sensitive kind is not named in the history')
+  for (const [m, p, json] of [['POST', '/api/v1/marker-kinds', { label: 'x' }], ['PUT', '/api/v1/marker-kinds/patriarch', { hidden: true }], ['POST', '/api/v1/marker-kinds/order', { ids: [] }], ['PUT', '/api/v1/genogram', { identity: true }], ['GET', '/api/v1/marker-kinds/patriarch/uses']]) {
+    const x = await reader(p, { method: m, ...(json ? { json } : {}) }); say(x.status === 403, `reader: ${m} ${p.replace('/api/v1/', '')}`, x.status)
+  }
+  say((await editor('/api/v1/genogram', { method: 'PUT', json: { identity: true } })).status === 403, 'editor turns on identity markers')
+  const id = await editor(`/api/v1/persons/${dead.id}`, { method: 'PATCH', json: { markers: [{ id: 'atk-3', kind: 'lgbtq' }] } })
+  say(id.status === 403, 'editor adds an identity marker while the owner has them off', id.status)
+}
+// ---- Relationship lines: a sensitive one, one kept for editors and one to a hidden person never reach a reader
+{
+  const [d1, d2] = full.persons.filter((p) => !p.living)
+  const made = []
+  for (const json of [
+    { aId: d1.id, bId: d2.id, kind: 'physical-abuse', direction: 'forward', note: 'СВЯЗЬ-ТАЙНА' },
+    { aId: d1.id, bId: d2.id, kind: 'conflict', visibility: 'editors', note: 'СВЯЗЬ-РЕДАКТОР' },
+    { aId: d1.id, bId: someone.id, kind: 'close', note: 'СВЯЗЬ-ЖИВОЙ' },
+  ]) {
+    const r = await editor('/api/v1/ties', { json })
+    say(r.ok, `editor adds a ${json.kind} relationship line`, r.status)
+    const t = await js(r); if (t?.id) made.push(t.id)
+  }
+  const shown = await js(await reader('/api/v1/graph'))
+  say(!(shown.ties ?? []).some((t) => [d1.id, d2.id, someone.id].includes(t.aId) && made.includes(t.id)), 'reader: no hidden relationship line in /graph')
+  for (const p of ['/api/v1/graph', '/api/v1/tie-kinds', '/api/v1/history?limit=500', '/api/v1/text/export', '/api/v1/gedcom/export']) {
+    const t = await (await reader(p)).text()
+    say(!/СВЯЗЬ-ТАЙНА|СВЯЗЬ-РЕДАКТОР|СВЯЗЬ-ЖИВОЙ|physical-abuse/.test(t), `reader: no hidden relationship line in ${p.split('?')[0]}`, t.slice(0, 80))
+  }
+  const hid = await editor('/api/v1/gedcom/export?living=hide')
+  say(!/СВЯЗЬ-ТАЙНА|СВЯЗЬ-РЕДАКТОР|СВЯЗЬ-ЖИВОЙ/.test(await hid.text()), 'editor: a file with the living hidden carries no line a reader may not see')
+  for (const [m, p, json] of [['POST', '/api/v1/ties', { aId: d1.id, bId: d2.id, kind: 'close' }], ['PATCH', `/api/v1/ties/${made[0]}`, { note: 'x' }], ['DELETE', `/api/v1/ties/${made[0]}`], ['PUT', '/api/v1/tie-kinds/close', { hidden: true }]]) {
+    const x = await reader(p, { method: m, ...(json ? { json } : {}) }); say(x.status === 403, `reader: ${m} ${p.replace('/api/v1/', '')}`, x.status)
+  }
+  for (const id of made) await editor(`/api/v1/ties/${id}`, { method: 'DELETE' })
+}
 { const t = await js(await owner('/api/v1/tokens', { json: { name: 'bot', role: 'reader', review: true } }))
   const tok = t.token ?? t.value
   const mcp = (body) => anon('/api/mcp', { anon: true, noOrigin: true, headers: { authorization: `Bearer ${tok}`, accept: 'application/json, text/event-stream' }, json: { jsonrpc: '2.0', id: 1, ...body } })
@@ -135,6 +197,28 @@ for (const [name, data, bad] of [['evil.svg', svg, /image\/svg/], ['evil.html', 
 for (const url of ['http://127.0.0.1:3000/api/health', 'http://localhost:3000/', 'http://[::1]:3000/', 'http://[::ffff:7f00:1]:3000/api/health', 'http://[::ffff:127.0.0.1]:3000/', 'http://169.254.169.254/latest/meta-data/', 'http://2130706433:3000/', 'http://0x7f.0.0.1:3000/', 'http://0/', 'http://127.1:3000/', 'file:///etc/passwd', 'http://[fd00::1]/', 'http://192.168.0.1/', 'http://10.0.0.1/']) {
   const r = await owner('/api/v1/media', { json: { url } }); const t = await r.text()
   say(!r.ok, `SSRF ${url}`, `${r.status} ${t.slice(0, 70)}`)
+}
+
+// ---- The tools for the chart, a card's events, places and archives (tokens of each kind, over MCP)
+{ const mk = async (role, review) => { const t = await js(await owner('/api/v1/tokens', { json: { name: `new-tools-${role}-${review}`, role, review } })); return { id: t.id, key: t.token ?? t.value } }
+  const rd = await mk('reader', true), ed = await mk('editor', true)
+  const rpc = (key, body, extra = {}) => anon('/api/mcp', { anon: true, noOrigin: true, headers: { authorization: `Bearer ${key}`, accept: 'application/json, text/event-stream', ...extra }, json: { jsonrpc: '2.0', id: 1, ...body } })
+  const callAs = async (key, name, args) => (await rpc(key, { method: 'tools/call', params: { name, arguments: args } })).text()
+  const before = (await js(await owner('/api/v1/graph'))).persons.length
+  for (const [name, args] of [['update_fact', { personId: dead.id, factId: 'x', patch: { note: 'x' } }], ['remove_fact', { personId: dead.id, factId: 'x' }], ['delete_place', { id: 'x' }], ['add_archive', { name: 'x' }], ['create_view', { name: 'x' }], ['set_card_position', { personId: dead.id, x: 1 }], ['reset_card_positions', {}], ['reorder_markers', { personId: dead.id, markerIds: ['a'] }]]) {
+    const t = await callAs(rd.key, name, args)
+    say(/read-only|not allowed|not found/i.test(t) && !/pending_review|"ok":true/.test(t), `read token: ${name} refused`, t.slice(0, 60))
+  }
+  { const t = await callAs(ed.key, 'add_archive', { name: 'Черновик архива' }); say(/pending_review/.test(t), 'reviewed token: add_archive waits for review', t.slice(0, 70)) }
+  { const t = await callAs(ed.key, 'create_view', { name: 'Черновик вида' }); say(/pending_review/.test(t), 'reviewed token: create_view waits for review', t.slice(0, 70)) }
+  say(!(await js(await owner('/api/v1/repositories'))).some((r) => r.name === 'Черновик архива'), 'a draft archive is not in the list')
+  // A stream has no length of its own, so fetch sends it chunked.
+  { const stream = () => new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))); c.close() } })
+    const r = await fetch(`${B}/api/mcp`, { method: 'POST', duplex: 'half', body: stream(), headers: { authorization: `Bearer ${ed.key}`, accept: 'application/json, text/event-stream', 'content-type': 'application/json' } }); say(r.status === 411, 'MCP body of unstated length is refused', r.status) }
+  { const t = await callAs(rd.key, 'list_views', {}); note('reader token: list_views', t.slice(0, 60)) }
+  { const t = await callAs(ed.key, 'update_fact', { personId: 'ghost', factId: 'x', patch: { note: 'x' } }); say(!/at \w+ \(|node_modules|\/Users\//.test(t), 'no stack or path in a refusal', t.slice(0, 70)) }
+  say((await js(await owner('/api/v1/graph'))).persons.length === before, 'no person changed by the new tools')
+  for (const k of [rd, ed]) await owner(`/api/v1/tokens/${k.id}`, { method: 'DELETE' })
 }
 
 // ---- Stored markup, for the browser to check

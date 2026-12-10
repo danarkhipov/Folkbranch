@@ -26,10 +26,11 @@ shaper(['-i', await get('ne_50m_admin_0_boundary_lines_land'), '-simplify', '40%
 shaper(['-i', await get('ne_50m_lakes'), '-filter', 'scalerank <= 4', '-simplify', '40%', 'keep-shapes', '-filter-fields', '', '-o', `${OUT}/lakes.json`, 'format=geojson', 'precision=0.01'])
 shaper(['-i', await get('ne_50m_rivers_lake_centerlines'), '-filter', 'scalerank <= 5', '-simplify', '40%', '-filter-fields', '', '-o', `${OUT}/rivers.json`, 'format=geojson', 'precision=0.01'])
 
-// Labels as compact rows: [name, lat, lon, rank]; a lower rank shows from further out.
+// Labels as compact rows: [name, lat, lon, rank] (a country's also has its ISO code, to name it in the reader's language);
+// a lower rank shows from further out. Run scripts/atlas-names.mjs after this: it adds the Russian and Ukrainian city names.
 const rows = (file, pick) => JSON.parse(fs.readFileSync(file, 'utf8')).features.map(pick).filter(Boolean)
 const r2 = (n) => Math.round(n * 100) / 100
-const countries = rows(await get('ne_50m_admin_0_countries'), (f) => [f.properties.NAME, r2(f.properties.LABEL_Y), r2(f.properties.LABEL_X), f.properties.LABELRANK])
+const countries = rows(await get('ne_50m_admin_0_countries'), (f) => [f.properties.NAME, r2(f.properties.LABEL_Y), r2(f.properties.LABEL_X), f.properties.LABELRANK, f.properties.ISO_A2_EH && f.properties.ISO_A2_EH !== '-99' ? f.properties.ISO_A2_EH : undefined])
 const cities = rows(await get('ne_50m_populated_places_simple'), (f) => (f.properties.scalerank <= 6 ? [f.properties.name, r2(f.properties.latitude), r2(f.properties.longitude), f.properties.adm0cap ? Math.min(f.properties.scalerank, 2) : f.properties.scalerank] : null))
 fs.writeFileSync(`${OUT}/labels.json`, JSON.stringify({ countries, cities }))
 fs.writeFileSync(`${OUT}/LICENSE.txt`, 'Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com (public domain).\nBuilt by scripts/build-atlas.mjs from Natural Earth 1:50m v5.1.2.\n')

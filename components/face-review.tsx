@@ -109,8 +109,8 @@ export function FaceReview() {
             const p = byId.get(id)!
             return (
               <div key={id} className="flex items-center gap-2 py-1">
-                <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => focus(id, { center: true })}><Mini person={p} /> <span className="truncate">{personName(p)}</span></button>
-                <Button variant="outline" size="sm" onClick={() => setPortrait(id, media.id, box, media.width, media.height)}><UserRound /> {t('Set')}</Button>
+                <button className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => focus(id, { center: true })}><Mini person={p} /> <span className="min-w-0 break-anywhere">{personName(p)}</span></button>
+                <Button variant="secondary" size="sm" onClick={() => setPortrait(id, media.id, box, media.width, media.height)}><UserRound /> {t('Set')}</Button>
               </div>
             )
           })}
@@ -119,8 +119,8 @@ export function FaceReview() {
       {!cloud.use && <ModelPrompt pack="recognize">{t('To have the app recognise people in photos, download the model. It runs in this browser, and photos go nowhere.')}</ModelPrompt>}
       <div hidden={!ready} className="flex flex-wrap items-center gap-2 [&[hidden]]:hidden">
         {progress
-          ? <><span role="status" className="text-xs text-ink-soft">{progress}</span><Button variant="outline" size="sm" onClick={() => stop.current?.abort()}><Square /> {t('Stop')}</Button></>
-          : <Button variant="outline" onClick={scan}><ScanFace /> {t(left ? 'Look through more' : 'Find familiar faces in photos')}</Button>}
+          ? <><span role="status" className="text-xs text-ink-soft">{progress}</span><Button variant="secondary" size="sm" onClick={() => stop.current?.abort()}><Square /> {t('Stop')}</Button></>
+          : <Button variant="secondary" onClick={scan}><ScanFace /> {t(left ? 'Look through more' : 'Find familiar faces in photos')}</Button>}
         {!progress && left !== null && <Button variant="ghost" size="sm" onClick={again}><RotateCcw /> {t('Look through everything again')}</Button>}
       </div>
       {failed && <p role="alert" className="text-xs text-destructive">{t('Could not start face recognition')}</p>}
@@ -134,7 +134,7 @@ export function FaceReview() {
             <img src={s.thumb} alt="" className="size-12 flex-none rounded-md object-cover" />
             <div className="min-w-0 flex-1">
               <div className="text-xs text-ink-soft">{t('This looks like')}</div>
-              <div className="truncate">{personName(p)}</div>
+              <div className="break-anywhere">{personName(p)}</div>
             </div>
             <Button size="sm" title={t(p.avatarMediaId ? 'Tag on this photo' : 'Tag on this photo and set as portrait')} onClick={() => accept(s, !p.avatarMediaId)}><Check /> {t('Yes')}</Button>
             <Button variant="ghost" size="sm" title={t('This is someone else')} onClick={() => refuse(s)}><X /> {t('No')}</Button>

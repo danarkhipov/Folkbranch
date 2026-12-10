@@ -18,7 +18,7 @@ interface Status {
   usage: { month: string; minutes: number; dollars: number; requests: number; unpriced: number }
 }
 
-const input = 'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+const input = 'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink'
 const hour = (p: SttPreset['models'][number], t: (k: string) => string) => (p.perMinute === null ? null : p.perMinute === 0 ? t('free') : t('{price} an hour').replace('{price}', `$${(p.perMinute * 60).toFixed(2)}`))
 
 /** Where the owner connects one speech service for everyone and pays for it. Editors only use it. */
@@ -70,7 +70,7 @@ export function CloudSpeech() {
           <>
             <h3 className="text-[15px] font-semibold">{cur ? t('Change the service') : t('Connect a cloud service')}</h3>
             <PayChoice value={pay} onChange={(v) => { setPay(v); if (v === 'free' && !preset?.free) { const first = STT_PRESETS.find((p) => p.free); if (first) { setProvider(first.id); setModel('') } } }} />
-            <div role="radiogroup" aria-label={t('Service')} className="grid gap-2 sm:grid-cols-2">
+            <div role="radiogroup" aria-label={t('Service')} className="grid gap-2 @md:grid-cols-2">
               {STT_PRESETS.filter((p) => pay !== 'free' || p.free).map((p) => (
                 <button key={p.id} role="radio" aria-checked={provider === p.id} type="button" onClick={() => { setProvider(p.id); setModel(''); setSame(!!cur && cur.provider === p.id && cur.sameKey); setMessage(null) }} className={`rounded-lg border p-2.5 text-left transition-colors ${provider === p.id ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>
                   <b className="block font-medium">{t(p.label)}</b>
@@ -118,7 +118,7 @@ export function CloudSpeech() {
             <DataTerms service={preset.id} open />
             <div className="flex flex-wrap gap-2">
               <Button type="button" loading={busy === 'save'} onClick={save}><KeyRound /> {cur ? t('Save') : t('Connect')}</Button>
-              {cur && <Button type="button" variant="outline" loading={busy === 'test'} onClick={() => run('test', () => api('transcription/test', { method: 'POST', json: {} }), 'Works: the service accepted a test recording. It cost a fraction of a cent')}><FlaskConical /> {t('Test with a silent recording')}</Button>}
+              {cur && <Button type="button" variant="secondary" loading={busy === 'test'} onClick={() => run('test', () => api('transcription/test', { method: 'POST', json: {} }), 'Works: the service accepted a test recording. It cost a fraction of a cent')}><FlaskConical /> {t('Test with a silent recording')}</Button>}
               {cur && <Button type="button" variant="danger" onClick={async () => { if (await ask(t('Disconnect cloud transcription?'), t('Disconnect'), t('Editors go back to the models on their own devices.'))) run('remove', () => api('transcription', { method: 'DELETE' }), 'Disconnected') }}><Trash2 /> {t('Disconnect')}</Button>}
             </div>
             </>}

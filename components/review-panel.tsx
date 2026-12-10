@@ -6,6 +6,7 @@ import { api, useApp, useProposals } from '@/lib/client'
 import { GapsList, SameList } from './check-lists'
 import { FaceReview } from './face-review'
 import { Segmented } from './person-fields'
+import { DialogControl } from '@/components/ui/icon-button'
 
 /** Everything that waits for a person: suggested edits, unfinished cards, and cards that may be one person. */
 export function ReviewPanel({ onClose }: { onClose: () => void }) {
@@ -23,8 +24,8 @@ export function ReviewPanel({ onClose }: { onClose: () => void }) {
     setBusy(false)
   }
   return (
-    <aside aria-label={t('Review')} className="float side-sheet fixed left-3 top-[60px] bottom-3 w-96 max-w-[calc(100vw-24px)] flex flex-col z-10">
-      <div className="flex items-center justify-between px-3 pt-3 pb-2"><h3 className="font-serif font-medium text-lg">{t('Review')}</h3><button className="text-ink-faint hover:text-ink" aria-label={t('Close')} title={t('Close')} onClick={onClose}><X size={15} /></button></div>
+    <aside aria-label={t('Review')} className="float side-sheet fixed left-3 top-[60px] bottom-3 w-96 max-w-[calc(var(--app-w)-24px)] flex flex-col z-10">
+      <div className="flex items-center justify-between px-3 pt-3 pb-2"><h3 className="font-serif font-medium text-lg">{t('Review')}</h3><DialogControl label={t('Close')} onClick={onClose} /></div>
       <div className="px-3 pb-2"><Segmented label={t('What to show')} value={view} onChange={setView} options={[['edits', `${t('Edits')}${drafts.length ? ` ${drafts.length}` : ''}`], ['gaps', t('To fill in')], ['same', t('Similar')], ['faces', t('Faces')]]} /></div>
       {view === 'gaps' && <GapsList />}
       {view === 'same' && <SameList />}

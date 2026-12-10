@@ -1,6 +1,6 @@
 'use client'
-import { useState, type ComponentType } from 'react'
-import { AudioLines, ChevronLeft, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Sparkles, ListChecks, SlidersHorizontal, UserRound, Users } from 'lucide-react'
+import { useDeferredValue, useRef, useState, type ComponentType } from 'react'
+import { AudioLines, ChevronLeft, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Shapes, Sparkles, ListChecks, SlidersHorizontal, UserRound, Users } from 'lucide-react'
 import { AssistantIcon } from '../assistant-icon'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/lib/client'
@@ -21,8 +21,10 @@ import { SignInMethods } from './sign-in-methods'
 import { SmartSettings } from './smart'
 import type { SignInMethods as Methods } from '@/lib/sign-in-methods'
 import { TokensTab } from './tokens'
+import { GenogramSettings } from './genogram'
+import { DialogControl } from '@/components/ui/icon-button'
 
-export type Section = 'ai' | 'speech' | 'faces' | 'tips' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data' | 'map'
+export type Section = 'ai' | 'speech' | 'faces' | 'tips' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data' | 'map' | 'genogram'
 
 /** Each screen says what it is for, so nobody has to work it out from the fields. */
 const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }>]> = {
@@ -40,63 +42,103 @@ const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }
   agents: ['MCP server and access tokens', 'The archive is an MCP server: Claude, ChatGPT, Cursor and other clients connect with an access token.', KeyRound],
   data: ['Data and backups', 'Add people from a file, download data, make a copy of the archive.', DatabaseBackup],
   map: ['Map', 'History on the family map and dated entries.', MapIcon],
+  genogram: ['Genogram', 'Markers on cards and the chart: roles, events, health, losses. Your own markers, and which ones the family uses.', Shapes],
 }
 
 /** The pages that open from the AI screen. */
 const AI_PAGES: Section[] = ['assistant', 'speech', 'faces', 'agents', 'smart']
 
 export function SettingsDialog({ open, onOpenChange, familyName, providers, onText, initial }: { open: boolean; onOpenChange: (v: boolean) => void; familyName: string; providers: Methods; onText: () => void; initial?: Section }) {
-  const { t, me, archiveLang } = useApp()
+  const { t, me, archiveLang, canEdit } = useApp()
+  // The dialog's frame is drawn first, and the section in the render right after it.
+  const filled = useDeferredValue(true, false)
   const isOwner = me.role === 'owner'
   const [section, setSectionNow] = useState<Section>(initial ?? (isOwner ? 'setup' : 'account'))
   // On a phone the list and a section take turns on the screen; a row of tabs there hid most of the sections.
   const [inside, setInside] = useState(!!initial)
+  const content = useRef<HTMLDivElement>(null)
   const setSection = (next: Section) => { setSectionNow(next); setInside(true) }
   const groups: [string, Section[]][] = isOwner
-    ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', 'map', 'data', 'ai']]]
-    : [['', ['account', 'tips', 'smart', 'data']]]
+    ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', 'map', 'genogram', 'data', 'ai']]]
+    : [['', ['account', 'tips', 'smart', ...(canEdit ? ['genogram' as const] : []), 'data']]]
   const [title, description] = SECTIONS[section]
   // For the owner the AI pages open from the AI screen: the list shows only "AI", and each page has a way back to it.
   const underAi = isOwner && AI_PAGES.includes(section)
   const current = underAi ? 'ai' : section
+  const closeButton = <DialogControl label={t('Close')} onClick={() => onOpenChange(false)} />
+  // The layout follows the dialog's own width, not the window's (container queries on "dialog"):
+  // under 35rem the list and a section take turns; 35–45rem the list is a rail of icons; wider, icons with names.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[min(680px,calc(100dvh-32px))] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-          <nav aria-label={t('Settings')} className={cn('flex shrink-0 flex-col gap-0.5 overflow-y-auto p-2 max-sm:min-h-0 max-sm:flex-1 sm:w-[268px] sm:border-r sm:border-border sm:bg-muted/40', inside && 'max-sm:hidden')}>
-            <DialogTitle className="px-2.5 pt-1.5 pb-3 font-serif text-lg font-medium">{t('Settings')}</DialogTitle>
+      <DialogContent ref={content} showCloseButton={false}
+        className="@container/dialog flex max-h-[min(680px,calc(100dvh-32px))] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(100dvh-16px)] max-[480px]:max-h-[calc(100dvh-16px)] max-[480px]:w-[calc(100%-1rem)]"
+        onEscapeKeyDown={(event) => {
+          // Radix sees Escape before React key handlers. Cancel the focused editor first, or the last open one.
+          const buttons = Array.from(content.current?.querySelectorAll<HTMLButtonElement>('[data-settings-cancel]') ?? [])
+            .filter((button) => button.getClientRects().length > 0)
+          const focused = event.target instanceof Element ? event.target.closest('form') : null
+          const cancel = buttons.find((button) => focused?.contains(button)) ?? buttons.at(-1)
+          if (cancel || event.repeat) event.preventDefault()
+          if (!event.repeat) cancel?.click()
+        }}>
+        <DialogTitle className="sr-only">{t('Settings')}</DialogTitle>
+        <div className="flex min-h-0 flex-1 flex-col @[35rem]/dialog:flex-row">
+          <nav aria-label={t('Settings')} className={cn('flex shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-2 @max-[35rem]/dialog:min-h-0 @max-[35rem]/dialog:flex-1 @[35rem]/dialog:w-14 @[35rem]/dialog:items-center @[35rem]/dialog:border-r @[35rem]/dialog:border-border @[35rem]/dialog:bg-muted/40 @[35rem]/dialog:px-2 @[45rem]/dialog:w-[216px] @[45rem]/dialog:items-stretch', inside && '@max-[35rem]/dialog:hidden')}>
+            <div className="sticky -top-2 z-20 -mx-2 flex shrink-0 items-center justify-between gap-2 bg-background pr-2 pl-[18px] @[35rem]/dialog:hidden">
+              <h2 className="font-serif text-lg font-medium">{t('Settings')}</h2>
+              {closeButton}
+            </div>
+            <h2 className="hidden px-2 pt-1.5 pb-2 font-serif text-lg font-medium @[45rem]/dialog:block">{t('Settings')}</h2>
             {groups.map(([group, ids]) => (
-              <div key={group} className={group ? 'mt-4 border-t border-[#d9d0bd] pt-3.5' : ''}>
-                {group && <div className="px-2.5 pb-1.5 font-serif text-sm font-semibold text-ink">{t(group)}</div>}
+              <div key={group} className={cn('flex flex-col gap-0.5 self-stretch', group && 'mt-4 border-t border-[#d9d0bd] pt-3.5 @[35rem]/dialog:mt-2.5 @[35rem]/dialog:pt-2.5', '@min-[35rem]/dialog:@max-[45rem]/dialog:items-center')}>
+                {group && <div className="px-2.5 pb-1.5 font-serif text-sm font-semibold text-ink @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only @[45rem]/dialog:truncate @[45rem]/dialog:px-2 @[45rem]/dialog:pb-1">{t(group)}</div>}
                 {ids.map((id) => {
                   const Icon = SECTIONS[id][2]
-                  return <button key={id} className={`settings-item flex w-full shrink-0 items-center gap-2 rounded-lg px-2.5 min-h-9 max-sm:min-h-11 text-left text-sm ${current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink'}`} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}><span className="flex-none"><Icon size={15} /></span> {t(SECTIONS[id][0])}<ChevronRight size={15} className="ml-auto flex-none text-ink-faint sm:hidden" /></button>
+                  const name = t(SECTIONS[id][0])
+                  // On the rail the name is read out and shown on hover; beside the icon a long name takes two lines, never a cut word.
+                  return (
+                    <button key={id} type="button" title={name} className={cn('settings-item flex w-full shrink-0 items-center gap-2 rounded-lg px-2.5 min-h-11 text-left text-sm @[35rem]/dialog:size-10 @[35rem]/dialog:min-h-0 @[35rem]/dialog:justify-center @[35rem]/dialog:px-0 @[45rem]/dialog:h-auto @[45rem]/dialog:min-h-8 @[45rem]/dialog:w-full @[45rem]/dialog:justify-start @[45rem]/dialog:px-2 @[45rem]/dialog:py-1.5', current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink')} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}>
+                      <span className="flex-none" aria-hidden><Icon size={15} /></span>
+                      <span className="min-w-0 flex-1 line-clamp-2 @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only">{name}</span>
+                      <ChevronRight size={15} className="flex-none text-ink-faint @[35rem]/dialog:hidden" aria-hidden />
+                    </button>
+                  )
                 })}
               </div>
             ))}
           </nav>
-          <div className={cn('min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6', !inside && 'max-sm:hidden')}>
-            <button type="button" className="pick -ml-1 mb-2 flex items-center gap-0.5 text-sm text-ink-soft hover:text-ink min-h-9 sm:hidden" onClick={() => setInside(false)}><ChevronLeft size={16} /> {t('Settings')}</button>
-            {underAi && <button type="button" className="pick -ml-1 mb-1 flex items-center gap-0.5 text-sm text-[#a4502e] hover:text-ink min-h-8" onClick={() => setSectionNow('ai')}><ChevronLeft size={16} /> {t('AI')}</button>}
-            <header className="mb-5 pr-6">
-              <h2 className="font-serif text-xl font-medium">{t(title)}</h2>
-              <DialogDescription className="mt-0.5 text-sm text-ink-soft">{t(description)}</DialogDescription>
+          <section className={cn('flex min-h-0 min-w-0 flex-1 flex-col', !inside && '@max-[35rem]/dialog:hidden')}>
+            <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background py-1 pr-2 pl-4 @[35rem]/dialog:pl-5 @[45rem]/dialog:pl-6">
+              <button type="button" data-settings-back className="-ml-1 flex min-h-10 shrink-0 items-center gap-0.5 rounded-lg text-sm text-ink-soft hover:text-ink @[35rem]/dialog:hidden" onClick={() => {
+                setInside(false)
+                requestAnimationFrame(() => content.current?.querySelector<HTMLButtonElement>('nav [aria-current="page"]')?.focus())
+              }}><ChevronLeft size={16} aria-hidden /> {t('Settings')}</button>
+              <h2 className="min-w-0 flex-1 font-serif text-lg font-medium leading-tight wrap-break-word @[35rem]/dialog:text-xl">{t(title)}</h2>
+              {closeButton}
             </header>
-            {section === 'ai' && isOwner && <AiOverview onGo={setSection} />}
-            {section === 'setup' && isOwner && <SetupGuide onGo={setSection} />}
-            {section === 'tips' && <FeatureGuide onGo={setSection} />}
-            {section === 'account' && <Account providers={providers} />}
-            {section === 'smart' && <SmartSettings />}
-            {section === 'general' && isOwner && <Archive familyName={familyName} lang={archiveLang} />}
-            {section === 'people' && isOwner && <div className="flex min-w-0 flex-col gap-7"><Access /><ShareLinks /></div>}
-            {section === 'signin' && isOwner && <SignInMethods />}
-            {section === 'speech' && isOwner && <CloudSpeech />}
-            {section === 'faces' && isOwner && <CloudFaces />}
-            {section === 'assistant' && isOwner && <AssistantSettings />}
-            {section === 'agents' && isOwner && <TokensTab />}
-            {section === 'map' && isOwner && <MapSettings />}
-            {section === 'data' && <Files onText={() => { onOpenChange(false); onText() }} />}
-          </div>
+            {/* Controls inside size their grids by the width of this scroll area. */}
+            <div key={section} data-settings-scroll className="@container min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 after:block after:h-3 has-[[data-marker-actions]]:scroll-pb-14 @[35rem]/dialog:px-5 @[35rem]/dialog:pt-4 @[35rem]/dialog:after:h-4 @[45rem]/dialog:px-6">
+              {underAi && <button type="button" className="pick -ml-1 mb-1 flex min-h-8 items-center gap-0.5 text-sm text-[#a4502e] hover:text-ink" onClick={() => setSectionNow('ai')}><ChevronLeft size={16} aria-hidden /> {t('AI')}</button>}
+              <DialogDescription className="mb-4 text-sm text-ink-soft @[35rem]/dialog:mb-5">{t(description)}</DialogDescription>
+              {filled && <>
+              {section === 'ai' && isOwner && <AiOverview onGo={setSection} />}
+              {section === 'setup' && isOwner && <SetupGuide onGo={setSection} />}
+              {section === 'tips' && <FeatureGuide onGo={setSection} />}
+              {section === 'account' && <Account providers={providers} />}
+              {section === 'smart' && <SmartSettings />}
+              {section === 'general' && isOwner && <Archive familyName={familyName} lang={archiveLang} />}
+              {section === 'people' && isOwner && <div className="flex min-w-0 flex-col gap-7"><Access /><ShareLinks /></div>}
+              {section === 'signin' && isOwner && <SignInMethods />}
+              {section === 'speech' && isOwner && <CloudSpeech />}
+              {section === 'faces' && isOwner && <CloudFaces />}
+              {section === 'assistant' && isOwner && <AssistantSettings />}
+              {section === 'agents' && isOwner && <TokensTab />}
+              {section === 'map' && isOwner && <MapSettings />}
+              {section === 'genogram' && canEdit && <GenogramSettings />}
+              {section === 'data' && <Files onText={() => { onOpenChange(false); onText() }} />}
+              </>}
+            </div>
+          </section>
         </div>
       </DialogContent>
     </Dialog>

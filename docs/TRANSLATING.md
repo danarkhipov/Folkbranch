@@ -44,3 +44,7 @@ A machine-translated language keeps `status: 'draft'`: the picker marks it **bet
 ## Moving the Russian-keyed code
 
 The English keys came from a one-time codemod, `scripts/i18n-codemod.ts`, which can run again on a branch that still adds Russian phrases: put that branch's old tables (`lib/i18n.ts`, `lib/i18n-es.ts`, `lib/i18n-ca.ts`) into `scripts/legacy/`, run `node --import ./scripts/ts-register.mjs scripts/i18n-codemod.ts --write`, then `pnpm i18n:check --prune`. `pnpm i18n:parity` proves that every phrase reads exactly as before in Russian, English, Spanish and Catalan.
+
+## The README in other languages
+
+The README is translated into every language the app ships: `README.<code>.md` next to `README.md` (`README.ru.md` is the Russian one, adapted rather than translated). The English README is the reference; each translation says so under its title. When the English README changes, change every translation in the same pull request, keep the code blocks and commands identical, and keep the explicit anchors (`<a id="install"></a>` and the like) so the in-page links work. Words for the interface come from that language's `locales/<code>.json`. A native speaker's review of a translation is welcome, as for the app.

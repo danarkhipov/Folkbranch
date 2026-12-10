@@ -2,9 +2,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink, Plus } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useApp } from '@/lib/client'
+import { useApp, useDates } from '@/lib/client'
 import { isUrl, splitText } from '@/lib/linkify'
 import { markParts } from '@/lib/search/mark'
+import { formatDate } from '@/lib/dates-format'
 import { cn } from '@/lib/utils'
 import { shownTags, type Certainty } from '@/lib/types'
 import { Select } from '@/components/ui/select'
@@ -24,6 +25,8 @@ export function GrowText({ value, fit, className, ...rest }: { value: string; fi
         rows={1}
         value={value}
         className={cn('inline-input', className)}
+        // Short values (a name, a place, a note) are not prose: no red squiggle (the page's spellcheck setting is off) and no autocorrect.
+        autoCorrect="off"
         {...rest}
         // One line of meaning: pasted line breaks become spaces, and Enter finishes.
         onChange={(e) => { e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); rest.onChange?.(e) }}
@@ -149,16 +152,27 @@ const QUALIFIERS: [string, string][] = [['', 'exact'], ['~', 'about'], ['<', 'be
 
 /** A date with how sure it is: stored as the "~1890", "<1890", ">1890" that GEDCOM export understands. */
 export function DateField({ value, onSave, readOnly, placeholder, id }: { value: string; onSave: (v: string) => void; readOnly: boolean; placeholder: string; id?: string }) {
-  const { t } = useApp()
+  const { t, dates } = useApp()
+  const fmt = useDates()
   const m = value.match(/^([~<>])\s*(.*)$/)
   const q = m?.[1] ?? ''
   const rest = m ? m[2] : value
+  // The field shows the date in the person's format and takes it back in the same way (and ISO, and 08.08.1970): what is saved is the stored form.
+  const shown = formatDate(rest, dates.lang, { format: dates.format })
+  const save = (typed: string) => {
+    const text = typed.trim()
+    if (!text) return onSave('')
+    const stored = fmt.store(text)
+    if (stored === null) return
+    const next = /^[~<>]/.test(stored) ? stored : q + stored
+    if (next !== value) onSave(next)
+  }
   return (
     <div className="flex items-baseline gap-1 min-w-0 w-full">
       {rest && (readOnly
         ? q && <span className="text-ink-soft flex-none">{t(QUALIFIERS.find(([k]) => k === q)![1])}</span>
         : <Select look="quiet" className="flex-none" aria-label={t('Date accuracy')} value={q} onChange={(v) => onSave(v + rest)} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
-      <Field id={id} readOnly={readOnly} value={rest} placeholder={placeholder} onSave={(v) => onSave(v.trim() ? (/^[~<>]/.test(v) ? v : q + v) : '')} />
+      <Field id={id} readOnly={readOnly} value={shown} placeholder={placeholder} onSave={save} />
     </div>
   )
 }

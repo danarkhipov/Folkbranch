@@ -24,14 +24,14 @@ function pendingMigrations(sqlite: Database, folder: string) {
   return all.filter((m) => !last.at || m.folderMillis > last.at)
 }
 
-function dropOldCopies(dataDir: string) {
+export function dropOldCopies(dataDir: string) {
   const dir = path.join(/*turbopackIgnore: true*/ dataDir, COPIES)
   const names = fs.readdirSync(dir).filter((n) => n.startsWith(PREFIX)).sort()
   for (const n of names.slice(0, -KEEP)) fs.rmSync(path.join(/*turbopackIgnore: true*/ dir, n), { recursive: true, force: true })
 }
 
 /** A consistent copy, checked before it counts. Photos are left out: migrations change only the database. */
-function copyDatabase(sqlite: Database, dataDir: string, stamp: number) {
+export function copyDatabase(sqlite: Database, dataDir: string, stamp: number) {
   const dir = path.join(/*turbopackIgnore: true*/ dataDir, COPIES, `${PREFIX}${stamp}`)
   const file = path.join(/*turbopackIgnore: true*/ dir, 'family.db')
   // A migration that failed last time and is being tried again keeps the copy made before the first try.

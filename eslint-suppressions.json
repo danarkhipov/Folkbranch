@@ -25,14 +25,6 @@
       "count": 1
     }
   },
-  "components/chart-view.ts": {
-    "react-hooks/immutability": {
-      "count": 1
-    },
-    "react-hooks/refs": {
-      "count": 2
-    }
-  },
   "components/dictate-button.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
@@ -41,9 +33,6 @@
   "components/family-app.tsx": {
     "react-hooks/immutability": {
       "count": 2
-    },
-    "react-hooks/preserve-manual-memoization": {
-      "count": 1
     },
     "react-hooks/refs": {
       "count": 8

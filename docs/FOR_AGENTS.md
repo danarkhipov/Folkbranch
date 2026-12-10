@@ -4,10 +4,38 @@ Point your agent at this file (some tools read `AGENTS.md` at the repository roo
 
 This file is for coding agents and automation working in this repository. Humans should follow it too. The full guides are [CONTRIBUTING.md](../CONTRIBUTING.md), [TESTING.md](TESTING.md) and [RELEASING.md](RELEASING.md).
 
+## When you change what is stored
+
+Anything that alters stored data, the archive, API or file formats, settings, or what the UI expects from a stored value must keep every released version's archives working. Check each point before you say "done" (the full policy and how the pipeline works: [MIGRATIONS.md](MIGRATIONS.md)):
+
+1. **Old data still read.** The fixtures in `tests/fixtures/archives/` are made by the released versions' own code.
+2. **An explicit, versioned, idempotent migration with a backup:** a drizzle migration for table shape (add only), a data migration in `lib/db/data-migrations.ts` for what a stored value means. Same copy (`backups/before-migration-*`), one transaction, safe to run twice.
+3. **A fixture and a test** for what the old versions wrote (`scripts/archive-fixture-seed.mjs`, `tests/migration-published-versions.test.ts`).
+4. **A line under Compatibility** in `CHANGELOG.md` (Unreleased).
+5. **`tests/migration-published-versions.test.ts` and `tests/migration-restore-published.test.ts` pass** (they are part of `npx vitest run`).
+
+## When you add a feature that changes data
+
+People and agents must be able to do the same things under the same rules: the owner's assistant, an outside agent over MCP and a person on the screen. Check each point before you say "done". `tests/parity.test.ts` fails on the ones a machine can see.
+
+1. **One write path.** The change is an operation in `lib/ops/registry.ts`, and its REST route is `op(...)`, not a `human(...)` route that writes on its own. A route that must stay on the screen is listed in `UI_ONLY` in `tests/parity.test.ts`, with the reason.
+2. **A tool, or a stated reason.** Every operation becomes a tool for the assistant and over MCP (`lib/ops/tools.ts`); a new read goes into `READS`. If agents must not have it, list it in the parity test with the reason, and under "What an agent can do, and what stays on the screen" in `docs/AI_AND_FORMATS.md`.
+3. **Asked the right way.** `risk: 'write'` for an ordinary edit; `'danger'` for anything that deletes, imports or changes many records, which is asked every time; `ownerOnly` for the owner's own choices; `bulk` for mass changes, which a token's review always holds. `describe()` says in words, with names rather than ids, what will happen; a delete says how much goes with it.
+4. **No wider privacy.** An agent never decides who sees something. Keep `visibility`, `keepPrivate`, `sensitive` and the like out of the tool's input, and refuse them from an agent in `prepare` as well, because REST hands an operation its whole input. A new kind of anything starts hidden from readers. Reads go through the reader's view (`maskedGraph`), and a new read tool joins the reader sweep in `tests/agent-tools.test.ts`.
+   The same holds for who is shown as living: an agent can neither flip `living`/`keepPrivate` nor record a death date, year or place for a living person, through any route (`add_version`, `update_person`, `update_people`, a merging import). It is enforced in `updatePerson` and in `prepare` by `assertAgentKeepsVisibility` (`lib/ops/privacy.ts`); a new operation that writes a card goes through `updatePerson`.
+   A picture an agent uploads (for example `image` of `update_marker_kind`) goes through the one checker the screen uses (`checkMarkerImage` in `lib/marker-image.ts`), travels as a data URI or base64 with its type, and is never printed in `describe()`.
+5. **Labels and answers.** A label in `WRITE` or `CAREFUL` and a step in `DOING` (`lib/agent/labels.ts`), in every language (`locales/*.json`, and the pair in `scripts/legacy/keys.json` and `scripts/i18n-added.json`), and an answer type in `lib/ops/outputs.ts`.
+6. **Agent tests**, as in `tests/agent-eval-g.test.ts`: the assistant does it; an editor token over MCP does it; a reader is not offered it and is refused; a token whose edits go to review only queues it; the history has an entry and one undo takes it back; a reader and a reader token never receive what they may not see; `describe()` reads well. Add the tool to the cases in `tests/agent-outputs.test.ts`. If the MCP list of tools outgrows its budget in `tests/agent-eval-f.test.ts`, shorten descriptions first, then raise the budget with the measured size in the comment.
+7. **Documented.** The tool in `docs/AI_AND_FORMATS.md`, and a line in `CHANGELOG.md` if people will notice.
+8. **In the guide for agents.** A feature an agent can use, or must leave alone, is written into `docs/AGENT_GUIDE.md`: its area's section (and the capability map), a recipe with the real tool names, who may do it, and what an agent must never do with it. A new area of the app gets a topic in `GUIDE_AREAS` (`lib/ops/guide.ts`). Then run `node scripts/gen-agent-guide.mjs`: the guide travels inside the build as `lib/ops/agent-guide-text.ts`. `tests/agent-guide.test.ts` fails when a tool is missing from the guide, the guide names a tool that does not exist, an area has no section, or the MCP instructions outgrow their budget.
+
 ## Where things are
 
 - `lib/ops/`: every change to data. New operations go in `lib/ops/registry.ts`.
 - `lib/db/schema.ts`: database schema. Generate migrations with drizzle-kit and commit them.
+- `lib/save-queue.ts`, `lib/autosave.ts`, `components/page-editor.tsx`, `updatePage` in `lib/ops/pages.ts`: how a page is saved, retried and recovered; read [EDITOR-SAVE.md](EDITOR-SAVE.md) before touching any of them. Its API rules hold for agents too: `update_page` refuses to empty a page that has text unless `intentional: true`, refuses a document over 8 MB (`413`), and treats the same request twice as one; `delete_page` takes `ifBlank`.
+- `lib/sync/`, `lib/sync-server/`, `lib/api/routes/sync.ts`: the sync engine (outbox, shared page editing, the save indicator). Read [ARCHITECTURE-SYNC.md](ARCHITECTURE-SYNC.md) first. Its routes are for the app's pages only and refuse tokens; it calls the same operations as REST, so a new write that people make on the screen goes through `sync.mutate` and an entry in `SYNC_OPS` (`lib/sync-server/push.ts`) pointing at the registry operation, never a second implementation. `pages.content` (JSON) stays the page: agents keep reading and writing it with `update_page`, and open editors merge such a write.
+- `lib/sync/protocol.ts`, `lib/sync-server/compat.ts`, [UPDATE-SAFETY.md](UPDATE-SAFETY.md): the version handshake. Pages send `X-Folkbranch-Client` and get `X-Folkbranch-Server` on every `/api/v1` answer; a page's write across incompatible versions gets `426` with a `reason`. Requests with a token are never refused by it, and the API is unchanged for them. A change to what the sync routes accept raises `SYNC_PROTOCOL`, adds an upgrader and a folder of recorded payloads in `tests/fixtures/sync-protocol/`; a change to the browser outbox's records raises `OUTBOX_SCHEMA` and adds a step to `MIGRATIONS` in `lib/sync/outbox-schema.ts`. `GET /api/version` is public and says which build runs.
 - `lib/languages.ts`: the language registry; `lib/i18n.ts`: lookup; `locales/<code>.json`: every language's words, keyed by the English text; `docs/TRANSLATING.md`: how to add a language.
 - `tests/`: unit and integration tests (Vitest). `tests/ui/` and `tests/e2e/`: browser checks.
 - `scripts/ui-check.mjs`: runs the browser checks.
@@ -23,6 +51,7 @@ This file is for coding agents and automation working in this repository. Humans
 - Never push, tag, publish, release, merge to `main` or deploy without the maintainer's explicit yes for that step. Keep work local until then.
 - Aim pull requests at `develop`. The PR title becomes the squash commit, in Conventional Commits form (`feat:`, `fix:`, `docs:`, `test:`).
 - Readers must never receive living people. A new read tool goes into the reader sweep in `tests/api.test.ts`.
+- A feature that changes data reaches agents too: follow [When you add a feature that changes data](#when-you-add-a-feature-that-changes-data).
 - Migrations only add. Never drop or rename a column or table that holds people's data.
 
 ## Verification before you say "done"

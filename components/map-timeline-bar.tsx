@@ -197,8 +197,8 @@ export function TimelineBar({ min, max, year, playing, speed, show, counts, even
         <button type="button" className="bar-btn map-speed !px-1 font-serif tabular-nums" aria-label={`${t('Speed')}: ${speedText(speed)}`} title={t('Speed')} onClick={onSpeed}>{speedText(speed)}</button>
         <span className="map-now ml-1 w-14 flex-none font-serif text-xl tabular-nums" aria-hidden>{whole}</span>
         {told && <span className="map-caption min-w-0 flex-1 truncate font-serif text-sm italic text-ink-soft" title={told}>{t('Family')} · {told}</span>}
-        {action}
         <span className="map-count ml-auto flex-none text-sm text-ink-soft">{count}</span>
+        {action}
       </div>
       <span className="sr-only" aria-live="polite">{said}</span>
     </div>

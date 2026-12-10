@@ -1,0 +1,277 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img src="docs/brand/logo.svg" alt="Logo do Folkbranch" width="96" height="96">
+  </picture>
+</p>
+
+# Folkbranch: árvore genealógica gratuita, para instalar no seu próprio servidor
+
+*Esta é uma tradução do README em inglês; se os dois textos forem diferentes, vale o inglês.*
+
+**Monte sua árvore genealógica, mantenha as fotos antigas juntas e guarde os relatos em voz dos parentes, em um arquivo privado que a sua família controla.**
+
+Convide os parentes por um link. Eles veem a árvore no celular e enviam um relato com um único botão, sem instalar nada. O Folkbranch é gratuito, de código aberto e roda no seu computador ou no seu servidor.
+
+<div align="center">
+
+[Site](https://folkbranch.com) · [Comece aqui](#install) · [Veja a demonstração](docs/images/demo.gif) · [Versões](https://github.com/danarkhipov/folkbranch/releases/latest)
+
+Idiomas do README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · **Português (Brasil)** · [Français](README.fr.md) · [Ajude a traduzir](docs/TRANSLATING.md)
+
+</div>
+
+![A árvore genealógica do Folkbranch: parentes identificados a partir de uma pessoa, com uma biografia e uma biografia ilustrada abertas ao lado](docs/images/hero-en.png)
+
+[![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
+| Monte a árvore | Reúna os relatos | Guarde a sua história |
+|:--|:--|:--|
+| Gerações, parentescos, retratos e os lugares onde os parentes viveram, em uma única tela ou em um mapa, ano a ano. | Envie a um parente um link com as suas perguntas. Ele toca em Gravar, e você revisa o relato antes de ele entrar no arquivo. | Biografias, documentos digitalizados, fontes e fotos em um único arquivo SQLite e em uma pasta que são seus, com o histórico de alterações. |
+
+**Ir para:** [Instalação](#install) · [Recursos](#features) · [Comparação](#how-it-compares) · [O que ele não faz](#what-it-does-not-do) · [Agentes de IA](#ai-agents) · [Perguntas frequentes](#faq)
+
+<a id="install"></a>
+## Instalação
+
+Uma pessoa da família cuida do arquivo e o instala. Os parentes só abrem um link no navegador. Durante a configuração, você pode optar por carregar uma família fictícia para conhecer o app.
+
+### 1. Um comando em um computador Mac ou Linux
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh
+```
+
+Não precisa de Docker nem de Node: ele traz o que for preciso. Mostra um link; abra-o, dê um nome à sua família e, se quiser, carregue primeiro a família inventada para dar uma olhada.
+
+Quer ler o script antes? O [`install.sh`](install.sh) é curto, e nas [versões](https://github.com/danarkhipov/folkbranch/releases/latest) estão os pacotes e as respectivas somas de verificação.
+
+### 2. Um comando em um servidor Linux, para que os parentes consigam acessar
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server
+```
+
+O instalador nativo para servidor exige systemd e as portas 80 e 443 acessíveis. O HTTPS se configura sozinho e o app inicia junto com o servidor. Acrescente `--domain family.example.com` para usar o seu próprio domínio. Testado em Ubuntu, Debian, AlmaLinux, Rocky, Fedora e Amazon Linux, com reinicialização, e com 512 MB de memória.
+
+### 3. Ou peça à sua IA para instalar (Claude Code, Codex, Cursor)
+
+Cole esta linha no seu agente:
+
+```text
+Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+```
+
+Ele lê o guia de instalação aberto neste repositório, pergunta se deve instalar neste computador ou em um servidor, instala, abre o arquivo e se conecta sozinho. Para antes de qualquer passo que exija a sua senha ou dinheiro.
+
+No **Claude Code** você também pode adicionar o plugin e depois pedir *"Install Folkbranch"*:
+
+```text
+/plugin marketplace add danarkhipov/folkbranch
+/plugin install folkbranch@folkbranch
+```
+
+<details>
+<summary>Outras formas: npx, Docker, Windows, Railway e outras hospedagens</summary>
+
+- Se você tem o Node à mão: `npx folkbranch`. Execute de novo para abrir o app.
+- Com Docker em um servidor: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` executa a imagem com HTTPS automático.
+- Windows: a cada versão são gerados um pacote e um instalador, o `install.ps1`, e ambos são executados em um servidor de build Windows, mas ninguém ainda os testou em um computador Windows de verdade. Com Docker, o caminho é seguro.
+- Railway, Render, Fly.io e outras hospedagens, uma página para cada: [implantação](docs/DEPLOY.md).
+
+</details>
+
+Cópias de segurança, atualizações e servidores: o [guia de hospedagem própria](docs/SELF_HOSTING.md). Ele roda com cerca de 70 MB de memória.
+
+![Abrindo a página de um parente, adicionando um filho no gráfico e vendo a alteração no histórico](docs/images/demo.gif)
+
+## Uma olhada por dentro
+
+| A família em um mapa | Um parente no celular, a quem foi pedido um relato |
+|:--|:--|
+| ![A família em um mapa em um determinado momento: as pessoas colocadas onde viviam, com uma linha do tempo embaixo](docs/images/map-en.png) | <img src="docs/images/story-phone-en.png" alt="Um celular mostrando um link aberto por um parente: uma pergunta e um botão grande Começar a gravar" width="260"> |
+| Aperte Reproduzir e as pessoas se movem entre os lugares da sua vida. Todas as pessoas nestas imagens são inventadas. | Sem conta e sem app: uma pergunta, um botão, e o relato espera a sua revisão. |
+
+
+## Por que as famílias escolhem
+
+- **Os parentes entram por um link.** Sem senha para lembrar. Eles veem o gráfico identificado a partir de onde estão: "seu avô", "sua tia". Depois disso, entram com Google, código por e-mail, Telegram, Yandex ID ou VK ID, o que você ativar.
+- **Uma avó consegue contar uma história com um único botão.** Mande um link: sem conta, um botão grande, e a voz dela espera a sua revisão antes de entrar no arquivo.
+- **Os parentes recebem uma cópia que não precisa de nada.** Um único arquivo com o gráfico, as fichas e as fotos abre em qualquer navegador, sem servidor e sem internet, e as pessoas vivas ficam ocultas.
+- **As pessoas vivas ficam em sigilo.** Leitores, convidados e agentes somente leitura nunca veem parentes vivos, nem qualquer pessoa ou relato que você escolher manter privado. Quem garante isso é o servidor, não a página.
+- **Revise o histórico.** Navegue pelas alterações e desfaça as edições compatíveis. Datas divergentes mantêm as suas fontes lado a lado.
+
+<a id="features"></a>
+## Recursos
+
+**A árvore**
+- Todas as gerações em uma única tela, com cada parente identificado a partir da pessoa que você abre.
+- Adicione um parente por qualquer lado de uma ficha, ou arraste uma linha entre duas pessoas. Arraste qualquer ponta de uma linha para movê-la, ou arraste a alça de um filho até um dos pais, ou até o ponto entre dois pais, para mudar de quem ele é filho.
+- Uniões e filhos desenhados como em um genograma: parceiros não casados tracejados, um divórcio com duas barras, uma separação com uma, e filhos adotivos, de criação e enteados, cada um com seu próprio estilo, com uma legenda no gráfico.
+- Marcadores de genograma nas pessoas, de um catálogo de 80 ou seus, com qualquer ícone, cor ou imagem, e linhas de relacionamento entre duas pessoas (próxima, rompida, em conflito, de cuidado e mais). As sensíveis ficam ocultas para os leitores, e uma única legenda explica o gráfico e o mapa.
+- Veja como duas pessoas são parentes e o caminho entre elas.
+- Um leque de ancestrais para qualquer pessoa: a linhagem inteira em uma única imagem.
+- Lugares com aquilo de que faziam parte, seus nomes antigos e um ponto no mapa, de modo que a busca por um nome histórico de lugar encontre as pessoas associadas ao nome atual.
+- A família em um mapa, ano a ano: aperte Reproduzir e as pessoas se movem entre os lugares da sua vida; acompanhe todo o percurso de uma pessoa, ou a linha de um ancestral até você. O mapa vem com o app, então não pede nada a outro servidor.
+- Uma crônica acrescenta entradas datadas ao lado do mapa da família. As entradas podem incluir lugares, rotas e regiões que mudam.
+- Datas e números: aniversários de nascimento e de casamento dos próximos dois meses, a família em números e um arquivo para a agenda do celular.
+- Salve visões de um ramo. Imprima o gráfico em PDF em uma folha ou em várias.
+- Clique com o botão direito no gráfico: sobre uma pessoa, para abrir, adicionar um pai ou uma mãe, um cônjuge ou um filho, ou excluir; em um espaço vazio, para adicionar alguém ali ou carregar um arquivo. Passe o cursor sobre uma pessoa e toda a linha dela se ilumina.
+
+**Uma página para cada parente**
+- Um editor de blocos com títulos, fotos no texto e links para outros parentes, páginas organizadas em uma árvore que você pode arrastar, um sumário e um índice de todas as páginas.
+- Uma vida em ordem, lida da ficha: nascimento, casamento, filhos, fatos e morte, e seus lugares em um mapa.
+- Versões divergentes de uma data ou de um lugar, cada uma com a sua fonte, para que nada seja sobrescrito.
+- Fatos com campos próprios (uma unidade e uma patente no serviço militar) e as pessoas presentes em um evento, com seus papéis: padrinhos, testemunhas, um padre.
+- Fontes com o número do registro, a data do documento, uma transcrição e o arquivo que o guarda.
+- Marque pessoas nas fotos, grave relatos em voz ou digite o que alguém lhe contou.
+- Imprima uma pessoa, ou guarde-a em PDF: vida, família, fatos, biografia, relatos e fontes em uma ou duas páginas.
+- Encontre e una fichas duplicadas, com opção de desfazer.
+
+**Para toda a família**
+- Peça um relato com até cinco perguntas, a partir da ficha da pessoa de quem se fala. O parente escolhe uma, responde e passa para a próxima, e a gravação espera na ficha até você aceitar.
+- Papéis de dono, editor e leitor. Os leitores sugerem correções para você aceitar.
+- Entre com Google, código por e-mail, Telegram, Yandex ID ou VK ID, cada um ativado nos ajustes com os passos na tela. Veja [formas de entrar](docs/SIGN_IN.md).
+- Esconda dos leitores uma pessoa falecida, ou um único relato. Endereços e telefones de pessoas vivas só são visíveis para os editores.
+- Um link somente para visualização, com senha opcional e data de validade.
+- Funciona no navegador de um celular ou de um computador. A interface está disponível em inglês, espanhol, catalão e russo, com português do Brasil, francês, alemão, italiano, ucraniano e polonês em beta. Nos idiomas em beta, os nomes dos parentescos aparecem, por enquanto, em inglês. [Ajude a revisar uma tradução](docs/TRANSLATING.md). Um guia curto apresenta o app na primeira visita.
+
+**Seus dados continuam seus**
+- Um único arquivo SQLite e uma pasta de fotos no seu servidor. Sem telemetria, a menos que você escolha, e fechado para mecanismos de busca. A única chamada que o servidor faz sozinho pergunta ao GitHub se existe uma versão mais nova, no máximo duas vezes por dia e sem nada sobre o seu arquivo; `FOLKBRANCH_UPDATE_CHECK=off` a desativa. A contagem de instalações fica desligada até o dono clicar em **Conte comigo** nos Ajustes; ela envia oito campos pequenos uma vez por dia (sem nomes, lugares nem conteúdo do arquivo, e sem guardar endereço), e `FOLKBRANCH_TELEMETRY=off` ou `DO_NOT_TRACK=1` a desativa de vez: [o que é enviado](docs/PRIVACY.md).
+- Importe GEDCOM 5.5.1 e 7.0, arquivos do Gramps (.gramps e Gramps XML), Excel, CSV, JSON e texto simples: acrescente à família, una às pessoas que já estão lá ou substitua tudo, e traga as fotos junto com o arquivo. Exporte GEDCOM ou uma cópia completa do arquivo. [Migrar do Gramps ou do webtrees](docs/MOVING.md) é testado com arquivos desses programas.
+- O servidor copia o banco de dados todo dia sozinho, e os ajustes mostram quando foi a última vez.
+- Traga um caso de pesquisa da [skill de parentesco da ex-URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): o que foi comprovado vai para o gráfico, o resto fica como anotação.
+
+**Neste dispositivo, se você quiser**
+- Rostos nas fotos são encontrados e reconhecidos a partir dos que você já marcou. Um nome só aparece quando você confirma.
+- A fala vira texto para os relatos e para conversar com o assistente, com GigaAM para russo ou Whisper.
+- O dono pode conectar um serviço de voz para que os editores possam optar por ditar com ele. O áudio é enviado ao provedor escolhido, e valem as políticas de retenção dele.
+- O reconhecimento de rostos e a transcrição podem rodar localmente. Se um editor escolher um serviço em nuvem configurado, as fotos ou o áudio são enviados a esse provedor. Veja [IA e formatos](docs/AI_AND_FORMATS.md).
+
+![O gráfico da família inteira em uma única tela, mostrando os parentes e suas ligações](docs/images/chart-en.png)
+
+<a id="how-it-compares"></a>
+## Comparação
+
+O Folkbranch é para uma família que guarda a própria história em um servidor seu. [Gramps Web](https://www.grampsweb.org/) e [webtrees](https://webtrees.net/) são projetos de código aberto maduros, com mais ferramentas para pesquisa. MyHeritage, Ancestry e FamilySearch são serviços aos quais se recorre pelos seus acervos de registros, e são comparados [mais abaixo](#and-the-big-services).
+
+| | Folkbranch | Gramps Web | webtrees |
+|---|---|---|---|
+| **Como rodar** | | | |
+| O que é preciso | Um comando em Mac ou Linux, sem Docker. Um único processo com SQLite, cerca de 70 MB de memória¹ | Docker Compose: o app, o Celery e o Valkey, ou hospedagem paga do Grampshub (a partir de € 4 por mês) | PHP e um servidor web, com SQLite ou outro banco de dados |
+| **A família** | | | |
+| Os parentes entram | ✓ Por um link, sem senha nem e-mail. Depois Google, código por e-mail, Telegram, Yandex ID ou VK ID, o que você ativar | Uma senha, ou um serviço de login que você configura | Um nome de usuário e uma senha |
+| Leitura sem conta | ✓ Um link, com senha e data de validade se você quiser | ✗ Todo leitor faz login | ✓ Páginas públicas, abertas a qualquer pessoa |
+| Um parente conta uma história | ✓ Um link com as suas perguntas, um botão para falar, sem conta. Você revisa antes | Enviar uma gravação feita em outro lugar | Enviar uma gravação feita em outro lugar |
+| Uma página para cada pessoa | ✓ Editor de blocos, fotos no texto, links para parentes | ✓ Notas formatadas com imagens, e um blog | Notas e um bloco HTML |
+| Edições sugeridas esperam revisão | ✓ De leitores e agentes | ✗ Os colaboradores adicionam diretamente | ✓ Edições moderadas, definidas por usuário |
+| Histórico e desfazer | ✓ Qualquer alteração, revertida a partir da ficha | ✓ Alterações comparadas e desfeitas | Em parte: histórico, e as edições pendentes podem ser rejeitadas |
+| Os vivos em sigilo | ✓ No servidor, junto com qualquer pessoa ou relato que você escolher | ✓ Marcas de privacidade nos registros | ✓ Regras de privacidade, por pessoa e por parentesco |
+| Uma cópia que não precisa de nada | ✓ Um arquivo HTML com o gráfico, as fichas e as fotos, sem as pessoas vivas | Relatórios em PDF e HTML | Relatórios em PDF e HTML |
+| **IA, nas suas condições** | | | |
+| Agentes de IA via MCP | ✓ Integrado. As edições esperam revisão por padrão; os donos podem conceder acesso de escrita direta | Um servidor de terceiros, lê e escreve | Um módulo de terceiros, as gravações são moderadas |
+| Um assistente no app | ✓ Lê e edita depois que você confirma. Sua chave ou um modelo local | ✓ Responde a perguntas e propõe edições que você aplica com um clique quando o administrador ativa isso. Sua chave ou um modelo local | ✗ |
+| Rostos nas fotos | ✓ Encontrados e associados localmente ou com um serviço em nuvem configurado. Você confirma cada nome | ✓ Encontrados no servidor, nomeados à mão | Marcados à mão, com um módulo |
+| Fala para texto | ✓ No seu dispositivo: GigaAM para russo, Whisper para os outros idiomas, ou um serviço de voz que você paga | ✗ | ✗ |
+| **Onde eles vão além** | | | |
+| Gráficos | A família inteira em uma tela, ou os ancestrais ou descendentes de uma pessoa. Leque de ancestrais, caminho de parentesco, PDF | ✓ Ancestrais, descendentes, ampulheta, leque, parentescos | ✓ Leque, ampulheta, parentescos e mais |
+| Relatórios e livros | O gráfico e a página de uma pessoa em PDF. O assistente redige uma biografia a partir das fontes, para você revisar | ✓ Muitos relatórios | ✓ Muitos relatórios |
+| Mapas e linhas do tempo | ✓ A família em um mapa ao longo dos anos, com as pessoas se movendo entre os lugares da sua vida, e os lugares de cada vida em ordem. Esse mapa vem com o app; o mapa de Lugares aparece quando este dispositivo permite o OpenStreetMap | ✓ Mapas e linhas do tempo | ✓ Mapas e linhas do tempo |
+| Leitura de documentos | ✓ O assistente lê digitalizações, inclusive manuscritos, e propõe o que elas mostram, com o documento como fonte. Precisa de um modelo que enxergue imagens | ✓ Texto de digitalizações (OCR) no servidor. O assistente também pode ler uma captura de tela de uma fonte e propor registros, quando o administrador ativa um modelo que enxergue imagens | ✗ |
+| DNA | ✗ | ✓ Correspondências, navegador de cromossomos, Y-DNA | Guarda apenas anotações sobre DNA |
+
+Verificado em 6 de dezembro de 2026 no código e na documentação oficial: Gramps Web 26.11.3 com a sua API 3.26, e webtrees 2.2.6. Servidores e módulos de terceiros são identificados como tal. "—" significa que não verificamos, não que não exista. Vale a documentação de cada projeto.
+
+¹ Nossa própria medição, com limite de 256 MB, 8 uploads, 40 visualizações de página e uma importação. Não medimos os outros no mesmo trabalho, por isso não damos números para eles.
+
+**Escolha o Gramps Web** se você usa o Gramps Desktop, precisa de DNA ou de muitos tipos de relatório, ou quer que alguém hospede para você (Grampshub, um serviço pago à parte).
+**Escolha o webtrees** se você publica sua pesquisa para outras pessoas, precisa de regras de acesso detalhadas, várias árvores, módulos ou muitos idiomas.
+**Escolha o Folkbranch** se o arquivo é para a família: rodando em uma máquina pequena com um comando, parentes entrando pelo celular sem senha, e edições de agentes revisadas por padrão.
+
+<a id="and-the-big-services"></a>
+### E os grandes serviços
+
+MyHeritage, Ancestry e FamilySearch guardam bilhões de registros, testes de DNA e árvores de outras pessoas. O Folkbranch não tem nada disso. Mas eles também fazem mais pelas famílias do que muita gente imagina:
+
+- **Sem conta.** O *Ask someone for info* da Ancestry permite que qualquer pessoa envie dados ou fotos por um link, para o dono aceitar. Um site de família do MyHeritage pode ser público para convidados, com os vivos ocultos.
+- **Voz.** O MyStories do MyHeritage grava no navegador e transcreve as palavras. O FamilySearch grava até cinco minutos no navegador, e a Ancestry no seu app.
+- **IA.** O GAIA do MyHeritage, lançado em 4 de novembro de 2026, encontra registros e deixa você escolher o que entra na árvore. FamilySearch e Ancestry sugerem parentes e registros para você aceitar, e MyHeritage e Ancestry leem documentos manuscritos.
+
+O que muda é onde o arquivo mora e quem decide. Aqui é o seu servidor, os seus parentes entram sem criar conta em um serviço, o processamento de rostos e de voz pode rodar no dispositivo e as edições de agentes são revisadas por padrão. Os dois combinam: pesquise lá, exporte em GEDCOM e mantenha aqui o arquivo da família.
+
+<a id="what-it-does-not-do"></a>
+## O que ele não faz
+
+De propósito, porque exige o que um servidor de família não tem:
+
+- **Sem acervos de registros nem sugestões.** Eles exigem bilhões de registros digitalizados e licenças. Pesquise no FamilySearch ou na Ancestry, ou deixe um agente fazer isso por meio de servidores MCP de terceiros.
+- **Sem DNA.** Exige um exame de laboratório e guarda os dados mais sensíveis que existem. O Gramps Web faz isso bem.
+- **Sem árvore mundial e sem cruzamento com desconhecidos.** Exige milhões de usuários, e este arquivo é fechado para mecanismos de busca e para estranhos por princípio.
+- **Sem versão hospedada.** Você mesmo o executa, em casa ou em um servidor.
+- **Sem animação de fotos.** Isso não ajuda uma família a guardar a sua história e coloca palavras na boca dos mortos.
+
+Ainda não, e talvez mais adiante:
+
+- Sem relatórios além do gráfico e da página de uma pessoa em PDF. Um livro da família está no [roteiro](docs/ROADMAP.md).
+- Uma árvore por instalação. A interface está em inglês, russo, espanhol e catalão, e em mais seis idiomas como traduções automáticas em beta.
+- Sem sincronização com programas de computador, e sem plugins.
+
+<a id="ai-agents"></a>
+## Agentes de IA
+
+```bash
+cd ~/folkbranch && ./folkbranch connect
+```
+
+Isso cria uma chave e conecta por MCP o Claude Code ou o Codex que ele encontrar no seu computador. Para Cursor, Windsurf e outros, o app mostra o texto exato para colar em **Ajustes → IA → Servidor MCP e tokens de acesso**.
+
+Depois peça ao seu agente algo como *"Encontre o que está faltando no arquivo e sugira fontes"*. Cada edição proposta aparece em palavras, e você aceita ou rejeita. Um assistente opcional no app usa a sua própria chave para OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek ou Moonshot (Kimi). Ele lista os modelos que o serviço realmente tem, recomenda os baratos que testamos ([resultados](docs/MODEL_BENCHMARK.md)), pode se manter sozinho no mais recente deles e, se o serviço retirar um modelo, outro assume o lugar. Papéis e ferramentas estão no [guia de agentes](docs/AGENTS.md).
+
+<a id="faq"></a>
+## Perguntas frequentes
+
+**É gratuito?**
+Sim, sob a AGPL-3.0. Você paga apenas pelo seu próprio servidor, se usar um. O assistente opcional e a voz em nuvem usam as suas chaves junto aos respectivos provedores, que você paga diretamente.
+
+**Preciso de um servidor próprio ou de conhecimento técnico?**
+Não. A sua IA pode instalar no computador que você já usa, ou um comando faz isso, e você abre no navegador. Só é preciso um servidor se os parentes devem acessar o arquivo de qualquer lugar, e o mesmo comando ou a sua IA também configura isso.
+
+**Posso trazer a minha árvore da Ancestry, do MyHeritage ou do Gramps?**
+Sim, se o serviço exporta em GEDCOM. O Folkbranch mostra o que o arquivo contém antes de mudar qualquer coisa. O GEDCOM leva pessoas, ligações, eventos e fontes, mas não as fotos em si: solte as imagens junto com o arquivo e elas serão ligadas às pessoas certas. Veja [migrar do Gramps ou do webtrees](docs/MOVING.md).
+
+**Quem pode ver os dados da minha família?**
+Podem entrar as pessoas que você convidar. Um link válido somente para visualização também dá acesso ao conteúdo que esse link permite, inclusive fotos. O site é fechado para mecanismos de busca, e os leitores não veem parentes vivos.
+
+**Alguma coisa sai do meu servidor?**
+O servidor consulta o GitHub para ver se há novas versões, a menos que `FOLKBRANCH_UPDATE_CHECK=off` esteja definido. A contagem anônima de instalações fica desligada, a menos que o dono a ative ([exatamente o que ela envia](docs/PRIVACY.md)). Conectar um provedor de IA envia a ele o que o assistente lê. Quando selecionada, a voz em nuvem envia o áudio ao seu provedor, e o reconhecimento de rostos em nuvem envia a foto e os rostos marcados. Um modelo local é baixado no navegador quando solicitado. O mapa da família vem com o app. A tela Lugares pode carregar um mapa do OpenStreetMap, que vê a área mostrada na tela.
+
+**O que é preciso para rodar?**
+Um computador Mac ou Linux, ou um servidor Linux compatível com systemd e 512 MB de memória. O próprio app ficou perto de 130 MB em um teste com uma família de 1.000 pessoas e 20 visualizações simultâneas.
+
+**Como faço a cópia de segurança?**
+O servidor copia o banco de dados sozinho todo dia e guarda as últimas sete cópias, e também antes de cada atualização que o altere. Essas cópias ficam no mesmo disco, então baixe também uma cópia completa em **Ajustes → Dados e cópias de segurança**, ou execute `./folkbranch backup`, e guarde-a em outro lugar.
+
+## Documentação
+
+- [Traduções](docs/TRANSLATING.md): revise ou melhore um idioma
+- [Migrar de outro app](docs/MOVING.md): importações de GEDCOM e Gramps
+- [Hospedagem própria](docs/SELF_HOSTING.md): instalação, servidores, domínios, Railway, cópias de segurança, atualizações
+- [Formas de entrar](docs/SIGN_IN.md): Google, código por e-mail, Telegram, Yandex ID e VK ID
+- [Agentes](docs/AGENTS.md): chaves, papéis, o assistente
+- [IA e formatos](docs/AI_AND_FORMATS.md): ferramentas MCP, API REST, o formato de texto, GEDCOM
+- [Testes de modelos](docs/MODEL_BENCHMARK.md): quais modelos de assistente foram testados e como se saíram
+- [Arquitetura](docs/ARCHITECTURE.md): como ele é construído, e por quê
+- [Lançamentos](docs/RELEASING.md): como uma versão é escolhida e um lançamento é feito
+- [Roteiro](docs/ROADMAP.md) e [histórico de alterações](CHANGELOG.md)
+
+## Contribuindo
+
+```bash
+pnpm install && pnpm dev
+```
+
+O app abre em http://localhost:3417 com os dados em `./data`. A `main` é o que é lançado, e o trabalho vai para a `develop`. Veja [CONTRIBUTING.md](CONTRIBUTING.md). Encontrou uma vulnerabilidade? Veja [SECURITY.md](SECURITY.md).
+
+## Licença
+
+[AGPL-3.0](LICENSE). Os nomes de empresas e produtos e os logotipos no app pertencem aos seus donos e apenas indicam de qual serviço se trata.

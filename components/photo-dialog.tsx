@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Expand, ScanFace, Trash2, UserRound, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ScanFace, Trash2, UserRound, X } from 'lucide-react'
 import Lightbox from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import 'yet-another-react-lightbox/styles.css'
@@ -15,7 +15,9 @@ import type { FaceProgress, Guess } from '@/lib/smart/face-id'
 import { cn } from '@/lib/utils'
 import { personName, type Box, type Media } from '@/lib/types'
 import { Mini, PersonPopover } from './person-pickers'
+import { DateField } from './person-fields'
 import { inputClass } from '@/components/ui/input'
+import { DialogControl } from '@/components/ui/icon-button'
 
 export function PhotoDialog({ state, onClose }: { state: { id: string; list?: string[] } | null; onClose: () => void }) {
   const [index, setIndex] = useState(0)
@@ -23,7 +25,7 @@ export function PhotoDialog({ state, onClose }: { state: { id: string; list?: st
   const id = state?.list ? state.list[index] ?? state.id : state?.id
   return (
     <Dialog open={!!state} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-[min(1120px,calc(100vw-32px))] sm:max-w-[min(1120px,calc(100vw-32px))] p-0 overflow-hidden gap-0" showCloseButton={false}>
+      <DialogContent className="max-w-[min(1120px,calc(var(--app-w)-32px))] sm:max-w-[min(1120px,calc(var(--app-w)-32px))] p-0 overflow-hidden gap-0" showCloseButton={false}>
         {id && <Photo key={id} id={id} list={state?.list} index={index} setIndex={setIndex} onClose={onClose} />}
       </DialogContent>
     </Dialog>
@@ -149,13 +151,13 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
 
       <div className="flex flex-col p-4 gap-3 text-sm overflow-auto">
         <div className="flex justify-end -mt-1 -mr-1 gap-0.5">
-          <button className="bar-btn !p-0 w-7 !h-7" title={t('Full screen')} onClick={() => setFull(true)}><Expand size={14} /></button>
-          {canEdit && <button className="bar-btn !p-0 w-7 !h-7" title={t('Delete')} onClick={async () => { if (await confirm(t('Delete this photo? You can undo it in What\'s new.'), t('Delete'))) { await del.mutateAsync(); qc.invalidateQueries({ queryKey: ['pages'] }); onClose() } }}><Trash2 size={14} /></button>}
-          <button className="bar-btn !p-0 w-7 !h-7" title={t('Close')} onClick={onClose}><X size={15} /></button>
+          <DialogControl kind="fullscreen" label={t('Full screen')} aria-haspopup="dialog" aria-expanded={full} onClick={() => setFull(true)} />
+          {canEdit && <DialogControl icon={Trash2} label={t('Delete')} onClick={async () => { if (await confirm(t('Delete this photo? You can undo it in History.'), t('Delete'))) { await del.mutateAsync(); qc.invalidateQueries({ queryKey: ['pages'] }); onClose() } }} />}
+          <DialogControl label={t('Close')} onClick={onClose} />
         </div>
         <MetaField readOnly={!canEdit} className="font-serif text-base" placeholder={t('Caption')} value={m.caption} onSave={(caption) => meta.mutate({ caption })} />
         <div className="flex gap-2 text-ink-soft">
-          <MetaField readOnly={!canEdit} placeholder={t('e.g. 1978')} value={m.date} onSave={(date) => meta.mutate({ date })} />
+          <DateField readOnly={!canEdit} placeholder={t('e.g. 1978')} value={m.date} onSave={(date) => meta.mutate({ date })} />
           <MetaField readOnly={!canEdit} placeholder={t('e.g. Boston')} value={m.place} onSave={(place) => meta.mutate({ place })} />
         </div>
 
@@ -167,7 +169,7 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
               <div key={tag.id} onMouseEnter={() => setHot(tag.id)} onMouseLeave={() => setHot(null)} className="group flex items-center gap-2 rounded-md hover:bg-muted px-1 py-0.5">
                 {p ? (
                   <button className="flex items-center gap-2 min-w-0 flex-1 text-left" onClick={() => { onClose(); focus(p.id, { center: true }) }}>
-                    <Mini person={p} /> <span className="truncate">{personName(p) || t('Hidden_neuter')}</span>
+                    <Mini person={p} /> <span className="min-w-0 break-anywhere">{personName(p) || t('Hidden_neuter')}</span>
                   </button>
                 ) : <span className="min-w-0 flex-1 truncate">{tag.label || t('No caption')}</span>}
                 {canEdit && p && tag.x !== null && <button title={t('Set as avatar')} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity text-ink-faint hover:text-ink" onClick={() => avatar.mutate({ personId: p.id, crop: squareCrop(tag as Box, m.width, m.height) })}><UserRound size={14} /></button>}

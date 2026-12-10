@@ -20,7 +20,7 @@ Checked on files written the way Gramps 6 and webtrees 2.2 write them, in `tests
 
 ## What does not
 
-- **Photos and other files.** A GEDCOM file only names them. Upload the photos to each person afterwards. The preview says how many links to files it found.
+- **Photos and other files inside the file.** A GEDCOM file only names them. Choose the photos and documents together with the tree file in the import window: a file goes to a person if the tree names it, or if its name holds the person's number from the tree or their given name and surname, and the others can be chosen by hand. The preview says how many links to files it found. Photos you add later can be uploaded on each person's card.
 - **Places as records** with their old names and coordinates, and archives with an address, live only in Folkbranch and its full copy. GEDCOM carries the place name.
 - **Research notes kept outside people and families,** such as Gramps tasks or webtrees' stories and news.
 

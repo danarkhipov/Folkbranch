@@ -21,7 +21,7 @@ describe('the brand', () => {
   })
 
   it('tells people to run the command the installer actually puts there', () => {
-    const texts = ['README.md', 'README.ru.md', '.env.example', 'skills/folkbranch/SKILL.md', 'docs/SELF_HOSTING.md', 'docs/AGENTS.md', 'components/settings/setup-guide.tsx']
+    const texts = ['README.md', 'README.ru.md', ...['uk', 'de', 'es', 'ca', 'pl', 'it', 'pt-BR', 'fr'].map((l) => `README.${l}.md`), '.env.example', 'skills/folkbranch/SKILL.md', 'docs/SELF_HOSTING.md', 'docs/AGENTS.md', 'components/settings/setup-guide.tsx']
     expect(existsSync('folkbranch')).toBe(true)
     for (const file of texts) expect(readFileSync(file, 'utf8'), file).not.toMatch(/\.\/family\b/)
   })

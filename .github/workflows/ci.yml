@@ -1,7 +1,10 @@
 name: CI
 on:
   push:
-    branches: [main, develop]
+    # release/** : the stacked release branches (release/1-genogram → release/2-features → release/3-ui-kit) are checked on
+    # every push too, not only when a pull request is open on them.
+    branches: [main, develop, 'release/**']
+  # Every pull request, whatever its base: a stacked one aimed at another release/* branch is checked exactly like one aimed at develop.
   pull_request:
 
 permissions:
@@ -34,15 +37,22 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Types and ESLint (old findings are listed in eslint-suppressions.json; new ones fail)
+      - name: Types and ESLint (old findings are listed in eslint-suppressions.json; new ones fail, and so do stale suppressions)
         run: pnpm lint
-      - run: pnpm test
-      - name: Translations are complete and consistent (missing, unused and duplicate phrases, placeholders, plural forms)
-        run: pnpm i18n:check
+      # The same stages as `pnpm verify` on a laptop (scripts/verify.mjs), with its summary table in the job summary: translations,
+      # the UI-kit and modularity ratchets with the import-cycle check, then every unit test, the migration suites included.
+      - name: Translations, ratchets (UI kit, modularity, no import cycles) and every unit and migration test
+        run: pnpm verify --only i18n,ratchets,unit
+      - name: Keep the stage logs
+        if: failure()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: verify-logs-test
+          path: .local/verify
+          retention-days: 14
+          if-no-files-found: ignore
       - name: No dependency with a known high or critical vulnerability
         run: pnpm audit --audit-level high
-      - name: No circular imports
-        run: pnpm exec madge --circular --extensions ts,tsx --ts-config tsconfig.json app components lib
 
   dependency-review:
     if: github.event_name == 'pull_request'
@@ -112,8 +122,57 @@ jobs:
         run: node tests/e2e/server-install.mjs
 
   ui:
-    # The app as a person sees it, on an invented family: the screens at phone, tablet and laptop sizes, the map and its
-    # layers in four languages, the map scenario. The screenshots are kept, so a reviewer can look without running it.
+    # The app as a person sees it, on an invented family: every browser check of tests/ui/checks.mjs, in three shards that run at
+    # once, through `pnpm verify` (a failed check runs once more alone: a pass then is reported as flaky in the job summary, two
+    # failures fail the job). Playwright's own Chromium, cached. The screenshots and every check's log are kept.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      FG_CHANNEL: bundled
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright's Chromium
+        id: browsers
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Playwright's Chromium and the libraries it needs
+        run: ${{ steps.browsers.outputs.cache-hit == 'true' && 'pnpm exec playwright-core install-deps chromium' || 'pnpm exec playwright-core install --with-deps chromium' }}
+      - run: pnpm build
+      - name: Browser checks, shard ${{ matrix.shard }} of 3
+        run: pnpm verify --only ui --shard ${{ matrix.shard }}/3
+      - name: Keep the screenshots of every state it looked at
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: ui-screenshots-${{ matrix.shard }}
+          path: ui-shots
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Keep each check's log
+        if: failure()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: verify-logs-ui-${{ matrix.shard }}
+          path: .local/verify
+          retention-days: 14
+          if-no-files-found: ignore
+
+  rehearsal:
+    # The release rehearsal (scripts/rehearse-release.mjs) on every archive a released version made (tests/fixtures/archives):
+    # the startup migrations, every page body by hash, the backup they make and a restore of it, shared editing on the biggest
+    # pages, export → import, and the server with the chart in a browser. The same command the owner runs on a copy of a real archive.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -124,15 +183,25 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright's Chromium
+        id: browsers
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Playwright's Chromium and the libraries it needs
+        run: ${{ steps.browsers.outputs.cache-hit == 'true' && 'pnpm exec playwright-core install-deps chromium' || 'pnpm exec playwright-core install --with-deps chromium' }}
+      - name: The migration suites on their own, so a failure there is named as one
+        run: pnpm exec vitest run tests/migration-published-versions.test.ts tests/migration-restore-published.test.ts tests/migrations-order.test.ts tests/safe-migrate.test.ts tests/upgrade-from-1-6.test.ts tests/sync-page-doc.test.ts tests/archive.test.ts
       - run: pnpm build
-      - name: Browser checks (layout, map layers, map scenario)
-        run: node scripts/ui-check.mjs --no-build
-      - name: Keep the screenshots of every state it looked at
+      - name: Rehearse this version on every released version's archives
+        run: pnpm rehearse --fixture all
+      - name: Keep the rehearsal reports
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: ui-screenshots
-          path: ui-shots
+          name: rehearsal-reports
+          path: .local/rehearsals
           retention-days: 14
           if-no-files-found: ignore
 

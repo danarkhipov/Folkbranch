@@ -8,6 +8,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { assistantActor } from '../lib/agent/agent'
 import { getDb, schema } from '../lib/db'
 import { accessRoutes } from '../lib/api/routes/access'
+import { chronicleRoutes } from '../lib/api/routes/chronicle'
 import { contentRoutes } from '../lib/api/routes/content'
 import { exchangeRoutes } from '../lib/api/routes/exchange'
 import { familyRoutes } from '../lib/api/routes/family'
@@ -19,6 +20,10 @@ import { uploadMedia } from '../lib/ops/media'
 import { requestInfo } from '../lib/ops/story-requests'
 import { OPS } from '../lib/ops/registry'
 import { TOOLS, toolsFor } from '../lib/ops/tools'
+import { OUTPUTS } from '../lib/ops/outputs'
+import { stepLabel, TOOL_NAMES } from '../lib/agent/labels'
+import { dispatch } from '../lib/ops/proposals'
+import { z } from 'zod'
 import { editor, loadFamily, owner, reader } from './fixture-family'
 
 let f: Awaited<ReturnType<typeof loadFamily>>
@@ -177,13 +182,14 @@ const ASSISTANT_ONLY_OPS: Record<string, string> = {
 /** Routes a token may call, and the tool that does the same. */
 const ROUTE_TOOL: Record<string, string> = {
   'GET proposals': 'my_proposals', 'GET proposals/mine': 'my_proposals',
-  'GET search': 'search_archive', 'GET gaps': 'find_gaps', 'GET history': 'get_history',
+  'GET search': 'search_archive', 'GET guide': 'describe_app', 'GET gaps': 'find_gaps', 'GET history': 'get_history',
   'GET media': 'list_photos', 'GET media/:id': 'list_photos', 'GET media/:id/file': 'view_photo', 'GET persons/:id/media': 'list_photos',
   'GET text/export': 'export_text', 'POST text/preview': 'preview_text', 'GET gedcom/export': 'export_gedcom',
-  'GET places': 'list_places', 'GET place-guesses': 'get_place_suggestions',
+  'GET places': 'list_places', 'GET marker-kinds': 'list_markers', 'GET genogram': 'list_markers', 'GET tie-kinds': 'list_tie_kinds', 'GET place-guesses': 'get_place_suggestions',
+  'GET chronicle': 'list_chronicle', 'GET chronicle/switches': 'list_chronicle', 'GET chronicle/:key/shape': 'list_chronicle',
   'GET me': 'get_overview', 'GET graph': 'get_person', 'GET pages/:id': 'get_page', 'GET persons/:id/pages': 'list_pages',
   'GET persons/:id/stories': 'GAP',
-  'GET persons/:id/history': 'GAP', 'GET repositories': 'GAP', 'GET views': 'GAP', 'GET persons/:id/avatar': 'GAP', 'GET stories/:id/audio': 'GAP',
+  'GET persons/:id/history': 'GAP', 'GET repositories': 'list_archives', 'GET views': 'list_views', 'GET persons/:id/avatar': 'GAP', 'GET stories/:id/audio': 'GAP',
 }
 /** The same, for what only a signed-in person may call: either a tool exists, or the reason it must not. */
 const HUMAN_TOOL: Record<string, string> = {
@@ -192,23 +198,32 @@ const HUMAN_TOOL: Record<string, string> = {
   'POST places': 'create_place', 'PUT places/:id': 'update_place', 'POST places/:id/merge': 'merge_places', 'POST place-guesses': 'update_place',
   'GET settings': 'get_settings', 'PATCH settings': 'update_settings', 'GET users': 'list_users', 'PATCH users/:id': 'set_user_role',
   'GET invites': 'list_invites', 'POST invites': 'create_invite', 'DELETE invites/:id': 'revoke_invite',
+  'DELETE places/:id': 'delete_place', 'POST repositories': 'add_archive', 'PUT repositories/:id': 'update_archive', 'DELETE repositories/:id': 'delete_archive',
+  'POST views': 'create_view', 'DELETE views/:id': 'delete_view', 'PUT views/:id/pin': 'set_card_position', 'DELETE views/:id/pins': 'reset_card_positions', 'POST marker-kinds/order': 'reorder_marker_kinds',
   'POST gedcom/preview': 'preview_gedcom', 'POST case/preview': 'import_kinship_case',
+  // An uploaded icon travels in the tools too: image (a data URI, or base64 with imageType), checked by checkMarkerImage like the screen's.
+  'POST marker-kinds': 'create_marker_kind', 'PUT marker-kinds/:id': 'update_marker_kind', 'DELETE marker-kinds/:id': 'delete_marker_kind', 'GET marker-kinds/:id/uses': 'delete_marker_kind',
+  'GET chronicle/:key/edit': 'list_chronicle', 'PUT chronicle/:key/edit': 'chronicle_put', 'PATCH chronicle/:key/edit': 'chronicle_put', 'DELETE chronicle/:key/edit': 'chronicle_delete',
 }
 /** Screen-only on purpose, by the start of the path. */
 const UI_ONLY: [RegExp, string][] = [
   [/^(ai\/|ai-settings|assistant\/)/, 'secrets and settings of the AI itself: a key must never pass through a model'],
   [/^(tokens|sign-in-methods|shares|update|backups|setup|users\/:id|invites)/, 'access, sign-in, sharing, updates and backups: the owner’s own screens'],
+  [/^stats/, 'whether this install is counted is the owner’s own privacy choice about what leaves the server: an agent must not switch it on, and it holds no archive data to read'],
   [/^(faces|transcri)/, 'cloud services with their own keys and a person’s recordings and scans'],
   [/^(proposals\/:id|proposals\/suggest)/, 'accepting or rejecting a draft is a person’s decision; an agent’s own drafts are my_proposals'],
   [/^(persons\/:id\/contacts)/, 'how to reach a living relative: private, for editors’ eyes only'],
-  [/^(presence|link-address|views|me$)/, 'what is on a person’s own screen'],
+  [/^(presence|link-address|me$)/, 'what is on a person’s own screen'],
+  [/^me\/assistant-shown$/, 'whether this person\u2019s screen has the AI assistant button and chat: a personal interface preference, not something an agent sets (agents are not affected by it)'],
+  [/^me\/date-format$/, 'how this person reads dates on their own screen: a personal display preference, never an agent’s to set; the archive-wide default is update_settings (owner, asked first)'],
   [/^demo\/ai$/, 'the public demo’s message counter, shown in the assistant panel'],
   [/^(stories|proposals\/:id\/ops)/, 'a story is a recording: it goes through a link or the app and waits for review (see create_story)'],
   [/^(merge$|duplicates\/dismiss)/, 'merging two cards is a person’s own act (mergePeople refuses a token and the assistant); the tools only compare'],
-  [/^(places\/:id$|repositories)/, 'deleting a place or an archive, and the list of archives: left to the screen, not asked for yet'],
+  [/^genogram$/, 'whether markers of sexuality and gender identity are offered at all is the owner’s sensitive choice in Settings → Genogram; while it is off add_marker refuses them and list_markers leaves them out'],
+  [/^chronicle$/, 'whether the map shows the history and the chronicle, and to whom, is the owner’s choice in Settings → Map: it opens entries to readers; an agent’s entries stay off until the owner turns them on'],
 ]
 
-const routes = [...accessRoutes, ...contentRoutes, ...exchangeRoutes, ...familyRoutes, ...Object.values({ faceRoutes }).flat(), ...Object.values({ speechRoutes }).flat()]
+const routes = [...accessRoutes, ...chronicleRoutes, ...contentRoutes, ...exchangeRoutes, ...familyRoutes, ...Object.values({ faceRoutes }).flat(), ...Object.values({ speechRoutes }).flat()]
 
 describe('every operation and route has a tool, or a reason', () => {
   it('every registry operation is a tool on MCP, or listed here with its reason', () => {
@@ -239,6 +254,63 @@ describe('every operation and route has a tool, or a reason', () => {
 
   it('what cannot be reached from MCP is the same short list the docs name', () => {
     expect(Object.keys(OP_ALLOWLIST).concat(Object.keys(ASSISTANT_ONLY_OPS)).sort()).toEqual(['create_story', 'rollback_to'])
-    expect(Object.entries(ROUTE_TOOL).filter(([, v]) => v === 'GAP').map(([k]) => k).sort()).toEqual(['GET persons/:id/avatar', 'GET persons/:id/history', 'GET persons/:id/stories', 'GET repositories', 'GET stories/:id/audio', 'GET views'])
+    expect(Object.entries(ROUTE_TOOL).filter(([, v]) => v === 'GAP').map(([k]) => k).sort()).toEqual(['GET persons/:id/avatar', 'GET persons/:id/history', 'GET persons/:id/stories', 'GET stories/:id/audio'])
+  })
+})
+
+// ── What every operation an agent can call must bring with it ─────────────────────────────────────────────
+
+/** Fields that decide who may see something. An agent never sets them: a person does, on the card or in Settings. */
+const PRIVACY_FIELDS = new Set(['visibility', 'keepPrivate', 'sensitive'])
+
+/** Every field name anywhere inside a schema: objects, lists, optional and default wrappers, unions. */
+function fieldNames(schema: z.ZodType, out = new Set<string>(), seen = new Set<unknown>()): Set<string> {
+  if (seen.has(schema)) return out
+  seen.add(schema)
+  const def = (schema as unknown as { _zod: { def: Record<string, any> } })._zod.def
+  if (schema instanceof z.ZodObject) for (const [k, v] of Object.entries(schema.shape)) { out.add(k); fieldNames(v as z.ZodType, out, seen) }
+  for (const key of ['innerType', 'element', 'valueType', 'in', 'out', 'left', 'right']) if (def[key]) fieldNames(def[key], out, seen)
+  for (const o of def.options ?? []) fieldNames(o, out, seen)
+  return out
+}
+
+/**
+ * An operation whose input can say who sees something, with an agent's call that tries to open it to readers. The
+ * input reaches the operation whole over REST, so each must refuse it in prepare (the tool's narrower schema guards
+ * only MCP and the assistant). A new operation with such a field fails below until it refuses agents and is listed here.
+ */
+const WIDENS: Record<string, () => Record<string, unknown>> = {
+  create_person: () => ({ person: { givenName: 'Открытый', surname: 'Тестов', keepPrivate: false } }),
+  update_person: () => ({ id: f.nikolai.id, patch: { markers: [{ id: 'm-open', kind: 'alcohol-misuse', visibility: 'readers' }] } }),
+  update_people: () => ({ changes: [{ id: f.nikolai.id, patch: { keepPrivate: false } }] }),
+  add_tie: () => ({ aId: f.nikolai.id, bId: f.ivan.id, kind: 'cut-off', visibility: 'readers' }),
+  update_tie: () => ({ id: 'any', visibility: 'readers' }),
+}
+
+describe('every operation is ready for agents', () => {
+  it('has a label for the chat, in the list that matches how far it asks, a step label, and a declared answer', () => {
+    for (const [name, d] of Object.entries(OPS)) {
+      if (d.internal) continue
+      const list = d.risk === 'write' ? TOOL_NAMES.write : TOOL_NAMES.careful
+      expect(list, `${name}: add its label to ${d.risk === 'write' ? 'WRITE' : 'CAREFUL'} in lib/agent/labels.ts`).toContain(name)
+      expect(stepLabel(name, 'en'), `${name}: add its step to DOING in lib/agent/labels.ts`).not.toBe(name)
+      expect(OUTPUTS[name], `${name}: declare its answer in lib/ops/outputs.ts`).toBeDefined()
+    }
+    for (const t of TOOLS) expect(OUTPUTS[t.name], `${t.name}: declare its answer in lib/ops/outputs.ts`).toBeDefined()
+  })
+
+  it('an agent cannot open anything to readers through an operation’s input, over any surface', async () => {
+    const withPrivacy = Object.entries(OPS).filter(([, d]) => !d.internal && [...fieldNames(d.input)].some((k) => PRIVACY_FIELDS.has(k))).map(([n]) => n).sort()
+    expect(withPrivacy, 'an operation can say who sees something: make prepare refuse it from an agent, and list the attempt in WIDENS').toEqual(Object.keys(WIDENS).sort())
+    for (const [name, args] of Object.entries(WIDENS)) {
+      const tool = TOOLS.find((t) => t.name === name)!
+      // The schema a model is given has no such field: MCP and the assistant refuse it before the operation runs.
+      expect([...fieldNames(tool.input)].filter((k) => PRIVACY_FIELDS.has(k)), `${name} offers a privacy field to models`).toEqual([])
+      // And REST, which hands the operation its whole input, is refused by the operation itself.
+      for (const who of [token(false), asAssistant(owner)]) {
+        await expect(dispatch(who, name, args()), `${name} as ${who.tokenId ? 'a token' : 'the assistant'}`).rejects.toMatchObject({ status: expect.any(Number) })
+        await dispatch(who, name, args()).catch((e) => expect([400, 403, 404], `${name}: ${e.message}`).toContain(e.status))
+      }
+    }
   })
 })

@@ -1,5 +1,7 @@
 // GEDCOM 5.5.1 and 7.0: a deterministic parser and writer. No model is involved.
-import type { Fact, Graph, Lang, Person, Place, PlaceName, Source } from './types'
+import type { Certainty, Fact, Graph, Lang, Marker, MarkerVisibility, Person, Place, PlaceName, Source, Tie } from './types'
+import { catalogueMarker } from './genogram'
+import { tieDef } from './genogram-ties'
 import { findPlace, onMap } from './places'
 import { translatePair, translate } from './i18n'
 import { factWords } from './fact-kinds'
@@ -80,7 +82,8 @@ export function fromGedDate(v: string): string {
 }
 
 export function toGedDate(v: string, lang: Lang = 'ru'): string {
-  const s = v.trim()
+  // One line, always: a date with a line break in it would start a record of its own in the file.
+  const s = v.replace(/\s+/g, ' ').trim()
   const range = s.match(/^([^–]+)–([^–]+)$/)
   if (range) return `BET ${toGedDate(range[1], lang)} AND ${toGedDate(range[2], lang)}`
   if (/^[<>]/.test(s)) return `${s[0] === '<' ? 'BEF' : 'AFT'} ${toGedDate(s.slice(1), lang)}`
@@ -146,7 +149,21 @@ export interface ImportedPerson {
   sources: Source[]
   /** Files the person is linked to (OBJE): their path as written, which the files that come with the tree are matched to. */
   media: { file: string; title: string }[]
+  /** Genogram markers (_GENOGRAM): `kind` as the file names it, `label` for a kind this archive may not have. */
+  markers: ImportedMarker[]
+  /** Relationship lines to other people of the file (_GENOTIE), written on the first person's record. Optional: readers of other formats give none. */
+  ties?: ImportedTie[]
 }
+
+/** A relationship line as a file gives it: `with` is the other person's xref, resolved once every record is read. */
+export interface ImportedTie { kind: string; label: string; with: string; direction?: 'forward' | 'mutual' | 'backward'; note: string; from: string; to: string; source: string; certainty?: Certainty; visibility?: MarkerVisibility }
+
+export interface ImportedMarker { kind: string; label: string; note: string; from: string; to: string; source: string; certainty?: Certainty; visibility?: MarkerVisibility }
+
+/** Folkbranch's own tag for a genogram marker on a person. Other programs keep or skip it; see docs/AI_AND_FORMATS.md. */
+export const MARKER_TAG = '_GENOGRAM'
+/** Folkbranch's own tag for a relationship line from this person to another one (_WITH), with its kind under TYPE. */
+export const TIE_TAG = '_GENOTIE'
 
 export interface Imported {
   version: string
@@ -191,7 +208,7 @@ function uniqueSources(list: Source[]) {
 }
 
 /** What the importer reads; housekeeping tags say nothing about the family. */
-const READ_TAGS = new Set(['NAME', 'SEX', 'BIRT', 'DEAT', 'FAMC', 'FAMS', 'NOTE', 'SNOTE', 'SOUR', 'ADOP', 'EVEN', 'HUSB', 'WIFE', 'CHIL', 'MARR', 'DIV', 'RESN', 'ASSO', 'NCHI', 'NMR'])
+const READ_TAGS = new Set([MARKER_TAG, TIE_TAG, 'NAME', 'SEX', 'BIRT', 'DEAT', 'FAMC', 'FAMS', 'NOTE', 'SNOTE', 'SOUR', 'ADOP', 'EVEN', 'HUSB', 'WIFE', 'CHIL', 'MARR', 'DIV', 'RESN', 'ASSO', 'NCHI', 'NMR'])
 const HOUSEKEEPING = new Set(['CHAN', 'RIN', 'REFN', 'UID', '_UID', 'CREA', 'RFN', 'AFN'])
 
 /** What a file holds that will not come across: said before importing, so nothing is lost silently. */
@@ -268,6 +285,27 @@ export function parseGedcom(text: string, lang: Lang = 'ru'): Imported {
       neverMarried: val(r, 'NMR').trim() === '0',
       quality: bestQuality(r),
       media: mediaOf(r),
+      markers: r.children.filter((c) => c.tag === MARKER_TAG).map((c): ImportedMarker => {
+        const span = val(c, 'DATE').match(/^(?:FROM\s+(.+?))?\s*(?:TO\s+(.+))?$/i)
+        const certainty = val(c, '_CERT'), visibility = val(c, '_VIS')
+        return {
+          kind: val(c, 'TYPE'), label: c.value.trim(), note: c.children.filter((x) => x.tag === 'NOTE').map(noteOf).filter(Boolean).join('\n'),
+          from: span?.[1] ? fromGedDate(span[1]) : '', to: span?.[2] ? fromGedDate(span[2]) : '', source: val(c, 'SOUR'),
+          ...(certainty === 'documented' || certainty === 'family' || certainty === 'assumed' ? { certainty } : {}),
+          ...(visibility === 'readers' || visibility === 'editors' ? { visibility } : {}),
+        }
+      }).filter((m) => m.kind || m.label),
+      ties: r.children.filter((c) => c.tag === TIE_TAG).map((c): ImportedTie => {
+        const span = val(c, 'DATE').match(/^(?:FROM\s+(.+?))?\s*(?:TO\s+(.+))?$/i)
+        const certainty = val(c, '_CERT'), visibility = val(c, '_VIS'), dir = val(c, '_DIR').toLowerCase()
+        return {
+          kind: val(c, 'TYPE'), label: c.value.trim(), with: val(c, '_WITH').trim(), note: c.children.filter((x) => x.tag === 'NOTE').map(noteOf).filter(Boolean).join('\n'),
+          from: span?.[1] ? fromGedDate(span[1]) : '', to: span?.[2] ? fromGedDate(span[2]) : '', source: val(c, 'SOUR'),
+          ...(dir === 'forward' || dir === 'mutual' || dir === 'backward' ? { direction: dir } : {}),
+          ...(certainty === 'documented' || certainty === 'family' || certainty === 'assumed' ? { certainty } : {}),
+          ...(visibility === 'readers' || visibility === 'editors' ? { visibility } : {}),
+        }
+      }).filter((t) => (t.kind || t.label) && t.with),
       notes: r.children.filter((c) => c.tag === 'NOTE' || c.tag === 'SNOTE').map(noteOf).filter(Boolean),
       facts: r.children
         .filter((c) => c.tag === 'EVEN' || c.tag in FACT_TAGS)
@@ -382,8 +420,38 @@ function factLines(f: Fact, lang: Lang, xrefOf?: (id: string) => string | undefi
   return lines
 }
 
+/**
+ * A genogram marker: the label as words for any program, the kind's id under TYPE so Folkbranch reads it back as the same
+ * marker, then dates, a note, a source, how sure it is and who may see it.
+ */
+function markerLines(m: Marker, label: string, lang: Lang) {
+  const lines = [...textLines(1, MARKER_TAG, label), `2 TYPE ${m.kind}`]
+  const from = m.from?.trim(), to = m.to?.trim()
+  if (from || to) lines.push(`2 DATE ${[from && `FROM ${toGedDate(from, lang)}`, to && `TO ${toGedDate(to, lang)}`].filter(Boolean).join(' ')}`)
+  if (m.note) lines.push(...textLines(2, 'NOTE', m.note))
+  if (m.source) lines.push(...textLines(2, 'SOUR', m.source))
+  if (m.certainty) lines.push(`2 _CERT ${m.certainty}`)
+  if (m.visibility) lines.push(`2 _VIS ${m.visibility}`)
+  return lines
+}
+
+/**
+ * A relationship line, on the record of the person it runs from: the kind's name as words, its id under TYPE, the other
+ * person's record under _WITH and which way it runs under _DIR, then what a marker has.
+ */
+function tieLines(t: Tie, label: string, withRef: string, lang: Lang) {
+  const lines = [...textLines(1, TIE_TAG, label), `2 TYPE ${t.kind}`, `2 _WITH ${withRef}`, `2 _DIR ${t.direction === 'forward' ? 'FORWARD' : 'MUTUAL'}`]
+  const from = t.from?.trim(), to = t.to?.trim()
+  if (from || to) lines.push(`2 DATE ${[from && `FROM ${toGedDate(from, lang)}`, to && `TO ${toGedDate(to, lang)}`].filter(Boolean).join(' ')}`)
+  if (t.note) lines.push(...textLines(2, 'NOTE', t.note))
+  if (t.source) lines.push(...textLines(2, 'SOUR', t.source))
+  if (t.certainty) lines.push(`2 _CERT ${t.certainty}`)
+  if (t.visibility) lines.push(`2 _VIS ${t.visibility}`)
+  return lines
+}
+
 /** `lang` is the archive's: a Spanish or Catalan one has its own words for dates and kinds of fact. */
-export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: string; pageWord?: string; lang?: Lang; places?: Place[] }): string {
+export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: string; pageWord?: string; lang?: Lang; places?: Place[]; markerLabel?: (kind: string) => string; tieLabel?: (kind: string) => string }): string {
   const lang = opts.lang ?? 'ru'
   const out = ['0 HEAD', `1 SOUR ${opts.source}`, '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8']
   const hide = (p: Person) => opts.hideLiving && (p.living || !!p.keepPrivate)
@@ -402,6 +470,8 @@ export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: s
   const famList = [...fams.values()]
   const famRef = (i: number) => `@F${i + 1}@`
   const sexOf = new Map(graph.persons.map((p) => [p.id, p.sex]))
+  const tiesFrom = new Map<string, Tie[]>()
+  for (const t of graph.ties ?? []) tiesFrom.set(t.aId, [...(tiesFrom.get(t.aId) ?? []), t])
   for (const p of graph.persons) {
     out.push(`0 ${xref.get(p.id)} INDI`)
     if (hide(p)) {
@@ -429,6 +499,14 @@ export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: s
         if (p.deathPlace) out.push(...placeLines(2, p.deathPlace, p.deathPlaceId, opts.places))
       }
       for (const f of p.facts) out.push(...factLines(f, lang, (id) => { const q = people.get(id); return q && !hide(q) ? xref.get(id) : undefined }, opts.places))
+      const markerLabel = opts.markerLabel ?? ((kind: string) => { const c = catalogueMarker(kind); return c ? translate(lang, c.label) : kind })
+      for (const m of p.markers ?? []) out.push(...markerLines(m, markerLabel(m.kind), lang))
+      // Only between two people the file names: a line to someone hidden or left out would say they exist.
+      const tieLabel = opts.tieLabel ?? ((kind: string) => { const d = tieDef(kind); return d ? translate(lang, d.label) : kind })
+      for (const t of tiesFrom.get(p.id) ?? []) {
+        const other = people.get(t.bId)
+        if (other && !hide(other)) out.push(...tieLines(t, tieLabel(t.kind), xref.get(other.id)!, lang))
+      }
       for (const s of p.sources) {
         out.push(...textLines(1, 'SOUR', s.title))
         const page = [s.ref, s.page && `${opts.pageWord ?? 'л.'} ${s.page}`].filter(Boolean).join(', ')
@@ -450,17 +528,19 @@ export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: s
     if (husb) out.push(`1 HUSB ${xref.get(husb)}`)
     if (wife) out.push(`1 WIFE ${xref.get(wife)}`)
     f.children.forEach((c) => out.push(`1 CHIL ${xref.get(c.id)}`))
+    // When a spouse is left out, so are the dates and place of the union: they would date the living person's life.
+    const quiet = parents.some((x) => { const q = people.get(x); return !!q && hide(q) })
     if (f.kind === 'marriage') {
       out.push('1 MARR')
-      if (f.start) out.push(`2 DATE ${toGedDate(f.start, lang)}`)
-      if (f.place) out.push(...placeLines(2, f.place, f.placeId, opts.places))
+      if (quiet) { /* the union stays, with nothing about it */ } else if (f.start) out.push(`2 DATE ${toGedDate(f.start, lang)}`)
+      if (!quiet && f.place) out.push(...placeLines(2, f.place, f.placeId, opts.places))
     }
     if (f.endKind === 'separated') {
       out.push('1 EVEN', '2 TYPE Separation')
-      if (f.end && f.end !== '?') out.push(`2 DATE ${toGedDate(f.end, lang)}`)
+      if (!quiet && f.end && f.end !== '?') out.push(`2 DATE ${toGedDate(f.end, lang)}`)
     } else if (f.end && f.endKind !== 'widowed') {
       out.push('1 DIV')
-      if (f.end !== '?') out.push(`2 DATE ${toGedDate(f.end, lang)}`)
+      if (!quiet && f.end !== '?') out.push(`2 DATE ${toGedDate(f.end, lang)}`)
     }
   })
   out.push('0 TRLR')

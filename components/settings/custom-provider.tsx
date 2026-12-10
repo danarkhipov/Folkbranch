@@ -52,7 +52,7 @@ export function CustomProviderForm({ initial, onSaved, onCancel }: { initial: Ow
 
   return (
     <form ref={form} aria-label={initial ? t('Edit your provider') : t('Add your own provider')} className="flex flex-col gap-3 bg-[#fcfaf5] p-4" onSubmit={(e) => { e.preventDefault(); if (ready) void save() }}>
-      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Name')}
           <Input name="provider-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('Shown in the list of providers')} />
         </label>
@@ -81,7 +81,7 @@ export function CustomProviderForm({ initial, onSaved, onCancel }: { initial: Ow
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="bar-btn on" disabled={!!busy || !ready}>{busy === 'save' ? t('Saving…') : t('Save')}</button>
         <button type="button" className="bar-btn" disabled={!!busy || !baseUrl.trim() || !model.trim()} onClick={() => void test()}>{busy === 'test' ? t('Testing…') : t('Test')}</button>
-        <button type="button" className="bar-btn" onClick={onCancel}>{t('Cancel')}</button>
+        <button type="button" data-settings-cancel className="bar-btn" onClick={onCancel}>{t('Cancel')}</button>
       </div>
     </form>
   )

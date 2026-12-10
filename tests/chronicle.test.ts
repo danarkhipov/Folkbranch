@@ -91,10 +91,10 @@ describe('dates', () => {
     expect(parseDate('1856-02-29')).not.toBeNaN()
   })
   it('prints whole years with a dash and days in the reader\'s language', () => {
-    expect(formatSpan('1856', '1859', 'es')).toBe('1856–1859')
-    expect(formatSpan('1856', undefined, 'es')).toBe('1856')
-    expect(formatSpan('1856-07-17', '1859-04-01', 'es')).toBe('17 jul 1856 – 1 abr 1859')
-    expect(formatSpan('1856-07', '1857', 'en')).toBe('Jul 1856 – 1857')
+    expect(formatSpan('1856', '1859', 'es', 'auto')).toBe('1856–1859')
+    expect(formatSpan('1856', undefined, 'es', 'auto')).toBe('1856')
+    expect(formatSpan('1856-07-17', '1859-04-01', 'es', 'auto')).toBe('17/07/1856 – 01/04/1859')
+    expect(formatSpan('1856-07', '1857', 'en', 'auto')).toBe('Jul 1856 – 1857')
   })
   it('a date the store refuses is a 400 naming the field', () => {
     expect(() => chronicle.putEntry(owner, 'x', general({ from: '1858', to: '1856' }))).toThrow(/to is before from/)

@@ -281,7 +281,7 @@ describe('types of the answers', () => {
   it('an answer of the wrong shape is an error, not garbage for the model', async () => {
     const def = TOOLS.find((t) => t.name === 'get_settings')!
     setSetting('familyName', 'Соколовы')
-    expect(Object.keys(await def.run(owner, {}) as object).sort()).toEqual(['familyName', 'language'])
+    expect(Object.keys(await def.run(owner, {}) as object).sort()).toEqual(['dateFormat', 'familyName', 'language', 'myDateFormat'])
     expect(def.output.safeParse({ familyName: 1 }).success).toBe(false)
   })
   it('raw database strings do not reach a model', async () => {
@@ -454,7 +454,8 @@ describe('tokens', () => {
   })
   it('the rules tell the model when to ask, and it gets them before anything else', () => {
     const rules = JSON.stringify((buildAgent(editor, { model: model(reply('')) }) as any).settings.instructions[0].content)
-    expect(rules.length).toBeLessThan(2900)
+    // 3,050 with the line that sends the model to describe_app (about 300 bytes).
+    expect(rules.length).toBeLessThan(3100)
     expect(rules).toContain('compare what the tool answered')
     expect(rules).toContain('If a name fits more than one person, do not choose')
     expect(rules).toContain('more than 3 people')
@@ -464,7 +465,8 @@ describe('tokens', () => {
 
 // Facts carry their people and extra fields: an agent that rewrites the list must see them, or it would drop them.
 // Raised by about 1,100 for count_relatives and get_people: one core tool replace a round trip to load another group, a whole list of relatives and many get_person calls.
-const BUDGET_OWNER = 13_500
+// Raised by 500 for describe_app, a core tool: the guide for agents (its topic list is about 350 bytes of schema, measured 13,850 with it).
+const BUDGET_OWNER = 14_000
 
 describe('reasoning sent back', () => {
   const turn = (i: number) => [{ role: 'user', content: 'q' + i }, { role: 'assistant', content: [{ type: 'reasoning', text: 'think' + i }, { type: 'tool-call', toolCallId: 'c' + i, toolName: 'search', input: {} }] }, { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'c' + i, toolName: 'search', output: { type: 'text', value: 'ok' } }] }] as never[]

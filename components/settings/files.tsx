@@ -6,9 +6,10 @@ import { DatabaseBackup, Download, FileText, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
 import { KinshipCase } from './kinship-case'
 import { RestoreForm } from './restore-form'
+import { Recovery } from './recovery'
 
 interface BackupStatus { on: boolean; last: number | null; count: number; bytes: number; keep: number; problem: 'disk' | 'failed' | null }
 
@@ -22,12 +23,13 @@ const inDemo = () => !!document.querySelector('[data-demo-banner]')
 /** The server's own daily copies: when the last one was made, and what they are good for. */
 function DailyCopies() {
   const { t, lang } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: ['backups'], queryFn: () => api<BackupStatus>('backups/status') })
   const [busy, setBusy] = useState(false)
   const [demo] = useState(inDemo)
   if (!data) return null
-  const when = data.last ? new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(data.last) : null
+  const when = data.last ? fmt.stamp(data.last) : null
   const mb = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(data.bytes / 1024 / 1024)
   return (
     <Section title={t('Copies on the server')} description={t('The server copies the database by itself once a day and keeps the latest copies. They guard against mistakes and failed updates. Only a full copy you keep elsewhere guards against a broken disk.')}>
@@ -36,7 +38,7 @@ function DailyCopies() {
       {data.problem === 'failed' && <p role="alert" className="text-xs text-destructive">{t('The last copy failed. The server log says why.')}</p>}
       <p className="text-sm">{when ? `${t('Last copy')}: ${when}, ${mb} ${t('MB')}. ${t('Copies kept')}: ${data.count} ${t('of')} ${data.keep}.` : t('No copies yet. The first comes a few minutes after the start.')}</p>
       {demo && <p className="text-xs leading-snug text-ink-soft">{t('The demo cannot make a copy on the server or restore from a file.')}</p>}
-      {!demo && <Button variant="outline" className="self-start" disabled={busy} onClick={async () => { setBusy(true); try { qc.setQueryData(['backups'], await api<BackupStatus>('backups/now', { method: 'POST' })) } finally { setBusy(false) } }}><DatabaseBackup /> {t(busy ? 'Copying…' : 'Copy now')}</Button>}
+      {!demo && <Button variant="secondary" className="self-start" disabled={busy} onClick={async () => { setBusy(true); try { qc.setQueryData(['backups'], await api<BackupStatus>('backups/now', { method: 'POST' })) } finally { setBusy(false) } }}><DatabaseBackup /> {t(busy ? 'Copying…' : 'Copy now')}</Button>}
     </Section>
   )
 }
@@ -51,24 +53,25 @@ export function Files({ onText }: { onText: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">
       <WhereDataLives />
+      <Recovery />
       {me.role === 'owner' && <DailyCopies />}
       {me.role === 'owner' && (
         <Section title={t('Full copy of the archive')} description={t('All people, biographies, photos and history in one file. Keep it like family papers: it holds data of living relatives. Keys to AI services and sign-in methods are not in it: add them again after a restore.')}>
-            <Button asChild variant="outline" className="self-start"><a href="/api/archive"><Download /> {t('Download a full copy')}</a></Button>
+            <Button asChild variant="secondary" className="self-start"><a href="/api/archive"><Download /> {t('Download a full copy')}</a></Button>
         </Section>
       )}
       {canEdit && (
         <Section title={t('Add people from a file')} description={t('GEDCOM from other programs, an Excel or CSV table, JSON. You will see what changes first. You can also drop a file on the chart.')}>
-          <Button variant="outline" className="self-start" onClick={() => setImporting(true)}><Upload /> {t('Choose a file')}</Button>
+          <Button variant="secondary" className="self-start" aria-haspopup="dialog" aria-expanded={importing} onClick={() => setImporting(true)}><Upload /> {t('Choose a file')}</Button>
           <ImportDialog open={importing} onOpenChange={setImporting} />
         </Section>
       )}
       <Section title={t('Download the chart')} description={t('GEDCOM opens in other family tree programs. It holds people and links, not pages or photos.')}>
         {me.role !== 'reader' && <SwitchRow title={t('Hide living relatives')} description={t('They will not be in the file.')} checked={hide} onChange={setHide} />}
-        <Button asChild variant="outline" className="self-start"><a href={`/api/v1/gedcom/export?living=${hide ? 'hide' : 'show'}`}><Download /> {t('Download the .ged file')}</a></Button>
+        <Button asChild variant="secondary" className="self-start"><a href={`/api/v1/gedcom/export?living=${hide ? 'hide' : 'show'}`}><Download /> {t('Download the .ged file')}</a></Button>
       </Section>
       <Section title={t('The chart as text')} description={t('The whole chart as plain text: easy to read, copy or add many people at once.')}>
-        <Button variant="outline" className="self-start" onClick={onText}><FileText /> {t('Open text')}</Button>
+        <Button variant="secondary" className="self-start" onClick={onText}><FileText /> {t('Open text')}</Button>
       </Section>
       {canEdit && <KinshipCase />}
       {me.role === 'owner' && (

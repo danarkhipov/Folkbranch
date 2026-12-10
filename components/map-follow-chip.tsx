@@ -44,7 +44,7 @@ export function FollowChip({ name, face, years, to, missing, cardOpen, onOpen, o
     <div role="group" aria-label={`${t('Following')}: ${name}${to ? ` → ${to}` : ''}`} className={`map-chip flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1${line?.on ? ' lining' : ''}`}>
       <img src={face} alt="" className="map-place-face" />
       <span className="map-chip-who flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="flex min-w-0 font-serif text-base text-ink"><span className="truncate">{name}</span>{to && <span className="flex-none whitespace-pre"> → {to}</span>}</span>
+        <span className="flex min-w-0 font-serif text-base text-ink"><span className="min-w-0 break-anywhere">{name}</span>{to && <span className="flex-none whitespace-pre"> → {to}</span>}</span>
         {line?.on
           ? <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-sm tabular-nums text-ink-soft">
               <span className="truncate">{line.summary}</span>

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Loader2, Upload } from 'lucide-react'
+import { ArrowRight, TriangleAlert, Upload } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp } from '@/lib/client'
 import { COLUMN_FIELDS, detectKind, guessMapping, jsonToTable, parseCsv, rowsToText, sheetCell, type ColumnField, type ImportKind, type Mapping } from '@/lib/import-formats'
@@ -12,6 +12,7 @@ import { matchFiles, splitDropped, type FileLink, type FilePerson } from '@/lib/
 import { parseFamilyText, planFamilyText } from '@/lib/textformat'
 import { MiniGraph, PlanSummary } from './text-dialog'
 import { Select } from '@/components/ui/select'
+import { Loader } from '@/components/ui/loader'
 
 const KIND_LABEL: Record<ImportKind, string> = { gedcom: 'GEDCOM', gramps: 'Gramps XML', table: 'CSV table', xlsx: 'Excel table', json: 'JSON', text: 'text format' }
 
@@ -167,12 +168,12 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(1000px,calc(100vw-32px))] sm:max-w-[min(1000px,calc(100vw-32px))] max-h-[calc(100vh-64px)] overflow-auto flex flex-col gap-3 text-sm">
+      <DialogContent className="max-w-[min(1000px,calc(var(--app-w)-32px))] sm:max-w-[min(1000px,calc(var(--app-w)-32px))] max-h-[calc(100vh-64px)] overflow-auto flex flex-col gap-3 text-sm">
         <DialogTitle className="font-serif font-medium text-lg">{t('Add people from a file')}</DialogTitle>
         <input ref={input} type="file" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) take(list) }} />
         <input ref={more} type="file" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) setExtra((x) => [...x, ...list]) }} />
 
-        {reading && <p role="status" className="flex items-center gap-2 text-ink-soft py-6 justify-center"><Loader2 size={16} className="animate-spin" /> {t('Reading the file…')}</p>}
+        {reading && <Loader className="flex-col gap-3 text-ink-soft py-6 justify-center">{t('Reading the file…')}</Loader>}
 
         {!loaded && !reading && (
           <button
@@ -213,10 +214,10 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
               </table>
             </div>
             {!named && <p className="text-xs text-destructive">{t('Choose the column with the name')}</p>}
-            {built?.warnings.map((w) => <p key={w.key} className="text-xs text-rust">⚠ {t(w.key)}: {w.detail}</p>)}
+            {built?.warnings.map((w) => <p key={w.key} className="text-xs text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t(w.key)}: {w.detail}</p>)}
             {offMap.length > 0 && (
               <p className="text-xs text-rust" data-testid="import-off-map">
-                ⚠ {t('Not on the map until these places have coordinates')}: {offMap.join(', ')}
+                <TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('Not on the map until these places have coordinates')}: {offMap.join(', ')}
               </p>
             )}
           </section>
@@ -323,7 +324,7 @@ function GedcomPlan({ preview: p, mode, onMode, withFiles }: { preview: Preview;
         </>
       )}
       {!!p.points && <p className="text-xs text-ink-soft">{t('Map points for places')}: {p.points}. {t('Places without a point in the archive will get them; points already set are not changed.')}</p>}
-      {p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')).length > 0 && <p className="text-xs text-rust">⚠ {t('Will not be imported')}: {p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')).map((u) => `${TAG_WORDS[u.tag] ? t(TAG_WORDS[u.tag]) : u.tag} (${u.count})`).join(', ')}</p>}
+      {p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')).length > 0 && <p className="text-xs text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('Will not be imported')}: {p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')).map((u) => `${TAG_WORDS[u.tag] ? t(TAG_WORDS[u.tag]) : u.tag} (${u.count})`).join(', ')}</p>}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, X } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { ASSISTANT_PLANS } from '@/lib/agent/plans'
 import { PRESETS, type Preset, type PresetId } from '@/lib/agent/presets'
@@ -11,9 +11,11 @@ import { api, useApp } from '@/lib/client'
 import type { AssistantState } from '@/lib/types'
 import { Brand } from './brand-icons'
 import { PanelEdge } from './panel-size'
+import { assistantAside } from './assistant-dock'
 import { Select } from '@/components/ui/select'
 import { inputClass } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { DialogControl } from '@/components/ui/icon-button'
 
 export interface ProviderStatus { auto?: boolean; autoPossible?: boolean; connected: boolean; provider: PresetId | 'local' | null; label: string | null; model: string | null; source: 'server' | 'app' | null; keyEnding: string | null }
 export const useProviderStatus = () => useQuery({ queryKey: ['provider'], queryFn: () => api<ProviderStatus>('assistant/provider') })
@@ -140,7 +142,7 @@ export function ProviderForm({ onDone }: { onDone?: () => void }) {
 }
 
 /** In place of the chat while the assistant cannot answer: why, and what to do about it. */
-export default function AssistantSetup({ state, open, onClose, width, onWidth }: { state: Extract<AssistantState, { ready: false }>; open: boolean; onClose: () => void; width: number; onWidth: (w: number) => void }) {
+export default function AssistantSetup({ state, open, onClose, width, dock, onWidth }: { state: Extract<AssistantState, { ready: false }>; open: boolean; onClose: () => void; width: number; dock: number; onWidth: (w: number) => void }) {
   const { t } = useApp()
   const router = useRouter()
   const { reason } = state
@@ -149,11 +151,11 @@ export default function AssistantSetup({ state, open, onClose, width, onWidth }:
     router.refresh()
   }
   return (
-    <aside hidden={!open} aria-label={t('Assistant')} style={{ width: `min(${width}px, calc(100vw - 24px))` }} className="assistant side-sheet float fixed left-3 top-[60px] bottom-3 z-10 flex flex-col !bg-[#fffdf8] text-sm [&[hidden]]:hidden">
-      <PanelEdge width={width} onWidth={onWidth} />
+    <aside aria-label={t('Assistant')} {...assistantAside(open, width, dock)}>
+      <PanelEdge width={dock || width} onWidth={onWidth} />
       <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
         <h2 className="flex-1 font-serif text-lg font-medium">{t('Assistant')}</h2>
-        <button className="bar-btn" title={t('Close')} aria-label={t('Close')} onClick={onClose}><X size={15} /></button>
+        <DialogControl label={t('Close')} onClick={onClose} />
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         {reason === 'no-key' && !state.canFix && <p>{t('The assistant is not connected yet. The owner of the archive can connect it.')}</p>}

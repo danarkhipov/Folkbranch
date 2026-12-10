@@ -842,7 +842,7 @@ export type PromptInputSubmitProps = ComponentProps<typeof InputGroupButton> & {
 export const PromptInputSubmit = ({
   labels,
   className,
-  variant = "default",
+  variant = "primary",
   size = "icon-sm",
   status,
   onStop,

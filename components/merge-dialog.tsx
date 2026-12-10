@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftRight } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp } from '@/lib/client'
-import { lifeYears } from '@/lib/types'
+import { lifeYearsShort } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 
 interface Side { id: string; name: string; updatedAt: number; parents: number; children: number; unions: number; pages: number; photos: number; stories: number }
@@ -23,7 +23,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
   const [error, setError] = useState('')
   const { data: plan } = useQuery({ queryKey: ['merge', ids[0], ids[1]], queryFn: () => api<Plan>(`merge/preview?keep=${ids[0]}&drop=${ids[1]}`), gcTime: 0 })
   /** Two cards of one person usually carry one name, so the name alone says nothing. */
-  const whose = (side: Side) => { const p = byId.get(side.id); return [side.name || t('Untitled'), p && lifeYears(p)].filter(Boolean).join(', ') }
+  const whose = (side: Side) => { const p = byId.get(side.id); return [side.name || t('Untitled'), p && lifeYearsShort(p)].filter(Boolean).join(', ') }
   const shown = (field: string, v: string) => (field === 'sex' ? t(SEX[v] ?? v) : v)
   const differ = plan?.fields.filter((f) => f.field !== 'otherNames' && f.keep && f.drop && f.keep !== f.drop && !(f.field === 'sex' && (f.keep === 'U' || f.drop === 'U'))) ?? []
   const moved = plan ? [['Parents', plan.drop.parents], ['Children', plan.drop.children], ['Spouses', plan.drop.unions], ['Pages', plan.drop.pages], ['Photos_short', plan.drop.photos], ['Stories', plan.drop.stories]].filter(([, n]) => n) : []

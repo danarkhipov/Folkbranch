@@ -50,7 +50,8 @@ The `main` and `develop` rulesets require these checks. Each check guards the pa
 4. Read the `CHANGELOG.md` line under **Unreleased**. It should describe what people can do now, not which file changed.
 5. Find the test that fails without the fix. The pull request says how the author checked it. If it is unclear, revert the fix on a local branch and run the test.
 6. Check that no real family data appears in code, tests, screenshots or issues.
-7. Squash-merge into `develop`. The PR title becomes the commit message, so it must follow Conventional Commits.
+7. If the pull request writes data in a new way, check it against [When you add a feature that changes data](FOR_AGENTS.md#when-you-add-a-feature-that-changes-data): one operation in the registry, a tool for agents or a stated reason, no field an agent could use to open something to readers, agent tests (assistant, token, reader, review queue, privacy) and the tool listed in `docs/AI_AND_FORMATS.md`. Check too that `docs/AGENT_GUIDE.md` describes the feature (its section and a recipe with real tool names), and that `lib/ops/agent-guide-text.ts` was regenerated with it (`node scripts/gen-agent-guide.mjs`).
+8. Squash-merge into `develop`. The PR title becomes the commit message, so it must follow Conventional Commits.
 
 ## Updating pinned actions
 

@@ -2,7 +2,7 @@
 // idle frames (none may run while nothing moves), panning, wheel and pinch zoom (how far one gesture zooms, as on
 // Google Maps), Play, memory over a long Play, and live edits from another person arriving while it plays.
 // FG_URL=http://localhost:3528 node tests/e2e/map-speed.mjs runs it against a running build that signs the owner in
-// by itself (FOLKBRANCH_LOCAL_LOGIN=1 on localhost) and holds a large family with places.
+// by itself (`pnpm dev:local` opens one signed in) and holds a large family with places.
 import { chromium } from 'playwright-core'
 
 const O = process.env.FG_URL ?? 'http://localhost:3528'

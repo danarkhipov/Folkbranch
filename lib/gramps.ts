@@ -230,6 +230,7 @@ export function parseGramps(text: string, lang: Lang = 'ru'): Imported {
       notes: noteText(kids(p, 'noteref')),
       facts,
       sources: own.map((c): Source => ({ title: c.title, ref: c.ref, page: c.page, url: c.url })).filter((s) => { const k = JSON.stringify(s); return !seen.has(k) && !!seen.add(k) }),
+      markers: [],
       media: kids(p, 'objref').map((r) => objects.get(r.attrs.hlink)).filter((o): o is XmlNode => !!o).map((o) => ({ file: kid(o, 'file')?.attrs.src ?? '', title: kid(o, 'file')?.attrs.description ?? '' })).filter((m) => m.file),
     }
   })

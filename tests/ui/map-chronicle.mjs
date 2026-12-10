@@ -54,6 +54,9 @@ for (const [name, size] of Object.entries(PHONES)) {
   ok(`the chip is at least 40 px high @ ${name}`, (chip?.h ?? 0) >= 40, `${chip?.h}px`)
   ok(`the chronicle entry stays inside the screen @ ${name}`, !!chip && chip.r <= size.width && chip.l >= 0, JSON.stringify(chip))
   ok(`the bar is no wider than the screen @ ${name}`, (await overflowX(page)) <= 1 && !!bar && bar.r <= size.width && bar.l >= 0, JSON.stringify(bar))
+  const add = await box(page, '.map-chronicle-add')
+  ok(`the owner has an add-event button in the bar, inside it, a finger's size @ ${name}`, !!add && !!bar && add.l >= bar.l && add.r <= bar.r && add.h >= 40 && add.w >= 40, JSON.stringify({ add, bar }))
+  ok(`the add-event button is named @ ${name}`, (await page.locator('.map-chronicle-add').getAttribute('aria-label')) === 'Add event')
   await shot(page, `chronicle-bar-${name}`)
   const barBefore = bar
   await page.locator('.chronicle-tab').click(); await sleep(500)
@@ -65,7 +68,8 @@ for (const [name, size] of Object.entries(PHONES)) {
   await page.locator('aside.chronicle article h3 button').first().click()
   await page.locator('.map-follow').waitFor()
   const follow = await box(page, '.map-follow'), tools = await box(page, '.view-tools')
-  ok(`the camera button clears the map tools @ ${name}`, !!follow && !!tools && follow.r <= tools.l && follow.l >= 0)
+  // The locate card is a square as wide as the rail, on its axis, under it on a phone (the rail is at the top there).
+  ok(`the camera button stands on the map tools' axis, as wide, clear of them @ ${name}`, !!follow && !!tools && Math.abs(follow.l - tools.l) <= 1 && Math.abs(follow.r - tools.r) <= 1 && Math.abs(follow.w - tools.w) <= 1 && (follow.t >= tools.b || follow.b <= tools.t), JSON.stringify({ follow, tools }))
   await page.locator('.map-follow').click()
   const all = page.locator('.chronicle-toolbar').getByRole('button', { name: 'All entries' })
   await all.click()

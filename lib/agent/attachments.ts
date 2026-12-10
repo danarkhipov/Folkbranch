@@ -7,6 +7,7 @@ import path from 'node:path'
 import { readSheet } from 'read-excel-file/node'
 import sharp from 'sharp'
 import { sheetCell } from '../import-formats'
+import { safeToUnpack } from '../zip-guard'
 import { DATA_DIR } from '../db'
 import { newId, OpError, type Actor } from '../ops/core'
 import { checkDemoUpload, demoOn, demoStorageBytes, fullCopy } from '../demo-mode'
@@ -44,6 +45,8 @@ const isPicture = async (buf: Buffer) => ['jpeg', 'png', 'webp', 'gif', 'heif', 
 const folderBytes = async (dir: string) => Promise.all((await fs.readdir(dir).catch(() => [])).map((f) => fs.stat(path.join(/*turbopackIgnore: true*/ dir, f)).then((x) => x.size, () => 0))).then((a) => a.reduce((x, y) => x + y, 0))
 
 async function spreadsheetText(buf: Buffer) {
+  // A small file can unpack to gigabytes: its declared sizes are read first, and a file that would not fit is kept as a plain file.
+  if (!safeToUnpack(buf)) throw new Error('a spreadsheet that unpacks to more than 200 MB stays a plain file')
   const rows = await readSheet(buf)
   return rows.map((r) => r.map((c) => `"${sheetCell(c).replace(/"/g, '""')}"`).join(',')).join('\n')
 }

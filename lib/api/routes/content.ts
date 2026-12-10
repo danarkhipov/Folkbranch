@@ -35,7 +35,8 @@ export const contentRoutes: Route[] = [
   open('pages/:id', 'A page with its text', ({ actor, params }) => pages.getPage(actor, params.id)),
   op('PATCH', 'pages/:id', 'update_page', ({ params }, b) => ({ ...b, id: params.id })),
   op('POST', 'pages/:id/move', 'move_page', ({ params }, b) => ({ ...b, id: params.id })),
-  op('DELETE', 'pages/:id', 'delete_page', ({ params }) => ({ id: params.id })),
+  op('DELETE', 'pages/:id', 'delete_page', ({ params, query }) => ({ id: params.id, ...(query.get('ifBlank') === '1' ? { ifBlank: true } : {}) })),
+  op('POST', 'pages/:id/duplicate', 'duplicate_page', ({ params }, b) => ({ ...b, id: params.id })),
 
   { method: 'POST', path: 'media', summary: OPS.upload_photo.description, op: 'upload_photo', handler: async ({ actor, req }) => {
     if (!req.headers.get('content-type')?.includes('multipart/form-data')) return dispatch(actor, 'upload_photo', await req.json())
@@ -54,10 +55,11 @@ export const contentRoutes: Route[] = [
   op('DELETE', 'media/:id', 'delete_photo', ({ params }) => ({ id: params.id })),
   open('media/:id/file', 'The file itself; size=thumb, medium or orig', async ({ actor, params, query, req }) => {
     const size = z.enum(['thumb', 'medium', 'orig']).catch('medium').parse(query.get('size'))
-    const f = await media.readMediaFile(actor, params.id, size)
-    // A file never changes, but the browser asks each time: a copy kept from someone else's session opens only for those allowed to see it.
-    const etag = `"${params.id}-${size}"`
+    // Permission first, and before any file is read: a copy kept from someone else's session opens only for those allowed to see it,
+    // and a tag is confirmed only for the variant this person gets (a reader's original has no camera record).
+    const etag = `"${params.id}-${size}-${media.mediaVariant(actor, params.id, size)}"`
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'private, no-cache' } })
+    const f = await media.readMediaFile(actor, params.id, size)
     const headers: Record<string, string> = { 'Content-Type': f.mime, 'Cache-Control': 'private, no-cache', ETag: etag }
     if (f.download) headers['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`
     return new Response(new Uint8Array(f.data), { headers })

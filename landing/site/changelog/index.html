@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folkbranch changelog: what is new in every version</title>
+<meta name="description" content="Every Folkbranch release, newest first: what was added, changed, fixed and secured, and what to do when you update.">
+<link rel="canonical" href="https://folkbranch.com/changelog/">
+<link rel="alternate" hreflang="en" href="https://folkbranch.com/changelog/">
+<link rel="alternate" hreflang="ru" href="https://folkbranch.com/ru/changelog/">
+<link rel="alternate" hreflang="x-default" href="https://folkbranch.com/changelog/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#f6f1e7">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata-latin-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Folkbranch">
+<meta property="og:title" content="Folkbranch changelog: what is new in every version">
+<meta property="og:description" content="Every Folkbranch release, newest first: what was added, changed, fixed and secured, and what to do when you update.">
+<meta property="og:url" content="https://folkbranch.com/changelog/">
+<meta property="og:image" content="https://folkbranch.com/assets/social-preview.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://folkbranch.com/#software","name":"Folkbranch","url":"https://folkbranch.com/","applicationCategory":"LifestyleApplication","operatingSystem":"macOS, Linux, Windows","softwareVersion":"1.9.0","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"WebPage","@id":"https://folkbranch.com/changelog/#webpage","url":"https://folkbranch.com/changelog/","name":"Folkbranch changelog: what is new in every version","headline":"What is new in Folkbranch","description":"Every Folkbranch release, newest first: what was added, changed, fixed and secured, and what to do when you update.","inLanguage":"en","isPartOf":{"@id":"https://folkbranch.com/#website"},"about":{"@id":"https://folkbranch.com/#software"},"publisher":{"@id":"https://folkbranch.com/#org"},"image":"https://folkbranch.com/assets/social-preview.png","breadcrumb":{"@id":"https://folkbranch.com/changelog/#breadcrumb"},"datePublished":"2026-12-01","dateModified":"2026-12-01"},{"@type":"BreadcrumbList","@id":"https://folkbranch.com/changelog/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://folkbranch.com/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://folkbranch.com/changelog/"}]}]}</script>
+<style>@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-cyrillic-wght-italic.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/golos-text-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
+@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/golos-text-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+:root{color-scheme:only light;--paper:#f6f1e7;--card:#fffcf6;--ink:#2b2118;--soft:#5d5042;--line:#dfd4c0;--accent:#9a4727;--accent-d:#823a1e;--well:#2b2118;--wellink:#f6f1e7;--maxw:1160px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--accent-d);text-underline-offset:3px}a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+h1,h2,h3{font-family:'Literata',Georgia,serif;font-weight:600;color:var(--ink);margin:0;overflow-wrap:break-word;hyphens:manual}
+h1{font-size:32px;line-height:1.14;letter-spacing:-.01em}
+h2{font-size:32px;line-height:1.15}
+h3{font-size:20px;line-height:1.3}
+p{margin:0}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--paper);padding:0 16px;min-height:44px;line-height:44px;border-radius:8px;z-index:10}
+.skip:focus{left:12px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:var(--maxw);margin:0 auto;padding:6px 8px 6px 20px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;min-height:44px;font:600 22px 'Literata',Georgia,serif;color:var(--ink);text-decoration:none}
+.brand img{width:32px;height:32px}
+.nav{display:none}
+.nav a,.langlink,.ghlink{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);text-decoration:none;font-weight:500;border-radius:8px}
+.nav a:hover,.langlink:hover,.ghlink:hover{background:#ece4d3;color:var(--ink)}
+.topright{display:flex;align-items:center;gap:2px}
+.ghlink{display:none}
+section{padding:28px 0}
+.hero{padding:16px 0 28px}
+.hero .sub{font-size:18px;color:var(--soft);margin-top:14px;max-width:34em}
+.cta{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px;max-width:420px}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px 14px;border-radius:10px;font:600 17px/1.2 'Golos Text',system-ui,sans-serif;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#ece4d3;color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fffdf8}
+.btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d);color:#fffdf8}
+.note{margin-top:14px;color:var(--soft);font-size:16px}
+.shot{margin:26px 0 0}
+.shot picture,.shot img{width:100%}
+.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(43,33,24,.06)}
+figcaption{font-size:14.5px;color:var(--soft);margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.kicker{color:var(--soft);margin-top:10px;max-width:40em}
+/* install */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 12px}
+.tabs button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 16px 'Golos Text',system-ui,sans-serif;cursor:pointer;padding:0 10px}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.panel>p{margin:0 0 12px}
+.panel>p+p.small,.small{font-size:16px;color:var(--soft)}
+.js .panel[hidden]{display:none}
+html:not(.js) .panel{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+html:not(.js) .tabs{display:none}
+.well{display:flex;flex-direction:column;gap:10px;background:var(--well);color:var(--wellink);border-radius:12px;padding:14px;margin:0 0 12px}
+.well code{display:block;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--wellink)}
+.copy{min-height:44px;border-radius:8px;border:2px solid #f6f1e7;background:transparent;color:#f6f1e7;font:600 16px 'Golos Text',system-ui,sans-serif;padding:0 16px;cursor:pointer}
+.copy:hover{background:#f6f1e7;color:var(--ink)}
+.copy.done{background:#f6f1e7;color:var(--ink)}
+.after{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.after li{padding-left:28px;position:relative}
+.after li::before{content:'';position:absolute;left:4px;top:.7em;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px}
+.links a{display:inline-flex;align-items:center;min-height:44px}
+.ai{margin-top:14px;border-top:1px solid var(--line)}
+.ai summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0;font:600 17px/1.35 'Golos Text',system-ui,sans-serif;list-style:none}
+.ai summary::-webkit-details-marker{display:none}
+.ai summary::after{content:'+';font-size:26px;line-height:1;color:var(--accent);flex:none;width:24px;text-align:center}
+.ai[open] summary::after{content:'\2212'}
+.ai p{font-size:16px;color:var(--soft);margin-bottom:10px}
+/* steps */
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:22px}
+.step{display:flex;flex-direction:column;gap:10px}
+.step .num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 17px 'Golos Text',sans-serif}
+.step h3{margin-top:2px}
+.step p{color:var(--soft);font-size:17px}
+.step .frame{align-self:flex-start}
+.step .frame{width:100%;max-width:290px}
+.step .frame img{width:100%}
+/* facts */
+.facts{display:grid;gap:0;margin:24px 0 0;padding:0}
+.facts div{padding:8px 0;border-top:1px solid var(--line)}
+.facts dt{font-weight:600}
+.facts dd{margin:2px 0 0;color:var(--soft)}
+/* compare */
+.cmp{width:100%;border-collapse:collapse;margin-top:22px}
+.cmp thead{display:none}
+.cmp tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.cmp th[scope=row]{display:block;text-align:left;font:600 18px 'Literata',Georgia,serif;margin-bottom:6px}
+.cmp td{display:block;padding:2px 0;color:var(--soft)}
+.cmp td::before{content:attr(data-label) ': ';font-weight:600;color:var(--ink)}
+.cmp td:first-of-type{color:var(--ink)}
+.foot-note{font-size:16px;color:var(--soft);margin-top:14px}
+/* limits */
+.limits{margin:22px 0 0;padding:0 0 0 22px;display:grid;gap:10px}
+.limits li::marker{color:var(--accent)}
+/* faq */
+.faq{margin-top:22px;border-top:1px solid var(--line)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:10px 2px;font:600 18px/1.35 'Golos Text',system-ui,sans-serif}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';font-size:26px;line-height:1;color:var(--accent);flex:none;width:24px;text-align:center}
+.faq details[open] summary::after{content:'\2212'}
+.faq details p{padding:0 2px 16px;color:var(--soft);max-width:44em}
+.closing{text-align:left}
+footer{border-top:1px solid var(--line);padding:22px 0 36px;font-size:15px;color:var(--soft)}
+footer .wrap{display:flex;flex-direction:column;gap:6px}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px 0 0;margin-right:8px}
+footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
+.fline{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
+@media (max-width:359px){.tabs{grid-template-columns:1fr}}
+@media (min-width:760px){
+ body{font-size:19px}
+ h1{font-size:56px}
+ h2{font-size:48px}
+ h3{font-size:22px}
+ .wrap{padding:0 32px}
+ header.top{padding:8px 24px 8px 32px;min-height:72px}
+ section{padding:72px 0}
+ .hero{padding:40px 0 72px}
+ .nav{display:flex}
+ .ghlink{display:inline-flex}
+ .tabs{grid-template-columns:repeat(4,auto);justify-content:start}
+ .tabs button{padding:0 22px}
+ .cta{grid-template-columns:auto auto;max-width:none;justify-content:start;margin-top:22px}
+ .btn{padding:6px 28px;font-size:18px;min-width:210px;white-space:nowrap}
+ html[lang=ru] h1{font-size:50px}
+ .well{flex-direction:row;align-items:center;justify-content:space-between;padding:16px 18px}
+ .well code{font-size:16px}
+ .copy{flex:none}
+ .cmp thead{display:table-header-group}
+ .cmp,.cmp tbody{display:table;border-spacing:0}
+ .cmp tbody{display:table-row-group}
+ .cmp tr{display:table-row;background:none;border:0;padding:0;margin:0}
+ .cmp th,.cmp td{display:table-cell;text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:16px 18px 16px 0;font-size:17px}
+ .cmp thead th{border-top:0;font:600 17px 'Golos Text',sans-serif;padding-bottom:10px}
+ .cmp th[scope=row]{display:table-cell;font-size:18px;width:19%;margin:0}
+ .cmp td::before{content:none}
+ .cmp tbody td:first-of-type{background:rgba(154,71,39,.07);padding-left:14px}
+ .cmp thead th:nth-child(2){padding-left:14px;background:rgba(154,71,39,.07)}
+ .facts{grid-template-columns:1fr 1fr;gap:0 48px}
+ .steps{grid-template-columns:1fr 1fr;gap:44px 48px}
+ .step .frame{max-width:343px}
+}
+@media (min-width:980px){
+ .hero .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:48px;align-items:center}
+ .shot{margin:0}
+ .hero .sub{font-size:21px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.doc{max-width:820px;margin:0 auto;padding:8px 20px 72px}
+.doc .crumbs ol{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:0 8px;font-size:15px;color:var(--soft)}
+.doc .crumbs li{display:inline-flex;align-items:center;min-height:44px;margin:0}
+.crumbs li+li::before{content:"\203A";margin-right:8px;color:var(--soft)}
+.crumbs a{color:var(--soft);display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+.kicker{margin:0 0 10px;font:italic 400 18px 'Literata',Georgia,serif;color:var(--accent-d)}
+.doc h1{margin:0 0 18px;font-size:34px;line-height:1.14;letter-spacing:-.01em}
+.lead{margin:0 0 12px;font-size:19px;line-height:1.55;color:var(--soft)}
+.doc h2{margin:44px 0 12px;padding-top:28px;border-top:1px solid var(--line);font-size:28px;line-height:1.2}
+.doc h3{margin:24px 0 6px;font-size:20px;line-height:1.3}
+.doc p,.doc li{color:var(--ink)}
+.doc p{margin:0 0 14px}
+.doc ul,.doc ol{margin:0 0 16px;padding-left:1.3em}
+.doc li{margin:6px 0}
+.doc li::marker{color:var(--accent)}
+.doc strong{font-weight:600}
+.doc pre{margin:12px 0 18px;padding:14px 16px;background:var(--well);border-radius:12px;color:var(--wellink);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc :not(pre)>code{padding:1px 6px;background:#ece4d3;border-radius:6px;font-size:.88em;overflow-wrap:anywhere}
+.doc .note{margin:0 0 16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 12px 12px 0}
+.doc .note p{margin:0}
+.t{width:100%;margin:16px 0;border-collapse:collapse;font-size:16px;line-height:1.45}
+.t th,.t td{padding:10px 12px 10px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+.t thead th{border-top:0;font:600 16px 'Literata',Georgia,serif;color:var(--accent-d)}
+.t tbody th{width:20%;font-weight:600}
+@media (max-width:720px){
+.t,.t tbody,.t tr,.t tbody th,.t td{display:block;width:auto}
+.t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t tr{padding:10px 0;border-top:1px solid var(--line)}
+.t tbody th,.t td{padding:3px 0;border:0}
+.t td::before{content:attr(data-label) ": ";font-weight:600}
+.doc h2{margin-top:36px;padding-top:24px}
+}
+.faq h3{margin-top:20px}
+.more{margin:44px 0 0;padding:20px 20px 6px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.more h2{margin:0 0 10px;padding:0;border:0;font-size:24px}
+.more ul{list-style:none;padding:0}
+.more li{margin:10px 0}
+.more li span{display:block;color:var(--soft);font-size:16px}
+.more li a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+@media (min-width:760px){.doc{padding:16px 32px 96px}.doc h1{font-size:48px}.doc h2{font-size:34px}.lead{font-size:21px}}
+</style>
+<style>.doc .release h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}.doc .when{font:400 16px 'Golos Text',system-ui,sans-serif;color:var(--soft)}.doc .release:first-of-type h2{margin-top:28px}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="/" aria-label="Folkbranch"><img src="/assets/logo.svg" width="32" height="32" alt="">Folkbranch</a>
+<nav class="nav" aria-label="Sections"><a href="/alternatives/">Compare</a><a href="/gedcom/">GEDCOM</a><a href="/privacy/">Privacy</a><a href="/install/">Install</a></nav>
+<div class="topright"><a class="ghlink" href="https://github.com/danarkhipov/folkbranch">GitHub</a><a class="langlink" href="/ru/changelog/" hreflang="ru" lang="ru" aria-label="По-русски">RU</a></div>
+</header>
+<main id="main" tabindex="-1" class="doc">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Changelog</li></ol></nav>
+<article>
+<p class="kicker">Changelog</p>
+<h1>What is new in Folkbranch</h1>
+<p class="lead">Every release, newest first. Folkbranch is free and open source; each version is a Git tag. To update, follow the steps under Upgrading in the version you move to, or see the install guide.</p>
+<section class="release" id="v1-9-0">
+<h2>1.9.0 <span class="when"><time datetime="2026-12-01">1 December 2026</time></span></h2>
+<p>Folkbranch 1.9.0 brings dated stories to the family map and introduces a public demo with an invented family.</p>
+<h3>Highlights</h3>
+<ul>
+<li><strong>Read the chronicle alongside the map.</strong> Follow dated entries, routes and changing regions without losing your place on the timeline.</li>
+<li><strong>Write from the chronicle panel.</strong> Owners can add and edit entries, choose who can see them and specify an end date when needed.</li>
+<li><strong>Try a temporary demo archive.</strong> Explore a sample family in a copy that expires automatically.</li>
+</ul>
+<h3>Upgrading</h3>
+<ul>
+<li>Run the installer again, or pull the new Docker image and restart your existing container with its data volume.</li>
+<li>The chronicle adds a table automatically. Existing family data and photos stay in the archive.</li>
+</ul>
+<h3>Security</h3>
+<ul>
+<li>Updated the Windows process-launch dependency to a corrected version.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong>A chronicle on the map</strong>: dated entries the owner can add and edit in one panel on desktop and mobile, or agents can write through the API (<code>PUT /api/v1/chronicle/&lt;key&gt;</code>). Entries can show places, routes, or changing zones on the map. Pick a start date and add an end date if needed. Off by default. Agent edits respect Review and can be undone; replacing or deleting an existing entry through the API requires its current <code>updatedAt</code> in <code>If-Match</code>.</li>
+<li><strong>Settings &gt; Map</strong> (owner only): turn on the history on the map (zones, routes and places agents drew under the family) and the chronicle (marks on the timeline and dated entries) separately, and choose who sees them. Both start off on a new archive; an archive where agents already wrote entries keeps showing them. Switched off, the map does not load them at all.</li>
+<li><strong>A public demo you can host.</strong> With <code>FOLKBRANCH_DEMO=1</code> and the router in <code>demo/</code>, every visitor gets their own throwaway copy with an invented family, signed in with no sign-up, and the assistant works within limits; keys, accounts, mail, updates and restores are closed. Nothing changes on a normal install. See <code>docs/DEMO.md</code>.</li>
+<li><strong>A personal map layer</strong> lets each viewer hide the chronicle on their own device without changing the archive's visibility settings.</li>
+<li>Chronicle entries can carry text in every language offered by the app.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Family event captions stay visible while the map plays. Opening the chronicle keeps the timeline in place, and controls have room on narrow screens.</li>
+<li>The reconnect screen uses your chosen language, or your browser’s language if you have not chosen one.</li>
+<li>Chronicle access respects hidden people, restricted links and the text switch. Deleted people no longer make an entry disappear for its owner; merging people updates chronicle references. Damaged entries are contained, and map geometry loads without scanning every large shape.</li>
+<li>Chronicle text is limited to 64 KiB per entry to keep large lists manageable; existing larger entries remain readable and can be edited without increasing their text size.</li>
+<li>A standard person mention follows the card's name when that person is renamed or merged; custom wording stays as written, and undo restores the earlier name and text together.</li>
+<li>Screen readers can read the active chronicle's named zones, route stops and coordinates alongside the map.</li>
+<li>An unchanged chronicle list can be revalidated without retransmitting it; the cache tag is calculated from the response visible to the current reader.</li>
+</ul>
+</section>
+<section class="release" id="v1-8-0">
+<h2>1.8.0 <span class="when"><time datetime="2026-11-18">18 November 2026</time></span></h2>
+<p>Folkbranch 1.8.0 lets you correct the family chart with your hands instead of deleting and re-entering people, makes the map tell the truth when you rewind it, and opens the app to more languages. The assistant does bulk edits in one step and can be pointed at any AI service you choose.</p>
+<h3>Highlights</h3>
+<ul>
+<li><strong>Fix a wrong link by dragging it.</strong> Click a line on the chart and drag its end onto the right person: the wrong parent becomes the right one, one step in History, one Undo.</li>
+<li><strong>Change whose child someone is in one move.</strong> Drag a child's handle onto a parent, or onto the dot between two parents, and the card says what will happen before you let go.</li>
+<li><strong>A chart that reads like a genogram.</strong> Unmarried partners are dashed, a divorce has two slashes, a separation one, and adopted, foster and step children each have their own line, with a legend on the chart.</li>
+<li><strong>A map you can trust when you rewind.</strong> Each traveller has one line, and a person's lines leave with their death year and come back when you turn the clock back. A new switch keeps the people who have died on the map, faded, where they lived.</li>
+<li><strong>Ask a relative for a story with a link</strong> straight from their card, and hear what came back in place.</li>
+<li><strong>More languages.</strong> Portuguese, French, German, Italian, Ukrainian and Polish arrive as a beta, and adding another is one file.</li>
+<li><strong>Your own AI provider.</strong> Connect any OpenAI-compatible service from Settings &gt; AI; the assistant uses fewer tokens and makes one call for a change to many people.</li>
+<li><strong>Safer for readers and agents.</strong> Hidden living relatives stay hidden everywhere an agent or a reader can look, and mistakes in a request are explained in plain words.</li>
+</ul>
+<h3>Upgrading</h3>
+<ul>
+<li>Run the install command again (<code>curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh</code>), or <code>docker compose pull &amp;&amp; docker compose up -d</code>. Your archive and photos stay where they are.</li>
+<li>One additive migration (how a union ended) runs by itself; the server copies the database first, and nothing needs to be configured.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>The assistant makes one <code>update_people</code> call for a change to many people, as its instructions say: the tool is now sent with every request, so a small model no longer writes one <code>update_person</code> call per person (and an undo restores them all at once).</li>
+<li>An assistant or an outside agent reading a person now sees how each union stands (together, separated, divorced or widowed), not only the dates: it could set the state but not read it.</li>
+<li>On the map a person's faint line no longer runs on to an empty place after their life ends: it leaves with them.</li>
+<li>On the chart, dropping a couple's dot on a child who had only one of them now adds the other parent (as mother or father by sex). Before, it did nothing and said the people were already linked. A child who has a parent outside the couple, or two parents already, is refused with a reason.</li>
+<li>The &quot;Thinking&quot; line under your first message no longer drops a few pixels a moment after it appears, and the answer starts in its place instead of jumping up.</li>
+<li>A brother or sister is no longer called a half-brother or half-sister when only one of them has a second parent on record: the missing parent may be the shared one.</li>
+<li>Settings &gt; AI: the units on the usage cards (&quot;this month&quot;, &quot;tokens today&quot;) are no longer cut off by the card's edge, and the assistant's tokens for the day are said once.</li>
+<li><strong>Privacy for readers and agents.</strong> A hidden person answers <code>get_people</code> exactly like an id that does not exist, and no overview, count or relative list for a reader says how many people are hidden; a reader's GEDCOM has no record, not even an unnamed one, for someone they may not see. Direction marks and control characters are removed from every text a write carries (a name could read backwards). History names the token, not an internal id. A mistyped key in a filter or a person's fields is refused by name instead of returning everyone; an empty year range is said.</li>
+<li><strong>Tools say what happened.</strong> A read-only token that asks for a writing tool is told why; a wrong input is explained in a sentence before the exact issues; undoing twice says what was undone and what already is. Impossible calendar dates (31 February) are refused; <code>import_text</code> names a key it does not know (<code>div:</code>); <code>add_version</code> returns the id of the version it recorded; linking people already linked, or a person to themself, says so; place kinds written in English (&quot;town&quot;) become the archive's own word.</li>
+<li><strong>Search and answers agree.</strong> <code>search_people</code> forgives a typo in a name; <code>get_relatives</code>, <code>count_relatives</code> and the immediate family count the same relatives (an adopted child is not blood, a step-child is in the immediate family); <code>export_text</code> leaves the living out like the GEDCOM export; history names both ends of a link and shows real before and after.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong>People who have died</strong> is a switch in the map's layers: on, a person stays on the map, faded, where they were last placed, with every move they made, so the dead are seen with where they lived. The <strong>Follow</strong> button says who it follows (&quot;Follow Anna&quot;, or &quot;Follow the family&quot;) and what it does when pointed at.</li>
+<li><strong>An existing link can be moved.</strong> Click a line on the chart and a handle appears on each end; drag one onto another person to move that end there: the wrong parent becomes the right one, the wrong child the right one, a partner is replaced. It is one entry in History and one Undo. A child with two parents replaces the one of the same sex as the new person. The assistant and the API have <code>move_relation</code> for the same.</li>
+<li><strong>Change whose child someone is by dragging.</strong> Drag the child's own handle (the plus above the card) onto a parent they already have and the other parent link goes: they are now that parent's only child, shown as one line. Drop it on the dot between two parents and the child becomes a child of both: the missing parent is added and any other parent link is removed, whatever its kind (a link that stays keeps its kind). Over a target the tooltip says what the drop will do (&quot;Make a child of both&quot;, &quot;Make a child of X only&quot;) and the card or the dot lights up; a toast says what changed, with Undo, and the whole change is one entry in History. Dropping a couple's dot on a child with a parent outside the couple now replaces that parent too, instead of refusing. While a link is being drawn, a couple's dot has a wider drop reach so a finger can hit it. The assistant and the API have <code>set_parents</code> (<code>POST /api/v1/relations/set-parents</code>, <code>{childId, parentIds: [a] | [a, b]}</code>).</li>
+<li><strong>Unions as in a genogram.</strong> Unmarried partners have a dashed line (a marriage a solid one). A divorce is two slashes across the line, a separation one slash; a union ended by a death is not crossed out, since the death shows on the card. The state is set from the line's bar or the couple's card (<strong>together, separated, divorced, widowed</strong>); an older end date with no reason reads as a divorce. GEDCOM writes a divorce as <code>DIV</code> and a separation as an event of type Separation, and reads both.</li>
+<li><strong>Foster children</strong> are a kind of link next to birth, adopted and step. Adopted, foster and step each have their own line style, and the legend, in all four languages, explains every mark. GEDCOM and Gramps files carry foster children both ways (<code>PEDI foster</code>).</li>
+<li><strong>Ask a relative to tell a story from the person's own card</strong>: <strong>Ask to tell by a link</strong> in the Stories tab (and in the <strong>Add a story</strong> dialog) opens a small dialog with the person already filled in; name who is asked, press ready questions, and the link comes out with <strong>Copy</strong> and, on a phone, <strong>Share</strong>. The card then lists open links (&quot;Waiting for a story from Nina, link valid until…&quot;) with <strong>New link</strong> and <strong>Close</strong>, and what came back waits there with the teller's name, to hear and accept or reject in place. Editors can make and close these links, not only the owner.</li>
+<li><strong>More languages are easy to add.</strong> English is now the language the interface is written in and every other language, Russian included, is one file in <code>locales/</code>; a language is loaded only when someone reads in it, and one line in the language list plus its file adds a new one. The first wave (Portuguese, French, German, Italian, Ukrainian, Polish) is machine-translated and marked <strong>beta</strong> in the language picker until a native reader signs it off. Languages with more than two plural forms, names written surname first, a patronymic in the full name and a different word for a father's and a mother's brother are now possible; lists sort in the reader's own alphabet. How to add or fix a language: [docs/TRANSLATING.md](docs/TRANSLATING.md).</li>
+<li><strong>Add your own AI provider</strong> from Settings &gt; AI: any OpenAI-protocol service by its address (name, address, key, model, <strong>Load models</strong>, <strong>Test</strong>), listed beside the built-in ones as &quot;your provider&quot;, switchable, editable and removable. The key is encrypted like the others and bound to its address (changing the address asks for it again; a restored copy or settings file can never point it elsewhere); the address must be https (http only for this computer or a home network), and never a metadata, link-local or the app's own address; redirects are not followed. It serves the assistant, with tokens counted and the price shown as unknown. See [docs/AI_AND_FORMATS.md](docs/AI_AND_FORMATS.md).</li>
+<li><strong>Agents can do what the screen does.</strong> Over MCP and in the assistant: story links (<code>list_story_requests</code>, <code>create_story_request</code>, <code>revoke_story_request</code>), duplicate cards and merges (<code>find_duplicates</code>, <code>preview_merge</code>, <code>list_similar_places</code>, <code>merge_places</code>), point candidates for places (<code>get_place_suggestions</code>), taking changes back (<code>undo_person</code>, and <code>rollback_to</code> for the owner in the chat), and <code>view_photo</code> over MCP. A test fails when a route or operation has no tool and no reason. Merging two cards stays a person's own act. See [docs/AI_AND_FORMATS.md](docs/AI_AND_FORMATS.md).</li>
+<li><strong>Bulk work agents can trust.</strong> The overview says which tools wait for review; the owner can let a trusted editor token apply bulk edits (not imports) at once; a draft lists the people in it. <code>delete_people</code> and <code>link_people</code> do many in one change with one undo, <code>update_people</code> reports every bad entry, <code>query_people</code> filters by surname, birth or death place and by what is missing, <code>find_gaps</code> by field and order, and <code>get_statistics</code> and <code>find_overlaps</code> answer &quot;average age at death by generation&quot; and &quot;who lived in the same place at the same time&quot;. <code>create_person</code> can carry a spouse's union dates.</li>
+<li>The list of MCP tools is smaller: 36 KB instead of 45 KB with the new tools (limits are still enforced and said in words).</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>Tidier lines on the family chart.</strong> A couple now stands between its parents and its children, not under its parents only, so a child is no longer drawn far across the chart from its parents: on a generated 2,000-person family the average line is a fifteenth as far across, the gaps between rows stay level (one was 1,525 px tall) and the crossings fall from 252 to 0. A child a few pixels off the stem of its parents is moved into line, so the stem no longer takes a small jog with squeezed corners; where a neighbour stands in the way, it is pushed the few pixels along instead, which removes most of the remaining squeezed corners. A partner whose lines run mostly one way now stands on that side of the couple, which shortens lines and removes a few crossings.</li>
+<li>While the assistant works, the panel says what the step is about: the person whose card it reads (name and a small avatar that opens them on the chart), &quot;12 of 40&quot; for a long read, and the fact it is writing. The assistant can also read many cards in one call (<code>get_people</code>) and add one fact to many people (<code>add_fact_to_people</code>) with one confirmation and one undo.</li>
+<li>The assistant answers &quot;how many relatives&quot; in two round trips instead of five, with about a third of the tokens: a new <code>count_relatives</code> tool (also over MCP) returns counts by kind (blood, adopted, step, spouse, by marriage) and degree, with names only on request. A spouse of a blood relative is counted as a relative by marriage, never as a blood relative.</li>
+<li>Each answer from the assistant shows the time it came and how long it took (&quot;14:32 · 12 s&quot;); on a long answer, opening it shows the steps and tokens. It is kept with the conversation on this device. Older answers show nothing.</li>
+<li>Printing the chart as a picture or PDF starts with names shown for the owner. Before, the box <strong>Hide living relatives</strong> was ticked every time, so a family with many living people came out as a page of &quot;Living relative&quot;. Tick the box to hide them before sending the file to anyone. Editors start with the box ticked as before, and readers never receive the names.</li>
+<li>A phrase a language has not translated yet shows in English everywhere, never in Russian.</li>
+<li><code>pnpm i18n:check</code> (also in CI) replaces the old Spanish and Catalan table tests: it fails on a missing, unused or mismatched translation.</li>
+<li>A traveller on the map has one line: while a journey is under way the earlier one leaves the faint trail, and it returns when the clock turns back. Rewinding the time brings back and removes lines the same way as playing it forward, and a person's lines vanish with their death year and return with it.</li>
+<li>Settings &gt; AI follows the same type sizes and control heights as the other pages: each row's name and hint are separate, hints wrap instead of being cut off, icon buttons have names, and the Russian wording says &quot;services&quot;, &quot;address&quot; and &quot;access key&quot; instead of &quot;providers&quot;, &quot;URL&quot; and &quot;token&quot;.</li>
+<li>A spouse can be given how the union ended (divorced, separated, widowed) when created through an agent or the assistant; an impossible union date is refused, and adding a couple who are already married says so.</li>
+<li>The setup screen lists English first again.</li>
+<li>The first screen loads about 20 KB more script than 1.7.0 (373 KB, measured with the same tool as 353 KB for 1.7.0), because translations now load on demand through i18next.</li>
+</ul>
+</section>
+<section class="release" id="v1-7-0">
+<h2>1.7.0 <span class="when"><time datetime="2026-11-17">17 November 2026</time></span></h2>
+<p>The family on a map, year by year. It began as <a href="https://github.com/danarkhipov/Folkbranch/pull/14">pull request #14</a> by <a href="https://github.com/andratwiro">@andratwiro</a>: thank you. On top of it this release tells two villages of one name apart, suggests points for places that have none, imports Gramps files with their places, and guards the archive against several easy mistakes.</p>
+<h3>Security</h3>
+<ul>
+<li>A reader no longer sees the date or place of a marriage to someone hidden from them, nor which place record a hidden person was born or died in.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong>The map</strong>: the family on a map, year by year. Press Play and people move between the places of their births, marriages, moves and deaths, or drag through the years, or step from one event to the next. Pick someone to see their whole life as a numbered route; press a town to see who lived there that year. Pick an ancestor and choose <strong>Line to you</strong> to follow the family's line down the generations to you. The map comes with the app, so nothing is asked of another server. (<a href="https://github.com/danarkhipov/Folkbranch/pull/14">#14</a>, by <a href="https://github.com/andratwiro">@andratwiro</a>)</li>
+<li><strong>Map layers</strong>, one button in the corner with the zoom, as map apps have them: switches for people, event marks and routes, a switch for every past move, and check boxes for which kinds of place count (births, marriages, moves, work, deaths), so you can show only where people died, say. A dot on the button says something is switched off; <strong>Reset</strong> puts everything back. Remembered in this browser; in all four languages.</li>
+<li>On the map a move is a nearly straight line from one place to the next, bowed just enough that the way there and the way back stay apart. Each person keeps their last move as a faint line for a generation, or, chosen in the map's key, every past move builds up into the family's pattern; pointing at someone draws their whole route dark.</li>
+<li><strong>Tree or map</strong> is a switch at the bottom of both views, with the current one marked; arrows move between them and Back returns to the previous view.</li>
+<li>A key on the map says what the faces, routes and dashed legs mean; on a phone the timeline and its choices fit one row.</li>
+<li>A list on the map of events it cannot show, and why: no place, no point, no year, a place that could be one of two, a year still to come or a death written before the birth.</li>
+<li><strong>Two villages of one name</strong> are told apart. A card keeps which place record it means beside the text; when two records answer, the card offers a choice and the map waits instead of guessing. &quot;Ivanovka, Tver Governorate&quot;, written as GEDCOM writes places, finds the right one. When a second place of a name is added, everyone already written with the first stays with it.</li>
+<li><strong>Similar places</strong> are listed with a one-press <strong>Merge</strong> that joins their names and moves every person to the kept one, as one change you can undo.</li>
+<li><strong>Points for places that have none</strong>: up to three towns suggested from a GeoNames extract that comes with the app, matched on your server in any spelling and by old names in their years. One press sets the point; nothing is set unasked and no place name leaves the server.</li>
+<li>GEDCOM files carry place points both ways: a file from Gramps, RootsMagic, Legacy, MacFamilyTree or webtrees gives its points to places that have none, and the export writes each point.</li>
+<li><strong>Gramps files</strong> (<code>.gramps</code>, and Gramps XML saved as <code>.xml</code>) import directly: people, marriages, children, events with godparents and witnesses, notes and sources, and every place with what it is part of, its map point and its older names with their years. An event is written with the name its place had then. Review, merge and undo work as for GEDCOM.</li>
+<li><strong>History</strong> says what each change did: which people were added, changed (old → new) or removed, and for an import how many came in new and how many were updated or replaced. An entry about the whole archive opens in place instead of opening a card. The owner can <strong>roll back to this point</strong>, taking back that change and every later one, and take back one person of an import alone.</li>
+<li><strong>Ctrl+Z</strong> (⌘Z) takes back your last change, <strong>Ctrl+Shift+Z</strong> or <strong>Ctrl+Y</strong> brings it back. In a text field the keys stay the field's own.</li>
+<li>The interface speaks the viewer's language: invitations, sign-in and setup follow the browser, and each person can pick their own interface language in their account settings. The archive's language still sets the language of the data.</li>
+<li>The assistant's conversations stay after a reload, and earlier ones open again from <strong>Past conversations</strong>. They are kept in this browser only.</li>
+<li><strong>One list of AI keys</strong> in Settings → AI: a key is added once, in place, checked with its service first, and the assistant and speech each pick a service and model from it. The owner can pick who answers in the assistant.</li>
+<li><strong>Who used what</strong>: requests, tokens and minutes per person this month, and calls per MCP access token. Money is only what the provider stated for each request (OpenRouter does); where a provider states none, the request is counted and the price is shown as unknown, never guessed.</li>
+<li><strong>The chart as a picture</strong>: the whole family, what the chart shows, or one person's ancestors, descendants or close family, as a sharp PNG to send or print, or as a PDF, with the Folkbranch mark and the family's name.</li>
+<li>Each AI, speech and face service says how it keeps data, with its source and the date it was read. The data page says where everything is kept and what happens with time.</li>
+<li>A spreadsheet with columns of where people lived and when becomes residence facts on their cards, and the preview names the places the map will not have yet.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Server messages read in the language the person chose in the app, then their browser's, then the archive's.</li>
+<li>Yandex is told in every request not to log it or train on it; speech through OpenRouter asks for providers that do not collect data, as the assistant already did.</li>
+<li>The full archive copy no longer carries keys to AI services, sign-in methods or cloud speech and faces: after a restore they are added again.</li>
+<li>An API error from a malformed request is now a sentence in <code>error</code>; the details stay in <code>issues</code> (without the rejected input).</li>
+<li>The assistant says it is thinking as soon as a message is sent and whenever it is quiet between steps, with the seconds. Its steps read as one quiet line between its sentences (&quot;Searching people · Reading a card&quot;) that opens to the list, and it says what it is about to change before each edit.</li>
+<li>A card glows for a moment where a change lands, whoever made it, the assistant included.</li>
+<li>Hovering a person, the glow runs down their line a generation at a time.</li>
+<li>The folded top bar is one small control with the logo and an arrow.</li>
+<li>A child added from the mother's card takes the father's surname, or the mother's in the child's own form (Petrova's son is Petrov), and &quot;Oleg Petrovich&quot; typed without a surname is a name and a patronymic.</li>
+<li>Under a date the card says at once when it cannot be right: a year still to come (with the century-back fix in one press), a death before the birth, an event before birth or long after death, a day no calendar has (31.02.1950), or no year at all.</li>
+<li>A coordinate pair pasted into the latitude field fills both fields; while typing, nothing is split early. A point in the sea or off the globe is refused, and a renamed place keeps its old name.</li>
+<li>The assistant warns when a place it writes is unknown, has no point or could be one of two.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><strong>Replace the tree</strong> asks once more and says how many people will go.</li>
+<li>A parent, child or partner link taken away by its small cross leaves a note to give it back, and the cross says whose link it is.</li>
+<li>Edits still waiting for the server are counted on screen, and closing the tab asks first instead of losing them.</li>
+<li>Signing out of an account that came by invitation, with no email or account linked, warns that coming back will need a new link.</li>
+<li>Merging two cards keeps the place a birth, death or marriage was linked to; merging a place into one that sat inside it no longer leaves it under a place that is gone; a card linked to a deleted place waits for a choice instead of moving to a namesake.</li>
+</ul>
+<h3>Updating from 1.6.0</h3>
+<ul>
+
+</ul>
+</section>
+<section class="release" id="v1-6-0">
+<h2>1.6.0 <span class="when"><time datetime="2026-11-16">16 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li><strong>Update now</strong>: on an install without Docker, one button updates the app. It saves and checks a copy of the database first, runs the installer of the new release, and the page comes back by itself; other installs are shown their one command or step. A dot on Settings says a new version is out.</li>
+<li>The owner sees on the setup screen when a newer release is out, with a link to what changed and how to update. The server asks GitHub at most twice a day and sends nothing about the archive; <code>FOLKBRANCH_UPDATE_CHECK=off</code> turns it off.</li>
+<li>Spanish and Catalan as archive languages, in Settings → General and on the first screen. A word not yet translated shows in English, never in Russian. Dates such as &quot;12 de marzo de 1890&quot; and &quot;5 d'abril de 1931&quot; are read in search, birthdays and GEDCOM export, a search finds García as Garcia and understands &quot;la esposa de Iván&quot; and &quot;la dona de l'Ivan&quot;, and the assistant and speech recognition take the archive's language. The fictional demo family is in English for both for now.</li>
+<li><strong>Settings → AI and models</strong>: one screen that shows what is connected (the assistant, cloud transcription, faces and voice on the device, stories by link), and one settings file for all of it. Download it, or load it into another archive: it holds no keys, says what it applied and what it could not and why.</li>
+<li><code>OWNER_EMAIL</code> in the server's environment puts the owner's address on their account, so &quot;Sign in with Google&quot; opens it with no link to open first. No other Google account gets in.</li>
+<li>A check that no commit names an AI assistant as author or co-author: a <code>commit-msg</code> and a <code>pre-push</code> hook in <code>.githooks</code>, and a CI job.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>A child with one parent on record is no longer called a stepchild of that parent's partner, since the partner may be the other parent: the chart says &quot;husband's son&quot; or &quot;father's wife&quot; instead. With the other parent on record as someone else, &quot;stepson&quot; and &quot;stepfather&quot; stay.</li>
+<li>The check asks for a second parent when a brother or sister through the same parent has both on record.</li>
+<li>In an English archive the years of a living person end in &quot;now&quot; on the server too (search, exports, the sheet), as on the screen.</li>
+<li>Long relation labels on the chart wrap onto up to three lines within the card instead of running into the neighbours, and show whole under the cursor; the chart rows are a little taller for it.</li>
+<li>A new archive opens straight on the chart with its first actions; what to set up next stays in Settings instead of a window over the first screen.</li>
+<li>The connection check every 15 seconds runs only while the live line to the server is down.</li>
+<li><code>OWNER_EMAIL</code> sets the owner's address only over a stand-in or its own earlier value, so an address the owner chose in the app stays.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Updating from 1.5.1 or older with the install command while a page of the app is open: the old version did not stop, the new one landed beside it, and the app was down once the page closed. The installer now ends a version that has not stopped in 30 seconds before it swaps the program.</li>
+<li>Stopping or updating the app no longer hangs while a page is open: the server closes its live lines when told to stop, and the launcher ends a server that has not stopped within 10 seconds. Before, an update with a page open could swap the program under a server that was still running, and the app stayed down afterwards.</li>
+<li>An agent's draft accepted after someone changed the same field no longer writes over that change: the draft waits with the reason, and facts and tags from both are kept.</li>
+<li>English labels: the button that rejects a face guess reads &quot;No&quot;, the card picker &quot;Choose a card&quot;, and the assistant's hint names its button as it is.</li>
+<li>Dependencies with known vulnerabilities: nodemailer 10.5 and a newer esbuild for drizzle-kit.</li>
+</ul>
+</section>
+<section class="release" id="v1-5-1">
+<h2>1.5.1 <span class="when"><time datetime="2026-11-09">9 November 2026</time></span></h2>
+<p>The archives for installing without Docker now build and start on every system. Versions 1.2.0 to 1.5.0 came out without the archives for macOS and Windows; this is the first release that has all of them.</p>
+<h3>Fixed</h3>
+<ul>
+<li>The install command no longer hangs on macOS when the shell ignores a closed pipe, as on a build server: the random setup code is read from a finite piece of data.</li>
+<li>The archive for Windows builds: a newer <code>node-gyp</code> finds Visual Studio, and the packages are laid out flat, so the picture library finds its DLLs and the archive holds no links back into the build folder.</li>
+<li>The release workflow can be run by hand to build and try the archives on all five systems without publishing anything.</li>
+</ul>
+</section>
+<section class="release" id="v1-5-0">
+<h2>1.5.0 <span class="when"><time datetime="2026-11-09">9 November 2026</time></span></h2>
+<p>The assistant's models are tested, cheap and kept current: a model the provider takes away is replaced by itself. The owner can pay for cloud speech so that everyone can dictate. A guide shows new people what the app does.</p>
+<h3>Added</h3>
+<ul>
+<li>A guide to what the app can do, shown to a new person on the first visit and kept under the settings' tips: short cards for the chart, the assistant, stories, voice, faces and the rest.</li>
+<li>Cloud speech: the owner connects a speech service once (OpenRouter, Groq, OpenAI, Mistral, SiliconFlow or a server of their own) and pays for it. Every editor then dictates and transcribes recordings through the server, which keeps the key and keeps no recording. A monthly limit of minutes protects the wallet.</li>
+<li>Stronger speech models on the device for English (Whisper small and turbo), beside GigaAM for Russian.</li>
+<li>Each AI service is marked by how it is paid for (free or paid) and what happens to what you send, and a service we did not test is marked as not tested.</li>
+<li>Models are recommended only where we tested them: 97 scenarios on an invented family, GPT-6 Luna by default, and only cheap and recent models offered. The results are in <code>docs/MODEL_BENCHMARK.md</code>.</li>
+<li>The owner can leave the model on automatic: the newest model of a tested line that the provider lists is used, never an older one than the one tested.</li>
+<li>A model the provider took away is replaced by another of the same line, or a tested one of the service. OpenRouter gets backup models, and speech services fall back to their other models.</li>
+<li><code>docs/RELEASING.md</code>: how a version is chosen and a release is cut, and a test that the version and the changelog agree.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>A model is described in one plain sentence.</li>
+</ul>
+<h3>Removed</h3>
+<ul>
+<li>The old Qwen 3.6 model from the Cloud.ru list.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>DeepSeek and Kimi, used directly, no longer refuse a long conversation: their reasoning is sent back with the tool results.</li>
+<li>A GEDCOM with a repeated or missing record id no longer stops the import, and one odd entry in a provider's list of models no longer empties the list.</li>
+<li>A request a provider refuses is written to the server log with its cause, and the person is told that the provider may have changed its API.</li>
+<li>The map falls back to a second free tile server, the engine and model files to a second mirror, and the browser's cache of app files stops growing with every release.</li>
+</ul>
+</section>
+<section class="release" id="v1-4-0">
+<h2>1.4.0 <span class="when"><time datetime="2026-11-08">8 November 2026</time></span></h2>
+<p>Sign in with Yandex ID, VK ID, Telegram, Google or a code by mail; assistant providers in Russia and China; load a tree together with its photos, by merging or replacing; a clearer chart with menus.</p>
+<h3>Added</h3>
+<ul>
+<li>The model list is read from the provider itself, newest first, with a mark for models that see pictures (OpenRouter, Anthropic and Moonshot say so). A model that cannot see is not offered the scan-reading tool, and the owner is told.</li>
+<li>Assistant providers in Russia and China: Yandex AI Studio, Cloud.ru (GigaChat, Qwen and others), DeepSeek and Moonshot (Kimi), chosen in the same list by region.</li>
+<li>Ways to sign in besides a link, each switched on by the owner under <strong>Settings → Ways to sign in</strong> with its steps, the return address and a check before saving: Yandex ID, VK ID (also Mail.ru and Odnoklassniki accounts), Telegram, Google, and a six-digit code by mail. Relatives link the ones they like under <strong>My account</strong> and add their own email there. Keys typed in the app are kept encrypted; server variables still win. See <code>docs/SIGN_IN.md</code>.</li>
+<li>Load a tree file in one of three ways: add to the family, merge with the people already there (the same person is found by name and dates and nothing is doubled), or replace everything. The dialog says beforehand how many people would be added, matched and linked.</li>
+<li>Load a tree together with its photos and files: drop them in one go, and each picture is attached to the people it belongs to, by the file's own links, by the person's id in its name, or by name.</li>
+<li>A right-click menu on the chart. On a person: open, add a parent, a spouse or a child, delete. On an empty place: add a person there, load a file, search, show everyone, flip the chart, delete the whole chart. A person added from the menu stands where it was pressed.</li>
+<li>An empty chart offers to load a tree file, beside the first person.</li>
+<li>Hovering a person lights their whole line outward, ancestors and descendants. A press on the chart closes open menus.</li>
+<li>A living person's dates read <code>1950 –</code>, open at the end, not as a finished life.</li>
+<li>While a new version is put in place, the page waits and reopens by itself instead of showing an error.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The chart's rows follow birth years, so relatives of one age stand level. Lines keep clear of each other and each branch keeps to one stretch of its row.</li>
+<li>The family overview, places, checks and search follow the part of the family chosen under <strong>Who to show</strong>, and say so.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>A GEDCOM event, source or page written over several lines is read whole.</li>
+<li>A long name on the chart is cut after three lines, so it cannot run into the lines and rows below.</li>
+<li>A small disk with room to spare is no longer reported as full.</li>
+<li>Cloud.ru models are read from its own list, with what each can do: tools, pictures and prices in roubles.</li>
+</ul>
+</section>
+<section class="release" id="v1-3-0">
+<h2>1.3.0 <span class="when"><time datetime="2026-11-08">8 November 2026</time></span></h2>
+<p>The family's records: places, archives and the people at an event, a calendar of family days, a fan of ancestors, private people and stories, a printed page, and a safer sign-out.</p>
+<h3>Security</h3>
+<ul>
+<li>Signing out empties the browser's cache of photos and removes text never sent and face prints, so the next person at a shared computer finds nothing. It asks first when there is unsent text. Photos are no longer kept for a year without asking the server: a copy left by someone else's session opens only for those allowed to see it.</li>
+<li>Text kept in the browser while offline is offered back only to the account that typed it.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li>A map of the family's places under <strong>Dates, places and archives</strong>, and each life's places in order under <strong>Life in order</strong>. The map comes from OpenStreetMap, so each device allows it once before the first picture is fetched; names and dates never go there.</li>
+<li>The assistant looks at photos and scans already in the archive, a picture or a PDF, and reads them, handwriting included, then proposes what they show with the document as the source.</li>
+<li>The assistant and agents add and change places: what a place was part of, its old names and its point on a map, each change waiting for review from a token.</li>
+<li>The assistant shows a person's ancestors, descendants or close family on the chart when asked.</li>
+<li>Places as records, under <strong>Dates, places and archives</strong>: what a place was part of, its old names and when they held, and where it is on a map. Search finds people by an old name too.</li>
+<li>Archives as records with an address and a site, chosen for each source. A source also keeps its record number, the date of the document and a transcription.</li>
+<li>People at an event, each with a role: godparent, witness, priest. Those with a card link to it, and readers see no one hidden.</li>
+<li>Fields of their own for military service (unit, rank), looks, a wound, captivity, an award and a membership. New kinds of fact: estate, title, languages.</li>
+<li>&quot;No children&quot; and &quot;never married&quot; on a person's family, so the check stops asking.</li>
+<li>Addresses and phones of living relatives, seen only by editors: never by readers, guests, agents, the file for relatives or GEDCOM.</li>
+<li>Keep a person who died, or a single story, from readers, guests and read-only agents, as the living are kept. GEDCOM carries the mark both ways.</li>
+<li>Ask for a story with up to five questions, from a ready list or your own. The relative picks one before each recording, and it names what they send.</li>
+<li>The server copies the database by itself each day and keeps the last seven. <strong>Settings → Data and backups</strong> says when it last did, and can copy now.</li>
+<li>Print a person, or keep them as a PDF: life in order, family, facts, biography, stories and sources.</li>
+<li>A calendar file of the family's days for a phone or computer, from <strong>Dates and numbers</strong>.</li>
+<li>Moving from Gramps and webtrees, checked on files written their way: baptism and other events, the surname from birth, periods of residence, godparents, private marks and the archive a source is kept in now come across. See <code>docs/MOVING.md</code>.</li>
+<li><strong>Dates and numbers</strong> on the chart's toolbar: birthdays and anniversaries of the next two months, and the family in numbers.</li>
+<li>An <strong>ancestor fan</strong> for any person: the whole line in one picture, under <strong>Who to show</strong>.</li>
+<li><strong>Life in order</strong> in a person's details: birth, marriage, children, facts and death, read from what is already written.</li>
+<li>A page of its own when there is no connection, and a page for a link that leads nowhere, in place of the browser's own.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>On a phone, settings open as a list, one section at a time; the bottom bar no longer runs its labels together.</li>
+<li>A person's card: details come first, the bin and the history moved to a menu, and an empty field no longer offers a source.</li>
+<li>Clearer words in the settings: no MCP or &quot;smart functions&quot; in the names, the full copy comes first, and a failed action says so and stays until read.</li>
+<li>The first screen loads less: search and adding a relative come when first used.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>One fact changed on two devices at once: the second is now told, as for a single field, instead of one edit silently replacing the other. A fact one device changed is no longer removed by the other.</li>
+</ul>
+</section>
+<section class="release" id="v1-2-0">
+<h2>1.2.0 <span class="when"><time datetime="2026-11-07">7 November 2026</time></span></h2>
+<p>Install on any computer without Docker, talk to the assistant, find familiar faces across all photos, and ask a relative for a story by a link.</p>
+<h3>Security</h3>
+<ul>
+<li>A restored copy can no longer point a file name outside the media folder.</li>
+<li>Readers no longer see the names of deleted people in the history.</li>
+<li>The assistant always asks before marking anyone as dead, since that shows them to readers.</li>
+<li>A sign-in on this computer refuses what arrived through a tunnel or proxy.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><code>--server</code> installs on any Linux server in one command, with no Docker and no domain: HTTPS by itself, a service that starts with the server, and nothing reachable from the internet running as root.</li>
+<li>An installer for Windows, <code>install.ps1</code>, checked when a release is built. Not proven yet: Docker remains the sure way there.</li>
+<li><code>./folkbranch share</code> gives an install on your own computer an address on the internet for a while, so a relative can open a link. It asks first, and <code>./folkbranch share stop</code> closes it.</li>
+<li><code>npx folkbranch</code> installs the app on the first run and opens it after that.</li>
+<li>Ask a relative for a story by a link: they open it on a phone, press one big button and talk, with no account and without seeing the archive. The recording waits for your review.</li>
+<li>Bring in a research case from the ex-ussr-kinship-research skill: pick its folder under <strong>Settings → Files</strong>, or an agent uses <code>import_kinship_case</code>. Candidates stay separate cards, unproved relations stay notes off the chart, and every status and source stays with what it describes. Bringing in the same case again only adds what is new to its cards.</li>
+<li>A plugin for Claude Code: <code>/plugin marketplace add danarkhipov/folkbranch</code>, then <code>/plugin install folkbranch@folkbranch</code>.</li>
+<li><code>./folkbranch open</code> opens the app in the browser, signed in, and starts it if it was stopped. The first install without Docker opens the browser by itself.</li>
+<li>A file for relatives: one button under <strong>Settings → Users and access</strong> makes a single HTML file with the chart, cards and photos. It opens with no server, account or internet, and the living stay hidden.</li>
+<li><strong>Smart features</strong>, switched on separately on each device under <strong>Settings → Smart features</strong>, and off by default apart from finding faces: suggesting who is in a photo from faces already tagged, and turning a recorded story into text in the browser. Photos and voice stay on the device; only the models are downloaded.</li>
+<li>Under <strong>Check → Faces</strong>: look through all photos for familiar faces, and set portraits for people who have none.</li>
+<li>Speak to the assistant instead of typing, with the words recognised on the device.</li>
+<li>Models download only when you press the button, in the settings or where a feature needs them, and can be removed again.</li>
+<li>Choose between models under <strong>Settings → Smart features</strong>: light, accurate or maximum for finding faces, and GigaAM or Whisper for speech.</li>
+<li>Faces are found with YuNet and compared with SFace, which handle old group photos far better than the earlier models. Finding and comparing runs away from the page.</li>
+<li>Install without Docker, on macOS and Linux. One command picks the lightest way: 23 MB if the computer has Node 24, about 48 MB with Node inside the folder. <code>--docker</code> and <code>--domain</code> still use Docker.</li>
+<li><code>./folkbranch start</code>, <code>stop</code>, <code>restart</code>, <code>status</code> and <code>logs</code> for an install without Docker. It restarts itself after a crash and a restore.</li>
+<li>Hide all the panels: the bar narrows to a square around its logo, with its edge showing behind.</li>
+<li>The chart works from the keyboard: arrows through the family, + − 0 to zoom, a skip link, the list of keys under How to read the chart, and focus that returns when a panel closes. Screen readers hear the relation on each card.</li>
+<li>A History tab in each person's card: who changed what and when, what it was before, and a button to roll it back. The card says so when someone else changed it lately.</li>
+<li>Search looks through everything written about a person: dates in any form, places, facts, sources, biographies, stories and photo captions. It takes other word forms, nicknames, Latin letters, the wrong keyboard, typos and questions like &quot;Ivan's wife&quot;, shows what it found in the results, and marks it in the card.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Settings are grouped and each screen says what it is for. View links have their own screen, the first screen links to the others instead of repeating their forms.</li>
+<li>One kit for the whole interface in <code>components/ui</code>: a styled dropdown instead of the browser's, one text field, copy buttons, switches. A test stops new copies.</li>
+<li>Every button with a <code>title</code> shows a designed hint, and the main ones say what they do.</li>
+<li>The history says who changed what, with the old and new value, and has a visible Roll back button on each entry.</li>
+<li>Review is its own panel: edits to approve, cards to fill in and similar people. The history shows only history.</li>
+<li>The AI assistant comes first in the top bar, with a clearer icon.</li>
+<li>Who to show on the chart: choose the person right in the menu, with one line on what each choice means.</li>
+<li>A key's name is no longer cut to one letter. Revoking a key asks first, and a new key lasts a year unless you choose otherwise.</li>
+</ul>
+<h3>Removed</h3>
+<ul>
+<li>The Relationship panel in the top bar.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>The install command run through <code>curl | sh</code> stopped before printing the setup link.</li>
+</ul>
+</section>
+<section class="release" id="v1-1-0">
+<h2>1.1.0 <span class="when"><time datetime="2026-11-06">6 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>A logo in the app, a favicon, icons for phones and for installing the app, and a web app manifest.</li>
+<li>Language by browser on the first screen, with a choice there and under <strong>Settings → Archive</strong>.</li>
+<li>An English demo family, so a new English archive starts with English names and text.</li>
+<li>Tests that catch any interface word without an English translation.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>Folkbranch is the project's name.</strong> The repository, image, install folder, agent name, key variable (<code>FOLKBRANCH_TOKEN</code>) and command (<code>./folkbranch</code>) all use it.</li>
+<li>English is the main language, of the interface and of the documentation.</li>
+<li>New tokens start with <code>fb_</code>. Tokens already issued keep working.</li>
+<li>Clearer wording across the English interface.</li>
+<li>Container actions and pinned workflows are up to date. Node stays on its long-term release.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>The top bar folds up in a narrow window when no card is open, instead of running off the edge.</li>
+<li>The button that revokes an agent's token now says Revoke, not Undo.</li>
+<li>On a read-only card, a label stays beside its value when the next cell is empty.</li>
+<li>The assistant shows the server's own words in English too, such as when its daily limit is used up.</li>
+</ul>
+</section>
+<section class="release" id="v1-0-0">
+<h2>1.0.0 <span class="when"><time datetime="2026-11-05">5 November 2026</time></span></h2>
+<p>First public release.</p>
+<h3>Added</h3>
+<ul>
+<li>A first-run guide that says what is set up and what is missing, with logos of the services it connects to.</li>
+<li>Install in one command from a ready image, and one command to connect Claude Code or Codex over MCP.</li>
+<li>A skill any agent can follow to install the app on a computer or a server.</li>
+</ul>
+</section>
+<section class="release" id="v0-9-0">
+<h2>0.9.0 <span class="when"><time datetime="2026-11-05">5 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>Merge two cards of one person: every value survives as a version, and one undo restores both.</li>
+<li>A copy of the database before every migration.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>The person's card holds up under long names, huge families and no data at all.</li>
+</ul>
+</section>
+<section class="release" id="v0-8-0">
+<h2>0.8.0 <span class="when"><time datetime="2026-11-05">5 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>Stories with a voice, recorded in the browser or from a file, kept apart from facts.</li>
+<li>Readers can suggest corrections for review.</li>
+<li>A link that lets anyone view the family without an account.</li>
+</ul>
+</section>
+<section class="release" id="v0-7-0">
+<h2>0.7.0 <span class="when"><time datetime="2026-11-05">5 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>Print the chart to PDF on one sheet or across several.</li>
+<li>Show ancestors, descendants or closest family, fold branches, save views, and place cards by hand.</li>
+</ul>
+</section>
+<section class="release" id="v0-6-0">
+<h2>0.6.0 <span class="when"><time datetime="2026-11-05">5 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>Download the whole archive as one checked file, and restore it on a clean install.</li>
+<li>A list of what is left to check, and people marked on photos without a card.</li>
+</ul>
+</section>
+<section class="release" id="v0-5-0">
+<h2>0.5.0 <span class="when"><time datetime="2026-11-05">5 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>Several people and agents can work at once without losing each other's edits.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>A chart layout that crosses fewer lines and draws only what is in view, with one readable type scale.</li>
+</ul>
+</section>
+<section class="release" id="v0-4-0">
+<h2>0.4.0 <span class="when"><time datetime="2026-11-04">4 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>A built-in AI assistant on your own key, from several providers, with the same permissions as the person using it.</li>
+<li>Protection against prompt injection, and a checked tool for every action.</li>
+</ul>
+</section>
+<section class="release" id="v0-3-0">
+<h2>0.3.0 <span class="when"><time datetime="2026-11-04">4 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>One-command install with Docker and automatic HTTPS, a protected first setup, and expiring tokens.</li>
+</ul>
+</section>
+<section class="release" id="v0-2-0">
+<h2>0.2.0 <span class="when"><time datetime="2026-11-04">4 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>Versions of a date, place or name, each with its source and status.</li>
+<li>Structured sources, and import from Excel, CSV, JSON and plain text.</li>
+</ul>
+</section>
+<section class="release" id="v0-1-0">
+<h2>0.1.0 <span class="when"><time datetime="2026-11-04">4 November 2026</time></span></h2>
+
+<h3>Added</h3>
+<ul>
+<li>The family chart, and a page with photos for every relative.</li>
+<li>GEDCOM, MCP and tokens with changes reviewed by a person, and full history with undo.</li>
+</ul>
+</section>
+</article>
+</main>
+<footer><div class="wrap">
+<div class="fline"><span>Folkbranch · free and open source, AGPL-3.0 · no ads, no cookies · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.10.0</a> · updated 1 Dec 2026</span></div>
+<nav aria-label="Guides"><span>Guides:</span><a href="/alternatives/">Alternatives</a><a href="/gedcom/">GEDCOM</a><a href="/install/">Install</a><a href="/privacy/">Privacy</a><a href="https://github.com/danarkhipov/folkbranch">GitHub</a><a href="/ru/changelog/" hreflang="ru" lang="ru">По-русски</a></nav>
+</div></footer>
+<script>document.addEventListener('click',function(e){var a=e.target.closest('a[hreflang]');if(a)try{localStorage.setItem('fb-lang',a.getAttribute('hreflang'))}catch(_){}});</script>
+</body>
+</html>

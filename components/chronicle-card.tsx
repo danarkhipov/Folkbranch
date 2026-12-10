@@ -3,11 +3,12 @@
 // touched and where to read more. The front page (wide screens) and the card in the bar (phones and tablets) both
 // print entries this way.
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Pencil, X } from 'lucide-react'
-import { useApp } from '@/lib/client'
+import { Pencil } from 'lucide-react'
+import { useApp, useDates } from '@/lib/client'
 import { formatSpan, pickText, textLanguage, type Entry, type Shape, type Tone } from '@/lib/chronicle'
 import { shortUrl } from '@/lib/linkify'
 import { ChronicleText, paragraphs } from './chronicle-text'
+import { DialogControl } from '@/components/ui/icon-button'
 
 /** Who sees the chronicle, for the owner: only them, or everyone who can open the archive. */
 export type ChronicleShow = 'owner' | 'all'
@@ -36,17 +37,18 @@ export function swatch(tone: Tone): CSSProperties {
 
 /** `short`: the first paragraph and "Keep reading", for an article below the first. */
 export function ChronicleArticle({ entry, shape, short = false, actions }: { entry: Entry; shape?: Shape; short?: boolean; actions: ArticleActions }) {
-  const { t, lang, archiveLang } = useApp()
+  const { t, lang, archiveLang, dates } = useApp()
+  const d = useDates()
   const [more, setMore] = useState(false)
   const pick = (x: Entry['title']) => pickText(x, lang, archiveLang)
   const title = pick(entry.title), body = pick(entry.body), link = pick(entry.link)
   const cut = short && !more && paragraphs(body).length > 1
-  const when = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(entry.updatedAt))
+  const when = d.moment(entry.updatedAt)
   return (
     <article id={`chronicle-${entry.key}`} className="chronicle-article" aria-label={title}>
       <header className="chronicle-entry-header">
         <div>
-          <p className="chronicle-kicker">{formatSpan(entry.from, entry.to, lang)}</p>
+          <p className="chronicle-kicker">{formatSpan(entry.from, entry.to, lang, dates.format)}</p>
           <h3 className="chronicle-headline" lang={textLanguage(entry.title, lang, archiveLang)}>
             {actions.onHeadline ? <button type="button" onClick={() => actions.onHeadline!(entry)}>{title}</button> : title}
           </h3>
@@ -113,7 +115,7 @@ export function ChronicleCard({ entries, shown, shapes, onShow, onClose, actions
   const others = entries.filter((e) => e.key !== shown.key)
   return (
     <div className="chronicle-card" role="region" aria-label={t('Chronicle')}>
-      <button type="button" className="chronicle-close" aria-label={t('Close')} title={t('Close')} onClick={onClose}><X size={16} /></button>
+      <DialogControl className="absolute right-0 top-0.5" label={t('Close')} onClick={onClose} />
       {others.length > 0 && (
         <div className="chronicle-switch">
           {others.map((e) => <button key={e.key} type="button" onClick={() => onShow(e.key)}>{pickText(e.title, lang, archiveLang)}</button>)}

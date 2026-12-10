@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
 import { findPlace, onMap, placeChain, placeMatches, placeProblem } from '@/lib/places'
 import { DATE_PROBLEM_TEXT, dateProblem } from '@/lib/date-checks'
 import { yearOf, type Contacts, type Person } from '@/lib/types'
@@ -64,13 +64,14 @@ export function PlaceHint({ text, placeId, onPick }: { text: string; placeId?: s
  */
 export function DateHint({ date, field, person, what, onFix }: { date: string; field: 'birth' | 'death' | 'fact'; person: Person; what?: string; onFix?: (date: string) => void }) {
   const { t } = useApp()
+  const d = useDates()
   const life = { born: yearOf(person.birthDate) ?? person.birthYear ?? null, died: yearOf(person.deathDate) ?? person.deathYear ?? null, what }
   const problem = dateProblem(date, field, life)
   if (!problem) return null
   return (
     <span role="status" className="text-xs text-rust break-anywhere">
       {t(DATE_PROBLEM_TEXT[problem.kind])}
-      {problem.fix && onFix && <> · <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => onFix(problem.fix!)}>{t('change to')} {problem.fix}</button></>}
+      {problem.fix && onFix && <> · <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => onFix(problem.fix!)}>{t('change to')} {d.date(problem.fix)}</button></>}
     </span>
   )
 }

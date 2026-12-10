@@ -7,17 +7,26 @@ import { Family, RELATIVE_KINDS, type KinKind } from '../kinship'
 import { parseFamilyText, planFamilyText, serializeFamilyText } from '../textformat'
 import { summary } from '../claims'
 import { guessMapping, parseCsv, rowsToText, type Mapping } from '../import-formats'
-import { lifeYears, personName, unionEnd, type Lang, type Person, type Role } from '../types'
-import { Actor, can, OpError } from './core'
+import { lifeYearsData, personName, unionEnd, type Lang, type Person, type Role } from '../types'
+import { Actor, can, OpError, seesOnlyPublic } from './core'
+import { identityMarkersOn, listMarkerKinds } from './genogram'
+import { markerKinds } from '../genogram'
+import { listTieKinds } from './ties'
+import { isImageIcon } from '../marker-image'
 import { attachmentBytes, findAttachment, readAttachmentText } from '../agent/attachments'
 import { exportGedcom, importGedcom, previewGedcom } from './gedcom'
 import sharp from 'sharp'
 import { getMedia, listAllMedia, listPersonMedia, readMediaFile, updateMedia, uploadMedia } from './media'
 import { getPage, listPages } from './pages'
+import { getSwitches, listChronicle, shapeFor } from './chronicle'
 import { findGaps, GAP_FIELDS } from './gaps'
-import { getGraph } from './people'
-import { listPlaces } from './places'
+import { factKeys, getGraph } from './people'
+import { listPlaces, listRepositories } from './places'
+import { describeViews } from './views'
+import { MARKER_CATEGORIES } from '../genogram'
+import { EVENT_KINDS as MAP_KINDS } from '../map-timeline'
 import { OUTPUTS } from './outputs'
+import { describeApp, GUIDE_TOPICS } from './guide'
 import { describeOp, dispatch, myProposals } from './proposals'
 import { OPS } from './registry'
 import { duplicateCandidates, previewMerge } from './merge-people'
@@ -26,7 +35,8 @@ import { closeRequest, createRequest, listRequests } from './story-requests'
 import { similarPlaces } from '../places'
 import { publicUrl } from '../public-url'
 import { findPeople, queryPeople, queryInput, searchArchive } from './search'
-import { archiveLang, createInvite, getSetting, tell, listHistory, listInvites, listUsers, revokeInvite, setSetting, setUserRole } from './settings'
+import { DATE_FORMATS, datesInfo } from '../dates-format'
+import { archiveDateFormat, archiveLang, createInvite, dateStyleNow, getSetting, personalDateFormat, tell, listHistory, listInvites, listUsers, revokeInvite, setSetting, setUserRole } from './settings'
 
 /**
  * read and ui run on their own; write asks unless the person allowed it for this conversation;
@@ -55,7 +65,7 @@ export interface ToolDef {
 }
 
 const lang = (): Lang => archiveLang()
-const brief = (p: Person) => (p.hidden ? { id: p.id, hidden: true } : { id: p.id, name: fullName(p), years: lifeYears(p), sex: p.sex, living: p.living, place: p.birthPlace })
+const brief = (p: Person) => (p.hidden ? { id: p.id, hidden: true } : { id: p.id, name: fullName(p), years: lifeYearsData(p), sex: p.sex, living: p.living, place: p.birthPlace })
 const fullName = (p: Person) => [p.givenName, p.patronymic, p.surname].filter(Boolean).join(' ')
 
 function visiblePerson(actor: Actor, id: string) {
@@ -82,10 +92,17 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
         // What is hidden from you is not counted either: a number that drops by one would tell you someone is there.
         people: { total: visible.length, links: g.parentChild.filter((l) => seen.has(l.parentId) && seen.has(l.childId)).length, unions: g.unions.filter((u) => seen.has(u.aId) && seen.has(u.bId)).length },
         values: { documented: count('documented'), told: count('told'), unsourced: count('unsourced'), conflicts: count('conflict') },
+        // How this person reads and writes dates, and the one form the tools take: convert what they type before calling a tool.
+        dates: datesInfo(dateStyleNow()),
         yourDrafts: a.tokenId ? myProposals(a).filter((d) => d.status === 'pending').length : 0,
         next: a.role === 'reader' ? 'Read with search_people, get_person, how_related.' : 'Call find_gaps, research one person, record results with add_version.',
       }
     },
+  },
+  describe_app: {
+    description: 'The guide to this app: what it can do and the exact steps for each part, by topic. Call it before the genogram, the map and chronicle, review or privacy work. Documentation only.',
+    input: z.object({ topic: z.enum(GUIDE_TOPICS).default('overview') }),
+    run: (_a, x) => describeApp(x.topic),
   },
   find_gaps: {
     description: 'What is unfinished, person by person: missing dates and places, no parents, values without a source, conflicting versions. People with conflicts come first. Good as a work queue.',
@@ -108,8 +125,47 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
     input: z.object({ query: z.string().default(''), limit: z.number().int().min(1).max(500).default(20) }),
     run: (a, x) => findPeople(a, x.query, x.limit).map(brief),
   },
+  list_markers: {
+    description: 'Genogram marker kinds (catalogue and the archive\'s own) with ids for add_marker and update_marker_kind. Sensitive ones are hidden from readers; markers of sexuality and gender identity appear only when the owner has turned them on. hasImage: the kind has an uploaded icon (not sent).',
+    input: z.object({}),
+    // An own kind also says its icon and colour, for update_marker_kind; an uploaded picture is only named, never sent.
+    run: (a) => markerKinds(listMarkerKinds(a)).filter((k) => (!seesOnlyPublic(a) || !k.sensitive) && (!k.optIn || identityMarkersOn())).map((k) => ({ id: k.id, category: k.builtin ? k.category : k.category || 'own', label: k.builtin ? tell(k.label) : k.label, description: k.builtin ? tell(k.description) : k.description, sensitive: k.sensitive, ...(k.hidden ? { hidden: true } : {}), ...(k.builtin ? {} : { own: true as const, icon: k.iconName, color: k.color }), ...(isImageIcon(k.icon) ? { hasImage: true } : {}) })),
+  },
+  list_chronicle: {
+    description: 'Chronicle entries as you may see them, with updatedAt to pass as seen, and whether the map shows them. With key: that entry and its shape; chronicle_put replaces a whole entry, so send back what stays.',
+    input: z.object({ key: z.string().max(80).optional() }),
+    run: (a, x) => {
+      const { history, chronicle } = getSwitches(a)
+      const entries = listChronicle(a).entries.filter((e) => !x.key || e.key === x.key)
+      if (x.key && !entries.length) throw new OpError(404, `chronicle entry ${x.key} not found`)
+      const shape = (key: string) => { try { return shapeFor(a, key).shape } catch { return null } }
+      return {
+        shownOnMap: { history, chronicle },
+        entries: entries.map((e) => ({
+          key: e.key, from: e.from, ...(e.to ? { to: e.to } : {}), title: e.title, body: e.body, link: e.link, lead: e.lead, namesPeople: e.namesPeople,
+          people: e.people.map((l) => ({ personId: l.personId, ...(l.at ? { at: l.at } : {}), text: l.text })), hasShape: e.hasShape, updatedAt: e.updatedAt,
+          ...(x.key && e.hasShape ? { shape: shape(e.key) } : {}),
+        })),
+      }
+    },
+  },
+  list_views: {
+    description: 'The chart as the archive keeps it: the main chart and each saved view (id, name, scope all/ancestors/descendants/near, focusId, collapsed branches) and cards placed by hand (pins: person id to x). Change them with create_view, update_view, delete_view, set_card_position, reset_card_positions.',
+    input: z.object({}),
+    run: (a) => describeViews(a),
+  },
+  list_archives: {
+    description: 'Archives and other places where sources are kept, with ids for update_archive, delete_archive and the repositoryId of add_source.',
+    input: z.object({}),
+    run: (a) => listRepositories(a),
+  },
+  list_tie_kinds: {
+    description: 'Relationship line kinds with ids for add_tie. direction: none (both ways), optional, or required (one way). Sensitive ones are hidden from readers.',
+    input: z.object({}),
+    run: (a) => listTieKinds(a).map((k) => ({ id: k.id, category: k.category, label: k.builtin ? tell(k.label) : k.label, description: k.builtin ? tell(k.description) : k.description, direction: k.direction, sensitive: k.sensitive, ...(k.hidden ? { hidden: true } : {}) })),
+  },
   get_person: {
-    description: 'All fields of a person, their parents, children and spouses by name with link ids, and their pages.',
+    description: 'All fields of a person, their parents, children and spouses by name with link ids, their relationship lines with tie ids, and their pages.',
     input: z.object({ id: z.string() }),
     run: (a, x) => {
       const { g, p } = visiblePerson(a, x.id)
@@ -117,12 +173,14 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
         const other = g.persons.find((q) => q.id === personId)
         return { personId, ...(other && !other.hidden ? { name: fullName(other) } : {}) }
       }
+      const keys = factKeys(p.facts)
       return {
-        person: p,
+        person: { ...p, facts: p.facts.map((f, i) => ({ ...f, id: keys[i] })) },
         parents: g.parentChild.filter((l) => l.childId === x.id).map((l) => ({ ...l, linkId: l.id, ...named(l.parentId) })),
         children: g.parentChild.filter((l) => l.parentId === x.id).map((l) => ({ ...l, linkId: l.id, ...named(l.childId) })),
         unions: g.unions.filter((u) => u.aId === x.id || u.bId === x.id).map((u) => ({ ...u, endKind: unionEnd(u), linkId: u.id, ...named(u.aId === x.id ? u.bId : u.aId) })),
         pages: listPages(a, x.id),
+        ties: (g.ties ?? []).filter((t) => t.aId === x.id || t.bId === x.id).map((t) => ({ ...t, tieId: t.id, ...named(t.aId === x.id ? t.bId : t.aId) })),
       }
     },
   },
@@ -139,7 +197,7 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
         if (!q || q.hidden) return { id, missing: true as const }
 
         return {
-          id, name: fullName(q), maidenName: q.maidenName, sex: q.sex, years: lifeYears(q), living: q.living, birthDate: q.birthDate, birthPlace: q.birthPlace, deathDate: q.deathDate, deathPlace: q.deathPlace, certainty: q.certainty, tags: q.tags,
+          id, name: fullName(q), maidenName: q.maidenName, sex: q.sex, years: lifeYearsData(q), living: q.living, birthDate: q.birthDate, birthPlace: q.birthPlace, deathDate: q.deathDate, deathPlace: q.deathPlace, certainty: q.certainty, tags: q.tags,
           facts: q.facts.map((f) => ({ kind: f.kind, date: f.date, place: f.place })),
           parentIds: g.parentChild.filter((l) => l.childId === id).map((l) => l.parentId), childIds: g.parentChild.filter((l) => l.parentId === id).map((l) => l.childId),
           spouseIds: g.unions.filter((u) => u.aId === id || u.bId === id).map((u) => (u.aId === id ? u.bId : u.aId)),
@@ -175,7 +233,7 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
       const all = [...fam.relatives(x.id, lang())].filter(([id]) => !byId.get(id)!.hidden)
       const entry = ([id, k]: (typeof all)[number]) => {
         const q = byId.get(id)!
-        return { id, name: fullName(q), years: lifeYears(q), relation: k.label, kind: k.kind, ...(k.degree ? { degree: k.degree } : {}) }
+        return { id, name: fullName(q), years: lifeYearsData(q), relation: k.label, kind: k.kind, ...(k.degree ? { degree: k.degree } : {}) }
       }
       const byKind = Object.fromEntries(RELATIVE_KINDS.map((k) => [k, all.filter(([, r]) => r.kind === k).length])) as Record<KinKind, number>
       const bloodByDegree: Record<string, number> = {}
@@ -230,7 +288,7 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
           const s = span(list[i]), t = span(list[j])
           if (s && t && Math.max(s[0], t[0]) <= Math.min(s[1], t[1])) pairs.push({ a: list[i].id, b: list[j].id, from: Math.max(s[0], t[0]), to: Math.min(s[1], t[1]) })
         }
-        return { place, people: list.map((p) => ({ id: p.id, name: fullName(p), years: lifeYears(p) })), overlapping: pairs.length, pairs: pairs.slice(0, 30) }
+        return { place, people: list.map((p) => ({ id: p.id, name: fullName(p), years: lifeYearsData(p) })), overlapping: pairs.length, pairs: pairs.slice(0, 30) }
       }).filter((r) => r.overlapping > 0).sort((m, n) => n.overlapping - m.overlapping).slice(0, x.limit)
     },
   },
@@ -256,7 +314,8 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
     run: (a, x) => {
       const { content, ...meta } = getPage(a, x.id)
       const blocks = JSON.parse(content)
-      return { ...meta, markdown: blocksToMarkdown(blocks), ...(x.raw ? { content: blocks } : {}) }
+      const titles = new Map(listPages(a, meta.personId).map((p) => [p.id, p.title]))
+      return { ...meta, markdown: blocksToMarkdown(blocks, '', (id) => titles.get(id)), ...(x.raw ? { content: blocks } : {}) }
     },
   },
   list_photos: {
@@ -310,16 +369,17 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
 }
 
 /** Every request carries what its tools look like, so only these go along until the model asks for more. */
-export const CORE_TOOLS = ['search_people', 'query_people', 'search_archive', 'get_person', 'get_people', 'how_related', 'count_relatives', 'create_person', 'update_person', 'update_people', 'add_fact', 'delete_person', 'add_relation', 'remove_relation', 'import_text', 'undo', 'get_history', 'set_plan', 'use_tools']
+export const CORE_TOOLS = ['search_people', 'query_people', 'search_archive', 'get_person', 'get_people', 'how_related', 'count_relatives', 'create_person', 'update_person', 'update_people', 'add_fact', 'delete_person', 'add_relation', 'remove_relation', 'import_text', 'undo', 'get_history', 'describe_app', 'set_plan', 'use_tools']
 export const TOOL_GROUPS: Record<string, { about: string; tools: string[] }> = {
-  people: { about: 'many at once, relatives, gaps, overview, links, tree, tables', tools: ['add_fact_to_people', 'delete_people', 'link_people', 'get_statistics', 'find_overlaps', 'get_relatives', 'find_gaps', 'get_overview', 'update_relation', 'move_relation', 'set_parents', 'remove_parent_links', 'export_text', 'preview_text', 'parse_table'] },
+  people: { about: 'many at once, relatives, gaps, overview, links, tree, tables, change or remove one fact', tools: ['update_fact', 'remove_fact', 'add_fact_to_people', 'delete_people', 'link_people', 'get_statistics', 'find_overlaps', 'get_relatives', 'find_gaps', 'get_overview', 'update_relation', 'move_relation', 'set_parents', 'remove_parent_links', 'export_text', 'preview_text', 'parse_table'] },
   sources: { about: 'adding or removing a source, versions of values', tools: ['add_source', 'remove_source', 'add_version', 'choose_version', 'reject_version', 'restore_version'] },
   files: { about: 'photos, scans, avatars, attached files, GEDCOM, research cases', tools: ['import_kinship_case', 'list_photos', 'view_photo', 'save_attachment', 'set_avatar', 'tag_photo', 'untag_photo', 'update_photo', 'delete_photo', 'upload_photo', 'read_attachment', 'import_gedcom_attachment', 'export_gedcom', 'preview_gedcom', 'import_gedcom'] },
-  pages: { about: 'pages about people', tools: ['list_pages', 'get_page', 'create_page', 'update_page', 'move_page', 'delete_page'] },
-  chronicle: { about: 'dated history on the family map', tools: ['chronicle_put', 'chronicle_delete'] },
-  places: { about: 'places, old names, merging places, points for places', tools: ['list_places', 'create_place', 'update_place', 'list_similar_places', 'merge_places', 'get_place_suggestions'] },
+  pages: { about: 'pages about people', tools: ['list_pages', 'get_page', 'create_page', 'update_page', 'move_page', 'duplicate_page', 'delete_page'] },
+  chronicle: { about: 'dated history on the family map', tools: ['list_chronicle', 'chronicle_put', 'chronicle_delete'] },
+  genogram: { about: 'genogram markers on people (roles, money, history, health, hardship, secrets), the archive\'s own kinds of marker, and relationship lines between two people (close, cut off, in conflict, care)', tools: ['reorder_markers', 'reorder_marker_kinds', 'list_markers', 'add_marker', 'update_marker', 'remove_marker', 'create_marker_kind', 'update_marker_kind', 'delete_marker_kind', 'list_tie_kinds', 'set_tie_kind_hidden', 'add_tie', 'update_tie', 'remove_tie'] },
+  places: { about: 'places, old names, merging places, points for places, the list of archives', tools: ['delete_place', 'list_archives', 'add_archive', 'update_archive', 'delete_archive', 'list_places', 'create_place', 'update_place', 'list_similar_places', 'merge_places', 'get_place_suggestions'] },
   merging: { about: 'duplicate cards, what a merge would do, story links, rolling back', tools: ['find_duplicates', 'preview_merge', 'list_story_requests', 'create_story_request', 'revoke_story_request', 'undo_person', 'rollback_to'] },
-  screen: { about: 'show someone, a branch or a path', tools: ['focus_person', 'show_branch', 'show_path', 'set_chart_direction'] },
+  screen: { about: 'show someone, a branch or a path; saved chart views and hand-placed cards; what the chart and the map draw', tools: ['list_views', 'create_view', 'update_view', 'delete_view', 'set_card_position', 'reset_card_positions', 'focus_person', 'show_branch', 'show_path', 'set_chart_direction', 'set_chart_layers', 'set_map_layers'] },
   admin: { about: 'name, language, access, invitations', tools: ['get_settings', 'update_settings', 'list_users', 'set_user_role', 'list_invites', 'create_invite', 'revoke_invite'] },
 }
 
@@ -328,10 +388,10 @@ const roleInput = z.enum(['owner', 'editor', 'reader'])
 
 /** Settings and what is on screen exist only for the assistant: tokens are refused these on purpose. */
 const ASSISTANT_ONLY: Omit<ToolDef, 'output'>[] = [
-  { name: 'get_settings', risk: 'read', minRole: 'reader', surfaces: ['assistant'], description: "The archive's name and language.", input: z.object({}),
-    run: () => ({ familyName: getSetting('familyName') ?? '', language: archiveLang() }) },
-  { name: 'update_settings', risk: 'admin', minRole: 'owner', surfaces: ['assistant'], description: "Rename the archive or change its language.", input: z.object({ familyName: z.string().min(1).max(120).optional(), language: z.enum(LANG_ENUM).optional() }),
-    describe: (_a, x) => [x.familyName && `${tell('Title_name')}: ${x.familyName}`, x.language && `${tell('Language')}: ${x.language}`].filter(Boolean).join(', '),
+  { name: 'get_settings', risk: 'read', minRole: 'reader', surfaces: ['assistant'], description: "The archive's name and language, and how dates are shown: dateFormat is the archive's choice (auto follows each person's language), myDateFormat the person's own, null when they follow the archive. Tools always take and return ISO dates.", input: z.object({}),
+    run: (a) => ({ familyName: getSetting('familyName') ?? '', language: archiveLang(), dateFormat: archiveDateFormat(), myDateFormat: personalDateFormat(a.userId) }) },
+  { name: 'update_settings', risk: 'admin', minRole: 'owner', surfaces: ['assistant'], description: "Rename the archive, change its language, or choose how dates are shown to everyone who has not chosen their own (dateFormat: auto, dmy-dot, dmy-slash, mdy-slash, iso, long). Stored dates stay ISO either way.", input: z.object({ familyName: z.string().min(1).max(120).optional(), language: z.enum(LANG_ENUM).optional(), dateFormat: z.enum(DATE_FORMATS).optional() }),
+    describe: (_a, x) => [x.familyName && `${tell('Title_name')}: ${x.familyName}`, x.language && `${tell('Language')}: ${x.language}`, x.dateFormat && `${tell('Date format')}: ${x.dateFormat}`].filter(Boolean).join(', '),
     run: (_a, x) => {
       Object.entries(x).forEach(([k, v]) => setSetting(k, v as string))
       return { ok: true }
@@ -376,6 +436,21 @@ const ASSISTANT_ONLY: Omit<ToolDef, 'output'>[] = [
       const k = new Family(g).relation(x.from, x.to, lang())
       if (!k) throw new OpError(404, 'these two are not connected')
       return { path: k.path, relation: k.label }
+    } },
+  { name: 'set_chart_layers', risk: 'ui', minRole: 'reader', surfaces: ['assistant'], description: 'Choose what the chart draws around each card, on this browser only: genogram markers, relationship lines, photos, years of life, kinship words, and which marker categories (ids from list_markers; custom for the archive\'s own) are left out. Only the given parts change; hiddenCategories replaces the list.',
+    input: z.strictObject({ markers: z.boolean().optional(), ties: z.boolean().optional(), photos: z.boolean().optional(), dates: z.boolean().optional(), kinship: z.boolean().optional(), hiddenCategories: z.array(z.string().max(60)).max(30).optional() }).refine((x) => Object.keys(x).length > 0, 'name at least one layer'),
+    run: (_a, x) => {
+      const known = new Set([...MARKER_CATEGORIES.map((c) => c.id), 'custom'])
+      const bad = (x.hiddenCategories ?? []).find((c: string) => !known.has(c))
+      if (bad) throw new OpError(400, `unknown marker category ${bad}: ${[...known].join(', ')}`)
+      const { hiddenCategories, ...flags } = x
+      return { ...flags, ...(hiddenCategories ? { hidden: [...new Set(hiddenCategories)] } : {}) }
+    } },
+  { name: 'set_map_layers', risk: 'ui', minRole: 'reader', surfaces: ['assistant'], description: 'Choose what the map draws, on this browser only: faces of people, event marks, journey lines, whether each person shows their last move or all (routes), people who have died, chronicle words and shapes, and kinds of event left out (birth, union, move, work, death, other). Only the given parts change; hiddenKinds replaces the list.',
+    input: z.strictObject({ people: z.boolean().optional(), events: z.boolean().optional(), trails: z.boolean().optional(), routes: z.enum(['recent', 'all']).optional(), departed: z.boolean().optional(), chronicle: z.boolean().optional(), hiddenKinds: z.array(z.enum(MAP_KINDS as [string, ...string[]])).max(6).optional() }).refine((x) => Object.keys(x).length > 0, 'name at least one layer'),
+    run: (_a, x) => {
+      const { hiddenKinds, ...flags } = x
+      return { ...flags, ...(hiddenKinds ? { hidden: [...new Set(hiddenKinds)] } : {}) }
     } },
   { name: 'set_chart_direction', risk: 'ui', minRole: 'reader', surfaces: ['assistant'], description: 'Draw the chart with elders at the bottom (rootsBelow true) or at the top. Applies to this browser only.', input: z.object({ rootsBelow: z.boolean() }),
     run: (_a, x) => ({ rootsBelow: x.rootsBelow }) },

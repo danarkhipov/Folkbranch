@@ -30,5 +30,7 @@ const running = new Set<string>()
 export function takeRun(userId: string) {
   if (running.has(userId) || running.size >= MAX_RUNS) return null
   running.add(userId)
-  return () => { running.delete(userId) }
+  // Given back once: an abort and the end of the stream both call it, and the second must not free a later answer's place.
+  let held = true
+  return () => { if (held) { held = false; running.delete(userId) } }
 }

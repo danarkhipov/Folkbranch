@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { blob, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 const ts = (name: string) => integer(name, { mode: 'timestamp_ms' })
 
@@ -107,6 +107,8 @@ export const persons = sqliteTable('persons', {
   sources: text('sources').notNull().default('[]'),
   // Versions of a value, each with its source and status.
   claims: text('claims').notNull().default('[]'),
+  // Genogram markers: [{ id, kind, note, from, to, source, certainty, visibility }]. Kinds: lib/genogram.ts and marker_kinds.
+  markers: text('markers').notNull().default('[]'),
 }, (t) => [index('persons_birth_place').on(t.birthPlaceId), index('persons_death_place').on(t.deathPlaceId)])
 
 // Tracked tables deliberately have no foreign keys: undo re-creates rows in any order,
@@ -335,6 +337,49 @@ export const repositories = sqliteTable('repositories', {
   updatedAt: integer('updated_at').notNull().default(0),
 })
 
+// The archive's own genogram marker kinds, and catalogue kinds it hides from the picker (builtin = 1, id = catalogue id).
+// Data about the family's way of describing itself: in history and undo, in every archive copy.
+export const markerKinds = sqliteTable('marker_kinds', {
+  id: text('id').primaryKey(),
+  builtin: integer('builtin', { mode: 'boolean' }).notNull().default(false),
+  label: text('label').notNull().default(''),
+  description: text('description').notNull().default(''),
+  // A catalogue category id, or the name of a category of the archive's own.
+  category: text('category').notNull().default(''),
+  color: text('color').notNull().default(''),
+  icon: text('icon').notNull().default(''),
+  // An icon the editor uploaded instead (PNG, SVG or WebP as a data URL, lib/marker-image.ts); drawn over `icon` when set.
+  image: text('image'),
+  sensitive: integer('sensitive', { mode: 'boolean' }).notNull().default(false),
+  hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
+  position: integer('position').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+  // `person` for marker kinds; `tie` for relationship kinds: a hidden catalogue one (`tie:<id>`), and later the archive's own.
+  scope: text('scope').notNull().default('person'),
+})
+
+// A relationship line between two people beyond kinship (lib/genogram-ties.ts): close, cut off, in conflict. Any two
+// people, several over time, so a row each rather than a list on a card or a union. B towards A is stored as A towards B.
+export const ties = sqliteTable('ties', {
+  id: text('id').primaryKey(),
+  aId: text('a_id').notNull(),
+  bId: text('b_id').notNull(),
+  kind: text('kind').notNull(),
+  // `forward` (from a to b) or `mutual`.
+  direction: text('direction').notNull().default('mutual'),
+  note: text('note').notNull().default(''),
+  // Years or dates as written, like a marker's.
+  dateFrom: text('date_from').notNull().default(''),
+  dateTo: text('date_to').notNull().default(''),
+  source: text('source').notNull().default(''),
+  // '' is unset; otherwise documented, family or assumed.
+  certainty: text('certainty').notNull().default(''),
+  // '' follows the kind; `readers` or `editors` is an editor's choice for this one tie.
+  visibility: text('visibility').notNull().default(''),
+  createdAt: integer('created_at').notNull().default(0),
+  updatedAt: integer('updated_at').notNull().default(0),
+}, (t) => [index('ties_a').on(t.aId), index('ties_b').on(t.bId)])
+
 // How to reach a living relative. Apart from the card, so no graph, export, file or agent ever carries it.
 export const contacts = sqliteTable('contacts', {
   id: text('id').primaryKey(),
@@ -344,3 +389,49 @@ export const contacts = sqliteTable('contacts', {
   address: text('address').notNull().default(''),
   note: text('note').notNull().default(''),
 }, (t) => [uniqueIndex('contacts_person').on(t.personId)])
+
+// Changes to what stored values mean (not to the tables): one row per data migration that has run, with a short summary.
+// The schema migrations record themselves in __drizzle_migrations; this is the same record for lib/db/data-migrations.ts.
+export const dataMigrations = sqliteTable('data_migrations', {
+  id: text('id').primaryKey(),
+  appliedAt: integer('applied_at').notNull(),
+  summary: text('summary').notNull().default('{}'),
+})
+
+// The sync engine (lib/sync-server): each change a page of the app sent that was applied, so a change sent twice (an answer lost
+// on the way, a tab that came back online) is answered from here instead of being made again. Not data about the family: not
+// in history; old rows are cleared after 30 days (tidyDatabase).
+export const syncReceipts = sqliteTable('sync_receipts', {
+  // The id the page gave the change.
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull(),
+  at: integer('at').notNull(),
+  // The answer, as JSON, once known (a stop between the change and this leaves it null: the change is still known as made).
+  result: text('result'),
+  // A record the change made under a name the page chose (tmp_...), and the id it got.
+  tempId: text('temp_id'),
+  realId: text('real_id'),
+}, (t) => [index('sync_receipts_at').on(t.at), index('sync_receipts_temp').on(t.userId, t.tempId)])
+
+// The shared editing state (Yjs) of a page's text. Derived from `pages.content`, which stays the page: every version and every
+// copy reads the JSON there. A missing or broken row is made again from it. `epoch` changes when the state is made anew, so
+// a browser holding an older state knows it cannot be merged into this one.
+export const pageYdocs = sqliteTable('page_ydocs', {
+  pageId: text('page_id').primaryKey(),
+  epoch: text('epoch').notNull(),
+  state: blob('state', { mode: 'buffer' }).notNull(),
+  // A fingerprint of the `pages.content` this state was last written to (or made from): a write by any other way shows as a difference.
+  jsonHash: text('json_hash').notNull(),
+  updatedAt: integer('updated_at').notNull().default(0),
+})
+
+// Edits to a page's shared state accepted since it was last written to `page_ydocs` and the page: kept on disk before the editor
+// is told they are saved, merged into the state and cleared in the same transaction that writes the page's text.
+export const pageYupdates = sqliteTable('page_yupdates', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  pageId: text('page_id').notNull(),
+  epoch: text('epoch').notNull(),
+  update: blob('update', { mode: 'buffer' }).notNull(),
+  userId: text('user_id').notNull(),
+  at: integer('at').notNull(),
+}, (t) => [index('page_yupdates_page').on(t.pageId, t.id)])

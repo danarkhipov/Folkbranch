@@ -1,3 +1,4 @@
+import { DATE_FORMATS } from '@/lib/dates-format'
 import { LANG_ENUM } from '@/lib/languages'
 import { exportAiSettings, importAiSettings } from '@/lib/ops/ai-config'
 import { z } from 'zod'
@@ -10,6 +11,7 @@ import { createShare, listShares, revokeShare } from '@/lib/ops/share'
 import { setupStatus } from '@/lib/ops/setup-status'
 import { suggest } from '@/lib/ops/suggest'
 import { updateStatus } from '@/lib/update-check'
+import { dismissStats, rotateStatsId, setStats, statsStatus } from '@/lib/stats'
 import { applyUpdate, installKind, updateHow, updateRunning } from '@/lib/self-update'
 import * as tokens from '@/lib/ops/tokens'
 import { get, human, role, type Route } from '../router'
@@ -44,15 +46,20 @@ export const accessRoutes: Route[] = [
   }),
   human('POST', 'update', 'Update now, where the install can do it by itself: a checked copy of the database first', ({ actor }) => applyUpdate(actor)),
 
+  human('GET', 'stats', 'The owner’s choice about anonymous install counting, and the exact payload it would send', ({ actor }) => statsStatus(actor)),
+  human('PUT', 'stats', 'Switch anonymous install counting on or off', async ({ actor, body }) => setStats(actor, z.object({ on: z.boolean() }).parse(await body()).on)),
+  human('POST', 'stats/dismiss', 'Hide the first-time card about counting and stay off', ({ actor }) => dismissStats(actor)),
+  human('POST', 'stats/new-id', 'Make a new random id for counting', ({ actor }) => rotateStatsId(actor)),
+
   human('GET', 'tokens', 'API tokens', ({ actor }) => tokens.listTokens(actor)),
   human('POST', 'tokens', 'Issue an API token', async ({ actor, body }) => tokens.createToken(actor, z.object({ expiresInDays: z.number().int().min(1).max(3650).nullish(), name: z.string().min(1), role: z.enum(['reader', 'editor']), review: z.boolean().default(true), trustBulk: z.boolean().default(false) }).parse(await body()))),
   human('PATCH', 'tokens/:id', 'Let a token apply bulk edits at once, or not', async ({ actor, params, body }) => tokens.setTokenTrustBulk(actor, params.id, z.object({ trustBulk: z.boolean() }).parse(await body()).trustBulk)),
   human('DELETE', 'tokens/:id', 'Revoke an API token', ({ actor, params }) => tokens.revokeToken(actor, params.id)),
 
-  human('GET', 'settings', 'Archive settings', () => ({ familyName: settings.getSetting('familyName') ?? '', language: settings.getSetting('language') ?? 'ru', assistantEnabled: settings.getSetting('assistantEnabled') === '1', assistantForReaders: settings.getSetting('assistantForReaders') === '1', assistantProvider: currentProvider()?.label ?? null, assistantModel: currentProvider()?.model ?? null })),
+  human('GET', 'settings', 'Archive settings', ({ actor }) => ({ familyName: settings.getSetting('familyName') ?? '', language: settings.getSetting('language') ?? 'ru', dateFormat: settings.archiveDateFormat(), myDateFormat: settings.personalDateFormat(actor.userId), assistantEnabled: settings.getSetting('assistantEnabled') === '1', assistantForReaders: settings.getSetting('assistantForReaders') === '1', assistantProvider: currentProvider()?.label ?? null, assistantModel: currentProvider()?.model ?? null })),
   human('PATCH', 'settings', 'Change archive settings', async ({ actor, body }) => {
     requireRole(actor, 'owner')
-    const b = z.object({ familyName: z.string().min(1), language: z.enum(LANG_ENUM), assistantEnabled: z.enum(['0', '1']), assistantForReaders: z.enum(['0', '1']), }).partial().parse(await body())
+    const b = z.object({ familyName: z.string().min(1), language: z.enum(LANG_ENUM), assistantEnabled: z.enum(['0', '1']), assistantForReaders: z.enum(['0', '1']), dateFormat: z.enum(DATE_FORMATS) }).partial().parse(await body())
     Object.entries(b).forEach(([k, v]) => settings.setSetting(k, v!))
   }),
   human('GET', 'invites', 'Open invitations', ({ actor }) => settings.listInvites(actor)),

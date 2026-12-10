@@ -15,6 +15,7 @@ import { OpError, undo, withHistoryScope, type Actor } from '../lib/ops/core'
 import { importGedcom, previewGedcom } from '../lib/ops/gedcom'
 import * as people from '../lib/ops/people'
 import { describeOp } from '../lib/ops/proposals'
+import * as settings from '../lib/ops/settings'
 import { listHistory } from '../lib/ops/settings'
 import { fromGedDate, toGedDate } from '../lib/gedcom'
 import { detectKind, rowsToText } from '../lib/import-formats'
@@ -118,6 +119,18 @@ describe('GEDCOM: replacing the tree', () => {
     undo(owner, historyId!, 'undo the replace')
     const row = getDb().select({ personId: schema.user.personId }).from(schema.user).where(eq(schema.user.id, uid)).get()
     expect(row?.personId, 'the owner came back after undo, but nobody is linked to their card any more').toBe(p.id)
+  })
+
+  it('undoing a replace import still works after an account it touched was removed', async () => {
+    // removeUser() deletes the account row outside history: the undo then found a row it had changed missing and refused (409).
+    const p = people.createPerson(owner, { givenName: 'Ушедшая', surname: 'Учётка', sex: 'F', birthDate: '1950', deathDate: '2000' })
+    const uid = 'u-corner-removed'
+    getDb().insert(schema.user).values({ id: uid, name: 'Ушедшая', email: 'corner-removed@example.org', role: 'editor', personId: p.id, createdAt: new Date(), updatedAt: new Date() }).run()
+    const { historyId } = await withHistoryScope(() => importGedcom(owner, ONE_PERSON, 'replace'))
+    settings.removeUser({ ...owner, userId: 'u-corner-other-owner' }, uid)
+    expect(() => undo(owner, historyId!, 'undo the replace')).not.toThrow()
+    expect(getDb().select().from(schema.persons).where(eq(schema.persons.id, p.id)).get()).toBeTruthy()
+    expect(getDb().select().from(schema.user).where(eq(schema.user.id, uid)).get(), 'a removed account stays removed').toBeUndefined()
   })
 
   it('a family that names one person as both parents does not marry them to themself', () => {

@@ -23,7 +23,7 @@ export function CopyButton({ value, primary }: { value: string; primary?: boolea
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
-    <Button type="button" size="sm" variant={primary ? 'default' : 'outline'} onClick={async () => {
+    <Button type="button" size="sm" variant={primary ? 'primary' : 'secondary'} onClick={async () => {
       await write(value)
       setDone(true)
       clearTimeout(timer.current)

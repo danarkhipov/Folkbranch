@@ -10,6 +10,7 @@ import { Brand, type BrandName } from '../brand-icons'
 import { Access } from './access'
 import { TokensTab } from './tokens'
 import { UpdateNotice } from './update-notice'
+import { StatsCard } from './stats'
 
 interface Status { address: string; addressWrong: string | null; insecure: boolean; dataDir: string; freeBytes: number | null; lowDisk: boolean; people: number; users: number; agents: number; assistant: string | null; assistantOn: boolean; signIn: boolean; mcpUrl: string }
 
@@ -24,10 +25,10 @@ function Step({ title, state, logos = [], open, onToggle, children }: { title: s
       <div className="flex items-center gap-2 pr-3 min-h-11">
         <button type="button" aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 self-stretch pl-3 text-left" onClick={onToggle}>
           <Icon size={15} className={`flex-none ${color}`} aria-hidden="true" />
-          <span className="min-w-0 flex-1 font-medium break-anywhere">{t(title)}</span>
+          <span className="min-w-0 flex-1 font-medium wrap-break-word">{t(title)}</span>
           <ChevronDown size={14} className={`flex-none text-ink-soft transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
-        {logos.map((l) => <Brand key={l} name={l} size={15} className="max-sm:hidden text-ink-soft" />)}
+        {logos.map((l) => <Brand key={l} name={l} size={15} className="text-ink-soft @max-sm:hidden" />)}
         {word && <span className={`text-xs flex-none ${state === 'problem' ? 'text-destructive' : 'text-ink-soft'}`}>{t(word)}</span>}
       </div>
       {open && <div className="flex flex-col gap-2 px-3 pb-3 text-sm">{children}</div>}
@@ -47,12 +48,13 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
   if (!s) return <div className="h-40" />
   const toggle = (id: string) => () => setOpen(open === id ? null : id)
   // In the settings a step leads to its own screen; the same form is not repeated here.
-  const go = (section: 'people' | 'signin' | 'assistant' | 'agents' | 'data', label: string) => <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => onGo!(section)}>{t(label)} <ArrowRight /></Button>
+  const go = (section: 'people' | 'signin' | 'assistant' | 'agents' | 'data', label: string) => <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => onGo!(section)}>{t(label)} <ArrowRight /></Button>
   const addressState: State = s.addressWrong || s.insecure || s.lowDisk ? 'problem' : 'done'
   const gb = s.freeBytes === null ? null : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(s.freeBytes / 1024 ** 3)
   return (
     <div className="flex min-w-0 flex-col gap-2 text-sm">
       <UpdateNotice />
+      <StatsCard />
       <Step title={'Your family'} state={s.people ? 'done' : 'todo'} open={open === 'family'} onToggle={toggle('family')}>
         <p className="text-ink-soft">{s.people ? `${t('People in the archive')}: ${s.people}.` : t('Add the first person, or load a GEDCOM, Gramps, Excel, CSV or plain text file.')}</p>
         <div className="flex flex-wrap gap-2">
@@ -65,7 +67,7 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
       </Step>
       <Step title={'Make a copy'} state="optional" open={open === 'copy'} onToggle={toggle('copy')}>
         <p className="text-ink-soft">{t('One file with the whole archive and its photos. A new install can be restored from it.')}</p>
-        <Button asChild size="sm" variant="outline" className="self-start"><a href="/api/archive" download><Download /> {t('Download the whole archive')}</a></Button>
+        <Button asChild size="sm" variant="secondary" className="self-start"><a href="/api/archive" download><Download /> {t('Download the whole archive')}</a></Button>
       </Step>
       <Step title={'Ways to sign in'} state={s.signIn ? 'done' : 'optional'} logos={['yandex', 'vk', 'telegram', 'google']} open={open === 'signin'} onToggle={toggle('signin')}>
         <p className="text-ink-soft">{t('Without this, relatives sign in with an invitation link. Turn on Yandex ID, VK ID, Telegram, Google or a code by email, and they can come back by themselves.')}</p>

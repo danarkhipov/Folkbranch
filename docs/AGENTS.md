@@ -12,6 +12,8 @@ A chat panel for people signed in to the app. The owner pastes a provider's key 
 
 Files attached in the chat go to the provider too, and stay out of the archive until the person allows saving them. `AGENT_PROVIDER` and `AGENT_MODEL` choose what answers.
 
+Agents learn what the app can do from [AGENT_GUIDE.md](AGENT_GUIDE.md): over MCP the `describe_app` tool returns it one topic at a time, and the MCP server's first message points at it.
+
 ## Get a token
 
 In the app, open **Settings → Agents and MCP**, or on the server:
@@ -46,7 +48,7 @@ Use one token per agent, so its name shows up in history and you can cut it off 
 
 ## The chronicle on the map
 
-An editor token (or a session) can write dated entries about what went on around the family: `PUT /api/v1/chronicle/<key>` creates or replaces one, `DELETE` removes it, `GET /api/v1/chronicle` lists them. Token writes respect the review setting, and applied edits can be undone in history. An entry has `from` and an optional `to` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`); without `to` it lasts for the period named by `from` (the year, month or day), not indefinitely. It has a `title` and optional `body` and `link` per app language (`en`, `ru`, `es`, `ca`, `pt-BR`, `fr`, `de`, `it`, `uk`, `pl`), optional `people` (one line per relative: `personId`, `at`, `text`) and an optional `shape`: `places` (place ids), a `route` (place ids or `[lon, lat]` points) or up to four `zones` whose outlines (GeoJSON polygons) change at dated `stages`. Readers get only the lines of relatives they may see. The owner turns the map's history and the chronicle on under Settings → Map.
+An editor token (or a session) can write dated entries about what went on around the family: `PUT /api/v1/chronicle/<key>` creates or replaces one, `DELETE` removes it, `GET /api/v1/chronicle` lists them. Token writes respect the review setting, and applied edits can be undone in history. An entry has `from` and an optional `to` (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`); without `to` it lasts for the period named by `from` (the year, month or day), not indefinitely. It has a `title` and optional `body` and `link` per app language (`en`, `ru`, `es`, `ca`, `pt-BR`, `fr`, `de`, `it`, `uk`, `pl`), optional `people` (one line per relative: `personId`, `at`, `text`) and an optional `shape`: `places` (place ids), a `route` (place ids or `[lon, lat]` points) or up to four `zones` whose outlines (GeoJSON polygons) change at dated `stages`. Readers get only the lines of relatives they may see. The owner turns the map's history and the chronicle on under Settings → Map. Over MCP the same is `list_chronicle` (with `key`, one entry and its shape), `chronicle_put` and `chronicle_delete`; the owner's assistant in the app uses them too. No agent turns the map's history on: entries it writes stay off the map until the owner does.
 
 The list normally includes all languages. For display, `GET /api/v1/chronicle?display=1&lang=ru&archiveLang=en` returns just the selected language for each text, falling back to the archive language, English, then the first available language. Use the full list or the owner edit endpoint when the other translations are needed. Visibility rules are identical for both forms.
 

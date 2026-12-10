@@ -1,7 +1,7 @@
 'use client'
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { FolderOpen, Upload } from 'lucide-react'
+import { FolderOpen, TriangleAlert, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
@@ -61,16 +61,16 @@ export function KinshipCase() {
     <Section title={t('Add a research case')} description={t('A folder of family research made with ex-ussr-kinship-research. Possible relatives stay separate cards, and unproved relations stay notes, off the chart.')}>
       {/* @ts-expect-error the browser's folder picker has no type in React */}
       <input ref={input} type="file" webkitdirectory="" multiple hidden aria-label={t('Choose the case folder')} onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ''; void pick(list) }} />
-      <Button variant="outline" className="self-start" onClick={() => input.current?.click()}><FolderOpen /> {t('Choose the case folder')}</Button>
+      <Button variant="secondary" className="self-start" onClick={() => input.current?.click()}><FolderOpen /> {t('Choose the case folder')}</Button>
       {preview && (
         <div role="status" className="flex flex-col gap-1 rounded-lg bg-muted p-3 text-xs leading-snug">
           <p>{t('New cards')}: <b>{preview.people}</b>. {t('Living or unknown among them')}: {preview.living}. {t('Candidates')}: {preview.candidates}.</p>
           {preview.already > 0 && <p>{t('Already in the archive')}: {preview.already}. {t('Will gain new details')}: {preview.updated}. {t('What you wrote will not be replaced')}.</p>}
           <p>{t('Parent and child lines on the chart')}: {preview.parents}, {t('couples')}: {preview.unions}.{preview.proved > 0 ? ` ${t('Relations that become confirmed')}: ${preview.proved}.` : ''}</p>
           <p>{t('Relations kept as notes')}: {preview.openRelations}. {t('Rejected in the case, left out')}: {preview.leftOut}.</p>
-          {preview.disputed > 0 && <p className="text-rust">⚠ {t('The case contradicts relations already on the chart. They stay, so check them yourself')}: {preview.disputed}</p>}
-          {preview.broken > 0 && <p className="text-rust">⚠ {t('Relations with people missing from the case list will not come over')}: {preview.broken}</p>}
-          {preview.trimmed > 0 && <p className="text-rust">⚠ {t('Cards that did not fit whole were shortened')}: {preview.trimmed}</p>}
+          {preview.disputed > 0 && <p className="text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('The case contradicts relations already on the chart. They stay, so check them yourself')}: {preview.disputed}</p>}
+          {preview.broken > 0 && <p className="text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('Relations with people missing from the case list will not come over')}: {preview.broken}</p>}
+          {preview.trimmed > 0 && <p className="text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('Cards that did not fit whole were shortened')}: {preview.trimmed}</p>}
           <Button size="sm" className="mt-1 self-start" disabled={busy || !(preview.people || preview.updated || preview.parents || preview.unions || preview.proved)} onClick={run}><Upload /> {t('Add to the archive')}</Button>
         </div>
       )}

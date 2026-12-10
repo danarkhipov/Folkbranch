@@ -105,6 +105,18 @@ export type FactRow = {
   note: Record<Lang, string>
 }
 
+/** A genogram marker on one person: a catalogue id from lib/genogram-catalogue.ts, with years and a note in each language. */
+export type MarkerRow = {
+  /** Key of the person. */
+  person: string
+  /** A catalogue marker id. */
+  kind: string
+  from?: string
+  to?: string
+  /** What the marker says about this person, in each language ('' when nothing). */
+  note: Record<Lang, string>
+}
+
 /** A photo of the family (optional; a later wave fills it). */
 export type PhotoRow = {
   /** Stable id of the photo. */
@@ -135,4 +147,6 @@ export type DemoFamilyData = {
   facts: FactRow[]
   /** Photos, when there are any. */
   photos?: PhotoRow[]
+  /** Genogram markers: roles, history and losses, a few on purpose so the demo shows them. */
+  markers?: MarkerRow[]
 }

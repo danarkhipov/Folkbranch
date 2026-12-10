@@ -7,19 +7,32 @@ import { ATLAS_FILES, atlasDrawer, type AtlasColours, type Geometry } from './ma
 import { canvasLayer, type View } from './map-canvas'
 
 const ATLAS = '/atlas'
-/** Rows of [name, lat, lon, rank] for labels: a lower rank shows from further out. */
-type LabelRow = [string, number, number, number]
+/** Rows of [name, lat, lon, rank, ISO code] for labels: a lower rank shows from further out; the code is a country's, to name it in any language. */
+type LabelRow = [string, number, number, number, string?]
 export interface AtlasLabels { countries: LabelRow[]; cities: LabelRow[] }
 
-/** The base map drawn in a worker where the browser can, else on the page; with the names of places. */
-export async function loadAtlas(L: typeof Leaflet) {
+/** Cities named in Russian and in Ukrainian (public/atlas/names-<lang>.json); the other languages keep the English name. */
+const CITY_NAMES = new Set(['ru', 'uk'])
+type Cities = Record<string, string>
+
+/** The base map drawn in a worker where the browser can, else on the page; with the names of places in the reader's language. */
+export async function loadAtlas(L: typeof Leaflet, lang: () => string = () => 'en') {
   const css = (name: string, or: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || or
   const colours = { sepia: css('--ink-faint', '#6b6455'), sea: css('--paper-dot', '#d9d2c2'), paper: css('--paper', '#f7f3ea') }
   const labels = fetch(`${ATLAS}/labels.json`).then((r) => { if (!r.ok) throw new Error(`labels.json: ${r.status}`); return r.json() as Promise<AtlasLabels> })
   // Not left unheard if the base map fails first; it is awaited below.
   labels.catch(() => {})
+  const cities = new Map<string, Cities>()
+  const askCities = async (code: string) => {
+    if (!CITY_NAMES.has(code) || cities.has(code)) return
+    cities.set(code, {})
+    try { const r = await fetch(`${ATLAS}/names-${code}.json`); if (r.ok) cities.set(code, await r.json() as Cities) } catch { /* the English names stay */ }
+  }
+  const named = askCities(lang())
   const base = (await inWorker(L, colours)) ?? (await onPage(L, colours))
-  return { base, names: atlasNames(L, await labels) }
+  const rows = await labels
+  await named
+  return { base, names: atlasNames(L, rows, lang, (code) => { void askCities(code); return cities.get(code) }) }
 }
 
 /** On the page's own thread: for a browser that cannot draw in a worker. */
@@ -64,32 +77,47 @@ async function inWorker(L: typeof Leaflet, colours: AtlasColours) {
  * out: on a family's map they crowd the family's own places and help nobody find them. A name already on the map is
  * kept, not made again.
  */
-function atlasNames(L: typeof Leaflet, labels: AtlasLabels) {
+function atlasNames(L: typeof Leaflet, labels: AtlasLabels, lang: () => string, citiesOf: (code: string) => Cities | undefined) {
   const shown = new Map<string, Leaflet.Marker>()
   const group = L.layerGroup()
   const place = (m: Leaflet.Map, taken: Taken) => {
     const z = m.getZoom(), view = m.getBounds().pad(0.2)
-    const want = new Map<string, { row: LabelRow; cls: string }>()
-    const put = (rows: LabelRow[], cls: string, charW: number, show: (rank: number) => boolean) => {
+    const want = new Map<string, { row: LabelRow; cls: string; text: string }>()
+    const code = lang(), cities = citiesOf(code), country = countryNames(code)
+    // The name in the reader's language, else the English one: only the rows that are shown are asked.
+    const put = (rows: LabelRow[], cls: string, charW: number, show: (rank: number) => boolean, local: (row: LabelRow) => string | undefined) => {
       for (const row of rows) {
         const [name, lat, lon, rank] = row
         if (!show(rank) || !view.contains([lat, lon])) continue
-        const at = m.latLngToContainerPoint([lat, lon]), w = (name.length * charW) / 2 + 6
+        const text = local(row) ?? name
+        const at = m.latLngToContainerPoint([lat, lon]), w = (text.length * charW) / 2 + 6
         if (taken.first([[at.x - w, at.y - 9, at.x + w, at.y + 9]]) < 0) continue
-        want.set(`${cls}|${name}|${lat}|${lon}`, { row, cls })
+        want.set(`${cls}|${text}|${lat}|${lon}`, { row, cls, text })
       }
     }
     // A city shows one zoom after its rank would allow, so the biggest come first and the map is not lettered over.
     const city = (r: number) => z >= 4 && r <= z - 3
-    put(labels.cities, 'atlas-label atlas-city', 6.2, (r) => r <= 3 && city(r))
-    put(labels.countries, 'atlas-label atlas-country', 8.4, (r) => r < 6 && r <= Math.max(2, z))
+    put(labels.cities, 'atlas-label atlas-city', 6.2, (r) => r <= 3 && city(r), (row) => cities?.[row[0]])
+    put(labels.countries, 'atlas-label atlas-country', 8.4, (r) => r < 6 && r <= Math.max(2, z), (row) => (row[4] && country ? country(row[4]) : undefined))
     for (const [k, mk] of shown) if (!want.has(k)) { group.removeLayer(mk); shown.delete(k) }
-    for (const [k, { row, cls }] of want) {
+    for (const [k, { row, cls, text }] of want) {
       if (shown.has(k)) continue
       const mk = L.marker([row[1], row[2]], { interactive: false, keyboard: false, icon: L.divIcon({ className: cls, html: '', iconSize: undefined }) }).addTo(group)
-      mk.getElement()!.textContent = row[0]
+      mk.getElement()!.textContent = text
       shown.set(k, mk)
     }
   }
   return { group, place }
+}
+
+/** A country's name in a language from its ISO code; none for a language Intl does not know. */
+const regions = new Map<string, ((iso: string) => string | undefined) | null>()
+function countryNames(lang: string) {
+  if (!regions.has(lang)) {
+    try {
+      const names = new Intl.DisplayNames([lang], { type: 'region' })
+      regions.set(lang, (iso) => { try { const n = names.of(iso); return n && n !== iso ? n : undefined } catch { return undefined } })
+    } catch { regions.set(lang, null) }
+  }
+  return regions.get(lang)
 }

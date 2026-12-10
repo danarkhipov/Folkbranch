@@ -1,9 +1,10 @@
 'use client'
+import { CardRow, CardRowMain } from '@/components/ui/card-row'
 import dynamic from 'next/dynamic'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, useApp } from '@/lib/client'
-import { lifeYears, personName } from '@/lib/types'
+import { lifeYearsShort, personName } from '@/lib/types'
 import { ScopeNote } from './scope-note'
 
 const MergeDialog = dynamic(() => import('./merge-dialog').then((m) => m.MergeDialog), { ssr: false })
@@ -15,7 +16,7 @@ export function SameList() {
   const { data: all = [], isLoading } = useQuery({ queryKey: ['duplicates'], queryFn: () => api<{ a: string; b: string; why: string[] }[]>('duplicates') })
   const data = inView ? all.filter((d) => inView.has(d.a) || inView.has(d.b)) : all
   const [pair, setPair] = useState<{ a: string; b: string } | null>(null)
-  const person = (id: string) => { const p = byId.get(id); return p ? [personName(p) || t('Untitled'), lifeYears(p)].join(', ') : '' }
+  const person = (id: string) => { const p = byId.get(id); return p ? [personName(p) || t('Untitled'), lifeYearsShort(p)].join(', ') : '' }
   /** The fuller card stays by default. */
   const fuller = (a: string, b: string) => { const n = (id: string) => Object.values(byId.get(id) ?? {}).filter((v) => (Array.isArray(v) ? v.length : !!v)).length; return n(a) >= n(b) ? { a, b } : { a: b, b: a } }
   return (
@@ -53,12 +54,13 @@ export function GapsList() {
         const p = byId.get(r.id)
         if (!p) return null
         return (
-          <button key={r.id} className="block w-full rounded-md px-2 py-1.5 text-left hover:bg-muted" onClick={() => focus(r.id, { center: true })}>
-            <span className="block text-sm font-medium">{personName(p) || t('Untitled')}</span>
-            {r.conflicts.length > 0 && <span className="block text-xs text-destructive">{t('Versions differ')}: {r.conflicts.length}</span>}
-            {r.missing.length > 0 && <span className="block text-xs text-ink-soft">{t('Not given')}: {r.missing.map((k) => t(MISSING[k])).join(', ')}</span>}
-            {r.unsourced > 0 && <span className="block text-xs text-ink-soft">{t('No sources')}: {r.unsourced}</span>}
-          </button>
+          <CardRow key={r.id} as="div" density="sm">
+            <CardRowMain onClick={() => focus(r.id, { center: true })} title={personName(p) || t('Untitled')} meta={<>
+              {r.conflicts.length > 0 && <span className="block text-xs text-destructive">{t('Versions differ')}: {r.conflicts.length}</span>}
+              {r.missing.length > 0 && <span className="block text-xs text-ink-soft">{t('Not given')}: {r.missing.map((k) => t(MISSING[k])).join(', ')}</span>}
+              {r.unsourced > 0 && <span className="block text-xs text-ink-soft">{t('No sources')}: {r.unsourced}</span>}
+            </>} />
+          </CardRow>
         )
       })}
     </div>

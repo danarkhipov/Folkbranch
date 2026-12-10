@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { api, useApp, useLinkOrigin } from '@/lib/client'
+import { api, useApp, useDates, useLinkOrigin } from '@/lib/client'
 import { READY, toggleLine } from '@/lib/story-questions'
 import { personName, type Person } from '@/lib/types'
 
@@ -36,7 +36,7 @@ export function QuestionPicker({ value, onChange }: { value: string; onChange: (
           return <button key={q} type="button" aria-pressed={on} className={`min-h-8 rounded-full border px-2.5 py-1 text-left text-xs ${on ? 'border-ink bg-ink text-white' : 'border-border bg-white text-ink hover:bg-muted'}`} onClick={() => onChange(toggleLine(value, t(q)))}>{t(q)}</button>
         })}
       </div>
-      <Textarea rows={3} maxLength={1200} aria-label={t('Questions')} placeholder={t('Your own questions, one per line')} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Textarea rows={3} maxLength={1200} spellCheck aria-label={t('Questions')} placeholder={t('Your own questions, one per line')} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   )
 }
@@ -50,7 +50,7 @@ export function LinkResult({ link, about }: { link: string; about: string }) {
   return (
     <div className="flex flex-col gap-2">
       <CopyField value={link} primary />
-      {canShare && <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => navigator.share({ title: t('Tell us about someone dear'), text: `${t('Record a story')}: ${about}`, url: link }).catch(() => {})}><Share2 /> {t('Share')}</Button>}
+      {canShare && <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => navigator.share({ title: t('Tell us about someone dear'), text: `${t('Record a story')}: ${about}`, url: link }).catch(() => {})}><Share2 /> {t('Share')}</Button>}
       {hereOnly && <p role="status" className="text-xs leading-snug text-ink-soft">{t('This address works only on this computer for now. For a relative to open the link, the app must be reachable from outside: on a server or through ./folkbranch share.')}</p>}
     </div>
   )
@@ -103,11 +103,11 @@ export function AskDialog({ person, preset, onClose }: { person: Person; preset?
   )
 }
 
-const day = (ms: number, lang: string) => new Date(ms).toLocaleDateString(lang, { day: 'numeric', month: 'numeric' })
-
 /** Open links for this person and what has come back through them. A link cannot be shown twice: only a hash is stored. */
 export function PersonRequests({ person }: { person: Person }) {
-  const { t, lang, confirm: ask, notify } = useApp()
+  const { t, confirm: ask, notify } = useApp()
+  const fmt = useDates()
+  const day = (ms: number) => { const at = new Date(ms); return fmt.dayMonth(at.getMonth() + 1, at.getDate()) }
   const qc = useQueryClient()
   const { data: rows = [] } = useQuery({ queryKey: ['story-requests'], queryFn: () => api<StoryRequest[]>('story-requests') })
   const [again, setAgain] = useState<StoryRequest | null>(null)
@@ -128,14 +128,14 @@ export function PersonRequests({ person }: { person: Person }) {
         const who = r.tellerName || t('No name')
         return (
           <div key={r.id} className="flex flex-col gap-1.5 text-sm">
-            <p className="break-anywhere">{r.waiting.length ? `${who}: ${t('sent a recording')}` : `${t('Waiting for a story from')} ${who}`}{r.expiresAt ? ` · ${t('link valid until')} ${day(r.expiresAt, lang)}` : ''}</p>
+            <p className="break-anywhere">{r.waiting.length ? `${who}: ${t('sent a recording')}` : `${t('Waiting for a story from')} ${who}`}{r.expiresAt ? ` · ${t('link valid until')} ${day(r.expiresAt)}` : ''}</p>
             {r.waiting.map((w) => (
               <div key={w.proposalId} className="flex flex-col gap-1.5 rounded-md bg-muted px-2 py-1.5">
                 <p className="text-xs text-ink-soft break-anywhere">{`${t('As told by')}: ${who}`}{w.title ? ` · ${w.title}` : ''} · {t('waiting for review')}</p>
                 <audio controls preload="none" className="h-8 w-full" src={`/api/v1/proposals/${w.proposalId}/ops/0/audio`} />
                 <div className="flex gap-2">
                   <Button size="sm" onClick={() => act(() => api(`proposals/${w.proposalId}/accept`, { json: {} }))}><Check /> {t('Accept')}</Button>
-                  <Button size="sm" variant="outline" onClick={() => act(() => api(`proposals/${w.proposalId}/reject`, { json: {} }))}>{t('Reject')}</Button>
+                  <Button size="sm" variant="secondary" onClick={() => act(() => api(`proposals/${w.proposalId}/reject`, { json: {} }))}>{t('Reject')}</Button>
                 </div>
               </div>
             ))}

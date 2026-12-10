@@ -53,7 +53,7 @@ export function SuggestDialog({ person, onClose }: { person: Person; onClose: ()
             ))}
           </div>
           <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Anything else to add')}
-            <textarea className={`${textareaClass} min-h-20`} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea className={`${textareaClass} min-h-20`} maxLength={4000} spellCheck value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('How do you know')}
             <input className={input} maxLength={300} placeholder={t('For example, from an aunt or a letter')} value={note} onChange={(e) => setNote(e.target.value)} />

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { runDataMigrations, type MigrationHooks } from './data-migrations'
 import { applyPendingRestore } from './restore'
 import { migrateWithCopy } from './safe-migrate'
 import * as schema from './schema'
@@ -15,9 +16,14 @@ function open() {
   if (process.env.VITEST && DATA_DIR === path.resolve(/*turbopackIgnore: true*/ './data')) throw new Error('tests must not open ./data')
   // A container's own disk is wiped on every deploy: without a volume the archive would vanish with the next update.
   if (process.env.RAILWAY_PROJECT_ID && !process.env.RAILWAY_VOLUME_MOUNT_PATH) throw new Error('No volume is attached, so nothing would survive a deploy. In Railway, add a volume to this service with the mount path /data.')
-  applyPendingRestore(DATA_DIR)
-  fs.mkdirSync(MEDIA_DIR, { recursive: true })
-  const sqlite = new Database(path.join(/*turbopackIgnore: true*/ DATA_DIR, 'family.db'))
+  return openAt(DATA_DIR)
+}
+
+/** Opens the archive in a folder the way the app starts: a pending restore, schema migrations, then data migrations, each with its copy. */
+export function openAt(dir: string, hooks?: MigrationHooks) {
+  applyPendingRestore(dir)
+  fs.mkdirSync(path.join(/*turbopackIgnore: true*/ dir, 'media'), { recursive: true })
+  const sqlite = new Database(path.join(/*turbopackIgnore: true*/ dir, 'family.db'))
   sqlite.pragma('journal_mode = WAL')
   // Each answered save survives a power cut, not only a crash. Writes here are few, so the cost is small.
   sqlite.pragma('synchronous = FULL')
@@ -26,7 +32,15 @@ function open() {
   // The write-ahead file shrinks back after a big import instead of staying at its largest.
   sqlite.pragma('journal_size_limit = 4194304')
   const db = drizzle(sqlite, { schema })
-  migrateWithCopy(sqlite, db, DATA_DIR, path.resolve(/*turbopackIgnore: true*/ 'drizzle'))
+  const folder = path.resolve(/*turbopackIgnore: true*/ 'drizzle')
+  migrateWithCopy(sqlite, db, dir, folder)
+  // What stored values mean (an old page icon) is changed here, once, with a copy first: lib/db/data-migrations.ts.
+  try {
+    runDataMigrations(sqlite, dir, folder, hooks)
+  } catch (e) {
+    sqlite.close()
+    throw e
+  }
   // A demo copy's database cannot grow past a size: text has no other limit, and the disk is shared by every copy.
   if (process.env.FOLKBRANCH_DEMO === '1') sqlite.pragma(`max_page_count = ${Math.max(1, Math.floor(((Number(process.env.DEMO_DB_MB) > 0 ? Number(process.env.DEMO_DB_MB) : 100) * 1024 * 1024) / (sqlite.pragma('page_size', { simple: true }) as number)))}`)
   return db
@@ -36,8 +50,21 @@ export type DB = ReturnType<typeof open>
 
 const g = globalThis as unknown as { __familyDb?: DB }
 
+/** Where opening the archive stands: not yet opened, migrating, open, or failed (the server answers 503 with Retry-After). */
+let state: 'starting' | 'migrating' | 'ready' | 'failed' = 'starting'
+export const dbState = () => (g.__familyDb ? 'ready' : state)
+
 export function getDb(): DB {
-  return (g.__familyDb ??= open())
+  if (g.__familyDb) return g.__familyDb
+  state = 'migrating'
+  try {
+    g.__familyDb = open()
+  } catch (e) {
+    state = 'failed'
+    throw e
+  }
+  state = 'ready'
+  return g.__familyDb
 }
 
 /** Moves with every write by anyone, so what was read at one stamp is still true at the same stamp. Null inside a transaction, which can still be rolled back. */
@@ -53,6 +80,8 @@ export function tidyDatabase() {
   const now = Date.now()
   sqlite.prepare('delete from session where expires_at < ?').run(now)
   sqlite.prepare('delete from verification where expires_at < ?').run(now)
+  // Receipts of the sync engine (lib/sync-server/push.ts): a month is far longer than any page keeps a change unsent.
+  sqlite.prepare('delete from sync_receipts where at < ?').run(now - 30 * 24 * 3600 * 1000)
   sqlite.pragma('optimize')
 }
 

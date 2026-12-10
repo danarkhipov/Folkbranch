@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
 import { api, useApp } from '@/lib/client'
+import { AssistantHiddenNote } from './assistant-shown'
 import { LiveModelSelect, ProviderForm, useProviderStatus } from '../assistant-setup'
 
 /** Which provider answers, and changing it. */
@@ -43,15 +44,15 @@ function ProviderSettings() {
           <summary className="cursor-pointer text-xs text-ink-soft">{t('For experts: choose the model yourself')}</summary>
           <div className="mt-2 flex flex-col gap-2">
             <LiveModelSelect key={`${data.provider}:${data.model}`} value={data.model ?? ''} onChange={changeModel} />
-            {!data.auto && data.autoPossible && <Button type="button" variant="outline" size="sm" className="self-start" onClick={async () => { await api('assistant/provider', { method: 'PATCH', json: { auto: true } }); await qc.invalidateQueries({ queryKey: ['provider'] }) }}>{t('Choose automatically again')}</Button>}
+            {!data.auto && data.autoPossible && <Button type="button" variant="secondary" size="sm" className="self-start" onClick={async () => { await api('assistant/provider', { method: 'PATCH', json: { auto: true } }); await qc.invalidateQueries({ queryKey: ['provider'] }) }}>{t('Choose automatically again')}</Button>}
           </div>
         </details>
       )}
       {modelError && <p role="alert" className="text-xs text-destructive">{modelError}</p>}
       {data.source !== 'server' && (changing || !data.connected ? <ProviderForm onDone={() => setChanging(false)} /> : (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setChanging(true)}><KeyRound /> {t('Change the key')}</Button>
-          <Button type="button" variant="outline" onClick={remove}><Trash2 /> {t('Disconnect')}</Button>
+          <Button type="button" variant="secondary" onClick={() => setChanging(true)}><KeyRound /> {t('Change the key')}</Button>
+          <Button type="button" variant="secondary" onClick={remove}><Trash2 /> {t('Disconnect')}</Button>
         </div>
       ))}
     </Section>
@@ -71,6 +72,7 @@ export function AssistantSettings() {
   }
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">
+      <AssistantHiddenNote />
       <Section title={t('Who can use it')}>
         <SwitchRow title={t('Turn on the assistant')} description={t('Appears for editors and the owner.')} checked={data.assistantEnabled} onChange={(on) => set('assistantEnabled', on)} />
         <SwitchRow title={t('Allow readers')} description={t('Readers can ask but not change anything. The assistant will not show them living relatives.')} disabled={!data.assistantEnabled} checked={data.assistantForReaders} onChange={(on) => set('assistantForReaders', on)} />

@@ -1,9 +1,10 @@
 'use client'
 import dynamic from 'next/dynamic'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { X } from 'lucide-react'
+import { MapPin, TriangleAlert, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useApp } from '@/lib/client'
+import { useApp, useDates } from '@/lib/client'
+import { formatDate } from '@/lib/dates-format'
 import { translate } from '@/lib/i18n'
 import { accept, addVersion, editValue, hasConflict, NAME_FIELDS, reject, RELIABILITY, restore, setSource, sourceOf, summary, versions, type ClaimPatch } from '@/lib/claims'
 import { lifeEvents, undatedEvents } from '@/lib/family-dates'
@@ -27,21 +28,34 @@ const MergeDialog = dynamic(() => import('./merge-dialog').then((m) => m.MergeDi
 
 /** One dated fact: what happened, when, where, a note and where it is known from. Saved when the field loses focus. */
 function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRemove }: { fact: Fact; person: Person; readOnly: boolean; fresh: boolean; kinds: string[]; places: string[]; onChange: (f: Fact) => void; onRemove: () => void }) {
-  const { t, archiveLang } = useApp()
+  const { t, archiveLang, dates } = useApp()
+  const fmt = useDates()
   const at = (key: string) => translate(archiveLang, key)
   const [f, setF] = useState(fact)
   const [editing, setEditing] = useState<TextKey | null>(null)
+  // The date is shown in the person's format while it is read and typed, and saved in the stored form when the field is left.
+  const dateOf = (v: string) => formatDate(v, dates.lang, { format: dates.format })
+  const [dateText, setDateText] = useState('')
+  const saveDate = () => {
+    const text = dateText.trim()
+    if (text === dateOf(f.date).trim()) return
+    const stored = text ? fmt.store(text) : ''
+    if (stored === null) return
+    const next = { ...f, date: stored }
+    setF(next)
+    commit(next)
+  }
   useEffect(() => setF(fact), [fact])
   const extra = fieldsFor(f.kind, at)
   const commit = (next = f) => { if (JSON.stringify(next) !== JSON.stringify(fact)) onChange(next) }
   const field = (key: TextKey, placeholder: string, cls: string, known?: string[], auto?: boolean, name = placeholder) => {
-    const value = f[key] ?? ''
+    const value = key === 'date' ? (editing === 'date' ? dateText : dateOf(f.date)) : (f[key] ?? '')
     if (readOnly) return <ReadText value={value} className={cls} />
     const typed = value.trim().toLowerCase()
     const hints = editing === key && typed && known ? known.filter((x) => x.toLowerCase().includes(typed) && x.toLowerCase() !== typed).slice(0, 5) : []
     return (
       <span className="relative flex items-start gap-1 min-w-0">
-        <GrowText value={value} autoFocus={auto} placeholder={t(placeholder)} aria-label={t(name)} className={cls} onChange={(e) => setF({ ...f, [key]: e.target.value })} onFocus={() => setEditing(key)} onBlur={() => { setEditing(null); commit() }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
+        <GrowText value={value} autoFocus={auto} placeholder={t(placeholder)} aria-label={t(name)} className={cls} onChange={(e) => (key === 'date' ? setDateText(e.target.value) : setF({ ...f, [key]: e.target.value }))} onFocus={() => { setEditing(key); if (key === 'date') setDateText(dateOf(f.date)) }} onBlur={() => { setEditing(null); if (key === 'date') saveDate(); else commit() }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
         <OpenAddress value={value} />
         {hints.length > 0 && <Hints items={hints} onPick={(x) => { const next = { ...f, [key]: x }; setF(next); commit(next) }} />}
       </span>
@@ -50,7 +64,7 @@ function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRem
   if (readOnly) {
     return (
       <div className="min-w-0 border-l-2 border-border pl-2.5 py-0.5 flex flex-col gap-0.5">
-        <span className="break-anywhere font-medium">{f.date || <span className="text-xs italic font-normal text-ink-faint">{t('Date unknown')}</span>}{f.kind && ` · ${f.kind}`}</span>
+        <span className="break-anywhere font-medium">{(f.date && dateOf(f.date)) || <span className="text-xs italic font-normal text-ink-faint">{t('Date unknown')}</span>}{f.kind && ` · ${f.kind}`}</span>
         {f.place ? <ReadText value={f.place} className="text-ink-soft" /> : <span className="text-xs italic text-ink-faint">{t('Place unknown')}</span>}
         {f.note && <ReadText value={f.note} />}
         {Object.entries(f.fields ?? {}).filter(([, v]) => v).map(([k, v]) => <span key={k} className="break-anywhere"><span className="text-ink-soft">{t(k)}:</span> {v}</span>)}
@@ -192,7 +206,7 @@ function SourceRow({ source, readOnly, fresh, onChange, onRemove }: { source: So
             <span className="text-xs text-ink-faint">{t('Archive')}</span>
             {readOnly
               ? <span className="text-ink-soft break-anywhere">{repoName}</span>
-              : <Select look="quiet" aria-label={t('Archive')} value={s.repositoryId ?? ''} onChange={(v) => { const next = { ...s, repositoryId: v || undefined }; setS(next); onChange(next) }} options={[{ value: '', label: repos.length ? t('Not chosen') : t('Archives are added under «Dates, places and archives»') }, ...repos.map((r) => ({ value: r.id, label: r.name }))]} />}
+              : <Select look="quiet" aria-label={t('Archive')} value={s.repositoryId ?? ''} onChange={(v) => { const next = { ...s, repositoryId: v || undefined }; setS(next); onChange(next) }} options={[{ value: '', label: repos.length ? t('Not chosen') : t('Archives are added under «Family overview»') }, ...repos.map((r) => ({ value: r.id, label: r.name }))]} />}
           </>
         )}
       </div>
@@ -216,6 +230,9 @@ const REJECT_REASONS = ['typo', 'another person', 'disproved by a document']
 /** Under a value: where it comes from and whether others disagree. A click opens all its versions. */
 function Versions({ person, field, current, change, attach }: { person: Person; field: ClaimField; current: () => Person; change: (p: ClaimPatch) => void; attach: (s: Source) => void }) {
   const { t, canEdit, graph } = useApp()
+  const d = useDates()
+  // A date version is shown, and typed, in the person's format; it is stored in the stored form.
+  const isDate = field === 'birthDate' || field === 'deathDate'
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState('')
   const [rejecting, setRejecting] = useState<string | null>(null)
@@ -243,13 +260,13 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
   const otherWord = '+ another version'
   // Nothing written yet means nothing to source: four empty links in a row said nothing.
   if (!main && !list.length) return null
-  const label = conflict ? `⚠ +${others} ${mainSource?.title ?? t('add a source')}` : mainSource ? `${others ? `+${others} ` : ''}${mainSource.title}` : unclaimedName || main ? t(sourceWord) : t(otherWord)
+  const label = conflict ? `+${others} ${mainSource?.title ?? t('add a source')}` : mainSource ? `${others ? `+${others} ` : ''}${mainSource.title}` : unclaimedName || main ? t(sourceWord) : t(otherWord)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button title={mainSource ? label : undefined} className={cn('text-left text-xs -mt-1 min-w-0 break-anywhere line-clamp-2 rounded underline underline-offset-2 hover:text-ink', conflict ? 'text-destructive' : mainSource ? 'text-ink-soft' : 'text-ink-faint no-underline')}>{label}</button>
+        <button title={mainSource ? label : undefined} className={cn('text-left text-xs -mt-1 min-w-0 break-anywhere line-clamp-2 rounded underline underline-offset-2 hover:text-ink', conflict ? 'text-destructive' : mainSource ? 'text-ink-soft' : 'text-ink-faint no-underline')}>{conflict && <TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden />}{label}</button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(320px,calc(100vw-32px))] p-2.5 text-sm flex flex-col gap-2">
+      <PopoverContent align="start" className="w-[min(320px,calc(var(--app-w)-32px))] p-2.5 text-sm flex flex-col gap-2">
         {list.map((c) => {
           const source = sourceOf(person, c)
           const off = c.status === 'rejected'
@@ -257,7 +274,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
             <div key={c.id} className={cn('rounded-md border border-border px-2 py-1.5 flex flex-col gap-1', off && 'opacity-60')}>
               <label className="flex items-center gap-2 min-w-0">
                 {!off && canEdit && <input type="radio" name={`main-${field}`} className="accent-[var(--ink)] size-4 flex-none" checked={c.status === 'accepted'} aria-label={t('Main value')} onChange={() => change(accept(current(), field, c.id))} />}
-                <span className={cn('break-anywhere min-w-0', off ? 'line-through' : 'font-medium')}>{c.value}</span>
+                <span className={cn('break-anywhere min-w-0', off ? 'line-through' : 'font-medium')}>{isDate ? d.date(c.value) : c.value}</span>
                 <span className="ml-auto flex-none text-xs text-ink-faint">{t(off ? 'rejected' : c.status === 'accepted' ? 'main' : 'possible')}</span>
               </label>
               {off && c.reason && <span className="text-xs text-ink-soft">{t('Reason')}: {c.reason}</span>}
@@ -277,7 +294,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
           )
         })}
         {canEdit && (
-          <form className="flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); const v = value.trim(); if (!v) return; change(addVersion(current(), field, v, pending)); setValue(''); setPending(null) }}>
+          <form className="flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); let v = value.trim(); if (!v) return; if (isDate) { const stored = d.store(v); if (stored === null) return; v = stored } change(addVersion(current(), field, v, pending)); setValue(''); setPending(null) }}>
             <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('Another version of the value')} aria-label={t('Another version of the value')} className={inputClass} />
             <div className="flex items-center gap-2 min-w-0">
               {sourceSelect(pending, setPending)}
@@ -294,6 +311,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
 /** A life in order, read from the card and the family, so nothing has to be written twice. */
 function LifeLine({ person }: { person: Person }) {
   const { t, graph, byId, focus } = useApp()
+  const d = useDates()
   const { data: places = [] } = usePlaces()
   const [map, setMap] = useState(false)
   const events = useMemo(() => lifeEvents(person, graph), [person, graph])
@@ -303,8 +321,8 @@ function LifeLine({ person }: { person: Person }) {
   const unplaced = useMemo(() => unplacedStops(person, graph, places), [person, graph, places])
   const marks = useMemo(() => lifeStops(person, graph, places).map((s, i) => {
     const other = s.withId ? byId.get(s.withId) : undefined
-    return { id: `${s.place.id}:${i}`, lat: s.place.lat, lon: s.place.lon, title: s.place.name, note: [t(s.what), s.date].filter(Boolean).join(', '), people: other ? [{ id: other.id, name: personName(other) }] : [] }
-  }), [person, graph, places, byId, t])
+    return { id: `${s.place.id}:${i}`, lat: s.place.lat, lon: s.place.lon, title: s.place.name, note: [t(s.what), d.date(s.date)].filter(Boolean).join(', '), people: other ? [{ id: other.id, name: personName(other) }] : [] }
+  }), [person, graph, places, byId, t, d])
   if (events.length < 2 && !undated.length) return null
   return (
     <details className="group">
@@ -312,9 +330,9 @@ function LifeLine({ person }: { person: Person }) {
       <ol className="mt-1.5 flex flex-col gap-1.5 border-l border-border pl-3 text-sm">
         {events.map((e, i) => (
           <li key={i} className="min-w-0">
-            <span className="font-medium">{e.date}</span>{e.age !== null && <span className="text-ink-soft"> · {t('age')} {e.age}</span>}
+            <span className="font-medium">{d.date(e.date)}</span>{e.age !== null && <span className="text-ink-soft"> · {t('age')} {e.age}</span>}
             <span className="block break-anywhere">{t(e.title)}{e.note && ': '}{e.otherId ? <button className="pick underline underline-offset-2 hover:text-ink" onClick={() => focus(e.otherId, { center: true })}>{e.note}</button> : e.note}</span>
-            {e.place !== null && (e.place ? <span className="block break-anywhere text-ink-soft">📍 {e.place}</span> : <span className="block text-xs italic text-ink-faint">📍 {t('Place unknown')}</span>)}
+            {e.place !== null && (e.place ? <span className="block break-anywhere text-ink-soft"><MapPin size={12} className="me-1 inline -mt-0.5" aria-hidden />{e.place}</span> : <span className="block text-xs italic text-ink-faint"><MapPin size={12} className="me-1 inline -mt-0.5" aria-hidden />{t('Place unknown')}</span>)}
           </li>
         ))}
         {undated.length > 0 && (
@@ -330,7 +348,7 @@ function LifeLine({ person }: { person: Person }) {
       {map && <PlaceMap marks={marks} path onPerson={(id) => focus(id, { center: true })} className="mt-2 h-64" />}
       {unplaced.length > 0 && (
         <p className="mt-1.5 text-xs text-ink-soft break-anywhere">
-          {t('not on the map')}: {unplaced.map((u) => `${t(u.what)}${u.date ? ` ${u.date}` : ''}, ${u.text} — ${t(u.why === 'unknown' ? 'not among the places' : u.why === 'no-date' ? 'no year' : u.why === 'ambiguous' ? 'several places have this name' : 'place has no coordinates')}`).join(' · ')}
+          {t('not on the map')}: {unplaced.map((u) => `${t(u.what)}${u.date ? ` ${d.date(u.date)}` : ''}, ${u.text} — ${t(u.why === 'unknown' ? 'not among the places' : u.why === 'no-date' ? 'no year' : u.why === 'ambiguous' ? 'several places have this name' : 'place has no coordinates')}`).join(' · ')}
         </p>
       )}
     </details>
@@ -374,7 +392,7 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
     <div className="@container px-4 pb-5 flex flex-col gap-4 text-sm">
       {(card.documented + card.told + card.conflict > 0) && (
         <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-          {card.conflict > 0 && <span className="text-destructive">⚠ {t('conflicts')}: {card.conflict}</span>}
+          {card.conflict > 0 && <span className="text-destructive"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('conflicts')}: {card.conflict}</span>}
           {card.documented > 0 && <span className="text-ink-soft">{t('documented')}: {card.documented}</span>}
           {card.told > 0 && <span className="text-ink-soft">{t('by word of mouth')}: {card.told}</span>}
         </p>

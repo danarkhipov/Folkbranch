@@ -8,7 +8,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { List, ListRow, Section } from '@/components/ui/section'
 import { Select } from '@/components/ui/select'
-import { api, useApp, useLinkOrigin } from '@/lib/client'
+import { api, useApp, useDates, useLinkOrigin } from '@/lib/client'
 import { useViews } from '@/components/chart-scope'
 import { StoryRequests } from './story-requests'
 
@@ -53,7 +53,8 @@ function FamilyFile() {
 
 /** Viewing without an account: for a relative who will never sign up. */
 export function ShareLinks() {
-  const { t, lang, confirm: ask } = useApp()
+  const { t, confirm: ask } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const { data: links = [] } = useQuery({ queryKey: ['shares'], queryFn: () => api<Share[]>('shares') })
   const { data: views = [] } = useViews()
@@ -66,7 +67,7 @@ export function ShareLinks() {
   const [error, setError] = useState('')
   const origin = useLinkOrigin()
   const refresh = () => qc.invalidateQueries({ queryKey: ['shares'] })
-  const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = { format: fmt.moment }
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">
       <FamilyFile />
@@ -85,7 +86,7 @@ export function ShareLinks() {
             setError(String((x as Error).message ?? x))
           }
         }}>
-          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
             <Field label={t('Who it is for')}><Input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label={t('What the link shows')}><Select aria-label={t('What the link shows')} value={viewId} onChange={setViewId} options={[{ value: '', label: t('The whole family') }, ...named.map((v) => ({ value: v.id, label: v.name }))]} /></Field>
             <Field label={t('Lasts')}><Select aria-label={t('Lasts')} value={days} onChange={setDays} options={[{ value: '7', label: t('7 days') }, { value: '30', label: t('30 days') }, { value: '90', label: t('90 days') }, { value: '', label: t('Until I close it') }]} /></Field>

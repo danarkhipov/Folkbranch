@@ -82,7 +82,7 @@ export function PlaceMap({ marks, path = false, onPerson, className = 'h-72' }: 
     return (
       <div className={`flex flex-col items-start justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/40 p-4 text-sm ${className}`}>
         <p className="text-ink-soft">{t('The map is drawn by OpenStreetMap: its server will see which part of the world you look at. No names or dates go there.')}</p>
-        <Button size="sm" variant="outline" onClick={allow}><MapIcon /> {t('Show the map')}</Button>
+        <Button size="sm" variant="secondary" onClick={allow}><MapIcon /> {t('Show the map')}</Button>
       </div>
     )
   }

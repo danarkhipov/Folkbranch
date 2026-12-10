@@ -33,7 +33,8 @@ for (const [name, size] of Object.entries({ desktop: { width: 1440, height: 900 
   await shot(page, `chronicle-layers-${name}`)
   ok(`layer control fits @ ${name}`, await layers.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }))
   await layers.evaluate((el) => { el.scrollTop = el.scrollHeight })
-  const legend = layers.locator('summary')
+  // The map's marks moved to the Legend panel; the last row of the layers is now the last kind of place.
+  const legend = layers.locator('[role=group] li').last()
   ok(`the bottom of the layer control is reachable @ ${name}`, await legend.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }))
   await page.reload()
   await page.getByRole('button', { name: 'Map layers', exact: true }).click()

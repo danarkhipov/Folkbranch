@@ -5,6 +5,7 @@ import { api, useApp, useWrite } from '@/lib/client'
 import { lifeYears, personName, type Certainty, type Person, type Union, type UnionEnd, unionEnd } from '@/lib/types'
 import { Mini } from './person-pickers'
 import { Field, CERTAINTY, DateField, Segmented } from './person-fields'
+import { cn } from '@/lib/utils'
 import { Select } from '@/components/ui/select'
 
 /** A big family shows its first few; the rest are one press away. */
@@ -12,7 +13,7 @@ const SHOWN = 8
 
 export function FamilyTab({ person }: { person: Person }) {
   const app = useApp()
-  const { t, family, byId, graph, canEdit, quickAdd, focus, lang, notify, undoLast } = app
+  const { t, family, byId, graph, canEdit, quickAdd, focus, lang, dates, notify, undoLast } = app
   const [open, setOpen] = useState<string[]>([])
   // One small press takes a link away, so it can be given back at once from the note it leaves.
   const remove = useWrite(async ({ type, id }: { type: string; id: string }) => {
@@ -28,15 +29,22 @@ export function FamilyTab({ person }: { person: Person }) {
   const chip = (id: string, onRemove?: () => void, extra?: React.ReactNode, saysRelation = false) => {
     const p = byId.get(id)
     if (!p) return null
+    const label = p.hidden ? t('Living relative') : personName(p) || t('Untitled')
+    const years = [!p.hidden && lifeYears(p, '?', undefined, dates), saysRelation && family.relation(person.id, id, lang)?.label].filter(Boolean).join(' · ')
+    // One row per relative, the same height in every row: the face, the name over the years (a name too long for the row is cut
+    // with an ellipsis, the whole of it in the title), then the relationship and the remove button at their own size; on a
+    // phone the relationship drops under the name, always in the same place.
     return (
-      <div key={id} className="group flex items-center gap-1.5 rounded-2xl bg-muted pl-1 pr-2 min-h-7 py-0.5 max-w-full min-w-0 [&:has(select)]:flex-wrap [&_select]:order-2 max-sm:[&_select]:!min-h-8 [&_select]:max-w-full [&_select]:[field-sizing:content] max-sm:flex-wrap max-sm:h-auto max-sm:rounded-2xl max-sm:py-1">
-        <button className="flex items-center gap-1.5 min-w-0 text-left" onClick={() => focus(id, { center: true })}>
-          <Mini person={p} size={22} />
-          <span className="break-anywhere min-w-0">{p.hidden ? t('Living relative') : personName(p) || t('Untitled')}</span>
+      <div key={id} className={cn('group flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl bg-muted pl-1 pr-2 min-h-7 py-0.5 max-w-full min-w-0 [&_select]:max-w-full [&_select]:min-w-0 [&_select]:[field-sizing:content]', extra && 'w-full')} data-relative-row title={[label, years].filter(Boolean).join(', ')}>
+        <button className="flex flex-[1_1_10rem] items-center gap-2 min-w-0 text-left" onClick={() => focus(id, { center: true })}>
+          <Mini person={p} size={28} />
+          <span className="flex min-w-0 flex-1 flex-col leading-snug">
+            <span className="truncate" data-row-name>{label}</span>
+            {years && <span className="truncate text-xs text-ink-faint">{years}</span>}
+          </span>
         </button>
-        <span className="text-xs text-ink-faint break-anywhere min-w-0">{[!p.hidden && lifeYears(p), saysRelation && family.relation(person.id, id, lang)?.label].filter(Boolean).join(' · ')}</span>
         {extra}
-        {canEdit && onRemove && <button className="order-1 ml-auto max-sm:p-2 max-sm:-m-1 text-ink-faint hover:text-destructive opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity" title={t('Remove relation')} aria-label={`${t('Remove relation')}: ${p.hidden ? t('Living relative') : personName(p) || t('Untitled')}`} onClick={onRemove}><X size={12} /></button>}
+        {canEdit && onRemove && <button className="order-1 ml-auto max-sm:p-2 max-sm:-m-1 text-ink-faint hover:text-destructive opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity" title={t('Remove relation')} aria-label={`${t('Remove relation')}: ${label}`} onClick={onRemove}><X size={12} /></button>}
       </div>
     )
   }

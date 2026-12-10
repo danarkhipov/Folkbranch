@@ -6,6 +6,8 @@ import { viewerLang, langDef } from '@/lib/languages'
 import { archiveLang } from '@/lib/ops/settings'
 import { demoOn } from '@/lib/demo-mode'
 import { DemoShell } from '@/components/demo-banner'
+import { updateUrl } from '@/lib/site-version'
+import { LOADER_CSS } from '@/components/ui/loader-css'
 
 export const metadata: Metadata = { title: 'Folkbranch', applicationName: 'Folkbranch', robots: { index: false, follow: false } }
 export const viewport: Viewport = { themeColor: '#f7f3ea' }
@@ -17,7 +19,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The archive keeps its own language for its data, whatever the viewer reads the interface in.
   return (
     <html lang={lang} dir={langDef(lang).dir} data-archive-lang={archive}>
-      <body><Providers>{demoOn() ? <DemoShell lang={lang}>{children}</DemoShell> : children}</Providers></body>
+      {/* The loader's look, inline: the mark turns on the first frame, with no file to wait for. */}
+      <head>
+        {/* Where the About card's "Check for updates" asks: empty hides the button (a public demo, an install with no outside access). */}
+        <meta name="folkbranch-update-url" content={demoOn() ? '' : updateUrl()} />
+        <style id="fb-loader-css" dangerouslySetInnerHTML={{ __html: LOADER_CSS }} /></head>
+      <body spellCheck={false}><Providers>{demoOn() ? <DemoShell lang={lang}>{children}</DemoShell> : children}</Providers></body>
     </html>
   )
 }

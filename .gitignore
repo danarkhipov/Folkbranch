@@ -37,3 +37,6 @@ backups/
 .opencode/
 .cursor/
 ui-shots
+
+# Developer copy made by pnpm dev:local: an invented family, never shipped
+.local/

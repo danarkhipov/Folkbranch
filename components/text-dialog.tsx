@@ -3,7 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Copy } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
+import { DASH } from '@/lib/dates-format'
 import { layoutFamily, AVATAR_CY, CARD_H } from '@/lib/graph/layout'
 import { parseFamilyText, parsedToGraph, planFamilyText, serializeFamilyText, type TextPlan } from '@/lib/textformat'
 import { personName } from '@/lib/types'
@@ -12,6 +13,7 @@ import { textareaClass } from '@/components/ui/textarea'
 
 export function MiniGraph({ text }: { text: string }) {
   const { rootsBelow } = useApp()
+  const fmt = useDates()
   const layout = useMemo(() => {
     try {
       const g = parsedToGraph(parseFamilyText(text))
@@ -35,7 +37,7 @@ export function MiniGraph({ text }: { text: string }) {
           <g key={p.id}>
             <circle cx={c.x} cy={c.y + AVATAR_CY} r={26} fill="#e7dfcd" stroke="#fffdf8" strokeWidth={3} />
             <text x={c.x} y={c.y + CARD_H - 34} textAnchor="middle" className="font-serif" fontSize={14} fill="var(--ink)">{personName(p).slice(0, 22)}</text>
-            <text x={c.x} y={c.y + CARD_H - 17} textAnchor="middle" fontSize={11} fill="var(--ink-soft)">{[p.birthDate, p.deathDate].filter(Boolean).join(' – ')}</text>
+            <text x={c.x} y={c.y + CARD_H - 17} textAnchor="middle" fontSize={11} fill="var(--ink-soft)">{[p.birthDate, p.deathDate].filter(Boolean).map(fmt.date).join(DASH)}</text>
           </g>
         )
       })}
@@ -82,7 +84,7 @@ export function TextDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const blocked = plan.errors.length > 0 || plan.ambiguous.length > 0 || !plan.ops.length
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(1200px,calc(100vw-32px))] sm:max-w-[min(1200px,calc(100vw-32px))] h-[calc(100vh-64px)] flex flex-col gap-3">
+      <DialogContent className="max-w-[min(1200px,calc(var(--app-w)-32px))] sm:max-w-[min(1200px,calc(var(--app-w)-32px))] h-[calc(100vh-64px)] flex flex-col gap-3">
         <DialogTitle className="font-serif font-medium text-lg">{t('The chart as text_view')}</DialogTitle>
         <div className="grid md:grid-cols-2 gap-3 flex-1 min-h-0">
           <textarea value={text} readOnly={!canEdit} spellCheck={false} onChange={(e) => setText(e.target.value)} className={`${textareaClass} min-h-0 h-full resize-none`} />

@@ -12,8 +12,11 @@ import { Message, MessageContent, MessageResponse } from '@/components/ai-elemen
 import { DictateButton } from './dictate-button'
 import { PromptInput, PromptInputBody, PromptInputButton, PromptInputFooter, PromptInputSubmit, PromptInputTextarea, PromptInputTools, usePromptInputAttachments, type PromptInputMessage } from '@/components/ai-elements/prompt-input'
 import { PanelEdge } from './panel-size'
+import { assistantAside } from './assistant-dock'
 import { changesData, isOrdinaryEdit, stepLabel, toolLabel } from '@/lib/agent/labels'
-import { api, undoFailure, useApp } from '@/lib/client'
+import { api, undoFailure, useApp, useDates } from '@/lib/client'
+import { setChartLayers } from '@/lib/chart-layers'
+import { setLayers } from '@/lib/map-layers'
 import { stepDetail } from '@/lib/agent/labels'
 import { subjectOf } from '@/lib/agent/subject'
 import { personName } from '@/lib/types'
@@ -22,6 +25,8 @@ import { stampDetail, stampLine, stampOf } from '@/lib/agent/stamp'
 import { forgetChat, loadChats, saveChat, type SavedChat } from '@/lib/chat-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Scope } from '@/lib/graph/select'
+import { DialogControl } from '@/components/ui/icon-button'
+import { CardRow, CardRowMain } from '@/components/ui/card-row'
 
 /** Told to the model after a person takes an answer back, so it does not build on what is gone. */
 const TAKEN_BACK = '[The edits from this answer were undone]'
@@ -37,7 +42,7 @@ function plainError(e: Error, t: (k: string) => string) {
 const preliminary = (p: UIMessage['parts'][number]) => !!(p as { preliminary?: boolean }).preliminary
 const historyIds = (m: UIMessage) => [...new Set(m.parts.flatMap((p) => (isToolUIPart(p) && p.state === 'output-available' && (p.output as { historyId?: string } | null)?.historyId ? [(p.output as { historyId: string }).historyId] : [])))]
 
-export default function AssistantPanel({ open, width, onWidth, onClose, onPath, onDirection, onBranch }: { open: boolean; width: number; onWidth: (w: number) => void; onClose: () => void; onPath: (path: string[]) => void; onDirection: (rootsBelow: boolean) => void; onBranch: (id: string, scope: Scope) => void }) {
+export default function AssistantPanel({ open, width, dock, onWidth, onClose, onPath, onDirection, onBranch }: { open: boolean; width: number; dock: number; onWidth: (w: number) => void; onClose: () => void; onPath: (path: string[]) => void; onDirection: (rootsBelow: boolean) => void; onBranch: (id: string, scope: Scope) => void }) {
   const { t, focusId, focus, notify, me } = useApp()
   const qc = useQueryClient()
   const router = useRouter()
@@ -88,6 +93,8 @@ export default function AssistantPanel({ open, width, onWidth, onClose, onPath, 
         if (name === 'show_branch') onBranch(out.id, out.scope)
         if (name === 'show_path') onPath(out.path)
         if (name === 'set_chart_direction') onDirection(out.rootsBelow)
+        if (name === 'set_chart_layers') setChartLayers(out)
+        if (name === 'set_map_layers') setLayers(out)
       }
     }
   }, [messages]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -140,13 +147,13 @@ export default function AssistantPanel({ open, width, onWidth, onClose, onPath, 
   }
 
   return (
-    <aside hidden={!open} aria-label={t('Assistant')} style={{ width: `min(${width}px, calc(100vw - 24px))` }} className="assistant side-sheet float fixed left-3 top-[60px] bottom-3 z-10 flex flex-col !bg-[#fffdf8] text-sm [&[hidden]]:hidden">
-      <PanelEdge width={width} onWidth={onWidth} />
+    <aside aria-label={t('Assistant')} {...assistantAside(open, width, dock)}>
+      <PanelEdge width={dock || width} onWidth={onWidth} />
       <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
         <h2 className="flex-1 font-serif text-lg font-medium">{t('Assistant')}</h2>
         <ChatHistory userId={me.id} current={chatId} onOpen={(c) => { stop(); clearError(); forgetEdits(); openChat(c) }} onForget={(c) => { forgetChat(me.id, c.id); if (c.id === chatId) restart() }} />
         {messages.length > 0 && <button className="bar-btn" onClick={restart}><Plus size={15} /> {t('New conversation')}</button>}
-        <button className="bar-btn" title={t('Close')} aria-label={t('Close')} onClick={onClose}><X size={15} /></button>
+        <DialogControl label={t('Close')} onClick={onClose} />
       </header>
       <Conversation className="min-h-0 flex-1">
         <ConversationContent className="gap-3 p-3">
@@ -208,7 +215,7 @@ export default function AssistantPanel({ open, width, onWidth, onClose, onPath, 
       <PromptInput className="composer px-2 pb-2 pt-1" multiple maxFileSize={40 * 1024 * 1024} onError={(e) => notify(e.message)} onSubmit={submit}>
         <AttachedFiles />
         <PromptInputBody>
-          <PromptInputTextarea aria-label={t('Message to the assistant')} placeholder={capped ? capText : t(pending.length ? 'Answer the question above first' : 'Ask, or ask for a change…')} disabled={pending.length > 0 || capped} />
+          <PromptInputTextarea spellCheck aria-label={t('Message to the assistant')} placeholder={capped ? capText : t(pending.length ? 'Answer the question above first' : 'Ask, or ask for a change…')} disabled={pending.length > 0 || capped} />
         </PromptInputBody>
         <PromptInputFooter>
           <PromptInputTools><AttachButton /><DictateButton /><ModelPick userId={me.id} pick={pick} onPick={setPick} /></PromptInputTools>
@@ -221,11 +228,12 @@ export default function AssistantPanel({ open, width, onWidth, onClose, onPath, 
 
 /** Earlier conversations on this device, newest first. */
 function ChatHistory({ userId, current, onOpen, onForget }: { userId: string; current: string; onOpen: (c: SavedChat) => void; onForget: (c: SavedChat) => void }) {
-  const { t, lang } = useApp()
+  const { t } = useApp()
+  const fmt = useDates()
   const [open, setOpen] = useState(false)
   const [chats, setChats] = useState<SavedChat[]>([])
   const show = (o: boolean) => { if (o) setChats(loadChats(userId)); setOpen(o) }
-  const when = (at: number) => new Date(at).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const when = (at: number) => fmt.stamp(at)
   return (
     <Popover open={open} onOpenChange={show}>
       <PopoverTrigger asChild><button className="bar-btn" title={t('Past conversations')} aria-label={t('Past conversations')}><History size={15} /></button></PopoverTrigger>
@@ -233,13 +241,9 @@ function ChatHistory({ userId, current, onOpen, onForget }: { userId: string; cu
         <p className="px-2 py-1 text-xs text-ink-soft">{t(chats.length ? 'Conversations are kept in this browser only' : 'No earlier conversations yet')}</p>
         <ul className="max-h-80 overflow-y-auto">
           {chats.map((c) => (
-            <li key={c.id} className="flex items-center gap-1">
-              <button className={`min-w-0 flex-1 rounded px-2 py-1.5 text-left hover:bg-black/5 ${c.id === current ? 'font-medium' : ''}`} onClick={() => { setOpen(false); onOpen(c) }}>
-                <span className="block truncate text-sm">{c.title || t('Untitled')}</span>
-                <span className="block text-xs text-ink-soft">{when(c.at)}</span>
-              </button>
-              <button className="bar-btn !h-7 shrink-0" title={t('Delete')} aria-label={t('Delete')} onClick={() => { onForget(c); setChats(loadChats(userId)) }}><X size={13} /></button>
-            </li>
+            <CardRow key={c.id} density="sm" selected={c.id === current} actionsAlways actions={<DialogControl icon={X} label={t('Delete')} onClick={() => { onForget(c); setChats(loadChats(userId)) }} />}>
+              <CardRowMain onClick={() => { setOpen(false); onOpen(c) }} title={c.title || t('Untitled')} lines={1} meta={<span className="crow-meta">{when(c.at)}</span>} />
+            </CardRow>
           ))}
         </ul>
       </PopoverContent>
@@ -288,7 +292,7 @@ function AttachedFiles() {
       {files.files.map((f) => (
         <span key={f.id} className="flex max-w-40 items-center gap-1 rounded border border-border px-1.5 py-0.5">
           <span className="truncate">{f.filename}</span>
-          <button type="button" aria-label={t('Close')} onClick={() => files.remove(f.id)}><X size={11} /></button>
+          <button type="button" aria-label={t('Remove')} onClick={() => files.remove(f.id)}><X size={11} /></button>
         </span>
       ))}
     </div>
@@ -309,8 +313,8 @@ function ToolCall({ part, onAnswer, onAllowEdits }: { part: ToolUIPart; onAnswer
         </ConfirmationRequest>
         <ConfirmationActions className="flex-wrap justify-start">
           <ConfirmationAction className="h-9" onClick={() => onAnswer(true)}>{t('Allow once')}</ConfirmationAction>
-          {onAllowEdits && <ConfirmationAction className="h-9" variant="outline" onClick={onAllowEdits}>{t('Allow and stop asking')}</ConfirmationAction>}
-          <ConfirmationAction className="h-9" variant="outline" onClick={() => onAnswer(false)}>{t('Decline')}</ConfirmationAction>
+          {onAllowEdits && <ConfirmationAction className="h-9" variant="secondary" onClick={onAllowEdits}>{t('Allow and stop asking')}</ConfirmationAction>}
+          <ConfirmationAction className="h-9" variant="secondary" onClick={() => onAnswer(false)}>{t('Decline')}</ConfirmationAction>
         </ConfirmationActions>
         {onAllowEdits && <p className="text-xs text-ink-soft">{t('“Allow and stop asking”: ordinary edits go ahead without asking until you start a new conversation.')}</p>}
       </Confirmation>
