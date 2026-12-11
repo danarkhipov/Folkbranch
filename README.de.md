@@ -21,13 +21,13 @@ README-Sprachen: [English](README.md) · [Русский](README.ru.md) · [Ук
 
 </div>
 
-![Der Folkbranch-Stammbaum: Verwandte, von einer Person aus beschriftet, daneben eine geöffnete Biografie und eine bebilderte Biografie](docs/images/hero-en.png)
+![Der Folkbranch-Stammbaum: Verwandte, von einer Person aus beschriftet, mit Genogramm-Markierungen neben den Porträts und Beziehungslinien zwischen Personen, und die Karte der Person geöffnet auf dem Tab „Genogramm“](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Den Stammbaum aufbauen | Erzählungen sammeln | Ihre Geschichte bewahren |
 |:--|:--|:--|
-| Generationen, Verwandtschaftsverhältnisse, Porträts und die Orte, an denen Verwandte lebten, auf einem Bildschirm oder Jahr für Jahr auf einer Karte. | Schicken Sie einem Verwandten einen Link mit Ihren Fragen. Er tippt auf „Aufnahme starten“, und Sie hören die Erzählung an, bevor sie ins Archiv kommt. | Biografien, gescannte Dokumente, Quellen und Fotos in einer SQLite-Datei und einem Ordner, die Ihnen gehören, mit einem Verlauf aller Änderungen. |
+| Generationen, Verwandtschaftsverhältnisse und Porträts, mit Genogramm-Markierungen und Beziehungslinien, und die Orte, an denen Verwandte lebten, auf einem Bildschirm oder Jahr für Jahr auf einer Karte. | Schicken Sie einem Verwandten einen Link mit Ihren Fragen. Er tippt auf „Aufnahme starten“, und Sie hören die Erzählung an, bevor sie ins Archiv kommt. | Biografien, gescannte Dokumente, Quellen und Fotos in einer SQLite-Datei und einem Ordner, die Ihnen gehören, mit einem Verlauf aller Änderungen. |
 
 **Direkt zu:** [Installation](#install) · [Funktionen](#features) · [Vergleich](#how-it-compares) · [Was es nicht kann](#what-it-does-not-do) · [KI-Agenten](#ai-agents) · [FAQ](#faq)
 
@@ -83,7 +83,7 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install 
 
 Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.md). Das Programm kommt mit etwa 70 MB Arbeitsspeicher aus.
 
-![Die Seite eines Verwandten öffnen, im Diagramm einen Sohn hinzufügen und die Änderung im Verlauf sehen](docs/images/demo.gif)
+![Die Karte eines Verwandten öffnen, ihn mit einer Markierung versehen, im Diagramm eine Beziehungslinie ziehen, beides im Verlauf sehen und die Familie auf einer Karte](docs/images/demo.gif)
 
 ## Ein Blick ins Innere
 
@@ -99,6 +99,8 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - **Eine Großmutter kann mit einer Taste eine Geschichte erzählen.** Schicken Sie ihr einen Link: kein Konto, eine große Taste, und ihre Stimme wartet auf Ihre Prüfung, bevor sie ins Archiv kommt.
 - **Verwandte bekommen eine Kopie, die nichts braucht.** Eine einzige Datei mit Diagramm, Karten und Fotos öffnet sich in jedem Browser, ohne Server und ohne Internet, und die Lebenden bleiben verborgen.
 - **Die Lebenden bleiben privat.** Leser, Gäste und Agenten mit reinem Lesezugriff sehen weder lebende Verwandte noch Personen oder Erzählungen, die Sie privat halten wollen. Das setzt der Server durch, nicht die Seite.
+- **Markieren, was eine Familie in sich trägt, wie in einem Genogramm.** Markierungen an Personen und Linien dafür, wie zwei Menschen miteinander auskommen, mit eigenen Datenschutzregeln und einer Legende, die sie erklärt.
+- **Eine Seite gemeinsam schreiben.** Zwei oder mehr Personen können auf derselben Seite tippen und die Cursor der anderen sehen, und nichts Getipptes geht verloren, wenn das Netz ausfällt.
 - **Den Verlauf prüfen.** Sie können Änderungen durchsehen und unterstützte Bearbeitungen rückgängig machen. Widersprüchliche Daten behalten ihre Quellen nebeneinander.
 
 <a id="features"></a>
@@ -108,7 +110,8 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Alle Generationen auf einem Bildschirm, jeder Verwandte von der geöffneten Person aus beschriftet.
 - Einen Verwandten von jeder Seite einer Karte aus hinzufügen oder eine Linie zwischen zwei Personen ziehen. Ziehen Sie ein Ende einer Linie, um sie zu verschieben, oder den Griff eines Kindes auf ein Elternteil oder auf den Punkt zwischen zwei Eltern, um zu ändern, wessen Kind es ist.
 - Partnerschaften und Kinder wie in einem Genogramm gezeichnet: unverheiratete Paare gestrichelt, eine Scheidung mit zwei Querstrichen, eine Trennung mit einem, und Adoptiv-, Pflege- und Stiefkinder jeweils im eigenen Stil, mit einer Legende am Diagramm.
-- Genogramm-Markierungen an Personen, aus einem Katalog von 80 oder eigene mit beliebigem Symbol, beliebiger Farbe oder beliebigem Bild, und Beziehungslinien zwischen zwei Personen (nah, Kontaktabbruch, Konflikt, Fürsorge und mehr). Sensible bleiben vor Lesern verborgen, und eine Legende erklärt das Diagramm und die Karte.
+- Genogramm-Markierungen an Personen, aus einem Katalog von 80 oder eigene mit beliebigem Symbol, beliebiger Farbe oder beliebigem Bild, jede mit Jahren, einer Notiz und einer Quelle, und Beziehungslinien zwischen zwei Personen (40 Arten: nah, Kontaktabbruch, Konflikt, Fürsorge und mehr). Eine Linie ziehen Sie, indem Sie Alt gedrückt halten und zwischen zwei Personen ziehen. Sensible bleiben vor Lesern verborgen, und eine Legende erklärt das Diagramm und die Karte.
+- Diagrammebenen: Markierungen, Linien, die Legende, Fotos, Jahre und Verwandtschaftsbezeichnungen lassen sich ein- und ausschalten. Druck und Bild tragen die Markierungen, die Linien und die Legende und können einen kleinen umrahmten Schlüssel tragen.
 - Sehen, wie zwei Personen verwandt sind, und den Weg zwischen ihnen.
 - Ein Ahnenfächer für jede Person: die ganze Linie in einem Bild.
 - Orte mit dem, wozu sie gehörten, ihren alten Namen und einem Punkt auf der Karte, sodass die Suche nach einem historischen Ortsnamen Personen findet, die mit dessen späterem Namen verbunden sind.
@@ -119,7 +122,10 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Rechtsklick auf das Diagramm: auf eine Person, um sie zu öffnen, ein Elternteil, einen Ehepartner oder ein Kind hinzuzufügen oder sie zu löschen; auf eine leere Stelle, um dort jemanden hinzuzufügen oder eine Datei zu laden. Fahren Sie mit der Maus über eine Person, und ihre ganze Linie leuchtet auf.
 
 **Eine Seite für jeden Verwandten**
+- Ein Notizbuch: eine Hauptseite pro Person mit den weiteren Seiten darin, eine Brotkrumenleiste über einer verschachtelten Seite, `@` für Personen und Seiten und Markierungen (ungeprüft, Quelle) im Menü eines Absatzes.
 - Ein Blockeditor mit Überschriften, Fotos im Text und Links zu anderen Verwandten, Seiten in einem Baum, den Sie ziehen können, ein Inhaltsverzeichnis und ein Index aller Seiten.
+- Eine Seite gemeinsam bearbeiten und offline weiterarbeiten: Zwei oder mehr Personen tippen auf derselben Seite, nichts Getipptes geht verloren, wenn das Netz ausfällt, und es wird von selbst gespeichert, sobald das Netz zurückkehrt.
+- Speichern, dem Sie vertrauen können: eine Anzeige in der Hauptleiste, eine Wiederherstellungsliste in den Einstellungen, und eine Seite, die während eines Server-Updates offen bleibt, behält alles Getippte.
 - Ein Leben in zeitlicher Reihenfolge, aus der Karte gelesen: Geburt, Heirat, Kinder, Fakten und Tod, samt seinen Orten auf einer Karte.
 - Widersprüchliche Fassungen eines Datums oder Ortes, jede mit ihrer Quelle, damit nichts überschrieben wird.
 - Fakten mit eigenen Feldern (Einheit und Dienstgrad beim Militärdienst) und die Beteiligten eines Ereignisses mit ihren Rollen: Paten, Zeugen, ein Priester.
@@ -131,6 +137,7 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 **Für die ganze Familie**
 - Um eine Erzählung bitten, mit bis zu fünf Fragen, von der Karte der Person aus, um die es geht. Der Verwandte wählt eine Frage, antwortet und geht zur nächsten, und die Aufnahme wartet auf der Karte darauf, dass Sie sie annehmen.
 - Die Rollen Eigentümer, Bearbeiter und Leser. Leser schlagen Korrekturen vor, die Sie annehmen können.
+- Der Assistent schiebt sich neben das Diagramm und lässt sich für einzelne Personen ausschalten.
 - Anmeldung mit Google, E-Mail-Code, Telegram, Yandex ID oder VK ID, jeweils in den Einstellungen eingeschaltet, mit den Schritten auf dem Bildschirm. Siehe [Anmeldemöglichkeiten](docs/SIGN_IN.md).
 - Eine verstorbene Person oder eine einzelne Erzählung vor Lesern verbergen. Adressen und Telefonnummern von Lebenden sind nur für Bearbeiter sichtbar.
 - Ein Link nur zum Ansehen, optional mit Passwort und Ablaufdatum.
@@ -148,7 +155,7 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Der Eigentümer kann einen Sprachdienst anbinden, damit Bearbeiter wählen können, damit zu diktieren. Das Audio geht an den gewählten Anbieter, für den dessen Aufbewahrungsrichtlinien gelten.
 - Gesichtserkennung und Transkription können lokal laufen. Wählt ein Bearbeiter einen eingerichteten Cloud-Dienst, werden Fotos oder Audio an diesen Anbieter gesendet. Siehe [KI und Formate](docs/AI_AND_FORMATS.md).
 
-![Der gesamte Stammbaum auf einem Bildschirm, mit Verwandten und ihren Verbindungen](docs/images/chart-en.png)
+![Der gesamte Stammbaum auf einem Bildschirm, mit Genogramm-Markierungen neben den Porträts, Beziehungslinien zwischen Personen und geöffneter Legende](docs/images/chart-en.png)
 
 <a id="how-it-compares"></a>
 ## Der Vergleich

@@ -21,13 +21,13 @@ Langues du README : [English](README.md) · [Русский](README.ru.md) · [�
 
 </div>
 
-![L’arbre généalogique de Folkbranch : les proches sont désignés à partir d’une personne, avec une biographie et une biographie illustrée ouvertes à côté](docs/images/hero-en.png)
+![L’arbre généalogique de Folkbranch : les proches sont désignés à partir d’une personne, avec des marqueurs du génogramme à côté des portraits et des lignes de relation entre les personnes, et la fiche de la personne ouverte sur son onglet Génogramme](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Construire l’arbre | Recueillir les récits | Garder votre histoire |
 |:--|:--|:--|
-| Générations, liens de parenté, portraits et lieux où vivaient vos proches, sur un seul écran ou sur une carte, année après année. | Envoyez à un proche un lien avec vos questions. Il touche « Commencer l’enregistrement », et vous relisez le récit avant qu’il rejoigne l’archive. | Biographies, documents numérisés, sources et photos dans un fichier SQLite et un dossier qui vous appartiennent, avec l’historique des modifications. |
+| Générations, liens de parenté et portraits, avec des marqueurs du génogramme et des lignes de relation, et lieux où vivaient vos proches, sur un seul écran ou sur une carte, année après année. | Envoyez à un proche un lien avec vos questions. Il touche « Commencer l’enregistrement », et vous relisez le récit avant qu’il rejoigne l’archive. | Biographies, documents numérisés, sources et photos dans un fichier SQLite et un dossier qui vous appartiennent, avec l’historique des modifications. |
 
 **Accès rapide :** [Installation](#install) · [Fonctionnalités](#features) · [Comparaison](#how-it-compares) · [Ce qu’il ne fait pas](#what-it-does-not-do) · [Agents IA](#ai-agents) · [FAQ](#faq)
 
@@ -83,7 +83,7 @@ Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Install
 
 Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/SELF_HOSTING.md). L’application tourne avec environ 70 Mo de mémoire.
 
-![Ouvrir la page d’un proche, ajouter un fils sur le schéma et voir la modification dans l’historique](docs/images/demo.gif)
+![Ouvrir la fiche d’un proche, le repérer par un marqueur, tracer une ligne de relation sur le schéma, voir les deux dans l’historique, et la famille sur une carte](docs/images/demo.gif)
 
 ## Un aperçu de l’intérieur
 
@@ -99,6 +99,8 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - **Une grand-mère peut raconter une histoire d’un seul bouton.** Envoyez-lui un lien : pas de compte, un grand bouton, et sa voix attend votre relecture avant de rejoindre l’archive.
 - **Les proches reçoivent une copie qui ne demande rien.** Un seul fichier avec le schéma, les fiches et les photos s’ouvre dans n’importe quel navigateur, sans serveur ni internet, et les personnes vivantes restent masquées.
 - **Les personnes vivantes restent privées.** Les lecteurs, les invités et les agents en lecture seule ne voient jamais les proches vivants, ni les personnes et les récits que vous choisissez de garder privés. C’est le serveur qui l’impose, pas la page.
+- **Marquez ce qu’une famille porte, à la manière d’un génogramme.** Des marqueurs sur les personnes et des lignes pour la façon dont deux personnes s’entendent, avec leurs propres règles de confidentialité, et une seule légende qui les explique.
+- **Écrivez une page à plusieurs.** Deux personnes ou plus peuvent écrire dans la même page et voir le curseur des autres, et rien de ce qui est saisi n’est perdu quand le réseau tombe.
 - **Relisez l’historique.** Parcourez les modifications et annulez celles qui le permettent. Les dates qui se contredisent gardent leurs sources côte à côte.
 
 <a id="features"></a>
@@ -108,7 +110,8 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - Toutes les générations sur un seul écran, chaque proche désigné à partir de la personne que vous ouvrez.
 - Ajoutez un proche depuis n’importe quel côté d’une fiche, ou tracez une ligne entre deux personnes. Faites glisser l’une des extrémités d’une ligne pour la déplacer, ou la poignée d’un enfant sur un parent, ou sur le point entre deux parents, pour changer de qui il est l’enfant.
 - Unions et enfants dessinés comme dans un génogramme : partenaires non mariés en pointillés, un divorce avec deux barres obliques, une séparation avec une, et enfants adoptés, accueillis et beaux-enfants chacun dans son propre style, avec une légende sur le schéma.
-- Des marqueurs du génogramme sur les personnes, pris dans un catalogue de 80 ou créés par vous avec n’importe quelle icône, couleur ou image, et des lignes de relation entre deux personnes (proches, rupture, conflit, soin et plus). Les plus sensibles restent masquées aux lecteurs, et une seule légende explique le schéma et la carte.
+- Des marqueurs du génogramme sur les personnes, pris dans un catalogue de 80 ou créés par vous avec n’importe quelle icône, couleur ou image, chacun avec des années, une note et une source, et des lignes de relation entre deux personnes (40 types : proches, rupture, conflit, soin et plus). Tracez une ligne en maintenant Alt et en faisant glisser entre deux personnes. Les plus sensibles restent masquées aux lecteurs, et une seule légende explique le schéma et la carte.
+- Calques du schéma : activez ou désactivez les marqueurs, les lignes, la légende, les photos, les années et les termes de parenté. L’impression et l’image reprennent les marqueurs, les lignes et la légende, et peuvent y ajouter une petite légende encadrée.
 - Voyez comment deux personnes sont apparentées, et le chemin qui les relie.
 - Un éventail des ancêtres pour n’importe qui : toute la lignée en une seule image.
 - Des lieux avec ce dont ils faisaient partie, leurs anciens noms et un point sur la carte, de sorte que la recherche d’un nom de lieu historique trouve les personnes associées à son nom actuel.
@@ -119,7 +122,10 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - Clic droit sur le schéma : sur une personne, pour l’ouvrir, ajouter un parent, un conjoint ou un enfant, ou la supprimer ; sur un endroit vide, pour y ajouter quelqu’un ou charger un fichier. Survolez une personne et toute sa lignée s’illumine.
 
 **Une page pour chaque proche**
+- Un carnet : une page principale par personne avec les autres pages à l’intérieur, un fil d’Ariane au-dessus d’une page imbriquée, `@` pour les personnes et les pages, et des marques (non vérifié, source) dans le menu d’un paragraphe.
 - Un éditeur de blocs avec des titres, des photos dans le texte et des liens vers d’autres proches, des pages rangées dans une arborescence que l’on peut faire glisser, un sommaire et un index de toutes les pages.
+- Modifiez une page à plusieurs et continuez à travailler hors ligne : deux personnes ou plus écrivent dans la même page, rien de ce qui est saisi n’est perdu quand le réseau tombe, et tout s’enregistre tout seul au retour du réseau.
+- Un enregistrement fiable : un indicateur dans la barre principale, une liste de Récupération dans les Réglages, et une page laissée ouverte pendant la mise à jour du serveur garde tout ce qui a été saisi.
 - Une vie dans l’ordre, lue à partir de la fiche : naissance, mariage, enfants, faits et décès, avec ses lieux sur une carte.
 - Des versions divergentes d’une date ou d’un lieu, chacune avec sa source, pour que rien ne soit écrasé.
 - Des faits avec leurs propres champs (une unité et un grade pour le service militaire), et les personnes présentes à un événement avec leur rôle : parrains et marraines, témoins, un prêtre.
@@ -131,6 +137,7 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 **Pour toute la famille**
 - Demandez un récit avec jusqu’à cinq questions, depuis la fiche de la personne concernée. Le proche en choisit une, répond, puis passe à la suivante, et l’enregistrement attend sur la fiche que vous l’acceptiez.
 - Les rôles de propriétaire, d’éditeur et de lecteur. Les lecteurs proposent des corrections que vous acceptez.
+- L’assistant s’ouvre à côté du schéma, et peut être désactivé pour chaque personne.
 - Connexion avec Google, un code par e-mail, Telegram, Yandex ID ou VK ID, chacun activé dans les réglages avec ses étapes à l’écran. Voir les [façons de se connecter](docs/SIGN_IN.md).
 - Gardez à l’abri des lecteurs une personne décédée, ou un seul récit. Les adresses et les téléphones des personnes vivantes ne sont visibles que des éditeurs.
 - Un lien en lecture seule, avec un mot de passe et une date d’expiration facultatifs.
@@ -148,7 +155,7 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - Le propriétaire peut connecter un service de reconnaissance vocale, que les éditeurs peuvent alors choisir pour dicter. L’audio est envoyé au fournisseur choisi, dont les règles de conservation s’appliquent.
 - La reconnaissance des visages et la transcription peuvent fonctionner en local. Si un éditeur choisit un service cloud configuré, les photos ou l’audio sont envoyés à ce fournisseur. Voir [IA et formats](docs/AI_AND_FORMATS.md).
 
-![Tout l’arbre de la famille sur un seul écran, avec les proches et leurs liens](docs/images/chart-en.png)
+![Tout l’arbre de la famille sur un seul écran, avec des marqueurs du génogramme à côté des portraits, des lignes de relation entre les personnes et la légende ouverte](docs/images/chart-en.png)
 
 <a id="how-it-compares"></a>
 ## Comparaison

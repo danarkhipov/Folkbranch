@@ -21,13 +21,13 @@ Idiomas do README: [English](README.md) · [Русский](README.ru.md) · [У
 
 </div>
 
-![A árvore genealógica do Folkbranch: parentes identificados a partir de uma pessoa, com uma biografia e uma biografia ilustrada abertas ao lado](docs/images/hero-en.png)
+![A árvore genealógica do Folkbranch: parentes identificados a partir de uma pessoa, com marcadores de genograma ao lado dos retratos e linhas de relacionamento entre as pessoas, e a ficha da pessoa aberta na aba Genograma](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Monte a árvore | Reúna os relatos | Guarde a sua história |
 |:--|:--|:--|
-| Gerações, parentescos, retratos e os lugares onde os parentes viveram, em uma única tela ou em um mapa, ano a ano. | Envie a um parente um link com as suas perguntas. Ele toca em Gravar, e você revisa o relato antes de ele entrar no arquivo. | Biografias, documentos digitalizados, fontes e fotos em um único arquivo SQLite e em uma pasta que são seus, com o histórico de alterações. |
+| Gerações, parentescos e retratos, com marcadores de genograma e linhas de relacionamento, e os lugares onde os parentes viveram, em uma única tela ou em um mapa, ano a ano. | Envie a um parente um link com as suas perguntas. Ele toca em Gravar, e você revisa o relato antes de ele entrar no arquivo. | Biografias, documentos digitalizados, fontes e fotos em um único arquivo SQLite e em uma pasta que são seus, com o histórico de alterações. |
 
 **Ir para:** [Instalação](#install) · [Recursos](#features) · [Comparação](#how-it-compares) · [O que ele não faz](#what-it-does-not-do) · [Agentes de IA](#ai-agents) · [Perguntas frequentes](#faq)
 
@@ -83,7 +83,7 @@ No **Claude Code** você também pode adicionar o plugin e depois pedir *"Instal
 
 Cópias de segurança, atualizações e servidores: o [guia de hospedagem própria](docs/SELF_HOSTING.md). Ele roda com cerca de 70 MB de memória.
 
-![Abrindo a página de um parente, adicionando um filho no gráfico e vendo a alteração no histórico](docs/images/demo.gif)
+![Abrindo a ficha de um parente, marcando-o com um marcador, traçando uma linha de relacionamento no gráfico, vendo os dois no histórico e a família em um mapa](docs/images/demo.gif)
 
 ## Uma olhada por dentro
 
@@ -99,6 +99,8 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 - **Uma avó consegue contar uma história com um único botão.** Mande um link: sem conta, um botão grande, e a voz dela espera a sua revisão antes de entrar no arquivo.
 - **Os parentes recebem uma cópia que não precisa de nada.** Um único arquivo com o gráfico, as fichas e as fotos abre em qualquer navegador, sem servidor e sem internet, e as pessoas vivas ficam ocultas.
 - **As pessoas vivas ficam em sigilo.** Leitores, convidados e agentes somente leitura nunca veem parentes vivos, nem qualquer pessoa ou relato que você escolher manter privado. Quem garante isso é o servidor, não a página.
+- **Marque o que uma família carrega, como num genograma.** Marcadores nas pessoas e linhas para o jeito como duas pessoas se dão, com regras de privacidade próprias e uma única legenda que os explica.
+- **Escreva uma página em conjunto.** Duas ou mais pessoas podem digitar na mesma página e ver o cursor umas das outras, e nada do que foi digitado se perde quando a rede cai.
 - **Revise o histórico.** Navegue pelas alterações e desfaça as edições compatíveis. Datas divergentes mantêm as suas fontes lado a lado.
 
 <a id="features"></a>
@@ -108,7 +110,8 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 - Todas as gerações em uma única tela, com cada parente identificado a partir da pessoa que você abre.
 - Adicione um parente por qualquer lado de uma ficha, ou arraste uma linha entre duas pessoas. Arraste qualquer ponta de uma linha para movê-la, ou arraste a alça de um filho até um dos pais, ou até o ponto entre dois pais, para mudar de quem ele é filho.
 - Uniões e filhos desenhados como em um genograma: parceiros não casados tracejados, um divórcio com duas barras, uma separação com uma, e filhos adotivos, de criação e enteados, cada um com seu próprio estilo, com uma legenda no gráfico.
-- Marcadores de genograma nas pessoas, de um catálogo de 80 ou seus, com qualquer ícone, cor ou imagem, e linhas de relacionamento entre duas pessoas (próxima, rompida, em conflito, de cuidado e mais). As sensíveis ficam ocultas para os leitores, e uma única legenda explica o gráfico e o mapa.
+- Marcadores de genograma nas pessoas, de um catálogo de 80 ou seus, com qualquer ícone, cor ou imagem, cada um com anos, uma nota e uma fonte, e linhas de relacionamento entre duas pessoas (40 tipos: próxima, rompida, em conflito, de cuidado e mais). Trace uma linha segurando Alt e arrastando entre duas pessoas. As sensíveis ficam ocultas para os leitores, e uma única legenda explica o gráfico e o mapa.
+- Camadas do gráfico: ligue e desligue marcadores, linhas, a legenda, fotos, anos e termos de parentesco. A impressão e a imagem levam os marcadores, as linhas e a legenda, e podem levar uma pequena legenda em caixa.
 - Veja como duas pessoas são parentes e o caminho entre elas.
 - Um leque de ancestrais para qualquer pessoa: a linhagem inteira em uma única imagem.
 - Lugares com aquilo de que faziam parte, seus nomes antigos e um ponto no mapa, de modo que a busca por um nome histórico de lugar encontre as pessoas associadas ao nome atual.
@@ -119,7 +122,10 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 - Clique com o botão direito no gráfico: sobre uma pessoa, para abrir, adicionar um pai ou uma mãe, um cônjuge ou um filho, ou excluir; em um espaço vazio, para adicionar alguém ali ou carregar um arquivo. Passe o cursor sobre uma pessoa e toda a linha dela se ilumina.
 
 **Uma página para cada parente**
+- Um caderno: uma página principal por pessoa com as outras páginas dentro dela, uma trilha de navegação sobre uma página aninhada, `@` para pessoas e páginas, e marcas (não verificado, fonte) no menu de um parágrafo.
 - Um editor de blocos com títulos, fotos no texto e links para outros parentes, páginas organizadas em uma árvore que você pode arrastar, um sumário e um índice de todas as páginas.
+- Edite uma página em conjunto e continue trabalhando off-line: duas ou mais pessoas digitam na mesma página, nada do que foi digitado se perde quando a rede cai, e tudo é salvo sozinho quando a rede volta.
+- Um salvamento em que você pode confiar: um indicador na barra principal, uma lista de Recuperação nos Ajustes, e uma página deixada aberta enquanto o servidor atualiza guarda tudo o que foi digitado.
 - Uma vida em ordem, lida da ficha: nascimento, casamento, filhos, fatos e morte, e seus lugares em um mapa.
 - Versões divergentes de uma data ou de um lugar, cada uma com a sua fonte, para que nada seja sobrescrito.
 - Fatos com campos próprios (uma unidade e uma patente no serviço militar) e as pessoas presentes em um evento, com seus papéis: padrinhos, testemunhas, um padre.
@@ -131,6 +137,7 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 **Para toda a família**
 - Peça um relato com até cinco perguntas, a partir da ficha da pessoa de quem se fala. O parente escolhe uma, responde e passa para a próxima, e a gravação espera na ficha até você aceitar.
 - Papéis de dono, editor e leitor. Os leitores sugerem correções para você aceitar.
+- O assistente desliza para dentro ao lado do gráfico e pode ser desligado por pessoa.
 - Entre com Google, código por e-mail, Telegram, Yandex ID ou VK ID, cada um ativado nos ajustes com os passos na tela. Veja [formas de entrar](docs/SIGN_IN.md).
 - Esconda dos leitores uma pessoa falecida, ou um único relato. Endereços e telefones de pessoas vivas só são visíveis para os editores.
 - Um link somente para visualização, com senha opcional e data de validade.
@@ -148,7 +155,7 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 - O dono pode conectar um serviço de voz para que os editores possam optar por ditar com ele. O áudio é enviado ao provedor escolhido, e valem as políticas de retenção dele.
 - O reconhecimento de rostos e a transcrição podem rodar localmente. Se um editor escolher um serviço em nuvem configurado, as fotos ou o áudio são enviados a esse provedor. Veja [IA e formatos](docs/AI_AND_FORMATS.md).
 
-![O gráfico da família inteira em uma única tela, mostrando os parentes e suas ligações](docs/images/chart-en.png)
+![O gráfico da família inteira em uma única tela, com marcadores de genograma ao lado dos retratos, linhas de relacionamento entre as pessoas e a legenda aberta](docs/images/chart-en.png)
 
 <a id="how-it-compares"></a>
 ## Comparação

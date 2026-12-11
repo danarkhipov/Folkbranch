@@ -19,13 +19,13 @@ README languages: **English** · [Русский](README.ru.md) · [Україн
 
 </div>
 
-![The Folkbranch family tree: relatives labelled from one person, with a biography and an illustrated biography open beside it](docs/images/hero-en.png)
+![The Folkbranch family tree: relatives labelled from one person, with genogram markers beside the portraits and relationship lines between people, and the person's card open on its Genogram tab](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Build the family tree | Collect the stories | Keep your history |
 |:--|:--|:--|
-| Generations, relationships, portraits and the places where relatives lived, on one screen or on a map year by year. | Send a relative a link with your questions. They tap Record, you review the story before it joins the archive. | Biographies, scanned documents, sources and photos in one SQLite file and a folder you own, with a history of changes. |
+| Generations, relationships and portraits, with genogram markers and relationship lines, and the places where relatives lived, on one screen or on a map year by year. | Send a relative a link with your questions. They tap Record, you review the story before it joins the archive. | Biographies, scanned documents, sources and photos in one SQLite file and a folder you own, with a history of changes. |
 
 **Jump to:** [Install](#install) · [Features](#features) · [Compare](#how-it-compares) · [What it does not do](#what-it-does-not-do) · [AI agents](#ai-agents) · [FAQ](#faq)
 
@@ -80,7 +80,7 @@ In **Claude Code** you can also add the plugin, then ask *"Install Folkbranch"*:
 
 Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It runs in about 70 MB of memory.
 
-![Opening a relative's page, adding a son on the chart, and seeing the change in history](docs/images/demo.gif)
+![Opening a relative's card, marking him with a marker, drawing a relationship line on the chart, seeing both in history, and the family on a map](docs/images/demo.gif)
 
 ## A look inside
 
@@ -96,6 +96,8 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - **A grandmother can tell a story with one button.** Send her a link: no account, one big button, and her voice waits for your review before it joins the archive.
 - **Relatives get a copy that needs nothing.** One file with the chart, cards and photos opens in any browser, with no server and no internet, and the living stay hidden.
 - **The living stay private.** Readers, guests and read-only agents never see living relatives, or anyone and any story you choose to keep private. The server enforces it, not the page.
+- **Mark what a family carries, the way a genogram does.** Markers on people and lines for how two people get on, with their own privacy rules, and one legend that explains them.
+- **Write a page together.** Two or more people can type in the same page and see each other's cursors, and nothing typed is lost when the network drops.
 - **Review the history.** Browse changes and undo supported edits. Disagreeing dates keep their sources side by side.
 
 ## Features
@@ -104,7 +106,8 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - All generations on one screen, with each relative labelled from the person you open.
 - Add a relative from any side of a card, or drag a line between two people. Drag either end of a line to move it, or drag a child's handle onto a parent, or onto the dot between two parents, to change whose child they are.
 - Unions and children drawn as in a genogram: unmarried partners dashed, a divorce two slashes, a separation one, and adopted, foster and step children each in their own style, with a legend on the chart.
-- Genogram markers on people, from a catalogue of 80 or your own with any icon, colour or picture, and relationship lines between two people (close, cut off, in conflict, care and more). Sensitive ones stay hidden from readers, and one legend explains the chart and the map.
+- Genogram markers on people, from a catalogue of 80 or your own with any icon, colour or picture, each with years, a note and a source, and relationship lines between two people (40 kinds: close, cut off, in conflict, care and more). Draw a line by holding Alt and dragging between two people. Sensitive ones stay hidden from readers, and one legend explains the chart and the map.
+- Chart layers: turn markers, lines, the legend, photos, years and kinship words on and off. Print and the picture carry the markers, the lines and the legend, and can carry a small boxed key.
 - See how two people are related, and the path between them.
 - An ancestor fan for anyone: the whole line in one picture.
 - Places with what they were part of, their old names and a point on a map, so a search for a historical place name can find people associated with its later name.
@@ -115,7 +118,10 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - Right-click the chart: on a person to open, add a parent, a spouse or a child, or delete; on an empty place to add someone there or load a file. Hover a person and their whole line lights up.
 
 **A page for every relative**
+- A notebook: one main page per person with the other pages inside it, a breadcrumb over a nested page, `@` for people and pages, and marks (unverified, source) in a paragraph's menu.
 - A block editor with headings, photos in the text and links to other relatives, pages kept in a tree you can drag, a contents list and an index of all pages.
+- Edit a page together and keep working offline: two or more people type in the same page, nothing typed is lost when the network drops, and it is saved by itself when the network returns.
+- Saving you can trust: one indicator in the main bar, a Recovery list in Settings, and a page left open while the server updates keeps everything typed.
 - A life in order, read from the card: birth, marriage, children, facts and death, and its places on a map.
 - Disagreeing versions of a date or place, each with its source, so nothing is overwritten.
 - Facts with fields of their own (a unit and rank for military service), and the people at an event in their roles: godparents, witnesses, a priest.
@@ -127,6 +133,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 **For the whole family**
 - Ask for a story with up to five questions, from the card of the person it is about. The relative picks one, answers, and goes on to the next, and the recording waits on the card for you to accept.
 - Owner, editor and reader roles. Readers suggest corrections for you to accept.
+- The assistant slides in beside the chart, and can be turned off per person.
 - Sign in with Google, email code, Telegram, Yandex ID or VK ID, each switched on in the settings with its steps on the screen. See [ways to sign in](docs/SIGN_IN.md).
 - Keep a person who died, or a single story, from readers. Addresses and phones of the living are for editors only.
 - A view-only link, with an optional password and an expiry date.
@@ -144,7 +151,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - The owner can connect a speech service so editors can choose to dictate with it. Audio is sent to the selected provider, whose retention policies apply.
 - Face recognition and transcription can run locally. If an editor selects a configured cloud service, photos or audio are sent to that provider. See [AI and formats](docs/AI_AND_FORMATS.md).
 
-![The whole family chart on one screen, showing relatives and their connections](docs/images/chart-en.png)
+![The whole family chart on one screen, with genogram markers beside the portraits, relationship lines between people and the legend open](docs/images/chart-en.png)
 
 ## How it compares
 

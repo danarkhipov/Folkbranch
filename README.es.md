@@ -21,13 +21,13 @@ Idiomas del README: [English](README.md) · [Русский](README.ru.md) · [�
 
 </div>
 
-![El árbol genealógico de Folkbranch: los familiares aparecen nombrados desde una persona, con una biografía y una biografía ilustrada abiertas al lado](docs/images/hero-en.png)
+![El árbol genealógico de Folkbranch: los familiares aparecen nombrados desde una persona, con marcadores de genograma junto a los retratos y líneas de relación entre las personas, y la ficha de la persona abierta en su pestaña Genograma](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Construye el árbol | Recoge los relatos | Conserva tu historia |
 |:--|:--|:--|
-| Generaciones, parentescos, retratos y los lugares donde vivieron tus familiares, en una sola pantalla o en un mapa año por año. | Envía a un familiar un enlace con tus preguntas. Pulsa Grabar y tú revisas el relato antes de que entre en el archivo. | Biografías, documentos escaneados, fuentes y fotos en un único archivo SQLite y una carpeta que son tuyos, con un historial de cambios. |
+| Generaciones, parentescos y retratos, con marcadores de genograma y líneas de relación, y los lugares donde vivieron tus familiares, en una sola pantalla o en un mapa año por año. | Envía a un familiar un enlace con tus preguntas. Pulsa Grabar y tú revisas el relato antes de que entre en el archivo. | Biografías, documentos escaneados, fuentes y fotos en un único archivo SQLite y una carpeta que son tuyos, con un historial de cambios. |
 
 **Ir a:** [Instalación](#install) · [Funciones](#features) · [Comparativa](#how-it-compares) · [Lo que no hace](#what-it-does-not-do) · [Agentes de IA](#ai-agents) · [Preguntas frecuentes](#faq)
 
@@ -83,7 +83,7 @@ En **Claude Code** también puedes añadir el plugin y luego pedir *"Install Fol
 
 Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento](docs/SELF_HOSTING.md). Funciona con unos 70 MB de memoria.
 
-![Abrir la página de un familiar, añadir un hijo en el árbol y ver el cambio en el historial](docs/images/demo.gif)
+![Abrir la ficha de un familiar, ponerle un marcador, trazar una línea de relación en el árbol, ver ambas cosas en el historial y la familia en un mapa](docs/images/demo.gif)
 
 ## Un vistazo por dentro
 
@@ -99,6 +99,8 @@ Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento]
 - **Una abuela puede contar un relato con un solo botón.** Envíale un enlace: sin cuenta, un botón grande, y su voz espera tu revisión antes de entrar en el archivo.
 - **Los familiares reciben una copia que no necesita nada.** Un único archivo con el árbol, las fichas y las fotos se abre en cualquier navegador, sin servidor y sin internet, y las personas vivas quedan ocultas.
 - **Las personas vivas siguen siendo privadas.** Los lectores, los invitados y los agentes de solo lectura nunca ven a los familiares vivos, ni a nadie ni ningún relato que decidas mantener privado. Lo garantiza el servidor, no la página.
+- **Marca lo que lleva una familia, como hace un genograma.** Marcadores en las personas y líneas que muestran cómo se llevan dos personas, con sus propias reglas de privacidad y una sola leyenda que los explica.
+- **Escribe una página junto a otros.** Dos o más personas pueden escribir en la misma página y ver los cursores de las demás, y nada de lo escrito se pierde si se cae la red.
 - **Revisa el historial.** Consulta los cambios y deshaz las ediciones compatibles. Las fechas que no coinciden conservan sus fuentes lado a lado.
 
 <a id="features"></a>
@@ -108,7 +110,8 @@ Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento]
 - Todas las generaciones en una pantalla, con cada familiar nombrado desde la persona que abres.
 - Añade un familiar desde cualquier lado de una ficha, o arrastra una línea entre dos personas. Arrastra cualquiera de los extremos de una línea para moverla, o arrastra el tirador de un hijo hasta un progenitor, o hasta el punto entre dos progenitores, para cambiar de quién es hijo.
 - Uniones e hijos dibujados como en un genograma: las parejas no casadas con línea discontinua, un divorcio con dos barras, una separación con una, y los hijos adoptados, acogidos y de otra relación, cada uno con su propio estilo, con una leyenda en el árbol.
-- Marcadores de genograma en las personas, de un catálogo de 80 o propios con cualquier icono, color o imagen, y líneas de relación entre dos personas (cercana, cortada, de conflicto, de cuidado y más). Las delicadas quedan ocultas para los lectores, y una sola leyenda explica el árbol y el mapa.
+- Marcadores de genograma en las personas, de un catálogo de 80 o propios con cualquier icono, color o imagen, cada uno con años, una nota y una fuente, y líneas de relación entre dos personas (40 tipos: cercana, cortada, de conflicto, de cuidado y más). Traza una línea manteniendo pulsada Alt y arrastrando entre dos personas. Las delicadas quedan ocultas para los lectores, y una sola leyenda explica el árbol y el mapa.
+- Capas del árbol: activa y desactiva los marcadores, las líneas, la leyenda, las fotos, los años y los nombres de parentesco. La impresión y la imagen llevan los marcadores, las líneas y la leyenda, y pueden llevar una pequeña clave enmarcada.
 - Mira cómo se relacionan dos personas y el camino que las une.
 - Un abanico de antepasados para cualquiera: toda la línea en una sola imagen.
 - Lugares con aquello de lo que formaban parte, sus nombres antiguos y un punto en el mapa, de modo que buscar el nombre histórico de un lugar encuentra a las personas asociadas con su nombre posterior.
@@ -119,7 +122,10 @@ Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento]
 - Clic derecho en el árbol: sobre una persona, para abrirla, añadir un progenitor, una pareja o un hijo, o eliminarla; sobre un espacio vacío, para añadir a alguien ahí o cargar un archivo. Pasa el cursor sobre una persona y toda su línea se ilumina.
 
 **Una página para cada familiar**
+- Un cuaderno: una página principal por persona con las demás páginas dentro, una ruta de navegación sobre una página anidada, `@` para personas y páginas, y marcas (sin verificar, fuente) en el menú de un párrafo.
 - Un editor de bloques con títulos, fotos dentro del texto y enlaces a otros familiares, páginas ordenadas en un árbol que puedes arrastrar, un índice de contenidos y un índice de todas las páginas.
+- Edita una página entre varios y sigue trabajando sin conexión: dos o más personas escriben en la misma página, nada de lo escrito se pierde si se cae la red, y se guarda sola cuando la red vuelve.
+- Un guardado de fiar: un indicador en la barra principal, una lista de Recuperación en Ajustes, y una página que se deja abierta mientras el servidor se actualiza conserva todo lo escrito.
 - Una vida en orden, leída de la ficha: nacimiento, matrimonio, hijos, hechos y fallecimiento, y sus lugares en un mapa.
 - Versiones discrepantes de una fecha o un lugar, cada una con su fuente, de modo que nada se sobrescribe.
 - Hechos con campos propios (una unidad y un rango para el servicio militar) y las personas presentes en un suceso con su papel: padrinos, testigos, un sacerdote.
@@ -131,6 +137,7 @@ Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento]
 **Para toda la familia**
 - Pide un relato con hasta cinco preguntas, desde la ficha de la persona de la que trata. El familiar elige una, responde y pasa a la siguiente, y la grabación espera en la ficha a que la aceptes.
 - Funciones de propietario, editor y lector. Los lectores sugieren correcciones para que tú las aceptes.
+- El asistente se desliza junto al árbol y se puede desactivar para cada persona.
 - Inicia sesión con Google, código por correo, Telegram, Yandex ID o VK ID; cada uno se activa en los ajustes con sus pasos en pantalla. Consulta las [formas de iniciar sesión](docs/SIGN_IN.md).
 - Mantén fuera del alcance de los lectores a una persona fallecida o un relato concreto. Las direcciones y los teléfonos de las personas vivas son solo para editores.
 - Un enlace de solo lectura, con contraseña opcional y fecha de caducidad.
@@ -148,7 +155,7 @@ Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento]
 - El propietario puede conectar un servicio de voz para que los editores elijan dictar con él. El audio se envía al proveedor elegido, y se aplican sus políticas de conservación de datos.
 - El reconocimiento facial y la transcripción pueden ejecutarse en local. Si un editor elige un servicio en la nube configurado, las fotos o el audio se envían a ese proveedor. Consulta [IA y formatos](docs/AI_AND_FORMATS.md).
 
-![Todo el árbol de la familia en una pantalla, con los familiares y sus conexiones](docs/images/chart-en.png)
+![Todo el árbol de la familia en una pantalla, con marcadores de genograma junto a los retratos, líneas de relación entre las personas y la leyenda abierta](docs/images/chart-en.png)
 
 <a id="how-it-compares"></a>
 ## Comparativa

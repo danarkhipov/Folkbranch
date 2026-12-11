@@ -21,13 +21,13 @@ Idiomes del README: [English](README.md) · [Русский](README.ru.md) · [�
 
 </div>
 
-![L'arbre genealògic de Folkbranch: els familiars apareixen anomenats des d'una persona, amb una biografia i una biografia il·lustrada obertes al costat](docs/images/hero-en.png)
+![L'arbre genealògic de Folkbranch: els familiars apareixen anomenats des d'una persona, amb marques de genograma al costat dels retrats i línies de relació entre les persones, i la fitxa de la persona oberta a la pestanya Genograma](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Construeix l'arbre | Recull els relats | Conserva la teva història |
 |:--|:--|:--|
-| Generacions, parentius, retrats i els llocs on van viure els teus familiars, en una sola pantalla o en un mapa any per any. | Envia a un familiar un enllaç amb les teves preguntes. Prem Enregistra i tu revises el relat abans que entri a l'arxiu. | Biografies, documents escanejats, fonts i fotos en un únic fitxer SQLite i una carpeta que són teus, amb un historial de canvis. |
+| Generacions, parentius i retrats, amb marques de genograma i línies de relació, i els llocs on van viure els teus familiars, en una sola pantalla o en un mapa any per any. | Envia a un familiar un enllaç amb les teves preguntes. Prem Enregistra i tu revises el relat abans que entri a l'arxiu. | Biografies, documents escanejats, fonts i fotos en un únic fitxer SQLite i una carpeta que són teus, amb un historial de canvis. |
 
 **Vés a:** [Instal·lació](#install) · [Funcions](#features) · [Comparativa](#how-it-compares) · [El que no fa](#what-it-does-not-do) · [Agents d'IA](#ai-agents) · [Preguntes freqüents](#faq)
 
@@ -83,7 +83,7 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Install Folk
 
 Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md). Funciona amb uns 70 MB de memòria.
 
-![Obrir la pàgina d'un familiar, afegir un fill a l'arbre i veure el canvi a l'historial](docs/images/demo.gif)
+![Obrir la fitxa d'un familiar, posar-li una marca, traçar una línia de relació a l'arbre, veure ambdues coses a l'historial i la família en un mapa](docs/images/demo.gif)
 
 ## Una mirada a l'interior
 
@@ -99,6 +99,8 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - **Una àvia pot explicar un relat amb un sol botó.** Envia-li un enllaç: sense compte, un botó gran, i la seva veu espera la teva revisió abans d'entrar a l'arxiu.
 - **Els familiars reben una còpia que no necessita res.** Un únic fitxer amb l'arbre, les fitxes i les fotos s'obre en qualsevol navegador, sense servidor i sense internet, i les persones vives queden amagades.
 - **Les persones vives continuen sent privades.** Els lectors, els convidats i els agents de només lectura mai no veuen els familiars vius, ni ningú ni cap relat que decideixis mantenir privat. Ho garanteix el servidor, no la pàgina.
+- **Marca el que porta una família, com fa un genograma.** Marques a les persones i línies que mostren com s'avenen dues persones, amb les seves pròpies regles de privadesa i una sola llegenda que les explica.
+- **Escriu una pàgina amb altres.** Dues o més persones poden escriure a la mateixa pàgina i veure els cursors de les altres, i res del que s'ha escrit es perd si es cau la xarxa.
 - **Revisa l'historial.** Consulta els canvis i desfés les edicions compatibles. Les dates que no coincideixen conserven les seves fonts una al costat de l'altra.
 
 <a id="features"></a>
@@ -108,7 +110,8 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - Totes les generacions en una pantalla, amb cada familiar anomenat des de la persona que obres.
 - Afegeix un familiar des de qualsevol costat d'una fitxa, o arrossega una línia entre dues persones. Arrossega qualsevol dels extrems d'una línia per moure-la, o arrossega la nansa d'un fill fins a un progenitor, o fins al punt entre dos progenitors, per canviar de qui és fill.
 - Unions i fills dibuixats com en un genograma: les parelles no casades amb línia discontínua, un divorci amb dues barres, una separació amb una, i els fills adoptats, acollits i d'una altra relació, cadascun amb el seu propi estil, amb una llegenda a l'arbre.
-- Marques de genograma a les persones, d'un catàleg de 80 o pròpies amb qualsevol icona, color o imatge, i línies de relació entre dues persones (estreta, trencada, de conflicte, de cura i més). Les delicades queden amagades als lectors, i una sola llegenda explica l'arbre i el mapa.
+- Marques de genograma a les persones, d'un catàleg de 80 o pròpies amb qualsevol icona, color o imatge, cadascuna amb anys, una nota i una font, i línies de relació entre dues persones (40 tipus: estreta, trencada, de conflicte, de cura i més). Traça una línia mantenint premuda Alt i arrossegant entre dues persones. Les delicades queden amagades als lectors, i una sola llegenda explica l'arbre i el mapa.
+- Capes de l'arbre: activa i desactiva les marques, les línies, la llegenda, les fotos, els anys i els noms de parentiu. La impressió i la imatge porten les marques, les línies i la llegenda, i poden portar una petita clau emmarcada.
 - Mira com es relacionen dues persones i el camí que les uneix.
 - Un ventall d'avantpassats per a qualsevol: tota la línia en una sola imatge.
 - Llocs amb allò de què formaven part, els seus noms antics i un punt al mapa, de manera que cercar el nom històric d'un lloc troba les persones associades amb el seu nom posterior.
@@ -119,7 +122,10 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - Clic dret a l'arbre: sobre una persona, per obrir-la, afegir un progenitor, una parella o un fill, o eliminar-la; sobre un espai buit, per afegir-hi algú o carregar un fitxer. Posa el cursor sobre una persona i tota la seva línia s'il·lumina.
 
 **Una pàgina per a cada familiar**
+- Un quadern: una pàgina principal per persona amb les altres pàgines a dins, una ruta de navegació sobre una pàgina niada, `@` per a persones i pàgines, i marques (sense verificar, font) al menú d'un paràgraf.
 - Un editor de blocs amb títols, fotos dins del text i enllaços a altres familiars, pàgines ordenades en un arbre que pots arrossegar, un índex de continguts i un índex de totes les pàgines.
+- Edita una pàgina amb altres i continua treballant sense connexió: dues o més persones escriuen a la mateixa pàgina, res del que s'ha escrit es perd si es cau la xarxa, i es desa sola quan la xarxa torna.
+- Un desat de confiança: un indicador a la barra principal, una llista de Recuperació als Ajustos, i una pàgina que es deixa oberta mentre el servidor s'actualitza conserva tot el que s'ha escrit.
 - Una vida en ordre, llegida de la fitxa: naixement, matrimoni, fills, fets i defunció, i els seus llocs en un mapa.
 - Versions discrepants d'una data o un lloc, cadascuna amb la seva font, de manera que res no se sobreescriu.
 - Fets amb camps propis (una unitat i un rang per al servei militar) i les persones presents en un esdeveniment amb el seu paper: padrins, testimonis, un sacerdot.
@@ -131,6 +137,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 **Per a tota la família**
 - Demana un relat amb fins a cinc preguntes, des de la fitxa de la persona de qui tracta. El familiar en tria una, respon i passa a la següent, i l'enregistrament espera a la fitxa que l'acceptis.
 - Rols de propietari, editor i lector. Els lectors suggereixen correccions perquè tu les acceptis.
+- L'assistent es desplaça al costat de l'arbre i es pot desactivar per a cada persona.
 - Inicia sessió amb Google, codi per correu, Telegram, Yandex ID o VK ID; cadascun s'activa als ajustos amb els seus passos a la pantalla. Consulta les [maneres d'iniciar sessió](docs/SIGN_IN.md).
 - Mantén fora de l'abast dels lectors una persona traspassada o un relat concret. Les adreces i els telèfons de les persones vives són només per als editors.
 - Un enllaç de només lectura, amb contrasenya opcional i data de caducitat.
@@ -148,7 +155,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades.
 - El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
 
-![Tot l'arbre de la família en una pantalla, amb els familiars i les seves connexions](docs/images/chart-en.png)
+![Tot l'arbre de la família en una pantalla, amb marques de genograma al costat dels retrats, línies de relació entre les persones i la llegenda oberta](docs/images/chart-en.png)
 
 <a id="how-it-compares"></a>
 ## Comparativa

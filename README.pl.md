@@ -21,13 +21,13 @@ Języki README: [English](README.md) · [Русский](README.ru.md) · [Ук�
 
 </div>
 
-![Drzewo rodziny w Folkbranch: krewni opisani od wybranej osoby, obok otwarta biografia i biografia z ilustracjami](docs/images/hero-en.png)
+![Drzewo rodziny w Folkbranch: krewni opisani od wybranej osoby, ze znacznikami genogramu obok portretów i liniami relacji między osobami, a karta osoby otwarta na zakładce Genogram](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Zbuduj drzewo rodziny | Zbieraj opowieści | Zachowaj swoją historię |
 |:--|:--|:--|
-| Pokolenia, pokrewieństwa, portrety i miejsca, w których mieszkali krewni: na jednym ekranie albo na mapie, rok po roku. | Wyślij krewnemu link z pytaniami. Klika „Zacznij nagrywać”, a Ty sprawdzasz opowieść, zanim trafi do archiwum. | Biografie, zeskanowane dokumenty, źródła i zdjęcia w jednym pliku SQLite i folderze, które należą do Ciebie, wraz z historią zmian. |
+| Pokolenia, pokrewieństwa i portrety, ze znacznikami genogramu i liniami relacji, oraz miejsca, w których mieszkali krewni: na jednym ekranie albo na mapie, rok po roku. | Wyślij krewnemu link z pytaniami. Klika „Zacznij nagrywać”, a Ty sprawdzasz opowieść, zanim trafi do archiwum. | Biografie, zeskanowane dokumenty, źródła i zdjęcia w jednym pliku SQLite i folderze, które należą do Ciebie, wraz z historią zmian. |
 
 **Skróty:** [Instalacja](#install) · [Funkcje](#features) · [Porównanie](#how-it-compares) · [Czego nie robi](#what-it-does-not-do) · [Agenci AI](#ai-agents) · [FAQ](#faq)
 
@@ -83,7 +83,7 @@ W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Install Fo
 
 Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/SELF_HOSTING.md) (po angielsku). Program zajmuje około 70 MB pamięci.
 
-![Otwieramy stronę krewnego, dodajemy syna na schemacie i widzimy zmianę w historii](docs/images/demo.gif)
+![Otwieramy kartę krewnego, dajemy mu znacznik, rysujemy linię relacji na schemacie, widzimy obie zmiany w historii oraz rodzinę na mapie](docs/images/demo.gif)
 
 ## Jak to wygląda
 
@@ -99,6 +99,8 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - **Babcia opowie historię jednym przyciskiem.** Wyślij jej link: bez konta, jeden duży przycisk, a jej głos czeka na Twoją akceptację, zanim trafi do archiwum.
 - **Krewni dostają kopię, która niczego nie wymaga.** Jeden plik ze schematem, kartami i zdjęciami otwiera się w każdej przeglądarce, bez serwera i bez internetu, a osoby żyjące są w nim ukryte.
 - **Żyjący pozostają prywatni.** Czytelnicy, goście i agenci tylko do odczytu nigdy nie widzą żyjących krewnych ani żadnej osoby czy opowieści, które postanowisz ukryć. Pilnuje tego serwer, nie strona.
+- **Oznaczaj to, co niesie rodzina, tak jak robi to genogram.** Znaczniki przy osobach i linie pokazujące, jak układa się relacja dwóch osób, z własnymi zasadami prywatności i jedną legendą, która je objaśnia.
+- **Pisz stronę razem z innymi.** Dwie lub więcej osób może pisać na tej samej stronie i widzieć nawzajem swoje kursory, a nic z wpisanego nie ginie, gdy zniknie sieć.
 - **Przeglądaj historię.** Oglądaj zmiany i cofaj obsługiwane edycje. Sprzeczne daty zachowują swoje źródła obok siebie.
 
 <a id="features"></a>
@@ -108,7 +110,8 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - Wszystkie pokolenia na jednym ekranie, każdy krewny opisany od osoby, którą otwierasz.
 - Dodaj krewnego z dowolnej strony karty albo przeciągnij linię między dwiema osobami. Przeciągnij dowolny koniec linii, żeby ją przesunąć, albo uchwyt dziecka na rodzica lub na kropkę między dwojgiem rodziców, żeby zmienić, czyim jest dzieckiem.
 - Związki i dzieci rysowane jak na genogramie: niezamężni partnerzy linią przerywaną, rozwód dwiema kreskami, separacja jedną, a dzieci adoptowane, w rodzinie zastępczej i przyrodnie każde w swoim stylu, z legendą na schemacie.
-- Znaczniki genogramu przy osobach, z katalogu 80 lub własne z dowolną ikoną, kolorem czy zdjęciem, oraz linie relacji między dwiema osobami (bliskość, zerwanie kontaktu, konflikt, troska i inne). Wrażliwe pozostają ukryte przed czytelnikami, a jedna legenda objaśnia i schemat, i mapę.
+- Znaczniki genogramu przy osobach, z katalogu 80 lub własne z dowolną ikoną, kolorem czy zdjęciem, każdy z latami, notatką i źródłem, oraz linie relacji między dwiema osobami (40 rodzajów: bliskość, zerwanie kontaktu, konflikt, troska i inne). Linię narysujesz, przytrzymując Alt i przeciągając między dwiema osobami. Wrażliwe pozostają ukryte przed czytelnikami, a jedna legenda objaśnia i schemat, i mapę.
+- Warstwy schematu: włączaj i wyłączaj znaczniki, linie, legendę, zdjęcia, lata i nazwy pokrewieństwa. Wydruk i obraz zawierają znaczniki, linie i legendę, a mogą też zawierać małą ramkę z kluczem.
 - Zobacz, jak spokrewnione są dwie osoby, i jaką drogą.
 - Wachlarz przodków dla każdego: cała linia na jednym obrazie.
 - Miejsca z informacją, do czego należały, ze starymi nazwami i punktem na mapie, więc wyszukanie historycznej nazwy miejsca znajdzie ludzi powiązanych z jego późniejszą nazwą.
@@ -119,7 +122,10 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - Kliknij schemat prawym przyciskiem: na osobie, żeby otworzyć, dodać rodzica, małżonka lub dziecko albo usunąć; na pustym miejscu, żeby dodać tam kogoś lub wczytać plik. Najedź na osobę, a cała jej linia się podświetli.
 
 **Strona dla każdego krewnego**
+- Notatnik: jedna główna strona dla każdej osoby z pozostałymi stronami w środku, ścieżka nawigacji nad stroną zagnieżdżoną, `@` dla osób i stron oraz oznaczenia (niezweryfikowane, źródło) w menu akapitu.
 - Edytor blokowy z nagłówkami, zdjęciami w tekście i linkami do innych krewnych, strony ułożone w drzewo, które można przeciągać, spis treści i indeks wszystkich stron.
+- Wspólna edycja strony i praca offline: dwie lub więcej osób pisze na tej samej stronie, nic z wpisanego nie ginie, gdy zniknie sieć, a po jej powrocie strona zapisuje się sama.
+- Zapis, któremu można zaufać: jeden wskaźnik na głównym pasku, lista Odzyskiwania w Ustawieniach, a strona zostawiona otwarta podczas aktualizacji serwera zachowuje wszystko, co wpisano.
 - Życie po kolei, odczytane z karty: narodziny, ślub, dzieci, fakty i śmierć, oraz jego miejsca na mapie.
 - Sprzeczne wersje daty lub miejsca, każda ze swoim źródłem, więc nic nie jest nadpisywane.
 - Fakty z własnymi polami (jednostka i stopień dla służby wojskowej) oraz osoby przy wydarzeniu w ich rolach: chrzestni, świadkowie, ksiądz.
@@ -131,6 +137,7 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 **Dla całej rodziny**
 - Poproś o opowieść, z maksymalnie pięcioma pytaniami, z karty osoby, której dotyczy. Krewny wybiera jedno, odpowiada i przechodzi do następnego, a nagranie czeka na karcie, aż je zaakceptujesz.
 - Role właściciela, edytora i czytelnika. Czytelnicy proponują poprawki, które Ty akceptujesz.
+- Asystent wysuwa się obok schematu i można go wyłączyć dla każdej osoby.
 - Logowanie przez Google, kod z e-maila, Telegram, Yandex ID lub VK ID, każde włączane w ustawieniach, z krokami na ekranie. Zobacz [sposoby logowania](docs/SIGN_IN.md).
 - Ukryj przed czytelnikami zmarłą osobę albo pojedynczą opowieść. Adresy i telefony żyjących widzą tylko edytorzy.
 - Link tylko do przeglądania, opcjonalnie z hasłem i datą ważności.
@@ -148,7 +155,7 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - Właściciel może podłączyć usługę rozpoznawania mowy, żeby edytorzy mogli z niej dyktować. Dźwięk jest wysyłany do wybranego dostawcy, u którego obowiązują jego zasady przechowywania.
 - Rozpoznawanie twarzy i transkrypcja mogą działać lokalnie. Jeśli edytor wybierze skonfigurowaną usługę w chmurze, zdjęcia lub dźwięk są wysyłane do tego dostawcy. Zobacz [AI i formaty](docs/AI_AND_FORMATS.md).
 
-![Cały schemat rodziny na jednym ekranie, z krewnymi i ich powiązaniami](docs/images/chart-en.png)
+![Cały schemat rodziny na jednym ekranie, ze znacznikami genogramu obok portretów, liniami relacji między osobami i otwartą legendą](docs/images/chart-en.png)
 
 <a id="how-it-compares"></a>
 ## Porównanie
