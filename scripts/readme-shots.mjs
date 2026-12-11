@@ -130,7 +130,7 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
   try {
     await addGenogramToShots(app.B, app.cookie)
     const graph = await (await fetch(app.B + '/api/v1/graph', { headers: { cookie: app.cookie, origin: app.B } })).json()
-    // Stephen (Сергей), the middle of the family worth showing.
+    // Stephen (the Russian archive names him differently), the middle of the family worth showing.
     const hub = graph.persons.find((p) => p.givenName === 'Stephen' || p.givenName === 'Сергей').id
     const settle = async (page) => {
       // The hint about moving the chart goes by itself; a picture without it is cleaner.
