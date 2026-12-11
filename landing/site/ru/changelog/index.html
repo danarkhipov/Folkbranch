@@ -368,6 +368,8 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 </ul>
 <h3>Исправлено</h3>
 <ul>
+<li><strong>The bar over a relationship line stays put.</strong> It goes away when you press anywhere else or open a person, and it no longer moves when you pass over other people. The plus button above a card sits as far from the portrait's middle as the other three.</li>
+<li><strong>The Settings window keeps one height</strong> in every section; only its scroll bar changes.</li>
 <li>If the server's secret changes (for example a new <code>BETTER_AUTH_SECRET</code>), the saved AI keys are no longer wiped: the old list stays as it was, so putting the old secret back recovers it, and entering a key again keeps a copy aside first.</li>
 <li>The round plus buttons around a card sit exactly on the axes of the lines they belong to: the top one is no longer a few pixels left of the portrait's centre, and the side ones no longer drift when the portrait lifts on hover. The marker badge moves aside for them instead, so the two never touch at any zoom.</li>
 <li>A marker badge's list now opens every time the mouse rests on the badge, even after moving in and out or between people's badges, and closes within a fraction of a second when the mouse is over neither the badge nor the list (the person's portrait or name included). One small state machine decides this, replacing separate timers and a &quot;do not reopen&quot; guard that could stick. A tap or the keyboard keeps a list open until you tap elsewhere, press Escape or use its ✕.</li>

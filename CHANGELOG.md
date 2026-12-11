@@ -143,6 +143,8 @@ This release adds a genogram to the chart (markers on people and relationship li
 
 ### Fixed
 
+- **The bar over a relationship line stays put.** It goes away when you press anywhere else or open a person, and it no longer moves when you pass over other people. The plus button above a card sits as far from the portrait's middle as the other three.
+- **The Settings window keeps one height** in every section; only its scroll bar changes.
 - If the server's secret changes (for example a new `BETTER_AUTH_SECRET`), the saved AI keys are no longer wiped: the old list stays as it was, so putting the old secret back recovers it, and entering a key again keeps a copy aside first.
 - The round plus buttons around a card sit exactly on the axes of the lines they belong to: the top one is no longer a few pixels left of the portrait's centre, and the side ones no longer drift when the portrait lifts on hover. The marker badge moves aside for them instead, so the two never touch at any zoom.
 - A marker badge's list now opens every time the mouse rests on the badge, even after moving in and out or between people's badges, and closes within a fraction of a second when the mouse is over neither the badge nor the list (the person's portrait or name included). One small state machine decides this, replacing separate timers and a "do not reopen" guard that could stick. A tap or the keyboard keeps a list open until you tap elsewhere, press Escape or use its ✕.
