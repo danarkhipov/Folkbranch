@@ -127,6 +127,24 @@ for (const lang of ['es', 'ca', 'en']) {
   // On the page at one size, whatever the zoom: beside the line, clear of both portraits and names.
   const bar = page.locator('.tie-bar')
   await bar.waitFor()
+  // Hovering anyone else must not move the bar or the line it belongs to.
+  {
+    const lineBox = () => hit.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] })
+    await sleep(1500)
+    const dbg = () => page.evaluate(() => { const w = document.querySelector('.world, [data-world]') ?? document.querySelector('.pcard')?.closest('div[style*=transform]'); const b = document.querySelector('.tie-bar'); return `${w?.className}|${w ? getComputedStyle(w).transform : ''}|left:${b?.style.left}|mid:${b?.dataset.mid}|app:${document.getElementById('app-shell')?.getBoundingClientRect().left}` })
+    const still0 = { bar: await bar.boundingBox(), line: await lineBox(), d: await dbg() }
+    const others = page.locator('.pcard .card-main')
+    const n = await others.count()
+    const moved = []
+    for (let i = 0; i < n && i < 40; i++) {
+      await others.nth(i).hover({ timeout: 2000 }).catch(() => {})
+      await sleep(450)
+      const now = { bar: await bar.boundingBox(), line: await lineBox() }
+      if (JSON.stringify(now.line) !== JSON.stringify(still0.line)) moved.push(`line @${i} ${still0.line} -> ${now.line}`)
+      if (!now.bar || Math.abs(now.bar.x - still0.bar.x) > 1 || Math.abs(now.bar.y - still0.bar.y) > 1) moved.push(`bar @${i} ${still0.bar.x},${still0.bar.y} w${still0.bar.width} -> ${now.bar?.x},${now.bar?.y} w${now.bar?.width} ${still0.d} => ${await dbg()}`)
+    }
+    ok('relationship line: hovering other people leaves its bar and the line where they were', moved.length === 0, moved.slice(0, 4).join(' | '))
+  }
   const zoomed = async () => {
     const b = await bar.boundingBox()
     const cards = await page.evaluate((ids) => ids.map((id) => document.querySelector(`.pcard[data-person="${id}"] .card-main`)?.getBoundingClientRect()).filter(Boolean).map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })), [dad, mum])

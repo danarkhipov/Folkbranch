@@ -108,7 +108,12 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     // Opening a person's card puts the line's bar away: it belongs to the chart, the card is the thing being looked at now.
     useEffect(() => { if (app.focusId) setSel(null) }, [app.focusId, setSel])
     // The bar stays only while the press is on it, on a line, or in a menu it opened: any other press puts it away.
-    useOutsidePress(selectedTieId !== null, (target) => !!(target as HTMLElement | null)?.closest?.('.tie-bar, .line-hit, [data-radix-popper-content-wrapper], [role=menu], [role=listbox]'), () => setSel(null))
+    useEffect(() => {
+      if (selectedTieId === null) return
+      const press = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.('.tie-bar, .line-hit, [data-radix-popper-content-wrapper], [role=menu], [role=listbox]')) setSel(null) }
+      window.addEventListener('pointerdown', press, true)
+      return () => window.removeEventListener('pointerdown', press, true)
+    }, [selectedTieId, setSel])
     // The bar over a family line keeps one size on the screen: the chart's scale is not inherited (a pan would restyle
     // every card), so the bar is handed it as the chart moves.
     useEffect(() => {

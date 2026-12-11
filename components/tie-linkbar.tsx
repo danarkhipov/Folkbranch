@@ -46,6 +46,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
   const bar = useRef<HTMLDivElement | null>(null)
   const [below, setBelow] = useState(false)
   const place = useRef(() => {})
+  const kept = useRef<{ sig: string; dy: number; below: boolean } | null>(null)
   const placeNow = () => {
     const el = bar.current, w = world.current
     if (!el || !w) return
@@ -69,6 +70,16 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     const left = Math.max(appLeft() + MARGIN, Math.min(mx - bw / 2, appRight() - bw - MARGIN))
     const box = (top: number): Box => ({ left, top, right: left + bw, bottom: top + bh })
     const fits = (b: Box) => b.top >= MARGIN && b.bottom <= innerHeight - MARGIN
+    // Where it stands is settled when the chart moves or the bar changes size, not when a pointer passes over a card (which
+    // opens its badges and buttons): the bar stays where it first stood, by the line that was pressed.
+    const sig = `${getComputedStyle(w).transform}|${bw}|${bh}|${innerWidth}|${innerHeight}|${appLeft()}|${Math.round(my)}`
+    if (kept.current?.sig === sig) {
+      const top = my + kept.current.dy
+      el.style.left = `${Math.round(left)}px`
+      el.style.top = `${Math.round(Math.max(MARGIN, Math.min(top, innerHeight - bh - MARGIN)))}px`
+      setBelow(kept.current.below)
+      return
+    }
     const tries = [{ top: my - GAP - bh, below: false }, { top: my + GAP, below: true }]
     if (people.length) tries.push({ top: Math.min(...people.map((r) => r.top)) - GAP - bh, below: false }, { top: Math.max(...people.map((r) => r.bottom)) + GAP, below: true })
     const best = tries.find((c) => fits(box(c.top)) && !people.some((r) => meets(box(c.top), r)) && !panels.some((r) => meets(box(c.top), r)))
@@ -77,25 +88,36 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     el.style.left = `${Math.round(left)}px`
     el.style.top = `${Math.round(Math.max(MARGIN, Math.min(best.top, innerHeight - bh - MARGIN)))}px`
     setBelow(best.below)
+    kept.current = { sig, dy: best.top - my, below: best.below }
   }
   // After every change of the chart under it, and with every frame of a pan, a zoom or an animated move.
   useLayoutEffect(() => { place.current = placeNow; placeNow() })
   useEffect(() => {
     const w = world.current, el = bar.current
     if (!w || !el) return
-    let raf = 0, until = 0
-    const frame = () => { place.current(); if (performance.now() < until) raf = requestAnimationFrame(frame) }
+    let raf = 0, until = 0, last = '', still = 0
+    // Place the bar with every frame for as long as the chart is moving (a pan, a zoom, an eased move of any length), and
+    // for a few frames after it stops, so it never stays where the move was when it began.
+    const frame = () => {
+      place.current()
+      const now = getComputedStyle(w).transform
+      still = now === last ? still + 1 : 0
+      last = now
+      if (still < 10 && performance.now() < until) raf = requestAnimationFrame(frame)
+    }
     const soon = () => {
-      if (w.classList.contains('animate')) until = performance.now() + 520
+      until = performance.now() + 2500
+      still = 0
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(frame)
     }
+    w.addEventListener('transitionend', soon)
     const mo = new MutationObserver(soon)
     mo.observe(w, { attributes: true, attributeFilter: ['style', 'class'] })
     const ro = new ResizeObserver(soon)
     ro.observe(el)
     addEventListener('resize', soon)
-    return () => { mo.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); removeEventListener('resize', soon) }
+    return () => { mo.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); removeEventListener('resize', soon); w.removeEventListener('transitionend', soon) }
   }, [world])
 
   const setRef = (el: HTMLDivElement | null) => {

@@ -396,7 +396,7 @@
 .tool:hover { color: #fffdf8; background: var(--accent); border-color: var(--accent); }
 /* On the axes of the lines they belong to: the parent line comes in at the portrait's middle, the partner line runs through it.
    The badge makes room (see .geno-mark), the buttons never move for it. */
-.tool.top { left: 50%; top: 2px; }
+.tool.top { left: 50%; top: calc(2px - 12px * var(--s) * var(--s)); }
 .tool.right { left: calc(50% + 32px + 12px * var(--s) * var(--s)); top: 34px; }
 .tool.bottom { left: 50%; top: calc(100% + 12px * var(--s)); }
 .tool.left { left: calc(50% - 32px - 12px * var(--s) * var(--s)); top: 34px; }
