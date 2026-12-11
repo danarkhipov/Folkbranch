@@ -3,19 +3,21 @@
 // Nothing real is read: a built copy (pnpm build) starts on a throwaway data folder.
 //   node scripts/readme-shots.mjs [outDir]       default docs/images
 // With --landing <dir> it writes only the website's how-it-works shots instead (see below).
-// Writes chart-<lang>.png, card-<lang>.png, map-<lang>.png, story-phone-<lang>.png and social-preview.png (1280x640).
+// Writes chart-<lang>.png, hero-<lang>.png, map-<lang>.png, story-phone-<lang>.png and social-preview.png (1280x640).
 import { chromium } from 'playwright-core'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startApp, cookiesFor } from '../tests/ui/serve.mjs'
+import { addGenogramToShots } from './readme-genogram.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = path.resolve(process.argv[2]?.startsWith('--') ? path.join(root, 'docs/images') : (process.argv[2] ?? path.join(root, 'docs/images')))
 mkdirSync(out, { recursive: true })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const br = await chromium.launch({ channel: 'chrome', headless: true })
+// Playwright's own bundled Chromium by default; FG_CHANNEL=chrome (or msedge) picks an installed browser instead.
+const br = await chromium.launch({ ...(process.env.FG_CHANNEL && process.env.FG_CHANNEL !== 'bundled' ? { channel: process.env.FG_CHANNEL } : {}), headless: true })
 const P = (name) => path.join(out, name)
 
 async function session(app, size, { phone = false, lang = 'en' } = {}) {
@@ -121,33 +123,67 @@ if (process.argv.includes('--landing')) {
 }
 
 for (const [i, lang] of ['en', 'ru'].entries()) {
-  const app = await startApp({ port: 3930 + i, language: lang })
+  const words = lang === 'ru' ? JSON.parse(readFileSync(path.join(root, 'locales/ru.json'), 'utf8')) : {}
+  const tr = (k) => words[k] ?? k.replace(/_.*$/, '')  // a key with a context suffix (Zoom out_far) reads as English without it
+  // The invented chronicle (English names only, so not in the Russian run) is on, so the map shows its entries; the genogram is added to the demo family's own markers.
+  const app = await startApp({ port: Number(process.env.FG_PORT ?? 3930) + i, language: lang, chronicle: lang === 'en' })
   try {
+    await addGenogramToShots(app.B, app.cookie)
     const graph = await (await fetch(app.B + '/api/v1/graph', { headers: { cookie: app.cookie, origin: app.B } })).json()
-    // The person with the most links stands in the middle of a family worth showing.
-    const links = new Map()
-    for (const l of graph.parentChild) for (const id of [l.parentId, l.childId]) links.set(id, (links.get(id) ?? 0) + 1)
-    const hub = [...links].sort((a, b) => b[1] - a[1])[0][0]
+    // Stephen (Сергей), the middle of the family worth showing.
+    const hub = graph.persons.find((p) => p.givenName === 'Stephen' || p.givenName === 'Сергей').id
+    const settle = async (page) => {
+      // The hint about moving the chart goes by itself; a picture without it is cleaner.
+      await page.getByText(/wider than the screen|шире экрана/).waitFor({ state: 'detached', timeout: 20000 }).catch(() => {})
+    }
 
-    // The whole chart: a few generations, faces and names readable.
+    // The whole chart: a few generations, faces, names, markers and lines readable, with the Legend open.
     let { ctx, page } = await session(app, { width: 1600, height: 1100 }, { lang })
     await page.goto(`${app.B}/`)
     await page.locator('img').first().waitFor({ timeout: 60000 })
-    await sleep(2500)
-    // The hint about moving the chart goes by itself; a picture without it is cleaner.
-    await page.getByText(/wider than the screen|шире экрана/).waitFor({ state: 'detached', timeout: 20000 }).catch(() => {})
+    await sleep(3000)
+    await page.getByRole('button', { name: tr('Zoom out_far') }).click()
+    await sleep(1200)
+    await settle(page)
+    await page.mouse.move(900, 900); await page.mouse.down(); await page.mouse.move(1010, 960, { steps: 10 }); await page.mouse.up()
+    await sleep(600)
+    await page.getByRole('button', { name: tr('Legend_panel') }).first().click()
+    await sleep(600)
+    await page.getByRole('tab', { name: tr('Lines & symbols'), exact: true }).click()
+    await sleep(900)
+    // The panel scrolls: show the relationship lines below the symbols, which the genogram added.
+    await page.mouse.move(1400, 800); await page.mouse.wheel(0, 420)
+    await sleep(800)
+    await page.mouse.move(700, 1000)
     await page.screenshot({ path: P(`chart-${lang}.png`) })
-    // The same family with a person's card open beside it.
+    // The legend folds away again for the next pictures (it keeps its state per device).
+    await page.getByRole('button', { name: tr('Legend_panel') }).first().click()
+    // The same family with Stephen's card open beside it, on its Genogram tab.
     await page.goto(`${app.B}/?p=${hub}`)
     await sleep(3000)
+    await settle(page)
+    await page.getByRole('tab', { name: tr('Genogram'), exact: true }).click()
+    await sleep(1200)
     // The card takes the right third; slide the chart right a little so nobody at the left edge is cut off.
-    await page.mouse.move(300, 1060); await page.mouse.down(); await page.mouse.move(380, 1060, { steps: 8 }); await page.mouse.up()
-    await sleep(600)
-    await page.screenshot({ path: P(`card-${lang}.png`) })
-    // The family on the map, at a moment with many people placed.
-    await page.goto(`${app.B}/?view=map&y=1975`)
+    await page.getByRole('button', { name: tr('Zoom out_far') }).click()
+    await sleep(1200)
+    // Slide the chart right and down so nobody at the left or top edge is cut off (the drag starts on empty ground).
+    await page.mouse.move(900, 960); await page.mouse.down(); await page.mouse.move(1090, 1010, { steps: 8 }); await page.mouse.up()
+    await page.mouse.move(1350, 900)
+    await sleep(800)
+    await page.screenshot({ path: P(`hero-${lang}.png`) })
+    // The family on the map: zoomed to the coast where most of them lived, the timeline playing, people moving between places.
+    await page.goto(`${app.B}/?view=map&y=1990`)
     await page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 })
     await sleep(3500)
+    // Where the family's biggest group stands on the first screen of the map, and where to slide it.
+    const at = lang === 'ru' ? { dbl: [110, 409], from: [200, 600], to: [890, 690] } : { dbl: [1373, 749], from: [1300, 700], to: [1000, 480] }
+    for (let k = 0; k < 3; k++) { await page.mouse.dblclick(...at.dbl); await sleep(1400) }
+    await page.mouse.move(...at.from); await page.mouse.down(); await page.mouse.move(...at.to, { steps: 12 }); await page.mouse.up()
+    await sleep(1500)
+    await page.getByRole('button', { name: tr('Play'), exact: true }).click()
+    await page.mouse.move(1450, 250)
+    await sleep(Number(process.env.FG_MAP_PLAY ?? 4500))
     await page.screenshot({ path: P(`map-${lang}.png`) })
     await ctx.close()
 
@@ -178,8 +214,8 @@ p { font-size: 25px; line-height: 1.35; margin: 0; color: #5d554a }
 .s { position: absolute; left: 520px; top: 80px; width: 700px; height: 481px; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 40px #2a262033; border: 1px solid #d9d2c3 }
 .s img { width: 700px; display: block }`
 const page = await (await br.newContext({ viewport: { width: 1280, height: 640 } })).newPage()
-await page.setContent(`<style>${css}</style><div class=t><div class=logo><img src="${uri(path.join(root, 'docs/brand/logo.svg'), 'image/svg+xml')}" width=44 height=44>Folkbranch</div><h1>Your family's story, together</h1><p>Family tree, photos and voice stories on your own computer or server.</p></div><div class=w>Free · Private · Open source</div><div class=s><img src="${uri(P('card-en.png'), 'image/png')}"></div>`)
+await page.setContent(`<style>${css}</style><div class=t><div class=logo><img src="${uri(path.join(root, 'docs/brand/logo.svg'), 'image/svg+xml')}" width=44 height=44>Folkbranch</div><h1>Your family's story, together</h1><p>Family tree, photos and voice stories on your own computer or server.</p></div><div class=w>Free · Private · Open source</div><div class=s><img src="${uri(P('hero-en.png'), 'image/png')}"></div>`)
 await sleep(800)
 await page.screenshot({ path: P('social-preview.png') })
 await br.close()
-for (const f of ['chart-en', 'card-en', 'map-en', 'story-phone-en', 'chart-ru', 'card-ru', 'map-ru', 'story-phone-ru', 'social-preview']) { try { console.log(f, Math.round(statSync(P(f + '.png')).size / 1024) + ' KB') } catch { console.log(f, 'missing') } }
+for (const f of ['chart-en', 'hero-en', 'map-en', 'story-phone-en', 'chart-ru', 'hero-ru', 'map-ru', 'story-phone-ru', 'social-preview']) { try { console.log(f, Math.round(statSync(P(f + '.png')).size / 1024) + ' KB') } catch { console.log(f, 'missing') } }
