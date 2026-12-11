@@ -104,15 +104,17 @@ try {
     const unpruned = /suppressions left that do not occur/.test(text) ? '; old suppressions to prune: pnpm exec eslint . --prune-suppressions' : ''
     return { result: code === 0 ? 'PASS' : 'FAIL', log: path.join(logs, 'eslint.log'), note: (counts ? `${counts[2]} errors, ${counts[3]} warnings` : code === 0 ? '0 errors' : `exit ${code}`) + unpruned }
   })
+  // The ratchet test files a release has (the UI-kit and modularity ones come with the release that adds the kit).
+  const ratchetTests = ['tests/modularity.test.ts', 'tests/ui-inventory.test.ts'].filter((f) => existsSync(path.join(root, f)))
   if (stages.includes('ratchets')) await stage('ratchets', async () => {
     // The UI-kit and modularity numbers may only go down (docs/ui-inventory.json, docs/modularity-baseline.json); no import cycle.
-    const a = await run('ratchets', 'pnpm', ['exec', 'vitest', 'run', 'tests/modularity.test.ts', 'tests/ui-inventory.test.ts'])
+    const a = ratchetTests.length ? await run('ratchets', 'pnpm', ['exec', 'vitest', 'run', ...ratchetTests]) : 0
     const b = a === 0 || keepGoing ? await run('cycles', 'pnpm', ['exec', 'madge', '--circular', '--extensions', 'ts,tsx', '--ts-config', 'tsconfig.json', 'app', 'components', 'lib']) : 1
-    return { result: a === 0 && b === 0 ? 'PASS' : 'FAIL', log: path.join(logs, a !== 0 ? 'ratchets.log' : 'cycles.log'), note: a !== 0 ? 'a UI-kit or modularity number went up' : b !== 0 ? 'an import cycle' : 'UI kit, modularity, no cycles' }
+    return { result: a === 0 && b === 0 ? 'PASS' : 'FAIL', log: path.join(logs, a !== 0 ? 'ratchets.log' : 'cycles.log'), note: a !== 0 ? 'a UI-kit or modularity number went up' : b !== 0 ? 'an import cycle' : ratchetTests.length ? 'UI kit, modularity, no cycles' : 'no import cycles (this release has no UI-kit or modularity ratchets)' }
   })
   if (stages.includes('unit')) await stage('unit', async () => {
     // The ratchet files already ran in their own stage (unless it was left out); the migration suites run here with the rest.
-    const ex = stages.includes('ratchets') ? ['--exclude', 'tests/modularity.test.ts', '--exclude', 'tests/ui-inventory.test.ts'] : []
+    const ex = stages.includes('ratchets') ? ratchetTests.flatMap((f) => ['--exclude', f]) : []
     const code = await run('unit', 'pnpm', ['exec', 'vitest', 'run', ...ex, ...(since ? ['--changed', since] : [])])
     const sum = tail(path.join(logs, 'unit.log'), 12).match(/Tests\s+(.+)/)
     return { result: code === 0 ? 'PASS' : 'FAIL', log: path.join(logs, 'unit.log'), note: (sum?.[1]?.trim() ?? `exit ${code}`) + (since ? ` (changed since ${since})` : '') }

@@ -114,7 +114,10 @@ function missing(before, after, at = '') {
   }
   // Read-time values the server computes, not data anyone entered.
   const skip = new Set(['updatedAt', 'url', 'thumb', 'expiresAt'])
-  return Object.keys(before).filter((k) => !skip.has(k)).flatMap((k) => missing(before[k], after[k], `${at}.${k}`))
+  // The two data steps of 1.10.0 change these three fields of a page on purpose: the icon (an emoji becomes a Lucide icon) and
+  // the parent and place (every person gets one main page with the others inside it). Titles, text, ids and owners may not change.
+  const moved = at.startsWith('.pages.') ? new Set(['icon', 'parentPageId', 'position']) : new Set()
+  return Object.keys(before).filter((k) => !skip.has(k) && !moved.has(k)).flatMap((k) => missing(before[k], after[k], `${at}.${k}`))
 }
 
 // ---------- the released version fills the archive ----------
@@ -164,6 +167,7 @@ const after = await snapshot()
 const lost = missing(before, after)
 ok('nothing entered is lost or changed by the update', !lost.length, lost.slice(0, 5).join('; '))
 ok('the added person is still there', after.persons.some((p) => p.id === addedId))
+ok('every page icon is now a Lucide icon, and no page is gone', Object.values(after.pages).flat().every((x) => !x.icon || /^lucide:[a-z0-9-]+$/.test(x.icon)) && Object.values(before.pages).flat().every((x) => Object.values(after.pages).flat().some((y) => y.id === x.id)))
 const copies = fs.existsSync(path.join(DATA, 'backups')) ? fs.readdirSync(path.join(DATA, 'backups')).filter((n) => n.startsWith('before-migration-')) : []
 const migrated = /Applied \d+ migration/.test(server.log)
 ok('a copy of the database is made before any migration', !migrated || copies.length > 0, server.log.slice(-300))
