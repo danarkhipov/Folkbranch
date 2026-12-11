@@ -19,14 +19,20 @@ const byName = new Map(persons.map((p) => [p.id, p]))
 // A child with parents: change how the child is linked (biological → adopted → back), and the child's card is still in the
 // window, at about the place it was.
 {
-  const link = parentChild.find((l) => byName.get(l.childId)?.givenName && persons.filter((p) => parentChild.some((x) => x.childId === l.childId && x.parentId === p.id)).length >= 1) ?? parentChild[0]
-  const child = byName.get(link.childId)
-  for (const [name, size] of [['914', W914], ['1440', SIZES['desktop-1440']]]) {
+  // Several children, not one: how far a relayout moves a card depends on who it is (Elijah Whitlock's card moves a long way).
+  const hasParents = (id) => parentChild.some((x) => x.childId === id)
+  const named = [...new Set(parentChild.map((l) => l.childId))].map((id) => byName.get(id)).filter((p) => p?.givenName && hasParents(p.id))
+  const elijah = named.find((p) => p.givenName === 'Elijah')
+  const children = [...new Set([...(elijah ? [elijah] : []), ...named.slice(0, Number(process.env.GAPS_KIDS ?? 3))])].slice(0, Number(process.env.GAPS_KIDS ?? 3) + 1)
+  ok('edit anchor: several children are tried', children.length >= 3, children.map((c) => c.givenName).join(', '))
+  for (const child of children)
+  for (const [size0, size] of [['914', W914], ['1440', SIZES['desktop-1440']]]) {
+    const name = `${size0} ${child.givenName}`
     const { page, ctx, errors } = await open(br, size)
     await page.goto(`${O}/?p=${child.id}`)
     await page.locator('aside.panel').waitFor({ timeout: 60000 })
     await page.locator('aside.panel header button[aria-label="Close"]').click()
-    await sleep(1200)
+    await sleep(4500) // past the chart's opening refit (4 s): the check is about the edit, not the opening
     const card = () => box(page, `.pcard[data-person="${child.id}"] .card-main`)
     const before = await card()
     ok(`${name}: the person is in the window before the edit`, !!before && before.l >= 0 && before.r <= size.width && before.t >= 0 && before.b <= size.height, JSON.stringify(before))
