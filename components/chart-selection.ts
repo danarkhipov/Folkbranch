@@ -6,7 +6,7 @@ import { api, lastChangeId, useApp } from '@/lib/client'
 import { useTieWrites } from './genogram-ties'
 
 /** Open the relationship editor from a line. A shared bar selects all siblings from it; a tie selects that one tie. */
-export function useLineSelection(layout: Layout, onPick: () => void) {
+export function useLineSelection(layout: Layout, onPick: () => void, anchorForEdit?: (id: string) => () => void) {
   const app = useApp()
   const { t } = app
   const qc = useQueryClient()
@@ -52,11 +52,15 @@ export function useLineSelection(layout: Layout, onPick: () => void) {
     app.notify(t('Link removed_deleted'), [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
   }
   const patchSelected = async (patch: Record<string, string>) => {
+    // The line's change re-lays the chart out: keep the person it belongs to (the child, or the first of a couple) where it is on the screen.
+    const anchorId = selEdges[0]?.childId ?? selUnion?.union.aId
+    const cancelAnchor = anchorId ? anchorForEdit?.(anchorId) : undefined
     const calls: Promise<unknown>[] = selEdges.flatMap((e) => e.links.map((l) => api(`relations/parent/${l.id}`, { method: 'PATCH', json: patch })))
     if (selUnion) calls.push(api(`relations/union/${selUnion.id}`, { method: 'PATCH', json: patch }))
     try {
       await Promise.all(calls)
     } catch (e) {
+      cancelAnchor?.()
       app.notify(`${t('Could not save')}: ${(e as Error).message}`)
     }
     await qc.invalidateQueries({ queryKey: ['graph'] })

@@ -32,10 +32,13 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
   const dropOld = useRef<ReturnType<typeof setTimeout>>(undefined)
   const nearTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const previousLayout = useRef<Layout | null>(null)
+  const opening = useRef(false)
   const [linkAnchor, setLinkAnchor] = useState<{ id: string } | null>(null)
 
   /** The next relayout after a link write uses its source if no card is open. */
   const anchorForEdit = (id: string) => {
+    // An edit is the person's own act: from now on the opening view is not refitted under it (the card would jump), only anchored.
+    opening.current = false
     const pending = { id }
     setLinkAnchor(pending)
     return () => setLinkAnchor((current) => current === pending ? null : current)
@@ -221,7 +224,6 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
   }
   const fitted = useRef(false)
   const refitTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const opening = useRef(false)
   const refitOpening = useEffectEvent(() => { if (opening.current && !moved.current) fitStart() })
   useLayoutEffect(() => {
     const previous = previousLayout.current

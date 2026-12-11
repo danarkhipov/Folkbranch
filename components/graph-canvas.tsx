@@ -103,7 +103,7 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
       return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', key) }
     }, [pinned])
     const barPress = useRef(0)
-    const { sel, setSel, selIds, selEdges, selUnion, selTie, tiePair, hoverIds, setHoverIds, pick, removeSelected, patchSelected, linkbar } = useLineSelection(layout, () => setTip(null))
+    const { sel, setSel, selIds, selEdges, selUnion, selTie, tiePair, hoverIds, setHoverIds, pick, removeSelected, patchSelected, linkbar } = useLineSelection(layout, () => setTip(null), view.anchorForEdit)
     const selectedTieId = sel?.kind === 'tie' ? sel.ids[0] : null
     // Opening a person's card puts the line's bar away: it belongs to the chart, the card is the thing being looked at now.
     useEffect(() => { if (app.focusId) setSel(null) }, [app.focusId, setSel])
