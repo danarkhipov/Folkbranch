@@ -29,6 +29,14 @@ describe('an uploaded icon', () => {
     expect(isImageIcon(PNG)).toBe(true)
     expect(isImageIcon('flower-2')).toBe(false)
   })
+  it('is judged at once even when a file is built to make a pattern backtrack, and still takes comments after the closing tag', () => {
+    const crafted = (n: number) => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/>${'</svg><!--'.repeat(n)}`).toString('base64')}`
+    const t = performance.now()
+    checkMarkerImage(crafted(5000))
+    expect(performance.now() - t).toBeLessThan(500)
+    const withComments = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg> <!-- a --> <!-- b -->').toString('base64')}`
+    expect(checkMarkerImage(withComments)).toMatchObject({ ok: true })
+  })
   it('is refused when an SVG holds anything that could run: a script, a handler, a spelled-out scheme, a document inside', () => {
     const hostile = [
       `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`,

@@ -61,7 +61,15 @@ function safeSvg(b: Uint8Array): boolean {
     rest = rest.replace(/^<\?xml[^>]*\?>/, '').replace(/^<!--[\s\S]*?-->/, '').replace(/^<!doctype\s+svg[^[>]*>/, '').trimStart()
     if (rest === before) break
   }
-  return /^<svg[\s>/]/.test(rest) && /<\/svg\s*>\s*(<!--[\s\S]*?-->\s*)*$|\/>\s*$/.test(rest)
+  // The closing tag may be followed by comments only. They are taken off from the end one at a time, not matched by a nested
+  // pattern, which could backtrack for a very long time on a crafted file.
+  let tail = rest.trimEnd()
+  while (tail.endsWith('-->')) {
+    const open = tail.lastIndexOf('<!--')
+    if (open < 0) break
+    tail = tail.slice(0, open).trimEnd()
+  }
+  return /^<svg[\s>/]/.test(rest) && (/<\/svg\s*>$/.test(tail) || /\/>\s*$/.test(rest))
 }
 
 /** Checks an uploaded icon given as a data URL: the declared type, the bytes' real type, the size and, for SVG, what it holds. */

@@ -48,7 +48,14 @@ export function ReadText({ value, className }: { value: string; className?: stri
 export function OpenAddress({ value }: { value: string }) {
   const { t } = useApp()
   if (!isUrl(value)) return null
-  return <a href={value.trim()} target="_blank" rel="noreferrer noopener" aria-label={t('Open the link')} title={t('Open the link')} className="flex-none grid place-items-center size-6 [@media(pointer:coarse)]:size-10 text-ink-soft hover:text-ink"><ExternalLink size={13} /></a>
+  // Only an http or https address becomes a link (isUrl says so; the URL parser says it again, for what is put in the href).
+  let href: string
+  try {
+    const url = new URL(value.trim())
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    href = url.href
+  } catch { return null }
+  return <a href={href} target="_blank" rel="noreferrer noopener" aria-label={t('Open the link')} title={t('Open the link')} className="flex-none grid place-items-center size-6 [@media(pointer:coarse)]:size-10 text-ink-soft hover:text-ink"><ExternalLink size={13} /></a>
 }
 
 /** A button that opens a short list, for adding something: an action, not a field holding a value. */
