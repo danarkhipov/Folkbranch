@@ -71,7 +71,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent ref={content} showCloseButton={false}
-        className="@container/dialog flex max-h-[min(680px,calc(100dvh-32px))] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(100dvh-16px)] max-[480px]:max-h-[calc(100dvh-16px)] max-[480px]:w-[calc(100%-1rem)]"
+        className="@container/dialog flex h-[min(680px,calc(100dvh-32px))] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(100dvh-16px)] max-[480px]:max-h-[calc(100dvh-16px)] max-[480px]:w-[calc(100%-1rem)]"
         onEscapeKeyDown={(event) => {
           // Radix sees Escape before React key handlers. Cancel the focused editor first, or the last open one.
           const buttons = Array.from(content.current?.querySelectorAll<HTMLButtonElement>('[data-settings-cancel]') ?? [])

@@ -105,6 +105,7 @@ for (const [lang, name] of RUNS) {
     const count = await items.count()
     if (assistant === 'off') ok(`the list holds every section: ${at}`, count >= 10, `${count}`)
 
+    const heights = new Set()
     const first = await measure(page)
     if (mode === 'turns') ok(`a phone shows the list alone first: ${at}`, first.nav > 0 && first.column === 0, `nav ${first.nav}, section ${first.column}`)
     if (mode === 'rail') ok(`a narrow window shows a rail of icons: ${at}`, first.nav > 0 && first.nav <= 72 && first.widestName <= 1, `nav ${first.nav}px, widest visible name ${first.widestName}px`)
@@ -162,6 +163,7 @@ for (const [lang, name] of RUNS) {
         await shot(page, `settings-layout-${i}-${lang}-${name}`)
       }
       const m = await measure(page)
+      if (mode !== 'turns') heights.add(Math.round((await dialog.boundingBox()).height))
       ok(`no sideways scroll in “${label}”: ${at}`, m.over.length === 0, m.over.join('; '))
       if (mode === 'turns') {
         ok(`“${label}” takes the whole dialog, with a way back: ${at}`, m.nav === 0 && m.column > 0 && m.back, `nav ${m.nav}, section ${m.column}, back ${m.back}`)
@@ -170,6 +172,7 @@ for (const [lang, name] of RUNS) {
         ok(`“${label}” has most of the width: ${at}`, m.column >= size.width * (mode === 'rail' ? 0.75 : 0.55), `${Math.round(m.column)}px of ${size.width}`)
       }
     }
+    if (mode !== 'turns') ok(`the dialog keeps one height whichever section is open: ${at}`, heights.size === 1, [...heights].join(', '))
     if (name === 'window-914' && assistant === 'off') {
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })

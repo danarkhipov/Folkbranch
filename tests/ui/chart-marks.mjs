@@ -135,11 +135,25 @@ for (const lang of ['es', 'ca', 'en']) {
   }
   const near = await zoomed()
   ok('relationship line: its bar is readable and clear of both people', near.b.height >= 28 && near.clear, JSON.stringify(near))
-  await page.getByRole('button', { name: 'Zoom out' }).click().catch(() => {})
+  await page.mouse.move(at.x + 120, at.y + 90)
+  await page.mouse.wheel(0, 500)
   await sleep(700)
   const far = await zoomed()
   ok('relationship line: zoomed out, the bar keeps its size and stays clear', Math.abs(far.b.height - near.b.height) < 1 && far.clear, JSON.stringify(far))
   const sep = await bar.evaluate((el) => !!el.querySelector('.tie-bar-sep + .linkbar-del'))
+  const hitAt = () => hit.evaluate((el) => { const p = el.getPointAtLength(el.getTotalLength() / 2).matrixTransform(el.getScreenCTM()); return { x: p.x, y: p.y } })
+  // The bar belongs to the chart: a press anywhere else puts it away, and so does opening a person.
+  await page.mouse.click(5, 300)
+  await bar.waitFor({ state: 'detached' })
+  ok('relationship line: a press away from its bar puts the bar away', await bar.count() === 0)
+  { const p = await hitAt(); await page.mouse.click(p.x, p.y) }
+  await bar.waitFor()
+  await page.locator('.pcard .card-main').first().click()
+  await bar.waitFor({ state: 'detached' })
+  ok('relationship line: opening a person puts the bar away', await bar.count() === 0)
+  await page.keyboard.press('Escape')
+  { const p = await hitAt(); await page.mouse.click(p.x, p.y) }
+  await bar.waitFor()
   ok('relationship line: delete stands apart from kind and details', sep)
   const kind = bar.getByRole('combobox', { name: 'Kind of relationship' })
   await kind.click()
