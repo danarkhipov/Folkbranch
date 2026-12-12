@@ -104,3 +104,11 @@ footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:4
 
 .canvas footer .guides a{justify-content:flex-start;text-align:left}
 .canvas a.guideLink{display:flex}
+/* Explanatory sections stack into one reading column. */
+@container view (width < 900px){
+ .canvas :is(.m6,.m7,.genogram,.tech) .mid{margin:0;text-align:left;justify-items:start}
+ .canvas #install :is(h2,h3,p){text-align:left;width:100%;max-width:620px}
+}
+@container view (width >= 900px){
+ .canvas :is(.m6,.genogram,.railway-install) a.guideLink{margin-inline:auto}
+}

@@ -15,6 +15,8 @@ const site=new URL('../landing/site/',import.meta.url)
 const css=readFileSync(new URL('./site-menu.css',import.meta.url),'utf8')
 const homeCSS=css.replace(/\/\* guides-only \*\/.*?\/\* end-guides \*\//s,'')
 const kit=readFileSync(new URL('assets/ui-kit.css',site),'utf8')
+// Standalone demos in the kit and guides only. Keep shared rules on the home page.
+const homeKit=kit.replace(/^\.fb-(?:tabs|table|media|card)(?![^{}]*\.canvas)[^{}]*\{[^{}]*\}$/gm,'')
 const compact=sheet=>sheet.replace(/\/\*.*?\*\//gs,'').replace(/\s*([{};,])\s*/g,'$1').trim()
 export const script=`for(const panel of document.querySelectorAll('header details.directory,header details.locale')){
  let timer,hovered=false
@@ -83,7 +85,7 @@ export function addMenu(html, route, offline=false) {
     html=html.replace(slot,()=>slot+install+menu+repo+languages)
   }
   // Inline on the critical path and in single-file exports. Guides share a cacheable stylesheet.
-  const components=offline||home?`<style data-directory>${compact(kit)}</style>`:`<link rel="stylesheet" href="${asset('ui-kit.css',kit)}" data-directory>`
+  const components=offline||home?`<style data-directory>${compact(home?homeKit:kit)}</style>`:`<link rel="stylesheet" href="${asset('ui-kit.css',kit)}" data-directory>`
   const style=offline||home?`<style data-directory>${compact(home?homeCSS:css)}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
   const control=offline?`<script data-directory>${script}</script>`:`<script defer src="${asset('site-menu.js',script)}" data-directory></script>`
   return html.replace(/<footer>.*?<\/footer>/s,footerLinks).replace('</head>',()=>components+style+'</head>').replace('</body>',()=>control+'</body>')
