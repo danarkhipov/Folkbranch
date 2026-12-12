@@ -97,3 +97,10 @@ header :focus-visible,footer :focus-visible,.fb-dark :focus-visible,.canvas .act
 .fb-options h4 svg{width:22px;height:22px;color:var(--fb-action);flex:none}
 #models .connect h3{margin-bottom:var(--fb-lg)}
 #models .compact .fb-options p{margin:0}
+
+/* Shared site signature */
+footer .fb-credits{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;width:100%;border-top:1px solid #655546;padding-top:12px;margin-top:12px}
+footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin:0;padding:0}
+
+.canvas footer .guides a{justify-content:flex-start;text-align:left}
+.canvas a.guideLink{display:flex}
