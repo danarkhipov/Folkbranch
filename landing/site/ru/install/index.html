@@ -236,16 +236,16 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="/ru/">Главная</a></li><li aria-current="page">Установка</li></ol></nav>
 <article>
-<p class="kicker">Инструкция по установке</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Инструкция по установке</p>
 <h1>Как установить Folkbranch</h1>
-<p class="lead">Folkbranch — бесплатная программа для семейного древа, которую вы запускаете у себя. На Mac или Linux это одна команда; на сервере HTTPS настраивается сам; на Windows надёжный путь — Docker; а всё это может сделать за вас ваш ИИ. Выберите один способ ниже.</p>
+<p class="lead">Установите Folkbranch один раз на свой компьютер или сервер. Родным для просмотра древа хватит ссылки и браузера. Установка через <a href="#ai">ИИ-агента</a> подойдёт, если он может выполнять команды на вашем устройстве.</p>
 
 <h2 id="before">Прежде чем начать</h2>
-<p>Архив ставит и ведёт один человек в семье. Родные только открывают ссылку в браузере. Выберите один способ ниже; если не уверены, берите первый: он заодно загружает вымышленную демо-семью, которую можно посмотреть.</p>
+<p>Для домашнего архива выберите <a href="#mac">Mac или Linux</a> либо <a href="#windows">Windows</a>. Если родным нужен доступ, когда ваш компьютер выключен, выберите <a href="#server">сервер</a>.</p>
 
 <h2 id="mac">Mac или Linux: одна команда</h2>
 <pre>curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh</pre>
-<p>Ни Docker, ни Node не нужны: свой Node команда приносит сама и сверяет его с опубликованными контрольными суммами. Она напишет ссылку. Откройте её, назовите семью и, если хотите сначала осмотреться, загрузите вымышленную демо-семью. Хотите сперва прочитать скрипт? <a href="https://github.com/danarkhipov/folkbranch/blob/main/install.sh">install.sh</a> короткий, а в <a href="https://github.com/danarkhipov/folkbranch/releases/latest">релизах</a> лежат архивы и их контрольные суммы.</p>
+<p>Откройте терминал, вставьте команду и нажмите Enter. Установщик сам загрузит Node.js. Откройте адрес из терминала в браузере и назовите семью. Начните с пустого древа или выберите вымышленную семью для знакомства с приложением.</p>
 <ul>
 <li>Всё попадает в <code>~/folkbranch</code> (другая папка — через <code>--dir</code>): приложение, ваш архив в <code>data</code>, настройки в <code>.env</code> и журнал.</li>
 <li>Другой порт: <code>... | sh -s -- --port 8080</code>. Приложение слушает только этот компьютер.</li>
@@ -254,6 +254,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <li>Чтобы удалить, выполните <code>./folkbranch stop</code> и удалите папку. Вместе с ней уйдёт архив, поэтому сначала скачайте копию.</li>
 </ul>
 
+<p id="share"><strong>Как отправить ссылку родным в другом городе.</strong> В папке установки выполните <code>./folkbranch share</code>. Трафик пойдёт через Cloudflare. После этого создайте в приложении гостевую ссылку для просмотра древа или отдельную ссылку для записи рассказа. Временный адрес меняется при каждом запуске и перестаёт работать, когда компьютер засыпает или вы выполняете <code>./folkbranch share stop</code>.</p>
 <h2 id="windows">Windows: через Docker</h2>
 <p>На Windows надёжный путь — Docker Desktop. Файл <code>docker-compose.yml</code> из репозитория запускает опубликованный образ с томом в <code>/data</code>:</p>
 <ol>
@@ -283,10 +284,10 @@ railway up --service folkbranch
 railway logs --service folkbranch</pre>
 <p>В журнале появится ссылка, по которой вы займёте пустой архив. Том в <code>/data</code> обязателен: без него приложение откажется запускаться, лишь бы не потерять данные. Держите одну реплику, потому что SQLite и фото лежат на одном томе. Render, Fly.io, VPS с Docker Compose и панели вроде Coolify описаны на странице <a href="https://github.com/danarkhipov/folkbranch/blob/main/docs/DEPLOY.md">DEPLOY.md</a> (на английском).</p>
 
-<h2 id="ai">Пусть установит ваш ИИ</h2>
+<h2 id="ai">Установка через ИИ-агента</h2>
 <p>Вставьте эту строку в Claude Code, Codex или Cursor:</p>
 <pre>Установи Folkbranch по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md</pre>
-<p>Агент прочитает открытую инструкцию, спросит, ставить на этот компьютер или на сервер, установит, откроет архив и подключится сам. Перед всем, что требует пароля или денег, он остановится. В Claude Code можно ещё добавить плагин командами <code>/plugin marketplace add danarkhipov/folkbranch</code> и <code>/plugin install folkbranch@folkbranch</code> и попросить «Установи Folkbranch».</p>
+<p>Укажите, где должен храниться архив. Например, напишите «Установи на этот компьютер и открой семейное древо в браузере». Если у агента нет доступа к терминалу, выберите инструкцию для своей системы выше.</p>
 
 <h2 id="backups">Копии и обновления</h2>
 <ul>

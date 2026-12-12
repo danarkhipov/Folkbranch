@@ -236,16 +236,16 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Install</li></ol></nav>
 <article>
-<p class="kicker">Install guide</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Install guide</p>
 <h1>How to install Folkbranch</h1>
-<p class="lead">Folkbranch is free, self-hosted family tree software. On a Mac or Linux computer it is one command; on a server it sets up HTTPS by itself; on Windows Docker is the proven way; and your own AI can do all of it for you. Pick one way below.</p>
+<p class="lead">Install Folkbranch once on your computer or server. Your relatives can view the tree in a browser with a guest link. If you use an <a href="#ai">AI agent</a> that can run commands, you can ask it to handle setup.</p>
 
 <h2 id="before">Before you start</h2>
-<p>One person in the family keeps the archive and installs it. Relatives only open a link in a browser. Pick one way below; if you are not sure, take the first, since it also loads an invented demo family you can look at.</p>
+<p>Choose <a href="#mac">Mac or Linux</a> or <a href="#windows">Windows</a> for a home archive. Choose a <a href="#server">server</a> if relatives need access while your computer is off.</p>
 
 <h2 id="mac">Mac or Linux: one command</h2>
 <pre>curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh</pre>
-<p>No Docker and no Node needed: the command brings its own, checked against Node’s published checksums. It prints a link; open it, name your family, and load the invented demo family if you want to look around first. Want to read the script before running it? <a href="https://github.com/danarkhipov/folkbranch/blob/main/install.sh">install.sh</a> is short, and the <a href="https://github.com/danarkhipov/folkbranch/releases/latest">releases</a> hold the archives and their checksums.</p>
+<p>Paste the command into a terminal and press Enter. The installer downloads Node.js and prints a setup link. Open it in your browser, name your family and choose an empty tree or a sample family.</p>
 <ul>
 <li>Everything goes to <code>~/folkbranch</code> (<code>--dir</code> for another folder): the app, your archive in <code>data</code>, settings in <code>.env</code> and the log.</li>
 <li>Add <code>--port 8080</code> for another port: <code>... | sh -s -- --port 8080</code>. The app listens on this computer only.</li>
@@ -254,6 +254,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <li>To remove it, run <code>./folkbranch stop</code> and delete the folder. That deletes the archive too, so download a copy first.</li>
 </ul>
 
+<p id="share"><strong>Sharing outside your home.</strong> Run <code>./folkbranch share</code> in the installation folder. Traffic passes through Cloudflare. Then create a guest link to view the tree or a separate link to record a story. The temporary address changes each time you start sharing and stops working when your computer sleeps or you run <code>./folkbranch share stop</code>.</p>
 <h2 id="windows">Windows: Docker</h2>
 <p>Docker Desktop is the proven way on Windows. The repository’s <code>docker-compose.yml</code> runs the published image with a volume at <code>/data</code>:</p>
 <ol>
@@ -283,10 +284,10 @@ railway up --service folkbranch
 railway logs --service folkbranch</pre>
 <p>The logs print the link that claims the empty archive. The volume at <code>/data</code> is mandatory: without it the app refuses to start rather than lose your data. Run one replica only, because SQLite and the photos live on that one volume. Render, Fly.io, a VPS with Docker Compose and panels such as Coolify have a page each in the <a href="https://github.com/danarkhipov/folkbranch/blob/main/docs/DEPLOY.md">deploying guide</a>.</p>
 
-<h2 id="ai">Let your AI install it</h2>
+<h2 id="ai">Install with an AI agent</h2>
 <p>Paste this line into Claude Code, Codex or Cursor:</p>
 <pre>Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md</pre>
-<p>It reads the open install guide, asks whether to install on this computer or on a server, installs, opens the archive and connects itself. It stops before anything that needs your password or money. In Claude Code you can also add the plugin with <code>/plugin marketplace add danarkhipov/folkbranch</code> and <code>/plugin install folkbranch@folkbranch</code>, then ask “Install Folkbranch”.</p>
+<p>Tell the agent where to keep your archive. For example, “Install it on this computer and open the tree in my browser.” If the agent cannot run commands, use the instructions for your system above.</p>
 
 <h2 id="backups">Backups and updates</h2>
 <ul>

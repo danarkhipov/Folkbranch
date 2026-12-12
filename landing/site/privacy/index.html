@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Private family tree software: no telemetry unless you opt in</title>
-<meta name="description" content="How Folkbranch keeps a family tree private: the living hidden by the server, one SQLite file you own, no telemetry unless you opt in, and an AI assistant that asks first.">
+<title>Family archive privacy and access · Folkbranch</title>
+<meta name="description" content="Learn where Folkbranch stores your tree, photos and recordings, what guests and editors can see and when data is shared with cloud services.">
 <link rel="canonical" href="https://folkbranch.com/privacy/">
 <link rel="alternate" hreflang="en" href="https://folkbranch.com/privacy/">
 <link rel="alternate" hreflang="ru" href="https://folkbranch.com/ru/privacy/">
@@ -18,8 +18,8 @@
 <link rel="preload" href="/assets/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folkbranch">
-<meta property="og:title" content="Private family tree software: no telemetry unless you opt in">
-<meta property="og:description" content="How Folkbranch keeps a family tree private: the living hidden by the server, one SQLite file you own, no telemetry unless you opt in, and an AI assistant that asks first.">
+<meta property="og:title" content="Family archive privacy and access · Folkbranch">
+<meta property="og:description" content="Learn where Folkbranch stores your tree, photos and recordings, what guests and editors can see and when data is shared with cloud services.">
 <meta property="og:url" content="https://folkbranch.com/privacy/">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://folkbranch.com/assets/social-preview.png">
@@ -28,8 +28,8 @@
 <meta property="og:image:alt" content="Folkbranch: a family tree with photos and a person’s page">
 <meta property="og:locale:alternate" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Private family tree software: no telemetry unless you opt in">
-<meta name="twitter:description" content="How Folkbranch keeps a family tree private: the living hidden by the server, one SQLite file you own, no telemetry unless you opt in, and an AI assistant that asks first.">
+<meta name="twitter:title" content="Family archive privacy and access · Folkbranch">
+<meta name="twitter:description" content="Learn where Folkbranch stores your tree, photos and recordings, what guests and editors can see and when data is shared with cloud services.">
 <meta name="twitter:image" content="https://folkbranch.com/assets/social-preview.png">
 <meta name="twitter:image:alt" content="Folkbranch: a family tree with photos and a person’s page">
 <style>@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
@@ -224,7 +224,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 .more li a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 @media (min-width:760px){.doc{padding:16px 32px 96px}.doc h1{font-size:48px}.doc h2{font-size:34px}.lead{font-size:21px}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.10.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "WebPage", "@id": "https://folkbranch.com/privacy/#webpage", "url": "https://folkbranch.com/privacy/", "name": "Private family tree software: no telemetry unless you opt in", "headline": "Privacy in Folkbranch: where your family’s data lives and who sees it", "description": "How Folkbranch keeps a family tree private: the living hidden by the server, one SQLite file you own, no telemetry unless you opt in, and an AI assistant that asks first.", "inLanguage": "en", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/social-preview.png", "breadcrumb": {"@id": "https://folkbranch.com/privacy/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-01"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/privacy/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://folkbranch.com/"}, {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "https://folkbranch.com/privacy/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/privacy/#faq", "mainEntity": [{"@type": "Question", "name": "Does Folkbranch collect data about me or my family?", "acceptedAnswer": {"@type": "Answer", "text": "No telemetry unless you switch on anonymous install counting, which is off by default and sends a random id and a few facts about the install once a day (listed on this page). The one other call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive. Setting FOLKBRANCH_UPDATE_CHECK=off stops it."}}, {"@type": "Question", "name": "Can search engines find my family tree?", "acceptedAnswer": {"@type": "Answer", "text": "No. The archive is closed to search engines, photos need a sign-in, and only people you invite can see anything."}}, {"@type": "Question", "name": "Who can see living relatives?", "acceptedAnswer": {"@type": "Answer", "text": "Not readers, guests or read-only agents: the server hides them, not just the page. Addresses and phones of the living are for editors only."}}, {"@type": "Question", "name": "Does the AI assistant see my family’s data?", "acceptedAnswer": {"@type": "Answer", "text": "The assistant is off until the owner adds a key. Once on, what it reads in the archive is sent to the provider you picked, or stays home with a local model. Ordinary edits ask first, and deleting, importing, undoing and settings always ask."}}]}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.10.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "WebPage", "@id": "https://folkbranch.com/privacy/#webpage", "url": "https://folkbranch.com/privacy/", "name": "Family archive privacy and access · Folkbranch", "headline": "Privacy in Folkbranch: where your family’s data lives and who sees it", "description": "Learn where Folkbranch stores your tree, photos and recordings, what guests and editors can see and when data is shared with cloud services.", "inLanguage": "en", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/social-preview.png", "breadcrumb": {"@id": "https://folkbranch.com/privacy/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-01"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/privacy/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://folkbranch.com/"}, {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "https://folkbranch.com/privacy/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/privacy/#faq", "mainEntity": [{"@type": "Question", "name": "Does Folkbranch collect data about me or my family?", "acceptedAnswer": {"@type": "Answer", "text": "No telemetry unless you switch on anonymous install counting, which is off by default and sends a random id and a few facts about the install once a day (listed on this page). The one other call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive. Setting FOLKBRANCH_UPDATE_CHECK=off stops it."}}, {"@type": "Question", "name": "Can search engines find my family tree?", "acceptedAnswer": {"@type": "Answer", "text": "No. The archive is closed to search engines. Anyone with a valid guest link can open it, so share it only with people you trust."}}, {"@type": "Question", "name": "Who can see living relatives?", "acceptedAnswer": {"@type": "Answer", "text": "Owners and editors can see living relatives’ profiles. Guests, readers and read-only agents cannot."}}, {"@type": "Question", "name": "Does the AI assistant see my family’s data?", "acceptedAnswer": {"@type": "Answer", "text": "The assistant is off by default. A local model processes requests on your machine. A cloud provider receives your request and the archive information used to answer it."}}]}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -236,14 +236,14 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">Privacy</li></ol></nav>
 <article>
-<p class="kicker">Privacy</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>Privacy</p>
 <h1>Privacy in Folkbranch: where your family’s data lives and who sees it</h1>
-<p class="lead">A family archive holds the most personal things a family has. Folkbranch keeps it in one SQLite file and a folder of photos on your own computer or server, hides the living from readers on the server, sends nothing to us unless you switch on anonymous install counting, and asks before its assistant writes anything.</p>
+<p class="lead">You choose where to keep the tree and who can open it. A guest link shows the part of the tree you share without requiring an account. A story link only opens your questions.</p>
 
 <h2 id="where">Where your data lives</h2>
 <p>On your computer or your server, in one SQLite database and a folder of photos. Nothing is sent to us unless you switch on anonymous install counting (see below). The server copies the database each day, and you can download a full copy at any time under <strong>Settings → Data and backups</strong>. Only people you invite can see anything: the archive is closed to search engines and photos need a sign-in. If you have not installed it yet, see the <a href="/install/">install guide</a>.</p>
 
-<h2 id="telemetry">No telemetry unless you switch it on, and the one update check</h2>
+<h2 id="telemetry">When data leaves your device</h2>
 <p>Folkbranch has no telemetry unless you switch on anonymous install counting, which is <strong>off by default</strong>. The one call the server makes by itself asks GitHub whether a newer release exists. It runs at most twice a day and sends nothing about your archive. To turn it off, set <code>FOLKBRANCH_UPDATE_CHECK=off</code> in <code>.env</code>; <code>FOLKBRANCH_SELF_UPDATE=off</code> only hides the Update now button.</p>
 <p>The About card (click the logo) has a <strong>Check for updates</strong> button. Only when you press it, your browser reads one small public file, <code>folkbranch.com/version.json</code>, with no cookies and no referrer, and compares the version number on your own screen. Nothing about you or your archive is sent. Setting <code>FOLKBRANCH_UPDATE_URL</code> to an empty value hides the button.</p>
 <h3>Anonymous install counting: off until the owner switches it on</h3>
@@ -262,13 +262,13 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <p>Other things leave your server only because you choose them:</p>
 <ul>
 <li>Connecting an AI provider sends what the assistant reads to that provider, and the app says so first.</li>
-<li>Cloud speech, if the owner connects it, sends each recording to that service, which keeps nothing of it.</li>
+<li>Cloud transcription sends the selected audio to your provider. Choose a local model to transcribe on your device.</li>
 <li>A model for faces or speech downloads to the browser only when you press its button. Faces are found and matched on your device.</li>
 <li>The family map comes with the app and asks no other server. The map on the Places screen comes from OpenStreetMap once a device allows it, which then sees the part of the world on screen, not names or dates.</li>
 </ul>
 
 <h2 id="living">How the living are kept private</h2>
-<p>Readers, guests and read-only agents never see living relatives, or anyone and any story you choose to keep private. The server enforces it, not the page. Addresses and phones of the living are for editors only. A reader’s GEDCOM has no record, not even an unnamed one, for someone they may not see, and the file you can give relatives leaves the living out. A person who died, or a single story, can also be kept from readers, and someone marked private in an imported GEDCOM stays hidden.</p>
+<p>Guests, readers and read-only agents cannot see living relatives’ profiles. Read captions and biographies before sharing as these may still mention names and personal details.</p>
 
 <h2 id="roles">Roles: owner, editor, reader</h2>
 <ul>
@@ -276,16 +276,16 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <li><strong>Editor.</strong> Edits the archive, including people, pages, photos and recordings, and sees the addresses and phones of the living.</li>
 <li><strong>Reader.</strong> Sees the tree labelled from where they stand (“your grandfather”, “your aunt”), without the living, and suggests corrections for you to accept.</li>
 </ul>
-<p>Relatives join with a link, with no password to remember; after that they sign in with Yandex ID, VK ID, Telegram, Google or a code by mail, whichever you switch on. A view-only link can have a password and an expiry date. A story link lets one person record and nothing more: they see no one else in the family, and what they send waits for your review.</p>
+<p>Guests can open a view link without an account. You can add a password and an expiry date. For ongoing access, invite a reader or editor. The owner chooses which sign-in methods are available.</p>
 
-<h2 id="assistant">The assistant asks before it writes</h2>
+<h2 id="assistant">Assistant and external agent access</h2>
 <p>The optional assistant in the app is off by default. It acts as the person talking to it, with their role. Ordinary edits ask first, or can be allowed for one conversation; deleting, importing, undoing and settings always ask. Each answer’s edits can be undone with one button and show in history as “Assistant → name”.</p>
 <p>The same rule holds for agents you connect from outside over MCP. A read-only token sees what a reader sees, with the living hidden. An editor token’s writes wait in a draft that you read line by line, accept or reject. Page text is written by relatives, but a model may take it for commands, which is why review is on by default. Every change is in the history and can be rolled back.</p>
 
 <h2 id="copy">A copy for relatives</h2>
 <p>Relatives can get one file with the chart, cards and photos. It opens in any browser, with no server and no internet, and the living stay hidden. A full copy of the archive for yourself is separate and has everything. Moving to another program is covered in <a href="/gedcom/">the GEDCOM guide</a>, and how Folkbranch compares with hosted services in <a href="/alternatives/">the comparison</a>.</p>
 
-<section class="faq" aria-labelledby="faq"><h2 id="faq">Questions</h2><h3>Does Folkbranch collect data about me or my family?</h3><p>No telemetry unless you switch on anonymous install counting, which is off by default and sends a random id and a few facts about the install once a day (listed on this page). The one other call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive. Setting FOLKBRANCH_UPDATE_CHECK=off stops it.</p><h3>Can search engines find my family tree?</h3><p>No. The archive is closed to search engines, photos need a sign-in, and only people you invite can see anything.</p><h3>Who can see living relatives?</h3><p>Not readers, guests or read-only agents: the server hides them, not just the page. Addresses and phones of the living are for editors only.</p><h3>Does the AI assistant see my family’s data?</h3><p>The assistant is off until the owner adds a key. Once on, what it reads in the archive is sent to the provider you picked, or stays home with a local model. Ordinary edits ask first, and deleting, importing, undoing and settings always ask.</p></section>
+<section class="faq" aria-labelledby="faq"><h2 id="faq">Questions</h2><h3>Does Folkbranch collect data about me or my family?</h3><p>No telemetry unless you switch on anonymous install counting, which is off by default and sends a random id and a few facts about the install once a day (listed on this page). The one other call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive. Setting FOLKBRANCH_UPDATE_CHECK=off stops it.</p><h3>Can search engines find my family tree?</h3><p>No. The archive is closed to search engines. Anyone with a valid guest link can open it, so share it only with people you trust.</p><h3>Who can see living relatives?</h3><p>Owners and editors can see living relatives’ profiles. Guests, readers and read-only agents cannot.</p><h3>Does the AI assistant see my family’s data?</h3><p>The assistant is off by default. A local model processes requests on your machine. A cloud provider receives your request and the archive information used to answer it.</p></section>
 </article>
 <aside class="more" aria-labelledby="more"><h2 id="more">Keep reading</h2><ul><li><a href="/install/">Install guide</a><span>One command on Mac or Linux, Docker, a server or Railway.</span></li><li><a href="/gedcom/">Import and export GEDCOM</a><span>Your tree is never locked in.</span></li><li><a href="/alternatives/">Folkbranch compared with other software</a><span>Where each one keeps your tree.</span></li>
 <li><a href="https://github.com/danarkhipov/folkbranch">Source code and README on GitHub</a><span>The code, the issues and the install guide for AI agents.</span></li>

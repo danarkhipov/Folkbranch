@@ -236,9 +236,9 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="/ru/">Главная</a></li><li aria-current="page">GEDCOM</li></ol></nav>
 <article>
-<p class="kicker">Перенос дерева</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M3 7h17l-4-4m4 14H3l4 4M20 7l-4 4M3 17l4-4"/></svg>Перенос дерева</p>
 <h1>Импорт и экспорт GEDCOM: как перенести семейное древо</h1>
-<p class="lead">Folkbranch читает GEDCOM 5.5.1 и 7.0, файлы Gramps, Excel, CSV и обычный текст, а выгружает GEDCOM 5.5.1. До любых изменений вы видите, что в файле, а один шаг отмены откатывает весь импорт. Здесь: что переносится, что нет и как выгрузить дерево из программы, которой вы пользуетесь сейчас.</p>
+<p class="lead">Если вы уже ведёте родословную, начните с готового древа. Выгрузите из прежнего приложения файл GEDCOM и откройте его в Folkbranch. Сохраните оригиналы фотографий отдельно.</p>
 
 <h2 id="in">Что можно загрузить</h2>
 <p>Нажмите кнопку со стрелкой в верхней панели, бросьте файл на схему или откройте <strong>Настройки → Данные и резервные копии → Добавить людей из файла</strong>. Folkbranch читает:</p>
@@ -248,7 +248,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <li><strong>Excel</strong> (<code>.xlsx</code>), <strong>CSV и TSV</strong> и <strong>JSON</strong>: их читает браузер.</li>
 <li><strong>Обычный текст</strong> в коротком текстовом формате Folkbranch: строка на человека.</li>
 </ul>
-<p>Импорт детерминированный, никакая модель ИИ в нём не участвует. До любых изменений вы видите предпросмотр: что в файле и сколько таких имён уже есть в архиве. Одна отмена откатывает весь импорт.</p>
+<p>До сохранения Folkbranch покажет, какие записи нашлись в файле, где возможны дубли и какие данные перенести не удалось. Для импорта не нужен ИИ.</p>
 
 <h2 id="export-from">Как выгрузить GEDCOM из вашей программы</h2>
 <p>В каждой программе это называется чуть по-своему, но суть одна: найдите в меню или настройках дерева пункт <em>Экспорт</em> или <em>Скачать</em> и выберите GEDCOM.</p>
@@ -261,7 +261,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <p>Потом импортируйте файл, как описано выше. Если вы ещё выбираете программу, посмотрите, <a href="/ru/alternatives/">как Folkbranch выглядит рядом с другими</a>.</p>
 
 <h2 id="carries">Что переносится</h2>
-<p>Это проверено на файлах, какие пишут Gramps 6 и webtrees 2.2:</p>
+<p>В файлах из Gramps 6 и webtrees 2.2 Folkbranch распознаёт следующие данные.</p>
 <ul>
 <li>Имена с отчеством, отдельно вынесенным из имени, фамилия при рождении и другие имена.</li>
 <li>Даты в любом виде, какой знает GEDCOM: точные, примерные, между, до, после, и периоды вроде проживания с 1900 по 1910 год.</li>
@@ -281,7 +281,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 </ul>
 <p>Всё остальное, что в файле программа не прочитает, предпросмотр перечисляет по именам тегов GEDCOM, и вы решаете, продолжать ли.</p>
 
-<h2 id="out">Как забрать дерево обратно</h2>
+<h2 id="out">Как выгрузить древо из Folkbranch</h2>
 <p><strong>Настройки → Данные и резервные копии → Скачать файл .ged</strong> записывает всех людей с источниками и фактами в GEDCOM 5.5.1, и его читают Gramps, webtrees и другие программы. Что стоит знать:</p>
 <ul>
 <li>Связь ребёнка записывается как <code>PEDI adopted</code> или <code>PEDI foster</code>; развод — как <code>DIV</code>, а раздельное проживание — как событие типа Separation, потому что в GEDCOM для него нет тега.</li>

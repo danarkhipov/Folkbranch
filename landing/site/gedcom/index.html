@@ -236,9 +236,9 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">GEDCOM</li></ol></nav>
 <article>
-<p class="kicker">Moving a tree</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M3 7h17l-4-4m4 14H3l4 4M20 7l-4 4M3 17l4-4"/></svg>Moving a tree</p>
 <h1>Import and export GEDCOM: bring your family tree in and take it out</h1>
-<p class="lead">Folkbranch reads GEDCOM 5.5.1 and 7.0, Gramps files, Excel, CSV and plain text, and writes GEDCOM 5.5.1 back out. You see what a file holds before anything changes, and one undo takes an import back. Here is what comes across, what does not, and how to export from the program you use now.</p>
+<p class="lead">Keep the work you have already done. Export a GEDCOM file from your current app and open it in Folkbranch. Keep a separate copy of your original photos.</p>
 
 <h2 id="in">What you can bring in</h2>
 <p>Use the arrow button in the top bar, drop a file on the chart, or open <strong>Settings → Data and backups → Add people from a file</strong>. Folkbranch reads:</p>
@@ -248,7 +248,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <li><strong>Excel</strong> (<code>.xlsx</code>), <strong>CSV or TSV</strong> and <strong>JSON</strong>, read in your browser.</li>
 <li><strong>Plain text</strong> in Folkbranch’s short text format, one line per person.</li>
 </ul>
-<p>Import is deterministic: no AI model is involved. Before anything changes you get a preview of what the file holds, including how many names already exist in the archive, and one undo takes the whole import back.</p>
+<p>The preview shows the records found, possible duplicates and anything Folkbranch could not read. Import works without AI.</p>
 
 <h2 id="export-from">How to export a GEDCOM file from your current program</h2>
 <p>Every program words this a little differently, but the idea is the same: find <em>Export</em> or <em>Download</em> in the tree’s menu or settings and choose GEDCOM.</p>
@@ -281,7 +281,7 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 </ul>
 <p>The preview lists any other part of the file it will not read, by its GEDCOM name, before you decide.</p>
 
-<h2 id="out">Taking your tree out again</h2>
+<h2 id="out">Export your tree from Folkbranch</h2>
 <p><strong>Settings → Data and backups → Download the .ged file</strong> writes everyone with their sources and facts, as GEDCOM 5.5.1, so Gramps, webtrees and other programs can read it. Details worth knowing:</p>
 <ul>
 <li>A child’s link is written as <code>PEDI adopted</code> or <code>PEDI foster</code>; a divorce as <code>DIV</code>, and a separation as an event of type Separation, since GEDCOM has no tag for it.</li>

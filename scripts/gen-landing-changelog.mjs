@@ -44,12 +44,12 @@ export function parseChangelog(md) {
 const LANGS = {
   en: {
     dir: '', locale: 'en-GB', html: 'en', title: 'Folkbranch changelog: what is new in every version', description: 'Every Folkbranch release, newest first: what was added, changed, fixed and secured, and what to do when you update.',
-    kicker: 'Changelog', h1: 'What is new in Folkbranch', lead: 'Every release, newest first. Folkbranch is free and open source; each version is a Git tag. To update, follow the steps under Upgrading in the version you move to, or see the install guide.',
+    kicker: 'Changelog', h1: 'What is new in Folkbranch', lead: 'Find the version you installed and read what changed in the releases above it. Before updating, save a full backup and read the upgrade notes for your new version.',
     crumb: 'Home', crumbs: 'Breadcrumb', other: 'ru', groups: {},
   },
   ru: {
     dir: 'ru/', locale: 'ru-RU', html: 'ru', title: 'Журнал изменений Folkbranch: что нового в каждой версии', description: 'Все выпуски Folkbranch, новые сверху: что добавлено, изменено, исправлено и защищено, и что сделать при обновлении.',
-    kicker: 'Журнал изменений', h1: 'Что нового в Folkbranch', lead: 'Все выпуски, новые сверху. Folkbranch бесплатный, с открытым кодом; каждая версия отмечена тегом в Git. Чтобы обновиться, выполните шаги из раздела «Обновление» нужной версии или откройте руководство по установке. Записи ниже на английском.',
+    kicker: 'Журнал изменений', h1: 'Что нового в Folkbranch', lead: 'Найдите свою версию. Выше перечислены изменения в более новых выпусках. Перед обновлением сохраните полную копию архива и прочитайте раздел Upgrading для нужной версии. Описания выпусков даны на английском.',
     crumb: 'Главная', crumbs: 'Хлебные крошки', other: 'en',
     groups: { Highlights: 'Главное', Added: 'Добавлено', Changed: 'Изменено', Fixed: 'Исправлено', Security: 'Безопасность', Upgrading: 'Обновление', Compatibility: 'Совместимость', Removed: 'Удалено', Deprecated: 'Устарело' },
   },
@@ -109,7 +109,7 @@ ${toOther(header)}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="${L.crumbs}"><ol><li><a href="/${L.dir}">${L.crumb}</a></li><li aria-current="page">${L.kicker}</li></ol></nav>
 <article>
-<p class="kicker">${L.kicker}</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h6M12 7v5l4 2"/></svg>${L.kicker}</p>
 <h1>${L.h1}</h1>
 <p class="lead">${L.lead}</p>
 ${body}
