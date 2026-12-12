@@ -56,6 +56,7 @@ body{--paper:var(--fb-paper);--ink:var(--fb-ink);--line:var(--fb-rule);--soft:va
 .fb-disclosure,.faq details,.canvas .fbfaq-list details{border-top:1px solid var(--fb-border)}
 .fb-disclosure summary,.faq summary,.canvas .fbfaq-list summary{min-height:var(--fb-hit);cursor:pointer;font-family:var(--fb-sans)}
 .fb-table,.canvas .fcw{--good:var(--fb-good);--win:var(--fb-success);--copper:var(--fb-clay)}
+.canvas .fcw .scroll+div{display:flex;align-items:center;justify-content:space-between;gap:var(--fb-md);flex-wrap:wrap;color:var(--fb-muted)}
 .fb-table{border-spacing:0;width:100%;text-align:left}
 .fb-table :is(td,th){padding:var(--fb-sm);border-bottom:1px solid var(--fb-rule)}
 .fb-table [data-best]{background:var(--good);color:var(--win)}
