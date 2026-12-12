@@ -11,6 +11,7 @@ import { boxPath, KEY_BOX, type LaidOutLegend } from './legend-layout'
 import type { PrintPlan } from './graph/print-plan'
 import { META_PT, TITLE_PT } from './print-legend'
 import { lifeYears, personName, unionEnd, type Person } from './types'
+import { escapeHtml as esc } from './util/html'
 
 const DPI = 200, MAX_PX = 320
 /** The part of fontkit's font this file uses (the package's own types stop at what pdf-lib needs). */
@@ -18,7 +19,6 @@ interface KitGlyph { id: number; path?: { commands?: unknown[]; toSVG(): string 
 interface KitFont { unitsPerEm: number; hasGlyphForCodePoint(cp: number): boolean; layout(text: string): { glyphs: KitGlyph[]; positions: { xAdvance: number; xOffset: number; yOffset: number }[] } }
 interface Glyphs { font: KitFont; id: string; ems: number }
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const n = (v: number) => (Math.round(v * 100) / 100).toString()
 const fetchBytes = async (url: string) => {
   const r = await fetch(url)

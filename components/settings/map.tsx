@@ -5,9 +5,11 @@ import { Section } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
 import { api, useApp } from '@/lib/client'
 import type { ChronicleSwitches } from '@/lib/chronicle'
+import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
+import { qk } from '@/lib/query-keys'
 
 type Show = 'owner' | 'all'
-const KEY = ['chronicle', 'switches']
+const KEY = qk.chronicleSwitches
 
 /** The owner's switches for what agents write about the times around the family: shapes on the map, words beside it. */
 export function MapSettings() {
@@ -25,7 +27,7 @@ export function MapSettings() {
     } catch {
       setFailed(true)
     }
-    await qc.invalidateQueries({ queryKey: ['chronicle'] })
+    await qc.invalidateQueries({ queryKey: qk.chronicle })
   }
   const show: Show = data.show === 'all' ? 'all' : 'owner'
   const who: [Show, string, string][] = [
@@ -40,15 +42,9 @@ export function MapSettings() {
         {data.entries === 0 && <p className="text-xs text-ink-soft">{data.chronicle ? t('No entries yet. Add one from the map.') : t('Turn on Chronicle to add an entry from the map.')}</p>}
       </Section>
       <Section title={t('Who sees it')}>
-          <div role="radiogroup" aria-label={t('Who sees it')} className="grid gap-2 @md:grid-cols-2">
-            {who.map(([value, title, about]) => (
-              <button key={value} type="button" role="radio" aria-checked={show === value} onClick={() => show !== value && set({ show: value })}
-                className={`min-h-11 rounded-lg border p-2.5 text-left transition-colors ${show === value ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>
-                <b className="block font-medium">{title}</b>
-                <span className="block text-xs text-ink-soft">{about}</span>
-              </button>
-            ))}
-          </div>
+          <ChoiceGroup label={t('Who sees it')} value={show} onChange={(value) => set({ show: value as typeof show })}>
+            {who.map(([value, title, about]) => <ChoiceCard key={value} value={value} title={title} description={about} />)}
+          </ChoiceGroup>
       </Section>
       {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}</p>}
     </div>

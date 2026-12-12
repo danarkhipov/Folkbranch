@@ -10,7 +10,8 @@ import path from 'node:path'
 const TOUCH_EXEMPT = [
   ['[data-touch-exempt]', 'marked in the gallery with a reason'],
   ['.inline-input', 'frameless text of the person card: its row is the target and the row is 44 px'],
-  ['[data-look=small], [data-look=quiet]', 'the dense selects that sit inside a row (the row is the finger target); phase 2 of docs/UI-KIT.md gives them a 44 px hit area'],
+  ['[data-kit=date-input]', 'one 44 px box; its year, month and day are typed into one after another'],
+  ['[data-look=quiet]', 'the bare select inside a line of text (the row is the finger target)'],
 ]
 
 const SIZES = [{ width: 914, height: 900 }, { width: 390, height: 844 }]
@@ -105,7 +106,7 @@ for (const size of SIZES) {
       e.blur()
       const rest = css(e)
       e.focus()
-      return { key, idx, focusVisible, focused, rest, field, textField, around, ownBg, clippedBy, tag: e.tagName.toLowerCase(), spell: textField ? e.spellcheck : null, rows: e.rows ?? null, ringColor: px(focused.oc), aroundPx: px(around), ownPx: px(ownBg), caretPx: px(focused.caret === 'auto' ? focused.color : focused.caret), ratioRing: ratio(px(focused.oc), px(around)), ratioCaret: ratio(px(focused.caret === 'auto' ? focused.color : focused.caret), px(ownBg)), bottomOnly: /^0px\|0px\|[1-9]/.test(focused.bw) }
+      return { key, idx, focusVisible, focused, rest, field, textField, around, ownBg, clippedBy, tag: e.tagName.toLowerCase(), spell: textField ? (e.hasAttribute('data-prose') ? false : e.spellcheck) : null, rows: e.rows ?? null, ringColor: px(focused.oc), aroundPx: px(around), ownPx: px(ownBg), caretPx: px(focused.caret === 'auto' ? focused.color : focused.caret), ratioRing: ratio(px(focused.oc), px(around)), ratioCaret: ratio(px(focused.caret === 'auto' ? focused.color : focused.caret), px(ownBg)), bottomOnly: /^0px\|0px\|[1-9]/.test(focused.bw) }
     })
     if (r && !checked.has(r.idx)) {
       checked.add(r.idx)
@@ -133,12 +134,62 @@ for (const size of SIZES) {
   ok(`${L}: focus: the ring has 3:1 contrast`, bad.contrast.length === 0, bad.contrast.slice(0, 6).join(' | '))
   ok(`${L}: focus: no fill or border change`, bad.change.length === 0, bad.change.slice(0, 6).join(' | '))
   ok(`${L}: focus: no underline or bottom-only border in a field`, bad.line.length === 0, bad.line.slice(0, 6).join(' | '))
-  ok(`${L}: text fields have spell-check off`, bad.spell.length === 0, bad.spell.slice(0, 6).join(' | '))
+  ok(`${L}: text fields have spell-check off (prose is the one that may check)`, bad.spell.length === 0, bad.spell.slice(0, 6).join(' | '))
   ok(`${L}: the caret can be seen`, bad.caret.length === 0, bad.caret.slice(0, 6).join(' | '))
 
   // The forced-focus samples draw the same single ring.
   const forced = await page.evaluate(() => [...document.querySelectorAll('[data-force-focus]')].map((e) => { const s = getComputedStyle(e); return { name: e.getAttribute('aria-label') || e.textContent.trim().slice(0, 20), ow: parseFloat(s.outlineWidth), os: s.outlineStyle, bs: s.boxShadow } }))
   ok(`${L}: ${forced.length} forced-focus samples each draw one outline`, forced.length >= 15 && forced.every((f) => f.ow > 0 && f.os !== 'none'), forced.filter((f) => !(f.ow > 0 && f.os !== 'none')).map((f) => f.name).join(','))
+
+  // Actions (components/ui/actions.ts): the same action draws the same icon everywhere, every action control has a name.
+  const acts = await page.evaluate(() => {
+    const iconOf = (e) => [...(e.querySelector('svg')?.classList ?? [])].find((c) => c.startsWith('lucide-')) ?? 'none'
+    const by = {}
+    for (const e of document.querySelectorAll('[data-kit-gallery] [data-action], [data-kit-gallery] [data-action-icon]')) {
+      const a = e.getAttribute('data-action') ?? e.getAttribute('data-action-icon')
+      const icon = e.tagName.toLowerCase() === 'svg' ? [...e.classList].find((c) => c.startsWith('lucide-')) : iconOf(e)
+      if (e.tagName.toLowerCase() !== 'svg' && e.querySelector('svg') == null) continue // a word-only action (Save, Cancel)
+      ;(by[a] ??= new Set()).add(icon)
+    }
+    const unnamed = [...document.querySelectorAll('[data-kit-gallery] button[data-action]')].filter((b) => !(b.getAttribute('aria-label') || b.textContent).trim()).length
+    return { by: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, [...v]])), unnamed, registry: document.querySelectorAll('[data-gallery-action]').length }
+  })
+  ok(`${L}: ${acts.registry} actions of the registry shown`, acts.registry >= 40, String(acts.registry))
+  ok(`${L}: every action button has an accessible name`, acts.unnamed === 0, String(acts.unnamed))
+  const mixed = Object.entries(acts.by).filter(([, v]) => v.length > 1)
+  ok(`${L}: the same action draws the same icon everywhere (${Object.keys(acts.by).length} actions)`, mixed.length === 0, mixed.map(([k, v]) => `${k}: ${v.join(',')}`).join(' | '))
+
+  // Close: one component; 44 px under a finger; Enter on the X and Escape in the panel both close it.
+  const closes = await page.evaluate(() => [...document.querySelectorAll('[data-kit-gallery] [data-kit=close-button][data-dlg-control]')].map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), icon: [...(e.querySelector('svg')?.classList ?? [])].find((c) => c.startsWith('lucide-')) } }))
+  ok(`${L}: ${closes.length} corner close buttons, all X`, closes.length >= 5 && closes.every((c) => c.icon === 'lucide-x'), JSON.stringify(closes.slice(0, 3)))
+  ok(`${L}: close buttons are ${phone ? 44 : 32} px`, closes.every((c) => c.w === (phone ? 44 : 32) && c.h === (phone ? 44 : 32)), JSON.stringify(closes.slice(0, 3)))
+  await page.locator('[data-gallery-panel] [data-kit=close-button]').focus()
+  await page.keyboard.press('Enter')
+  ok(`${L}: Enter on the panel's X closes it`, await page.locator('[data-gallery-panel]').count() === 0)
+  await page.locator('[data-gallery-reopen]').click()
+  await page.locator('[data-gallery-panel] [data-kit=panel-body]').click()
+  await page.locator('[data-gallery-panel] [data-action=undo]').focus()
+  await page.keyboard.press('Escape')
+  ok(`${L}: Escape inside the panel closes it`, await page.locator('[data-gallery-panel]').count() === 0)
+  await page.locator('[data-gallery-reopen]').click()
+
+  // Menu: opens from its trigger, items lead with the action's icon, Escape closes it and gives focus back.
+  await page.locator('[data-gallery-menu]').click()
+  const menu = page.locator('[data-kit=menu]')
+  await menu.waitFor()
+  await sleep(400) // the menu zooms in from 95 %: measure it when it has arrived
+  const items = await menu.locator('[data-kit=menu-item]').evaluateAll((els) => els.map((e) => ({ name: e.textContent.trim(), icon: [...(e.querySelector('svg')?.classList ?? [])].find((c) => c.startsWith('lucide-')), action: e.getAttribute('data-action'), h: Math.round(e.getBoundingClientRect().height) })))
+  ok(`${L}: the menu has ${items.length} named items with their action's icon`, items.length === 4 && items.every((i) => i.name && i.icon), JSON.stringify(items))
+  ok(`${L}: menu items are ${phone ? 44 : 36} px tall`, items.every((i) => i.h >= (phone ? 44 : 36)), items.map((i) => i.h).join(','))
+  await page.keyboard.press('Escape')
+  ok(`${L}: Escape closes the menu and focus goes back to its button`, (await menu.count()) === 0 && await page.evaluate(() => document.activeElement?.hasAttribute('data-gallery-menu')))
+
+  // ConfirmDialog: an alertdialog; Escape answers no.
+  await page.locator('[data-gallery-confirm]').click()
+  await page.getByRole('alertdialog').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('alertdialog').waitFor({ state: 'detached' })
+  ok(`${L}: Escape on the confirmation answers no`, (await page.locator('[data-gallery-answer]').textContent()) === 'no')
 
   // Screenshots: one per block (readable at any width), and the whole page when it is not too tall.
   await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0) })

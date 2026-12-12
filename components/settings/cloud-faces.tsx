@@ -8,20 +8,23 @@ import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { FACE_PRESETS, facePreset, type FaceId, type FacePreset } from '@/lib/faces/presets'
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
+import { qk } from '@/lib/query-keys'
 
 interface Status {
   current: { provider: FaceId; baseUrl: string | null; source: 'server' | 'app'; keyEnding: string; secretEnding: string | null; limitRequests: number } | null
   usage: { month: string; requests: number; dollars: number; unpriced: number }
 }
 
-const input = 'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink'
 const price = (p: FacePreset, t: (k: string) => string) => p.perCall === null ? null : p.perCall === 0 ? t('free') : `$${(p.perCall * 1000).toFixed(2)} ${t('per 1000 requests')}`
 
 /** Where the owner connects one face service for everyone and pays for it. Editors only use it. */
 export function CloudFaces() {
   const { t, confirm: ask, lang } = useApp()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['faces'], queryFn: () => api<Status>('faces') })
+  const { data } = useQuery({ queryKey: qk.faces, queryFn: () => api<Status>('faces') })
   const [providerPick, setProviderPick] = useState<FaceId | null>(null)
   const [basePick, setBasePick] = useState<string | null>(null)
   const [limitPick, setLimitPick] = useState<string | null>(null)
@@ -36,7 +39,7 @@ export function CloudFaces() {
   if (!data) return null
   const preset = facePreset(provider)!
   const locked = cur?.source === 'server'
-  const refresh = () => qc.invalidateQueries({ queryKey: ['faces'] }).then(() => qc.invalidateQueries({ queryKey: ['face-cloud-info'] }))
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.faces }).then(() => qc.invalidateQueries({ queryKey: qk.faceCloudInfo }))
   const run = async (what: string, fn: () => Promise<unknown>, done: string) => {
     setBusy(what); setMessage(null)
     try { await fn(); await refresh(); setKey(''); setSecret(''); setMessage({ text: t(done), bad: false }) } catch (e) { setMessage({ text: (e as Error).message, bad: true }) } finally { setBusy('') }
@@ -56,32 +59,27 @@ export function CloudFaces() {
         ) : <p className="text-xs text-ink-soft">{t('Not connected yet: only the model downloaded to the device finds and recognises faces.')}</p>}
         {!locked && (
           <>
-            <div role="radiogroup" aria-label={t('Service')} className="grid gap-2 @md:grid-cols-2">
+            <ChoiceGroup label={t('Service')} value={provider} onChange={(id) => { setProviderPick(id as FaceId); setBasePick(''); setKey(''); setSecret(''); setMessage(null) }}>
               {FACE_PRESETS.map((p) => (
-                <button key={p.id} role="radio" aria-checked={provider === p.id} type="button" onClick={() => { setProviderPick(p.id); setBasePick(''); setKey(''); setSecret(''); setMessage(null) }} className={`rounded-lg border p-2.5 text-left transition-colors ${provider === p.id ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>
-                  <b className="block font-medium">{t(p.label)}</b>
-                  <span className="block text-xs text-ink-soft">{t(p.pitch)}</span>
-                  {p.free && <span className="mt-1 block text-xs text-ink-faint">{t(p.free.note)}</span>}
-                </button>
+                <ChoiceCard key={p.id} value={p.id} title={t(p.label)} description={t(p.pitch)}>
+                  {p.free && <span className="mt-0.5 text-xs text-ink-faint">{t(p.free.note)}</span>}
+                </ChoiceCard>
               ))}
-            </div>
-            {preset.needsBase && <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('CompreFace server address')}<input className={input} aria-label={t('CompreFace server address')} value={baseUrl} placeholder="https://faces.example.org" onChange={(e) => setBasePick(e.target.value)} /></label>}
-            <label className="flex flex-col gap-1 text-xs text-ink-soft">
-              {t(preset.needsSecret ? 'Access key' : 'Service key')}
-              <input className={`${input} font-mono`} type="password" autoComplete="off" aria-label={t('Service key')} value={key} placeholder={cur && cur.provider === provider ? `…${cur.keyEnding} (${t('leave empty to keep it')})` : t('Paste the key')} onChange={(e) => setKey(e.target.value)} />
+            </ChoiceGroup>
+            {preset.needsBase && <Field label={t('CompreFace server address')}><Input aria-label={t('CompreFace server address')} value={baseUrl} placeholder="https://faces.example.org" onChange={(e) => setBasePick(e.target.value)} /></Field>}
+            <Field label={t(preset.needsSecret ? 'Access key' : 'Service key')}>
+              <Input mono type="password" autoComplete="off" aria-label={t('Service key')} value={key} placeholder={cur && cur.provider === provider ? `…${cur.keyEnding} (${t('leave empty to keep it')})` : t('Paste the key')} onChange={(e) => setKey(e.target.value)} />
               {preset.keysUrl && <a className="underline" href={preset.keysUrl} target="_blank" rel="noreferrer">{t('Where to get a key')}</a>}
               <a className="underline" href={preset.docs} target="_blank" rel="noreferrer">{t('Service documentation')}</a>
-            </label>
+            </Field>
             {preset.needsSecret && (
-              <label className="flex flex-col gap-1 text-xs text-ink-soft">
-                {t('Service secret')}
-                <input className={`${input} font-mono`} type="password" autoComplete="off" aria-label={t('Service secret')} value={secret} placeholder={cur && cur.provider === provider && cur.secretEnding ? `…${cur.secretEnding} (${t('leave empty to keep it')})` : t('Paste the secret')} onChange={(e) => setSecret(e.target.value)} />
-              </label>
+              <Field label={t('Service secret')}>
+                <Input mono type="password" autoComplete="off" aria-label={t('Service secret')} value={secret} placeholder={cur && cur.provider === provider && cur.secretEnding ? `…${cur.secretEnding} (${t('leave empty to keep it')})` : t('Paste the secret')} onChange={(e) => setSecret(e.target.value)} />
+              </Field>
             )}
-            <label className="flex flex-col gap-1 text-xs text-ink-soft">
-              {t('Monthly limit, requests to the service (0 for none)')}
-              <input className={`${input} max-w-40`} inputMode="numeric" aria-label={t('Monthly limit')} value={limit} onChange={(e) => setLimitPick(e.target.value.replace(/\D/g, ''))} />
-            </label>
+            <Field label={t('Monthly limit, requests to the service (0 for none)')}>
+              <Input className="max-w-40" inputMode="numeric" aria-label={t('Monthly limit')} value={limit} onChange={(e) => setLimitPick(e.target.value.replace(/\D/g, ''))} />
+            </Field>
             <p className="text-xs text-ink-faint">{t('The photo goes to')}: {t(preset.where)}. {price(preset, t) ? `${price(preset, t)}. ` : ''}{t('Service prices change: see their pages.')} {t(preset.tested)}</p>
             <DataTerms service={preset.id} open />
             <div className="flex flex-wrap gap-2">

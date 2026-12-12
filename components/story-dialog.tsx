@@ -1,23 +1,24 @@
 'use client'
+import { FileInput } from '@/components/ui/file-input'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Circle, Square, X } from 'lucide-react'
+import { Circle, Square } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp, useDates } from '@/lib/client'
 import { localToday } from '@/lib/dates-format'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { personName, type Person, type Story } from '@/lib/types'
 import { PersonPopover } from './person-pickers'
-import { Select } from '@/components/ui/select'
+import { Select, PickerButton } from '@/components/ui/select'
 import { TranscribeButton } from './transcribe-button'
-import { inputClass } from '@/components/ui/input'
-import { textareaClass } from '@/components/ui/textarea'
-import { buttonVariants } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { CloseButton } from '@/components/ui/icon-button'
+import { qk } from '@/lib/query-keys'
+import { errorOf } from '@/lib/http'
 
-const input = inputClass
-const label = 'flex flex-col gap-1 text-xs text-ink-soft'
-const primary = cn(buttonVariants(), 'self-start')
 const NO_MIC = { insecure: 'Voice recording works only on a secure address (https). You can choose a file.', unsupported: 'This browser cannot record sound. You can choose a file.', denied: 'No access to the microphone. Allow it in the browser, or choose a file.' }
 
 /** A voice from the microphone or from a file, with the words as far as anyone has written them down. */
@@ -53,11 +54,11 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
         form.set('story', JSON.stringify({ ...fields, ...(rec.clip ? { durationSec: rec.clip.seconds } : {}) }))
         if (voice) form.set('audio', voice, file?.name ?? 'voice')
         const r = await fetch('/api/v1/stories', { method: 'POST', body: form })
-        if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => null))?.error ?? r.statusText), { status: r.status })
+        if (!r.ok) throw await errorOf(r)
         if (!canEdit) notify(t('Story sent. The archive owner will review it.'))
       }
-      await qc.invalidateQueries({ queryKey: ['stories'] })
-      await qc.invalidateQueries({ queryKey: ['proposals'] })
+      await qc.invalidateQueries({ queryKey: qk.stories })
+      await qc.invalidateQueries({ queryKey: qk.proposals })
       onClose()
     } catch (e) {
       const { status, message } = e as Error & { status?: number }
@@ -79,68 +80,68 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
       <DialogContent className="max-w-lg max-h-[calc(100dvh-32px)] overflow-auto">
         <DialogTitle className="font-serif text-lg font-medium">{t(story ? 'Edit the story' : 'Add a story')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save() }}>
-          {!story && onAsk && <button type="button" className="self-start text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={onAsk}>{t('Or ask someone to tell it by a link')}</button>}
+          {!story && onAsk && <Button type="button" variant="link" size="sm" className="self-start" onClick={onAsk}>{t('Or ask someone to tell it by a link')}</Button>}
           {!story && (
             <div className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
               {!rec.recording && !preview && (
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" className="bar-btn border border-border bg-white" onClick={rec.start}><Circle size={12} className="fill-destructive text-destructive" /> {t('Record a voice')}</button>
+                  <Button type="button" variant="secondary" onClick={rec.start}><Circle size={12} className="fill-destructive text-destructive" /> {t('Record a voice')}</Button>
                   <label className="text-xs text-ink-soft underline underline-offset-2 cursor-pointer">{t('Or choose a file')}
-                    <input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                    <FileInput accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                   </label>
                 </div>
               )}
               {rec.recording && (
                 <div className="flex items-center gap-3" role="status">
                   <span className="flex items-center gap-1.5"><Circle size={10} className="fill-destructive text-destructive animate-pulse" /> {t('Recording')} {clock(rec.seconds)}</span>
-                  <button type="button" className="bar-btn border border-border bg-white" onClick={rec.stop}><Square size={12} /> {t('Stop')}</button>
+                  <Button type="button" variant="secondary" onClick={rec.stop}><Square size={12} /> {t('Stop')}</Button>
                 </div>
               )}
               {preview && !rec.recording && (
                 <div className="flex items-center gap-2">
                   <audio controls className="h-9 min-w-0 flex-1" src={previewUrl || undefined} />
-                  <button type="button" className="text-ink-soft hover:text-ink" aria-label={t('Remove the recording')} title={t('Remove the recording')} onClick={() => { rec.reset(); setFile(null) }}><X size={15} /></button>
+                  <CloseButton size="inline" action="remove" className="text-ink-soft hover:text-ink" label={t('Remove the recording')} onClick={() => { rec.reset(); setFile(null) }} />
                 </div>
               )}
               {rec.problem && <p role="alert" className="text-xs text-destructive">{t(NO_MIC[rec.problem])}</p>}
             </div>
           )}
-          <label className={label}>{t('Title_name')}
-            <input className={input} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </label>
+          <Field label={t('Title_name')}>
+            <Input maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </Field>
           <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-            <div className={label}>{t('Who is telling')}
+            <Field group label={t('Who is telling')}>
               <div className="flex items-center gap-1">
                 <PersonPopover onPick={setTellerId} exclude={hidden}>
-                  <button type="button" className={`${input} flex-1 !h-auto min-h-9 py-1 break-anywhere text-left`}>{teller ? personName(teller) : t('Choose a person')}</button>
+                  <PickerButton className="flex-1">{teller ? personName(teller) : t('Choose a person')}</PickerButton>
                 </PersonPopover>
-                {teller && <button type="button" className="text-ink-soft hover:text-ink" aria-label={t('Remove')} title={t('Remove')} onClick={() => setTellerId(null)}><X size={14} /></button>}
+                {teller && <CloseButton size="inline" action="remove" className="text-ink-soft hover:text-ink" onClick={() => setTellerId(null)} />}
               </div>
-              {!teller && <input className={input} aria-label={t('Or just a name')} placeholder={t('Or just a name')} maxLength={120} value={tellerName} onChange={(e) => setTellerName(e.target.value)} />}
-            </div>
-            <label className={label}>{t('When it was told')}
-              <input className={input} maxLength={60} value={toldOn} onChange={(e) => setToldOn(e.target.value)} />
-            </label>
+              {!teller && <Input aria-label={t('Or just a name')} placeholder={t('Or just a name')} maxLength={120} value={tellerName} onChange={(e) => setTellerName(e.target.value)} />}
+            </Field>
+            <Field label={t('When it was told')}>
+              <Input maxLength={60} value={toldOn} onChange={(e) => setToldOn(e.target.value)} />
+            </Field>
           </div>
-          <div className={label}>{t('Whom it is about')}
+          <Field group label={t('Whom it is about')}>
             <div className="flex flex-wrap items-center gap-1.5">
               {about.map((id) => (
                 <span key={id} className="flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-sm text-ink">
                   {nameOf(id)}
-                  {about.length > 1 && <button type="button" aria-label={`${t('Remove')}: ${nameOf(id)}`} className="text-ink-soft hover:text-ink" onClick={() => setAbout(about.filter((x) => x !== id))}><X size={12} /></button>}
+                  {about.length > 1 && <CloseButton size="inline" action="remove" label={`${t('Remove')}: ${nameOf(id)}`} className="text-ink-soft hover:text-ink" onClick={() => setAbout(about.filter((x) => x !== id))} />}
                 </span>
               ))}
               <PersonPopover onPick={(id) => setAbout(about.includes(id) ? about : [...about, id])} exclude={[...about, ...hidden]}>
-                <button type="button" className="text-xs underline underline-offset-2 hover:text-ink">{t('Add a person')}</button>
+                <Button type="button" variant="link" size="sm">{t('Add a person')}</Button>
               </PersonPopover>
             </div>
-          </div>
-          <label className={label}>{t('Text or transcript')}
-            <textarea className={`${textareaClass} min-h-24`} maxLength={20000} spellCheck value={body} onChange={(e) => setBody(e.target.value)} />
-          </label>
+          </Field>
+          <Field label={t('Text or transcript')}>
+            <Textarea className="min-h-24" maxLength={20000} prose value={body} onChange={(e) => setBody(e.target.value)} />
+          </Field>
           {(preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <button className={primary} disabled={busy || rec.recording || (!story && !preview && !body.trim())}>{t('Save')}</button>
+          <Button className="self-start" disabled={busy || rec.recording || (!story && !preview && !body.trim())}>{t('Save')}</Button>
         </form>
       </DialogContent>
     </Dialog>
@@ -171,7 +172,7 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
           const target = byId.get(personId)!
           try {
             await api(`persons/${personId}`, { method: 'PATCH', json: { facts: [...target.facts, { kind: kind.trim(), date: stored, place: place.trim(), note: note.trim(), source }] } })
-            await qc.invalidateQueries({ queryKey: ['graph'] })
+            await qc.invalidateQueries({ queryKey: qk.graph })
             onClose()
           } catch (x) {
             notify(String((x as Error).message))
@@ -180,22 +181,22 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
         }}>
           <p className="text-sm text-ink-soft">{t('This story will be the source. The fact appears in the record with a reference to it.')}</p>
           {story.about.length > 1 && (
-            <label className={label}>{t('Whom it is about')}
+            <Field label={t('Whom it is about')}>
               <Select aria-label={t('Whom it is about')} value={personId} onChange={setPersonId} options={story.about.map((id) => ({ value: id, label: personName(byId.get(id)!) }))} />
-            </label>
+            </Field>
           )}
-          <label className={label}>{t('What happened')}
-            <input className={input} required maxLength={80} value={kind} onChange={(e) => setKind(e.target.value)} />
-          </label>
+          <Field label={t('What happened')}>
+            <Input required maxLength={80} value={kind} onChange={(e) => setKind(e.target.value)} />
+          </Field>
           <div className="grid grid-cols-2 gap-2">
-            <label className={label}>{t('Date')}<input className={input} maxLength={60} value={date} onChange={(e) => setDate(e.target.value)} /></label>
-            <label className={label}>{t('Place')}<input className={input} maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
+            <Field label={t('Date')}><Input maxLength={60} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+            <Field label={t('Place')}><Input maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>
           </div>
-          <label className={label}>{t('Details')}
-            <textarea className={`${textareaClass} min-h-16`} maxLength={800} value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
+          <Field label={t('Details')}>
+            <Textarea className="min-h-16" maxLength={800} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
           <p className="text-xs text-ink-soft">{t('Source')}: {source}</p>
-          <button className={primary} disabled={busy}>{t('Save')}</button>
+          <Button className="self-start" disabled={busy}>{t('Save')}</Button>
         </form>
       </DialogContent>
     </Dialog>

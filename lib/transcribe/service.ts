@@ -10,7 +10,7 @@ import { seal, unseal } from '../sealed'
 import { newestOfLine, type Line } from '../agent/lines'
 import { STT_PRESETS, sttPreset, type SttId } from './presets'
 import { refuseInDemo } from '../demo-mode'
-
+import { askService } from '../ops/http'
 /** The speech models we tested, by service: the newest of the line the service lists is used from then on, never an older one. */
 const STT_LINES: Partial<Record<SttId, Line>> = {
   groq: { match: /^whisper-large-v(\d+)-turbo$/, floor: 'whisper-large-v3-turbo', status: 'provisional' },
@@ -110,11 +110,7 @@ const input = z.object({
   limitMinutes: z.number().int().min(0).max(1_000_000).optional(),
 })
 
-async function ask(url: string, init: RequestInit, timeout = 20_000) {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) }).catch(() => null)
-  if (!res) throw new OpError(502, tell('Could not reach the service. Check the address and the server\'s internet'))
-  return res
-}
+const ask = (url: string, init: RequestInit, timeout = 20_000) => askService(url, init, timeout)
 
 /** Reading the list of models costs nothing, so a check never spends the owner's money. */
 export async function checkKey(style: 'openai' | 'openrouter', base: string, key: string) {

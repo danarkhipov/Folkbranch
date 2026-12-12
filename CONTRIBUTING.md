@@ -87,6 +87,7 @@ Coding agents and automation: [docs/FOR_AGENTS.md](docs/FOR_AGENTS.md) is the sa
 - A new word in the interface: wrap it in `t()` with its English text as the key and add its lines to `locales/<code>.json`; `pnpm i18n:check` and CI fail on a missing, unused or mismatched one. A new language is one line in `lib/languages.ts` plus its file (`pnpm i18n:add`); see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - Use the project's terms in Spanish and Catalan (árbol / arbre for the tree, ficha / fitxa for a card, hecho / fet for an event on the map) and speak to the reader as tú / tu.
 - A changed logo: edit the sources in `docs/brand`, then run `node scripts/make-icons.mjs`.
+- Shared logic lives in one place: the module map, the import rules and where a helper goes are in [docs/MODULES.md](docs/MODULES.md). `lib/` never imports components, the kit never imports feature components, browser code never imports the database; ESLint fails a new break. `pnpm audit:modules` prints duplication, import cycles and big files, and `tests/modularity.test.ts` fails when one grows.
 
 ## Pull requests
 

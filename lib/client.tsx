@@ -12,6 +12,8 @@ import { drawnAvatar } from './avatar'
 import { flushSaves } from './save-queue'
 import { retryAfterSeconds } from './sync/retry'
 import { settledSync, sync } from './sync'
+import { qk } from '@/lib/query-keys'
+import { errorOf } from '@/lib/http'
 
 export async function api<T = any>(path: string, init?: { method?: string; json?: unknown; body?: BodyInit; signal?: AbortSignal; keepalive?: boolean }): Promise<T> {
   // An undo or a rollback reads the archive as it is: what the editor still holds goes first, so the undo takes back the page's latest edit and no later text is left behind it.
@@ -23,7 +25,7 @@ export async function api<T = any>(path: string, init?: { method?: string; json?
     signal: init?.signal,
     keepalive: init?.keepalive,
   })
-  if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => null))?.error ?? res.statusText), { status: res.status, retryAfter: retryAfterSeconds(res.headers.get('retry-after')) })
+  if (!res.ok) throw await errorOf(res)
   return res.json()
 }
 
@@ -87,7 +89,7 @@ export const useTr = (lang: Lang) => {
 export const lastChangeId = async () => (await api<HistoryEntry[]>('history?limit=1'))[0]?.id
 
 /** The live channel refreshes these, so there is nothing to poll. */
-export const useProposals = (enabled: boolean) => useQuery({ queryKey: ['proposals'], queryFn: () => api<Proposal[]>('proposals'), enabled })
+export const useProposals = (enabled: boolean) => useQuery({ queryKey: qk.proposals, queryFn: () => api<Proposal[]>('proposals'), enabled })
 
 export function useWrite<V = void, R = unknown>(fn: (v: V) => Promise<R>, also: unknown[][] = [], onError?: (e: Error) => void, opts: { outbox?: boolean } = {}) {
   const qc = useQueryClient()
@@ -99,8 +101,8 @@ export function useWrite<V = void, R = unknown>(fn: (v: V) => Promise<R>, also: 
     // Nothing fails in silence: a person who sees no message believes it worked.
     onError: onError ?? (() => app?.notify(app.t('That did not work. Check the connection and try again.'), [], true)),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['graph'] })
-      qc.invalidateQueries({ queryKey: ['history'] })
+      qc.invalidateQueries({ queryKey: qk.graph })
+      qc.invalidateQueries({ queryKey: qk.history })
       also.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
     },
   })
@@ -142,7 +144,7 @@ export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium
 
 /** Where a link made now should lead: the outside address while ./folkbranch share is on, or this page's own. */
 export function useLinkOrigin() {
-  const { data } = useQuery({ queryKey: ['link-address'], queryFn: () => api<{ address: string | null }>('link-address') })
+  const { data } = useQuery({ queryKey: qk.linkAddress, queryFn: () => api<{ address: string | null }>('link-address') })
   return data?.address ?? (typeof location === 'undefined' ? '' : location.origin)
 }
 

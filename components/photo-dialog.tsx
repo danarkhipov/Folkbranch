@@ -1,7 +1,8 @@
 'use client'
+import { CloseButton, DialogControl, IconButton } from '@/components/ui/icon-button'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, ScanFace, Trash2, UserRound, X } from 'lucide-react'
+import { ScanFace, UserRound } from 'lucide-react'
 import Lightbox from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import 'yet-another-react-lightbox/styles.css'
@@ -16,8 +17,9 @@ import { cn } from '@/lib/utils'
 import { personName, type Box, type Media } from '@/lib/types'
 import { Mini, PersonPopover } from './person-pickers'
 import { DateField } from './person-fields'
-import { inputClass } from '@/components/ui/input'
-import { DialogControl } from '@/components/ui/icon-button'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { qk } from '@/lib/query-keys'
 
 export function PhotoDialog({ state, onClose }: { state: { id: string; list?: string[] } | null; onClose: () => void }) {
   const [index, setIndex] = useState(0)
@@ -35,7 +37,7 @@ export function PhotoDialog({ state, onClose }: { state: { id: string; list?: st
 function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: string[]; index: number; setIndex: (i: number) => void; onClose: () => void }) {
   const { t, canEdit, byId, focus, confirm } = useApp()
   const qc = useQueryClient()
-  const { data: m } = useQuery({ queryKey: ['photo', id], queryFn: () => api<Media>(`media/${id}`) })
+  const { data: m } = useQuery({ queryKey: qk.photo(id), queryFn: () => api<Media>(`media/${id}`) })
   const refresh = [['photo', id], ['media']]
   const img = useRef<HTMLImageElement>(null)
   const [draft, setDraft] = useState<Box | null>(null)
@@ -143,8 +145,8 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
         </div>
         {list && list.length > 1 && (
           <>
-            <button className="absolute left-2 top-1/2 -translate-y-1/2 text-white/70 hover:text-white p-2" onClick={() => setIndex((index - 1 + list.length) % list.length)}><ChevronLeft /></button>
-            <button className="absolute right-2 top-1/2 -translate-y-1/2 text-white/70 hover:text-white p-2" onClick={() => setIndex((index + 1) % list.length)}><ChevronRight /></button>
+            <IconButton action="previous" size="lg" className="absolute left-2 top-1/2 -translate-y-1/2 text-white/70 hover:bg-white/10 hover:text-white" onClick={() => setIndex((index - 1 + list.length) % list.length)} />
+            <IconButton action="next" size="lg" className="absolute right-2 top-1/2 -translate-y-1/2 text-white/70 hover:bg-white/10 hover:text-white" onClick={() => setIndex((index + 1) % list.length)} />
           </>
         )}
       </div>
@@ -152,8 +154,8 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
       <div className="flex flex-col p-4 gap-3 text-sm overflow-auto">
         <div className="flex justify-end -mt-1 -mr-1 gap-0.5">
           <DialogControl kind="fullscreen" label={t('Full screen')} aria-haspopup="dialog" aria-expanded={full} onClick={() => setFull(true)} />
-          {canEdit && <DialogControl icon={Trash2} label={t('Delete')} onClick={async () => { if (await confirm(t('Delete this photo? You can undo it in History.'), t('Delete'))) { await del.mutateAsync(); qc.invalidateQueries({ queryKey: ['pages'] }); onClose() } }} />}
-          <DialogControl label={t('Close')} onClick={onClose} />
+          {canEdit && <DialogControl action="delete" label={t('Delete')} onClick={async () => { if (await confirm(t('Delete this photo? You can undo it in History.'), t('Delete'))) { await del.mutateAsync(); qc.invalidateQueries({ queryKey: qk.pages }); onClose() } }} />}
+          <CloseButton onClick={onClose} />
         </div>
         <MetaField readOnly={!canEdit} className="font-serif text-base" placeholder={t('Caption')} value={m.caption} onSave={(caption) => meta.mutate({ caption })} />
         <div className="flex gap-2 text-ink-soft">
@@ -168,12 +170,12 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
             return (
               <div key={tag.id} onMouseEnter={() => setHot(tag.id)} onMouseLeave={() => setHot(null)} className="group flex items-center gap-2 rounded-md hover:bg-muted px-1 py-0.5">
                 {p ? (
-                  <button className="flex items-center gap-2 min-w-0 flex-1 text-left" onClick={() => { onClose(); focus(p.id, { center: true }) }}>
+                  <Button variant="bare" className="flex items-center gap-2 min-w-0 flex-1 text-left" onClick={() => { onClose(); focus(p.id, { center: true }) }}>
                     <Mini person={p} /> <span className="min-w-0 break-anywhere">{personName(p) || t('Hidden_neuter')}</span>
-                  </button>
+                  </Button>
                 ) : <span className="min-w-0 flex-1 truncate">{tag.label || t('No caption')}</span>}
-                {canEdit && p && tag.x !== null && <button title={t('Set as avatar')} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity text-ink-faint hover:text-ink" onClick={() => avatar.mutate({ personId: p.id, crop: squareCrop(tag as Box, m.width, m.height) })}><UserRound size={14} /></button>}
-                {canEdit && <button title={t('Delete')} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity text-ink-faint hover:text-destructive" onClick={() => delTag.mutate(tag.id)}><X size={14} /></button>}
+                {canEdit && p && tag.x !== null && <IconButton icon={UserRound} size="xs" reveal aria-label={t('Set as avatar')} onClick={() => avatar.mutate({ personId: p.id, crop: squareCrop(tag as Box, m.width, m.height) })} />}
+                {canEdit && <IconButton action="remove" size="xs" tone="danger" reveal aria-label={t('Remove')} onClick={() => delTag.mutate(tag.id)} />}
               </div>
             )
           })}
@@ -207,16 +209,16 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
                 setPick(null)
                 setCaption('')
               }}>
-                <input aria-label={t('Caption, no card')} placeholder={t('Caption, no card')} className={`${inputClass} flex-1`} value={caption} onChange={(e) => setCaption(e.target.value)} />
-                <button className="bar-btn border border-border" disabled={!caption.trim()}>{t('Add caption')}</button>
+                <Input aria-label={t('Caption, no card')} placeholder={t('Caption, no card')} className="flex-1" value={caption} onChange={(e) => setCaption(e.target.value)} />
+                <Button variant="secondary" disabled={!caption.trim()}>{t('Add caption')}</Button>
               </form>
             )}
-            {findOn && findModel.status === 'ready' && <button className="bar-btn border border-border self-start" disabled={scan === 'busy'} onClick={scanFaces}><ScanFace size={14} /> {t('Find faces')}{scan === 'busy' && '…'}</button>}
+            {findOn && findModel.status === 'ready' && <Button variant="secondary" className="self-start" disabled={scan === 'busy'} onClick={scanFaces}><ScanFace size={14} /> {t('Find faces')}{scan === 'busy' && '…'}</Button>}
             {findOn && <ModelPrompt pack="faces">{t('To have the app find faces in photos, download the model. It runs in this browser, and photos go nowhere.')}</ModelPrompt>}
             {learning && (
               <p role="status" className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                 {learning.stage === 'model' ? t('Getting the recognition model ready…') : `${t('Comparing with tagged faces')}: ${learning.done} ${t('of')} ${learning.total}`}
-                <button className="underline underline-offset-2" onClick={() => stopLearning.current?.abort()}>{t('Stop')}</button>
+                <Button variant="link" onClick={() => stopLearning.current?.abort()}>{t('Stop')}</Button>
               </p>
             )}
             {learnFailed && <p className="text-xs text-destructive">{t('Could not start the recognition model')}</p>}
@@ -227,8 +229,8 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
               return (
                 <div key={i} className="flex flex-wrap items-center gap-2 rounded-lg bg-muted px-2 py-1.5 text-xs">
                   <Mini person={p} /> <span className="min-w-0 flex-1">{t('This looks like')} {personName(p)}</span>
-                  <button className="bar-btn !h-7 border border-border bg-white" onClick={() => { addTag.mutate({ personId: p.id, box: f }); setFaces((all) => all.filter((x) => x !== f)); setGuesses((all) => all.filter((_, j) => j !== i)) }}>{t('Yes')}</button>
-                  <button className="bar-btn !h-7" onClick={() => setGuesses((all) => all.map((x, j) => (j === i ? null : x)))}>{t('No')}</button>
+                  <Button variant="secondary" size="xs" onClick={() => { addTag.mutate({ personId: p.id, box: f }); setFaces((all) => all.filter((x) => x !== f)); setGuesses((all) => all.filter((_, j) => j !== i)) }}>{t('Yes')}</Button>
+                  <Button variant="bar" size="xs" onClick={() => setGuesses((all) => all.map((x, j) => (j === i ? null : x)))}>{t('No')}</Button>
                 </div>
               )
             })}
@@ -256,5 +258,5 @@ const pos = (b: Box): React.CSSProperties => ({ left: `${b.x * 100}%`, top: `${b
 function MetaField({ value, onSave, placeholder, className, readOnly }: { value: string; onSave: (v: string) => void; placeholder: string; className?: string; readOnly: boolean }) {
   const [v, setV] = useState(value)
   useEffect(() => setV(value), [value])
-  return <input aria-label={placeholder} className={cn('inline-input', className)} readOnly={readOnly} value={v} placeholder={readOnly ? '' : placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+  return <Input variant="inline" aria-label={placeholder} className={className} readOnly={readOnly} value={v} placeholder={readOnly ? '' : placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 }

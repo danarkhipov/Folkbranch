@@ -7,17 +7,21 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { appLeft, appRight, appWidth, inApp } from '@/lib/app-box'
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import { api, lastChangeId, undoFailure, useApp } from '@/lib/client'
 import { requestCardTab } from '@/lib/card-tab'
 import { tieYears, type TieKind } from '@/lib/genogram-ties'
 import { fitWay, tieHiddenFromReaders, tiesBetween, tieWays, wayFrom, type TieWay } from '@/lib/tie-edit'
 import { lifeYears, personName, unionEnd, type Certainty, type ParentKind, type Person, type Tie, type Union } from '@/lib/types'
-import { cn } from '@/lib/utils'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton, DialogControl } from '@/components/ui/icon-button'
 import { MarkerDetailFields, rangeBlocks, type DetailValue } from './marker-detail-fields'
 import { Mini } from './person-mini'
 import { openTieEditor, TieKindPicker, TieSwatch, useTieKinds, useTieWords, useTieWrites } from './genogram-ties'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { qk } from '@/lib/query-keys'
+import { useEscape } from '@/components/hooks/use-escape'
+import { Panel } from '@/components/ui/panel'
 
 /** What the card needs from the drag that opened it. */
 export interface LinkPanelOpen {
@@ -73,14 +77,6 @@ function below(id: string, children: Map<string, string[]>) {
   return seen
 }
 
-const chipBase = 'inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-left text-[13px] leading-tight transition-colors [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3.5'
-const chipLook = 'border-input bg-white text-ink hover:bg-muted'
-const chipOn = 'border-ink bg-ink text-white hover:bg-ink'
-
-function Chip({ on, disabled, className, children, ...rest }: { on?: boolean } & React.ComponentProps<'button'>) {
-  return <button type="button" aria-pressed={on} disabled={disabled} className={cn(chipBase, on ? chipOn : chipLook, 'disabled:cursor-not-allowed disabled:opacity-45', className)} {...rest}>{children}</button>
-}
-
 export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { onClose: () => void }) {
   const app = useApp()
   const { t, canEdit, byId, family, graph, lang } = app
@@ -102,11 +98,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
       back?.focus({ preventScroll: true })
     }
   }, [a])
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog][data-state=open], [data-radix-popper-content-wrapper]')) { e.preventDefault(); onClose() } }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [onClose])
+  useEscape((e) => { e.preventDefault(); onClose() }, { ignoreHandled: true, unlessOpen: '[role=dialog][data-state=open], [data-radix-popper-content-wrapper]' })
 
   // The card stands in the free gap between the open panels, above the bottom bar, as the notice at the foot does: it never covers a sidebar.
   const [placed, setPlaced] = useState(false)
@@ -201,8 +193,8 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
   const roleWord = (r: Role) => (r === 'parent' ? t('Parent') : r === 'child' ? t('Child') : r === 'spouse' ? t('Spouse') : t('Sibling'))
 
   const finish = async (said: string) => {
-    await qc.invalidateQueries({ queryKey: ['graph'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    await qc.invalidateQueries({ queryKey: qk.graph })
+    qc.invalidateQueries({ queryKey: qk.history })
     const id = await lastChangeId()
     app.notify(said, [{ label: t('Undo'), run: async () => { try { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } catch (e) { app.notify(undoFailure(e, t)) } } }])
   }
@@ -280,8 +272,8 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
         </span>
         {canEdit && (
           <>
-            <DialogControl icon={Pencil} label={`${t('Change')}: ${label}`} onClick={() => { onClose(); openTieEditor({ tie, a }) }} />
-            <DialogControl icon={Trash2} label={`${t('Remove the relationship')}: ${label}`} className="hover:!text-destructive" onClick={() => void writes.remove(tie.id)} />
+            <DialogControl action="edit" label={`${t('Change')}: ${label}`} onClick={() => { onClose(); openTieEditor({ tie, a }) }} />
+            <DialogControl action="delete" label={`${t('Remove the relationship')}: ${label}`} className="hover:!text-destructive" onClick={() => void writes.remove(tie.id)} />
           </>
         )}
       </li>
@@ -289,14 +281,14 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
   }
 
   return (
-    <div ref={root} tabIndex={-1} role="dialog" aria-label={head} data-link-panel className="float link-panel" style={placed ? undefined : { visibility: 'hidden' }}>
+    <Panel as="dialog" variant="card" label={head} ref={root as React.Ref<HTMLElement>} tabIndex={-1} data-link-panel className="link-panel" style={placed ? undefined : { visibility: 'hidden' }}>
       <header className="flex items-start gap-1 border-b border-border px-3 pb-2 pt-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-2">
           {person(pa)}
           <span aria-hidden className="flex-none text-ink-faint">—</span>
           {person(pb)}
         </div>
-        <DialogControl label={t('Close')} onClick={onClose} className="-mr-1 -mt-0.5" />
+        <CloseButton onClick={onClose} className="-mr-1 -mt-0.5" />
       </header>
       <div ref={body} onScroll={markMore} className="link-panel-body flex min-h-0 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-2.5">
         <section aria-label={t('Already there')} className="flex flex-col gap-1.5">
@@ -305,7 +297,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
               <span className="break-anywhere font-medium text-ink">{kinLine}</span>
               {kinNote && <span className="break-anywhere text-xs text-ink-soft">{kinNote}</span>}
-              {canEdit && direct && <button type="button" className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs text-ink-soft underline underline-offset-2 hover:bg-muted hover:text-ink [@media(pointer:coarse)]:min-h-11" onClick={() => { onClose(); app.focus(a, { center: false }); requestCardTab({ personId: a, tab: 'family' }) }}>{t('Change the family link')}</button>}
+              {canEdit && direct && <Button type="button" variant="link" size="sm" className="ml-auto" onClick={() => { onClose(); app.focus(a, { center: false }); requestCardTab({ personId: a, tab: 'family' }) }}>{t('Change the family link')}</Button>}
             </div>
           ) : <p className="text-sm text-ink-soft">{t('They are not related in the tree yet.')}</p>}
           {kinLine && !direct && <p className="text-xs text-ink-soft">{t('They are related, but not by a direct link of the tree.')}</p>}
@@ -325,24 +317,24 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
             <div role="group" aria-labelledby="lp-kin" className="flex flex-wrap gap-1.5">
               {roles.map((r) => {
                 const why = refusal(r)
-                return <Chip key={r} on={role === r} disabled={!!why} title={why || undefined} onClick={() => setRole(r)}>{roleWord(r)}</Chip>
+                return <Chip size="md" key={r} selected={role === r} disabled={!!why} title={why || undefined} onClick={() => setRole(r)}>{roleWord(r)}</Chip>
               })}
             </div>
             {roles.filter((r) => refusal(r)).length > 0 && <p className="text-xs leading-snug text-ink-soft max-sm:hidden">{roles.filter((r) => refusal(r)).map((r) => `${roleWord(r)}: ${refusal(r)}`).join('. ')}</p>}
             {(role === 'parent' || role === 'child') && (
               <div role="radiogroup" aria-label={t('Relationship')} className="flex flex-wrap gap-1.5">
-                {(['birth', 'adopted', 'foster', 'step'] as const).map((k) => <Chip key={k} role="radio" aria-checked={kind === k} aria-pressed={undefined} on={kind === k} onClick={() => setKind(k)}>{kindWord(k)}</Chip>)}
+                {(['birth', 'adopted', 'foster', 'step'] as const).map((k) => <Chip size="md" key={k} role="radio" aria-checked={kind === k} aria-pressed={undefined} selected={kind === k} onClick={() => setKind(k)}>{kindWord(k)}</Chip>)}
               </div>
             )}
             {role === 'spouse' && (
               <div role="radiogroup" aria-label={t('Union')} className="flex flex-wrap gap-1.5">
-                {(['marriage', 'civil'] as const).map((k) => <Chip key={k} role="radio" aria-checked={union === k} aria-pressed={undefined} on={union === k} onClick={() => setUnion(k)}>{k === 'marriage' ? t('Marriage') : t('Unregistered')}</Chip>)}
+                {(['marriage', 'civil'] as const).map((k) => <Chip size="md" key={k} role="radio" aria-checked={union === k} aria-pressed={undefined} selected={union === k} onClick={() => setUnion(k)}>{k === 'marriage' ? t('Marriage') : t('Unregistered')}</Chip>)}
               </div>
             )}
             {role === 'sibling' && <p className="text-xs leading-snug text-ink-soft">{t('They will get the same parents.')}</p>}
-            <button type="button" className="bar-btn on self-start font-medium [@media(pointer:coarse)]:h-11" disabled={!role || busy} onClick={() => void addKinship()}>
+            <Button type="button" variant="primary" className="self-start font-medium" disabled={!role || busy} onClick={() => void addKinship()}>
               {role ? `${t('Add')}: ${roleWord(role)}` : t('Choose a family link')}
-            </button>
+            </Button>
           </section>
         )}
 
@@ -352,12 +344,12 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
             <p className="text-xs leading-snug text-ink-soft">{t('Draw a line showing how they get on: close, tense, distant…')}</p>
             <div role="group" aria-labelledby="lp-tie" className="flex flex-wrap gap-1.5">
               {quick.map((k) => (
-                <Chip key={k.id} on={pending?.id === k.id} disabled={busy || rangeBad} aria-describedby={rangeBad ? hintId : undefined} onClick={() => pickKind(k)} title={words.description(k)}>
+                <Chip size="md" key={k.id} selected={pending?.id === k.id} disabled={busy || rangeBad} aria-describedby={rangeBad ? hintId : undefined} onClick={() => pickKind(k)} title={words.description(k)}>
                   <TieSwatch kind={k} width={20} height={8} className={pending?.id === k.id ? 'brightness-200' : undefined} />
                   <span className="break-anywhere">{words.label(k)}</span>
                 </Chip>
               ))}
-              <Chip on={more} aria-expanded={more} onClick={() => setMore((v) => !v)}>
+              <Chip size="md" selected={more} aria-expanded={more} onClick={() => setMore((v) => !v)}>
                 {more ? t('Fewer kinds') : t('More kinds…')}
                 {more ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}
               </Chip>
@@ -366,14 +358,14 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
               <div role="group" aria-label={t('Direction')} className="flex flex-col gap-1.5 rounded-lg bg-muted p-2">
                 <span className="text-xs text-ink-soft">{t('Which way?')} · {words.label(pending)}</span>
                 <div className="flex flex-wrap gap-1.5">
-                  {tieWays(pending.direction).map((w) => <Chip key={w} disabled={busy || rangeBad} aria-describedby={rangeBad ? hintId : undefined} onClick={() => void addTie(pending, w)}><span className="break-anywhere">{wayLabel(w)}</span></Chip>)}
+                  {tieWays(pending.direction).map((w) => <Chip size="md" key={w} disabled={busy || rangeBad} aria-describedby={rangeBad ? hintId : undefined} onClick={() => void addTie(pending, w)}><span className="break-anywhere">{wayLabel(w)}</span></Chip>)}
                 </div>
               </div>
             )}
             {more && <TieKindPicker value="" anyLiving={anyLiving} onPick={pickKind} />}
-            <button type="button" className="inline-flex min-h-8 items-center gap-1 self-start rounded-md px-1 text-xs text-ink-soft hover:text-ink [@media(pointer:coarse)]:min-h-11" aria-expanded={details} onClick={() => setDetails((v) => !v)}>
+            <Button variant="ghost" size="xs" className="self-start gap-1 px-1 font-normal text-ink-soft hover:text-ink" aria-expanded={details} onClick={() => setDetails((v) => !v)}>
               {details ? <ChevronUp size={13} aria-hidden /> : <ChevronDown size={13} aria-hidden />}{t('Details…')}
-            </button>
+            </Button>
             {details && (
               <div className="flex flex-col gap-2.5">
                 <MarkerDetailFields value={detail} start={start} set={(patch) => setDetail((d) => ({ ...d, ...patch }))} commit={() => {}} hintId={hintId} byDefault={false} hiddenNote={t('Readers and people with a view link do not see this relationship.')} />
@@ -384,6 +376,6 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
         )}
         {!canEdit && <p className="text-xs text-ink-soft">{t('Only editors can change the links.')}</p>}
       </div>
-    </div>
+    </Panel>
   )
 }

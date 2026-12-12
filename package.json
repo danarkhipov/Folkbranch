@@ -1,6 +1,6 @@
 {
   "name": "folkbranch",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Your family tree, photos and voice stories, kept together: free, open-source family tree software you host yourself. Relatives join by link; GEDCOM import and export; AI agents over MCP with review of every edit.",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -43,6 +43,7 @@
     "prebuild": "node scripts/copy-wasm.mjs && node scripts/gen-agent-guide.mjs",
     "check": "pnpm lint && vitest run && pnpm i18n:check && pnpm audit --audit-level high && madge --circular --extensions ts,tsx --ts-config tsconfig.json app components lib",
     "check:ui": "node scripts/ui-check.mjs",
+    "audit:modules": "node scripts/audit-modules.mjs",
     "check:perf": "node scripts/ui-check.mjs --perf map-reload",
     "check:full": "sh tests/run-all.sh",
     "verify": "node scripts/verify.mjs",
@@ -151,6 +152,7 @@
     "eslint-config-next": "^16.4.6",
     "fake-indexeddb": "6.2.8",
     "fast-check": "4.11.0",
+    "jscpd": "5.4.3",
     "madge": "^8.0.0",
     "playwright-core": "^1.64.1",
     "railway": "3.16.0",

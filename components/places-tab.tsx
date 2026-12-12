@@ -1,8 +1,9 @@
 'use client'
+import { IconButton } from '@/components/ui/icon-button'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
-import { ExternalLink, Plus, Trash2, X } from 'lucide-react'
+import { ExternalLink, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -13,9 +14,13 @@ import { coordinateIssue, findPlace, mapSpots, onMap, parseCoords, placeChain, p
 import { personName, type Place, type PlaceName, type Repository } from '@/lib/types'
 import { Segmented } from './person-fields'
 import { guessKey, PointCandidates, PointGuessList, usePointGuesses } from './point-guesses'
+import { Field } from '@/components/ui/field'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ActionButton } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
 
-export const usePlaces = () => useQuery({ queryKey: ['places'], queryFn: () => api<Place[]>('places') })
-export const useRepositories = () => useQuery({ queryKey: ['repositories'], queryFn: () => api<Repository[]>('repositories') })
+export const usePlaces = () => useQuery({ queryKey: qk.places, queryFn: () => api<Place[]>('places') })
+export const useRepositories = () => useQuery({ queryKey: qk.repositories, queryFn: () => api<Repository[]>('repositories') })
 
 /** The map and its library load only when someone opens it. */
 const PlaceMap = dynamic(() => import('./place-map').then((m) => m.PlaceMap), { ssr: false })
@@ -61,8 +66,8 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
     try {
       const body = { name: d.name, kind: d.kind, parentId: d.parentId, otherNames: d.otherNames.filter((n) => n.name.trim()), lat: num(lat), lon: num(lon), note: d.note }
       await api(d.id ? `places/${d.id}` : 'places', { method: d.id ? 'PUT' : 'POST', json: body })
-      await qc.invalidateQueries({ queryKey: ['places'] })
-      qc.invalidateQueries({ queryKey: ['place-guesses'] })
+      await qc.invalidateQueries({ queryKey: qk.places })
+      qc.invalidateQueries({ queryKey: qk.placeGuesses })
       onDone()
     } catch (e) {
       notify(`${t('Not saved_failed')}: ${(e as Error).message}`)
@@ -74,10 +79,10 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
   const badCoords = [lat, lon].some((s) => s.trim() && !Number.isFinite(num(s)))
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3">
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Title_name')}<Input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></label>
+      <Field label={t('Title_name')}><Input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></Field>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Kind')}<Select value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={[{ value: '', label: t('Not given') }, ...PLACE_KINDS.map((k) => ({ value: k, label: t(k) }))]} /></label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Part of')}<Select value={d.parentId ?? ''} onChange={(v) => setD({ ...d, parentId: v || null })} options={[{ value: '', label: t('Nothing') }, ...places.filter((p) => !inside.has(p.id) && p.id !== d.id).map((p) => ({ value: p.id, label: p.kind ? `${p.name} (${t(p.kind).toLowerCase()})` : p.name }))]} /></label>
+        <Field label={t('Kind')}><Select value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={[{ value: '', label: t('Not given') }, ...PLACE_KINDS.map((k) => ({ value: k, label: t(k) }))]} /></Field>
+        <Field label={t('Part of')}><Select value={d.parentId ?? ''} onChange={(v) => setD({ ...d, parentId: v || null })} options={[{ value: '', label: t('Nothing') }, ...places.filter((p) => !inside.has(p.id) && p.id !== d.id).map((p) => ({ value: p.id, label: p.kind ? `${p.name} (${t(p.kind).toLowerCase()})` : p.name }))]} /></Field>
       </div>
       <div className="flex flex-col gap-1 text-xs text-ink-soft">
         {t('Other and older names')}
@@ -85,14 +90,14 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
           <div key={i} className="flex gap-1.5">
             <Input aria-label={t('Title_name')} value={n.name} placeholder={t('For example, Kalinin')} onChange={(e) => setName(i, { name: e.target.value })} />
             <Input aria-label={t('Years')} className="w-32 flex-none" value={n.years} placeholder={t('1931–1990')} onChange={(e) => setName(i, { years: e.target.value })} />
-            <button type="button" aria-label={t('Remove')} title={t('Remove')} className="grid size-9 flex-none place-items-center text-ink-faint hover:text-destructive" onClick={() => setD({ ...d, otherNames: d.otherNames.filter((_, j) => j !== i) })}><X size={14} /></button>
+            <IconButton action="remove" tone="danger" className="flex-none" onClick={() => setD({ ...d, otherNames: d.otherNames.filter((_, j) => j !== i) })} />
           </div>
         ))}
-        <button type="button" className="self-start underline underline-offset-2 hover:text-ink" onClick={() => setD({ ...d, otherNames: [...d.otherNames, { name: '', years: '' }] })}>+ {t('name')}</button>
+        <Button type="button" variant="link" className="self-start" onClick={() => setD({ ...d, otherNames: [...d.otherNames, { name: '', years: '' }] })}>+ {t('name')}</Button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Latitude')}<Input inputMode="decimal" value={lat} placeholder="56.86" onChange={(e) => setLat(e.target.value)} onPaste={(e) => { if (splitPair(e.clipboardData.getData('text'))) e.preventDefault() }} onBlur={(e) => splitPair(e.target.value)} /></label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Longitude')}<Input inputMode="decimal" value={lon} placeholder="35.90" onChange={(e) => setLon(e.target.value)} /></label>
+        <Field label={t('Latitude')}><Input inputMode="decimal" value={lat} placeholder="56.86" onChange={(e) => setLat(e.target.value)} onPaste={(e) => { if (splitPair(e.clipboardData.getData('text'))) e.preventDefault() }} onBlur={(e) => splitPair(e.target.value)} /></Field>
+        <Field label={t('Longitude')}><Input inputMode="decimal" value={lon} placeholder="35.90" onChange={(e) => setLon(e.target.value)} /></Field>
       </div>
       {badCoords && <p role="alert" className="text-xs text-destructive">{t('Coordinates are numbers, such as 56.86')}</p>}
       {point && (
@@ -102,11 +107,11 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
           {point.kind === 'sea' && t('The point is at sea — check the coordinates')}
           {point.kind === 'swapped' && <>
             {t('Latitude and longitude look swapped')}{' '}
-            <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={swap}>{t('Swap')}</button>
+            <Button type="button" variant="link" onClick={swap}>{t('Swap')}</Button>
           </>}
         </p>
       )}
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Note')}<Textarea rows={2} value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} /></label>
+      <Field label={t('Note')}><Textarea rows={2} value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} /></Field>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={busy || !d.name.trim() || badCoords || !!point?.block} onClick={save}>{t('Save')}</Button>
         <Button size="sm" variant="secondary" onClick={onDone}>{t('Cancel')}</Button>
@@ -157,13 +162,13 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
     const [keep, drop] = score(b) > score(a) ? [b, a] : [a, b]
     if (!(await confirm(t('Merge “{a}” and “{b}”?').replace('{a}', () => keep.name).replace('{b}', () => drop.name), t('Merge'), t('People\'s cards stay as they are. It can be undone from the history.')))) return
     await api(`places/${keep.id}/merge`, { method: 'POST', json: { from: drop.id } })
-    await qc.invalidateQueries({ queryKey: ['places'] })
-    qc.invalidateQueries({ queryKey: ['graph'] })
+    await qc.invalidateQueries({ queryKey: qk.places })
+    qc.invalidateQueries({ queryKey: qk.graph })
   }
   const remove = async (p: Place) => {
     if (!(await confirm(t('Delete the place\'s details «{name}»?').replace('{name}', () => p.name), t('Delete'), t('People\'s cards stay as they are. It can be undone from the history.')))) return
     await api(`places/${p.id}`, { method: 'DELETE' })
-    qc.invalidateQueries({ queryKey: ['places'] })
+    qc.invalidateQueries({ queryKey: qk.places })
   }
   return (
     <div className="flex flex-col gap-2">
@@ -189,14 +194,14 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="break-anywhere">{placeChain(a, places).map((x) => x.name).join(' → ')}</span>
                 <span className="text-ink-faint">{t('and')}</span>
                 <span className="break-anywhere">{placeChain(b, places).map((x) => x.name).join(' → ')}</span>
-                <button type="button" className="ml-auto text-xs underline underline-offset-2 hover:text-ink" onClick={() => merge(a, b)}>{t('Merge')}</button>
+                <Button type="button" variant="link" size="sm" className="ml-auto" onClick={() => merge(a, b)}>{t('Merge')}</Button>
               </li>
             ))}
           </ul>
         </section>
       )}
       {canEdit && guessData && <PointGuessList data={guessData} />}
-      {!rows.length && <p className="text-ink-faint">{t('No places yet.')}</p>}
+      {!rows.length && <EmptyState title={t('No places yet.')} />}
       <ul className="flex flex-col">
         {rows.map((r, i) => {
           const place = r.place
@@ -217,14 +222,14 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
               {r.texts.length > 1 && <span className="text-xs text-ink-faint break-anywhere">{t('Written as')}: {r.texts.join('; ')}</span>}
               {r.people.size > 0 && (
                 <span className="flex flex-wrap gap-x-2 text-xs">
-                  {[...r.people].slice(0, 8).map((id) => <button key={id} className="pick underline-offset-2 hover:underline" onClick={() => onOpen(id)}>{byId.get(id) ? personName(byId.get(id)!) : ''}</button>)}
+                  {[...r.people].slice(0, 8).map((id) => <Button key={id} variant="link" size="xs" className="no-underline hover:underline" onClick={() => onOpen(id)}>{byId.get(id) ? personName(byId.get(id)!) : ''}</Button>)}
                   {r.people.size > 8 && <span className="text-ink-faint">+{r.people.size - 8}</span>}
                 </span>
               )}
               {canEdit && !isEditing && (
                 <span className="flex gap-3 text-xs text-ink-soft">
-                  <button className="underline underline-offset-2 hover:text-ink" onClick={() => { setAt(rowKey); setEditing(place ? { ...place } : blank(r.texts[0])) }}>{t(place ? 'Edit' : 'Add details')}</button>
-                  {place && <button className="flex items-center gap-1 hover:text-destructive" onClick={() => remove(place)}><Trash2 size={11} /> {t('Delete')}</button>}
+                  <Button variant="link" onClick={() => { setAt(rowKey); setEditing(place ? { ...place } : blank(r.texts[0])) }}>{t(place ? 'Edit' : 'Add details')}</Button>
+                  {place && <ActionButton action="delete" variant="link" size="xs" className="no-underline" onClick={() => remove(place)}>{t('Delete')}</ActionButton>}
                 </span>
               )}
               {canEdit && !isEditing && !onMap(place) && (() => { const g = guesses.get(guessKey(place?.id ?? null, r.texts[0])); return g ? <PointCandidates guess={g} /> : null })()}
@@ -254,7 +259,7 @@ export function ArchivesTab() {
     try {
       const { id, ...body } = editing
       await api(id ? `repositories/${id}` : 'repositories', { method: id ? 'PUT' : 'POST', json: body })
-      await qc.invalidateQueries({ queryKey: ['repositories'] })
+      await qc.invalidateQueries({ queryKey: qk.repositories })
       setEditing(null)
     } catch (e) {
       notify(`${t('Not saved_failed')}: ${(e as Error).message}`)
@@ -263,14 +268,14 @@ export function ArchivesTab() {
   const remove = async (r: Repository) => {
     if (!(await confirm(t('Delete archive «{name}»?').replace('{name}', () => r.name), t('Delete'), t('Sources stay, without the archive. It can be undone from the history.')))) return
     await api(`repositories/${r.id}`, { method: 'DELETE' })
-    qc.invalidateQueries({ queryKey: ['repositories'] })
+    qc.invalidateQueries({ queryKey: qk.repositories })
   }
   const form = editing && (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3">
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Title_name')}<Input value={editing.name} placeholder={t('For example, State Archive of Tver Region')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Address')}<Input value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></label>
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Website')}<Input value={editing.url} placeholder="https://…" onChange={(e) => setEditing({ ...editing, url: e.target.value })} /></label>
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Note')}<Textarea rows={2} value={editing.note} placeholder={t('For example, how to order a copy')} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></label>
+      <Field label={t('Title_name')}><Input value={editing.name} placeholder={t('For example, State Archive of Tver Region')} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
+      <Field label={t('Address')}><Input value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></Field>
+      <Field label={t('Website')}><Input value={editing.url} placeholder="https://…" onChange={(e) => setEditing({ ...editing, url: e.target.value })} /></Field>
+      <Field label={t('Note')}><Textarea rows={2} value={editing.note} placeholder={t('For example, how to order a copy')} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></Field>
       <div className="flex gap-2"><Button size="sm" disabled={!editing.name.trim()} onClick={save}>{t('Save')}</Button><Button size="sm" variant="secondary" onClick={() => setEditing(null)}>{t('Cancel')}</Button></div>
     </div>
   )
@@ -279,7 +284,7 @@ export function ArchivesTab() {
       <p className="text-ink-soft">{t('Where sources are kept. Choose an archive for a source on a person\'s card, and it shows here.')}</p>
       {canEdit && !editing && <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditing({ id: null, name: '', address: '', url: '', note: '' })}><Plus /> {t('Archive')}</Button>}
       {editing && !editing.id && form}
-      {!list.length && !editing && <p className="text-ink-faint">{t('No archives yet.')}</p>}
+      {!list.length && !editing && <EmptyState title={t('No archives yet.')} />}
       <ul className="flex flex-col">
         {list.map((r) => (
           <li key={r.id} className="flex flex-col gap-0.5 border-b border-border py-2 last:border-0">
@@ -287,7 +292,7 @@ export function ArchivesTab() {
             {r.address && <span className="text-xs text-ink-soft break-anywhere">{r.address}</span>}
             {/^https?:\/\//i.test(r.url) && <a className="inline-flex items-center gap-0.5 self-start text-xs text-ink-soft underline break-all" href={r.url} target="_blank" rel="noreferrer noopener">{r.url} <ExternalLink size={11} /></a>}
             {r.note && <span className="text-xs break-anywhere">{r.note}</span>}
-            {canEdit && editing?.id !== r.id && <span className="flex gap-3 text-xs text-ink-soft"><button className="underline underline-offset-2 hover:text-ink" onClick={() => setEditing({ ...r })}>{t('Edit')}</button><button className="flex items-center gap-1 hover:text-destructive" onClick={() => remove(r)}><Trash2 size={11} /> {t('Delete')}</button></span>}
+            {canEdit && editing?.id !== r.id && <span className="flex gap-3 text-xs text-ink-soft"><Button variant="link" onClick={() => setEditing({ ...r })}>{t('Edit')}</Button><ActionButton action="delete" variant="link" size="xs" className="no-underline" onClick={() => remove(r)}>{t('Delete')}</ActionButton></span>}
             {editing?.id === r.id && form}
           </li>
         ))}

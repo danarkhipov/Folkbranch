@@ -9,11 +9,11 @@
 import { createSyncEngine, type Mutation, type PushResult, type SyncEngine, type Transport } from './engine'
 import { announceRestored, bump, clientId, onRestored, reportDoc, session, type DocState, type ShownStatus } from './session'
 import { isRestarting, subscribeRestarting } from './restarting'
-import { retryAfterSeconds } from './retry'
+
 import { indexedStore } from './store'
 import { announceSchema, prepareOutbox } from './outbox-schema'
 import { reloadSafely, setUpdateState, subscribeUpdate, watchVersion, writesAllowed } from './version'
-
+import { errorOf } from '../http'
 let engine: SyncEngine | null = null
 /** Changes the server applied a moment ago: still shown on top until a graph read after them arrives. */
 let applied: { m: Mutation; at: number }[] = []
@@ -46,7 +46,7 @@ const transport: Transport = {
     })
     if (!res.ok) {
       const body = await res.json().catch(() => null)
-      throw Object.assign(new Error(body?.error ?? res.statusText), { status: res.status, code: body?.code, retryAfter: retryAfterSeconds(res.headers.get('retry-after')) })
+      throw Object.assign(await errorOf(res, body), { code: body?.code })
     }
     const body = await res.json()
     // The first answer tells this browser which archive it is talking to.

@@ -10,7 +10,8 @@ import { yearOf, type Graph, type Place } from '../types'
 import { type Actor, OpError, requireRole } from './core'
 import { getGraph } from './people'
 import { getPlace, listPlaces, savePlace } from './places'
-import { say } from './settings'
+import { archiveLang, say } from './settings'
+import { collator } from '../languages'
 
 let loaded: Gazetteer | null | undefined
 let release: ReturnType<typeof setTimeout> | undefined
@@ -107,7 +108,7 @@ export function placePointGuesses(actor: Actor): { snapshot: string | null; gues
     candidates = candidates.sort((a, b) => b.score - a.score).slice(0, 3)
     guesses.push({ placeId: t.placeId, text: t.text, people: t.people.size, candidates })
   }
-  return { snapshot: gz.snapshot, guesses: guesses.sort((a, b) => b.people - a.people || a.text.localeCompare(b.text)) }
+  return { snapshot: gz.snapshot, guesses: guesses.sort((a, b) => b.people - a.people || collator(archiveLang()).compare(a.text, b.text)) }
 }
 
 /**

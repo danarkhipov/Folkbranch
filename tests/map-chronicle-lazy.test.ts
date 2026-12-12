@@ -45,7 +45,7 @@ describe('the chronicle on the map, loaded on demand', () => {
   })
 
   it('its code is one dynamic import, made only while a switch is on', () => {
-    const src = readFileSync('components/map-view.tsx', 'utf8')
+    const src = readFileSync('components/use-map-family.ts', 'utf8')
     expect(src.match(/void import\('\.\/map-chronicle-parts'\)/g)).toHaveLength(1)
     expect(src).toMatch(/if \(parts \|\| !\(history \|\| words\)\) return\s+let gone = false\s+void import\('\.\/map-chronicle-parts'\)/)
     // And the parts module holds the canvas, the fronts, the card and the page.
@@ -54,7 +54,7 @@ describe('the chronicle on the map, loaded on demand', () => {
   })
 
   it('the entries are asked for only with a switch on, and the shapes only with the history on', () => {
-    const src = readFileSync('components/map-view.tsx', 'utf8')
+    const src = readFileSync('components/use-map-family.ts', 'utf8')
     expect(src).toMatch(/const chronicle = useQuery\(\{[^\n]*api<ChronicleList>\([^\n]*enabled: history \|\| words \}\)/)
     expect(src).toMatch(/const entries = \(history \|\| words\) && chronicle\.data\?\.entries \|\| NO_ENTRIES/)
     expect(src).toMatch(/entries\.filter\(\(e\) => history && e\.hasShape\)/)

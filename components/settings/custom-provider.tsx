@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, useApp } from '@/lib/client'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
 
 /** A provider the owner added, as the server tells it: never with its key, only whether one is saved for its address. */
 export interface OwnProvider { id: string; name: string; baseUrl: string; model: string; note: string; hasKey: boolean; keyNeeded: boolean; active: boolean }
@@ -53,35 +55,35 @@ export function CustomProviderForm({ initial, onSaved, onCancel }: { initial: Ow
   return (
     <form ref={form} aria-label={initial ? t('Edit your provider') : t('Add your own provider')} className="flex flex-col gap-3 bg-[#fcfaf5] p-4" onSubmit={(e) => { e.preventDefault(); if (ready) void save() }}>
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Name')}
+        <Field label={t('Name')}>
           <Input name="provider-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('Shown in the list of providers')} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Address of the API')}
-          <Input name="provider-url" value={baseUrl} inputMode="url" autoCapitalize="off" spellCheck={false} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://opencode.ai/zen/go/v1" />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('API key')}
-          <Input name="provider-key" type="password" autoComplete="new-password" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)}
+        </Field>
+        <Field label={t('Address of the API')}>
+          <Input name="provider-url" value={baseUrl} inputMode="url" autoCapitalize="off" onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://opencode.ai/zen/go/v1" />
+        </Field>
+        <Field label={t('API key')}>
+          <Input name="provider-key" type="password" autoComplete="new-password" value={key} onChange={(e) => setKey(e.target.value)}
             placeholder={initial?.hasKey ? t('Saved. Leave empty to keep it') : t('Paste the key')} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Model')}
+        </Field>
+        <Field label={t('Model')}>
           <div className="flex items-center gap-2">
-            <Input name="provider-model" list="provider-models" value={model} spellCheck={false} className="font-mono" onChange={(e) => setModel(e.target.value)} placeholder={t('Model name')} />
-            <button type="button" className="bar-btn flex-none" disabled={!!busy || !baseUrl.trim()} onClick={() => void load()}>{busy === 'models' ? t('Loading…') : t('Load models')}</button>
+            <Input name="provider-model" list="provider-models" value={model} className="font-mono" onChange={(e) => setModel(e.target.value)} placeholder={t('Model name')} />
+            <Button type="button" variant="bar" className="flex-none" disabled={!!busy || !baseUrl.trim()} onClick={() => void load()}>{busy === 'models' ? t('Loading…') : t('Load models')}</Button>
           </div>
           <datalist id="provider-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
-        </label>
+        </Field>
       </div>
-      <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Note (optional)')}
+      <Field label={t('Note (optional)')}>
         <Input name="provider-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      </Field>
       <p className="text-xs text-ink-faint">{t('Any service that speaks the OpenAI protocol: the address usually ends in /v1. The key is stored encrypted, is sent only to this address and is never shown again. Changing the address asks for the key again.')}</p>
       {moved && <p role="alert" className="text-xs text-destructive">{t('The address changed: enter the key again')}</p>}
       {said && <p role="status" data-test="provider-said" className={`text-xs break-anywhere ${said.ok ? 'text-[#4d7a4a]' : 'text-destructive'}`}>{said.message}</p>}
       {error && <p role="alert" className="text-xs text-destructive break-anywhere">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" className="bar-btn on" disabled={!!busy || !ready}>{busy === 'save' ? t('Saving…') : t('Save')}</button>
-        <button type="button" className="bar-btn" disabled={!!busy || !baseUrl.trim() || !model.trim()} onClick={() => void test()}>{busy === 'test' ? t('Testing…') : t('Test')}</button>
-        <button type="button" data-settings-cancel className="bar-btn" onClick={onCancel}>{t('Cancel')}</button>
+        <Button type="submit" variant="primary" disabled={!!busy || !ready}>{busy === 'save' ? t('Saving…') : t('Save')}</Button>
+        <Button type="button" variant="bar" disabled={!!busy || !baseUrl.trim() || !model.trim()} onClick={() => void test()}>{busy === 'test' ? t('Testing…') : t('Test')}</Button>
+        <Button type="button" data-settings-cancel variant="secondary" onClick={onCancel}>{t('Cancel')}</Button>
       </div>
     </form>
   )

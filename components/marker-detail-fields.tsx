@@ -5,14 +5,17 @@ import { useState } from 'react'
 import { Lock } from 'lucide-react'
 import { DateInput } from '@/components/ui/date-input'
 import { Select } from '@/components/ui/select'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { useApp } from '@/lib/client'
 import { markerYears } from '@/lib/genogram'
 import { rangeProblem } from '@/lib/date-segments'
 import { yearOf } from '@/lib/types'
-import { cn } from '@/lib/utils'
+
 import type { Certainty, Marker, MarkerVisibility } from '@/lib/types'
-import { CERTAINTY, GrowText } from './person-fields'
+import { CERTAINTY } from './person-fields'
+import { Field } from '@/components/ui/field'
+import { Textarea } from '@/components/ui/textarea'
+import { CheckRow } from '@/components/ui/checkbox'
 
 const CERTAINTIES: Certainty[] = ['documented', 'family', 'assumed']
 
@@ -49,10 +52,9 @@ export function MarkerDetailList({ value: m }: { value: DetailValue }) {
 export function MarkerDetailFields({ value: m, set, commit, byDefault, hiddenNote, start, hintId }: { hintId?: string; value: DetailValue; set: (patch: Partial<DetailValue>, now?: boolean) => void; commit: () => void; byDefault: boolean; hiddenNote: string; /** The year a first step in the dates begins from, as a person's birth. */ start?: number }) {
   const { t } = useApp()
   const field = (key: 'source', label: string, placeholder: string) => (
-    <label className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-xs text-ink-soft">{label}</span>
-      <input className={cn(inputClass, 'h-8')} value={m[key] ?? ''} placeholder={placeholder} maxLength={key === 'source' ? 300 : 60} onChange={(e) => set({ [key]: e.target.value })} onBlur={() => commit()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
-    </label>
+    <Field label={label}>
+      <Input size="sm" value={m[key] ?? ''} placeholder={placeholder} maxLength={key === 'source' ? 300 : 60} onChange={(e) => set({ [key]: e.target.value })} onBlur={() => commit()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+    </Field>
   )
   const [ongoing, setOngoing] = useState(!!m.from && !m.to)
   const bad = rangeProblem(m.from ?? '', m.to ?? '')
@@ -62,30 +64,24 @@ export function MarkerDetailFields({ value: m, set, commit, byDefault, hiddenNot
       <div className="flex flex-wrap items-start gap-x-1.5 gap-y-1.5" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) commit() }}>
         <div className="flex items-center gap-1.5"><DateInput label={t('From_year')} start={start} value={m.from ?? ''} onChange={(v) => set({ from: v })} /></div>
         <div className="flex items-center gap-1.5"><span className="flex h-9 items-center text-ink-faint pointer-coarse:h-10" aria-hidden>–</span><DateInput label={t('To_year')} disabled={ongoing} start={(m.from ? yearOf(m.from) : null) ?? start} value={ongoing ? '' : m.to ?? ''} onChange={(v) => set({ to: v })} /></div>
-        <label className="ml-1.5 flex h-9 items-center gap-1.5 text-sm text-ink-soft pointer-coarse:h-10"><input type="checkbox" className="size-4 accent-[var(--ink)]" checked={ongoing} onChange={(e) => { setOngoing(e.target.checked); if (e.target.checked && m.to) set({ to: '' }) }} />{t('Still going')}</label>
+        <CheckRow className="ml-1.5 h-(--h-md) text-ink-soft" label={t('Still going')} checked={ongoing} onChange={(e) => { setOngoing(e.target.checked); if (e.target.checked && m.to) set({ to: '' }) }} />
         {bad && !ongoing && <p id={hintId} role="alert" className="basis-full text-xs text-destructive">{t('The end is before the start')}</p>}
       </div>
-      <label className="flex flex-col gap-0.5">
-        <span className="text-xs text-ink-soft">{t('Note')}</span>
-        {/* The box is the wrapper's: GrowText's own text area has no padding or border of its own. */}
-        <span className="block min-h-8 rounded-lg border border-input bg-white px-3 py-[5px] text-sm text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-rust [&_textarea]:!bg-transparent [&_textarea]:!shadow-none">
-          <GrowText value={m.note ?? ''} maxLength={800} placeholder={t('What exactly, in a few words')} aria-label={t('Note')} onChange={(e) => set({ note: e.target.value })} onBlur={() => commit()} />
-        </span>
-      </label>
+      <Field label={t('Note')}>
+        <Textarea grow rows={1} className="min-h-(--h-sm)" value={m.note ?? ''} maxLength={800} placeholder={t('What exactly, in a few words')} aria-label={t('Note')} onChange={(e) => set({ note: e.target.value.replace(/\s*\n\s*/g, ' ') })} onBlur={() => commit()} />
+      </Field>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)] gap-2">
         {field('source', t('Source'), t('document, archive, who told it'))}
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-ink-soft">{t('Certainty')}</span>
-          <Select look="small" aria-label={t('Certainty')} value={m.certainty ?? ''} onChange={(v) => set({ certainty: (v || undefined) as Certainty | undefined }, true)} options={[{ value: '', label: t('Not said') }, ...CERTAINTIES.map((c) => ({ value: c, label: t(CERTAINTY[c]) }))]} />
-        </label>
+        <Field label={t('Certainty')}>
+          <Select size="sm" aria-label={t('Certainty')} value={m.certainty ?? ''} onChange={(v) => set({ certainty: (v || undefined) as Certainty | undefined }, true)} options={[{ value: '', label: t('Not said') }, ...CERTAINTIES.map((c) => ({ value: c, label: t(CERTAINTY[c]) }))]} />
+        </Field>
       </div>
-      <label className="flex flex-col gap-0.5">
-        <span className="text-xs text-ink-soft">{t('Who sees it')}</span>
-        <Select look="small" aria-label={t('Who sees it')} value={m.visibility ?? ''} onChange={(v) => set({ visibility: (v || undefined) as MarkerVisibility | undefined }, true)} options={[
+      <Field label={t('Who sees it')}>
+        <Select size="sm" aria-label={t('Who sees it')} value={m.visibility ?? ''} onChange={(v) => set({ visibility: (v || undefined) as MarkerVisibility | undefined }, true)} options={[
           { value: '', label: byDefault ? t('Editors only, as for this kind') : t('Everyone who may see the card') },
           ...(byDefault ? [{ value: 'readers', label: t('Readers too: I have checked it is safe to show') }] : [{ value: 'editors', label: t('Editors only') }]),
         ]} />
-      </label>
+      </Field>
       {byDefault && m.visibility !== 'readers' && <p className="flex items-start gap-1.5 text-xs leading-snug text-ink-soft"><Lock size={12} className="mt-0.5 flex-none" aria-hidden />{hiddenNote}</p>}
     </>
   )

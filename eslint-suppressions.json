@@ -4,11 +4,29 @@
       "count": 1
     }
   },
+  "components/about-popover.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/ai-elements/prompt-input.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "components/assistant-panel.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
     },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    },
     "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "components/chart-bars.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 2
     }
   },
@@ -30,6 +48,11 @@
       "count": 1
     }
   },
+  "components/editor-icons.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 4
+    }
+  },
   "components/family-app.tsx": {
     "react-hooks/immutability": {
       "count": 2
@@ -41,14 +64,52 @@
       "count": 1
     }
   },
+  "components/feature-guide.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "components/genogram-icons.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 3
+    }
+  },
+  "components/genogram.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/graph-parts.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
   "components/import-dialog.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "react-hooks/set-state-in-effect": {
       "count": 2
     }
   },
-  "components/page-editor.tsx": {
-    "react-hooks/purity": {
+  "components/marker-kind-fields.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
+    }
+  },
+  "components/model-prompt.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/page-editor.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/page-icon-set.ts": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
     }
   },
   "components/panel-size.tsx": {
@@ -95,28 +156,102 @@
       "count": 1
     }
   },
+  "components/print-dialog.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
   "components/quick-add.tsx": {
     "react-hooks/refs": {
       "count": 23
     }
   },
+  "components/retry-screen.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "components/save-status.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/settings/access.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/settings/assistant.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/settings/cloud-faces.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
   "components/settings/cloud-speech.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "components/settings/files.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "components/settings/genogram.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "components/settings/kinship-case.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/settings/recovery.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
   },
   "components/settings/restore-form.tsx": {
     "@next/next/no-html-link-for-pages": {
       "count": 1
+    },
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/settings/setup-guide.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
+  "components/settings/share-links.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
     }
   },
   "components/settings/smart.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
   "components/settings/tokens.tsx": {
     "react-hooks/purity": {
+      "count": 1
+    }
+  },
+  "components/settings/update-notice.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
   },
@@ -130,18 +265,39 @@
       "count": 1
     }
   },
+  "components/story-ask.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 2
+    }
+  },
   "components/story-dialog.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
   "components/tell-screen.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
   },
   "components/text-dialog.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    },
     "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "components/ui/person-row.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
+      "count": 1
+    }
+  },
+  "components/update-banner.tsx": {
+    "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
   },

@@ -3,6 +3,7 @@
 // device, remembered in this browser, not of the archive.
 import { useSyncExternalStore } from 'react'
 import { EVENT_KINDS, type EventKind } from './map-timeline'
+import { storedValue } from './util/stored'
 
 export interface Layers {
   /** Faces of people on the map. */
@@ -23,8 +24,6 @@ export interface Layers {
 
 export const KINDS: EventKind[] = EVENT_KINDS
 export const DEFAULT_LAYERS: Layers = { people: true, events: true, trails: true, routes: 'recent', departed: false, chronicle: true, hidden: [] }
-const KEY = 'folkbranch.map.layers'
-const listeners = new Set<() => void>()
 
 /** What was saved, read back safely: anything unknown or damaged falls back to the default for that part. */
 export function parseLayers(raw: string | null): Layers {
@@ -42,21 +41,12 @@ export function parseLayers(raw: string | null): Layers {
   return l.people || l.events ? l : { ...l, people: true }
 }
 
-let current: Layers | null = null
-function read(): Layers {
-  if (!current) { try { current = parseLayers(localStorage.getItem(KEY)) } catch { current = DEFAULT_LAYERS } }
-  return current
-}
+const stored = storedValue('folkbranch.map.layers', parseLayers)
 /** Changes some layers and tells every listener; kept in this browser when it lets us. */
-export function setLayers(patch: Partial<Layers>) {
-  current = parseLayers(JSON.stringify({ ...read(), ...patch }))
-  try { localStorage.setItem(KEY, JSON.stringify(current)) } catch { /* private window: kept for this page only */ }
-  for (const l of listeners) l()
-}
+export const setLayers = (patch: Partial<Layers>) => stored.set(parseLayers(JSON.stringify({ ...stored.get(), ...patch })))
 /** Back to the default: everything on, the last moves, every kind of event. */
 export const resetLayers = () => setLayers(DEFAULT_LAYERS)
 /** Whether anything differs from the default, for the button to say so. */
 export const isChanged = (l: Layers) => JSON.stringify(l) !== JSON.stringify(DEFAULT_LAYERS)
 
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
-export const useLayers = () => useSyncExternalStore(subscribe, read, () => DEFAULT_LAYERS)
+export const useLayers = () => useSyncExternalStore(stored.subscribe, stored.get, () => DEFAULT_LAYERS)

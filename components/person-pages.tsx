@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, BookOpen, FilePlus2, History, List, PanelLeftClose, PanelLeftOpen, Plus, Search, TableOfContents } from 'lucide-react'
+import { BookOpen, FilePlus2, List, PanelLeftClose, PanelLeftOpen, TableOfContents } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, useApp } from '@/lib/client'
 import { announceRebase } from '@/lib/autosave'
@@ -20,7 +20,12 @@ import { goToHeading, Outline, useActiveHeading } from './page-index'
 import { PanelEdge, useStoredSize } from './panel-size'
 import { sync } from '@/lib/sync'
 import { usePendingIds } from '@/lib/sync/react'
-
+import { IconButton as KitIconButton } from '@/components/ui/icon-button'
+import { ActionIcon } from '@/components/ui/action-button'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { qk } from '@/lib/query-keys'
+import { useEscape } from '@/components/hooks/use-escape'
 const PageEditor = dynamic(() => import('./page-editor'), { ssr: false, loading: () => <div className="h-40" /> })
 
 const NONE: Heading[] = []
@@ -49,16 +54,9 @@ function writeLast(personId: string, place: Place) {
   try { localStorage.setItem(LAST(personId), JSON.stringify(place)) } catch {}
 }
 
+/** The pane's small buttons: the kit's IconButton (28 px, 44 under a finger) with the pane's own icons. */
 function IconButton({ label, pressed, onClick, children, className }: { label: string; pressed?: boolean; onClick?: () => void; children: React.ReactNode; className?: string }) {
-  return (
-    <button
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn('grid size-7 flex-none place-items-center rounded-md text-ink-soft hover:bg-muted hover:text-ink aria-pressed:bg-accent aria-pressed:text-ink [@media(pointer:coarse)]:size-9', className)}
-    >{children}</button>
-  )
+  return <KitIconButton aria-label={label} size="xs" pressed={pressed} onClick={onClick} className={cn('flex-none text-ink-soft [&_svg]:size-[15px]', className)}>{children}</KitIconButton>
 }
 
 /** A ref that also tells the element's width, known before the first paint, so the layout does not jump from one pane to two. */
@@ -96,15 +94,16 @@ function Overview({ pages, selected, actions, rail, dates, onHide }: { pages: Pa
         <h2 className={cn('min-w-0 flex-1 truncate', rail ? 'text-xs font-medium text-ink-faint' : 'text-sm font-medium text-ink')}>
           {t('Pages')} <span className="ps-0.5 text-xs font-normal text-ink-faint tabular-nums">{pages.length}</span>
         </h2>
-        <IconButton label={t('Recently changed')} pressed={recent} onClick={() => setOrder(recent ? 0 : 1)}><History size={15} /></IconButton>
-        {canEdit && <IconButton label={t('New page')} onClick={() => actions.add()}><Plus size={16} /></IconButton>}
+        <IconButton label={t('Recently changed')} pressed={recent} onClick={() => setOrder(recent ? 0 : 1)}><ActionIcon action="sort" /></IconButton>
+        {canEdit && <IconButton label={t('New page')} onClick={() => actions.add()}><ActionIcon action="add" /></IconButton>}
         {onHide && <IconButton label={t('Hide the page list')} onClick={onHide}><PanelLeftClose size={15} /></IconButton>}
       </div>
       {pages.length >= FIND_FROM && (
-        <label className={cn('relative block flex-none pb-1.5', rail ? 'px-1.5' : 'px-2')}>
-          <Search size={14} aria-hidden className="pointer-events-none absolute start-4 top-[calc(50%-3px)] -translate-y-1/2 text-ink-faint" />
-          <input
+        <div className={cn('flex-none pb-1.5', rail ? 'px-1.5' : 'px-2')}>
+          <Input
             type="search"
+            size="sm"
+            leading={<ActionIcon action="search" />}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -114,9 +113,8 @@ function Overview({ pages, selected, actions, rail, dates, onHide }: { pages: Pa
             }}
             placeholder={t('Find a page')}
             aria-label={t('Find a page')}
-            className="h-8 w-full rounded-md border border-transparent bg-muted ps-8 pe-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-border focus:bg-card"
           />
-        </label>
+        </div>
       )}
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-auto pb-2', rail ? 'px-1.5' : 'px-2')}>
         <PageTree pages={pages} selected={selected} actions={actions} label={t('Pages')} query={query} order={recent ? 'recent' : 'tree'} dates={dates} />
@@ -138,12 +136,12 @@ function Neighbours({ pages, page, onOpen }: { pages: PageMeta[]; page: PageMeta
   if (!prev && !next) return null
   const side = (p: PageMeta | undefined, dir: 'prev' | 'next') => p
     ? (
-      <button onClick={() => onOpen(p.id)} title={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} aria-label={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} className={cn('flex h-8 min-w-0 max-w-[48%] items-center gap-1.5 rounded-md px-2 text-xs text-ink-faint hover:bg-muted hover:text-ink [@media(pointer:coarse)]:h-10', dir === 'next' && 'ms-auto')}>
-        {dir === 'prev' && <ArrowLeft size={13} className="flex-none rtl:-scale-x-100" />}
+      <Button variant="ghost" size="xs" onClick={() => onOpen(p.id)} title={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} aria-label={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} className={cn('min-w-0 max-w-[48%] justify-start gap-1.5 font-normal text-ink-faint hover:text-ink', dir === 'next' && 'ms-auto')}>
+        {dir === 'prev' && <ActionIcon action="previous" size={13} className="flex-none rtl:-scale-x-100" />}
         <PageIcon icon={p.icon} size={13} />
         <span className="min-w-0 truncate">{p.title || t('Untitled')}</span>
-        {dir === 'next' && <ArrowRight size={13} className="flex-none rtl:-scale-x-100" />}
-      </button>
+        {dir === 'next' && <ActionIcon action="next" size={13} className="flex-none rtl:-scale-x-100" />}
+      </Button>
     )
     : null
   return (
@@ -156,7 +154,7 @@ function Neighbours({ pages, page, onOpen }: { pages: PageMeta[]; page: PageMeta
 
 export function Pages({ person, startAt }: { person: Person; full?: boolean; startAt?: string; onDetails?: () => void }) {
   const { t, canEdit, confirm, notify } = useApp()
-  const key = ['pages', person.id]
+  const key = qk.pagesOf(person.id)
   const { data: listed = [], isFetched } = useQuery({ queryKey: key, queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`) })
   // A page deleted on this device and not yet on the server (offline) is gone from the list already, with the pages inside it.
   const deleting = usePendingIds('page', 'delete')
@@ -186,7 +184,7 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
   const shown = view === 'page' ? headings : NONE
   const active = useActiveHeading(box, shown)
   const qc = useQueryClient()
-  const refresh = () => { qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: ['history'] }) }
+  const refresh = () => { qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: qk.history }) }
   /** Shows a change in the list at once; the server's answer follows. */
   const patchList = (id: string, change: Partial<PageMeta>) => qc.setQueryData<PageMeta[]>(key, (old) => old?.map((p) => (p.id === id ? { ...p, ...change } : p)))
 
@@ -219,21 +217,16 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
   const leaving = useRef(dropUntouched)
   useEffect(() => { leaving.current = dropUntouched })
   useEffect(() => () => { leaving.current() }, [])
-  useEffect(() => {
-    if (!fresh) return
-    // Escape on a blank new page gives it up and goes back to where it was made, rather than closing the whole card.
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || untouched.get()?.id !== fresh || !root.current?.contains(e.target as Node)) return
-      e.preventDefault()
-      e.stopPropagation()
-      const back = dropUntouched()
-      setOpenId(back?.id ?? null)
-      if (back?.view === 'list') { setMotion('back'); setView('list') }
-      setFresh(null)
-    }
-    window.addEventListener('keydown', escape, true)
-    return () => window.removeEventListener('keydown', escape, true)
-  })
+  // Escape on a blank new page gives it up and goes back to where it was made, rather than closing the whole card.
+  useEscape((e) => {
+    if (untouched.get()?.id !== fresh || !root.current?.contains(e.target as Node)) return
+    e.preventDefault()
+    e.stopPropagation()
+    const back = dropUntouched()
+    setOpenId(back?.id ?? null)
+    if (back?.view === 'list') { setMotion('back'); setView('list') }
+    setFresh(null)
+  }, { enabled: !!fresh, capture: true, ignoreHandled: true })
 
   const open = (id: string) => {
     if (untouched.get()?.id !== id) dropUntouched()
@@ -346,7 +339,7 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
             <>
               <p className="font-serif text-lg font-medium text-ink">{t('Tell their story')}</p>
               <p className="max-w-xs text-sm text-ink-faint">{t('A biography can have many pages: one for each part of a life, and pages inside pages.')}</p>
-              <button className="bar-btn on mt-1" onClick={() => add()}><FilePlus2 size={14} /> {t('Write the first page')}</button>
+              <Button variant="bar" on className="mt-1" onClick={() => add()}><FilePlus2 size={14} /> {t('Write the first page')}</Button>
             </>
           )
           : <p className="text-sm text-ink-faint">{t('No pages yet')}</p>}
@@ -371,7 +364,7 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
       {shown.length >= 2 && (
         <Popover open={contentsOpen} onOpenChange={setContentsOpen}>
           <PopoverTrigger asChild>
-            <button aria-label={t('Contents')} title={t('Contents')} className="grid size-7 flex-none place-items-center rounded-md text-ink-soft hover:bg-muted hover:text-ink data-[state=open]:bg-accent @5xl/pages:hidden [@media(pointer:coarse)]:size-9"><TableOfContents size={16} /></button>
+            <KitIconButton icon={TableOfContents} size="sm" aria-label={t('Contents')} className="flex-none data-[state=open]:bg-accent @5xl/pages:hidden" />
           </PopoverTrigger>
           <PopoverContent align="end" className="max-h-[min(60dvh,26rem)] w-[min(18rem,calc(var(--app-w)-2rem))] overflow-auto p-1.5">
             <p className="px-2 pb-1 pt-0.5 text-xs text-ink-faint">{t('Contents')}</p>

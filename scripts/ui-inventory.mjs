@@ -28,7 +28,8 @@ const walk = (dir, out = []) => {
   }
   return out
 }
-const all = [...walk('components'), ...walk('lib'), ...walk('app')]
+// The kit gallery (components/dev, app/dev) is a test page, not product UI.
+const all = [...walk('components'), ...walk('lib'), ...walk('app')].filter((f) => !/^(components|app)\/dev\//.test(f))
 const tsxFiles = all.filter((f) => f.endsWith('.tsx'))
 const KIT = new Set(readdirSync(path.join(root, 'components/ui')).filter((f) => f.endsWith('.tsx')).map((f) => `components/ui/${f}`))
 const inKit = (f) => f.startsWith('components/ui/')
@@ -295,6 +296,12 @@ const totals = {
   distinctClassSignaturesAllJobs: jobRows.reduce((a, r) => a + r.distinctLooks, 0),
   cssClasses: cssClasses.size, cssFamilies: familyRows.length, cssLines: cssLines.length,
   iconUses: iconUses.total, iconSizes: iconSizes.size, iconStrokes: iconStrokes.size,
+  // The ratchet (tests/ui-inventory.test.ts) fails when any of these goes UP over the committed docs/ui-inventory.json.
+  rawControlsOutsideKit: ['button', 'select', 'input', 'textarea', 'details'].reduce((a, k) => a + raw[k].filter((x) => !inKit(x)).length, 0),
+  rawButtonFlavours: Object.keys(flavours).length,
+  buttonLooks: jobRows.filter((r) => ['bar-btn', 'plain button', 'pick (touch-target class on a text/link button)', 'pill button'].includes(r.job)).reduce((a, r) => a + r.distinctLooksOutsideKit, 0),
+  chipPillLooks: jobRows.filter((r) => ['chip / badge / tag', 'pill button'].includes(r.job)).reduce((a, r) => a + r.distinctLooksOutsideKit, 0),
+  cssImportant: (css.match(/!important/g) ?? []).length,
 }
 const out = {
   generated: new Date().toISOString().slice(0, 10), totals, jobs: jobRows, kit: kitRows, kitFilesUnused: kitUnusedFiles,

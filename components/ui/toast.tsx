@@ -2,11 +2,12 @@
 
 import * as React from 'react'
 import { appLeft, appWidth } from '@/lib/app-box'
-import { CircleAlert, CircleCheck, Info, Loader2, TriangleAlert, Undo2, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleCheck, Info, Loader2, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { translate } from '@/lib/i18n'
 import { pageLang } from '@/lib/languages'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton } from '@/components/ui/icon-button'
+import { ACTIONS } from '@/components/ui/actions'
 
 /**
  * The one transient notice of the app: «Relationship deleted · Undo · ✕». Everything that tells a person what just
@@ -161,7 +162,7 @@ function ToastItem({ item }: { item: Item }) {
       >{text}</p>
       <div className="toast-actions">
         {actions.map((a, n) => {
-          const AIcon = a.icon ?? (variant === 'undo' && n === 0 ? Undo2 : undefined)
+          const AIcon = a.icon ?? (variant === 'undo' && n === 0 ? ACTIONS.undo.icon : undefined)
           return (
             <button key={a.label} type="button" className="bar-btn toast-action" onClick={() => { hideToast(item.id); a.run() }}>
               {AIcon && <AIcon size={15} strokeWidth={2} aria-hidden />}{a.label}
@@ -169,7 +170,7 @@ function ToastItem({ item }: { item: Item }) {
           )
         })}
         {actions.length > 0 && <span className="toast-sep" aria-hidden />}
-        <DialogControl label={translate(pageLang(), 'Dismiss')} onClick={() => hideToast(item.id)} />
+        <CloseButton action="dismiss" onClick={() => hideToast(item.id)} />
       </div>
       {duration !== null && <span key={item.stamp} className="toast-clock" aria-hidden data-paused={paused ? '' : undefined} style={{ animationDuration: `${duration}ms` }} />}
     </div>

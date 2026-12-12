@@ -1,7 +1,7 @@
 'use client'
 import dynamic from 'next/dynamic'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { MapPin, TriangleAlert, X } from 'lucide-react'
+import { MapPin, TriangleAlert } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp, useDates } from '@/lib/client'
 import { formatDate } from '@/lib/dates-format'
@@ -22,7 +22,12 @@ import { lifeStops, unplacedStops } from '@/lib/places'
 const PlaceMap = dynamic(() => import('./place-map').then((m) => m.PlaceMap), { ssr: false })
 import { AddMenu, Field, GrowText, Hints, OpenAddress, ReadText, TagInput, DateField, Segmented } from './person-fields'
 import { Select } from '@/components/ui/select'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
+import { Radio } from '@/components/ui/checkbox'
+import { Disclosure } from '@/components/ui/section'
+import { IconButton, CloseButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
 
 const MergeDialog = dynamic(() => import('./merge-dialog').then((m) => m.MergeDialog), { ssr: false })
 
@@ -117,7 +122,7 @@ function Participant({ person }: { person: FactPerson }) {
   return (
     <span className="break-anywhere">
       <span className="text-ink-soft">{t(person.role)}:</span>{' '}
-      {card ? <button className="pick underline underline-offset-2 hover:text-ink" onClick={() => focus(card.id, { center: true })}>{name}</button> : name}
+      {card ? <Button variant="link" size="sm" className="min-h-0 text-inherit" onClick={() => focus(card.id, { center: true })}>{name}</Button> : name}
     </span>
   )
 }
@@ -134,26 +139,25 @@ function People({ fact, onChange }: { fact: Fact; onChange: (people: FactPerson[
         const card = x.personId ? byId.get(x.personId) : null
         return (
           <div key={i} className="flex flex-wrap items-center gap-1.5 min-w-0 text-sm">
-            <Select look="small" className="!w-auto" aria-label={t('Role')} value={x.role} onChange={(role) => set(i, { role })} options={roles} />
+            <Select size="sm" className="!w-auto" aria-label={t('Role')} value={x.role} onChange={(role) => set(i, { role })} options={roles} />
             {card
               ? <span className="min-w-0 break-anywhere">{personName(card) || t('Untitled')}</span>
               : <GrowText value={x.name} placeholder={t('Name as in the record')} aria-label={t('Name as in the record')} className="min-w-[8rem] flex-1" onChange={(e) => set(i, { name: e.target.value })} />}
             <PersonPopover onPick={(id) => { const p = byId.get(id); set(i, { personId: id, name: p ? personName(p) : x.name }) }}>
-              <button type="button" className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t(card ? 'Another card' : 'Choose a card')}</button>
+              <Button type="button" variant="link" size="xs">{t(card ? 'Another card' : 'Choose a card')}</Button>
             </PersonPopover>
-            <button type="button" aria-label={t('Remove participant')} title={t('Remove participant')} className="ml-auto grid size-6 place-items-center text-ink-faint hover:text-destructive" onClick={() => onChange(list.filter((_, j) => j !== i))}><X size={13} /></button>
+            <IconButton action="remove" size="xs" tone="danger" className="ml-auto" aria-label={t('Remove participant')} onClick={() => onChange(list.filter((_, j) => j !== i))} />
           </div>
         )
       })}
-      <button type="button" className="self-start text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={() => onChange([...list, { personId: null, name: '', role: firstRole(fact.kind, t) }])}>+ {t('participant')}</button>
+      <Button type="button" variant="link" size="xs" className="self-start" onClick={() => onChange([...list, { personId: null, name: '', role: firstRole(fact.kind, t) }])}>+ {t('participant')}</Button>
     </div>
   )
 }
 
 /** Only on hover where there is hover; a finger always sees it. */
 function RowRemove({ onRemove }: { onRemove: () => void }) {
-  const { t } = useApp()
-  return <button aria-label={t('Delete')} title={t('Delete')} className="absolute right-0.5 top-0.5 grid place-items-center size-6 opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 text-ink-faint hover:text-destructive" onClick={onRemove}><X size={13} /></button>
+  return <IconButton action="delete" size="xs" reveal className="absolute right-0.5 top-0.5" onClick={onRemove} />
 }
 
 /** Common kinds of fact, one click each, so the same wording is reused and GEDCOM gets its tags. */
@@ -195,7 +199,7 @@ function SourceRow({ source, readOnly, fresh, onChange, onRemove }: { source: So
         <span className="text-xs text-ink-faint">{t('Kind')}</span>
         {readOnly
           ? <span className="text-ink-soft">{t(RELIABILITY[s.reliability ?? 'copy'])}</span>
-          : <Select look="quiet" aria-label={t('Kind')} value={s.reliability ?? 'copy'} onChange={(v) => { const next = { ...s, reliability: v as Reliability }; setS(next); onChange(next) }} options={Object.entries(RELIABILITY).map(([k, v]) => ({ value: k, label: t(v) }))} />}
+          : <Select size="quiet" aria-label={t('Kind')} value={s.reliability ?? 'copy'} onChange={(v) => { const next = { ...s, reliability: v as Reliability }; setS(next); onChange(next) }} options={Object.entries(RELIABILITY).map(([k, v]) => ({ value: k, label: t(v) }))} />}
         {row(personal ? 'Details_more' : 'Reference', 'ref', personal ? 'who told it or where it is kept' : 'collection, series, file', fresh && !!source.title)}
         {!personal && row('Page_sheet', 'page', 'e.g. 12')}
         {row('Link_url', 'url', 'https://…')}
@@ -206,17 +210,16 @@ function SourceRow({ source, readOnly, fresh, onChange, onRemove }: { source: So
             <span className="text-xs text-ink-faint">{t('Archive')}</span>
             {readOnly
               ? <span className="text-ink-soft break-anywhere">{repoName}</span>
-              : <Select look="quiet" aria-label={t('Archive')} value={s.repositoryId ?? ''} onChange={(v) => { const next = { ...s, repositoryId: v || undefined }; setS(next); onChange(next) }} options={[{ value: '', label: repos.length ? t('Not chosen') : t('Archives are added under «Family overview»') }, ...repos.map((r) => ({ value: r.id, label: r.name }))]} />}
+              : <Select size="quiet" aria-label={t('Archive')} value={s.repositoryId ?? ''} onChange={(v) => { const next = { ...s, repositoryId: v || undefined }; setS(next); onChange(next) }} options={[{ value: '', label: repos.length ? t('Not chosen') : t('Archives are added under «Family overview»') }, ...repos.map((r) => ({ value: r.id, label: r.name }))]} />}
           </>
         )}
       </div>
       {(s.transcription || !readOnly) && (
-        <details className="text-sm" open={!!s.transcription && readOnly}>
-          <summary className="cursor-pointer text-xs text-ink-faint">{t('Transcription')}{s.transcription ? '' : ` (${t('empty')})`}</summary>
+        <Disclosure defaultOpen={!!s.transcription && readOnly} title={<>{t('Transcription')}{s.transcription ? '' : ` (${t('empty')})`}</>} className="text-sm">
           {readOnly
             ? <p className="mt-1 whitespace-pre-wrap break-anywhere">{s.transcription}</p>
             : <GrowText value={s.transcription ?? ''} placeholder={t('The record as it reads')} aria-label={t('Transcription')} className="mt-1 w-full text-ink" onChange={(e) => setS({ ...s, transcription: e.target.value })} onBlur={commit} />}
-        </details>
+        </Disclosure>
       )}
       {!readOnly && <RowRemove onRemove={onRemove} />}
     </div>
@@ -253,7 +256,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
     then(id || null)
   }
   const sourceSelect = (selected: string | null, onPick: (id: string | null) => void) => (
-    <Select look="quiet" aria-label={t('Source')} value={selected ?? ''} onChange={(v) => pick(v, onPick)} options={[{ value: '', label: t('add a source') }, ...known.map((s) => ({ value: s.id ?? '', label: s.title || t('Untitled') }))]} />
+    <Select size="quiet" aria-label={t('Source')} value={selected ?? ''} onChange={(v) => pick(v, onPick)} options={[{ value: '', label: t('add a source') }, ...known.map((s) => ({ value: s.id ?? '', label: s.title || t('Untitled') }))]} />
   )
   const unclaimedName = NAME_FIELDS.includes(field) && !person.claims.some((c) => c.field === field)
   const sourceWord = '+ source'
@@ -264,7 +267,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button title={mainSource ? label : undefined} className={cn('text-left text-xs -mt-1 min-w-0 break-anywhere line-clamp-2 rounded underline underline-offset-2 hover:text-ink', conflict ? 'text-destructive' : mainSource ? 'text-ink-soft' : 'text-ink-faint no-underline')}>{conflict && <TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden />}{label}</button>
+        <Button variant="link" size="xs" title={mainSource ? label : undefined} className={cn('-mt-1 line-clamp-2 min-h-0 min-w-0 text-left break-anywhere', conflict ? 'text-destructive' : mainSource ? 'text-ink-soft' : 'text-ink-faint no-underline')}>{conflict && <TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden />}{label}</Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(320px,calc(var(--app-w)-32px))] p-2.5 text-sm flex flex-col gap-2">
         {list.map((c) => {
@@ -273,7 +276,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
           return (
             <div key={c.id} className={cn('rounded-md border border-border px-2 py-1.5 flex flex-col gap-1', off && 'opacity-60')}>
               <label className="flex items-center gap-2 min-w-0">
-                {!off && canEdit && <input type="radio" name={`main-${field}`} className="accent-[var(--ink)] size-4 flex-none" checked={c.status === 'accepted'} aria-label={t('Main value')} onChange={() => change(accept(current(), field, c.id))} />}
+                {!off && canEdit && <Radio name={`main-${field}`} checked={c.status === 'accepted'} aria-label={t('Main value')} onChange={() => change(accept(current(), field, c.id))} />}
                 <span className={cn('break-anywhere min-w-0', off ? 'line-through' : 'font-medium')}>{isDate ? d.date(c.value) : c.value}</span>
                 <span className="ml-auto flex-none text-xs text-ink-faint">{t(off ? 'rejected' : c.status === 'accepted' ? 'main' : 'possible')}</span>
               </label>
@@ -282,12 +285,12 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
                 {canEdit && !off ? sourceSelect(c.sourceId, (id) => change(setSource(current(), field, c.id, id))) : source && <span className="break-anywhere min-w-0">{source.title}</span>}
                 {source && <span className="flex-none text-ink-faint">{t(RELIABILITY[source.reliability ?? 'copy'])}</span>}
                 {canEdit && (off
-                  ? <button className="pick ml-auto flex-none hover:text-ink" onClick={() => change(restore(current(), field, c.id))}>{t('Restore')}</button>
-                  : <button className="pick ml-auto flex-none hover:text-destructive" onClick={() => setRejecting(rejecting === c.id ? null : c.id)}>{t('Reject_refuse')}</button>)}
+                  ? <Button variant="link" size="xs" className="ml-auto flex-none" onClick={() => change(restore(current(), field, c.id))}>{t('Restore')}</Button>
+                  : <Button variant="link" size="xs" className="ml-auto flex-none hover:text-destructive" onClick={() => setRejecting(rejecting === c.id ? null : c.id)}>{t('Reject_refuse')}</Button>)}
               </div>
               {rejecting === c.id && (
                 <div className="flex flex-wrap gap-1">
-                  {REJECT_REASONS.map((r) => <button key={r} className="pick rounded-full bg-muted px-2 h-6 text-xs hover:text-ink" onClick={() => { change(reject(current(), field, c.id, t(r))); setRejecting(null) }}>{t(r)}</button>)}
+                  {REJECT_REASONS.map((r) => <Chip key={r} size="sm" onClick={() => { change(reject(current(), field, c.id, t(r))); setRejecting(null) }}>{t(r)}</Chip>)}
                 </div>
               )}
             </div>
@@ -295,10 +298,10 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
         })}
         {canEdit && (
           <form className="flex flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); let v = value.trim(); if (!v) return; if (isDate) { const stored = d.store(v); if (stored === null) return; v = stored } change(addVersion(current(), field, v, pending)); setValue(''); setPending(null) }}>
-            <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('Another version of the value')} aria-label={t('Another version of the value')} className={inputClass} />
+            <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('Another version of the value')} aria-label={t('Another version of the value')} />
             <div className="flex items-center gap-2 min-w-0">
               {sourceSelect(pending, setPending)}
-              <button className="bar-btn border border-border ml-auto flex-none" disabled={!value.trim()}>{t('Add')}</button>
+              <Button type="submit" variant="secondary" className="ml-auto flex-none" disabled={!value.trim()}>{t('Add')}</Button>
             </div>
             {!known.length && <p className="text-xs text-ink-faint">{t('Add sources below, under Sources')}</p>}
           </form>
@@ -325,13 +328,12 @@ function LifeLine({ person }: { person: Person }) {
   }), [person, graph, places, byId, t, d])
   if (events.length < 2 && !undated.length) return null
   return (
-    <details className="group">
-      <summary className="cursor-pointer text-base font-medium">{t('Life in order')}</summary>
+    <Disclosure level="section" title={t('Life in order')}>
       <ol className="mt-1.5 flex flex-col gap-1.5 border-l border-border pl-3 text-sm">
         {events.map((e, i) => (
           <li key={i} className="min-w-0">
             <span className="font-medium">{d.date(e.date)}</span>{e.age !== null && <span className="text-ink-soft"> · {t('age')} {e.age}</span>}
-            <span className="block break-anywhere">{t(e.title)}{e.note && ': '}{e.otherId ? <button className="pick underline underline-offset-2 hover:text-ink" onClick={() => focus(e.otherId, { center: true })}>{e.note}</button> : e.note}</span>
+            <span className="block break-anywhere">{t(e.title)}{e.note && ': '}{e.otherId ? <Button variant="link" size="sm" className="min-h-0 text-inherit" onClick={() => focus(e.otherId, { center: true })}>{e.note}</Button> : e.note}</span>
             {e.place !== null && (e.place ? <span className="block break-anywhere text-ink-soft"><MapPin size={12} className="me-1 inline -mt-0.5" aria-hidden />{e.place}</span> : <span className="block text-xs italic text-ink-faint"><MapPin size={12} className="me-1 inline -mt-0.5" aria-hidden />{t('Place unknown')}</span>)}
           </li>
         ))}
@@ -344,14 +346,14 @@ function LifeLine({ person }: { person: Person }) {
           </li>
         )}
       </ol>
-      {marks.length > 0 && <button type="button" className="pick mt-2 text-sm underline underline-offset-2 hover:text-ink" onClick={() => setMap(!map)}>{t(map ? 'Hide the map' : 'Places of this life on a map')}</button>}
+      {marks.length > 0 && <Button variant="link" size="sm" className="mt-2" onClick={() => setMap(!map)}>{t(map ? 'Hide the map' : 'Places of this life on a map')}</Button>}
       {map && <PlaceMap marks={marks} path onPerson={(id) => focus(id, { center: true })} className="mt-2 h-64" />}
       {unplaced.length > 0 && (
         <p className="mt-1.5 text-xs text-ink-soft break-anywhere">
           {t('not on the map')}: {unplaced.map((u) => `${t(u.what)}${u.date ? ` ${d.date(u.date)}` : ''}, ${u.text} — ${t(u.why === 'unknown' ? 'not among the places' : u.why === 'no-date' ? 'no year' : u.why === 'ambiguous' ? 'several places have this name' : 'place has no coordinates')}`).join(' · ')}
         </p>
       )}
-    </details>
+    </Disclosure>
   )
 }
 
@@ -443,8 +445,7 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
       </div>
 
       {(canEdit || person.claims.some((c) => NAME_LABELS[c.field])) && (
-        <details open={NAME_FIELDS.some((f) => hasConflict(person, f))} className="text-sm">
-          <summary className="cursor-pointer text-base font-medium min-h-6">{t('Where the name comes from')}</summary>
+        <Disclosure level="section" defaultOpen={NAME_FIELDS.some((f) => hasConflict(person, f))} title={t('Where the name comes from')} className="text-sm">
           <div className="grid grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-1 items-center mt-1">
             {NAME_FIELDS.filter((f) => person[f as keyof Person]).map((f) => (
               <Fragment key={f}>
@@ -454,11 +455,11 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
               </Fragment>
             ))}
           </div>
-        </details>
+        </Disclosure>
       )}
 
       {badOrder && <p role="alert" className="text-xs text-destructive">{t('Death date is before birth date: check the years')}</p>}
-      {tooOld && canEdit && <p className="text-xs text-ink-soft">{t('Over 110 years old.')} <button className="underline hover:text-ink" onClick={() => patch({ living: false })}>{t('Mark as deceased')}</button></p>}
+      {tooOld && canEdit && <p className="text-xs text-ink-soft">{t('Over 110 years old.')} <Button variant="link" size="xs" onClick={() => patch({ living: false })}>{t('Mark as deceased')}</Button></p>}
 
       <LifeLine person={person} />
 
@@ -506,7 +507,6 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
 
       {ro && person.keepPrivate && <p className="text-xs text-ink-soft">{t('Hidden from readers')}</p>}
 
-
       {(shownTags(person.tags).length > 0 || !ro) && (
         <section className="flex flex-col gap-1.5">
           <h4 className="text-base font-medium">{t('Groups')}</h4>
@@ -515,7 +515,7 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
             {shownTags(person.tags).map((tag) => (
               <span key={tag} className="flex items-center gap-0.5 rounded-2xl bg-muted pl-2.5 pr-0.5 min-h-6 text-xs break-anywhere min-w-0">
                 {tag}
-                {!ro && <button aria-label={`${t('Delete')}: ${tag}`} className="grid place-items-center size-6 flex-none text-ink-faint hover:text-destructive" onClick={() => edit('tags', (list) => list.filter((x) => x !== tag))}><X size={11} /></button>}
+                {!ro && <CloseButton size="inline" action="remove" label={`${t('Remove')}: ${tag}`} className="size-6 text-ink-faint hover:text-destructive" onClick={() => edit('tags', (list) => list.filter((x) => x !== tag))} />}
               </span>
             ))}
             {!ro && <TagInput existing={person.tags} onAdd={(tag) => edit('tags', (list) => [...list, tag])} />}
@@ -525,7 +525,7 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
 
       {!ro && (
         <PersonPopover onPick={setSameAs} exclude={[person.id]}>
-          <button className="self-start text-xs text-ink-soft underline underline-offset-2 hover:text-ink">{t('Merge with another card…')}</button>
+          <Button type="button" variant="link" size="xs" className="self-start">{t('Merge with another card…')}</Button>
         </PersonPopover>
       )}
       {sameAs && <MergeDialog a={person.id} b={sameAs} onClose={() => setSameAs(null)} />}

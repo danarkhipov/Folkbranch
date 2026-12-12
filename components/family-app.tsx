@@ -20,7 +20,8 @@ import { CardHost, loadPanel } from './card-host'
 import { SettingsDialog, loadSettings } from './settings/settings-host'
 import { selectPerson } from '@/lib/selection'
 import type { GuideSection } from './feature-guide'
-import { ConfirmDialog } from './confirm-dialog'
+import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/alert-dialog'
 import { TieEditorHost } from './genogram-ties'
 import { LinkPanelHost } from './link-panel'
 import type { SearchHit } from './person-pickers'
@@ -34,7 +35,6 @@ import { showToast, hideToast, type ToastAction, type ToastVariant } from '@/com
 import { startSync, sync } from '@/lib/sync'
 import { UpdateBanner } from './update-banner'
 import { useGraphWithPending } from '@/lib/sync/react'
-
 interface Props {
   me: Me
   /** The language this person reads the interface in. */
@@ -51,6 +51,11 @@ interface Props {
 }
 
 // Its libraries are heavy and most visits never open it.
+import { useChartKeys } from './use-chart-keys'
+import { useFileDrop } from './use-file-drop'
+import { useFocusReturn } from './use-focus-return'
+import { qk } from '@/lib/query-keys'
+import { useEscape } from '@/components/hooks/use-escape'
 const AssistantPanel = dynamic(() => import('./assistant-panel'), { ssr: false })
 const AssistantSetup = dynamic(() => import('./assistant-setup'), { ssr: false })
 // Opened now and then, and they bring the photo viewer, the importers and the settings along.
@@ -71,26 +76,11 @@ const TextDialog = dynamic(() => import('./text-dialog').then((m) => m.TextDialo
 const NARROW = 960
 /** Long enough to read and to reach the button in it from the keyboard; it stays while in use. */
 
-/** Closing a panel puts the keyboard back where it was, not at the top of the page. */
-function useFocusReturn(open: boolean) {
-  const from = useRef<HTMLElement | null>(null)
-  const was = useRef(open)
-  useEffect(() => {
-    if (open === was.current) return
-    was.current = open
-    if (open) { from.current = document.activeElement as HTMLElement | null; return }
-    const back = from.current
-    requestAnimationFrame(() => {
-      if (back?.isConnected && (document.activeElement === document.body || !document.activeElement)) back.focus({ preventScroll: true })
-    })
-  }, [open])
-}
-
 export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, providers, assistant, assistantShown: assistantPref = true }: Props) {
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
-  const { data: serverGraph, dataUpdatedAt } = useQuery({ queryKey: ['graph'], queryFn: () => api<Graph>('graph') })
+  const { data: serverGraph, dataUpdatedAt } = useQuery({ queryKey: qk.graph, queryFn: () => api<Graph>('graph') })
   // What the server sent, with this device's changes still on their way on top (lib/sync).
   const graph = useGraphWithPending(serverGraph, dataUpdatedAt)
   const canvas = useRef<CanvasHandle>(null)
@@ -157,7 +147,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   useEffect(() => {
     document.documentElement.dataset.dateFormat = dateFormat
     // What the server wrote for people (history) reads in the format it was asked in.
-    void queries.invalidateQueries({ queryKey: ['history'] })
+    void queries.invalidateQueries({ queryKey: qk.history })
   }, [dateFormat, queries])
   useEffect(() => {
     setPageLang(lang)
@@ -218,20 +208,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(warm, { timeout: 2500 }) : (setTimeout(warm, 800) as unknown as number)
     return () => { if (typeof cancelIdleCallback === 'function') cancelIdleCallback(id); else clearTimeout(id) }
   }, [])
-  // A file dropped on the chart opens the import; inside the editor it stays a picture in the text.
-  useEffect(() => {
-    const isFile = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files') && !(e.target as HTMLElement).closest?.('.panel, .assistant, [role=dialog]')
-    const over = (e: DragEvent) => { if (isFile(e)) e.preventDefault() }
-    const drop = (e: DragEvent) => {
-      if (!isFile(e) || me.role === 'reader') return
-      e.preventDefault()
-      setDropped([...e.dataTransfer!.files])
-      setImporting(true)
-    }
-    window.addEventListener('dragover', over)
-    window.addEventListener('drop', drop)
-    return () => { window.removeEventListener('dragover', over); window.removeEventListener('drop', drop) }
-  }, [me.role])
+  useFileDrop(me.role !== 'reader', (files) => { setDropped(files); setImporting(true) })
   const [rootsBelow, setRootsBelow] = useState(true)
   const rootsBelowRef = useRef(rootsBelow)
   rootsBelowRef.current = rootsBelow
@@ -270,8 +247,6 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
         e.preventDefault()
         toggleAssistant()
       }
-      // Esc closes the assistant, unless something opened over it (a dialog, a menu) has its own use for the key.
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper]')) setSide((s) => (s === 'assistant' ? null : s))
       const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=true], [role=dialog]')
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing && me.role !== 'reader') {
         e.preventDefault()
@@ -281,36 +256,11 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])
+  // Esc closes the assistant, unless something opened over it (a dialog, a menu) has its own use for the key.
+  useEscape(() => setSide((s) => (s === 'assistant' ? null : s)), { ignoreHandled: true, unlessOpen: '[role=dialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper]' })
 
-  // On the chart, arrows walk the family: up and down through generations, sideways to a spouse or a brother or sister.
   const lookupsRef = useRef<{ family: Family; byId?: Map<string, Person> } | null>(null)
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement
-      // Zoom works anywhere on the chart, for those who cannot pinch or scroll.
-      if (!e.metaKey && !e.ctrlKey && !e.altKey && !target.closest?.('input, textarea, select, [contenteditable=true], [role=dialog], [role=listbox], [role=menu], aside')) {
-        if (e.key === '+' || e.key === '=') { e.preventDefault(); return canvas.current?.zoomBy(1.33) }
-        if (e.key === '-' || e.key === '−') { e.preventDefault(); return canvas.current?.zoomBy(0.75) }
-        if (e.key === '0') { e.preventDefault(); return canvas.current?.fit() }
-      }
-      const here = target.closest?.<HTMLElement>('.pcard[data-person]')
-      const family = lookupsRef.current?.family
-      if (!here || !family || !e.key.startsWith('Arrow') || !target.matches('.card-main')) return
-      const id = here.dataset.person!
-      const parents = family.parents.get(id) ?? []
-      const children = family.children.get(id) ?? []
-      const side = [...(family.spouses.get(id) ?? []), ...parents.flatMap((p) => family.children.get(p) ?? []).filter((c) => c !== id)]
-      const older = rootsBelowRef.current ? e.key === 'ArrowDown' : e.key === 'ArrowUp'
-      const younger = rootsBelowRef.current ? e.key === 'ArrowUp' : e.key === 'ArrowDown'
-      const next = older ? parents[0] : younger ? children[0] : e.key === 'ArrowRight' ? side[0] : side.at(-1)
-      if (!next) return
-      e.preventDefault()
-      canvas.current?.center(next)
-      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`.pcard[data-person="${next}"] .card-main`)?.focus({ preventScroll: true })))
-    }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [])
+  useChartKeys(canvas, lookupsRef, rootsBelowRef)
 
   useFocusReturn(!!focusId)
   useFocusReturn(!!side)
@@ -350,7 +300,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     let later: ReturnType<typeof setTimeout> | undefined
     const off = sync.onResult((m, r) => {
       clearTimeout(later)
-      later = setTimeout(() => { qc.invalidateQueries({ queryKey: ['graph'] }); qc.invalidateQueries({ queryKey: ['history'] }); if (m.entity === 'view') qc.invalidateQueries({ queryKey: ['views'] }) }, 100)
+      later = setTimeout(() => { qc.invalidateQueries({ queryKey: qk.graph }); qc.invalidateQueries({ queryKey: qk.history }); if (m.entity === 'view') qc.invalidateQueries({ queryKey: qk.views }) }, 100)
       // This change replaced a value someone else had set meanwhile: said once, with the way back.
       const by = r.overwrote?.find((o) => o.by)?.by
       // An item this page removed (a marker, a fact) was changed by someone meanwhile, so it stayed: said, with the way to remove it now.
@@ -433,7 +383,6 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     } catch (e) { notify((e as Error).message, [], true) }
   }
 
-
   const allGroups = useMemo(() => {
     const counts = new Map<string, number>()
     for (const p of graph?.persons ?? []) for (const tag of shownTags(p.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1)
@@ -498,7 +447,6 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   const barsLeft = side === 'history' ? 440 : side === 'review' ? 408 : 12
   const panelOpen = !!focused && !focused.hidden && (!mapOn || mapCard)
 
-
   const onDelete = async (id: string) => {
     const p = ctx.byId.get(id)
     if (await ctx.confirm(t('Delete person «{name}»?').replace('{name}', () => personName(p!) || t('Untitled')), t('Delete'), t('You can bring it back in History.'))) {
@@ -538,8 +486,8 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       {!ctx.graph.persons.length && ctx.canEdit && (
         <div className="fixed inset-0 grid place-items-center pointer-events-none">
           <div className="flex flex-col items-stretch gap-2.5">
-            <button className="float pointer-events-auto px-5 h-12 flex items-center gap-2 font-serif text-base hover:bg-muted" aria-haspopup="dialog" aria-expanded={!!quick} onClick={() => setQuick({ type: null, to: null })}><UserPlus size={17} /> {t('First person in the archive')}</button>
-            <button className="float pointer-events-auto px-5 h-12 flex items-center gap-2 font-serif text-base hover:bg-muted" aria-haspopup="dialog" aria-expanded={importing} onClick={() => { setDropped(null); setImporting(true) }}><FileUp size={17} /> {t('Load a family tree file')}</button>
+            <Button variant="ghost" size="lg" leading={UserPlus} className="float pointer-events-auto h-12 gap-2 px-5 font-serif text-base font-normal" aria-haspopup="dialog" aria-expanded={!!quick} onClick={() => setQuick({ type: null, to: null })}>{t('First person in the archive')}</Button>
+            <Button variant="ghost" size="lg" leading={FileUp} className="float pointer-events-auto h-12 gap-2 px-5 font-serif text-base font-normal" aria-haspopup="dialog" aria-expanded={importing} onClick={() => { setDropped(null); setImporting(true) }}>{t('Load a family tree file')}</Button>
             <p className="text-center text-xs text-ink-faint">{t('GEDCOM, Gramps, Excel, CSV or text. You can also drop a file here.')}</p>
           </div>
         </div>
@@ -565,7 +513,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       {importing && <ImportDialog open files={dropped} onOpenChange={setImporting} />}
       {tour && <FeatureTour onClose={endTour} onGo={(s) => { endTour(); openSettings(s) }} />}
       {printing && lookups && <PrintDialog graph={scope.shown ?? ctx.graph} whole={ctx.graph} family={lookups.family} focusId={scope.rootId ?? focusId} onClose={() => setPrinting(false)} />}
-      <ConfirmDialog state={confirmState} onClose={() => setConfirm(null)} />
+      <ConfirmDialog open={!!confirmState} title={confirmState?.text} note={confirmState?.note} action={confirmState?.action ?? ''} cancel={t('Cancel')} tone={confirmState?.plain ? 'plain' : 'danger'} onAnswer={(yes) => { confirmState?.resolve(yes); setConfirm(null) }} />
       {/* Relationship lines (genogram ties): the one editor the card, the chart's bars and an Alt-drag open. */}
       <TieEditorHost />
       <LinkPanelHost />
