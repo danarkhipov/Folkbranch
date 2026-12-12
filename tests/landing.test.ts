@@ -249,13 +249,30 @@ describe('home pages', () => {
     }
   })
 
-  it('has six questions, the first three open and the rest closed', () => {
-    for (const p of homes) {
-      const faq = p.html.match(/<div class="faq">[\s\S]*?<\/div>/)![0]
-      const items = faq.match(/<details[^>]*>/g) ?? []
-      expect(items.length, p.rel).toBe(6)
-      expect(items.map((t) => t.includes('open')), p.rel).toEqual([true, true, true, false, false, false])
+  it('serves responsive Russian home images without shipping the design picker', () => {
+    const html = byUrl.get(ORIGIN + '/ru/')!.html
+    expect(html).not.toMatch(/id="(?:modes|moduleData|selector)"|data:image\//)
+    const images = tags(html, 'img')
+    const priority = images.filter((tag) => attr(tag, 'fetchpriority') === 'high')
+    expect(priority).toHaveLength(1)
+    expect(attr(priority[0], 'loading')).not.toBe('lazy')
+    const responsive = images.filter((tag) => Number(attr(tag, 'width')) > 300)
+    expect(responsive).toContain(priority[0])
+    for (const tag of responsive) {
+      expect(attr(tag, 'sizes')).toBeTruthy()
+      expect(attr(tag, 'srcset').split(',').length).toBeGreaterThanOrEqual(3)
+      const inHero = html.indexOf(tag) < html.indexOf('id="how"')
+      if (!inHero) expect(attr(tag, 'loading')).toBe('lazy')
     }
+  })
+
+  it('keeps three English answers open and the twelve Russian questions collapsed', () => {
+    const en = byUrl.get(ORIGIN + '/')!.html.match(/<div class="faq">[\s\S]*?<\/div>/)![0]
+    const ru = byUrl.get(ORIGIN + '/ru/')!.html.match(/<section id="m13"[^>]*>[\s\S]*?<\/section>/)![0]
+    const expanded = (html: string) => (html.match(/<details[^>]*>/g) ?? []).map((tag) => tag.includes('open'))
+    expect(expanded(en)).toEqual([true, true, true, false, false, false])
+    expect(expanded(ru)).toEqual(Array(12).fill(false))
+    expect(ru.match(/<summary>/g)).toHaveLength(12)
   })
 
   it('keeps the old decoration and the claims we cannot stand behind off the page', () => {
