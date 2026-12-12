@@ -17,7 +17,7 @@ export const SHOW_AFTER_MS = 400
 export const SEEN_KEY = 'folkbranch-loader-seen'
 
 /** The mark, turning. Below about 24 px its hooks run together, so buttons keep their small spinner. */
-export function LoaderMark({ size = 48, className }: { size?: number; className?: string }) {
+export function LoaderMark({ size = 34, className }: { size?: number; className?: string }) {
   return (
     <div className={cn('fb-loader', className)} style={{ width: size, height: size }} aria-hidden="true">
       <svg viewBox="0 0 64 64">
@@ -29,11 +29,11 @@ export function LoaderMark({ size = 48, className }: { size?: number; className?
 }
 
 /**
- * A 48 px mark beside a step that takes a while and has no known length, with the words that name the step (or a
+ * A 34 px mark beside a step that takes a while and has no known length, with the words that name the step (or a
  * `label` when there are none). The mark waits 0.4 s before it shows; the words show at once. Counts and percentages
  * stay words: where the app knows how far it is, that says more than any mark.
  */
-export function Loader({ children, label, size = 48, className }: { children?: React.ReactNode; label?: string; size?: number; className?: string }) {
+export function Loader({ children, label, size = 34, className }: { children?: React.ReactNode; label?: string; size?: number; className?: string }) {
   return (
     <div role="status" aria-busy="true" aria-label={children ? undefined : label} className={cn('fb-loader-inline fb-wait', className)}>
       <LoaderMark size={size} />
@@ -58,8 +58,8 @@ const turnOf = (mark: Element | null) => mark?.getAnimations?.().find((a) => (a 
 
 /**
  * The full-screen mark while a screen has nothing to show yet. With `ready` it ends on a whole turn and goes.
- * `first`: the app's own opening. The first time in this browser the mark shows at once and makes at least one full
- * turn even if the app is ready sooner; after that it waits 0.4 s like the others, so a quick load shows nothing.
+ * Every opening shows at least one full turn, even if the app is ready sooner.
+ * `first`: remember the first opening in this browser.
  * `cover`: hides what is drawn under it until the mark is done, so the tree does not appear behind a turning mark.
  */
 export function LoaderScreen({ ready, label, first = false, cover = false, className }: { ready: boolean; label: string; first?: boolean; cover?: boolean; className?: string }) {
@@ -83,10 +83,8 @@ export function LoaderScreen({ ready, label, first = false, cover = false, class
     const waited = performance.now() - since.current
     if (turn) {
       const at = turn.effect?.getComputedTiming().currentIteration
-      // Still in its 0.4 s wait: nothing was shown, so nothing is taken away.
-      if (at == null) { setGone(true); return }
       // Ends where the turn it is in ends: at rest, the same as where it started.
-      turn.effect?.updateTiming({ iterations: at + 1 })
+      turn.effect?.updateTiming({ iterations: (at ?? 0) + 1 })
       // The fade is set now, to begin where the turn ends, and runs on the compositor like the turn: a page busy at that
       // moment cannot make the mark wait at rest or the fade stutter. `leave` below only keeps the state in step.
       const end = turn.effect?.getComputedTiming().endTime
@@ -100,9 +98,8 @@ export function LoaderScreen({ ready, label, first = false, cover = false, class
       mark.addEventListener('animationiteration', leave, { once: true })
       return () => { stop = true; mark.removeEventListener('animationiteration', leave) }
     }
-    // Reduced motion, a still mark that fades: a quick load shows nothing; the first opening still holds a moment.
-    if (!fresh && waited < SHOW_AFTER_MS) { setGone(true); return }
-    const timer = setTimeout(leave, fresh ? Math.max(0, TURN_MS - waited) : 0)
+    // Reduced motion: keep the still mark visible for the same minimum time.
+    const timer = setTimeout(leave, Math.max(0, TURN_MS - waited))
     return () => { stop = true; clearTimeout(timer) }
   }, [ready, fresh, gone])
 
@@ -115,8 +112,8 @@ export function LoaderScreen({ ready, label, first = false, cover = false, class
   if (gone) return null
   return (
     <div ref={box} role="status" aria-busy={!leaving} aria-label={label} data-first={fresh ? '' : undefined}
-      className={cn('fb-loader-screen', !fresh && 'fb-wait', cover && 'cover', leaving && 'leaving', className)} suppressHydrationWarning>
-      <LoaderMark size={96} />
+      className={cn('fb-loader-screen', cover && 'cover', leaving && 'leaving', className)} suppressHydrationWarning>
+      <LoaderMark size={67} />
       {/* Before the page's code runs: the first opening in this browser shows the mark at once. */}
       {first && <script dangerouslySetInnerHTML={{ __html: `try{if(!localStorage.getItem(${JSON.stringify(SEEN_KEY)})){var b=document.currentScript.parentNode;b.classList.remove('fb-wait');b.setAttribute('data-first','')}}catch(e){}` }} />}
     </div>
