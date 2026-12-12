@@ -5,15 +5,17 @@
 - [Try the live demo](https://demo.folkbranch.com/): an invented family to look around in.
 - [Source code and README](https://github.com/danarkhipov/folkbranch)
 - [Install guide for AI agents](https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md): ask whether this computer or a server, install, open, connect over MCP.
+- [Guide for agents that work with an archive](https://github.com/danarkhipov/folkbranch/blob/main/docs/AGENT_GUIDE.md): what the app can do and the exact tool calls for people, sources, genogram, map and chronicle, review, privacy and import; over MCP the same text is the `describe_app` tool.
 - [Self-hosting guide](https://github.com/danarkhipov/folkbranch/blob/main/docs/SELF_HOSTING.md)
 - [Deploying on Railway, Render, Fly.io](https://github.com/danarkhipov/folkbranch/blob/main/docs/DEPLOY.md)
 - [Folkbranch website](https://folkbranch.com/): install, how it works, comparison, limits, FAQ
 - [Folkbranch compared with Ancestry, MyHeritage, Gramps Web and webtrees](https://folkbranch.com/alternatives/): what each is for, fairly
 - [Import and export GEDCOM](https://folkbranch.com/gedcom/): GEDCOM 5.5.1 and 7.0, Gramps, Excel and CSV; what carries over
 - [How to install Folkbranch](https://folkbranch.com/install/): Mac, Linux, Windows with Docker, a server with HTTPS, Railway; backups and updates
-- [Privacy in Folkbranch](https://folkbranch.com/privacy/): where data lives, no telemetry, roles, the living kept hidden
+- [Privacy in Folkbranch](https://folkbranch.com/privacy/): where data lives, no telemetry unless you switch on anonymous install counting, roles, the living kept hidden
+- [Changelog](https://folkbranch.com/changelog/): what is new in every released version, newest first; the app's About card links here
 - [Русская версия сайта](https://folkbranch.com/ru/)
-- Руководства по-русски: [сравнение](https://folkbranch.com/ru/alternatives/), [GEDCOM](https://folkbranch.com/ru/gedcom/), [установка](https://folkbranch.com/ru/install/), [приватность](https://folkbranch.com/ru/privacy/)
+- Руководства по-русски: [сравнение](https://folkbranch.com/ru/alternatives/), [GEDCOM](https://folkbranch.com/ru/gedcom/), [установка](https://folkbranch.com/ru/install/), [приватность](https://folkbranch.com/ru/privacy/), [журнал изменений](https://folkbranch.com/ru/changelog/)
 - [Releases and changelog](https://github.com/danarkhipov/folkbranch/releases)
 
 ## Facts
@@ -28,4 +30,4 @@
 - Limits: one author, young project; 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.9.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.9.0). Page updated 2026-12-01.
+Current release: 1.10.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.10.0). Page updated 2026-12-01.

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DATE_FORMATS } from '@/lib/dates-format'
 import { setFocus } from '@/lib/live'
 import { OpError } from '@/lib/ops/core'
 import * as media from '@/lib/ops/media'
@@ -8,6 +9,8 @@ import * as people from '@/lib/ops/people'
 import * as settings from '@/lib/ops/settings'
 import * as views from '@/lib/ops/views'
 import * as places from '@/lib/ops/places'
+import * as genogram from '@/lib/ops/genogram'
+import * as ties from '@/lib/ops/ties'
 import { applyPointGuess, placePointGuesses } from '@/lib/ops/place-guesses'
 import { getContacts, saveContacts } from '@/lib/ops/contacts'
 import { get, human, op, open, type Route } from '../router'
@@ -20,6 +23,16 @@ export const familyRoutes: Route[] = [
   human('POST', 'places/:id/merge', 'Merge another record of the same place into this one', async ({ actor, params, body }) => places.mergePlaces(actor, params.id, String(((await body()) as { from?: unknown })?.from ?? ''))),
   get('place-guesses', 'Places without a map point, each with up to three candidates from the GeoNames extract shipped with the app (matched on this server; editors only)', ({ actor }) => placePointGuesses(actor)),
   human('POST', 'place-guesses', 'Set a place\'s point from a GeoNames candidate: { placeId or text, geonameId }', async ({ actor, body }) => applyPointGuess(actor, await body())),
+  open('marker-kinds', "The archive's own genogram marker kinds and the catalogue kinds it hides", ({ actor }) => genogram.listMarkerKinds(actor)),
+  human('POST', 'marker-kinds', 'Add a genogram marker kind of the archive\'s own', async ({ actor, body }) => genogram.saveMarkerKind(actor, null, await body())),
+  human('PUT', 'marker-kinds/:id', 'Change a marker kind of the archive\'s own, or hide a catalogue one from the picker', async ({ actor, params, body }) => genogram.saveMarkerKind(actor, params.id, await body())),
+  human('DELETE', 'marker-kinds/:id', 'Delete a marker kind of the archive\'s own; cards that carry it lose that marker in the same change', ({ actor, params }) => genogram.deleteMarkerKind(actor, params.id)),
+  human('GET', 'marker-kinds/:id/uses', 'How many cards carry a marker kind', ({ actor, params }) => genogram.markerUses(actor, params.id)),
+  human('POST', 'marker-kinds/order', 'Put the archive\'s own marker kinds in this order', async ({ actor, body }) => genogram.orderMarkerKinds(actor, z.object({ ids: z.array(z.string()).max(500) }).parse(await body()).ids)),
+  open('tie-kinds', 'Kinds of relationship line between two people, with the ones the archive hides from the picker; readers are not told about sensitive kinds', ({ actor }) => ties.listTieKinds(actor)),
+  op('PUT', 'tie-kinds/:id', 'set_tie_kind_hidden', ({ params }, b) => ({ ...b, id: params.id })),
+  open('genogram', 'Whether markers of sexuality and gender identity are offered', () => ({ identity: genogram.identityMarkersOn() })),
+  human('PUT', 'genogram', 'Offer markers of sexuality and gender identity, or not (owner)', async ({ actor, body }) => genogram.setIdentityMarkers(actor, z.object({ identity: z.boolean() }).parse(await body()).identity)),
   open('repositories', 'Archives and other places sources are kept', ({ actor }) => places.listRepositories(actor)),
   human('POST', 'repositories', 'Add an archive', async ({ actor, body }) => places.saveRepository(actor, null, await body())),
   human('PUT', 'repositories/:id', 'Change an archive', async ({ actor, params, body }) => places.saveRepository(actor, params.id, await body())),
@@ -33,6 +46,8 @@ export const familyRoutes: Route[] = [
   human('DELETE', 'views/:id/pins', 'Let every card go', ({ actor, params }) => views.clearPins(actor, params.id)),
   open('me', 'Who is calling', ({ actor }) => ({ id: actor.userId, name: actor.name, role: actor.role, personId: actor.personId })),
   human('PATCH', 'me', 'Link my account to a card', async ({ actor, body }) => settings.setMyPerson(actor, z.object({ personId: z.string().nullable() }).parse(await body()).personId)),
+  human('PUT', 'me/date-format', 'Choose how I read dates (null follows the archive)', async ({ actor, body }) => { settings.setPersonalDateFormat(actor.userId, z.object({ format: z.enum(DATE_FORMATS).nullable() }).parse(await body()).format) }),
+  human('PUT', 'me/assistant-shown', 'Show or hide the AI assistant on my screen (a preference of the interface; agents are not affected)', async ({ actor, body }) => { settings.setAssistantShownFor(actor.userId, z.object({ on: z.boolean() }).parse(await body()).on) }),
   open('graph', 'Everyone and all links', ({ actor, req }) => {
     const page = people.graphForPage(actor)
     const tag: Record<string, string> = page.etag ? { ETag: page.etag, 'Cache-Control': 'private, no-cache' } : {}
@@ -71,4 +86,8 @@ export const familyRoutes: Route[] = [
   op('POST', 'relations/set-parents', 'set_parents'),
   op('POST', 'relations/:type/:id/move', 'move_relation', ({ params }, b) => ({ ...b, type: params.type, id: params.id })),
   op('DELETE', 'relations/:type/:id', 'remove_relation', ({ params }) => ({ type: params.type, id: params.id })),
+
+  op('POST', 'ties', 'add_tie'),
+  op('PATCH', 'ties/:id', 'update_tie', ({ params }, b) => ({ ...b, id: params.id })),
+  op('DELETE', 'ties/:id', 'remove_tie', ({ params }) => ({ id: params.id })),
 ]

@@ -4,6 +4,7 @@ export type Certainty = 'documented' | 'family' | 'assumed'
 export type ParentKind = 'birth' | 'adopted' | 'foster' | 'step'
 export type UnionKind = 'marriage' | 'civil'
 import { collator, langDef, langOf, type Lang } from './languages'
+import { DASH, formatDate, ISO_STYLE, isDateFormat, parseStored, type DateStyle } from './dates-format'
 export type { Lang }
 export type UnionEnd = '' | 'divorced' | 'separated' | 'widowed'
 
@@ -40,6 +41,49 @@ export interface Person {
   facts: Fact[]
   sources: Source[]
   claims: Claim[]
+  /** Genogram markers: roles, patterns and events of a life, from the catalogue in lib/genogram.ts or the archive's own. */
+  markers?: Marker[]
+}
+
+/** Who may see a marker besides editors. Unset: readers see it unless its kind is sensitive. */
+export type MarkerVisibility = 'readers' | 'editors'
+
+/** One genogram marker on a card: a kind from the catalogue (or the archive's own), with what is known about it. */
+export interface Marker {
+  id: string
+  /** A catalogue id ("money.patron") or the id of one of the archive's own kinds. */
+  kind: string
+  note?: string
+  /** Years or dates as written: "1930", "~1950". */
+  from?: string
+  to?: string
+  /** Where it is known from: a document, or who told it. */
+  source?: string
+  certainty?: Certainty
+  visibility?: MarkerVisibility
+}
+
+/** Stored direction of a tie: A towards B, or both ways. B towards A is stored as A and B swapped (lib/genogram-ties.ts). */
+export type TieDirection = 'forward' | 'mutual'
+
+/**
+ * A relationship line between two people, beyond kinship: close, cut off, in conflict, one cared for the other. A kind from
+ * the catalogue (lib/genogram-ties.ts) or, later, the archive's own. The same two people may have several over time.
+ */
+export interface Tie {
+  id: string
+  aId: string
+  bId: string
+  kind: string
+  direction: TieDirection
+  note?: string
+  /** Years or dates as written: "1930", "~1950". */
+  from?: string
+  to?: string
+  /** Where it is known from: a document, or who told it. */
+  source?: string
+  certainty?: Certainty
+  visibility?: MarkerVisibility
 }
 
 export type ClaimField = 'birthDate' | 'birthPlace' | 'deathDate' | 'deathPlace' | 'givenName' | 'patronymic' | 'surname' | 'maidenName'
@@ -133,6 +177,8 @@ export interface Graph {
   persons: Person[]
   parentChild: ParentLink[]
   unions: Union[]
+  /** Relationship lines between people. Optional so the fixtures and demo builders that make a Graph need not list them. */
+  ties?: Tie[]
 }
 
 /** Whether this person can talk to the assistant now, and if not, why. */
@@ -187,6 +233,9 @@ export interface Media {
   tags: MediaTag[]
 }
 
+/** What a history entry was about, for the icon beside it. */
+export type HistoryKind = 'person' | 'person-added' | 'person-removed' | 'people' | 'relation' | 'page' | 'photo' | 'story' | 'place' | 'source' | 'contact' | 'chronicle' | 'marker' | 'access' | 'undo' | 'redo' | 'other'
+
 export interface HistoryEntry {
   id: string
   at: number
@@ -195,6 +244,8 @@ export interface HistoryEntry {
   /** Made through a key by a program, not by a person in the app. */
   byAgent: boolean
   summary: string
+  /** What kind of thing changed. Not sent to readers. */
+  kind?: HistoryKind
   /** What exactly changed, in words. Not sent to readers. */
   details?: { label: string; before: string | null; after: string | null; personId?: string }[]
   /** The people this entry added, changed or removed. Not sent to readers. */
@@ -238,13 +289,46 @@ const openEnd = () => (typeof document !== 'undefined'
   ? langDef(langOf(document.documentElement.dataset.archiveLang ?? document.documentElement.lang)).openEnd
   : serverOpenEnd?.() ?? 'now')
 
-export function lifeYears(p: Person, unknown = '?', open: string = openEnd()): string {
-  const b = p.birthDate || (p.birthYear ? String(p.birthYear) : '')
-  const d = p.deathDate || (p.deathYear ? String(p.deathYear) : '')
+/** The server says how dates are read for the person being answered (their format, else the archive's); a browser reads its own page. */
+let serverDateStyle: (() => DateStyle) | null = null
+export const setDateStyle = (f: () => DateStyle) => { serverDateStyle = f }
+/** How this page reads dates: the format chosen in Settings (set on the root element by the app) and the language of the interface. */
+export const pageDateStyle = (): DateStyle => {
+  if (typeof document === 'undefined') return serverDateStyle?.() ?? { format: 'auto', lang: 'en' }
+  const root = document.documentElement.dataset.dateFormat
+  return { format: isDateFormat(root) ? root : 'auto', lang: langOf(document.documentElement.lang) }
+}
+
+/** The words of a life line, one per end: a date as the reader's format writes it, `whole` when it is a real date (which must not break inside) and not a free text. */
+export function lifeParts(p: Person, unknown = '?', open: string = openEnd(), style: DateStyle = pageDateStyle()): { text: string; whole: boolean }[] {
+  const raw = (date: string, year: number | null) => date || (year ? String(year) : '')
+  const b = raw(p.birthDate, p.birthYear), d = raw(p.deathDate, p.deathYear)
+  const part = (v: string) => ({ text: formatDate(v, style.lang, { format: style.format }), whole: !!parseStored(v) })
   // One date alone would not say whether it is a birth or a death, so a living person's range stays open.
-  if (p.living) return b ? `${b} – ${open}` : ''
+  if (p.living) return b ? [part(b), { text: open, whole: false }] : []
+  if (!b && !d) return []
+  return [b ? part(b) : { text: unknown, whole: false }, d ? part(d) : { text: unknown, whole: false }]
+}
+
+export const lifeYears = (p: Person, unknown = '?', open: string = openEnd(), style: DateStyle = pageDateStyle()): string => lifeParts(p, unknown, open, style).map((x) => x.text).join(DASH)
+
+/** A life's years for a tool or a file: dates in ISO whatever the person reads, joined by a plain dash. */
+export const lifeYearsData = (p: Person, unknown = '?'): string => lifeParts(p, unknown, openEnd(), ISO_STYLE).map((x) => x.text).join(' – ')
+
+/** A date cut to its year, keeping "~", "<" and ">": "1952-06-09" gives "1952", "~1895-03" gives "~1895". Text with no year stays as it is. */
+export const yearLabel = (date: string): string => {
+  const text = (date ?? '').trim()
+  const y = yearOf(text)
+  return y ? `${/^[~<>]/.test(text) ? text[0] : ''}${y}` : text
+}
+
+/** Years only, for rows where the name needs the room (pickers, lists in dialogs): "1952-06-09 – now" gives "1952 – now". */
+export function lifeYearsShort(p: Person, unknown = '?', open: string = openEnd()): string {
+  const b = yearLabel(p.birthDate || (p.birthYear ? String(p.birthYear) : ''))
+  const d = yearLabel(p.deathDate || (p.deathYear ? String(p.deathYear) : ''))
+  if (p.living) return b ? `${b}${DASH}${open}` : ''
   if (!b && !d) return ''
-  return `${b || unknown} – ${d || unknown}`
+  return `${b || unknown}${DASH}${d || unknown}`
 }
 
 /** First number that looks like a year: "~1876" → 1876, "1883 или 1886" (1883 or 1886) → 1883. */

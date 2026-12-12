@@ -2,6 +2,9 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 import { getDb, schema } from '../db'
+import { normalizeIcon } from '../icons'
+import { lastPosition, rootOf } from '../page-root'
+import { intoRoot, rowsOf, settleRoot } from './page-root'
 import { announceChange } from '../live'
 import { checkDemoPeople } from '../demo-mode'
 import { OpError } from '../op-error'
@@ -40,6 +43,7 @@ export const TRACKED = {
   persons: schema.persons,
   parentChild: schema.parentChild,
   unions: schema.unions,
+  ties: schema.ties,
   pages: schema.pages,
   media: schema.media,
   mediaTags: schema.mediaTags,
@@ -49,6 +53,7 @@ export const TRACKED = {
   repositories: schema.repositories,
   contacts: schema.contacts,
   chronicle: schema.chronicle,
+  markerKinds: schema.markerKinds,
   // What pointed at a card when the tree was replaced: an undo puts the accounts, invitations and views back too.
   user: schema.user,
   invites: schema.invites,
@@ -82,6 +87,13 @@ export class Changes {
   insert(table: Tracked, row: Row) {
     // Every way a person appears passes here: adding, importing, and undoing a delete.
     if (table === 'persons') checkDemoPeople()
+    // Whatever way a page arrives (an import, a merge, an undo of a delete), its icon is written in the current form.
+    if (table === 'pages' && typeof row.icon === 'string') row = { ...row, icon: normalizeIcon(row.icon) }
+    // A person has one root page: a page that asks for no parent (an import, a client of an older version, an undo) goes inside it.
+    if (table === 'pages' && !row.parentPageId && typeof row.personId === 'string') {
+      const to = intoRoot(this.db, row.personId)
+      if (to) row = { ...row, ...to }
+    }
     this.db.insert(TRACKED[table]).values(row as never).run()
     const after = this.get(table, row.id)
     this.list.push({ table, id: row.id, before: null, after })
@@ -91,6 +103,13 @@ export class Changes {
   update(table: Tracked, id: string, patch: Record<string, unknown>) {
     const before = this.get(table, id)
     if (!before) throw new OpError(404, 'not found')
+    if (table === 'pages' && typeof patch.icon === 'string') patch = { ...patch, icon: normalizeIcon(patch.icon) }
+    // "To the top level" means inside the root (the root itself stays where it is).
+    if (table === 'pages' && 'parentPageId' in patch && !patch.parentPageId) {
+      const rows = rowsOf(this.db, before.personId as string)
+      const root = rootOf(rows)
+      if (root && root.id !== id) patch = { ...patch, parentPageId: root.id, position: lastPosition(rows.filter((r) => r.id !== id), root) }
+    }
     this.db.update(TRACKED[table]).set(patch as never).where(eq(TRACKED[table].id, id)).run()
     const after = this.get(table, id)!
     // History keeps only what changed: undo needs no more, and a page's text is not stored again for a new title.
@@ -136,11 +155,34 @@ interface Meta {
 
 const COALESCE_MS = 10 * 60 * 1000
 
+/**
+ * Something that must be written in the same transaction as the next change made in this call, or not at all: the sync
+ * engine's receipt (lib/sync-server/receipts.ts), so a change and the record that it was made can never be found apart.
+ */
+const inTransaction = new AsyncLocalStorage<{ run: () => void; done: boolean }>()
+export async function withTransactionHook<T>(run: () => void, fn: () => T | Promise<T>): Promise<{ result: T; ran: boolean }> {
+  const hook = { run, done: false }
+  const result = await inTransaction.run(hook, fn)
+  return { result, ran: hook.done }
+}
+/** Runs the hook inside the transaction `tx` opens; a transaction that is rolled back takes the hook's write with it, so it runs again next time. */
+function withHook<T>(tx: (inside: () => void) => T): T {
+  const hook = inTransaction.getStore()
+  let ran = false
+  try {
+    return tx(() => { if (hook && !hook.done) { hook.run(); hook.done = ran = true } })
+  } catch (e) {
+    if (ran) hook!.done = false
+    throw e
+  }
+}
+
 /** The one write path: UI, REST and (later) MCP all go through here. */
 export function mutate<T>(actor: Actor, meta: Meta, fn: (c: Changes) => T): T {
   const db = getDb()
   let changed = false
-  const result = db.transaction(() => {
+  const result = withHook((hook) => db.transaction(() => {
+    hook()
     const c = new Changes()
     const out = fn(c)
     changed = c.list.length > 0
@@ -149,7 +191,7 @@ export function mutate<T>(actor: Actor, meta: Meta, fn: (c: Changes) => T): T {
       meta.personIds?.forEach((id) => group!.personIds.add(id))
     } else if (c.list.length) writeHistory(actor, meta, c.list)
     return out
-  })
+  }))
   if (changed || !meta.silentWhenUnchanged) announceChange()
   return result
 }
@@ -158,7 +200,8 @@ let group: { changes: Change[]; personIds: Set<string> } | null = null
 
 /** Several operations become one transaction and one history entry, undone with one click. */
 export function mutateGroup<T>(actor: Actor, summary: string, fn: () => T): { result: T; historyId: string | null } {
-  const done = getDb().transaction(() => {
+  const done = withHook((hook) => getDb().transaction(() => {
+    hook()
     group = { changes: [], personIds: new Set() }
     try {
       const result = fn()
@@ -167,7 +210,7 @@ export function mutateGroup<T>(actor: Actor, summary: string, fn: () => T): { re
     } finally {
       group = null
     }
-  })
+  }))
   announceChange()
   return done
 }
@@ -195,8 +238,8 @@ function recordHistory(actor: Actor, meta: Meta, changes: Change[], undoOf?: str
     // Only onto the newest entry: merging past somebody else's edit would take it along on undo.
     const newest = db.select({ id: schema.history.id, key: schema.history.key }).from(schema.history).orderBy(desc(schema.history.at)).limit(1).get()
     const last = newest?.key === meta.key ? db.select().from(schema.history).where(eq(schema.history.id, newest.id)).get() : undefined
-    // The assistant's edits stay apart: undoing one answer must not take the person's own edit along.
-    if (!actor.assistant && last && !last.actorName.includes('→') && last.key === meta.key && last.userId === actor.userId && (last.tokenId ?? undefined) === actor.tokenId && !last.undoneAt && now - last.at < COALESCE_MS) {
+    // The assistant's edits stay apart: undoing one answer must not take the person's own edit along. A token's too: each of its calls is one deliberate step, and undo takes back that step only.
+    if (!actor.assistant && !actor.tokenId && last && !last.actorName.includes('→') && last.key === meta.key && last.userId === actor.userId && (last.tokenId ?? undefined) === actor.tokenId && !last.undoneAt && now - last.at < COALESCE_MS) {
       const prev = JSON.parse(last.changes) as Change[]
       const merged = [
         ...prev.filter((p) => !changes.some((ch) => ch.table === p.table && ch.id === p.id)),
@@ -234,6 +277,8 @@ export const REFERENCES: { table: Tracked; column: string; to: 'persons' | 'medi
   { table: 'parentChild', column: 'childId', to: 'persons' },
   { table: 'unions', column: 'aId', to: 'persons' },
   { table: 'unions', column: 'bId', to: 'persons' },
+  { table: 'ties', column: 'aId', to: 'persons' },
+  { table: 'ties', column: 'bId', to: 'persons' },
   { table: 'pages', column: 'personId', to: 'persons' },
   { table: 'mediaTags', column: 'personId', to: 'persons' },
   { table: 'mediaTags', column: 'mediaId', to: 'media' },
@@ -273,25 +318,32 @@ export function purgeOrphans(c: Changes) {
     if (r.avatarMediaId && !known.media.has(r.avatarMediaId)) c.update('persons', r.id, { avatarMediaId: null, avatarCrop: null })
 }
 
+const withIcon = <T extends Record<string, unknown> | null>(r: T): T => (r && typeof r.icon === 'string' ? ({ ...r, icon: normalizeIcon(r.icon) } as T) : r)
+
 type HistoryRow = typeof schema.history.$inferSelect
 
 /** Puts back only what a change touched, and refuses when somebody has changed it since. */
 function revertChanges(db: ReturnType<typeof getDb>, changes: Change[], c: Changes) {
+  // An entry made before page icons became Lucide holds an emoji: it is compared and put back in the current form.
+  changes = changes.map((ch) => (ch.table === 'pages' ? { ...ch, before: withIcon(ch.before), after: withIcon(ch.after) } : ch))
   // Pages this entry removes. A child written after them, and not removed itself, goes to the top
   // level rather than pointing at a page that is no longer there.
   const removedPages = new Set(changes.filter((ch) => ch.table === 'pages' && !ch.before).map((ch) => ch.id))
   for (const ch of [...changes].reverse()) {
     if (!ch.before) {
+      c.remove(ch.table, ch.id)
       if (ch.table === 'pages') {
+        // Removed first, so a child left behind goes inside the root that is still there (or becomes it).
         for (const child of db.select({ id: schema.pages.id }).from(schema.pages).where(eq(schema.pages.parentPageId, ch.id)).all())
           if (!removedPages.has(child.id)) c.update('pages', child.id, { parentPageId: null })
       }
-      c.remove(ch.table, ch.id)
     } else if (!ch.after) {
       const exists = db.select({ id: TRACKED[ch.table].id }).from(TRACKED[ch.table]).where(eq(TRACKED[ch.table].id, ch.id)).get()
       if (!exists && !pairTaken(ch.table, ch.before)) c.insert(ch.table, ch.before)
     } else {
       const now = db.select().from(TRACKED[ch.table]).where(eq(TRACKED[ch.table].id, ch.id)).get() as Row | undefined
+      // An account the owner closed since stays closed: an undo never brings back someone's access.
+      if (!now && (ch.table === 'user' || ch.table === 'invites')) continue
       if (!now) throw new OpError(409, 'changed later: undo the newer edit first')
       // Only what this entry changed goes back, and only if nobody has changed it since.
       // A value already back at its old one was taken back by an earlier partial undo: leave it.
@@ -311,8 +363,11 @@ function undoEntry(actor: Actor, entry: HistoryRow, summary: string) {
   // A token may take back its own changes, never a person's.
   if (actor.tokenId && entry.tokenId !== actor.tokenId) throw new OpError(403, 'a token can undo only its own changes')
   const c = new Changes()
-  revertChanges(db, JSON.parse(entry.changes) as Change[], c)
+  const changes = JSON.parse(entry.changes) as Change[]
+  revertChanges(db, changes, c)
   purgeOrphans(c)
+  // Pages an old entry put back at the top level, next to the root that is there now, go inside it.
+  if (changes.some((ch) => ch.table === 'pages')) for (const personId of JSON.parse(entry.personIds) as string[]) settleRoot(c, db, personId)
   db.update(schema.history).set({ undoneAt: Date.now() }).where(eq(schema.history.id, entry.id)).run()
   // Undoing a rollback puts the entry it took back into effect again.
   if (entry.undoOf) db.update(schema.history).set({ undoneAt: null }).where(eq(schema.history.id, entry.undoOf)).run()
@@ -368,7 +423,7 @@ function touchesPerson(db: ReturnType<typeof getDb>, ch: Change, personId: strin
   if (ch.table === 'persons') return ch.id === personId
   const row = (ch.after ?? ch.before) as Row | null
   if (!row) return false
-  if (ch.table === 'parentChild' || ch.table === 'unions') {
+  if (ch.table === 'parentChild' || ch.table === 'unions' || ch.table === 'ties') {
     const ends = endsOf(row)
     if (ends.length) return ends.includes(personId)
     const now = db.select().from(TRACKED[ch.table]).where(eq(TRACKED[ch.table].id, ch.id)).get() as Row | undefined

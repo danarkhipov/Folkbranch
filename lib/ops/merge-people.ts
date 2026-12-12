@@ -4,9 +4,13 @@ import { eq, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { cardCertainty, mergeClaims } from '../claims'
 import { getDb, schema } from '../db'
-import { personName, yearOf, type Claim, type ClaimField, type Fact, type Source } from '../types'
+import { uniteMarkers } from '../genogram'
+import { personName, yearOf, type Claim, type ClaimField, type Fact, type Marker, type Source } from '../types'
 import { Actor, Changes, mutate, mutateGroup, newId, OpError, requireRole } from './core'
+import { rootOf } from '../page-root'
 import { getPersonRow } from './people'
+import { rowsOf, settleRoot } from './page-root'
+import { moveTies } from './ties'
 import { mapChronicleStrings, replaceDefaultMention } from './chronicle-mentions'
 import { getSetting, say, tell, setSetting } from './settings'
 
@@ -112,6 +116,7 @@ const input = z.object({
 
 const sameFact = (f: Fact) => JSON.stringify([f.kind, f.date, f.place, f.note, f.source ?? ''])
 const sameSource = (s: Source) => s.id ?? JSON.stringify([s.title, s.ref, s.page, s.url])
+/** One marker of a kind for one span of years: the same marker on both cards is kept once, with the kept card's note. */
 const unite = <T>(a: T[], b: T[], key: (x: T) => string) => { const seen = new Set(a.map(key)); return [...a, ...b.filter((x) => !seen.has(key(x)))] }
 
 /** A mention in a text names the person by id, wherever it sits in the document. */
@@ -144,6 +149,8 @@ function movePeopleLinks(c: Changes, keepId: string, dropId: string) {
     c.remove('unions', x.id)
     if (Object.keys(fill).length) c.update('unions', twin.id, fill)
   }
+  // Relationship lines follow the person too; one between the two cards has nobody left to join.
+  moveTies(c, keepId, dropId)
 }
 
 function moveContent(c: Changes, keepId: string, dropId: string, keepName: string, dropName: string, chosenName: string) {
@@ -175,7 +182,10 @@ function moveContent(c: Changes, keepId: string, dropId: string, keepName: strin
       c.update('chronicle', row.id, { people, title, body, updatedAt: Math.max(Date.now(), row.updatedAt + 1) })
     }
   }
+  // Both had a main page: the kept person's stays the root, and the other's, with what is inside it, goes inside it.
+  const keepRoot = rootOf(rowsOf(db, keepId))?.id
   for (const p of db.select({ id: schema.pages.id }).from(schema.pages).where(eq(schema.pages.personId, dropId)).all()) c.update('pages', p.id, { personId: keepId })
+  settleRoot(c, db, keepId, keepRoot)
   for (const p of db.select({ id: schema.pages.id, content: schema.pages.content }).from(schema.pages).all()) {
     const next = renamed(p.content, dropId, keepId)
     if (next !== p.content) c.update('pages', p.id, { content: next })
@@ -264,6 +274,7 @@ export function mergePeople(actor: Actor, raw: unknown) {
       facts: JSON.stringify(unite(list<Fact>(keep.facts), list<Fact>(drop.facts), sameFact)),
       sources: JSON.stringify(sources),
       claims: JSON.stringify(claims),
+      markers: JSON.stringify(uniteMarkers(list<Marker>(keep.markers), list<Marker>(drop.markers))),
       updatedAt: Math.max(Date.now(), keep.updatedAt + 1),
     }
     movePeopleLinks(c, keepId, dropId)

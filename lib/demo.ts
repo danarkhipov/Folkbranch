@@ -281,6 +281,7 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
         givenName: n.given, surname: n.surname, maidenName: n.maiden ?? '', patronymic: n.patronymic ?? '', otherNames: n.nick ?? '', sex: p.sex,
         birthDate: p.birth, birthPlace: placeName(p.birthPlace), deathDate: p.death, deathPlace: placeName(p.deathPlace), certainty: p.certainty, facts,
         tags: tagsOf(p, data.facts, demo), sources,
+        markers: (data.markers ?? []).filter((m) => m.person === p.key).map((m) => ({ id: newId(), kind: m.kind, ...(m.from ? { from: m.from } : {}), ...(m.to ? { to: m.to } : {}), ...(m.note[demo] ? { note: m.note[demo] } : {}) })),
       })
       ids.set(p.key, id)
     }

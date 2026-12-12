@@ -3,11 +3,13 @@
 // (map-atlas), the trails (map-trails) and the faces (map-people) are drawn from it; the camera (map-follow) holds
 // still unless someone would leave the view; the bar (map-timeline-bar) plays and scrubs the clock.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { LocateFixed, Newspaper } from 'lucide-react'
+import { appAtLeast, appLeft, appRight, useAppAtLeast } from '@/lib/app-box'
+import { LocateFixed, Newspaper, Plus } from 'lucide-react'
 import { api, avatarUrl, useApp } from '@/lib/client'
+import { showToast, hideToast } from '@/components/ui/toast'
 import { peopleWords } from '@/lib/names'
 import { aheadPoints } from '@/lib/map-camera'
 import { marksAt } from '@/lib/map-layout'
@@ -16,6 +18,7 @@ import { mercator } from '@/lib/map-motion'
 import { msAt, schedule, yearAtMs } from '@/lib/map-pacing'
 import { generationWords } from '@/lib/map-scrub'
 import { eventYear, lifeSpan, mapTimeline, positionAt, routePoints, routeStops, sinceAt, trackLegs, withoutKinds, type MapTimeline, type Position, type RouteStop, type Track } from '@/lib/map-timeline'
+import { formatDate } from '@/lib/dates-format'
 import { lifeYears, personName, type Graph, type Place } from '@/lib/types'
 import { byStanding, chronicleRange, entryBounds, entryFade, entryMoment, erasOf, pickText, type ChronicleList, type ChronicleSwitches, type Entry, type Shape } from '@/lib/chronicle'
 import { useLayers } from '@/lib/map-layers'
@@ -31,8 +34,12 @@ import { FADE_YEARS, PeopleLayer, RING_ZOOM, type Mark, type StackHit } from './
 import { MapPlaceCard, type PlaceCardProps } from './map-place-card'
 import { TimelineBar, type BarEra, type BarEvent, type BarFocus, type Show } from './map-timeline-bar'
 import { agePulses, drawGhost, drawTrails, ghostKey, type LineDraw, type TrailState } from './map-trails'
+import { MapLegend } from './map-layers'
+import { LoaderScreen } from './ui/loader'
 
 /** How far ahead the camera looks while playing, in ms of what the screen will show. */
+/** The room the assistant's button takes above the timeline: its height and a gap. */
+const ASSISTANT_ROOM = 52
 const LOOKAHEAD_MS = 4000
 /** How often, while playing, the camera asks whether it should move. */
 const CAMERA_EVERY_MS = 250
@@ -162,7 +169,8 @@ const narrow = () => matchMedia('(max-width: 640px)').matches
  * `root`: the person the tree's current view is drawn from, if it is narrowed to one; a line may end there.
  */
 export default function MapView({ card: cardOpen, onCard, sideOpen = false, root = null }: { card: boolean; onCard: (open: boolean) => void; sideOpen?: boolean; root?: string | null }) {
-  const { t, lang, archiveLang, view, graph, family, me, focus, byId, focusId } = useApp()
+  const { t, lang, archiveLang, dates, view, graph, family, me, focus, byId, focusId, confirm, notify, assistantShown } = useApp()
+  const qc = useQueryClient()
   const { data: places, isSuccess } = useQuery({ queryKey: ['places'], queryFn: () => api<Place[]>('places') })
   // What was going on around the family, when the owner's switches show it (Settings > Map): `history` draws the
   // shapes, `words` the marks on the bar, the chip, the card and the front page. Off, nothing of it is asked for or
@@ -312,6 +320,8 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   // Read once, before anything writes the address.
   const [urlYear] = useState(() => (typeof location !== 'undefined' ? readYear() : null))
   const box = useRef<HTMLDivElement>(null)
+  // The mark turns while the map waits unseen for its first view (map-waiting), then ends its turn and goes.
+  const [mapShown, setMapShown] = useState(false)
   const engine = useRef<Engine | null>(null)
   /**
    * Someone picked on the map is followed; on a phone the sheet stays closed until "Open" in the bar. Along a line,
@@ -361,6 +371,8 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   useLayoutEffect(() => { tr.current = t })
   const langRef = useRef(lang)
   useLayoutEffect(() => { langRef.current = lang })
+  const datesRef = useRef(dates)
+  useLayoutEffect(() => { datesRef.current = dates })
   /** Faces, names and marks laid out again; set below, once the layout can read the moment. */
   const relayout = useRef(() => {})
   const sweepingRef = useRef(false)
@@ -370,6 +382,12 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
 
   const [atlasLost, setAtlasLost] = useState(false)
   const retryAtlas = useRef(() => {})
+  // The lost world map is a notice that stays, with a way to try again (the shared Toast).
+  useEffect(() => {
+    if (!atlasLost) return
+    showToast({ id: 'atlas-lost', text: t('The world map did not load. People and routes still show without it.'), variant: 'warning', duration: null, actions: [{ label: t('Try again'), run: () => retryAtlas.current() }] })
+    return () => hideToast('atlas-lost')
+  }, [atlasLost]) // eslint-disable-line react-hooks/exhaustive-deps
   const addAtlas = (atlas: Awaited<ReturnType<typeof loadAtlas>>) => {
     const e = engine.current
     if (!e) return
@@ -383,6 +401,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   useEffect(() => {
     if (!box.current) return
     let gone = false
+    let sizeWatch: ResizeObserver | undefined
     void import('leaflet').then(async (L) => {
       if (gone || !box.current) return
       // No zoom steps: a pinch on a phone ends where the fingers left it, as the trackpad one does, instead of zooming on
@@ -392,7 +411,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       L.control.zoom({ position: 'bottomright' }).addTo(m)
       smoothTouchZoom(L, m)
       // Shown once the family's first view is set; if the family never comes, the plain map is shown anyway.
-      setTimeout(() => box.current?.classList.remove('map-waiting'), 1500)
+      setTimeout(() => { box.current?.classList.remove('map-waiting'); setMapShown(true) }, 1500)
       if (process.env.NODE_ENV !== 'production') (window as unknown as { __fbMap?: unknown }).__fbMap = m
       m.createPane('atlas').style.zIndex = '150'
       m.createPane('ghosts').style.zIndex = '340'
@@ -407,25 +426,29 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       chron.current.colors = { ink: cssVar('--ink', '#2a2620'), inkSoft: cssVar('--ink-soft', '#6f685b'), accent: cssVar('--accent', '#a4502e'), paper: cssVar('--paper', '#f7f3ea'), sans: cssVar('--font-sans', 'sans-serif'), serif: cssVar('--font-serif', 'serif') }
       const trails: CanvasLayer = { layer: live.layer, redraw: () => { ghost.redraw(); live.redraw() } }
       state.current.accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a4502e'
-      const people = new PeopleLayer(L, m, { avatar: (id) => faceOf.current(id), pick: (id) => pick.current(id), stack: (h) => openStack.current(h), t: (k) => tr.current(k), people: (n) => peopleWords(n, langRef.current), hover: (id) => { state.current.hover = id ? state.current.tracks.find((t) => t.personId === id) ?? null : null; engine.current?.live.redraw() } })
+      const people = new PeopleLayer(L, m, { avatar: (id) => faceOf.current(id), pick: (id) => pick.current(id), stack: (h) => openStack.current(h), t: (k) => tr.current(k), date: (v) => formatDate(v, datesRef.current.lang, { format: datesRef.current.format }), people: (n) => peopleWords(n, langRef.current), hover: (id) => { state.current.hover = id ? state.current.tracks.find((t) => t.personId === id) ?? null : null; engine.current?.live.redraw() } })
       const follow = new Follow(L, m, () => insets(m), () => setFollowing(false))
       // Without the base map the family still stands and travels on plain paper, and the atlas can be asked again.
-      const atlas = await loadAtlas(L).catch(() => null)
+      const atlas = await loadAtlas(L, () => langRef.current).catch(() => null)
       if (gone) { m.remove(); return }
       engine.current = { L, map: m, people, trails, live, ghost, names: { group: L.layerGroup(), place: () => {} }, follow, chronicle: null }
       if (atlas) addAtlas(atlas)
       else setAtlasLost(true)
       retryAtlas.current = () => {
         setAtlasLost(false)
-        void loadAtlas(L).then((a) => { if (!gone) addAtlas(a) }, () => { if (!gone) setAtlasLost(true) })
+        void loadAtlas(L, () => langRef.current).then((a) => { if (!gone) addAtlas(a) }, () => { if (!gone) setAtlasLost(true) })
       }
       // Labels are laid out again when the map comes to rest, never during a move. A move closes the place card.
       m.on('moveend', () => relayout.current())
       m.on('movestart', () => setCard(null))
+      // Leaflet hears only of the window's size: the docked chat narrows the map's box, so it is told.
+      sizeWatch = new ResizeObserver(() => m.invalidateSize({ animate: false }))
+      sizeWatch.observe(box.current)
       setReady(true)
     })
     return () => {
       gone = true
+      sizeWatch?.disconnect()
       engine.current?.map.remove()
       engine.current = null
       setReady(false)
@@ -696,6 +719,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       relayout.current()
       e.trails.redraw()
       box.current?.classList.remove('map-waiting')
+      setMapShown(true)
       return
     }
     st.positions = place(st.year)
@@ -819,7 +843,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     notOnMap: lineGapIds?.size ? { count: lineGapIds.size, words: `${peopleWords(lineGapIds.size, lang)} ${t('not on the map')}`, onShow: () => setGapsOpen(true) } : undefined,
   }
   const chip = chipPerson && isSuccess && (
-    <FollowChip name={personName(chipPerson) || t('No name')} to={line ? endName : null} face={faceFor(chipPerson.id)} years={lifeYears(chipPerson, '?', t('now'))}
+    <FollowChip name={personName(chipPerson) || t('No name')} to={line ? endName : null} face={faceFor(chipPerson.id)} years={lifeYears(chipPerson, '?', t('now'), dates)}
       missing={missing} cardOpen={cardOpen} onOpen={openCard} onStop={unfollow} line={chipLine || null} />
   )
 
@@ -860,14 +884,17 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     const root = document.documentElement.style
     const measure = () => {
       const r = el.getBoundingClientRect()
-      root.setProperty('--map-timeline-clearance', `${Math.ceil(map.clientHeight - r.top + 6)}px`)
+      const top = Math.ceil(map.clientHeight - r.top + 6)
+      // Above the timeline stands the assistant's button (a viewer by link, or a person who turned it off, has none); the chronicle and the legend keep clear of it.
+      root.setProperty('--map-timeline-top', `${top}px`)
+      root.setProperty('--map-timeline-clearance', `${top + (assistantShown ? ASSISTANT_ROOM : 0)}px`)
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     ro.observe(map)
-    return () => { ro.disconnect(); root.removeProperty('--map-timeline-clearance') }
-  }, [])
+    return () => { ro.disconnect(); root.removeProperty('--map-timeline-clearance'); root.removeProperty('--map-timeline-top') }
+  }, [assistantShown])
 
   // The person card on a wide screen: the bar keeps to the room left of it (a phone's card is a sheet below).
   useEffect(() => {
@@ -876,7 +903,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     let ro: ResizeObserver | null = null, raf = 0, tries = 0
     const set = () => {
       const r = document.querySelector('aside.panel')?.getBoundingClientRect()
-      const right = r?.width && r.left > innerWidth * 0.35 ? Math.round(innerWidth - r.left + 4) : 0
+      const right = r?.width && r.left - appLeft() > (appRight() - appLeft()) * 0.35 ? Math.round(appRight() - r.left + 4) : 0
       wrap.style.setProperty('--map-card', `${right}px`)
     }
     const find = () => {
@@ -897,7 +924,8 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   const shownYear = Math.floor(clock.shown)
   const [chronicleOpen, setChronicleOpen] = useState(false)
   const [editingChronicle, setEditingChronicle] = useState<{ key: string | null } | null>(null)
-  if (chronicleOpen && (sideOpen || (cardOpen && !matchMedia('(min-width: 1360px)').matches))) setChronicleOpen(false)
+  const wide1360 = useAppAtLeast(1360)
+  if (chronicleOpen && (sideOpen || (cardOpen && !wide1360))) setChronicleOpen(false)
   /** An entry's headline: the moment goes inside it, and the camera frames its shape with the relatives it names. */
   const goToEntry = (entry: Entry) => {
     const e = engine.current
@@ -954,7 +982,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     story,
     onStory: (x) => { if (x) goToEntry(x); else if (followKey) focus(null, { center: false }); setStory(x?.key ?? null) },
     // A relative's line: the moment goes to the line's year and the map follows them.
-    onPerson: (id, year) => { if (year !== undefined) clock.seek(year, true); if (!matchMedia('(min-width: 1360px)').matches) setChronicleOpen(false); follow(id) },
+    onPerson: (id, year) => { if (year !== undefined) clock.seek(year, true); if (!appAtLeast(1360)) setChronicleOpen(false); follow(id) },
     onHover: (id) => engine.current?.people.highlight(id),
     faceFor,
     nameOf: (id) => { const p = byId.get(id); return (p && personName(p)) || t('No name') },
@@ -971,24 +999,65 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     e.follow.fit(keepInView(clock.at.current, 0), true)
   }
 
+  // The locate card stands on the rail's own axis, as wide as it is: where the rail is, it is read from the page.
+  useEffect(() => {
+    const root = document.documentElement
+    const names = ['--rail-right', '--rail-w', '--rail-above', '--rail-below']
+    let ro: ResizeObserver | undefined, mo: MutationObserver | undefined, raf = 0, tries = 0
+    const rail = () => document.querySelector<HTMLElement>('.view-tools')
+    const set = () => {
+      const el = rail()
+      if (!el) return
+      root.style.setProperty('--rail-right', `${root.clientWidth - el.offsetLeft - el.offsetWidth}px`)
+      root.style.setProperty('--rail-w', `${el.offsetWidth}px`)
+      root.style.setProperty('--rail-above', `${root.clientHeight - el.offsetTop + 8}px`)
+      root.style.setProperty('--rail-below', `${el.offsetTop + el.offsetHeight + 8}px`)
+    }
+    const find = () => {
+      const el = rail()
+      if (!el) { if (tries++ < 60) raf = requestAnimationFrame(find); return }
+      ro = new ResizeObserver(set); ro.observe(el)
+      mo = new MutationObserver(set); mo.observe(el, { attributes: true, attributeFilter: ['style'] })
+      set()
+    }
+    find()
+    addEventListener('resize', set)
+    return () => {
+      cancelAnimationFrame(raf); ro?.disconnect(); mo?.disconnect(); removeEventListener('resize', set)
+      for (const n of names) root.style.removeProperty(n)
+    }
+  }, [])
+
+  // The owner can always add an event here. With the chronicle off (as it starts), the first event offers to turn it on,
+  // so the button is never a dead end and an event is never saved where nobody can see it.
+  const startEvent = async () => {
+    if (!switches.data?.chronicle) {
+      if (!await confirm(t('Turn on the chronicle to add an event?'), t('Turn on and add'), t('The chronicle shows dated events on the map for the people you choose. You can change who sees it in Settings → Map.'), true)) return
+      try { qc.setQueryData(['chronicle', 'switches'], await api<ChronicleSwitches>('chronicle', { method: 'PUT', json: { chronicle: true } })) }
+      catch { notify(t('Could not save')); return }
+    }
+    if (!parts) setParts(await import('./map-chronicle-parts'))
+    setEditingChronicle({ key: null })
+  }
+  const addEvent = me.role === 'owner' && !me.guest ? (
+    <button type="button" className="bar-btn map-chronicle-add" aria-label={t('Add event')} title={t('Add event')} aria-haspopup="dialog" aria-expanded={!!editingChronicle} onClick={() => void startEvent()}>
+      <Plus size={15} aria-hidden="true" /><span className="map-add-long">{t('Add event')}</span><span className="map-add-short">{t('Event')}</span>
+    </button>
+  ) : undefined
+
   const followLabel = focusTrack ? t('Follow {name}').replace('{name}', () => focusTrack.name) : t('Follow the family')
   return (
     <>
       <div ref={box} role="region" aria-label={t('Family map')} className="family-map map-waiting fixed inset-0 z-0" />
+      <LoaderScreen ready={mapShown} label={t('Loading')} />
       {history && parts && <parts.ChronicleMapDescription entries={entries} shapes={shapes} year={clock.shown} story={storying ? story : null} showTitles={words} />}
       {isSuccess && !data.tracks.length && (
         <div className="float fixed left-1/2 top-1/2 z-10 max-w-sm -translate-x-1/2 -translate-y-1/2 p-4 text-sm text-ink-soft">
           {t('No event has both a place with coordinates and a year yet. Add coordinates to places under Places.')}
         </div>
       )}
-      {atlasLost && (
-        <div role="alert" className="float fixed left-1/2 top-16 z-20 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 py-1 pl-3 pr-1 text-sm max-sm:top-16">
-          <span>{t('The world map did not load. People and routes still show without it.')}</span>
-          <button type="button" className="bar-btn flex-none" onClick={() => retryAtlas.current()}>{t('Try again')}</button>
-        </div>
-      )}
       {/* Before the bar in the page, as it is on the screen: top left, then the bar at the bottom. */}
-      {words && parts && !chronicleOpen && !sideOpen && (!cardOpen || matchMedia('(min-width: 1360px)').matches) && (me.role === 'owner' && !me.guest || ordered.length > 0 || !chronicle.isSuccess) && (
+      {words && parts && !chronicleOpen && !sideOpen && (!cardOpen || wide1360) && (me.role === 'owner' && !me.guest || ordered.length > 0 || !chronicle.isSuccess) && (
         <button type="button" className="chronicle-tab float" aria-label={t('Open the chronicle')} aria-controls="chronicle-panel" aria-expanded={false} onClick={() => setChronicleOpen(true)}><Newspaper size={15} aria-hidden /><span>{t('Chronicle')}</span></button>
       )}
       {words && parts && (
@@ -996,15 +1065,16 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
           owner={me.role === 'owner' && !me.guest} personCard={cardOpen} sideOpen={sideOpen} open={chronicleOpen} onClose={() => { setChronicleOpen(false); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.chronicle-tab')?.focus()) }} onAdd={() => setEditingChronicle({ key: null })} onJump={(x) => clock.seek(entryMoment(x), true)} onRetry={() => chronicle.refetch()} actions={chronicleActions} show={chronicleShow} />
       )}
       <MapGaps data={data} only={gapsOpen ? lineGapIds : null} open={gapsOpen || undefined} onOpen={(v) => { if (!v) setGapsOpen(false) }} />
+      <MapLegend />
       <div ref={bar}>
         <TimelineBar min={range.min} max={range.max} year={clock.shown} playing={clock.playing} speed={clock.speed} show={show} counts={counts}
-          events={barEvents} focus={barFocus} listen={clock.listen} chip={chip}
+          events={barEvents} focus={barFocus} listen={clock.listen} chip={chip} action={addEvent}
           onSeek={clock.seek} onPlay={play} onSpeed={clock.nextSpeed}
           eras={words ? barEras : NO_ERAS} />
       </div>
       {parts && editingChronicle && <parts.ChronicleEditor entryKey={editingChronicle.key} year={shownYear} show={chronicleShow} onClose={() => setEditingChronicle(null)} />}
       {!following && (
-        <button type="button" className="map-follow float bar-btn fixed right-3 top-16 z-10 text-ink" aria-label={followLabel} onClick={followAgain} title={focusTrack ? t('The camera goes back to this person and stays with them') : t('The camera goes where people are moving; pick someone on the map to follow only them')}>
+        <button type="button" className="map-follow float bar-btn fixed z-10 text-ink" aria-label={followLabel} onClick={followAgain} title={focusTrack ? t('The camera goes back to this person and stays with them') : t('The camera goes where people are moving; pick someone on the map to follow only them')}>
           <LocateFixed size={16} aria-hidden="true" /><span>{followLabel}</span>
         </button>
       )}

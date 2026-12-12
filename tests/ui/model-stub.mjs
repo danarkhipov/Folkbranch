@@ -2,6 +2,7 @@
 // from a script chosen by the last question, and costs nothing. It sends slowly on purpose, so the screen can be watched
 // while the assistant works. Questions it understands:
 //   READ:<id>,<id>,...   the model asks for get_people, writing the call out slowly, then says "Done." after the answer
+//   CALL:name:{json};name:{json}   the model calls these tools one after the other, one per step, then says "Done."
 //   anything else         a short answer after a pause
 import { createServer } from 'node:http'
 
@@ -30,6 +31,17 @@ export function startModelStub(port, { pause = 700, piece = 450 } = {}) {
     const say = async (s) => { await sleep(pause); res.write(chunk({ role: 'assistant', content: s.slice(0, 4) })); await sleep(80); res.write(chunk({ content: s.slice(4) })) }
     const done = (reason) => { res.write(chunk({}, reason)); res.write(usage); res.end('data: [DONE]\n\n') }
     const ids = /READ:([\w,-]+)/.exec(ask)?.[1]?.split(',')
+    const script = /^CALL:(.+)$/s.exec(ask.trim())?.[1]?.split(/;(?=[a-z_]+:\{)/)
+    if (script) {
+      // The step is the number of tool answers since the question was asked.
+      const asked = body.messages.map((m) => m.role).lastIndexOf('user')
+      const step = body.messages.slice(asked + 1).filter((m) => m.role === 'tool').length
+      if (step >= script.length) { await say('Done.'); return done('stop') }
+      const [name, json] = [script[step].slice(0, script[step].indexOf(':')), script[step].slice(script[step].indexOf(':') + 1)]
+      await sleep(pause)
+      res.write(chunk({ role: 'assistant', tool_calls: [{ index: 0, id: `call_stub_${step}`, type: 'function', function: { name, arguments: json } }] }))
+      return done('tool_calls')
+    }
     if (last.role === 'tool') { await say('Done.'); return done('stop') }
     if (ids) {
       // The call is written out id by id, so the step is on screen, partly written, for seconds.

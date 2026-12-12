@@ -239,11 +239,11 @@ describe('the demo family, loaded', () => {
           const pages = v.pages.filter((p) => p.personId === personId)
           expect(pages, key).toHaveLength(text.pages.length)
           const rowOf = new Map<string, string>()
-          for (const page of text.pages) {
+          for (const [at, page] of text.pages.entries()) {
             const row = pages.find((p) => p.title === page.title[demo] && p.icon === page.icon)
             expect(row, `${key} ${page.id}`).toBeTruthy()
             rowOf.set(page.id, row!.id)
-            expect(row!.parentPageId ?? undefined, `${key} ${page.id}`).toBe(page.parent ? rowOf.get(page.parent) : undefined)
+            expect(row!.parentPageId ?? undefined, `${key} ${page.id}`).toBe(page.parent ? rowOf.get(page.parent) : at === 0 ? undefined : rowOf.get(text.pages[0].id))
             const stored = JSON.parse(row!.content) as Stored[]
             expect(stored.length, `${key} ${page.id}`).toBe(page.blocks[demo].length)
             page.blocks[demo].forEach((b, i) => {
@@ -324,7 +324,7 @@ describe('the demo family, loaded', () => {
 describe('the demo words', () => {
   it('refuses words the archive could not hold, before anything is stored', () => {
     const bad = (texts: unknown) => checkTexts(texts as Texts, DEMO_FAMILY)
-    const page = (id: string, parent?: string) => ({ id, parent, icon: '📖', title: { en: 'x', ru: 'x' }, blocks: { en: [], ru: [] } })
+    const page = (id: string, parent?: string) => ({ id, parent, icon: 'lucide:book-open', title: { en: 'x', ru: 'x' }, blocks: { en: [], ru: [] } })
     const withBlock = (block: unknown) => ({ ser: { pages: [{ ...page('a'), blocks: { en: [block], ru: [] } }] } })
     expect(() => bad({ ser: { pages: [page('a'), page('b', 'missing')] } })).toThrow('under missing')
     expect(() => bad({ ser: { pages: [page('b', 'a'), page('a')] } })).toThrow('not an earlier page')

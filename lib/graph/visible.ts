@@ -3,6 +3,11 @@
 
 export type Box = [x1: number, y1: number, x2: number, y2: number]
 
+/** The screen-space pan that cancels a card's change of chart coordinates at the current zoom. */
+export function anchorShift(before: { x: number; y: number }, after: { x: number; y: number }, k: number) {
+  return { x: (before.x - after.x) * k, y: (before.y - after.y) * k }
+}
+
 /** How much of a screen is kept around the view, so that panning shows no gaps. */
 const KEEP = 0.4
 /** Panning this close to the edge of what is kept brings in more. */

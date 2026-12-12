@@ -2,8 +2,9 @@
 // The map's layers, in the corner with the zoom, as map apps keep them. Every row is a switch or a check box that
 // changes the map at once, so it is plain what is shown and what is not: people, event marks, routes, which past moves
 // stay, and which kinds of event count at all (a place of birth, of marriage, of a move, of work, of death). Under it,
-// folded away, what the map's own marks mean. The button says by a dot when something is switched off.
+// what the map's own marks mean is the legend in the corner (MapLegend). The button says by a dot when something is off.
 import { Check, Layers } from 'lucide-react'
+import { Popover as PopoverPrimitive } from 'radix-ui'
 import { useQuery } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SwitchRow } from '@/components/ui/switch'
@@ -12,6 +13,9 @@ import type { ChronicleSwitches } from '@/lib/chronicle'
 import { GLYPH } from '@/lib/map-glyphs'
 import { isChanged, KINDS, resetLayers, setLayers, useLayers } from '@/lib/map-layers'
 import type { EventKind } from '@/lib/map-timeline'
+import { useLegendOpen } from '@/lib/legend-open'
+import { LegendGroup, LegendPanel, LegendRow } from './legend-panel'
+import { DialogControl } from '@/components/ui/icon-button'
 
 const KIND_TEXT: Record<EventKind, string> = {
   birth: 'Births', union: 'Marriages and unions', move: 'Moves and places of residence', work: 'Work, service, study', death: 'Deaths', other: 'Other',
@@ -32,10 +36,14 @@ export function MapLayers() {
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="end" collisionPadding={8} className="map-key max-h-[calc(100dvh-16px)] w-72 max-w-[calc(100vw-24px)] overflow-y-auto p-3 text-sm">
-        <div className="mb-1 flex items-baseline justify-between gap-2">
+      <PopoverContent side="left" align="end" collisionPadding={8} className="map-key max-h-[min(68dvh,calc(100dvh-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 pt-0 text-sm">
+        {/* The title and the way out stay in view while the rows scroll: a phone has no click outside to close by. */}
+        <div className="sticky top-0 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-popover px-3 pb-1 pt-2">
           <h3 className="font-serif text-base text-ink">{t('Map layers')}</h3>
-          {changed && <button type="button" className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={resetLayers}>{t('Reset')}</button>}
+          <div className="flex items-center gap-1">
+            {changed && <button type="button" className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={resetLayers}>{t('Reset')}</button>}
+            <PopoverPrimitive.Close asChild><DialogControl label={t('Close')} /></PopoverPrimitive.Close>
+          </div>
         </div>
         <div className="flex flex-col divide-y divide-border">
           <SwitchRow title={t('People')} description={t('People on the map')} checked={layers.people} disabled={layers.people && !layers.events} onChange={(on) => setLayers({ people: on })} />
@@ -61,16 +69,33 @@ export function MapLayers() {
             )
           })}
         </ul>
-        <details className="mt-2 border-t border-border pt-2 text-xs text-ink-soft">
-          <summary className="cursor-pointer text-sm text-ink">{t('What the symbols mean')}</summary>
-          <ul className="mt-1.5 flex flex-col gap-1.5">
-            <li className="flex items-center gap-2"><b className="map-key-stop" aria-hidden>2</b>{t('a stop in a life, in order')}</li>
-            <li className="flex items-center gap-2"><span className="map-key-line ahead" aria-hidden />{t('a way the clock has not reached yet')}</li>
-            <li className="flex items-center gap-2"><span className="map-key-face" aria-hidden />{t('where they went next is not known')}</li>
-          </ul>
-          <p className="mt-1.5">{t('A line joins two places of a life almost straight: it shows a move, not the road. The way there and back part slightly.')}</p>
-        </details>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/**
+ * The map's legend, in the same corner and of the same make as the chart's: the kinds of place shown, then what the
+ * map's other marks mean. Folds by itself when a card takes the room.
+ */
+export function MapLegend() {
+  const { t } = useApp()
+  const layers = useLayers()
+  const open = useLegendOpen('map')
+  const kinds = KINDS.filter((k) => !layers.hidden.includes(k))
+  return (
+    <LegendPanel open={open} view="map" className="map-legend" summary={t('What the marks on the map mean')}>
+      {layers.events && (
+        <LegendGroup title={t('Places')}>
+          {kinds.map((k) => <LegendRow key={k} mark={<b className="map-key-glyph" aria-hidden>{GLYPH[k]}</b>} label={t(KIND_TEXT[k])} />)}
+        </LegendGroup>
+      )}
+      <LegendGroup title={t('Lines and people')}>
+        <LegendRow wrap mark={<b className="map-key-stop" aria-hidden>2</b>} label={t('a stop in a life, in order')} />
+        <LegendRow wrap mark={<span className="map-key-line ahead" aria-hidden />} label={t('a way the clock has not reached yet')} />
+        <LegendRow wrap mark={<span className="map-key-face" aria-hidden />} label={t('where they went next is not known')} />
+      </LegendGroup>
+      <p className="mt-1 text-[11px] leading-snug text-ink-soft">{t('A line shows a move, not the road.')}</p>
+    </LegendPanel>
   )
 }

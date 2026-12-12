@@ -5,12 +5,13 @@ import { factWords } from '../fact-kinds'
 import { layoutFamily, AVATAR_CY } from '../graph/layout'
 import { translate } from '../i18n'
 import { blocksToMarkdown } from '../markdown'
+import { formatMoment } from '../dates-format'
 import { lifeYears, personName, type Graph, type Person } from '../types'
 import { Actor, requireRole } from './core'
 import { canSeeMedia, listPersonMedia, readAvatar, readMediaFile } from './media'
 import { readablePages } from './pages'
 import { getGraph } from './people'
-import { archiveLang, getSetting } from './settings'
+import { archiveLang, dateStyleNow, getSetting, sayDate } from './settings'
 import { listViews, MAIN_VIEW } from './views'
 
 /** Fits in a messenger and opens on an old phone. Past it photos get smaller, then stay out. */
@@ -110,6 +111,8 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
   const reader: Actor = { userId: 'family-file', name: '', role: 'reader', personId: null }
   const lang = archiveLang()
   const t = (k: string) => translate(lang, k)
+  // Relationship lines (graph.ties, a reader's only) are not drawn in this file yet. Whoever adds them decides on purpose:
+  // the file travels beyond the archive, so even a reader's ties may say more than the family wants passed on.
   const graph: Graph = getGraph(reader)
   const familyName = getSetting('familyName') ?? ''
   const pins = listViews(reader).find((v) => v.id === MAIN_VIEW)?.pins ?? {}
@@ -187,7 +190,7 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
 
   // One card a person: plain HTML shown by the address, so it works where a viewer runs no scripts.
   const cardsHtml = seen.map((p) => {
-    const facts = p.facts.map((f) => `<p>${esc([f.kind, f.date, f.place].filter(Boolean).join(', '))}${factWords(f, t) ? `<br><span class="soft">${esc(factWords(f, t))}</span>` : ''}</p>`).join('')
+    const facts = p.facts.map((f) => `<p>${esc([f.kind, sayDate(f.date), f.place].filter(Boolean).join(', '))}${factWords(f, t) ? `<br><span class="soft">${esc(factWords(f, t))}</span>` : ''}</p>`).join('')
     const sources = p.sources.map((s) => {
       const text = [s.title, s.ref, s.page].filter(Boolean).join(', ') || s.url
       const url = webLink(s.url)
@@ -195,7 +198,7 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
     }).join('')
     const pages = (pagesOf.get(p.id) ?? []).map((page) => `${page.title ? `<h3>${esc(page.title)}</h3>` : ''}${pageHtml(page.content)}`).join('')
     const photos = (photosOf.get(p.id) ?? []).map((m) => {
-      const caption = [m.caption, m.date, m.place].filter(Boolean).join(', ')
+      const caption = [m.caption, sayDate(m.date), m.place].filter(Boolean).join(', ')
       return `<figure><div class="photo m-${esc(m.id)}" role="img" aria-label="${esc(caption || nameOf(p))}" style="aspect-ratio:${stored.get(m.id)!.ratio.toFixed(3)}"></div>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`
     }).join('')
     const places = [p.birthPlace && `${t('Birthplace')}: ${p.birthPlace}`, p.deathPlace && `${t('Place of death')}: ${p.deathPlace}`].filter(Boolean).map((s) => `<p>${esc(s as string)}</p>`).join('')
@@ -212,7 +215,7 @@ ${sources && `<h3>${esc(t('Sources_plural'))}</h3><ul class="links">${sources}</
     .map((p) => `<li><a href="#p-${esc(p.id)}">${esc(nameOf(p))}</a>${lifeYears(p, '?', t('now')) ? `<span>${esc(lifeYears(p, '?', t('now')))}</span>` : ''}</li>`).join('')
   const hiddenCount = graph.persons.length - seen.length
   const photoCss = [...stored].map(([id, m]) => `.m-${id}{background-image:url(${m.uri})}`).join('\n')
-  const today = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+  const today = formatMoment(Date.now(), dateStyleNow(), { local: true })
   const title = familyName || t('Family archive')
 
   const html = `<!doctype html>

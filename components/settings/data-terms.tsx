@@ -1,10 +1,11 @@
 'use client'
 import { DATA_TERMS, TERMS_CHECKED } from '@/lib/ai/data-terms'
-import { useApp } from '@/lib/client'
+import { useApp, useDates } from '@/lib/client'
 
 /** How a service keeps what is sent to it, folded under one line, with its source and when it was read. */
 export function DataTerms({ service, open }: { service: string; open?: boolean }) {
-  const { t, lang } = useApp()
+  const { t } = useApp()
+  const fmt = useDates()
   const d = DATA_TERMS[service]
   if (!d) return null
   const row = (label: string, text: string) => <p><span className="text-ink-faint">{t(label)}:</span> {t(text)}</p>
@@ -18,7 +19,7 @@ export function DataTerms({ service, open }: { service: string; open?: boolean }
         {d.tip && row('Tip', d.tip)}
         <p className="text-ink-faint">
           <a className="underline" href={d.source} target="_blank" rel="noreferrer">{t('The service\'s terms')}</a>
-          {' · '}{t('checked')} {new Date(TERMS_CHECKED).toLocaleDateString(lang)}{'. '}{t('Terms can change.')}
+          {' · '}{t('checked')} {fmt.moment(new Date(TERMS_CHECKED).getTime())}{'. '}{t('Terms can change.')}
         </p>
       </div>
     </details>

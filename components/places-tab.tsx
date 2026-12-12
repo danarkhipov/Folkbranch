@@ -109,7 +109,7 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
       <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Note')}<Textarea rows={2} value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} /></label>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={busy || !d.name.trim() || badCoords || !!point?.block} onClick={save}>{t('Save')}</Button>
-        <Button size="sm" variant="outline" onClick={onDone}>{t('Cancel')}</Button>
+        <Button size="sm" variant="secondary" onClick={onDone}>{t('Cancel')}</Button>
       </div>
     </div>
   )
@@ -175,7 +175,7 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
       {view === 'list' && <>
       <div className="flex gap-2">
         <Input aria-label={t('Find a place')} placeholder={t('Find a place')} value={filter} onChange={(e) => setFilter(e.target.value)} />
-        {canEdit && <Button size="sm" variant="outline" className="flex-none" onClick={() => { setAt('new'); setEditing(blank('')) }}><Plus /> {t('Place')}</Button>}
+        {canEdit && <Button size="sm" variant="secondary" className="flex-none" onClick={() => { setAt('new'); setEditing(blank('')) }}><Plus /> {t('Place')}</Button>}
       </div>
       {editing && at === 'new' && <PlaceForm draft={editing} places={places} onDone={() => setEditing(null)} />}
       {canEdit && twins.length > 0 && (
@@ -271,13 +271,13 @@ export function ArchivesTab() {
       <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Address')}<Input value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></label>
       <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Website')}<Input value={editing.url} placeholder="https://…" onChange={(e) => setEditing({ ...editing, url: e.target.value })} /></label>
       <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Note')}<Textarea rows={2} value={editing.note} placeholder={t('For example, how to order a copy')} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></label>
-      <div className="flex gap-2"><Button size="sm" disabled={!editing.name.trim()} onClick={save}>{t('Save')}</Button><Button size="sm" variant="outline" onClick={() => setEditing(null)}>{t('Cancel')}</Button></div>
+      <div className="flex gap-2"><Button size="sm" disabled={!editing.name.trim()} onClick={save}>{t('Save')}</Button><Button size="sm" variant="secondary" onClick={() => setEditing(null)}>{t('Cancel')}</Button></div>
     </div>
   )
   return (
     <div className="flex flex-col gap-2">
       <p className="text-ink-soft">{t('Where sources are kept. Choose an archive for a source on a person\'s card, and it shows here.')}</p>
-      {canEdit && !editing && <Button size="sm" variant="outline" className="self-start" onClick={() => setEditing({ id: null, name: '', address: '', url: '', note: '' })}><Plus /> {t('Archive')}</Button>}
+      {canEdit && !editing && <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditing({ id: null, name: '', address: '', url: '', note: '' })}><Plus /> {t('Archive')}</Button>}
       {editing && !editing.id && form}
       {!list.length && !editing && <p className="text-ink-faint">{t('No archives yet.')}</p>}
       <ul className="flex flex-col">

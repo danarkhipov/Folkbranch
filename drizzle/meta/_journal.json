@@ -134,6 +134,41 @@
       "when": 1796053348421,
       "tag": "0018_steady_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796405191894,
+      "tag": "0019_genogram_markers",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796500265315,
+      "tag": "0020_marker_kind_image",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796501428306,
+      "tag": "0021_ties",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796755638203,
+      "tag": "0022_data_migrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796804350247,
+      "tag": "0023_sync_engine",
+      "breakpoints": true
     }
   ]
 }

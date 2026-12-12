@@ -15,7 +15,8 @@ let failed = 0
 export const ok = (name, cond, detail = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name}${detail ? ' · ' + detail : ''}`); if (!cond) failed++ }
 export const finish = () => { console.log(failed ? `\n${failed} FAILED` : '\nall passed'); process.exit(failed ? 1 : 0) }
 
-export const browser = () => chromium.launch({ channel: 'chrome', headless: true })
+/** Chrome by default (CI); FG_CHANNEL=bundled uses Playwright's own Chromium, with no keychain prompt on a Mac. */
+export const browser = () => chromium.launch({ headless: true, ...(process.env.FG_CHANNEL === 'bundled' ? { args: ['--use-mock-keychain', '--password-store=basic'] } : { channel: process.env.FG_CHANNEL || 'chrome' }) })
 /** Sizes people use: a small phone, a large phone, a tablet, a laptop. */
 export const SIZES = { 'phone-375': { width: 375, height: 812 }, 'phone-390': { width: 390, height: 844 }, 'tablet-768': { width: 768, height: 1024 }, 'desktop-1440': { width: 1440, height: 900 } }
 export const isPhone = (v) => v.width <= 640
@@ -39,3 +40,38 @@ export async function openMap(page, query = '') {
   await page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 })
   await sleep(1500)
 }
+
+/**
+ * A fault-injecting layer for the saves of a page. Every PATCH to /api/v1/pages/<id> takes the next step of the plan, then the
+ * default step. Steps: 'pass'; 'abort' (the connection fails); 'lost' (the server gets the request and does it, the answer never
+ * arrives); 'hang' (no answer at all); a status number (500, 401, 409 ...); { status, retryAfter } (an answer with Retry-After);
+ * { delay: ms } (the request is held, then goes through). `sent` lists what the page tried, with the time and the body.
+ */
+export function faults(page, { method = 'PATCH', match = /\/api\/v1\/pages\/[^/?]+$/ } = {}) {
+  const f = {
+    plan: [], fallback: 'pass', sent: [], released: false,
+    /** The bodies that were sent, as text of the first paragraph block. */
+    texts: () => f.sent.map((s) => textOf(s.body?.content)),
+    stop: async () => { f.released = true; await page.unroute(match, handler).catch(() => {}) },
+  }
+  const handler = async (route) => {
+    const req = route.request()
+    if (req.method() !== method) return route.fallback()
+    const step = f.plan.length ? f.plan.shift() : f.fallback
+    let body = null
+    try { body = req.postDataJSON() } catch {}
+    f.sent.push({ at: Date.now(), body, step })
+    if (step === 'pass') return route.continue()
+    if (step === 'abort') return route.abort('failed')
+    if (step === 'lost') { await route.fetch(); return route.abort('failed') }
+    if (step === 'hang') return new Promise((resolve) => { const t = setInterval(() => { if (f.released) { clearInterval(t); resolve() } }, 200) })
+    if (typeof step === 'number') return route.fulfill({ status: step, contentType: 'application/json', body: JSON.stringify({ error: `injected ${step}` }) })
+    if (step.delay) { await sleep(step.delay); return route.continue() }
+    if (step.status) return route.fulfill({ status: step.status, headers: { 'retry-after': String(step.retryAfter ?? 1) }, contentType: 'application/json', body: JSON.stringify({ error: `injected ${step.status}` }) })
+    return route.continue()
+  }
+  page.route(match, handler)
+  return f
+}
+/** The plain text of a document (BlockNote blocks). */
+export const textOf = (blocks) => (blocks ?? []).map((b) => [...(Array.isArray(b.content) ? b.content : []).map((c) => c.text ?? ''), textOf(b.children)].join('')).join('\n')

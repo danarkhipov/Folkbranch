@@ -1,6 +1,7 @@
 'use client'
 import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
+import { Loader } from '../ui/loader'
 
 type Stage = { name: 'idle' } | { name: 'chosen'; file: File } | { name: 'sending'; percent: number } | { name: 'waiting'; login: string | null } | { name: 'ready'; login: string | null }
 
@@ -60,12 +61,13 @@ export function RestoreForm({ t, warning, code }: { t: (key: string) => string; 
           <p className="text-sm">{warning}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="bar-btn on !bg-destructive" onClick={() => start(stage.file)}>{t('Restore from this file')}</button>
-            <button type="button" className="bar-btn border border-border" onClick={() => setStage({ name: 'idle' })}>{t('Cancel')}</button>
+            <button type="button" data-settings-cancel className="bar-btn border border-border" onClick={() => setStage({ name: 'idle' })}>{t('Cancel')}</button>
           </div>
         </div>
       )}
-      {stage.name === 'sending' && <p role="status" className="text-sm">{stage.percent < 100 ? `${t('Sending the file')}: ${stage.percent}%` : t('Checking the copy')}</p>}
-      {stage.name === 'waiting' && <p role="status" className="text-sm">{t('The copy is fine. The server is restarting, this takes about a minute')}</p>}
+      {/* A percentage while it knows one; the mark for the steps that have no length. */}
+      {stage.name === 'sending' && (stage.percent < 100 ? <p role="status" className="text-sm">{`${t('Sending the file')}: ${stage.percent}%`}</p> : <Loader className="text-sm">{t('Checking the copy')}</Loader>)}
+      {stage.name === 'waiting' && <Loader className="text-sm">{t('The copy is fine. The server is restarting, this takes about a minute')}</Loader>}
       {stage.name === 'ready' && (
         <div role="status" className="flex flex-col gap-2 text-sm">
           <p>{t('The archive is restored.')}</p>

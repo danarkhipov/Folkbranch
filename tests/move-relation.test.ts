@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Actor } from '../lib/ops/core'
+import { unionEnd } from '../lib/types'
 
 const owner: Actor = { userId: 'o', name: 'Owner', role: 'owner', personId: null }
 const reader: Actor = { userId: 'r', name: 'Reader', role: 'reader', personId: null }
@@ -62,13 +63,19 @@ describe('moving the end of a link', () => {
 })
 
 describe('how a union ended', () => {
-  it('is kept with the union, and cleared again', () => {
+  it.each(['', 'separated'] as const)('clears an end date and reason (%j) through update_relation, with undo', async (endKind) => {
+    const { dispatch } = await import('../lib/ops/proposals')
     const a = person('Ua', 'M'), b = person('Ub', 'F')
     people.linkPeople(owner, 'spouse', a, b)
     const id = unionOf(a, b)!.id
-    people.updateRelation(owner, 'union', id, { endKind: 'separated', endDate: '?' })
-    expect(unionOf(a, b)).toMatchObject({ endKind: 'separated' })
-    people.updateRelation(owner, 'union', id, { endKind: '', endDate: '' })
-    expect(unionOf(a, b)).toMatchObject({ endKind: '' })
+    const update = (patch: Record<string, string>) => dispatch(owner, 'update_relation', { type: 'union', id, ...patch })
+    const union = () => people.getGraph(owner).unions.find((u) => u.id === id)!
+    await update({ endKind, endDate: '1990', kind: 'civil' })
+    expect(unionEnd(union())).toBe(endKind || 'divorced')
+    await update({ endKind: '', endDate: '', kind: 'marriage' })
+    expect(union()).toMatchObject({ endKind: '', endDate: '', kind: 'marriage' })
+    expect(unionEnd(union())).toBe('')
+    core.undo(owner, settings.listHistory(owner)[0].id, 'undo')
+    expect(union()).toMatchObject({ endKind, endDate: '1990', kind: 'civil' })
   })
 })

@@ -1,6 +1,14 @@
 {$DOMAIN} {
-	encode zstd gzip
+	# The live streams (what others typed and who is online) are long-lived Server-Sent Events. They must not be compressed
+	# or held back: an encoder can sit on events until a buffer fills, and the page then never shows presence or saves.
+	@live path /api/events /api/events/* /api/v1/sync/doc/*
+	@compressible not path /api/events /api/events/* /api/v1/sync/doc/*
+	encode @compressible zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy @live folkbranch:3000 {
+		flush_interval -1
+		header_up X-Real-IP {remote_host}
+	}
 	reverse_proxy folkbranch:3000 {
 		header_up X-Real-IP {remote_host}
 	}

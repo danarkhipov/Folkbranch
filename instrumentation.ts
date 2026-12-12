@@ -18,12 +18,18 @@ export async function register() {
     setTimeout(tick, 5 * 60 * 1000).unref()
     setInterval(tick, 60 * 60 * 1000).unref()
   }
+  // Anonymous install counting: only when the owner chose it; checked again at each tick. See docs/PRIVACY.md.
+  ;(await import('./lib/stats')).startStatsTimer()
   // An open page keeps a live line, and the server would wait for it before stopping: an update or a restart would hang.
-  const { closeAll } = await import('./lib/live')
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, closeAll)
+  const { closeAll, writeOut } = await import('./lib/live')
+  // Pages edited together are written to the archive first: what was typed a moment ago is in the page, not only in its log.
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => { writeOut(); closeAll() })
   // A demo copy makes its own owner and family, so nobody meets the setup screen.
   const { demoOn } = await import('./lib/demo-mode')
   if (demoOn() && !hasUsers()) await (await import('./lib/demo-seed')).seedDemo()
+  // Developer sign-in: one line that says whether it is on, so nobody is surprised either way. See lib/dev-login.ts.
+  const line = (await import('./lib/dev-login')).devLoginStartupLine()
+  if (line) (line.level === 'warn' ? console.warn : console.log)(line.text)
   if (hasUsers()) return
   const code = setupCode()
   const { publicOrigins, publicUrl } = await import('./lib/public-url')

@@ -26,6 +26,8 @@ for (const [size, view] of [['phone-375', SIZES['phone-375']], ['desktop-1440', 
   await openCard(page)
   await page.getByRole('tab', { name: 'Stories' }).click()
   const ask = page.getByRole('button', { name: 'Ask to tell by a link' })
+  // The tab's content is drawn a moment after its frame (the card opens fast), so wait for the button instead of asking at once.
+  await ask.waitFor({ state: 'visible', timeout: 8000 }).catch(() => {})
   ok(`${size}: the stories tab offers to ask by a link`, await ask.isVisible())
   await ask.click()
   const dialog = page.getByRole('dialog')

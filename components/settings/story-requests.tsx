@@ -41,9 +41,9 @@ export function StoryRequests() {
           setError(String((x as Error).message ?? x))
         }
       }}>
-        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+        <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1 text-xs text-ink-soft">{t('Who the story is about')}
-            <PersonPopover onPick={setPersonId}><button type="button" className="flex h-9 min-w-0 items-center rounded-lg border border-input bg-white px-3 text-left text-sm text-ink"><span className="truncate">{person ? personName(person) : t('Choose a card')}</span></button></PersonPopover>
+            <PersonPopover onPick={setPersonId}><button type="button" className="flex min-h-9 min-w-0 items-center rounded-lg border border-input bg-white px-3 py-1 text-left text-sm text-ink"><span className="min-w-0 break-anywhere">{person ? personName(person) : t('Choose a card')}</span></button></PersonPopover>
           </div>
           <Field label={t('Who you are asking')}><Input maxLength={120} placeholder={t('For example, Grandma Nina')} value={tellerName} onChange={(e) => setTellerName(e.target.value)} /></Field>
         </div>

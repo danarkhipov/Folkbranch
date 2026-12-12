@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, like } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, like } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { markdownToBlocks } from '../markdown'
@@ -6,8 +6,10 @@ import { type PlannedOp } from '../textformat'
 import * as claims from '../claims'
 import { lifeYears, personName, yearOf, type ClaimField, type Person } from '../types'
 import { Actor, newId, OpError } from './core'
+import { markerInput } from './genogram'
 import * as people from './people'
 import { tell } from './settings'
+import { assertAgentKeepsVisibility } from './privacy'
 
 export const certainty = z.enum(['documented', 'family', 'assumed'])
 
@@ -37,6 +39,7 @@ export const personInput = z.object({
     id: z.string().max(40), field: z.enum(['birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'givenName', 'patronymic', 'surname', 'maidenName']), value: z.string().max(120),
     sourceId: z.string().max(40).nullable(), status: z.enum(['accepted', 'possible', 'rejected']), reason: z.string().max(200), at: z.number(),
   })).max(200).describe('Versions of a value; the person field holds the accepted one'),
+  markers: z.array(markerInput).max(60).describe('Genogram markers; replaces the list'),
 }).partial()
 
 export const claimField = z.enum(['birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'givenName', 'patronymic', 'surname', 'maidenName'])
@@ -45,6 +48,7 @@ export const sourceInput = z.object({
   title: z.string().min(1).max(200).describe('Archive, book or who told it'), ref: z.string().max(120).optional().describe('Fond, inventory, file'),
   page: z.string().max(40).optional(), url: z.string().max(500).optional(),
   reliability: z.enum(['original', 'copy', 'transcript', 'witness', 'hearsay', 'guess']).default('copy'),
+  repositoryId: z.string().max(40).optional().describe('The archive this source is kept in: an id from list_archives'),
 })
 
 export const relationType = z.enum(['father', 'mother', 'son', 'daughter', 'spouse'])
@@ -53,7 +57,7 @@ export const relationType = z.enum(['father', 'mother', 'son', 'daughter', 'spou
 // Who may see a card and what is known to be absent are a person's calls, not an agent's.
 // Links to place records are not offered either: a model names the right one by writing what it belongs to
 // ("Ivanovka, Tver Governorate"), the server links it, and the tools stay small.
-const notForAgents = { claims: true, sources: true, keepPrivate: true, noChildren: true, neverMarried: true, birthPlaceId: true, deathPlaceId: true } as const
+const notForAgents = { claims: true, sources: true, keepPrivate: true, noChildren: true, neverMarried: true, birthPlaceId: true, deathPlaceId: true, markers: true } as const
 const agentFacts = personInput.shape.facts.unwrap().element.omit({ placeId: true, fields: true, people: true }).array().max(100).optional()
 export const agentCreate = personInput.omit(notForAgents).extend({ facts: agentFacts }).strict()
 
@@ -65,7 +69,7 @@ export const box = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).
 
 export const blocks = z.array(z.record(z.string(), z.unknown()))
 
-export const markdown = z.string().describe('Page text in Markdown. Mention a person as [@Name](person:ID), a photo as ![caption](/api/v1/media/ID/file?size=medium).')
+export const markdown = z.string().describe('Page text in Markdown. Mention a person as [@Name](person:ID), a photo as ![caption](/api/v1/media/ID/file?size=medium). End a paragraph with [not verified](unverified:) to mark it unverified, or cite a source of the person as [label](source:SOURCE_ID).')
 
 type Table = 'persons' | 'pages' | 'media' | 'mediaTags' | 'history'
 
@@ -105,7 +109,7 @@ export interface Def<S extends z.ZodType = z.ZodType> {
 export const def = <S extends z.ZodType>(d: Def<S>) => d as Def
 
 export function personFor(actor: Actor, id: string) {
-  const p = people.getGraph(actor).persons.find((x) => x.id === id)
+  const p = people.findPerson(actor, id)
   if (!p || p.hidden) throw new OpError(404, `person ${id} not found`)
   return p
 }
@@ -130,6 +134,9 @@ export function assertLink(a: Actor, type: string, to: string, other: { id?: str
   const by = yearOf(parent.birth ?? ''), cy = yearOf(child.birth ?? '')
   if (kind === 'birth' && by && cy && cy - by < 12) throw new OpError(400, `${parent.name} (${by}) is too young to be the parent of ${child.name} (${cy}). Check who is who.`)
   const childId = parentIsOther ? to : other.id
+  // A spouse is not also a parent or a child: a union between the two already stands.
+  const parentId = parentIsOther ? other.id : to
+  if (childId && parentId && people.getGraph(a).unions.some((u) => (u.aId === childId && u.bId === parentId) || (u.aId === parentId && u.bId === childId))) throw new OpError(400, `${other.name} and ${personName(toPerson)} are spouses: a spouse cannot also be a parent or a child. Remove the marriage first if it was a mistake.`)
   if (kind !== 'birth' || !childId) return
   const g = people.getGraph(a)
   const parents = g.parentChild.filter((l) => l.childId === childId && l.kind === 'birth' && l.parentId !== (parentIsOther ? other.id : to))
@@ -209,6 +216,20 @@ export function assertUnchanged(a: Actor, id: string) {
   throw new OpError(409, `${newer.actorName} has just changed this person. Read them again, then decide whether your change still applies.`)
 }
 
+/** A new birth year must leave every birth parent at least 12 years older, and every birth child at least 12 years younger. */
+export function assertAgeToRelatives(a: Actor, id: string, name: string, birthDate: string | undefined) {
+  const year = birthDate === undefined ? null : yearOf(birthDate)
+  if (!year) return
+  const g = people.getGraph(a)
+  const byId = new Map(g.persons.map((p) => [p.id, p]))
+  for (const l of g.parentChild) {
+    if (l.kind !== 'birth' || (l.childId !== id && l.parentId !== id)) continue
+    const parent = byId.get(l.parentId), child = byId.get(l.childId)
+    const py = l.parentId === id ? year : parent?.birthYear, cy = l.childId === id ? year : child?.birthYear
+    if (py && cy && cy - py < 12) throw new OpError(400, `${l.parentId === id ? name : parent && !parent.hidden ? personName(parent) : 'the parent'} (${py}) would be too young to be the parent of ${l.childId === id ? name : child && !child.hidden ? personName(child) : 'the child'} (${cy}). Check the year, or the link with remove_relation.`)
+  }
+}
+
 export function checkPatch(a: Actor, id: string, patch: Record<string, any>) {
   if (!isAgent(a) || isTemp(id)) return
   assertUnchanged(a, id)
@@ -217,6 +238,8 @@ export function checkPatch(a: Actor, id: string, patch: Record<string, any>) {
   const given = patch.givenName ?? cur.givenName, surname = patch.surname ?? cur.surname
   if (!given?.trim() && !surname?.trim()) throw new OpError(400, 'a person needs a given name or a surname')
   assertDates(patch.birthDate ?? cur.birthDate, patch.deathDate ?? cur.deathDate)
+  assertAgeToRelatives(a, id, personName(cur), patch.birthDate)
+  assertAgentKeepsVisibility(a, cur, patch)
   if (patch.living === true && (patch.deathDate ?? cur.deathDate)) throw new OpError(400, 'someone with a death date cannot be marked living')
 }
 
@@ -257,10 +280,35 @@ function assertSafeBlocks(actor: Actor, content: unknown) {
   walk(content)
 }
 
+/** A mention names a person who is in the archive and a citation a source that is on some card: a link to nothing is refused in words. Ids a draft has yet to create (tmp_) are checked when it is applied. */
+function assertLinksExist(content: unknown) {
+  const people = new Set<string>(), sources = new Set<string>()
+  const walk = (n: unknown) => {
+    if (Array.isArray(n)) return n.forEach(walk)
+    if (!n || typeof n !== 'object') return
+    const o = n as { type?: unknown; props?: { personId?: unknown; sourceId?: unknown } }
+    const { personId, sourceId } = o.props ?? {}
+    if (o.type === 'mention' && typeof personId === 'string' && personId && !personId.startsWith('tmp_')) people.add(personId)
+    if (o.type === 'citation' && typeof sourceId === 'string' && sourceId && !sourceId.startsWith('tmp_')) sources.add(sourceId)
+    Object.values(o).forEach(walk)
+  }
+  walk(content)
+  if (people.size) {
+    const known = new Set(getDb().select({ id: schema.persons.id }).from(schema.persons).where(inArray(schema.persons.id, [...people])).all().map((r) => r.id))
+    const missing = [...people].find((id) => !known.has(id))
+    if (missing) throw new OpError(404, `person ${missing} not found: mention only people in the archive, as [@Name](person:ID) with an id from search_people`)
+  }
+  if (sources.size) {
+    const known = new Set(getDb().select({ sources: schema.persons.sources }).from(schema.persons).all().flatMap((r) => (JSON.parse(r.sources ?? '[]') as { id?: string }[]).map((x) => x.id)))
+    const missing = [...sources].find((id) => !known.has(id))
+    if (missing) throw new OpError(404, `source ${missing} not found: cite a source of the person as [label](source:ID) with an id from get_person (sources), or add it with add_source first`)
+  }
+}
+
 export function pageContent(actor: Actor, args: { markdown?: string; content?: unknown[] }) {
   const { markdown: md, ...rest } = args
   const content = md !== undefined ? markdownToBlocks(md) : args.content
-  if (content !== undefined) assertSafeBlocks(actor, content)
+  if (content !== undefined) { assertSafeBlocks(actor, content); assertLinksExist(content) }
   return { ...rest, ...(content !== undefined ? { content } : {}) }
 }
 

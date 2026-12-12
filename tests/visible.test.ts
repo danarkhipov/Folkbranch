@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { layoutFamily, cardBox, CARD_W } from '../lib/graph/layout'
-import { boxOf, nextView, touches, type Box } from '../lib/graph/visible'
+import { anchorShift, boxOf, nextView, touches, type Box } from '../lib/graph/visible'
 import type { Graph } from '../lib/types'
 
 const person = (id: string, sex: 'M' | 'F') => ({ id, sex, givenName: id, surname: '', birthYear: null }) as unknown as Graph['persons'][number]
@@ -15,6 +15,16 @@ const GRAPH: Graph = {
 
 const screen = [1000, 800] as const
 const view = (x: number, y: number, k: number, kept: Box | null = null) => nextView(kept, x, y, k, ...screen)
+
+describe('anchoring a relayout', () => {
+  it.each([0.65, 1, 1.5])('keeps the same screen point at zoom %s', (k) => {
+    const before = { x: 120, y: -25 }, after = { x: -80, y: 275 }
+    const pan = { x: -220, y: 160 }
+    const shift = anchorShift(before, after, k)
+    expect(pan.x + shift.x + k * after.x).toBeCloseTo(pan.x + k * before.x)
+    expect(pan.y + shift.y + k * after.y).toBeCloseTo(pan.y + k * before.y)
+  })
+})
 
 describe('what stays on the page', () => {
   it('keeps more than the screen, in chart coordinates', () => {

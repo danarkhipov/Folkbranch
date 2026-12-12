@@ -15,26 +15,40 @@ The app opens on http://localhost:3417 with its data in `./data`, which Git igno
 
 If a page keeps reloading by itself in `pnpm dev`, the development cache is stale. Stop the server, run `rm -rf .next/dev` and start it again. Your data is not in there.
 
-In `pnpm dev` you are signed in as the owner by yourself, on this computer only, so signing out brings you straight back. To try another role, open an invitation link. A build does this only with `FOLKBRANCH_LOCAL_LOGIN=1` and a `localhost` address; never set it on a server.
+### Open the app without an invitation link
+
+```bash
+pnpm dev:local            # next dev on port 3000 (--port N for another); the address is printed
+pnpm dev:local --reset    # throw the data away and start from a fresh seed
+pnpm dev:local --prod     # the same on the build in .next (after pnpm build)
+```
+
+It makes `.local/dev-data` (Git ignores it) with the invented Sokolov family, its genogram markers and relationship lines, and starts the app on `127.0.0.1`. Opening the address signs you in as the owner of that test archive, with no link; every developer gets the same archive. Signing out brings you back in. To try another role, open an invitation link made in Settings.
+
+This is developer sign-in (`/dev-login`). It is on only when **all** of these hold, on every request, and otherwise the route answers the app's own 404: `FOLKBRANCH_DEV_LOGIN=1` is set; the data folder is inside `.local/`, the temp folder or `~/.folkbranch-dev/`; the launcher declares a loopback-only bind (`FOLKBRANCH_DEV_LOGIN_BOUND=127.0.0.1`, with `next start -H 127.0.0.1`: `pnpm dev:local` does both, and so must you if you start the app yourself); the public address is plain `http://` on a loopback host, the app is not shared through a tunnel, and the request comes to such a Host with no proxy header and no cross-site `Sec-Fetch-Site`; the archive carries the test mark that only `scripts/dev-seed.mjs` writes (setup, import and restore never do) **and has exactly one account and no invitations at all** (invite a relative to a test archive and sign-in stops working: `pnpm dev:local --reset`); demo mode is off; and it is not a production build, unless `FOLKBRANCH_DEV_LOGIN_ALLOW_PRODUCT_BUILD=1` is also set (a local `next start`; never on a server). No Dockerfile, compose file, install script or bundle sets these, and `tests/dev-login.test.ts` fails if one does. A copy you started yourself before the mark existed: `DATA_DIR=… BETTER_AUTH_SECRET=… BETTER_AUTH_URL=http://127.0.0.1:<port> pnpm dev:mark` (only under `.local/` or the temp folder, and only an archive with one account and no invitations). The dev copy's session cookie carries its port in its name, because browsers share cookies between ports on `127.0.0.1`. See [SECURITY.md](SECURITY.md).
+
+Plain `pnpm dev` (port 3417) no longer signs you in by itself: it shows the invitation-only screen like a real install, and you open it with the link it prints on first run.
 
 ## Check it
 
-| Command | What it runs |
+**Before you upload anything, run `pnpm verify`**: types, translations, ESLint, the UI-kit and modularity ratchets, every unit
+and migration test, the build and every browser check, in order, stopping at the first failure, with a summary table. While you
+work, `pnpm verify --quick` takes about a minute; `pnpm verify --since develop` runs only what your changes touch. Which command
+to run when, what each layer catches and how long it takes: [docs/TESTING.md](docs/TESTING.md).
+
+| Command | What it is for |
 |---|---|
-| `pnpm lint` | Type checks and ESLint (the Next.js rules for React, hooks, accessibility and TypeScript) |
-| `pnpm test` | Unit and integration tests |
-| `pnpm audit --audit-level high` | Fails on a dependency with a known high or critical vulnerability |
-| `pnpm i18n:check` | Every language is complete and consistent: missing, unused and duplicate phrases, changed placeholders and quotes, plural forms. Part of `pnpm check` |
-| `pnpm check` | All of the above, plus the translations and a check for import cycles. Run it before you open a pull request |
-| `pnpm check:full` | Everything in throwaway Docker containers and folders: browser scenarios, install without Docker, speed budgets, crash and restore scenarios. No paid model is called |
-| `pnpm check:ui` | Browser checks on a plain production build with an invented demo family, no Docker: layout at phone and laptop widths, the map's layers panel, and the map scenario. Run `pnpm build` first. Screenshots go to `./ui-shots` |
-| `pnpm check:perf` | Speed budgets on 2,000 invented people and 300 towns: map reload and first zoom, faces shown, time the page is busy. Not part of pull request gating; it runs weekly and on demand |
-| `node tests/e2e/data-survives.mjs` | After `pnpm build && node scripts/make-bundle.mjs`: the last release fills an archive, this version opens it, restarts and crashes, and nothing entered may be lost or changed |
-| `node tests/e2e/concurrent-people.mjs`, `concurrent-live.mjs`, `concurrent-agents.mjs` | After the same build: three people writing at once, a person with the assistant and an outside agent over MCP, drafts accepted after the card changed, conflicts, deletes against edits, live updates, and the server killed in the middle of writing. Nothing confirmed may be lost |
+| `pnpm verify` | Everything before a push (options: `--quick`, `--ui <names>`, `--since <ref>`, `--keep-going`) |
+| `pnpm review:restart` | (Re)start the review copy with developer sign-in, check it, print its address |
+| `pnpm rehearse <copy of a data folder>` | This version on a copy of a real archive before a release reaches it (`--fixture all` for the released versions' archives) |
+| `pnpm smoke <url>` | Right after a deploy: read-only checks of the live address |
+| `pnpm check:stale` | Does a running copy still serve the build in `.next`? |
+| `pnpm check:full` | Install, upgrade, crash and restore scenarios in Docker |
+| `pnpm check:perf` | Speed budgets on 2,000 people (weekly in CI) |
 
 ESLint findings that were there before it was switched on are listed in `eslint-suppressions.json`, so only new ones fail. When you fix old ones, run `pnpm exec eslint . --prune-suppressions` to shrink the list.
 
-CI runs all of this on every pull request: lint, tests, the vulnerability audit, a review of added dependencies and their licences, CodeQL code scanning, the install without Docker, the update from the last release on the same data, and the Docker image with a scan for critical vulnerabilities.
+CI runs the same stages on every pull request, whatever its base (stacked `release/*` pull requests included): lint, ratchets, tests, the browser checks in three shards, the release rehearsal on every released version's archive, the vulnerability audit, a review of added dependencies and their licences, CodeQL code scanning, the install without Docker, the update from the last release on the same data, and the Docker image with a scan for critical vulnerabilities.
 
 Turn on the repository's Git hooks once after cloning: `git config core.hooksPath .githooks`. They refuse a commit that names an AI assistant as author or co-author, which CI also checks: you may use any tool, but the commit is yours.
 
@@ -66,7 +80,9 @@ Coding agents and automation: [docs/FOR_AGENTS.md](docs/FOR_AGENTS.md) is the sa
 ## How the code is organised
 
 - All changes to data go through one path, `lib/ops/`. The app, REST and MCP share it, so a new operation belongs in `lib/ops/registry.ts`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **A feature that changes data must reach agents too**: the assistant and MCP get a tool for it, or a stated reason why not, with the right confirmation, labels, an answer type and tests for the assistant, a token, a reader, the review queue and privacy. An agent may never widen who sees something. It also goes into [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md), the guide agents read through `describe_app`; `tests/agent-guide.test.ts` fails when a tool is missing there. The checklist is in [docs/FOR_AGENTS.md](docs/FOR_AGENTS.md#when-you-add-a-feature-that-changes-data); `tests/parity.test.ts` enforces what it can.
 - Anything a reader can get must hide living people. Add new read tools to the reader sweep in `tests/api.test.ts`.
+- A change to what is stored (data, archive, API or file formats, settings, what the UI expects of a stored value) follows [docs/MIGRATIONS.md](docs/MIGRATIONS.md): older versions' data keeps reading (fixtures), an explicit idempotent migration with a backup, a fixture and test, a line under Compatibility in `CHANGELOG.md`, and `tests/migration-published-versions.test.ts` passing.
 - A schema change: edit `lib/db/schema.ts`, run `pnpm exec drizzle-kit generate`, commit the migration. Migrations only add: never drop or rename a column or table people's data is in, since an update must open every older archive. `tests/migrations-order.test.ts` and the update check in CI guard this.
 - A new word in the interface: wrap it in `t()` with its English text as the key and add its lines to `locales/<code>.json`; `pnpm i18n:check` and CI fail on a missing, unused or mismatched one. A new language is one line in `lib/languages.ts` plus its file (`pnpm i18n:add`); see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - Use the project's terms in Spanish and Catalan (árbol / arbre for the tree, ficha / fitxa for a card, hecho / fet for an event on the map) and speak to the reader as tú / tu.
@@ -80,3 +96,19 @@ Coding agents and automation: [docs/FOR_AGENTS.md](docs/FOR_AGENTS.md) is the sa
 - **Never commit real family data.** Tests and the demo use invented people only. Please do not attach real names or photos to issues either.
 
 By contributing you agree that your work is licensed under [AGPL-3.0](LICENSE).
+
+## Local review and testing
+
+To look at the running app, use developer sign-in so there is no invitation link to expire:
+
+```bash
+pnpm review:restart                 # port 3811, Russian test archive; prints only the address once it has checked it
+pnpm review:restart --port 3921 --lang en
+pnpm review:restart --stop
+```
+
+It stops the previous copy on that port (a server left behind included), builds when a source is newer than `.next`, starts
+`pnpm dev:local --prod`, and checks sign-in, the chart and that the server runs the build in `.next` before it prints the address.
+The data (`.local/dev-data`) and the session secret (`.local/dev-secret`) persist across restarts; `--reset` starts from a fresh
+seed. Developer sign-in works only for a test archive on this computer (see SECURITY.md, "Developer sign-in"): never set
+`FOLKBRANCH_DEV_LOGIN` on a real server. Details: [docs/TESTING.md](docs/TESTING.md#the-review-copy).

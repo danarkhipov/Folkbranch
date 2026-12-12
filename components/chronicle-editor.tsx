@@ -31,7 +31,7 @@ function DateParts({ value, onChange, disabled, label, t }: { value: string; onC
 }
 
 export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: string | null; year: number; show?: 'owner' | 'all'; onClose: () => void }) {
-  const { t, lang, archiveLang, notify, confirm } = useApp()
+  const { t, lang, archiveLang, dates, notify, confirm } = useApp()
   const qc = useQueryClient()
   const language = (LANGS as readonly string[]).includes(lang) ? lang : (LANGS as readonly string[]).includes(archiveLang) ? archiveLang : 'en'
   const code = language as keyof Text
@@ -95,13 +95,13 @@ export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: s
         <p className="text-xs text-ink-soft">{t('Year is required; month and day are optional.')}</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={range} onChange={(e) => { setRange(e.target.checked); setError('') }} disabled={loading || busy} />{t('Specify an end date')}</label>
         {range && <DateParts label={t('End date')} value={to} onChange={(value) => { setTo(value); setError('') }} disabled={loading || busy} t={t} />}
-        {isDate(from) && (!range || isDate(to)) && <p className="rounded-md bg-muted px-3 py-2 text-sm">{t('Shown on the timeline')}: {formatSpan(from, range ? to : null, lang)}</p>}
-        <label className="flex flex-col gap-1 text-sm">{t('Entry text')}<textarea className={textareaClass} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} rows={5} disabled={loading || busy} /></label>
+        {isDate(from) && (!range || isDate(to)) && <p className="rounded-md bg-muted px-3 py-2 text-sm">{t('Shown on the timeline')}: {formatSpan(from, range ? to : null, lang, dates.format)}</p>}
+        <label className="flex flex-col gap-1 text-sm">{t('Entry text')}<textarea className={textareaClass} value={body} spellCheck onChange={(e) => setBody(e.target.value)} maxLength={4000} rows={5} disabled={loading || busy} /></label>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={buttonVariants()} disabled={loading || busy || (!!entryKey && seen === null)}>{t('Save')}</button>
-          <button type="button" className={buttonVariants({ variant: 'outline' })} onClick={() => void close()} disabled={busy}>{t('Cancel')}</button>
-          {entryKey && <button type="button" className={buttonVariants({ variant: 'outline' })} onClick={() => void remove()} disabled={loading || busy || seen === null}>{t('Delete')}</button>}
+          <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => void close()} disabled={busy}>{t('Cancel')}</button>
+          {entryKey && <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => void remove()} disabled={loading || busy || seen === null}>{t('Delete')}</button>}
         </div>
       </form>
     </DialogContent>

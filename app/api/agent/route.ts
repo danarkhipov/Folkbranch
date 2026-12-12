@@ -2,12 +2,13 @@ import { OpError } from '@/lib/ops/core'
 import { errorFor } from '@/lib/i18n-errors'
 import { headers } from 'next/headers'
 import { fromOurPages } from '@/lib/same-origin'
+import { TypeValidationError } from 'ai'
 import { z } from 'zod'
 import { assistantRefusal } from '@/lib/agent/agent'
 import { overLimit, takeRun } from '@/lib/agent/limits'
 import { assistantResponse } from '@/lib/agent/respond'
 import { getActor, hasBearer } from '@/lib/api-auth'
-import { langOfRequest, withViewerLang } from '@/lib/ops/app-config'
+import { langOfRequest, withViewerDates, withViewerLang } from '@/lib/ops/app-config'
 import { tell } from '@/lib/ops/settings'
 import { DEMO_FULL, demoOn } from '@/lib/demo-mode'
 
@@ -37,12 +38,14 @@ async function answer(req: Request, h: Headers) {
   if (!release) return Response.json({ error: tell('The assistant is answering another request. Please wait a moment and try again.'), plain: true }, { status: 429 })
   req.signal.addEventListener('abort', release, { once: true })
   try {
-    const res = await assistantResponse(actor, await req.json(), { abortSignal: req.signal })
+    const body = await req.json()
+    const res = await withViewerDates(actor.userId, () => assistantResponse(actor, body, { abortSignal: req.signal }))
     if (!res.body) { release(); return res }
-    return new Response(res.body.pipeThrough(new TransformStream({ flush: release })), res)
+    // The place is also given back when the reader goes away or the stream breaks, which never reach flush.
+    return new Response(res.body.pipeThrough(new TransformStream({ flush: release, cancel: release } as Transformer<Uint8Array, Uint8Array>)), res)
   } catch (e) {
     release()
-    if (e instanceof z.ZodError || e instanceof SyntaxError) return Response.json({ error: 'bad request' }, { status: 400 })
+    if (e instanceof z.ZodError || e instanceof SyntaxError || TypeValidationError.isInstance(e)) return Response.json({ error: 'bad request' }, { status: 400 })
     if (e instanceof OpError) return Response.json({ error: errorFor(e.message, langOfRequest(h)), plain: true }, { status: e.status })
     if (['ENOSPC', 'SQLITE_FULL'].includes((e as { code?: string })?.code ?? '') && demoOn()) return Response.json({ error: DEMO_FULL, plain: true }, { status: 507 })
     console.error(e)

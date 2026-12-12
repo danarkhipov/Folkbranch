@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { announceChange } from '../live'
 import type { Scope } from '../graph/select'
-import { Actor, newId, OpError, requireRole, seesOnlyPublic } from './core'
-import { tell } from './app-config'
+import { Actor, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { say, tell } from './app-config'
 import { hiddenPeople } from './people'
 
 export const MAIN_VIEW = 'main'
@@ -74,4 +74,86 @@ export function clearPins(actor: Actor, viewId: string) {
   requireRole(actor, 'editor')
   getDb().update(schema.views).set({ pins: '{}', updatedAt: Date.now() }).where(eq(schema.views.id, viewId)).run()
   announceChange()
+}
+
+// What an agent changes on the chart. The same rows as above, but written through the history, so each answer can be
+// taken back like any other edit (a hand on the screen moves a card without an entry).
+const MAX_X = 100_000
+
+/** What a viewer may be told about a view: no card hidden from them, and no name that could say who. */
+export function describeViews(actor: Actor) {
+  const hidden = seesOnlyPublic(actor) ? hiddenPeople(actor) : new Set<string>()
+  return listViews(actor).map((v) => ({
+    id: v.id, name: v.name, scope: v.scope, focusId: v.focusId,
+    collapsed: v.collapsed.filter((id) => !hidden.has(id)),
+    pins: Object.fromEntries(Object.entries(v.pins).filter(([id]) => !hidden.has(id))),
+  }))
+}
+
+export function agentCreateView(actor: Actor, input: unknown) {
+  requireRole(actor, 'editor')
+  const v = viewInput.parse(input)
+  if (v.scope !== 'all' && !v.focusId) throw new OpError(400, tell('A branch needs a person to start from'))
+  const db = getDb()
+  for (const pid of [v.focusId, ...v.collapsed].filter((x): x is string => !!x)) if (!db.select({ id: schema.persons.id }).from(schema.persons).where(eq(schema.persons.id, pid)).get()) throw new OpError(404, `person ${pid} not found`)
+  if (db.select({ id: schema.views.id }).from(schema.views).all().length >= 200) throw new OpError(400, 'too many views')
+  const id = newId()
+  mutate(actor, { summary: `${say('Chart view')}: ${v.name}` }, (c) => { c.insert('views', { id, name: v.name, scope: v.scope, focusId: v.focusId, collapsed: JSON.stringify(v.collapsed), pins: JSON.stringify(v.pins ?? {}), createdBy: actor.userId, updatedAt: Date.now() }) })
+  return { id }
+}
+
+export function agentDeleteView(actor: Actor, id: string) {
+  requireRole(actor, 'editor')
+  if (id === MAIN_VIEW) throw new OpError(400, 'the main chart cannot be deleted')
+  const row = getDb().select().from(schema.views).where(eq(schema.views.id, id)).get()
+  if (!row) throw new OpError(404, `view ${id} not found`)
+  mutate(actor, { summary: `${say('Delete')}: ${say('Chart view')} ${row.name}` }, (c) => c.remove('views', id))
+}
+
+export function agentPinCard(actor: Actor, viewId: string, personId: string, x: number | null) {
+  requireRole(actor, 'editor')
+  if (x !== null && (!Number.isFinite(x) || Math.abs(x) > MAX_X)) throw new OpError(400, `x must be a number between -${MAX_X} and ${MAX_X}`)
+  const db = getDb()
+  if (!db.select({ id: schema.persons.id }).from(schema.persons).where(eq(schema.persons.id, personId)).get()) throw new OpError(404, `person ${personId} not found`)
+  mutate(actor, { summary: `${say('Chart view')}: ${x === null ? say('Put the cards back in place') : say('The card moved. The family links did not change')}`, personIds: [personId], silentWhenUnchanged: true }, (c) => {
+    const row = db.select().from(schema.views).where(eq(schema.views.id, viewId)).get()
+    if (!row && viewId !== MAIN_VIEW) throw new OpError(404, `view ${viewId} not found`)
+    const pins = row ? (JSON.parse(row.pins) as Record<string, number>) : {}
+    if (x === null) delete pins[personId]
+    else pins[personId] = x
+    if (Object.keys(pins).length > MAX_PINS) throw new OpError(400, 'too many placed by hand')
+    if (row) c.update('views', viewId, { pins: JSON.stringify(pins), updatedAt: Date.now() })
+    else c.insert('views', { id: MAIN_VIEW, name: '', scope: 'all', focusId: null, collapsed: '[]', pins: JSON.stringify(pins), createdBy: actor.userId, updatedAt: Date.now() })
+  })
+}
+
+export function agentClearPins(actor: Actor, viewId: string) {
+  requireRole(actor, 'editor')
+  const row = getDb().select().from(schema.views).where(eq(schema.views.id, viewId)).get()
+  if (!row) { if (viewId === MAIN_VIEW) return; throw new OpError(404, `view ${viewId} not found`) }
+  mutate(actor, { summary: `${say('Chart view')}: ${say('Put the cards back in place')}`, silentWhenUnchanged: true }, (c) => { if (row.pins !== '{}') c.update('views', viewId, { pins: '{}', updatedAt: Date.now() }) })
+}
+
+const viewPatch = z.object({
+  name: z.string().trim().min(1).max(80),
+  scope: z.enum(['all', 'ancestors', 'descendants', 'near']),
+  focusId: z.string().max(40).nullable(),
+  collapsed: z.array(z.string().max(40)).max(MAX_PINS),
+}).partial()
+
+/** Renames a saved view or moves it to another person, scope or set of folded branches; the cards placed by hand stay. */
+export function agentUpdateView(actor: Actor, id: string, raw: unknown) {
+  requireRole(actor, 'editor')
+  if (id === MAIN_VIEW) throw new OpError(400, 'the main chart has no name or scope to change: save a view with create_view, or open a person on the screen')
+  const patch = viewPatch.parse(raw)
+  if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
+  const db = getDb()
+  const row = db.select().from(schema.views).where(eq(schema.views.id, id)).get()
+  if (!row) throw new OpError(404, `view ${id} not found`)
+  const next = { name: patch.name ?? row.name, scope: patch.scope ?? row.scope, focusId: patch.focusId === undefined ? row.focusId : patch.focusId, collapsed: patch.collapsed ?? (JSON.parse(row.collapsed) as string[]) }
+  if (next.scope !== 'all' && !next.focusId) throw new OpError(400, tell('A branch needs a person to start from'))
+  for (const pid of [next.focusId, ...next.collapsed].filter((x): x is string => !!x)) if (!db.select({ id: schema.persons.id }).from(schema.persons).where(eq(schema.persons.id, pid)).get()) throw new OpError(404, `person ${pid} not found`)
+  mutate(actor, { summary: `${say('Chart view')}: ${next.name}`, silentWhenUnchanged: true }, (c) => {
+    c.update('views', id, { name: next.name, scope: next.scope, focusId: next.focusId, collapsed: JSON.stringify(next.collapsed), updatedAt: Date.now() })
+  })
 }

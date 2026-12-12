@@ -1,0 +1,30 @@
+'use client'
+import type { ReactNode } from 'react'
+import { useApp } from '@/lib/client'
+import { lifeYears, lifeYearsShort, personName, type Person } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { Mini } from '../person-mini'
+
+/**
+ * A person in a list in a dialog or a drop-down: face, name, years. The one row of the app's pickers and searches, so they
+ * look alike. Only years are shown and the name takes the room (it wraps to a second line before it is cut); the title
+ * carries the whole name and the full dates. `children` are lines under the name (what a search found).
+ */
+export function PersonRow({ person, name, size = 24, className, children }: { person: Person; name?: ReactNode; size?: number; className?: string; children?: ReactNode }) {
+  const { t, dates } = useApp()
+  const label = personName(person) || t('Untitled')
+  const years = lifeYearsShort(person)
+  const full = lifeYears(person, '?', undefined, dates)
+  return (
+    <span className={cn('flex min-w-0 flex-1 gap-2', children ? 'items-start' : 'items-center', className)} title={[label, full].filter(Boolean).join(', ')} data-person-row>
+      <Mini person={person} size={size} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 line-clamp-2 leading-snug break-words [overflow-wrap:anywhere]" data-row-name>{name ?? label}</span>
+          {years && <span className="flex-none whitespace-nowrap text-xs tabular-nums text-ink-faint" data-row-years>{years}</span>}
+        </span>
+        {children}
+      </span>
+    </span>
+  )
+}

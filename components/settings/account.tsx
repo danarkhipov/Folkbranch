@@ -14,6 +14,8 @@ import { personName, type Lang } from '@/lib/types'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import { MailCode, OAuthButtons, TelegramButton, authPost } from '../sign-in-buttons'
 import { PersonPopover } from '../person-pickers'
+import { DateFormatChoice } from './date-format'
+import { AssistantShownChoice } from './assistant-shown'
 import { roleHelp, roleName } from './roles'
 
 /** Who I am here: my card on the chart, how I get back in, where I am signed in. */
@@ -53,11 +55,13 @@ export function Account({ providers }: { providers: SignInMethods }) {
       <Section title={t('Interface language')} description={t('For you on this device only. The archive keeps its own language.')}>
         <Select aria-label={t('Interface language')} value={lang} onChange={(next) => chooseLang(next as Lang)} options={LANGS.map((l) => ({ value: l, label: langLabel(l) }))} />
       </Section>
+      {!me.guest && <DateFormatChoice own />}
+      {!me.guest && <AssistantShownChoice />}
       {me.role !== 'reader' && (
         <Section title={t('My card on the chart')} description={t('The chart will then show how each person is related to you. Only a living person can be chosen.')}>
           <div className="flex flex-wrap items-center gap-2">
             <PersonPopover onPick={claim} exclude={[...byId.values()].filter((p) => !p.living || p.deathDate).map((p) => p.id)}>
-              <button type="button" className="flex h-9 min-w-48 max-w-64 items-center justify-between gap-1.5 rounded-lg border border-input bg-white pl-3 pr-2.5 text-left"><span className="truncate">{mine ? personName(mine) : t('Choose yourself')}</span><ChevronsUpDown size={14} className="flex-none text-ink-soft" /></button>
+              <button type="button" className="flex min-h-9 min-w-48 max-w-64 items-center justify-between gap-1.5 rounded-lg border border-input bg-white py-1 pl-3 pr-2.5 text-left"><span className="min-w-0 break-anywhere">{mine ? personName(mine) : t('Choose yourself')}</span><ChevronsUpDown size={14} className="flex-none text-ink-soft" /></button>
             </PersonPopover>
             {mine && <Button type="button" size="sm" variant="ghost" onClick={() => claim(null)}><X /> {t('Remove')}</Button>}
           </div>
@@ -66,8 +70,8 @@ export function Account({ providers }: { providers: SignInMethods }) {
       {canLink && <SignInWays providers={providers} />}
       <Section title={t('Devices')} description={t('If you lost a phone or signed in on someone else\'s computer, sign out of other devices. You can come back with a new link or a linked account.')}>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={async () => { await fetch('/api/auth/revoke-other-sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); notify(t('Other devices are signed out')) }}><MonitorX /> {t('Sign out on other devices')}</Button>
-          <Button type="button" variant="outline" onClick={leave}><LogOut /> {t('Sign out on this device')}</Button>
+          <Button type="button" variant="secondary" onClick={async () => { await fetch('/api/auth/revoke-other-sessions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); notify(t('Other devices are signed out')) }}><MonitorX /> {t('Sign out on other devices')}</Button>
+          <Button type="button" variant="secondary" onClick={leave}><LogOut /> {t('Sign out on this device')}</Button>
         </div>
       </Section>
     </div>
@@ -105,7 +109,7 @@ function SignInWays({ providers }: { providers: SignInMethods }) {
           <p className="text-sm break-anywhere">{realEmail ? `${t('Email for signing in')}: ${realEmail}` : t('Add an email, and a sign-in code will come to it.')}</p>
           {mailOpen
             ? <MailCode t={t} mode="change" onDone={() => { setMailOpen(false); notify(t('Email saved')); void qc.invalidateQueries({ queryKey: ['my-email'] }) }} />
-            : <Button type="button" variant="outline" className="self-start" onClick={() => setMailOpen(true)}>{realEmail ? t('Change the email') : t('Add an email')}</Button>}
+            : <Button type="button" variant="secondary" className="self-start" onClick={() => setMailOpen(true)}>{realEmail ? t('Change the email') : t('Add an email')}</Button>}
         </div>
       )}
     </Section>

@@ -1,0 +1,334 @@
+/**
+ * Pages edited together: the server's copy of each open page's shared editing state (Yjs), what it keeps on disk, and who
+ * is listening. One process serves everyone (as lib/live.ts), so the open pages are a plain map.
+ *
+ * What is on disk, and why nothing typed is lost:
+ *  - `pages.content` (JSON) stays THE page. Every version, export, agent and old page reads it. It is written through
+ *    `updatePage`, the same function as the REST route, so its checks, history entries and live events are the usual ones.
+ *  - `page_ydocs` holds the shared state that matches that JSON (`json_hash`), written in the same transaction as the JSON.
+ *  - `page_yupdates` holds each edit accepted since. An edit is written there BEFORE the editor is told it arrived, so an
+ *    acknowledged edit survives a crash; the next persist folds the log into the state and the JSON, in one transaction.
+ *  - The JSON changed another way (an undo, an agent, an older page, a restore): the change is made on the state that matches
+ *    the old JSON and merged into the live state, so text typed meanwhile by someone else still merges (a CRDT merge, not
+ *    a replacement).
+ *  - No state, or a state that cannot be read: it is made again from the JSON under a new `epoch`. A browser holding the old
+ *    epoch keeps its own copy aside (the recovery list) instead of merging two unrelated states.
+ */
+import { createHash } from 'node:crypto'
+import { and, eq, inArray, lte } from 'drizzle-orm'
+import { nanoid } from 'nanoid'
+import * as Y from 'yjs'
+import * as awarenessProtocol from 'y-protocols/awareness'
+import { getDb, schema } from '@/lib/db'
+import { onAnnounce, onPagesReplaced, onWriteOut } from '@/lib/live'
+import { SERVER } from '@/lib/sync/protocol'
+import type { Actor } from '@/lib/ops/core'
+import { updatePage } from '@/lib/ops/pages'
+import { applyJson, docFromJson, jsonFromDoc, titleOf } from './page-doc'
+
+/** A pause in editing before the text is written to the page, and the longest a page goes unwritten while people type, ms. */
+export const PERSIST_IDLE_MS = 2000
+export const PERSIST_MAX_MS = 10000
+/** An open page nobody listens to is let go after this, ms. */
+const UNLOAD_MS = 60_000
+
+export const collabOn = () => process.env.FOLKBRANCH_COLLAB !== 'off'
+
+export interface DocClient {
+  id: string
+  userId: string
+  send: (event: string, data: unknown) => void
+  close: () => void
+}
+
+interface LiveDoc {
+  pageId: string
+  epoch: string
+  doc: Y.Doc
+  awareness: awarenessProtocol.Awareness
+  db: unknown
+  clients: Map<string, DocClient & { awarenessIds: Set<number> }>
+  /** pages.updated_at this state was last reconciled with. */
+  pageUpdatedAt: number
+  /** Edits not yet written to the page, and who made them. */
+  dirty: boolean
+  firstDirtyAt: number
+  authors: Map<string, Actor>
+  lastLogId: number
+  idle?: NodeJS.Timeout
+  max?: NodeJS.Timeout
+  unload?: NodeJS.Timeout
+  /** The last write of the page failed (a refusal of the text): kept in the log, tried again with the next edit. */
+  failed?: string
+}
+
+const hub = ((globalThis as unknown as { __familyDocs?: Map<string, LiveDoc> }).__familyDocs ??= new Map())
+
+const hash = (s: string) => createHash('sha256').update(s).digest('base64url')
+const b64 = (u: Uint8Array) => Buffer.from(u).toString('base64')
+export const fromB64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64'))
+
+function pageRow(pageId: string) {
+  return getDb().select({ content: schema.pages.content, title: schema.pages.title, updatedAt: schema.pages.updatedAt }).from(schema.pages).where(eq(schema.pages.id, pageId)).get()
+}
+
+/** The stored state that matches the JSON on disk, made from the JSON when missing or unreadable; the JSON's own change applied if it moved. */
+function baseState(pageId: string, page: { content: string; title: string }): { epoch: string; doc: Y.Doc } {
+  const db = getDb()
+  const t = schema.pageYdocs
+  const row = db.select().from(t).where(eq(t.pageId, pageId)).get()
+  const json = JSON.parse(page.content) as unknown[]
+  if (row) {
+    const doc = new Y.Doc({ gc: true })
+    try {
+      Y.applyUpdate(doc, new Uint8Array(row.state))
+      if (row.jsonHash !== hash(page.content) || titleOf(doc) !== page.title) {
+        // Written another way since: the change goes on top of the state of the JSON it replaced.
+        applyJson(doc, json, page.title, 'server')
+        db.update(t).set({ state: Buffer.from(Y.encodeStateAsUpdate(doc)), jsonHash: hash(page.content), updatedAt: Date.now() }).where(eq(t.pageId, pageId)).run()
+      }
+      return { epoch: row.epoch, doc }
+    } catch (e) {
+      console.error(`The shared state of page ${pageId} could not be read; it is made again from the page.`, e)
+    }
+  }
+  const epoch = nanoid(12)
+  const doc = docFromJson(json, page.title)
+  db.transaction(() => {
+    db.delete(schema.pageYupdates).where(eq(schema.pageYupdates.pageId, pageId)).run()
+    db.insert(t).values({ pageId, epoch, state: Buffer.from(Y.encodeStateAsUpdate(doc)), jsonHash: hash(page.content), updatedAt: Date.now() })
+      .onConflictDoUpdate({ target: t.pageId, set: { epoch, state: Buffer.from(Y.encodeStateAsUpdate(doc)), jsonHash: hash(page.content), updatedAt: Date.now() } }).run()
+  })
+  return { epoch, doc }
+}
+
+function load(pageId: string): LiveDoc {
+  const ready = hub.get(pageId)
+  if (ready && ready.db === getDb()) { reconcile(ready); return ready }
+  if (ready) drop(ready)
+  const page = pageRow(pageId)
+  if (!page) throw Object.assign(new Error('not found'), { status: 404 })
+  const { epoch, doc } = baseState(pageId, page)
+  // Edits accepted since the state was last written, in the order they came.
+  const log = getDb().select().from(schema.pageYupdates).where(and(eq(schema.pageYupdates.pageId, pageId), eq(schema.pageYupdates.epoch, epoch))).orderBy(schema.pageYupdates.id).all()
+  let lastLogId = 0
+  const authors = new Map<string, Actor>()
+  for (const u of log) {
+    // Edits left by a stop are written in the names of the people who made them.
+    if (!authors.has(u.userId)) {
+      const user = getDb().select({ name: schema.user.name, role: schema.user.role, personId: schema.user.personId }).from(schema.user).where(eq(schema.user.id, u.userId)).get()
+      if (user) authors.set(u.userId, { userId: u.userId, name: user.name, role: 'editor', personId: user.personId ?? null })
+    }
+    try { Y.applyUpdate(doc, new Uint8Array(u.update)) } catch (e) { console.error(`An edit of page ${pageId} could not be read`, e) }
+    lastLogId = u.id
+  }
+  const awareness = new awarenessProtocol.Awareness(doc)
+  awareness.setLocalState(null)
+  const live: LiveDoc = { pageId, epoch, doc, awareness, db: getDb(), clients: new Map(), pageUpdatedAt: page.updatedAt, dirty: log.length > 0, firstDirtyAt: Date.now(), authors, lastLogId }
+  awareness.on('update', ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
+    const from = typeof origin === 'string' ? live.clients.get(origin) : undefined
+    if (from) { added.forEach((id) => from.awarenessIds.add(id)); removed.forEach((id) => from.awarenessIds.delete(id)) }
+    const changed = [...added, ...updated, ...removed]
+    if (!changed.length) return
+    const update = b64(awarenessProtocol.encodeAwarenessUpdate(awareness, changed))
+    for (const c of live.clients.values()) if (c.id !== origin) safeSend(live, c, 'awareness', { update })
+  })
+  hub.set(pageId, live)
+  // A log left by a stop before it was written to the page is written now.
+  if (live.dirty) schedule(live)
+  return live
+}
+
+function safeSend(live: LiveDoc, c: DocClient, event: string, data: unknown) {
+  try { c.send(event, data) } catch { leave(live.pageId, c.id) }
+}
+
+function broadcast(live: LiveDoc, update: Uint8Array, except?: string) {
+  const data = { update: b64(update) }
+  for (const c of live.clients.values()) if (c.id !== except) safeSend(live, c, 'update', data)
+}
+
+/** The page's JSON was written by something else (an undo, an agent, an older page): the change is merged into the live state. */
+function reconcile(live: LiveDoc) {
+  const page = pageRow(live.pageId)
+  if (!page || page.updatedAt === live.pageUpdatedAt) return
+  live.pageUpdatedAt = page.updatedAt
+  const row = getDb().select().from(schema.pageYdocs).where(eq(schema.pageYdocs.pageId, live.pageId)).get()
+  if (row && row.jsonHash === hash(page.content) && row.epoch === live.epoch) return
+  const before = Y.encodeStateVector(live.doc)
+  const { epoch, doc: base } = baseState(live.pageId, page)
+  if (epoch !== live.epoch) {
+    // Made again from the page: everyone starts over from it, and keeps their own copy aside.
+    drop(live)
+    return
+  }
+  Y.applyUpdate(live.doc, Y.encodeStateAsUpdate(base), 'server')
+  const diff = Y.encodeStateAsUpdate(live.doc, before)
+  if (diff.length > 2) broadcast(live, diff)
+}
+
+function schedule(live: LiveDoc) {
+  clearTimeout(live.idle)
+  live.idle = setTimeout(() => persist(live.pageId), PERSIST_IDLE_MS).unref()
+  live.max ??= setTimeout(() => persist(live.pageId), PERSIST_MAX_MS).unref()
+}
+
+/** Who a burst of shared editing is written as: the one who edited, or the first with every name. */
+function authorOf(live: LiveDoc): Actor | null {
+  const all = [...live.authors.values()]
+  if (!all.length) return null
+  return all.length === 1 ? all[0] : { ...all[0], name: all.map((a) => a.name).join(', ') }
+}
+
+/**
+ * Writes the live state to the page and the stored state, and clears the log, in one transaction. A burst of editing by the
+ * same people is one history entry (updatePage's key), and an unchanged text writes nothing to the page.
+ */
+export function persist(pageId: string) {
+  const live = hub.get(pageId)
+  if (!live) return { written: false }
+  clearTimeout(live.idle); clearTimeout(live.max)
+  live.idle = live.max = undefined
+  if (!live.dirty) return { written: false }
+  const db = getDb()
+  const actor = authorOf(live) ?? { userId: 'system', name: '', role: 'editor', personId: null }
+  try {
+    db.transaction(() => {
+      // Written by someone else at this very moment: merged first, so nothing of theirs is overwritten.
+      reconcile(live)
+      const blocks = jsonFromDoc(live.doc)
+      const title = titleOf(live.doc)
+      updatePage(actor as Actor, pageId, { content: blocks.length ? blocks : [], title, intentional: true })
+      const page = pageRow(pageId)!
+      live.pageUpdatedAt = page.updatedAt
+      db.update(schema.pageYdocs).set({ state: Buffer.from(Y.encodeStateAsUpdate(live.doc)), jsonHash: hash(page.content), updatedAt: Date.now() }).where(eq(schema.pageYdocs.pageId, pageId)).run()
+      db.delete(schema.pageYupdates).where(and(eq(schema.pageYupdates.pageId, pageId), lte(schema.pageYupdates.id, live.lastLogId))).run()
+    })
+  } catch (e) {
+    // The page refused the text (too large, a title too long): the edits stay in the log and the state, nothing is lost; tried again later.
+    live.failed = (e as Error).message
+    console.error(`Page ${pageId} could not be written from its shared state:`, e)
+    return { written: false, error: live.failed }
+  }
+  live.failed = undefined
+  live.dirty = false
+  live.authors.clear()
+  if (!live.clients.size) scheduleUnload(live)
+  return { written: true }
+}
+
+/** Every open page written now: before an export, a copy of the archive, or the server stopping. */
+export function persistAll() {
+  for (const id of [...hub.keys()]) persist(id)
+}
+
+function scheduleUnload(live: LiveDoc) {
+  clearTimeout(live.unload)
+  live.unload = setTimeout(() => { if (!live.clients.size && !live.dirty) drop(live) }, UNLOAD_MS).unref()
+}
+
+function drop(live: LiveDoc) {
+  clearTimeout(live.idle); clearTimeout(live.max); clearTimeout(live.unload)
+  for (const c of live.clients.values()) { try { c.close() } catch {} }
+  live.awareness.destroy()
+  live.doc.destroy()
+  if (hub.get(live.pageId) === live) hub.delete(live.pageId)
+}
+
+/** Joins a page: the first message carries what this browser lacks, from its state vector, and who is there. */
+export function join(pageId: string, client: DocClient, stateVector?: Uint8Array) {
+  const live = load(pageId)
+  clearTimeout(live.unload)
+  live.clients.set(client.id, { ...client, awarenessIds: new Set() })
+  const states = [...live.awareness.getStates().keys()]
+  client.send('init', {
+    server: SERVER,
+    epoch: live.epoch,
+    update: b64(Y.encodeStateAsUpdate(live.doc, stateVector)),
+    stateVector: b64(Y.encodeStateVector(live.doc)),
+    ...(states.length ? { awareness: b64(awarenessProtocol.encodeAwarenessUpdate(live.awareness, states)) } : {}),
+  })
+}
+
+export function leave(pageId: string, clientId: string) {
+  const live = hub.get(pageId)
+  const c = live?.clients.get(clientId)
+  if (!live || !c) return
+  live.clients.delete(clientId)
+  try { c.close() } catch {}
+  if (c.awarenessIds.size) awarenessProtocol.removeAwarenessStates(live.awareness, [...c.awarenessIds], 'server')
+  // The last one left: what they typed is written now, not after the pause.
+  if (!live.clients.size) { if (live.dirty) persist(pageId); else scheduleUnload(live) }
+}
+
+export class EpochChanged extends Error { status = 409 }
+
+/**
+ * An edit from a browser. Written to the log before this returns, so the answer means it is kept; then passed to everyone else
+ * on the page. An edit already held changes nothing and is not logged again.
+ */
+export function applyEdit(actor: Actor, pageId: string, epoch: string, update: Uint8Array, fromClient?: string) {
+  const live = load(pageId)
+  if (epoch !== live.epoch) throw new EpochChanged('the shared state of this page was made again')
+  const before = Y.encodeStateVector(live.doc)
+  Y.applyUpdate(live.doc, update, fromClient ?? 'remote')
+  const added = Y.encodeStateAsUpdate(live.doc, before)
+  // Something already here, or waiting on an edit not yet received (Yjs keeps it pending inside the doc): nothing new to keep.
+  if (added.length <= 2 && !live.doc.store.pendingStructs && !live.doc.store.pendingDs) return { stateVector: b64(Y.encodeStateVector(live.doc)) }
+  const row = getDb().insert(schema.pageYupdates).values({ pageId, epoch, update: Buffer.from(update), userId: actor.userId, at: Date.now() }).returning({ id: schema.pageYupdates.id }).get()
+  live.lastLogId = row.id
+  live.dirty = true
+  if (!live.authors.size) live.firstDirtyAt = Date.now()
+  live.authors.set(actor.userId, actor)
+  if (added.length > 2) broadcast(live, added, fromClient)
+  schedule(live)
+  return { stateVector: b64(Y.encodeStateVector(live.doc)) }
+}
+
+/** Cursors and names: passed on, never stored. */
+export function applyAwareness(pageId: string, update: Uint8Array, fromClient: string) {
+  const live = hub.get(pageId)
+  if (!live?.clients.has(fromClient)) return
+  awarenessProtocol.applyAwarenessUpdate(live.awareness, update, fromClient)
+}
+
+/** The page's own state now, for tests and the health of a page. */
+export function inspect(pageId: string) {
+  const live = hub.get(pageId)
+  return live ? { epoch: live.epoch, dirty: live.dirty, clients: live.clients.size, blocks: jsonFromDoc(live.doc), title: titleOf(live.doc), failed: live.failed } : null
+}
+
+/** Forgets every open page (tests; a restore replaced the archive). Unwritten edits stay in the log on disk. */
+export function resetDocs() {
+  for (const live of [...hub.values()]) drop(live)
+}
+
+/**
+ * A restore or a replacing import put other pages in place (`null`: every page): the shared state and the log made before are
+ * forgotten, whatever they hold. Each page is made again from its JSON under a new epoch at its next load, so a browser (open,
+ * or offline for a week) holding the old epoch is refused with 409 and kept aside; never merged into the restored text.
+ * Open lines are closed: their pages reconnect and learn the new epoch. Unwritten edits are not written: the JSON that replaced
+ * the page is the truth, and the browsers that typed them still hold them.
+ */
+export function forgetSharedStates(pageIds: string[] | null) {
+  for (const live of [...hub.values()]) if (!pageIds || pageIds.includes(live.pageId)) drop(live)
+  const db = getDb()
+  db.transaction(() => {
+    if (!pageIds) {
+      db.delete(schema.pageYupdates).run()
+      db.delete(schema.pageYdocs).run()
+      return
+    }
+    // In chunks: a replaced tree can name thousands of pages, and SQLite limits the parameters of one statement.
+    for (let i = 0; i < pageIds.length; i += 500) {
+      const chunk = pageIds.slice(i, i + 500)
+      db.delete(schema.pageYupdates).where(inArray(schema.pageYupdates.pageId, chunk)).run()
+      db.delete(schema.pageYdocs).where(inArray(schema.pageYdocs.pageId, chunk)).run()
+    }
+  })
+}
+onPagesReplaced(forgetSharedStates)
+
+// A write by any other way (an undo, an agent, a page of an older version) reaches the pages open here.
+onAnnounce(() => { for (const live of hub.values()) if (live.db === getDb()) { try { reconcile(live) } catch (e) { console.error(e) } } })
+onWriteOut(persistAll)

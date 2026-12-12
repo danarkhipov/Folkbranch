@@ -1,8 +1,9 @@
 import { headers } from 'next/headers'
 import { nanoid } from 'nanoid'
 import { getActor, hasBearer } from '@/lib/api-auth'
-import { isFull, join, leave, type LiveClient } from '@/lib/live'
+import { isFull, join, leave, STREAM_HEADERS, type LiveClient } from '@/lib/live'
 import { canSeePerson } from '@/lib/ops/people'
+import { SERVER } from '@/lib/sync/protocol'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
   const actor = await getActor(h)
   if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
-  if (isFull()) return Response.json({ error: 'too many open pages' }, { status: 503, headers: { 'Retry-After': '30' } })
+  if (isFull(actor.userId)) return Response.json({ error: 'too many open pages' }, { status: 503, headers: { 'Retry-After': '30' } })
   const encoder = new TextEncoder()
   let client: LiveClient | undefined
   const stream = new ReadableStream({
@@ -42,6 +43,8 @@ export async function GET(req: Request) {
         },
       }
       join(client)
+      // Which app answers: a page that hears another build or protocol after a reconnect knows the server was updated (or rolled back).
+      client.send(`event: version\ndata: ${JSON.stringify(SERVER)}\n\n`)
       life = setTimeout(() => leave(client!), MAX_LIFE_MS).unref()
       req.signal.addEventListener('abort', () => leave(client!), { once: true })
     },
@@ -49,5 +52,5 @@ export async function GET(req: Request) {
       if (client) leave(client)
     },
   })
-  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' } })
+  return new Response(stream, { headers: STREAM_HEADERS })
 }

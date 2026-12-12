@@ -25,7 +25,8 @@ const fresh = async (extra: Record<string, unknown> = {}) => {
   const def = TOOLS.find((t) => t.name === 'create_person')!
   return (await def.run(owner, def.input.parse({ person: { givenName: 'Тимофей', surname: `Проверкин${++n}`, sex: 'M', birthDate: '1870', birthPlace: 'Тула', deathDate: '1950', deathPlace: 'Орёл', ...extra } }))) as { id: string }
 }
-const card = async (id: string) => (await run('get_person', { id })).person
+// A fact saved without an id is shown under a key made from its text (starting with ~): read back, it is the fact as stored.
+const card = async (id: string) => { const person = (await run('get_person', { id })).person; return { ...person, facts: person.facts.map(({ id: key, ...rest }: { id?: string }) => (key?.startsWith('~') ? rest : { id: key, ...rest })) } }
 const lastChange = async () => (await run('get_history', { limit: 1 }))[0].id as string
 const links = () => getGraph(owner)
 const picture = () => sharp({ create: { width: 30, height: 30, channels: 3, background: '#864' } }).png().toBuffer()
@@ -110,12 +111,16 @@ describe('3. every field of a card changes, reads back and is undone', () => {
     await run('undo', { historyId: await lastChange() })
     expect((await card(id))[field]).toEqual(before)
   })
-  it('marking someone dead and alive', async () => {
+  it('marking someone dead and alive is for a person, never an agent', async () => {
     const { id } = await fresh({ deathDate: '', deathPlace: '', living: true, birthDate: '1990' })
     expect((await card(id)).living).toBe(true)
-    await run('update_person', { id, patch: { deathDate: '2020' } })
+    await expect(run('update_person', { id, patch: { deathDate: '2020' } })).rejects.toMatchObject({ status: 403 })
+    expect((await card(id)).living).toBe(true)
+    updatePerson(owner, id, { deathDate: '2020' })
     expect((await card(id)).living).toBe(false)
-    await run('update_person', { id, patch: { deathDate: '', living: true } })
+    await expect(run('update_person', { id, patch: { deathDate: '', living: true } })).rejects.toMatchObject({ status: 403 })
+    expect((await card(id)).living).toBe(false)
+    updatePerson(owner, id, { deathDate: '', living: true })
     expect(await card(id)).toMatchObject({ living: true, deathDate: '' })
   })
   it('changing a value that has versions keeps card and versions together', async () => {

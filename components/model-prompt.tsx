@@ -23,7 +23,7 @@ export function ModelPrompt({ pack, children, compact }: { pack: Pack; children?
             <Button type="button" variant="ghost" size="sm" onClick={() => cancelPack(pack)}><Square /> {t('Stop')}</Button>
           </div>
         )
-        : <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => downloadPack(pack)}><Download /> {t('Download model')}, {packSize(pack)} {t('MB')}</Button>}
+        : <Button type="button" variant="secondary" size="sm" className="self-start" onClick={() => downloadPack(pack)}><Download /> {t('Download model')}, {packSize(pack)} {t('MB')}</Button>}
       {m.failed && <p role="alert" className="text-xs text-destructive">{t('Could not download the model. Check your connection and try again.')}</p>}
       {!compact && m.status === 'none' && <p className="text-xs text-ink-soft">{t('Other models are under Settings, Smart features.')}</p>}
     </div>

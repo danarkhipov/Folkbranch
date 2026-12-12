@@ -82,12 +82,13 @@ export function cyrillicOutsideStrings(text: string) {
 }
 
 describe('the repository is in English', () => {
-  it('in documentation, except the Russian readme and guides', () => {
-    const bad = files.filter((f) => DOCS.test(f) && !f.endsWith('.ru.md') && !f.startsWith('locales/glossary/') && CYRILLIC.test(fs.readFileSync(f, 'utf8')
+  it('in documentation, except the readme in other languages and the Russian guides', () => {
+    // README.<language>.md is the readme in that language; *.ru.md are the Russian guides.
+    const bad = files.filter((f) => DOCS.test(f) && !f.endsWith('.ru.md') && !/^README\.[A-Za-z-]+\.md$/.test(f) && !f.startsWith('locales/glossary/') && CYRILLIC.test(fs.readFileSync(f, 'utf8')
       // A language's glossary is written with its own words. A Russian example of what a person types may be quoted: «…», "…" or `…`.
       .replace(/«[^»\n]*»|"[^"\n]*"|`[^`\n]*`/g, '')
-      // A link to the Russian version is named in Russian, as people look for it.
-      .replace(/\[[^\]]*\]\([^)]*\.ru\.md\)/g, '')))
+      // A link to a version in another language is named in that language, as people look for it.
+      .replace(/\[[^\]]*\]\([^)]*(\.ru|README\.[A-Za-z-]+)\.md\)/g, '')))
     expect(bad).toEqual([])
   })
   it('in comments and code, while strings may hold Russian', () => {

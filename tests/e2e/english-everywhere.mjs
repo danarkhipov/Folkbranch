@@ -182,7 +182,7 @@ const walkArchive = async (page, role, hasEdit) => {
     await sleep(300)
   }
   for (const tab of ['Biography', 'Details', 'Family', 'Photos', 'Stories']) await explore(page, `${role} card ${tab}`, () => openCard(tab))
-  for (const bar of ['Search', 'Relation', 'Assistant', "What's new"]) {
+  for (const bar of ['Search', 'Relation', 'Assistant', "History"]) {
     await explore(page, `${role} ${bar}`, async () => { await chart(page); await page.getByRole('button', { name: bar }).first().click({ timeout: 4000 }).catch(() => {}); await sleep(500) })
   }
   await explore(page, `${role} settings`, async () => { await chart(page); await page.getByRole('button', { name: /^Settings/ }).first().click({ timeout: 4000 }).catch(() => {}); await sleep(300) })

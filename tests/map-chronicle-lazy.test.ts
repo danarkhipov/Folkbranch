@@ -59,6 +59,8 @@ describe('the chronicle on the map, loaded on demand', () => {
     expect(src).toMatch(/const entries = \(history \|\| words\) && chronicle\.data\?\.entries \|\| NO_ENTRIES/)
     expect(src).toMatch(/entries\.filter\(\(e\) => history && e\.hasShape\)/)
     // No other way to the list or a shape in the map.
-    expect(src.match(/api<[^>]+>\(`?'?chronicle/g)).toHaveLength(3)
+    // Three reads: the switches, the entries and a shape. The owner's "turn it on" from the time bar is a write on a tap, not a load.
+    const calls = src.split('\n').filter((l) => /api<[^>]+>\(`?'?chronicle/.test(l))
+    expect(calls.filter((l) => !/method: 'PUT'/.test(l))).toHaveLength(3)
   })
 })

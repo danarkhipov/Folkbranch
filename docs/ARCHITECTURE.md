@@ -22,8 +22,8 @@ Backing up and moving means copying one folder.
 | Chart | `@dagrejs/dagre` + our own rendering (HTML cards, SVG lines, `d3-zoom`) | The whole family at once: `dagre` decides generations and the first order, and we compute positions and right-angled lines. Coordinates are not stored. See "Why not family-chart" |
 | Pages | BlockNote (core only) | A block editor on top of Tiptap |
 | Sign-in | Better Auth | Invitations, Google, Yandex ID, roles; its tables live in the same SQLite |
-| Database | SQLite in WAL mode, Drizzle ORM | No separate server; search through FTS5 |
-| Photos | `sharp` on the server, `react-easy-crop` for avatars, MediaPipe in the browser for faces, `yet-another-react-lightbox` | Smaller copies, cropping, face hints, viewing |
+| Database | SQLite in WAL mode, Drizzle ORM | No separate server. Search is our own engine over the graph in memory (`lib/search/engine.ts`), and MiniSearch for the assistant's archive search (`lib/ops/search.ts`); no SQLite full-text index |
+| Photos | `sharp` on the server, `react-easy-crop` for avatars, ONNX Runtime Web in a Web Worker for faces (YuNet, YOLO and SFace models), `yet-another-react-lightbox` | Smaller copies, cropping, face hints, viewing |
 | Browser data | TanStack Query | Edits show at once, refresh on returning to the tab |
 | AI | the official MCP TypeScript SDK | The built-in MCP server |
 
@@ -43,11 +43,18 @@ Check the license of any new dependency first. BlockNote's extra packages (AI, P
 
 All writes are described once in `lib/ops/registry.ts`: input, review text, how to apply. The app, REST and MCP call `dispatch()`. For a token a write goes to a draft, for a person it applies at once. A new write route is closed to tokens by default.
 
+Every operation is also a tool for the assistant and MCP (`lib/ops/tools.ts`), unless `tests/parity.test.ts` names the reason. That test also fails when an operation has no label or answer type, and when an operation's input can say who sees something (`visibility`, `keepPrivate`, `sensitive`) without refusing it from an agent: REST passes the whole input, so the guard is in `prepare`, not only in the narrower schema a model is shown. The checklist for a new feature is in `docs/FOR_AGENTS.md`.
+
 ## Data model
 
 ```
 persons       name, maiden name, sex, birth and death (date as text + year for sorting),
-              places, living, avatar_media_id, certainty
+              places, living, avatar_media_id, certainty; facts, sources, versions and
+              genogram markers as JSON lists
+marker_kinds  the archive's own genogram marker kinds (with an optional picture), and the
+              catalogue kinds it hides (a hidden tie kind is a row with id tie:<id>, scope tie)
+ties          a relationship line between two people: kind, direction (forward or mutual),
+              note, years, source, certainty, who sees it
 parent_child  parent → child; kind: birth / adopted / step; assumed or not
 unions        spouses; kind: marriage / civil; start and end dates
 pages         person_id, parent_page_id, title, icon, order, content (BlockNote JSON)
@@ -55,9 +62,18 @@ media         file, size, caption, date, place, who uploaded
 media_tags    photo ↔ person + frame (x, y, w, h as fractions)
 history       who, when, what changed (before/after by row); for undo
 invites       hash of a one-time link, name, role, card, expiry
-settings      family name, language
+settings      key/value pairs: family name, language, switches
 api_tokens    agent tokens: hash, role, whether review is needed, revocation
 proposals     drafts of edits from tokens: operations and the review result
+places        a place: kind, parent place, other names with years, point on the map
+repositories  an archive or library a source can point to: name, address, site
+contacts      a living person's phone, email and address (editors only)
+views         a saved part of the chart: scope, focus person, pinned card positions
+chronicle     what was going on around the family (events and zones), written by its agents
+share_links   viewing links: hash of the token, view, optional password, expiry, revocation
+stories       title, text, teller, date, audio (a `media` row), whether kept private
+story_people  who a story is about
+story_requests  a link asking a relative to tell a story: hash, teller, question, expiry
 user, session, account, verification — Better Auth tables
 ```
 
@@ -85,7 +101,7 @@ All settings are environment variables (see `.env.example`). Optional ones: Goog
 3. **Signing in for relatives.** Older people find a link easier than a password. Google is not available to everyone, so Yandex ID is supported too.
 4. **Data loss.** An automatic copy of the database before each migration, plus a full archive export.
 5. **Our own layout.** Marriages across generations and between relatives produce long lines: the chart stays correct but less tidy.
-6. **The face model.** The browser downloads the MediaPipe model file from Google's servers when you press "Find faces". The photos themselves go nowhere. Without a network, only manual tagging works.
+6. **The face models.** When you press the download button, the browser fetches the ONNX Runtime files from unpkg or jsDelivr and the face models from Hugging Face (or its mirror), and checks each model's SHA-256 (`lib/smart/models.ts`). The photos themselves go nowhere: faces are found and compared on the device (`lib/smart/face-worker.ts`), unless the owner connects a cloud face service. Without a network and before the download, only manual tagging works.
 
 ## Several people at once
 
@@ -139,6 +155,7 @@ Quality is measured on the finished geometry in `tests/layout-quality.ts`: cross
 - `lib/graph/metrics.ts`: sizes on the chart, `lib/graph/select.ts`: who belongs to a part of the family.
 - `lib/languages.ts`: the one list of languages (code, name, direction, plural rules, name order, status); `lib/i18n.ts`: the interface's words, looked up by i18next. The English text is the key; every language is `locales/<code>.json`, loaded on demand (`lib/i18n-load.ts` in the browser, a file read on the server). See [TRANSLATING.md](TRANSLATING.md).
 - `components/settings/*`: settings sections.
+- `lib/demo-mode.ts`: the public demo, on only with `FOLKBRANCH_DEMO=1`; see [DEMO.md](DEMO.md).
 
 ## Checks
 
@@ -173,6 +190,36 @@ A story is hidden from a reader and a guest if anyone among its people or its te
 A value is never cut, at any length. The editing field is `GrowText`: a textarea over a hidden copy of the text that sets the size. For reading, a value is shown as text through `ReadText`, with clickable addresses. Adding goes through `AddMenu`, not `select`: an action should not look like a field with a value. `decorateBlocks` from `lib/linkify.ts` formats addresses and file names on pages when shown, and this reaches the database only if the page is edited.
 
 `tests/e2e/card.mjs` checks the card on extreme data: five cases, five tabs, five widths, owner and reader. It counts overlaps, overflow, cut text, horizontal scrolling, small targets, raw addresses and lack of room for content. It also checks that editing, saving and hints work. Metrics do not replace looking: a second round of reviewing screenshots found defects at 100% on metrics.
+
+## Genogram markers
+
+A marker is a kind (`lib/genogram-catalogue.ts`, generated from the researched catalogue by `scripts/genogram-catalogue.mjs`, or a row of `marker_kinds`) with an optional note, years, source, certainty and an editor's choice of who sees it. Markers are a list on the person, like facts: they merge field by field (`lib/ops/merge.ts`), are part of history and undo, and are in every archive copy. `marker_kinds` is a tracked table, so the archive's own kinds and hidden catalogue kinds are undone like places; deleting an own kind takes it off every card in the same change.
+
+**Privacy** is decided in one place, `maskedGraph` in `lib/ops/people.ts`, with the rules in `lib/genogram.ts` (`shownToReaders`): a reader, a view link and a reader token never receive a sensitive kind (health, addiction, violence, losses of pregnancy, secrets, identity, and every own kind marked so, which new ones are by default), nor a kind sensitive while the person lives (repression, deportation, emigration, faith, a changed name) until the card says they died. An editor may show one marker to readers on purpose, or keep any one back. A masked person carries no markers. Everything that leaves the archive for a reader (the chart, the legend, print, GEDCOM, MCP) is built from that graph. Sexuality and gender identity are not offered at all until the owner turns them on (`genogramIdentity` setting); they are sensitive anyway.
+
+**On the chart** a card shows one badge at the portrait's shoulder (`CardMarks` in `components/graph-parts.tsx`), outside the layout, so geometry does not change with markers. It holds up to three markers and a count; pointing at it, focusing it or tapping it opens a tip that names every marker. Print and the picture draw the same badge (`markPill` in `lib/chart-style.ts`, used by `lib/print-chart.ts` and `lib/chart-image.ts`), with each icon drawn from its own path data (`lib/genogram-paths.ts`). `lib/chart-layers.ts` keeps the viewer's layers (markers, relationship lines and whether only the selected person's, which categories, the legend, photos, years, kinship words) in the browser, as `lib/map-layers.ts` does for the map. The legend is built from the markers and lines drawn for the cards in view, and print adds it below the picture or on a last page of the PDF. A file made with the living hidden carries only what a reader would see.
+
+An own kind may carry a picture: PNG, SVG or WebP up to 64 KB, kept as a data URL in `marker_kinds.image` (`lib/marker-image.ts`). It travels with the page and the archive copy, but agents are told only `hasImage`.
+
+## Relationship lines
+
+A tie (`ties` table, `lib/ops/ties.ts`) joins two people with a kind from `lib/genogram-ties-catalogue.ts` (40 kinds in eight groups). Each kind says whether it has a direction: `none` (always both ways), `optional` or `required`. It is stored as `forward` (from the first person to the second) or `mutual`; an input of `backward` is swapped on write. The kind `other` needs a note. A tie is a tracked table, so it is part of history and undo. Deleting a person removes their ties in the same change, and a merge repoints them, drops a tie that would join a card to itself and unites duplicates, with the stricter visibility winning.
+
+**Privacy** follows the markers, in `tieShownToReaders` (`lib/genogram-ties.ts`), called from `maskedGraph`. A reader, view link or reader token never receives a tie when either person is masked, when an editor kept it for editors, or when its kind is sensitive (abuse, neglect, control, cut-off, dependence, a favourite child and more), unless an editor chose `readers` for that tie. A history line does not name a kind a reader cannot see. Import never lets a file open a sensitive kind to readers. A tie of an unknown kind is never shown to readers.
+
+**On the chart** `lib/graph/ties.ts` turns each tie into curves in chart units, used by the screen, print and the picture alike. `lib/tie-edit.ts` holds what the editors need: which way a tie runs seen from one person, the ways a kind allows, and the sample of a line. The editors are the Genogram tab of the card, a dialog with the kind picker, direction and details, and on the chart a link bar on a selected line (kind, turn round, details, remove) and Alt-drag between two people. Ties go out through `add_tie`, `update_tie` and `remove_tie`, REST `ties`, and as `_GENOTIE` in GEDCOM.
+
+The shareable family file does not draw ties yet. Own kinds of tie exist in the data (`marker_kinds` with scope `tie`) but cannot be made yet; see the roadmap.
+
+## The legend
+
+`components/legend-panel.tsx` is the one legend, for the chart and the map, opened by the book button on the right rail (the old "?" popover in the bottom bar is gone). On the chart it has two tabs: **Lines & symbols** (`SYMBOLS` in `lib/legend-symbols.ts`: people, marriage, divorce, adoption, uncertainty, then the relationship lines in view, tips and keys) and **Markers** (by category, with counts). The map has one section and no tabs. Open or closed is kept per view under `folkbranch.legend.open`, the last tab under `folkbranch.legend.tab` (`lib/legend-open.ts`); a chart with markers starts on Markers, one without on Lines & symbols. On screens narrower than 1280 px it folds by itself when a card takes the room, and on a phone opening it puts the card sheet away.
+
+The printed legend uses the same data. `lib/legend-symbols.ts` holds the symbols and `usedSymbols` (only what the page draws); `lib/legend-layout.ts` lays a legend out once as a list of things to draw (`layoutLegend`, `fitLegend`, `buildLegend`), and the dialog's SVG preview (`components/legend-svg.tsx`), the PDF (`lib/print-chart.ts`) and the PNG (`lib/chart-image.ts`) each draw that list. On paper it is a left column of about a fifth of the sheet, text 7 to 9 pt, two columns before it gets smaller, and it is repeated on every sheet of a taped chart; in a picture it is a 236 px column.
+
+## Pages
+
+A person's pages are a tree: `pages.parent_page_id` and `order`, with the logic of moving in `lib/page-tree.ts` (pure, tested without a browser) and `move_page` as the write for drag, the menu's indent and move, and the keyboard. `components/page-tree.tsx` is the tree, `components/page-index.tsx` the index of all pages by tree or by recent change, and `components/person-pages.tsx` chooses the layout from the width. Narrow, the tree is a switcher dropdown with a **+** button. From 720 px (`ROOM_FOR_SIDEBAR`) it is a sidebar with a width the viewer drags. The contents list is read from the page's h1 to h3 headings: beside the page when there is room, in a popover when not. Which pages are folded is kept in the browser.
 
 ## Merging cards
 

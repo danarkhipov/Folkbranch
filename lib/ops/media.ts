@@ -244,6 +244,16 @@ export function isPrivateAddress(ip: string) {
   return low === '::' || low === '::1' || low.startsWith('fc') || low.startsWith('fd') || /^fe[89ab]/.test(low) || low.startsWith('ff')
 }
 
+/**
+ * Which bytes this person would get, as a short tag, after the same permission check as the file itself. A cached copy
+ * is confirmed only for the variant it holds: an editor's original keeps the camera's record, a reader's does not.
+ */
+export function mediaVariant(actor: Actor, id: string, size: MediaSize) {
+  if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
+  const r = row(id)
+  return r.kind === 'image' && size === 'orig' && seesOnlyPublic(actor) ? 'public' : 'full'
+}
+
 export async function readMediaFile(actor: Actor, id: string, size: MediaSize) {
   if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
   const r = row(id)

@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input'
 import { DataTerms } from './data-terms'
 import { CustomProviderForm, type OwnProvider } from './custom-provider'
 import { formatMoney } from '@/lib/ai/format'
-import { api, useApp } from '@/lib/client'
+import { AssistantHiddenNote } from './assistant-shown'
+import { api, useApp, useDates } from '@/lib/client'
 import type { AiSettingsFile } from '@/lib/ops/ai-config'
 import { applyChoices, chosen, currentChoices, type Pack } from '@/lib/smart/models'
 import { sttPreset } from '@/lib/transcribe/presets'
@@ -30,26 +31,27 @@ type Go = (to: 'assistant' | 'speech' | 'faces' | 'smart' | 'agents') => void
 
 /** One card of rows, as in the system settings of a phone: a hairline between rows, nothing else. */
 const Card = ({ children }: { children: ReactNode }) => <div className="overflow-hidden rounded-xl border border-border bg-white divide-y divide-border">{children}</div>
-const Head = ({ children, right }: { children: ReactNode; right?: ReactNode }) => <div className="mb-2 flex items-baseline gap-2 px-0.5"><h3 className="text-[15px] font-semibold">{children}</h3>{right && <div className="ml-auto text-sm">{right}</div>}</div>
+const Head = ({ children, right }: { children: ReactNode; right?: ReactNode }) => <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-0.5"><h3 className="text-[15px] font-semibold">{children}</h3>{right && <div className="ml-auto text-sm">{right}</div>}</div>
 const Chip = ({ children, warn }: { children: ReactNode; warn?: boolean }) => <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs', warn ? 'bg-[#f8eedc] text-[#8a5412]' : 'bg-[#edf3ea] text-[#3d683a]')}>{children}</span>
 
 /** A row: an icon, the name, one short line of what it uses, and what can be done; the whole row opens its page. */
 function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: ReactNode; title: ReactNode; meta?: ReactNode; right?: ReactNode; onOpen?: () => void; accent?: boolean; control?: ReactNode }) {
   const name = cn('min-w-0 font-medium', accent && 'text-[#a4502e]')
   return (
-    <div className="px-4">
-      <div className="relative flex min-h-[52px] items-center gap-3">
-        <span className={cn('grid size-7 flex-none place-items-center rounded-lg bg-[#f4ede0]', accent ? 'text-accent' : 'text-[#a4502e]')}>{icon}</span>
-        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+    <div className="px-4 @max-[20rem]:px-3">
+      <div className="relative flex min-h-[52px] items-center gap-3 @max-[20rem]:gap-2.5">
+        <span className="grid size-7 flex-none place-items-center rounded-lg bg-[#f4ede0] text-[#a4502e]">{icon}</span>
+        <span className="flex min-w-0 flex-[1_1_7rem] flex-wrap items-baseline gap-x-2.5">
           {/* The button holds the name alone; its covering layer makes the whole row open the page. */}
           {onOpen ? <button type="button" className={cn(name, 'text-left after:absolute after:inset-0 after:content-[""]')} onClick={onOpen}>{title}</button> : <span className={name}>{title}</span>}
-          {meta && <span className="min-w-0 break-anywhere text-xs text-ink-faint">{meta}</span>}
+          {meta && <span className="min-w-0 wrap-break-word text-xs text-ink-faint">{meta}</span>}
         </span>
-        {right && <span className="relative z-10 flex items-center gap-3">{right}</span>}
+        {/* What stands on the right wraps onto a second line of its own before it squeezes the name. */}
+        {right && <span className="relative z-10 flex min-w-0 flex-[0_1_auto] flex-wrap items-center justify-end gap-x-3 gap-y-1 py-1">{right}</span>}
         {onOpen && <ChevronRight size={16} className="flex-none text-ink-faint" aria-hidden />}
       </div>
       {/* A picker sits under the name, in line with it, so neither is cut short. */}
-      {control && <div className="-mt-2 pb-3 pl-10">{control}</div>}
+      {control && <div className="-mt-2 pb-3 @xs:pl-10">{control}</div>}
     </div>
   )
 }
@@ -57,6 +59,7 @@ function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: Reac
 /** Everything about AI in the archive on one screen: what it cost, what it does, through whom, and who else connects. */
 export function AiOverview({ onGo }: { onGo: Go }) {
   const { t, notify, confirm, lang } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const { data: file } = useQuery({ queryKey: ['ai-settings'], queryFn: () => api<AiSettingsFile>('ai-settings') })
   const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: () => api<{ assistantEnabled: boolean }>('settings') })
@@ -112,10 +115,16 @@ export function AiOverview({ onGo }: { onGo: Go }) {
       else await api('assistant/provider', { method: 'PATCH', json: model === 'auto' ? { auto: true } : { model } })
     })
   }
+  // A preset's name is translated; a provider of your own keeps the name you gave it.
+  const providerName = (label: string, custom?: boolean) => (custom ? label : t(label))
   const assistantOptions = [...new Set(choices.map((c) => c.provider))].flatMap((p) => {
     const of = choices.filter((c) => c.provider === p)
-    return [...(of[0].autoPossible ? [{ value: `${p}|auto`, label: `${t(of[0].label)} · ${t('newest tested')}` }] : []), ...of.map((c) => ({ value: `${c.provider}|${c.model}`, label: c.custom ? `${c.label} · ${c.modelLabel} · ${t('your provider')}` : `${t(c.label)} · ${c.modelLabel}` }))]
+    return [...(of[0].autoPossible ? [{ value: `${p}|auto`, label: `${providerName(of[0].label)} · ${t('newest tested')}` }] : []), ...of.map((c) => ({ value: `${c.provider}|${c.model}`, label: c.custom ? `${c.label} · ${c.modelLabel} · ${t('your provider')}` : `${providerName(c.label)} · ${c.modelLabel}` }))]
   }).concat(withoutKey('assistant'))
+  // The model in use is shown even when the list does not offer it (a model the list dropped, or the list still loading).
+  const assistantList = provider?.connected && assistantValue && !assistantOptions.some((o) => o.value === assistantValue)
+    ? [{ value: assistantValue, label: [provider.label ? providerName(provider.label, provider.custom) : provider.provider, provider.auto ? t('newest tested') : provider.model].filter(Boolean).join(' · ') }, ...assistantOptions]
+    : assistantOptions
   const pickSpeech = (v: string) => {
     if (v.startsWith('add|')) return setAdding(v.slice(4))
     if (v === 'device') {
@@ -169,9 +178,11 @@ export function AiOverview({ onGo }: { onGo: Go }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 text-sm">
+      <AssistantHiddenNote />
       <section>
         <Head right={forecast != null ? <span className="text-ink-faint">{t('By month end')} ≈{money(forecast)}</span> : undefined}>{t('Usage')}</Head>
-        <div className="grid grid-cols-3 gap-3 max-[520px]:grid-cols-1">
+        {/* As many tiles in a row as fit at a readable width: three, two or one, never squeezed. */}
+        <div data-test="ai-usage" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 @max-[20rem]:gap-2">
           <Usage icon={<MessageSquare size={14} />} label={t('Assistant')} value={provider ? (priced ? spend(provider.month) : provider.tokensToday.toLocaleString(lang)) : '…'}
             unit={!provider ? '' : priced ? t('this month') : t('tokens today')}
             used={provider?.connected ? [provider.tokensToday, provider.dailyLimit] : null} limitLabel={provider ? (priced ? `${t('today')} ${provider.tokensToday.toLocaleString(lang)} ${t('of')} ${provider.dailyLimit.toLocaleString(lang)} ${t('tokens')}` : `${t('of')} ${provider.dailyLimit.toLocaleString(lang)} ${t('tokens')}`) : ''}
@@ -210,7 +221,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
           <Row icon={<MessageSquare size={15} />} title={t('Assistant')} onOpen={() => onGo('assistant')}
             meta={provider?.source === 'server' ? `${provider.label} · ${provider.model} · ${t('set on the server_masculine')}` : undefined}
             control={provider?.source !== 'server' && keys && <Select look="small" className="max-w-xs" aria-label={t('The assistant\'s service and model')} value={assistantValue} placeholder={t('Not chosen: the assistant is off')} onChange={pickAssistant}
-              options={assistantOptions} />}
+              options={assistantList} />}
             right={settings && provider?.connected ? <Toggle on={settings.assistantEnabled} label={t('Assistant')} onChange={switchAssistant} /> : undefined} />
           <Row icon={<AudioLines size={15} />} title={t('Speech recognition')} onOpen={() => onGo('speech')}
             meta={speech?.current?.source === 'server' ? `${speechName} · ${t('set on the server')}` : speech?.current?.provider === 'custom' ? speechName : undefined}
@@ -260,8 +271,8 @@ export function AiOverview({ onGo }: { onGo: Go }) {
         <Card>
           {live.map((k) => (
             <Row key={k.id} icon={<Plug size={15} />} title={k.name} onOpen={() => onGo('agents')}
-              meta={[k.role === 'reader' ? t('read only') : k.review ? t('edits for review') : t('edits applied at once'), k.expiresAt ? `${t('before')} ${new Date(k.expiresAt).toLocaleDateString(lang)}` : t('no expiry')].join(' · ')}
-              right={<span className="flex-none text-xs tabular-nums text-ink-soft">{t('calls this month')}: {report?.tokens.find((x) => x.id === k.id)?.requests ?? 0}</span>} />
+              meta={[k.role === 'reader' ? t('read only') : k.review ? t('edits for review') : t('edits applied at once'), k.expiresAt ? `${t('before')} ${fmt.moment(k.expiresAt)}` : t('no expiry')].join(' · ')}
+              right={<span className="min-w-0 text-right text-xs tabular-nums text-ink-soft">{t('calls this month')}: {report?.tokens.find((x) => x.id === k.id)?.requests ?? 0}</span>} />
           ))}
           <Row icon={<Plug size={15} />} title={t('Server URL')} meta={<span className="font-mono text-xs">{mcpUrl}</span>}
             right={<button type="button" className="flex-none font-medium text-[#a4502e]" onClick={() => navigator.clipboard.writeText(mcpUrl).then(() => notify(t('Copied')))}>{t('Copy_infinitive')}</button>} />
@@ -292,17 +303,17 @@ function Usage({ icon, label, value, unit, sub, used, limitLabel }: { icon: Reac
   const share = used && used[1] > 0 ? Math.min(1, used[0] / used[1]) : null
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-white p-3.5">
-      <div className="flex items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 place-items-center rounded-md bg-[#f4ede0] text-[#a4502e]">{icon}</span>{label}</div>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="break-anywhere font-serif text-[24px] leading-none tabular-nums">{value}</span>{unit && <span className="break-anywhere text-xs text-ink-faint">{unit}</span>}</div>
+      <div className="flex min-w-0 items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 flex-none place-items-center rounded-md bg-[#f4ede0] text-[#a4502e]">{icon}</span><span className="min-w-0 leading-tight wrap-break-word">{label}</span></div>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="wrap-break-word font-serif text-[24px] leading-none tabular-nums">{value}</span>{unit && <span className="wrap-break-word text-xs text-ink-faint">{unit}</span>}</div>
       {share !== null && (
         <div>
           <div className="h-1.5 overflow-hidden rounded-full bg-[#efe8da]" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={used![1]} aria-valuenow={used![0]}>
             <div className={cn('h-full rounded-full', share > 0.8 ? 'bg-[#c98a2b]' : 'bg-[#7a9a6e]')} style={{ width: `${Math.max(share * 100, share > 0 ? 3 : 0)}%` }} />
           </div>
-          <div className="break-anywhere mt-1 text-xs text-ink-faint">{limitLabel}</div>
+          <div className="wrap-break-word mt-1 text-xs text-ink-faint">{limitLabel}</div>
         </div>
       )}
-      {sub && <div className="break-anywhere text-xs text-ink-faint">{sub}</div>}
+      {sub && <div className="wrap-break-word text-xs text-ink-faint">{sub}</div>}
     </div>
   )
 }
@@ -348,13 +359,13 @@ function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available:
   }
   if (!open) return <Row icon={<Plus size={15} />} accent title={t('Add a provider')} meta={t('one key serves every function that can use it')} onOpen={() => setOpen(true)} />
   return (
-    <form ref={form} className="flex flex-col gap-3 bg-[#fcfaf5] p-4" onSubmit={(e) => { e.preventDefault(); if (service && key.trim()) void save() }}>
-      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Service')}
+    <form ref={form} className="flex flex-col gap-3 bg-[#fcfaf5] p-4 @max-[20rem]:p-3" onSubmit={(e) => { e.preventDefault(); if (service && key.trim()) void save() }}>
+      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+        <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-soft">{t('Service')}
           <Select aria-label={t('Service')} value={service} onChange={setService}
             options={[{ value: '', label: <span className="text-ink-faint">{t('Choose a provider')}</span>, disabled: true }, ...available.map((a) => ({ value: a.service, label: `${t(a.label)} · ${[a.can.assistant && t('assistant'), a.can.speech && t('speech')].filter(Boolean).join(', ')}` }))]} />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('API key')}
+        <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-soft">{t('API key')}
           <Input type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder={t('Paste the key')} />
         </label>
         {chosen?.needsFolder && (
@@ -368,7 +379,7 @@ function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available:
       {error && <p role="alert" className="text-xs text-destructive break-anywhere">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" className="bar-btn on" disabled={busy || !service || !key.trim()}>{busy ? t('Checking the key…_we') : t('Check and add')}</button>
-        <button type="button" className="bar-btn" onClick={reset}>{t('Cancel')}</button>
+        <button type="button" data-settings-cancel className="bar-btn" onClick={reset}>{t('Cancel')}</button>
         <button type="button" className="ml-auto text-xs text-ink-soft hover:text-ink" onClick={onFaces}>{t('A service for face recognition')} →</button>
       </div>
     </form>

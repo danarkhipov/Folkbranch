@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Hints } from '@/components/ui/hints'
+import { ToastHost } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -17,9 +18,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
       document.removeEventListener('gesturestart', stop)
     }
   }, [])
+  // Spellcheck is off for the whole page (names, places and notes are not prose: a red squiggle under every one is noise). Long
+  // free text turns it on for itself: the page editor's text does here, the long text boxes with the attribute.
+  useEffect(() => {
+    const on = (e: FocusEvent) => { const el = e.target; if (el instanceof HTMLElement && el.matches('.bn-editor') && !el.hasAttribute('spellcheck')) el.setAttribute('spellcheck', 'true') }
+    document.addEventListener('focusin', on)
+    return () => document.removeEventListener('focusin', on)
+  }, [])
   // Not while developing: a kept copy of a file that keeps changing only confuses.
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
   }, [])
-  return <QueryClientProvider client={client}><TooltipProvider>{children}<Hints /></TooltipProvider></QueryClientProvider>
+  return <QueryClientProvider client={client}><TooltipProvider>{children}<Hints /><ToastHost /></TooltipProvider></QueryClientProvider>
 }

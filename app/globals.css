@@ -6,6 +6,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* The chat docked at the left takes --dock-w of the window; the app lives in the rest (--app-w). */
+  --dock-w: 0px;
+  --app-w: calc(100vw - var(--dock-w));
   --paper: #f7f3ea;
   --paper-dot: #d9d2c2;
   --ink: #2a2620;
@@ -33,8 +36,30 @@
   --accent-ui: #efe9dc;
   --destructive: #a4302e;
   --border: #e6dfd0;
+  /* A page's text column: about 70 characters, however wide the card around it. */
+  --reading-width: 44rem;
   --input: #8f8877;
   --ring: #7a7263;
+
+  /* ── UI kit tokens (docs/UI-KIT.md; lib/ui-tokens.ts mirrors the numbers): one scale each, defined once ── */
+  /* Radius: chip, control, surface, panel; full is for pills and dots. */
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 999px;
+  /* Control heights: xs for dense rows, sm for compact forms, md is the default, lg for a thumb or a main action. */
+  --h-xs: 28px; --h-sm: 32px; --h-md: 36px; --h-lg: 44px; --h-touch: 44px;
+  /* Icons: one size per job; the stroke is always 2. */
+  --icon-sm: 14px; --icon-md: 16px; --icon-lg: 20px; --icon-xl: 24px;
+  /* Shadows: a floating list, a sheet (dialog, panel). */
+  --sh-pop: 0 1px 2px rgb(60 45 20 / .06), 0 8px 24px rgb(60 45 20 / .08);
+  --sh-sheet: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16);
+  /* Layers, lowest first. */
+  --z-canvas: 0; --z-bar: 10; --z-panel: 20; --z-dialog: 40; --z-pop: 50; --z-toast: 60; --z-hint: 70;
+  /* Focus: one ring for every control that is not a text field. */
+  --focus-w: 2px; --focus-offset: 2px; --focus-color: var(--accent);
+}
+
+/* A finger needs 44 px: every kit control that is shorter grows, written here once instead of in each component. */
+@media (pointer: coarse) {
+  :root { --h-xs: var(--h-touch); --h-sm: var(--h-touch); --h-md: var(--h-touch); }
 }
 
 @theme inline {
@@ -78,6 +103,13 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* The kit's radius scale (rounded-chip, rounded-control, rounded-surface, rounded-panel). */
+  --radius-chip: var(--r-sm);
+  --radius-control: var(--r-md);
+  --radius-surface: var(--r-lg);
+  --radius-panel: var(--r-xl);
+  --shadow-pop: var(--sh-pop);
+  --shadow-sheet: var(--sh-sheet);
 }
 
 @layer base {
@@ -86,10 +118,17 @@
   body { @apply bg-paper text-ink font-sans antialiased; font-size: 15px; line-height: 1.45; }
 }
 
-/* Where someone types, the caret is the sign of focus; a frame around text only gets in the way. */
-:focus-visible:not(input, textarea, select, [contenteditable]) { outline: 2px solid var(--accent); outline-offset: 2px; }
-input:focus-visible, textarea:focus-visible, select:focus-visible, [contenteditable]:focus-visible { outline: none; }
-.border-input:focus, .border-input:focus-visible { border-color: color-mix(in oklab, var(--ink) 40%, var(--border)); }
+/* ONE focus ring for everything that takes focus: buttons, chips, tabs, rows, links and text fields alike (2 px accent, 2 px away,
+   about 5:1 against the paper). Never a ring plus a fill plus a border: a field changes nothing else when it is focused. The
+   editor surface and the search box of a list keep their own frame. */
+:focus-visible:not([contenteditable], [cmdk-input]) { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+/* Test and gallery hook: the same ring on an element that is not focused (data-force-focus). */
+[data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+/* A row of a list that scrolls: the ring goes inside it, where the scrolling box cannot cut it off. */
+[data-tree-row]:focus-visible { outline-offset: -2px; }
+[contenteditable]:focus-visible { outline: none; }
+/* A frameless field is plain text until used: focus is the ring and the caret, no fill, no line. */
+.inline-input:focus-visible, .inline-input[data-force-focus] { background: transparent; box-shadow: none; text-decoration: none; }
 
 /* Canvas */
 .canvas {
@@ -101,6 +140,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 }
 .canvas:active { cursor: grabbing; }
 .canvas input { user-select: text; -webkit-user-select: text; }
+/* The chart answers a tap itself (a lit line, a bar, a card): the browser's grey box around what was tapped only muddles it. */
+.canvas, .canvas * { -webkit-tap-highlight-color: transparent; }
 /* Not inherited, or each frame of a pan would restyle every card on the chart. */
 @property --tx { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --ty { syntax: '<length>'; inherits: false; initial-value: 0px; }
@@ -108,9 +149,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .world > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 .world.animate { transition: transform .45s cubic-bezier(.22, .8, .24, 1); }
+/* Showing everyone: a short ease-out; reduced motion never sets .animate, so it is instant. */
+.world.animate.fit-move { transition-duration: .25s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
 /* Too small to read: drawing the text would only slow the pan. */
 .world.far .cap { visibility: hidden; }
-.world.far > svg.hits, .world.far > svg.links .line-hit { display: none; }
 
 /* One line weight, one colour; meaning comes from the dash, explained in the legend. */
 .line, .union { fill: none; stroke: var(--line); stroke-linejoin: round; stroke-linecap: round; transition: opacity .15s, stroke .15s; }
@@ -126,16 +168,62 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .union-end { stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; pointer-events: none; }
 .line.assumed, .union.assumed { stroke-dasharray: 1.5 5; }
 .line-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.line-hit:focus, .line-hit:focus-visible { outline: none; }
+.line-hit:focus-visible { stroke: var(--accent); stroke-width: 3; }
 .line.hover, .union.hover { stroke: var(--accent); }
 .linkbar { position: absolute; transform: translate(-50%, calc(-100% - 8px)) scale(calc(1 / var(--k, 1))); transform-origin: 50% 100%; display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; z-index: 5; cursor: default; }
 .linkbar-count { font-size: 14px; color: var(--ink-soft); padding: 0 4px; font-variant-numeric: tabular-nums; }
 .linkbar-del { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-soft); }
 .linkbar-del:hover { color: var(--destructive); background: var(--muted); }
+/* The bar of a relationship line: on the page at one size, placed beside the line by components/tie-linkbar.tsx. */
+.tie-bar { max-width: calc(var(--app-w) - 16px); position: fixed; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; cursor: default; }
+.tie-bar .tie-bar-sep { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--border); }
+.tie-kind-list .tie-kind-head:not(:first-child) { margin-top: 2px; }
+@media (pointer: coarse) {
+  .tie-bar { gap: 4px; padding: 4px; }
+  .tie-bar button, .tie-bar [role=combobox] { min-height: 40px; min-width: 40px; }
+  .tie-bar [role=combobox] { font-size: 14px; padding-inline: 8px 6px; }
+  .tie-bar .tie-bar-sep { margin-inline: 6px; }
+  .tie-kind-list .tie-kind-item { min-height: 44px; font-size: 15px; }
+}
+/* The one transient notice (components/ui/toast.tsx): one row, centred on the message, the actions at its end. It stands
+   centred above the bottom bar group (--bottom-bar-top, set by BottomRow) and the phone's safe area. */
+.toast-host { position: fixed; z-index: 60; left: var(--toast-l, 12px); right: var(--toast-r, 12px); bottom: calc(max(var(--bottom-bar-top, 0px), env(safe-area-inset-bottom, 0px)) + 12px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { position: relative; pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon text" ". actions"; align-items: start; column-gap: 10px; row-gap: 2px; width: fit-content; min-width: min(16rem, 100%); max-width: min(26rem, 100%); min-height: 48px; padding: 6px 6px 6px 14px; font-size: 14px; line-height: 20px; color: var(--ink); animation: toast-in 160ms ease-out both; }
+.toast[data-bare] { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon text actions"; }
+.toast[data-leaving] { animation: toast-out 160ms ease-in both; pointer-events: none; }
+.toast-icon { grid-area: icon; padding-top: 6px; display: inline-grid; place-items: center; color: var(--ink-soft); }
+.toast[data-variant=success] .toast-icon { color: #3f6b45; }
+.toast[data-variant=warning] .toast-icon { color: #9a6a1a; }
+.toast[data-variant=error] .toast-icon { color: var(--destructive); }
+.toast-text { grid-area: text; margin: 0; padding: 6px 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.toast-text[data-clamped] { cursor: pointer; }
+.toast-text[data-open] { -webkit-line-clamp: unset; line-clamp: unset; display: block; max-height: 40dvh; overflow-y: auto; }
+.toast-actions { grid-area: actions; display: flex; align-items: center; gap: 2px; justify-self: end; }
+.toast-action { height: 32px; padding: 0 10px; flex: none; color: var(--ink); font-weight: 600; }
+.toast-sep { width: 1px; height: 20px; margin-inline: 4px; background: var(--border); flex: none; }
+.toast-clock { position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 1px; background: currentColor; opacity: .28; transform-origin: left center; animation: toast-clock linear forwards; }
+.toast-clock[data-paused] { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-clock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (pointer: coarse) { .toast-action { height: 44px; padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .toast, .toast[data-leaving] { animation: none; } .toast[data-leaving] { opacity: 0; } .toast-clock { display: none; } }
+/* The card a drag between two people opens (components/link-panel.tsx): what is between them and what can be added. Away from the drop, so the two people stay in view. */
+.link-panel { position: fixed; z-index: 30; left: var(--toast-l, 12px); right: var(--toast-r, 12px); margin-inline: auto; bottom: calc(var(--bottom-bar-top, 0px) + 12px + var(--lp-lift, 0px)); width: min(26rem, calc(var(--app-w) - var(--toast-l, 12px) - var(--toast-r, 12px))); max-height: min(36rem, calc(100dvh - var(--bottom-bar-top, 0px) - var(--lp-lift, 0px) - 96px)); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; outline: none; transform-origin: bottom center; animation: link-panel-in .18s ease-out both; }
+.link-panel-body { overscroll-behavior: contain; }
+.link-panel-body[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+@keyframes link-panel-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .link-panel { animation: none; } }
+@media (max-width: 639px) { .link-panel { max-height: min(60dvh, 34rem); }
+  .link-panel header { padding-top: 8px; }
+  .link-panel .link-panel-body { gap: 8px; padding-top: 6px; } }
 .card-main { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .card-main:focus-visible { outline: none; }
 .card-main:focus-visible .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8; }
 .world > svg.hits { z-index: 2; }
 .pcard:hover, .pcard:focus-within { z-index: 3; }
+.world > svg.union-marks { z-index: 4; }
 .line-hit.own { cursor: pointer; }
 .line.selected, .union.selected, .focused .line.selected, .focused .union.selected { stroke: var(--accent); stroke-width: 3; opacity: 1; }
 .link-draft { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linecap: round; }
@@ -155,12 +243,40 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .focused .hot { opacity: 1; stroke: var(--ink); }
 .focused .dot.hot { fill: var(--accent); stroke: var(--paper); }
 
+/* Relationship lines (palette: MARKER_PALETTE). */
+.tie.c-amber    { --tie-light: #8a5a14; --tie-dark: #e3b665; }
+.tie.c-indigo   { --tie-light: #3f4f86; --tie-dark: #a9b7ec; }
+.tie.c-rose     { --tie-light: #96405a; --tie-dark: #e5a1b6; }
+.tie.c-brick    { --tie-light: #9a4a2f; --tie-dark: #e5a68c; }
+.tie.c-moss     { --tie-light: #4b6a3a; --tie-dark: #adc99a; }
+.tie.c-teal     { --tie-light: #2c6b6b; --tie-dark: #8fcfcb; }
+.tie.c-mauve    { --tie-light: #6b4f7a; --tie-dark: #c6aad6; }
+.tie.c-stone    { --tie-light: #6a5d4d; --tie-dark: #cdbfa9; }
+.tie.c-sky      { --tie-light: #2a6b92; --tie-dark: #8ec3e6; }
+.tie.c-graphite { --tie-light: #4a5560; --tie-dark: #b9c3cc; }
+.tie { color: var(--tie-light, var(--ink)); }
+.dark .tie { color: var(--tie-dark, var(--ink)); }
+.links .tie { opacity: .7; transition: opacity .15s; }
+.links .tie.is-lit { opacity: 1; }
+/* The line whose bar is open: a soft band of its own colour under it, not a frame around it. */
+.links .tie.is-sel { opacity: 1; }
+.links .tie.is-sel .line-halo { stroke: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 11; stroke-linecap: round; }
+.tie .tie-stroke { stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tie .tie-fill, .tie .tie-chip text { fill: currentColor; }
+.tie .tie-chip circle { fill: var(--paper); stroke: currentColor; stroke-width: 1.3; }
+.tie .tie-chip text { font-size: 10px; font-weight: 700; }
+.tie-hit { stroke-width: 18; stroke-linecap: round; }
+.tie-chip-hit { fill: transparent; pointer-events: fill; cursor: pointer; }
+.linking .tie-hit, .linking .tie-chip-hit { pointer-events: none; }
+.pcard.tie-end-lit .ava { outline: 2px solid var(--accent); outline-offset: 5px; }
+@media (prefers-reduced-motion: reduce) { .links .tie { transition: none; } }
+/* End relationship lines. */
+
 .pcard { position: absolute; width: 156px; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; padding-bottom: 6px; transition: opacity .15s, left .45s cubic-bezier(.22, .8, .24, 1), top .45s cubic-bezier(.22, .8, .24, 1); border-radius: 12px; outline-offset: 2px; }
 .pcard .ava { --ring: var(--neutral); width: 60px; height: 60px; border-radius: 50%; background: #e7dfcd; box-shadow: 0 0 0 2.5px var(--ring), 0 0 0 5px #fffdf8, 0 3px 10px 4px rgb(60 45 20 / .14); overflow: hidden; flex: none; margin-top: 4px; transition: box-shadow .15s, transform .15s; }
 .pcard.sex-M .ava { --ring: var(--male); }
 .pcard.sex-F .ava { --ring: var(--female); }
 .pcard .ava img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
-.pcard:hover .ava { transform: translateY(-1px); }
 .pcard .nm { width: max-content; max-width: 150px; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; text-wrap: balance; font-family: var(--font-serif); font-weight: 600; font-size: calc(15px * var(--lbl, 1)); line-height: 1.25; padding: 0 6px; color: var(--ink); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .pcard .yr { font-size: calc(14px * var(--lbl, 1)); line-height: 1.3; color: #5c564a; margin-top: 2px; font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere; }
 /* An ISO date (1976-03-14) never breaks inside; the pair breaks only at the dash, which the .d spans keep apart. Any other date text wraps as before. */
@@ -180,22 +296,110 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .focused .pcard.dim .ava { opacity: .42; }
 /* Faded, but still readable: names are how people find their way. */
 .focused .pcard.dim .cap > * { opacity: .7; }
+/* The legend, on the chart and on the map alike: a panel to the left of the right rail (its button is on the rail), its
+   bottom level with the rail's. Closed it is out of sight; opened, it unfolds from the header. On a phone it is a sheet
+   above the bottom bars, clear of the rail at the top right. */
+.legend-panel { position: fixed; z-index: 10; right: var(--legend-right, 72px); bottom: 12px; width: 17rem; max-width: calc(var(--app-w) - var(--legend-right, 72px) - 8px); display: flex; flex-direction: column; overflow: hidden; font-size: 12px; opacity: 0; visibility: hidden; transform: translateX(10px); transition: opacity .2s, transform .24s ease, right .2s, visibility 0s .24s; }
+.legend-panel[data-open] { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .24s ease, right .2s; }
+.legend-panel .legend-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s ease; }
+.legend-panel[data-open] .legend-body { grid-template-rows: 1fr; }
+.legend-panel .legend-head { border-bottom: 1px solid var(--border); }
+/* Two tabs under the header: a segmented control, one tab always chosen. */
+.legend-panel .legend-tabs { display: flex; gap: 2px; margin: 8px 12px 0; padding: 2px; border-radius: 9px; background: var(--muted, rgb(60 45 20 / .06)); }
+.legend-panel .legend-tab { flex: 1 1 0; min-width: 0; min-height: 28px; padding: 3px 8px; border-radius: 7px; font-size: 12px; line-height: 1.2; color: var(--ink-soft); overflow-wrap: anywhere; text-align: center; }
+.legend-panel .legend-tab[aria-selected="true"] { background: var(--paper, #fffdf8); color: var(--ink); box-shadow: 0 1px 2px rgb(60 45 20 / .12); font-weight: 500; }
+.legend-panel .legend-tab:focus-visible, .legend-panel .legend-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.legend-panel .legend-list { max-height: min(60dvh, 460px, calc(100dvh - 120px)); padding-bottom: 10px; }
+/* The fade says there is more below; at the end of the list the last line stands clear of it. */
+.legend-panel .legend-list[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+.map-legend { bottom: calc(var(--map-timeline-clearance, 120px) + 4px); }
+.map-legend .legend-list { max-height: min(60dvh, 460px, calc(100dvh - var(--map-timeline-clearance, 120px) - 120px)); }
+@media (max-width: 640px) {
+  .legend-panel { right: 8px; left: 8px; width: auto; max-width: none; bottom: 130px; transform: translateY(10px); }
+  .legend-panel .legend-list { max-height: min(50dvh, 420px, calc(100dvh - 130px - 224px - 84px)); }
+  .map-legend { bottom: calc(var(--map-timeline-clearance, 150px) + 52px); }
+  /* On a phone the rail is at the top, up to about 190 px tall: the panel (its header is about 84 px) must stay under it. */
+  .map-legend .legend-list { max-height: min(50dvh, 420px, calc(100dvh - var(--map-timeline-clearance, 150px) - 52px - 204px - 84px)); }
+}
+@media (prefers-reduced-motion: reduce) { .legend-panel, .legend-panel .legend-body { transition: none; } }
+/* A phone held sideways: the panel stays under the top bar (the bar is wider than the space left of the panel). */
+@media (min-width: 641px) and (max-height: 480px) { .legend-panel .legend-list { max-height: calc(100dvh - 190px); } .map-legend .legend-list { max-height: calc(100dvh - 190px); } }
+/* Genogram markers around the portrait: drawn over the lines, outside the layout. */
+.card-main { position: relative; }
+/* Above the lines' wide hit strokes (svg.hits), so a tap on the badge, its count included, opens the badge, not a line under it. */
+.pcard .geno-marks { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+/* One badge at the portrait's right shoulder: up to three markers side by side, overlapping, and how many there are.
+   Clear of the parent line on top and the union line at the side, and of the plus buttons; larger when the chart is
+   small (--mk), growing away from the portrait. */
+.pcard .geno-mark { position: absolute; left: calc(50% + 7px + 12px * var(--s) * var(--s)); top: -12px; height: 24px; display: inline-flex; align-items: center; padding: 1px 6px 1px 1px; border-radius: 999px; background: #fffdf8; border: 1px solid var(--line); box-shadow: 0 1px 2px rgb(60 45 20 / .16); pointer-events: auto; cursor: pointer; transform: scale(var(--mk, 1)); transform-origin: left bottom; }
+.pcard .geno-mark.one, .pcard .geno-mark:not(:has(.geno-count)) { padding-right: 1px; }
+.pcard .geno-mark::after { content: ''; position: absolute; inset: -5px; border-radius: 999px; }
+.pcard .geno-dot { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid; display: grid; place-items: center; box-shadow: 0 0 0 1.5px #fffdf8; }
+.pcard .geno-dot + .geno-dot { margin-left: -6px; }
+.pcard .geno-count { margin-left: 4px; font-size: 11px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; line-height: 1; }
+.pcard .geno-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pcard .geno-mark:hover { border-color: var(--ink-faint); box-shadow: 0 1px 3px rgb(60 45 20 / .25); }
+.pcard .geno-mark[aria-expanded=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.world.far .geno-marks { display: none; }
+/* The card's Genogram tab: a row's actions wait unseen on a laptop until the row is pointed at or focused (a keyboard
+   still reaches them, and they show themselves on focus); under a finger they are always there. */
+@media (hover: hover) and (pointer: fine) {
+  .geno-item .geno-act { opacity: 0; transition: opacity .12s; }
+  .geno-item:hover .geno-act, .geno-item:focus-within .geno-act, .geno-act:focus-visible, .geno-act[aria-expanded=true] { opacity: 1; }
+}
+/* A badge grown into its list (components/marker-list.tsx): in place over the badge, on the page above the legend and
+   the bars, sized by the chart's zoom (--s, from the badge's size on the screen) so it reads as the badge does. */
+.geno-list { position: fixed; z-index: 70; transition: none; display: flex; flex-direction: column; width: max-content; min-width: calc(200px * var(--s, 1)); max-width: min(calc(300px * var(--s, 1)), calc(var(--app-w) - 16px)); font-size: calc(13px * var(--s, 1)); line-height: 1.3; background: #fffdf8; border-color: var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgb(60 45 20 / .08), 0 12px 32px -6px rgb(60 45 20 / .26); overflow: hidden; }
+.geno-list.is-closing { pointer-events: none; }
+.geno-list.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.geno-list-scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: calc(2px * var(--s, 1)); scrollbar-width: thin; }
+.geno-list[data-mode=focus] .geno-list-scroll, .geno-list[data-mode=pinned] .geno-list-scroll { padding-right: calc(30px * var(--s, 1)); }
+.geno-list-scroll[data-more-down] { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.geno-list-scroll[data-more-up] { mask-image: linear-gradient(to top, #000 calc(100% - 20px), transparent); }
+.geno-list-scroll[data-more-up][data-more-down] { mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 28px), transparent); }
+.geno-row { position: relative; display: flex; align-items: flex-start; gap: .6em; width: 100%; padding: calc(3px * var(--s, 1)) 1.8em calc(5px * var(--s, 1)) calc(2px * var(--s, 1)); border-radius: 11px; text-align: left; color: var(--ink); cursor: pointer; }
+.geno-row + .geno-row { margin-top: 1px; }
+.geno-row:hover { background: var(--muted); }
+.geno-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.geno-row-icon { width: calc(20px * var(--s, 1)); height: calc(20px * var(--s, 1)); flex: none; display: grid; place-items: center; border: 1px solid; border-radius: 50%; }
+.geno-row-icon svg { width: calc(12px * var(--s, 1)); height: calc(12px * var(--s, 1)); }
+.geno-row-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; padding-top: calc(1px * var(--s, 1)); }
+.geno-row-name { font-weight: 600; overflow-wrap: anywhere; }
+.geno-row-years { font-weight: 400; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.geno-row-note { font-size: .93em; color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.geno-row-cat { font-size: .82em; color: var(--ink-faint); letter-spacing: .01em; }
+.geno-row-go { position: absolute; right: .45em; top: calc(5px * var(--s, 1)); width: 1.05em; height: 1.05em; color: var(--ink-faint); opacity: 0; transition: opacity .12s; }
+.geno-row:hover .geno-row-go, .geno-row:focus-visible .geno-row-go { opacity: 1; }
+.geno-list-close { position: absolute; top: calc(2px * var(--s, 1)); right: calc(2px * var(--s, 1)); }
+@media (pointer: coarse) { .geno-row { min-height: 40px; } .geno-row-go { opacity: .7; } }
+/* The marker a list row opened, on the card's Genogram tab. */
+.geno-flash { animation: geno-flash 1.5s ease-out; }
+@keyframes geno-flash { 0%, 35% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .geno-row-go { transition: none; } .geno-flash { animation: none; outline: 2px solid var(--accent); } }
+.world.no-dates .pcard .yr, .world.no-kin .pcard .rel { display: none; }
+.focused .pcard.dim .geno-marks { opacity: .42; }
 .pcard .cap { width: max-content; max-width: 162px; margin-top: 7px; padding: 2px 6px 1px; border-radius: 6px; background: var(--paper); display: flex; flex-direction: column; align-items: center; }
 
 /* Buttons belong to the card: a small fixed share of the avatar at any zoom. Only when very far
    out do they stop shrinking at 12px on screen, so they can still be hit. */
-.pcard .tools { position: absolute; inset: 0; opacity: 0; transition: opacity .12s; pointer-events: none; --s: var(--lbl, 1); --half: calc(12px * var(--s)); }
+.pcard { --s: var(--lbl, 1); }
+.pcard .tools { position: absolute; inset: 0; opacity: 0; transition: opacity .12s; pointer-events: none; }
 .pcard:hover .tools, .pcard:focus-within .tools, .pcard .tools:has([data-state="open"]) { opacity: 1; }
 /* The layer covers the whole card, so only the buttons take the mouse: a click on the portrait opens the editor. */
 .pcard:hover .tool, .pcard:focus-within .tool, .pcard .tools:has([data-state="open"]) .tool { pointer-events: auto; }
 @media (hover: none) { .pcard.focus .tools { opacity: 1; } .pcard.focus .tool { pointer-events: auto; } }
-.tool { position: absolute; width: calc(24px * var(--s)); height: calc(24px * var(--s)); margin: calc(-1 * var(--half)) 0 0 calc(-1 * var(--half)); border-radius: 50%; background: #fffdf8; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-soft); box-shadow: 0 1px 2px rgb(60 45 20 / .18); cursor: pointer; transform: scale(var(--s)); }
+/* Each button is a 24 px circle whose own centre is the anchor point (left, top) - translate(-50%) of its own size, never a
+   calc on a wider box - so it lies on the portrait's axes at any zoom: x = 50% is the portrait's middle (the card is as wide as
+   its portrait's column), y = 34px the portrait's middle. The size is stepped with the chart's zoom (--s), twice, as before. */
+.tool { position: absolute; width: 24px; height: 24px; margin: 0; translate: -50% -50%; scale: calc(var(--s) * var(--s)); border-radius: 50%; background: #fffdf8; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-soft); box-shadow: 0 1px 2px rgb(60 45 20 / .18); cursor: pointer; }
 .tool svg { display: block; width: 11px; height: 11px; }
 .tool:hover { color: #fffdf8; background: var(--accent); border-color: var(--accent); }
-.tool.top { left: 50%; top: calc(2px - var(--half)); }
-.tool.right { left: calc(50% + 32px + var(--half)); top: 34px; }
-.tool.bottom { left: 50%; top: calc(100% + var(--half)); }
-.tool.left { left: calc(50% - 32px - var(--half)); top: 34px; }
+/* On the axes of the lines they belong to: the parent line comes in at the portrait's middle, the partner line runs through it.
+   The badge makes room (see .geno-mark), the buttons never move for it. */
+.tool.top { left: 50%; top: calc(2px - 12px * var(--s) * var(--s)); }
+.tool.right { left: calc(50% + 32px + 12px * var(--s) * var(--s)); top: 34px; }
+.tool.bottom { left: 50%; top: calc(100% + 12px * var(--s)); }
+.tool.left { left: calc(50% - 32px - 12px * var(--s) * var(--s)); top: 34px; }
 
 .legend-svg { overflow: visible; }
 .legend-ring { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--neutral); background: #e7dfcd; display: block; }
@@ -203,11 +407,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .legend-ring.sex-F { border-color: var(--female); background: #efdccf; }
 
 .float { background: rgb(255 253 248 / .92); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 2px rgb(60 45 20 / .06), 0 8px 24px rgb(60 45 20 / .08); }
-.hint { position: fixed; z-index: 100; max-width: min(280px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #fffdf8; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px rgb(60 45 20 / .22); pointer-events: none; animation: hint-in .12s ease-out; }
+.hint { position: fixed; z-index: 100; max-width: min(280px, calc(var(--app-w) - 16px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #fffdf8; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px rgb(60 45 20 / .22); pointer-events: none; animation: hint-in .12s ease-out; }
 .hint-more { color: #d9d2c2; margin-top: 2px; font-weight: 400; }
 @keyframes hint-in { from { opacity: 0; } }
-.bar-btn { height: 36px; min-width: 36px; padding: 0 9px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-soft); font-size: 14px; cursor: pointer; white-space: nowrap; }
-.bar-btn:hover { background: #efe9dc; color: var(--ink); }
+/* The size of a bar button is in a layer so the kit's size props (components/ui/button.tsx) win; the colours and states stay here. */
+@layer components { .bar-btn { height: var(--h-md); min-width: var(--h-md); padding: 0 9px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; cursor: pointer; white-space: nowrap; } }
+.bar-btn { color: var(--ink-soft); }
+@media (hover: hover) { .bar-btn:hover { background: #efe9dc; color: var(--ink); } }
 .menu-item { display: flex; width: 100%; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; text-align: left; color: var(--ink); cursor: pointer; }
 .menu-item:hover, .menu-item:focus-visible { background: #efe9dc; outline: none; }
 .bar-btn.on { background: var(--ink); color: #fffdf8; }
@@ -215,13 +421,50 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, [contentedita
 .bar-btn:disabled { opacity: 0.45; cursor: default; }
 .bar-btn:disabled:hover { background: transparent; }
 .bar-btn.on:disabled:hover { background: var(--ink); }
+/* ── Open state: a button that opened a menu, panel or dialog stays filled while it is open ──
+   Radix triggers set data-state="open" and aria-expanded themselves; a panel or dialog the app opens sets aria-expanded.
+   The fill is stronger than hover so the two never look alike; a button that is already filled (.on) gets a ring. */
+.bar-btn:is([data-state="open"], [aria-expanded="true"], [aria-pressed="true"]):not(.on) { background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.bar-btn:is([data-state="open"], [aria-expanded="true"], [aria-pressed="true"]).on { box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3.5px var(--ink); }
+/* Every other button that opens a menu, popover, select or dialog gets the same fill: Radix triggers (popovers, selects)
+   say data-state="open", and a button that opens a dialog the app shows itself sets aria-haspopup and aria-expanded.
+   The ring is left out while the button has keyboard focus, so a focus ring is never covered. */
+button:not(.bar-btn):is([aria-haspopup]:not([aria-haspopup="false"]), [role="combobox"]):is([data-state="open"], [aria-expanded="true"]) { background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); }
+button:not(.bar-btn):is([aria-haspopup]:not([aria-haspopup="false"]), [role="combobox"]):is([data-state="open"], [aria-expanded="true"]):not(:focus-visible) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+/* ── end of open state ── */
+/* The corner control of every dialog, sheet, popover, panel and banner: close, expand, collapse, full screen (components/ui/icon-button.tsx). */
+.dlg-ctl { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); cursor: pointer; transition: background-color .12s, color .12s; }
+.dlg-ctl:hover { background: #efe9dc; color: var(--ink); }
+.dlg-ctl:active, .dlg-ctl[aria-expanded=true], .dlg-ctl[data-state=open] { background: #e6dfcf; color: var(--ink); }
+.dlg-ctl:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.dlg-ctl:disabled { opacity: .45; cursor: default; pointer-events: none; }
+.dlg-ctl > svg { flex: none; pointer-events: none; }
+@media (pointer: coarse), (max-width: 640px) { .dlg-ctl, .panel button.dlg-ctl, [role=dialog] button.dlg-ctl { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
+/* On the map the row stands above the timeline, which has the whole bottom edge. */
+.bottom-row.on-map { bottom: calc(var(--map-timeline-top, 114px) + 4px); }
+/* The assistant's own button: the one accent in the bars. Ink with a rim of terracotta and gold and a slow sheen while it
+   waits; open, it is filled with the accent and its spark turns once. Never moved by what it opens. */
+.bar-btn.assistant-entry { position: relative; isolation: isolate; overflow: hidden; height: 44px; min-width: 44px; padding: 0 15px 0 13px; gap: 7px; border: 1.5px solid transparent; border-radius: 11px; color: #fffdf8; font-weight: 600; letter-spacing: .05em;
+  background: linear-gradient(var(--ink), var(--ink)) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box; box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent); }
+.assistant-entry::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-130%); background: linear-gradient(105deg, transparent 38%, rgb(255 226 190 / .34) 50%, transparent 62%); animation: ai-sheen 7s ease-in-out 1.5s infinite; }
+@keyframes ai-sheen { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+@media (hover: hover) { .bar-btn.assistant-entry:hover { color: #fffdf8; background: linear-gradient(color-mix(in srgb, var(--ink) 80%, var(--accent)), color-mix(in srgb, var(--ink) 80%, var(--accent))) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box; box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 6px 20px color-mix(in srgb, var(--accent) 38%, transparent); } }
+.bar-btn.assistant-entry:active { transform: scale(.97); }
+.bar-btn.assistant-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Open: pressed in and filled with the accent, ringed like every filled button; the sheen rests. */
+.bar-btn.assistant-entry[aria-expanded="true"] { color: #fffdf8; background: linear-gradient(135deg, #b95b36, var(--accent) 60%, #8f4326) padding-box, linear-gradient(135deg, #e0a458, var(--accent)) border-box; box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3.5px var(--accent), inset 0 1px 0 rgb(255 255 255 / .18); }
+.assistant-entry[aria-expanded="true"]::after { animation: none; opacity: 0; }
+.assistant-entry[aria-expanded="true"] svg { animation: ai-spark .7s cubic-bezier(.3, .7, .2, 1) 1; }
+@keyframes ai-spark { from { transform: rotate(-90deg) scale(.6); } 60% { transform: rotate(20deg) scale(1.25); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .assistant-entry::after { animation: none; opacity: 0; } .assistant-entry[aria-expanded="true"] svg { animation: none; } .bar-btn.assistant-entry:active { transform: none; } }
+@media (max-width: 640px) { .bar-btn.assistant-entry { flex: none; padding: 0 11px 0 10px; gap: 5px; } }
 kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 
 [cmdk-input]:focus-visible { outline: none; }
 .search-mark { background: #f6dfa6; color: var(--ink); border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 ::highlight(search) { background-color: #f6dfa6; }
 .grow-marks { position: absolute; inset: 0; color: transparent; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; user-select: none; }
-.inline-input { background: transparent; border-radius: 0; padding: 0; width: 100%; outline: none; }
+.inline-input { background: transparent; border-radius: 0; padding: 0; width: 100%; }
 .break-anywhere { overflow-wrap: anywhere; }
 /* A field as tall and, when asked, as wide as its text: a hidden copy of the text sets the size. */
 .grow-text { position: relative; display: grid; width: 100%; min-width: 0; }
@@ -231,9 +474,9 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 .grow-text > textarea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; resize: none; overflow: hidden; border: 0; min-width: 0; font: inherit; color: inherit; line-height: inherit; letter-spacing: inherit; overflow-wrap: anywhere; }
 .inline-input::placeholder { color: #787162; font-style: italic; }
 
-.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(var(--panel-w, 480px), calc(100vw - 24px)); background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); display: flex; flex-direction: column; overflow: hidden; z-index: 20; animation: panel-in .28s cubic-bezier(.22, .8, .24, 1); transition: width .25s cubic-bezier(.22, .8, .24, 1); }
+.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(var(--panel-w, 480px), calc(var(--app-w) - 24px)); background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); display: flex; flex-direction: column; overflow: hidden; z-index: 20; animation: panel-in .16s cubic-bezier(.22, .8, .24, 1); will-change: transform, opacity; transition: width .25s cubic-bezier(.22, .8, .24, 1); }
 .panel.panel-still { animation: none; }
-.panel.full { width: calc(100vw - 24px); }
+.panel.full { width: calc(var(--app-w) - 24px); }
 /* Touch screens: tabs and choices are big enough for a finger. */
 @media (pointer: coarse) {
   [role=tablist] { height: auto; }
@@ -314,12 +557,17 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 .add-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding-inline: 12px; border: 1px dashed var(--ink-faint); border-radius: 999px; font-size: 14px; color: var(--ink-soft); }
 .add-btn:hover { color: var(--ink); border-color: var(--ink); }
 /* A filled field looks like text; pointing at it says it can be changed. */
-textarea.inline-input:hover, textarea.inline-input:focus { box-shadow: 0 1px 0 var(--ink-faint); }
+/* Never a line under the text: a field at rest is plain text, pointed at it is tinted, and in use it is boxed with the app's focus ring. */
+.inline-input:not([data-page-title]) { border-radius: 4px; }
+textarea.inline-input:not([data-page-title]):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 5%, transparent); }
 /* A file name or a record number in a text: there for whoever checks, quiet for whoever reads. */
 .bn-editor code { font-family: var(--font-sans) !important; font-size: .84em !important; background: none !important; padding: 0 !important; color: var(--ink-soft) !important; overflow-wrap: anywhere; }
 /* Everything in the card that can be pressed is at least 24 px, on a screen with a mouse too. */
 .panel button, .panel select, .panel summary, [data-slot=popover-content] button, [data-slot=popover-content] select { min-height: 24px; }
 .panel .bn-editor button, .panel .bn-side-menu button { min-height: 0; }
+/* The editor's side buttons: 24 px under a mouse, 44 px under a finger. Their height is centred on the block's first line (components/editor-first-line.ts). */
+.bn-side-menu button { min-width: 24px; min-height: 24px; }
+@media (pointer: coarse) { .panel .bn-side-menu { height: 44px; } .panel .bn-side-menu button { min-width: 44px; min-height: 44px; } }
 
 /* The main bar: words where there is room, icons with tooltips where not, and on phones a tab bar. */
 .family-name { font-variant-numeric: lining-nums; position: relative; top: -2px; }
@@ -330,6 +578,9 @@ aside.panel:focus { outline: none; }
 /* clip, not hidden: a focused button at the end must not scroll the folded bar's logo out of sight. */
 .main-bar { overflow: clip; transition: width .42s cubic-bezier(.45, 0, .2, 1), background-color .18s, box-shadow .18s; }
 .bar-logo { margin-left: 7px; margin-right: 7px; }
+.bar-logo-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 32px; border-radius: 8px; cursor: pointer; }
+.bar-logo-btn:hover { background: var(--muted); }
+.bar-logo-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 /* The arrow stands out of the flow, so the bar's content never moves; it fades in once the bar has folded. */
 .bar-open { position: absolute; left: 36px; top: 50%; margin-top: -7px; color: var(--ink-soft); opacity: 0; transform: translateX(-4px); pointer-events: none; transition: opacity .12s, transform .12s; }
 .main-bar.folded .bar-open { opacity: 1; transform: none; transition: opacity .2s .4s, transform .2s .4s; }
@@ -340,8 +591,8 @@ aside.panel:focus { outline: none; }
 .show-bars { position: absolute; inset: 0; display: none; }
 .main-bar.folded .show-bars { display: block; border-radius: 11px; }
 .main-bar.folded .show-bars:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-.view-bar, .view-tools { transition: transform .34s cubic-bezier(.3, .7, .2, 1), opacity .22s, left .2s; }
-.view-bar.folded, .view-tools.folded { transform: translateY(24px); opacity: 0; visibility: hidden; transition: transform .34s, opacity .22s, visibility 0s .34s; }
+.view-bar, .view-tools, .assistant-entry { transition: transform .34s cubic-bezier(.3, .7, .2, 1), opacity .22s, left .2s; }
+.view-bar.folded, .view-tools.folded, .assistant-entry.folded { transform: translateY(24px); opacity: 0; visibility: hidden; transition: transform .34s, opacity .22s, visibility 0s .34s; }
 .panel header .grow-text { min-height: 24px; }
 .nav-label { display: none; }
 .main-bar:not(.compact) .nav-label { display: inline; }
@@ -351,8 +602,13 @@ aside.panel:focus { outline: none; }
 @media (max-width: 1100px) { .view-bar.crowded { display: none; } }
 @media (max-width: 640px) {
   .main-bar { top: auto; left: 8px; right: 8px; bottom: 8px; justify-content: space-around; z-index: 40; }
-  .main-bar .family-name, .main-bar .sep, .main-bar:not(.folded) .bar-logo { display: none; }
-  .main-bar .bar-rest { flex: 1; min-width: 0; justify-content: space-around; }
+  .main-bar .family-name, .main-bar .sep { display: none; }
+  /* The logo and the buttons are one row of equal items: the group around the buttons gives up its own box (display: contents),
+     or it took half the row for itself and left the logo alone in a stretched hole. */
+  .main-bar .bar-rest { display: contents; }
+  .main-bar.folded .bar-rest > * { opacity: 0; }
+  .main-bar .bar-logo { margin: 0; }
+  .main-bar .bar-logo-btn { height: 44px; min-width: 0; }
   .main-bar.folded { justify-content: flex-start; }
   /* Icons only on a phone: the words did not fit and took room from the family; each button keeps its name for a
      screen reader and its tooltip. */
@@ -360,7 +616,12 @@ aside.panel:focus { outline: none; }
   .main-bar .bar-btn { flex: 1 1 0; height: 44px; min-width: 0; padding: 0; }
   .main-bar .nav-label { display: none; }
   .main-bar .hide-bars { display: none; }
-  .bottom-row { left: 8px !important; bottom: 72px; }
+  /* As wide as the main bar under it, its buttons spread evenly: the two bars line up edge to edge. */
+  .bottom-row { left: 8px !important; right: 8px; bottom: 72px; }
+  /* The assistant's star takes the row's left end; on a screen too narrow for both the bar's seven buttons wrap below it. */
+  .bottom-row { flex-wrap: wrap; align-items: flex-end; pointer-events: none; }
+  .bottom-row > * { pointer-events: auto; }
+  .bottom-row > .view-bar { flex: 1 1 296px; justify-content: space-around; }
   /* A phone is zoomed with fingers; tree or map waits top right, clear of the bars at the bottom, as on map apps. */
   .view-tools { top: 8px; bottom: auto; right: 8px !important; }
   .view-tools .view-zoom { display: none; }
@@ -369,6 +630,8 @@ aside.panel:focus { outline: none; }
   .panel { bottom: 68px; }
   .panel.full { bottom: 68px; }
   .side-sheet { top: 8px !important; bottom: 68px !important; left: 8px !important; right: 8px !important; width: auto !important; max-width: none !important; }
+  /* The assistant stops above the bottom row, which stays where it is so the button that closes it stays in reach. */
+  .side-sheet.assistant { bottom: calc(var(--bottom-bar-top, 120px) + 8px) !important; }
 }
 /* Fingers need room: everything that can be tapped is at least 40 px. */
 @media (pointer: coarse) {
@@ -379,8 +642,11 @@ aside.panel:focus { outline: none; }
   .panel button[role=switch], [role=dialog] button[role=switch] { min-height: 0; min-width: 0; }
 }
 
-.panel-tabs { height: 36px; padding: 4px; flex: none; }
-/* The row of tabs can scroll, so a ring outside a tab would be cut: it goes inside. */
+/* Six tabs, in any language, are all in view: they share the row and, when the card is too narrow for them, break onto a
+   second row (no sideways scrolling, so none is ever cut off at the card's edge). Each row's tabs share its width. */
+.panel-tabs { min-height: 36px; height: auto; padding: 4px; flex: none; flex-wrap: wrap; }
+.panel-tabs [role=tab] { flex: 1 1 auto; }
+/* The ring of a tab goes inside the track. */
 .panel-tabs [role=tab]:focus-visible { box-shadow: none !important; --tw-ring-shadow: 0 0 #0000 !important; outline: 2px solid var(--ring); outline-offset: -2px; }
 .panel-tabs [role=tab] { height: 28px; }
 .legend-ring.assumed { outline: 1.5px dashed var(--ink-faint); outline-offset: 2px; }
@@ -395,16 +661,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 /* A phone zooms the page into anything smaller while typing. */
 @media (max-width: 640px) { input, select, textarea { font-size: 16px; } .inline-input { font-size: inherit; } }
 /* A finger needs more than a mouse: the plus buttons grow and the tabs keep inside the card. */
-@media (pointer: coarse) { .pcard .tools { --s: 1.55; } }
+@media (pointer: coarse) {
+  .pcard { --s: 1.3; }
+  /* The side ones a little smaller, still on the axis. */
+  .tool.left, .tool.right { --s: 1.25; }
+}
 /* By the card's own width, not the window's: a narrow card on a wide screen has the same five tabs to fit. */
 .panel { container-type: inline-size; }
-@container (max-width: 440px) {
-  .panel-tabs { width: auto; height: auto; align-self: stretch; padding: 2px; scrollbar-width: none; }
-  .panel-tabs [role=tab] { padding-inline: 2px; flex: 1 0 auto; font-size: 14px; }
+@container (max-width: 520px) {
+  .panel-tabs { padding: 2px; align-self: stretch; width: auto; }
+  .panel-tabs [role=tab] { padding-inline: 4px; font-size: 14px; }
 }
-@container (max-width: 320px) { .panel-tabs [role=tab] { padding-inline: 1px; font-size: 14px; } }
+@container (max-width: 320px) { .panel-tabs [role=tab] { padding-inline: 2px; } }
 @media (hover: none) { .panel .bn-editor { padding-left: 16px !important; padding-right: 16px !important; } }
-.inline-input:placeholder-shown { border-bottom: 1px dashed var(--ink-faint); }
+.inline-input:placeholder-shown:not([data-page-title]) { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 4%, transparent); }
+.inline-input[data-page-title]:placeholder-shown { border-bottom: 1px dashed var(--ink-faint); }
+/* A page's title is a heading, not a form field: never underlined, filled or boxed, empty or filled, pointed at or typed in. In use it
+   has exactly ONE sign: a thin ring in the focus colour (--ring), a little off the text so the letters and the caret are never
+   touched or cut. An outline, not a shadow, so it follows the corners and takes no room. */
+.panel textarea[data-page-title] { border: 0 !important; box-shadow: none !important; background: transparent !important; text-decoration: none; border-radius: 6px; outline: none; }
+.panel textarea[data-page-title]:focus, .panel textarea[data-page-title]:focus-visible, .panel textarea[data-page-title][data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: 4px; }
+/* A page standing in the text (a row with its icon and title). Selected as a block, reached by the keyboard or aimed at while dragging, it
+   has the title's one sign: a thin ring in the focus colour, close enough that two rows in a row never touch. BlockNote's own blue
+   tint and frame on a selected block are taken off; pointing at the row is the soft tint every row has. */
+[data-page-link], [data-page-link-missing] { border-radius: 6px; }
+[data-page-link]:focus-visible, .ProseMirror-selectednode [data-page-link], .ProseMirror-selectednode [data-page-link-missing], .bn-block-outer[data-drop-target=true] [data-page-link] { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
+.bn-block-content[data-content-type=pageLink].ProseMirror-selectednode > :after, .ProseMirror-selectednode > .bn-block-content[data-content-type=pageLink] > :after, .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type=pageLink])[data-drop-target=true]:after { content: none; background: none; box-shadow: none; }
+/* The text's headings step down from the page's title: title, then H1, H2, H3, then the text. */
+.panel .bn-editor [data-content-type=heading] { --level: 1.6em; }
+.panel .bn-editor [data-content-type=heading][data-level="2"] { --level: 1.3em; }
+.panel .bn-editor [data-content-type=heading][data-level="3"] { --level: 1.12em; }
 .pcard.moving { transition: none; z-index: 5; cursor: grabbing; opacity: .9; }
 .pcard .movable { cursor: grab; }
 .pcard .folded { margin-top: 3px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); background: #fffdf8; color: var(--ink); font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; white-space: nowrap; }
@@ -513,13 +799,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
    50 years), then the controls. On a phone it sits above the app's own bar, with room for fingers. */
 .map-bar { bottom: 12px; }
 /* The person card can narrow the bar. The chronicle fits above it. */
-.map-bar { left: calc((100vw - var(--map-card, 0px)) / 2); max-width: calc(100vw - 16px - var(--map-card, 0px)); }
+.map-bar { left: calc((var(--app-w) - var(--map-card, 0px)) / 2); max-width: calc(var(--app-w) - 16px - var(--map-card, 0px)); }
 /* The view's corner (zoom, tree or map) holds the bottom right; the timeline stays centred on the screen where that
    clears the corner, otherwise it moves left of it. The map's own zoom is pressed from the corner and stays hidden. */
 @media (min-width: 641px) {
   .map-bar {
-    left: min(calc((100vw - var(--map-card, 0px)) / 2), calc(100vw - var(--map-card, 0px) - var(--view-tools-w, 0px) - 12px - min(960px, 100vw - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px)) / 2));
-    max-width: calc(100vw - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px));
+    left: min(calc((var(--app-w) - var(--map-card, 0px)) / 2), calc(var(--app-w) - var(--map-card, 0px) - var(--view-tools-w, 0px) - 12px - min(960px, var(--app-w) - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px)) / 2));
+    max-width: calc(var(--app-w) - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px));
   }
 }
 .family-map .leaflet-control-zoom { display: none; }
@@ -613,8 +899,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 /* The card inside the bar, above the track: its own scroll, a close button in the corner. */
 .chronicle-card { position: relative; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; padding: 10px 6px 8px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
 .chronicle-card .chronicle-article { max-width: 560px; padding-right: 40px; }
-.chronicle-close { position: absolute; top: 2px; right: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--ink-soft); }
-.chronicle-close:hover { background: var(--muted); color: var(--ink); }
 .chronicle-switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 44px 10px 0; }
 .chronicle-switch button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 10px; height: 28px; border-radius: 6px; border: 1px solid var(--border); font: 13px/26px var(--font-sans); color: var(--ink-soft); }
 @media (pointer: coarse) { .map-bar .chronicle-switch button { min-height: 44px; } }
@@ -651,6 +935,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 @media (max-width: 1099px) { .chronicle-tab { top: auto; bottom: var(--map-timeline-clearance, 150px); min-height: 44px; } }
 .chronicle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .map-era-chip { animation: none; } }
+/* The locate card is a square as wide as the rail, on the rail's axis, a gap above it (below it on a phone). */
+.map-follow { top: auto; bottom: var(--rail-above, 150px); right: var(--rail-right, 12px); width: var(--rail-w, 46px); height: var(--rail-w, 46px); padding: 0; }
+.map-follow > span { display: none; }
+.map-bar .map-chronicle-add { margin-inline-start: 4px; }
+.map-bar .map-chronicle-add > .map-add-short { display: none; }
 /* A phone: the chip goes to the buttons' row, on the right; the coarse pointer makes it 44 px tall, the pill stays 28. */
 @media (max-width: 640px) {
   .map-bar .map-era-chip { order: 5; margin-left: auto; max-width: calc(100% - 190px); }
@@ -665,21 +954,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
   /* Only years with a family event need a caption row. */
   .map-bar .map-caption { order: -1; flex: 1 1 100%; padding: 0 4px; font-size: 12.5px; line-height: 18px; }
   .map-bar .map-now { width: auto; margin-inline-start: 8px; }
-  /* The right rail is 50 px wide on touch screens, inset 8 px. Leave a 6 px gap. */
-  .map-follow { top: 8px; right: 64px; }
-  .chronicle { left: 8px; right: 8px; max-height: min(50dvh, calc(100dvh - var(--map-timeline-clearance, 150px) - 158px)); }
+  /* The locate card stands under the rail on a phone, where the rail is at the top. */
+  .map-follow { top: var(--rail-below, 64px); bottom: auto; right: var(--rail-right, 8px); }
+  /* The owner's add button says what it is even here ("+ Event"), at the end of the row, so it is not taken for a zoom or the year. */
+  .map-bar .map-chronicle-add { flex: none; padding: 0 12px; margin-inline-start: auto; }
+  .map-bar .map-chronicle-add > .map-add-long { display: none; }
+  .map-bar .map-chronicle-add > .map-add-short { display: inline; }
+  /* The card stands over the bar and stops under the rail and the locate card below it, which stay pressable. */
+  .chronicle { left: 8px; right: 8px; max-height: min(50dvh, calc(100dvh - var(--map-timeline-clearance, 150px) - var(--rail-below, 64px) - var(--rail-w, 46px) - 16px)); }
   .chronicle-tab { left: 8px; }
   .chronicle-scroll { padding: 12px; }
 }
 @media (max-width: 640px) and (max-height: 480px) {
   .chronicle { right: 64px; max-height: calc(100dvh - var(--map-timeline-clearance, 150px) - 58px); }
-}
-@media (max-width: 1099px) {
-  .map-follow { width: 44px; height: 44px; padding: 0; }
-  .map-follow > span { display: none; }
-}
-@media (min-width: 641px) and (max-width: 1099px) {
-  .map-follow { top: auto; right: 8px; bottom: calc(var(--view-tools-h, 0px) + 12px); }
 }
 @media (min-width: 641px) and (max-width: 1099px) and (max-height: 480px) {
   .map-follow { top: 68px; left: 12px; right: auto; bottom: auto; }
@@ -729,3 +1016,92 @@ button[aria-busy='true']:not([data-slot='button'])::before { content: ''; width:
 .map-key-stop { min-width: 18px; height: 16px; padding: 0 4px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: var(--paper); font: 600 10.5px/1 var(--font-serif); flex: none; }
 .map-key-line { width: 18px; height: 0; border-top: 1.7px dashed color-mix(in srgb, var(--ink) 35%, transparent); flex: none; }
 .map-key-face { width: 18px; height: 18px; border-radius: 50%; background: var(--muted); opacity: .5; outline: 1px dashed currentColor; outline-offset: 1px; flex: none; }
+
+/* The loader's look is not here: components/ui/loader-css.ts, put inline in the document head by app/layout.tsx. */
+/* ── card rows (components/ui/card-row.tsx) ──
+   One look for every row that shows a thing as a card. The hover, selected and focus looks cover the whole row, the actions
+   included; the actions keep a fixed hit area at the right and show on hover or keyboard focus with a mouse, always under a finger. */
+.crow { position: relative; display: flex; align-items: stretch; gap: 2px; min-height: 44px; border-radius: 10px; background: transparent; transition: background-color .12s; }
+.crow[data-density="sm"] { min-height: 36px; }
+.crow:hover, .crow:has(.crow-main:focus-visible), .crow:has(.crow-actions :focus-visible) { background: var(--muted); }
+.crow:has(.crow-main[aria-expanded="true"]), .crow[data-selected="true"] { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.crow:has(.crow-main:active) { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.crow[data-disabled="true"], .crow[data-disabled="true"]:hover { background: transparent; }
+.crow[data-disabled="true"] .crow-main { cursor: default; }
+.crow:has(.crow-main:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+.crow-main { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: inherit; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.crow-main[data-align="start"] { align-items: flex-start; }
+.crow-main:focus-visible { outline: none; }
+div.crow-main { cursor: default; }
+.crow-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.crow-title { font-size: var(--text-sm); font-weight: 500; line-height: 1.3; color: var(--ink); }
+.crow-meta { display: flex; min-width: 0; align-items: baseline; gap: 6px; font-size: var(--text-xs); line-height: 1.35; color: var(--ink-soft); }
+.crow-badge { --rb-size: 28px; display: inline-grid; flex: none; place-items: center; width: var(--rb-size); height: var(--rb-size); border-radius: 999px; border: 1px solid var(--rb-bd, var(--border)); background: var(--rb-bg, var(--muted)); color: var(--rb-fg, var(--ink-soft)); }
+.crow-actions { flex: none; display: flex; align-items: center; padding-right: 2px; }
+.crow[data-actions="always"] .crow-actions { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .crow:not([data-actions="always"]) .crow-actions { opacity: 0; transition: opacity .12s; }
+  .crow:hover .crow-actions, .crow:focus-within .crow-actions:has(:focus-visible), .crow:has(.crow-main:focus-visible) .crow-actions, .crow .crow-actions:has([aria-expanded="true"]) { opacity: 1; }
+}
+@media (pointer: coarse), (max-width: 640px) { .crow, .crow[data-density="sm"] { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .crow, .crow-actions { transition: none !important; } }
+/* ── chart focus: a relationship or a marker a row of the card's Genogram tab points at (lib/chart-focus.ts). Opacity on layers
+   only; the line and its two people stay at full strength, the rest steps back. ── */
+.world[data-focus] .pcard, .world[data-focus] svg.union-marks { transition: opacity .12s; }
+.world[data-focus="tie"] svg.links > :not([data-focus-hit]), .world[data-focus="tie"] svg.union-marks { opacity: .28 !important; }
+.world[data-focus="tie"] .pcard:not([data-focus-hit]) { opacity: .3; }
+.world[data-focus="tie"] .links .tie[data-focus-hit] { opacity: 1 !important; }
+.world[data-focus="tie"] .links .tie[data-focus-hit] .tie-stroke { stroke-width: 3.5px; }
+.world[data-focus="tie"] .links .tie[data-focus-hit] .line-halo { stroke: color-mix(in srgb, currentColor 26%, transparent); stroke-width: 12; stroke-linecap: round; }
+.world[data-focus="tie"] .pcard[data-focus-hit] .ava, .world[data-focus="marker"] .pcard[data-focus-hit] .ava { outline: 2px solid var(--accent); outline-offset: 5px; }
+.world[data-focus="marker"] .pcard[data-focus-hit] .geno-dot:not([data-focus-hit]):not(:only-child) { opacity: .3; }
+.world[data-focus="marker"] .pcard[data-focus-hit] .geno-dot[data-focus-hit], .world[data-focus="marker"] .pcard[data-focus-hit] .geno-mark[data-focus-hit] { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .world[data-focus] .pcard, .world[data-focus] svg.union-marks { transition: none; } }
+/* A leading control in a card row that is not the row's own press (the face that opens the person's card). */
+.crow-lead-btn { flex: none; display: grid; place-items: center; width: 44px; border-radius: 10px; background: transparent; }
+button.crow-lead-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+button.crow-lead-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.crow[data-wrap="true"] { flex-wrap: wrap; row-gap: 4px; }
+.crow[data-wrap="true"] > .crow-main { flex: 1 1 10rem; }
+.crow[data-wrap="true"] > .crow-actions { flex: 0 1 auto; flex-wrap: wrap; gap: 6px; max-width: 100%; padding: 0 8px 6px 8px; }
+@media (min-width: 480px) { .crow[data-wrap="true"] > .crow-actions { padding: 0 8px 0 0; } }
+
+/* The app shell: the whole interface, as wide as the window less the docked chat. A layout-contained box is the
+   containing block of the fixed bars, rails, cards and the chart in it, so they all stand in the part right of the chat. */
+.app-shell { position: fixed; inset: 0 0 0 var(--dock-w, 0px); contain: layout; transition: left .22s cubic-bezier(.3, .7, .2, 1); }
+/* The chat as a column of its own: full height, slides in from the left, pushes the shell. */
+.assistant-docked { position: fixed; z-index: 20; top: 12px; bottom: 12px; left: 12px; display: flex; flex-direction: column; background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform .22s cubic-bezier(.3, .7, .2, 1), visibility 0s .22s; }
+.assistant-docked[data-open="true"] { transform: none; visibility: visible; transition: transform .22s cubic-bezier(.3, .7, .2, 1); }
+/* The chart lies under the floating chat: its canvas reaches the window's left edge, and only the bars and cards step aside. */
+.app-shell .canvas { left: calc(var(--dock-w, 0px) * -1); transition: left .22s cubic-bezier(.3, .7, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .app-shell, .app-shell .canvas, .assistant-docked, .assistant-docked[data-open="true"] { transition: none; } }
+
+/* Save indicator (docs/UI-KIT.md, "Save indicator"; timing in lib/sync/indicator.ts). A status, not a button: no hover, no focus,
+   the default cursor. The icon sits in a fixed box so nothing moves when it changes; the words unfold beside it and fold away. */
+.sync-slot { display: inline-flex; align-items: center; }
+.sync-ind { --sync-ok: #3d683a; --sync-wait: #8a5412; display: inline-flex; align-items: center; height: var(--h-md); padding-inline: 8px; color: color-mix(in srgb, var(--ink-faint) 55%, transparent); cursor: default; user-select: none; white-space: nowrap; transition: color .6s; }
+.sync-ind:is([data-sync-view='saving'], [data-sync-view='retrying']) { color: var(--ink-soft); transition-duration: .2s; }
+.sync-ind[data-sync-view='saved'] { color: var(--sync-ok); transition-duration: .2s; }
+.sync-ind:is([data-sync-view='offline'], [data-sync-view='paused'], [data-sync-view='restarting']) { color: var(--sync-wait); transition-duration: .2s; }
+.sync-ico { display: grid; place-items: center; flex: none; width: var(--icon-lg); height: var(--icon-lg); }
+.sync-ico > svg { transition: opacity .18s, scale .18s; }
+@starting-style { .sync-ico > svg { opacity: 0; scale: .7; } }
+/* The words: a grid column that opens from 0fr, so the bar's other buttons slide over instead of jumping. */
+.sync-label { display: grid; grid-template-columns: 0fr; opacity: 0; font-size: 12px; font-weight: 500; transition: grid-template-columns .25s ease, opacity .2s; }
+.sync-label > span { overflow: hidden; min-width: 0; }
+.sync-label > span > span { display: block; padding-inline-start: 6px; }
+.sync-ind:not([data-sync-view='resting']) .sync-label { grid-template-columns: 1fr; opacity: 1; }
+.main-bar.compact .sync-label, .main-bar.no-name .sync-label { display: none; }
+/* On a phone the status takes a slot of the row like the buttons around it (equal width, 44 px tall), so the items sit evenly. */
+@media (max-width: 640px) { .main-bar .sync-label { display: none; } .main-bar .sync-slot:has(.sync-ind) { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; } .main-bar .sync-ind { height: 44px; padding-inline: 0; } }
+.sync-action { flex: none; }
+/* Motion only for a person who has not asked for less: an arrow rises into the cloud while it saves; the check is drawn once saved. */
+@media (prefers-reduced-motion: no-preference) {
+  .sync-up > :is(:first-child, :last-child) { animation: sync-rise 1.3s ease-in-out infinite; }
+  .sync-ind[data-sync-view='saved'] .sync-check { animation: sync-pop .45s ease-out; }
+  .sync-ind[data-sync-view='saved'] .sync-check > :first-child { stroke-dasharray: 12; animation: sync-draw .5s .08s ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) { .sync-ico > svg, .sync-label { transition: none; } }
+@keyframes sync-rise { 0% { transform: translateY(3px); opacity: 0; } 30%, 65% { opacity: 1; } 100% { transform: translateY(-3px); opacity: 0; } }
+@keyframes sync-draw { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
+@keyframes sync-pop { 40% { transform: scale(1.12); } }

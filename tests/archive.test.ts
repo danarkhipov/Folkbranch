@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import Database from 'better-sqlite3'
+import { drizzle } from 'drizzle-orm/better-sqlite3'
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import yazl from 'yazl'
 import { DATA_DIR, getDb, MEDIA_DIR } from '../lib/db'
@@ -101,6 +103,28 @@ describe('restoring', () => {
     clear()
   })
 
+  it('starts a new epoch: the shared editing state and its log of the copy are forgotten, and the archive epoch is not the copy\'s', async () => {
+    const live = getDb().$client
+    const page = live.prepare("select id from pages limit 1").pluck().get() as string | undefined ?? 'page-x'
+    live.prepare("insert or replace into page_ydocs (page_id, epoch, state, json_hash, updated_at) values (?, 'old-page-epoch', x'00', 'h', 0)").run(page)
+    live.prepare("insert into page_yupdates (page_id, epoch, `update`, user_id, at) values (?, 'old-page-epoch', x'00', 'u', 0)").run(page)
+    live.prepare("insert or replace into settings (key, value) values ('syncEpoch', 'old-archive-epoch')").run()
+    await stageRestore(await saved('epoch.zip'))
+    const copy = new Database(pendingDb(), { readonly: true })
+    expect(copy.prepare('select count(*) from page_ydocs').pluck().get()).toBe(0)
+    expect(copy.prepare('select count(*) from page_yupdates').pluck().get()).toBe(0)
+    const epoch = copy.prepare("select value from settings where key = 'syncEpoch'").pluck().get() as string
+    copy.close()
+    expect(epoch).toMatch(/^[\w-]{12}$/)
+    expect(epoch).not.toBe('old-archive-epoch')
+    // The running archive is not touched by checking a copy.
+    expect(live.prepare("select value from settings where key = 'syncEpoch'").pluck().get()).toBe('old-archive-epoch')
+    live.prepare("delete from page_ydocs where epoch = 'old-page-epoch'").run()
+    live.prepare("delete from page_yupdates where epoch = 'old-page-epoch'").run()
+    live.prepare("delete from settings where key = 'syncEpoch'").run()
+    clear()
+  })
+
   it('accepts a copy containing a real chronicle entry and shape', async () => {
     putEntry(owner, 'archive-test', { from: '1900', title: { en: 'A journey', de: 'Eine Reise' }, shape: { kind: 'route', stops: [{ at: [1, 2] }, { at: [3, 4] }] } })
     await stageRestore(await saved('chronicle.zip'))
@@ -110,6 +134,21 @@ describe('restoring', () => {
     copy.close()
     clear()
     getDb().$client.prepare('delete from chronicle where key = ?').run('archive-test')
+  })
+
+  it('accepts a copy made before relationship lines, and brings it up to date at start', async () => {
+    const db = await databaseFrom((old) => {
+      // drizzle/0021_ties.sql and anything after it, as if never applied.
+      old.prepare('delete from __drizzle_migrations where created_at >= ?').run(1796501428306)
+      old.exec("drop table ties; drop table data_migrations; drop table sync_receipts; drop table page_ydocs; drop table page_yupdates; alter table marker_kinds drop column scope; insert into marker_kinds (id, label) values ('custom:old', 'Пасечник')")
+    })
+    await stageRestore(await forged('before-ties.zip', { 'family.db': db }))
+    const copy = new Database(pendingDb())
+    migrate(drizzle(copy), { migrationsFolder: path.resolve('drizzle') })
+    expect(copy.prepare('select count(*) from ties').pluck().get()).toBe(0)
+    expect(copy.prepare("select scope from marker_kinds where id = 'custom:old'").pluck().get()).toBe('person')
+    copy.close()
+    clear()
   })
 
   it('does not touch the archive while checking', async () => {

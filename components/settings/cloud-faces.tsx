@@ -14,7 +14,7 @@ interface Status {
   usage: { month: string; requests: number; dollars: number; unpriced: number }
 }
 
-const input = 'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring/40'
+const input = 'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink'
 const price = (p: FacePreset, t: (k: string) => string) => p.perCall === null ? null : p.perCall === 0 ? t('free') : `$${(p.perCall * 1000).toFixed(2)} ${t('per 1000 requests')}`
 
 /** Where the owner connects one face service for everyone and pays for it. Editors only use it. */
@@ -56,7 +56,7 @@ export function CloudFaces() {
         ) : <p className="text-xs text-ink-soft">{t('Not connected yet: only the model downloaded to the device finds and recognises faces.')}</p>}
         {!locked && (
           <>
-            <div role="radiogroup" aria-label={t('Service')} className="grid gap-2 sm:grid-cols-2">
+            <div role="radiogroup" aria-label={t('Service')} className="grid gap-2 @md:grid-cols-2">
               {FACE_PRESETS.map((p) => (
                 <button key={p.id} role="radio" aria-checked={provider === p.id} type="button" onClick={() => { setProviderPick(p.id); setBasePick(''); setKey(''); setSecret(''); setMessage(null) }} className={`rounded-lg border p-2.5 text-left transition-colors ${provider === p.id ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>
                   <b className="block font-medium">{t(p.label)}</b>
@@ -86,7 +86,7 @@ export function CloudFaces() {
             <DataTerms service={preset.id} open />
             <div className="flex flex-wrap gap-2">
               <Button type="button" loading={busy === 'save'} onClick={save}><KeyRound /> {cur ? t('Save') : t('Connect')}</Button>
-              {cur && <Button type="button" variant="outline" loading={busy === 'test'} onClick={() => run('test', () => api('faces/test', { method: 'POST', json: {} }), 'Works: the service accepted a blank picture. It cost a fraction of a cent')}><FlaskConical /> {t('Test with a blank picture')}</Button>}
+              {cur && <Button type="button" variant="secondary" loading={busy === 'test'} onClick={() => run('test', () => api('faces/test', { method: 'POST', json: {} }), 'Works: the service accepted a blank picture. It cost a fraction of a cent')}><FlaskConical /> {t('Test with a blank picture')}</Button>}
               {cur && <Button type="button" variant="danger" onClick={async () => { if (await ask(t('Disconnect cloud faces?'), t('Disconnect'), t('Editors go back to the models on their own devices.'))) run('remove', () => api('faces', { method: 'DELETE' }), 'Disconnected') }}><Trash2 /> {t('Disconnect')}</Button>}
             </div>
           </>

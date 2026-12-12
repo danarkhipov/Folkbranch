@@ -19,7 +19,7 @@ const OAUTH = [['yandex', 'Yandex ID', 'text-[#fc3f1d]'], ['vk', 'VK ID', 'text-
 /** One button per way the owner switched on, in the order most people in Russia would look for them. */
 export function OAuthButtons({ methods, t, link, linked = [] }: { methods: SignInMethods; t: (k: string) => string; link?: boolean; linked?: string[] }) {
   return <>{OAUTH.filter(([id]) => methods[id]).map(([id, name, color]) => (
-    <button key={id} type="button" className={buttonVariants({ variant: 'outline', size: link ? 'default' : 'lg' })} disabled={linked.includes(id)} onClick={() => goOAuth(id, link)}>
+    <button key={id} type="button" className={buttonVariants({ variant: 'secondary', size: link ? 'md' : 'lg' })} disabled={linked.includes(id)} onClick={() => goOAuth(id, link)}>
       <Brand name={id} className={color} /> {linked.includes(id) ? `${t(name)}: ${t('linked')}` : `${link ? t('Link') : t('Sign in with')} ${t(name)}`}
     </button>
   ))}</>
@@ -92,7 +92,7 @@ export function MailCode({ t, mode, onDone }: { t: (k: string) => string; mode: 
             {mode === 'sign-in' ? t('Email') : t('Your email')}
             <input className={inputClass} type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value.trim())} />
           </label>
-          <button className={buttonVariants({ variant: mode === 'sign-in' ? 'outline' : 'default', size: mode === 'sign-in' ? 'lg' : 'default' })} disabled={busy || !email}>{t('Send a code')}</button>
+          <button className={buttonVariants({ variant: mode === 'sign-in' ? 'secondary' : 'primary', size: mode === 'sign-in' ? 'lg' : 'md' })} disabled={busy || !email}>{t('Send a code')}</button>
         </>
       ) : (
         <>
@@ -102,8 +102,8 @@ export function MailCode({ t, mode, onDone }: { t: (k: string) => string; mode: 
             <input className={inputClass} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button className={buttonVariants({ size: mode === 'sign-in' ? 'lg' : 'default' })} disabled={busy || code.length < 6}>{mode === 'sign-in' ? t('Sign in') : t('Confirm')}</button>
-            <button type="button" className={buttonVariants({ variant: 'ghost', size: mode === 'sign-in' ? 'lg' : 'default' })} onClick={() => { setSent(false); setCode(''); setError('') }}>{t('Another email')}</button>
+            <button className={buttonVariants({ size: mode === 'sign-in' ? 'lg' : 'md' })} disabled={busy || code.length < 6}>{mode === 'sign-in' ? t('Sign in') : t('Confirm')}</button>
+            <button type="button" className={buttonVariants({ variant: 'ghost', size: mode === 'sign-in' ? 'lg' : 'md' })} onClick={() => { setSent(false); setCode(''); setError('') }}>{t('Another email')}</button>
           </div>
         </>
       )}

@@ -40,7 +40,7 @@ export function MapSettings() {
         {data.entries === 0 && <p className="text-xs text-ink-soft">{data.chronicle ? t('No entries yet. Add one from the map.') : t('Turn on Chronicle to add an entry from the map.')}</p>}
       </Section>
       <Section title={t('Who sees it')}>
-          <div role="radiogroup" aria-label={t('Who sees it')} className="grid gap-2 sm:grid-cols-2">
+          <div role="radiogroup" aria-label={t('Who sees it')} className="grid gap-2 @md:grid-cols-2">
             {who.map(([value, title, about]) => (
               <button key={value} type="button" role="radio" aria-checked={show === value} onClick={() => show !== value && set({ show: value })}
                 className={`min-h-11 rounded-lg border p-2.5 text-left transition-colors ${show === value ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>

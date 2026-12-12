@@ -14,6 +14,8 @@ export interface LiveClient {
 }
 
 const MAX_CLIENTS = 300
+/** Live lines one account may hold open at once (a hidden tab closes its own). The oldest is closed when a new one opens: one account cannot fill every place. */
+export const MAX_PER_ACCOUNT = 6
 const PING_MS = 25_000
 const CHANGE_MS = 400
 const PRESENCE_MS = 200
@@ -54,7 +56,11 @@ function sendPresence() {
   }, PRESENCE_MS).unref()
 }
 
-export const isFull = () => hub.clients.size >= MAX_CLIENTS
+/** Whether no more lines can open for this account: every place is taken, and none of them is its own to give up. */
+export const isFull = (userId?: string) => hub.clients.size >= MAX_CLIENTS && !(userId && [...hub.clients].some((c) => c.userId === userId))
+
+/** Headers of every live line (this one and the pages'): no cache, no transformation, and no buffering by nginx or a CDN. */
+export const STREAM_HEADERS = { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', 'X-Accel-Buffering': 'no' } as const
 
 /** Ends every open line, so a server told to stop is not held up by pages left open; they reconnect by themselves. */
 export function closeAll() {
@@ -62,6 +68,12 @@ export function closeAll() {
 }
 
 export function join(client: LiveClient) {
+  // Past the account's share, the oldest of its lines is told and closed; that page comes back later, not at once (lib/use-live.ts).
+  const own = [...hub.clients].filter((c) => c.userId === client.userId)
+  for (const old of own.slice(0, Math.max(0, own.length - MAX_PER_ACCOUNT + 1))) {
+    try { old.send(message('bye', { reason: 'too-many' })) } catch {}
+    leave(old)
+  }
   hub.clients.add(client)
   hub.ping ??= setInterval(() => sendAll(() => message('ping', {})), PING_MS).unref()
   client.send(message('hello', { id: client.id }))
@@ -85,8 +97,30 @@ export function setFocus(userId: string, clientId: string, focusId: string | nul
   }
 }
 
+const writers = new Set<() => void>()
+/** Work kept in memory that belongs in the archive (pages edited together) registers here, to be written before a copy is made or the server stops. */
+export function onWriteOut(fn: () => void) { writers.add(fn); return () => { writers.delete(fn) } }
+/** Writes out what is held in memory: called before an export, a copy of the database, and a stop. Never throws. */
+export function writeOut() { writers.forEach((f) => { try { f() } catch (e) { console.error(e) } }) }
+
+const replaced = new Set<(pageIds: string[] | null) => void>()
+/** Something that holds a state of pages (the shared editing state) registers here to forget it when pages are replaced. */
+export function onPagesReplaced(fn: (pageIds: string[] | null) => void) { replaced.add(fn); return () => { replaced.delete(fn) } }
+/** A restore or a replacing import put other pages where these were (all of them when `null`): what is held about them is out of date, and must not be merged back. */
+export function pagesReplaced(pageIds: string[] | null) { replaced.forEach((f) => { try { f(pageIds) } catch (e) { console.error(e) } }) }
+
+const announced = new Set<() => void>()
+let announcing = false
+/** Called once after the writes of the current step are committed (pages edited together use it: lib/sync-server/doc-store.ts). */
+export function onAnnounce(fn: () => void) { announced.add(fn); return () => { announced.delete(fn) } }
+
 /** After a commit. A burst of writes, such as an import, reaches the pages as one message. */
 export function announceChange() {
+  if (announced.size && !announcing) {
+    announcing = true
+    // After the transaction this step is part of has ended, never inside it.
+    queueMicrotask(() => { announcing = false; announced.forEach((f) => { try { f() } catch (e) { console.error(e) } }) })
+  }
   if (!hub.clients.size || hub.change) return
   hub.change = setTimeout(() => {
     hub.change = undefined

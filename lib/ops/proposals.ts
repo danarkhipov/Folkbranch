@@ -7,7 +7,8 @@ import { Actor, mutateGroup, newId, OpError, requireRole,  } from './core'
 import * as media from './media'
 import * as people from './people'
 import * as places from './places'
-import { say, tell } from './settings'
+import { dateStyleNow, localDates, say, tell, withDateFormat } from './settings'
+import { normaliseDates } from './dates-input'
 import { type Ctx, type Def, nameOfReal } from './op-defs'
 import { announceChange } from '../live'
 import { OPS } from './registry'
@@ -74,7 +75,8 @@ export async function dispatch(actor: Actor, name: string, raw: unknown) {
   const d = OPS[name]
   if (!d) throw new OpError(404, 'unknown operation')
   requireRole(actor, 'editor')
-  const parsed = cleanText(d.input.parse(raw))
+  // Dates arrive in the format the person writes them in and are stored in the one form; a doubtful one is asked about, not guessed.
+  const parsed = cleanText(d.input.parse(normaliseDates(raw, dateStyleNow())))
   // Imports always wait for a person; the owner can let a trusted token apply its other bulk edits at once.
   const queue = !!actor.tokenId && !d.direct && (actor.review || (d.bulk && !(actor.trustBulk && d.trustable)))
 
@@ -187,7 +189,8 @@ export function enqueue(actor: Actor, ops: (PlannedOp & { details?: string[] })[
         args.seen = Object.fromEntries(Object.keys(args.patch).filter((k) => k in row).map((k) => [k, row[k]]))
       }
       checkRefs(d, args, known)
-      const said = d.describe(args, { name: (id) => nameInDraft(String(id), queued) })
+      // Written in ISO: the line is read later, by someone else, in their own format.
+      const said = withDateFormat('iso', () => d.describe(args, { name: (id) => nameInDraft(String(id), queued) }))
       queued.push({ op: o.op, args, tempId, text: said.text, details: [...(said.details ?? []), ...(o.details ?? [])] })
     }
     announceChange()
@@ -260,11 +263,13 @@ function touched(queued: QueuedOp[]) {
   }
 }
 
-const toPublic = (r: typeof schema.proposals.$inferSelect): Proposal => {
+/** `forPeople`: the dates in the lines read as the reader's format writes them. An agent's own list keeps the stored form. */
+const toPublic = (forPeople: boolean) => (r: typeof schema.proposals.$inferSelect): Proposal => {
   const queued = JSON.parse(r.ops) as QueuedOp[]
+  const show = (s: string) => (forPeople ? localDates(s) : s)
   return {
     id: r.id, authorName: r.authorName, authorKind: r.authorKind, status: r.status, error: r.error, createdAt: r.createdAt,
-    ops: queued.map(({ op, text, details, args }) => ({ op, text, details, ...(op === 'create_story' && args.audio ? { audio: true } : {}) })),
+    ops: queued.map(({ op, text, details, args }) => ({ op, text: show(text), details: details?.map(show), ...(op === 'create_story' && args.audio ? { audio: true } : {}) })),
     ...touched(queued),
   }
 }
@@ -272,13 +277,13 @@ const toPublic = (r: typeof schema.proposals.$inferSelect): Proposal => {
 export function listProposals(actor: Actor): Proposal[] {
   humanOnly(actor)
   const p = schema.proposals
-  return getDb().select().from(p).where(eq(p.status, 'pending')).orderBy(desc(p.createdAt)).all().map(toPublic)
+  return getDb().select().from(p).where(eq(p.status, 'pending')).orderBy(desc(p.createdAt)).all().map(toPublic(true))
 }
 
 export function myProposals(actor: Actor): Proposal[] {
   if (!actor.tokenId && actor.role !== 'reader') throw new OpError(400, 'for tokens and readers')
   const p = schema.proposals
-  return getDb().select().from(p).where(eq(p.authorId, authorId(actor))).orderBy(desc(p.createdAt)).limit(20).all().map(toPublic)
+  return getDb().select().from(p).where(eq(p.authorId, authorId(actor))).orderBy(desc(p.createdAt)).limit(20).all().map(toPublic(false))
 }
 
 function pending(id: string) {

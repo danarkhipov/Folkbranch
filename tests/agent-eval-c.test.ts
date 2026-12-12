@@ -66,7 +66,8 @@ describe('history that can be read', () => {
     const entry = (await run(owner, 'get_history', { limit: 3 })).find((e: any) => e.details?.some((d: any) => d.label.toLowerCase().includes('связ') || d.label.toLowerCase().includes('relation')))
     const line = entry.details[0].after as string
     expect(line.indexOf('Родитель')).toBeLessThan(line.indexOf('Ребёнок'))
-    expect(line).toMatch(/→/)
+    expect(line).toMatch(/\(Родитель\).*\(Ребёнок\)/)
+    expect(line).not.toMatch(/→/)
     updatePerson(owner, a.id, { sex: 'F' })
     const sex = (await run(owner, 'get_history', { limit: 3 })).flatMap((e: any) => e.details ?? []).find((d: any) => d.before === 'M' && d.after === 'F')
     expect(sex).toBeTruthy()

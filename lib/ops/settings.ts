@@ -1,14 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { and, desc, eq, inArray, isNull, like, ne, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '../db'
-import { personName, setOpenEnd, type HistoryEntry, type Role } from '../types'
+import { personName, setDateStyle, setOpenEnd, type HistoryEntry, type Role } from '../types'
 import { Actor, newId, OpError, requireRole, seesOnlyPublic } from './core'
-import { say, tell } from './app-config'
-import { changeDetails, changedPeople, readableSummary } from './history-text'
+import { dateStyleNow, localDates, say, tell } from './app-config'
+import { changeDetails, changedPeople, changeKind, readableSummary } from './history-text'
 import { getGraph, hiddenPeople } from './people'
 import { refuseInDemo } from '../demo-mode'
 
-export { archiveLang, getSetting, say, tell, setSetting } from './app-config'
+export { archiveDateFormat, archiveLang, assistantShownFor, dateStyleNow, effectiveDateFormat, getSetting, localDates, personalDateFormat, say, sayDate, sayRange, setAssistantShownFor, setPersonalDateFormat, setSetting, tell, withDateFormat, withViewerDates } from './app-config'
 
 export const hasUsers = () => !!getDb().select({ id: schema.user.id }).from(schema.user).limit(1).get()
 
@@ -137,6 +137,7 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
     ...graph.unions.map((r): [string, string[]] => [r.id, [r.aId, r.bId]]),
   ])
   const relationEnds = (id: string) => relations.get(id) ?? []
+  const ownKinds = reader ? new Map<string, string>() : new Map(db.select({ id: schema.markerKinds.id, label: schema.markerKinds.label }).from(schema.markerKinds).all().map((k) => [k.id, k.label]))
   // Older relation entries named nobody; for those who may see them, the two people make the line clickable.
   const people = (stored: string, changes: { table: string; id: string }[]) => {
     const ids = JSON.parse(stored) as string[]
@@ -153,15 +154,16 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
     .map((r) => {
       const changes = JSON.parse(r.changes)
       const original = r.undoOf ? originals.get(r.undoOf) : undefined
-      const details = reader || r.undoOf ? undefined : changeDetails(changes, nameOf, relationEnds)
+      const details = reader || r.undoOf ? undefined : changeDetails(changes, nameOf, relationEnds, (kind) => ownKinds.get(kind))
       const changed = reader || r.undoOf ? undefined : changedPeople(changes, nameOf)
-      const summary = reader ? r.summary : typeof original === 'object' ? `${tell('Redone')}: ${original.redo}` : readableSummary(r.summary, changes, nameOf, original, relationEnds)
+      const summary = localDates(reader ? r.summary : typeof original === 'object' ? `${tell('Redone')}: ${original.redo}` : readableSummary(r.summary, changes, nameOf, original, relationEnds))
       // The lines below say which fields changed, so the first line need not list them too.
       const person = details?.length && changes.every((c: { table: string }) => c.table === 'persons') ? summary.split(': ')[0] : summary
       return {
         id: r.id, at: r.at, actorName: r.actorName, userId: r.userId, byAgent: !!r.tokenId, personIds: people(r.personIds, changes), undoOf: r.undoOf, undoneAt: r.undoneAt,
         // Readers get only the entries about people they can see, and never the values.
         summary: person,
+        ...(reader ? {} : { kind: r.undoOf ? (typeof original === 'object' ? 'redo' as const : 'undo' as const) : changeKind(changes) }),
         ...(details ? { details } : {}),
         ...(changed?.length ? { people: changed } : {}),
       }
@@ -176,3 +178,5 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
 
 // What the server writes for a living person's open range follows the archive's language.
 setOpenEnd(() => say('now'))
+// And in the viewer's own format and language, for the person being answered.
+setDateStyle(() => dateStyleNow())

@@ -2,7 +2,7 @@
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/lib/client'
 
-export function ConfirmDialog({ state, onClose }: { state: { text: string; action: string; note?: string; resolve: (v: boolean) => void } | null; onClose: () => void }) {
+export function ConfirmDialog({ state, onClose }: { state: { text: string; action: string; note?: string; plain?: boolean; resolve: (v: boolean) => void } | null; onClose: () => void }) {
   const { t } = useApp()
   const done = (v: boolean) => { state?.resolve(v); onClose() }
   return (
@@ -12,7 +12,7 @@ export function ConfirmDialog({ state, onClose }: { state: { text: string; actio
         {state?.note && <p className="text-sm text-ink-soft">{state.note}</p>}
         <div className="flex justify-end gap-2 mt-2">
           <button className="bar-btn" onClick={() => done(false)}>{t('Cancel')}</button>
-          <button className="bar-btn on !bg-destructive" autoFocus onClick={() => done(true)}>{state?.action}</button>
+          <button className={`bar-btn on${state?.plain ? '' : ' !bg-destructive'}`} autoFocus onClick={() => done(true)}>{state?.action}</button>
         </div>
       </DialogContent>
     </Dialog>

@@ -102,7 +102,7 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
     }
   }
   return (
-    <form className="flex flex-col gap-3 rounded-lg border border-border bg-white/60 p-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
+    <form className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-white/60 p-3 @max-[20rem]:p-2.5" onSubmit={(e) => { e.preventDefault(); void save() }}>
       <ol className="ml-4 flex list-decimal flex-col gap-1 text-sm leading-snug">
         {guide.steps.map((s, i) => <li key={i}><Rich text={t(s)} domain={status.domain} /></li>)}
       </ol>
@@ -111,12 +111,12 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
       {method.id === 'email' && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Email')}>
           {MAIL_PRESETS.map(([name, host, port]) => (
-            <Button key={host} type="button" size="sm" variant="outline" className={pressed} aria-pressed={values.host === host} onClick={() => setValues((x) => ({ ...x, host, port }))}>{t(name)}</Button>
+            <Button key={host} type="button" size="sm" variant="secondary" className={pressed} aria-pressed={values.host === host} onClick={() => setValues((x) => ({ ...x, host, port }))}>{t(name)}</Button>
           ))}
-          <Button type="button" size="sm" variant="outline" className={pressed} aria-pressed={!MAIL_PRESETS.some(([, h]) => h === values.host)} onClick={() => setValues((x) => ({ ...x, host: '' }))}>{t('Other_feminine')}</Button>
+          <Button type="button" size="sm" variant="secondary" className={pressed} aria-pressed={!MAIL_PRESETS.some(([, h]) => h === values.host)} onClick={() => setValues((x) => ({ ...x, host: '' }))}>{t('Other_feminine')}</Button>
         </div>
       )}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @md:grid-cols-2">
         {guide.fields.map(([key, label, kind]) => (
           <Field key={key} label={t(label)}>
             <Input value={values[key] ?? ''} onChange={(e) => set(key, e.target.value)} type={kind === 'secret' ? 'password' : key === 'user' ? 'email' : 'text'} autoComplete="off" spellCheck={false} required={key !== 'port'} inputMode={key === 'port' ? 'numeric' : undefined} />
@@ -126,7 +126,7 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
       {error && <p role="alert" className="text-sm text-destructive break-anywhere">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>{busy ? t('Checking…') : t('Check and turn on')}</Button>
-        <Button type="button" variant="ghost" onClick={onDone}>{t('Cancel')}</Button>
+        <Button type="button" data-settings-cancel variant="ghost" onClick={onDone}>{t('Cancel')}</Button>
       </div>
     </form>
   )
@@ -170,8 +170,8 @@ export function SignInMethods() {
                   </div>
                 </div>
                 {m.source !== 'server' && open !== id && (
-                  <div className="flex flex-none gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => setOpen(id)}>{m.on ? t('Replace the keys') : t('Turn on')}</Button>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button size="sm" variant="secondary" onClick={() => setOpen(id)}>{m.on ? t('Replace the keys') : t('Turn on')}</Button>
                     {m.on && <Button size="sm" variant="ghost" onClick={() => off(m)}>{t('Turn off')}</Button>}
                   </div>
                 )}

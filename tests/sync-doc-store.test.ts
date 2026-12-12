@@ -1,0 +1,222 @@
+// The server's side of pages edited together: what it keeps on disk and when, that the JSON stays the page, who may join, and
+// that nothing acknowledged is lost through a crash, a write by another way, an undo, a broken cache or a copy of the archive.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import Database from 'better-sqlite3'
+import { eq } from 'drizzle-orm'
+import * as Y from 'yjs'
+import { afterEach, describe, expect, it } from 'vitest'
+import { syncRoutes } from '../lib/api/routes/sync'
+import { getDb, schema } from '../lib/db'
+import { writeOut } from '../lib/live'
+import { type Actor, undo } from '../lib/ops/core'
+import * as pages from '../lib/ops/pages'
+import * as people from '../lib/ops/people'
+import { listHistory } from '../lib/ops/settings'
+import { applyEdit, EpochChanged, fromB64, inspect, join, leave, persist, resetDocs, type DocClient } from '../lib/sync-server/doc-store'
+import { applyJson, jsonFromDoc } from '../lib/sync-server/page-doc'
+import { pageText } from '../lib/page-text'
+
+const owner: Actor = { userId: 'o', name: 'Owner', role: 'owner', personId: null }
+const anna: Actor = { userId: 'anna', name: 'Anna', role: 'editor', personId: null }
+const boris: Actor = { userId: 'boris', name: 'Boris', role: 'editor', personId: null }
+const reader: Actor = { userId: 'r', name: 'Reader', role: 'reader', personId: null }
+const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] })
+const stored = (id: string) => getDb().select().from(schema.pages).where(eq(schema.pages.id, id)).get()!
+const textOf = (id: string) => pageText('', JSON.parse(stored(id).content))
+let n = 0
+
+function fresh(blocks = [para('Родился в деревне.')]) {
+  const person = people.createPerson(owner, { givenName: `Совместный${++n}` })
+  return pages.createPage(owner, { personId: person.id, title: 'Жизнь', content: blocks }).id
+}
+
+/** A browser on the page: its own copy of the shared state, kept in step by what the server sends it. */
+function browser(pageId: string, name = `b${++n}`) {
+  const doc = new Y.Doc()
+  const heard: { event: string; data: Record<string, string> }[] = []
+  let epoch = ''
+  const client: DocClient = {
+    id: name,
+    userId: name,
+    send: (event, data) => {
+      const d = data as Record<string, string>
+      heard.push({ event, data: d })
+      if (event === 'init') epoch = d.epoch
+      if ((event === 'init' || event === 'update') && d.update) Y.applyUpdate(doc, fromB64(d.update), 'server')
+    },
+    close: () => {},
+  }
+  join(pageId, client, Y.encodeStateVector(doc))
+  /** Types: the change is made in this copy and sent, as the editor does. */
+  const write = (actor: Actor, blocks: unknown[], title = 'Жизнь') => {
+    const before = Y.encodeStateVector(doc)
+    applyJson(doc, blocks, title, 'local')
+    return applyEdit(actor, pageId, epoch, Y.encodeStateAsUpdate(doc, before), name)
+  }
+  return { doc, heard, client, write, epoch: () => epoch, blocks: () => jsonFromDoc(doc), leave: () => leave(pageId, name) }
+}
+
+afterEach(() => resetDocs())
+
+describe('pages edited together, on the server', () => {
+  it('a page opened and left unchanged is not written: same text, same version, no history', () => {
+    const id = fresh()
+    const before = stored(id)
+    const count = listHistory(owner).length
+    const b = browser(id)
+    expect(pageText('', b.blocks())).toContain('Родился в деревне.')
+    b.leave()
+    expect(stored(id)).toEqual(before)
+    expect(listHistory(owner).length).toBe(count)
+  })
+
+  it('an edit is on disk before it is answered: a crash right after loses nothing', () => {
+    const id = fresh()
+    const b = browser(id)
+    b.write(anna, [para('Родился в деревне.'), para('Строил дома.')])
+    // The process dies: memory is gone, nothing was written to the page yet.
+    resetDocs()
+    expect(textOf(id)).not.toContain('Строил дома.')
+    const again = browser(id)
+    expect(pageText('', again.blocks())).toContain('Строил дома.')
+    // The log is written to the page when the page is next written.
+    persist(id)
+    expect(textOf(id)).toContain('Строил дома.')
+  })
+
+  it('a burst of edits is written as one history entry, named after everyone who typed', () => {
+    const id = fresh()
+    const a = browser(id), b = browser(id)
+    const count = listHistory(owner).length
+    a.write(anna, [para('Родился в деревне.'), para('Анна пишет.')])
+    expect(b.blocks()).toEqual(a.blocks())
+    b.write(boris, [...b.blocks(), para('Борис пишет.')])
+    expect(persist(id).written).toBe(true)
+    const entries = listHistory(owner)
+    expect(entries.length).toBe(count + 1)
+    expect(entries[0].actorName).toBe('Anna, Boris')
+    expect(textOf(id)).toContain('Анна пишет.')
+    expect(textOf(id)).toContain('Борис пишет.')
+  })
+
+  it('two people typing at the same moment both keep every word, and everyone ends with the same page', () => {
+    const id = fresh()
+    const a = browser(id), b = browser(id), c = browser(id)
+    // Both typed on the same version before hearing of the other.
+    const base = a.blocks()
+    const da = new Y.Doc(); Y.applyUpdate(da, Y.encodeStateAsUpdate(a.doc))
+    const db_ = new Y.Doc(); Y.applyUpdate(db_, Y.encodeStateAsUpdate(b.doc))
+    const sa = Y.encodeStateVector(da), sb = Y.encodeStateVector(db_)
+    applyJson(da, [...base, para('Слова Анны.')], 'Жизнь', 'local')
+    applyJson(db_, [para('Слова Бориса.'), ...base], 'Жизнь', 'local')
+    applyEdit(anna, id, a.epoch(), Y.encodeStateAsUpdate(da, sa), 'x')
+    applyEdit(boris, id, b.epoch(), Y.encodeStateAsUpdate(db_, sb), 'y')
+    persist(id)
+    for (const w of ['Слова Анны.', 'Слова Бориса.', 'Родился в деревне.']) expect(textOf(id)).toContain(w)
+    expect(a.blocks()).toEqual(c.blocks())
+    expect(b.blocks()).toEqual(c.blocks())
+    expect(JSON.parse(stored(id).content)).toEqual(c.blocks())
+  })
+
+  it('the same edit sent twice is kept once', () => {
+    const id = fresh()
+    const b = browser(id)
+    const before = Y.encodeStateVector(b.doc)
+    applyJson(b.doc, [para('Один раз.')], 'Жизнь', 'local')
+    const update = Y.encodeStateAsUpdate(b.doc, before)
+    applyEdit(anna, id, b.epoch(), update, 'z')
+    applyEdit(anna, id, b.epoch(), update, 'z')
+    persist(id)
+    expect(textOf(id).match(/Один раз\./g)).toHaveLength(1)
+    expect(getDb().select().from(schema.pageYupdates).where(eq(schema.pageYupdates.pageId, id)).all()).toHaveLength(0)
+  })
+
+  it('a write by another way (an agent, an older page) merges with what is typed meanwhile', () => {
+    const id = fresh([para('Первая строка.')])
+    const b = browser(id)
+    b.write(anna, [para('Первая строка.'), para('Набрано вместе.')])
+    // Before the shared edit is written, the REST route writes the page.
+    pages.updatePage(owner, id, { content: [para('Первая строка.'), para('Добавлено агентом.')], baseUpdatedAt: stored(id).updatedAt })
+    persist(id)
+    for (const w of ['Первая строка.', 'Набрано вместе.', 'Добавлено агентом.']) expect(textOf(id)).toContain(w)
+    expect(textOf(id).match(/Первая строка\./g)).toHaveLength(1)
+    expect(pageText('', b.blocks())).toContain('Добавлено агентом.')
+  })
+
+  it('an undo of a shared edit takes it back, and the open copies follow', async () => {
+    const id = fresh([para('Было.')])
+    const b = browser(id)
+    b.write(anna, [para('Было.'), para('Стало.')])
+    persist(id)
+    const entry = listHistory(owner)[0]
+    undo(anna, entry.id, 'undo')
+    // Open pages hear of the write after it is committed.
+    await new Promise((r) => setTimeout(r, 0))
+    expect(textOf(id)).not.toContain('Стало.')
+    expect(pageText('', b.blocks())).not.toContain('Стало.')
+    expect(pageText('', b.blocks())).toContain('Было.')
+  })
+
+  it('a refused write (a title over the limit) keeps every edit in the log and the page as it was', () => {
+    const id = fresh()
+    const before = stored(id)
+    const b = browser(id)
+    b.write(anna, [para('Новый абзац.')], 'x'.repeat(5000))
+    const r = persist(id)
+    expect(r.written).toBe(false)
+    expect(stored(id).content).toBe(before.content)
+    expect(inspect(id)?.failed).toBeTruthy()
+    expect(getDb().select().from(schema.pageYupdates).where(eq(schema.pageYupdates.pageId, id)).all().length).toBeGreaterThan(0)
+    // Fixed by the next edit: everything is written.
+    b.write(anna, [para('Новый абзац.')], 'Жизнь')
+    expect(persist(id).written).toBe(true)
+    expect(textOf(id)).toContain('Новый абзац.')
+  })
+
+  it('a broken stored state is made again from the page, under a new epoch; an old copy is told so, not merged', () => {
+    const id = fresh([para('Надёжный текст.')])
+    const b = browser(id)
+    const old = b.epoch()
+    b.leave()
+    resetDocs()
+    getDb().update(schema.pageYdocs).set({ state: Buffer.from([1, 2, 3, 250, 251]) }).where(eq(schema.pageYdocs.pageId, id)).run()
+    const again = browser(id)
+    expect(again.epoch()).not.toBe(old)
+    expect(pageText('', again.blocks())).toContain('Надёжный текст.')
+    expect(() => applyEdit(anna, id, old, new Uint8Array([0, 0]), 'q')).toThrow(EpochChanged)
+  })
+
+  it('a copy of the archive made while people type holds what they typed, and opens', async () => {
+    const id = fresh()
+    const b = browser(id)
+    b.write(anna, [para('Набрано перед копией.')])
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-copy-'))
+    writeOut()
+    await getDb().$client.backup(path.join(dir, 'family.db'))
+    const copy = new Database(path.join(dir, 'family.db'), { readonly: true })
+    const row = copy.prepare('select content from pages where id = ?').get(id) as { content: string }
+    copy.close()
+    expect(pageText('', JSON.parse(row.content))).toContain('Набрано перед копией.')
+    const { openAt } = await import('../lib/db')
+    const reopened = openAt(dir)
+    expect(pageText('', JSON.parse(reopened.select().from(schema.pages).where(eq(schema.pages.id, id)).get()!.content))).toContain('Набрано перед копией.')
+    reopened.$client.close()
+  })
+
+  it('only editors who can see the page may join or send; a reader reads the JSON, never the shared state', async () => {
+    const id = fresh()
+    const route = (method: string) => syncRoutes.find((r) => r.method === method && r.path === 'sync/doc/:id')!
+    const ctx = (actor: Actor, body: unknown = {}) => ({ actor, params: { id }, query: new URLSearchParams(), req: new Request('http://x'), body: async () => body })
+    await expect(Promise.resolve().then(() => route('GET').handler(ctx(reader)))).rejects.toMatchObject({ status: 403 })
+    await expect(Promise.resolve().then(() => route('POST').handler(ctx(reader, { client: 'c', epoch: 'e', update: 'AAA=' })))).rejects.toMatchObject({ status: 403 })
+    const hidden = people.createPerson(owner, { givenName: 'Скрытый', living: true, keepPrivate: true } as never)
+    const page = pages.createPage(owner, { personId: hidden.id, title: 'Тайна', content: [para('секрет')] })
+    const otherCtx = { ...ctx(reader), params: { id: page.id } }
+    await expect(Promise.resolve().then(() => route('GET').handler(otherCtx))).rejects.toMatchObject({ status: 403 })
+    const res = await route('GET').handler(ctx(anna)) as Response
+    expect(res.headers.get('content-type')).toBe('text/event-stream')
+    await res.body?.cancel()
+  })
+})

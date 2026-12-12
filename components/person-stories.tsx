@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { EyeOff, Link2, Mic, Pencil, ScrollText, Trash2 } from 'lucide-react'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
 import { personName, type Person, type Story } from '@/lib/types'
 import { ReadText } from './person-fields'
 import { AskDialog, PersonRequests } from './story-ask'
@@ -31,6 +31,7 @@ function Voice({ id }: { id: string }) {
 
 export function StoriesTab({ person }: { person: Person }) {
   const { t, canEdit, me, byId, confirm, notify } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const key = ['stories', person.id]
   const { data: stories = [] } = useQuery({ queryKey: key, queryFn: () => api<Story[]>(`persons/${person.id}/stories`) })
@@ -57,8 +58,8 @@ export function StoriesTab({ person }: { person: Person }) {
     <div className="px-4 py-4 flex flex-col gap-3">
       {!me.guest && (
         <div className="flex flex-wrap gap-2">
-          <button className="add-btn" onClick={() => setEditing('new')}><Mic size={14} /> {t('Add a story')}</button>
-          {canEdit && <button className="add-btn" onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</button>}
+          <button className="add-btn" aria-haspopup="dialog" aria-expanded={editing === 'new'} onClick={() => setEditing('new')}><Mic size={14} /> {t('Add a story')}</button>
+          {canEdit && <button className="add-btn" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</button>}
         </div>
       )}
       {canEdit && <PersonRequests person={person} />}
@@ -66,7 +67,7 @@ export function StoriesTab({ person }: { person: Person }) {
       {!stories.length && <p className="text-sm text-ink-faint">{t('No stories yet')}</p>}
       {stories.map((s) => {
         const who = teller(s)
-        const line = [who && `${t('As told by')}: ${who}`, s.toldOn, s.createdBy && `${t('Added by')}: ${s.createdBy}`].filter(Boolean).join(' · ')
+        const line = [who && `${t('As told by')}: ${who}`, fmt.date(s.toldOn), s.createdBy && `${t('Added by')}: ${s.createdBy}`].filter(Boolean).join(' · ')
         return (
           <article key={s.id} className="min-w-0 rounded-lg border border-border bg-white/60 px-3 py-2">
             {s.title && <h4 className="font-serif text-base font-medium leading-snug break-anywhere">{s.title}</h4>}

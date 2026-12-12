@@ -10,7 +10,7 @@ import { nextCookies } from 'better-auth/next-js'
 import { and, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from './db'
-import { localLoginAllowed } from './local-login'
+import { devLoginOwner, devLoginSetupRefusal } from './dev-login'
 import { tell } from './ops/app-config'
 import { findInvite, findOwnerId, hasUsers, isRecoveryToken, setSetting } from './ops/settings'
 import { loadDemo } from './demo'
@@ -110,13 +110,15 @@ const familyAccess = () =>
         await setSessionCookie(ctx, { session, user: owner })
         return ctx.json({ ok: true })
       }),
-      local: createAuthEndpoint('/family/local', { method: 'GET' }, async (ctx) => {
-        if (!ctx.headers || !localLoginAllowed(ctx.headers)) throw new APIError('FORBIDDEN', { message: 'not on this computer' })
-        const owner = await ctx.context.internalAdapter.findUserById(findOwnerId() ?? '')
-        if (!owner) throw ctx.redirect('/setup')
+      // The door behind /dev-login (app/dev-login/route.ts): the real session for the owner of a test archive, on this computer only.
+      // Every gate is checked here again, and the HTTP router never serves this path (app/api/auth/[...all]/route.ts).
+      devSession: createAuthEndpoint('/family/dev-session', { method: 'GET' }, async (ctx) => {
+        const ownerId = ctx.headers ? devLoginOwner(ctx.headers) : null
+        const owner = ownerId ? await ctx.context.internalAdapter.findUserById(ownerId) : null
+        if (!owner) throw new APIError('NOT_FOUND', { message: 'not found' })
         const session = await ctx.context.internalAdapter.createSession(owner.id)
         await setSessionCookie(ctx, { session, user: owner })
-        throw ctx.redirect('/')
+        return ctx.json({ ok: true })
       }),
     },
   }) satisfies BetterAuthPlugin
@@ -153,7 +155,8 @@ function build() {
     baseURL: publicUrl(),
     trustedOrigins: publicOrigins(),
     // X-Real-IP is set by the platform's edge; the first entry of X-Forwarded-For can be typed by anyone.
-    advanced: { ipAddress: { ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'] } },
+    // Developer sign-in on 127.0.0.1: browsers share cookies between ports, so a dev copy gets a name of its own (port included).
+    advanced: { ipAddress: { ipAddressHeaders: ['x-real-ip', 'x-forwarded-for'] }, ...(devLoginSetupRefusal() === null ? { cookiePrefix: `folkbranch-dev-${new URL(publicUrl()).port || 'x'}` } : {}) },
     database: drizzleAdapter(getDb(), { provider: 'sqlite', schema }),
     // Stays alive while in use; a lost phone stops working after three months without it.
     session: { expiresIn: 90 * 24 * 3600, updateAge: 24 * 3600 },

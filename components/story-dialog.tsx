@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Circle, Square, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
+import { localToday } from '@/lib/dates-format'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { personName, type Person, type Story } from '@/lib/types'
 import { PersonPopover } from './person-pickers'
@@ -21,7 +22,8 @@ const NO_MIC = { insecure: 'Voice recording works only on a secure address (http
 
 /** A voice from the microphone or from a file, with the words as far as anyone has written them down. */
 export function StoryDialog({ person, story, onClose, onAsk }: { person: Person; story: Story | null; onClose: () => void; onAsk?: () => void }) {
-  const { t, me, lang, canEdit, byId, notify } = useApp()
+  const { t, me, canEdit, byId, notify } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const rec = useRecorder()
   const [file, setFile] = useState<File | null>(null)
@@ -29,7 +31,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
   const [body, setBody] = useState(story?.body ?? '')
   const [tellerId, setTellerId] = useState<string | null>(story ? story.tellerId : me.personId)
   const [tellerName, setTellerName] = useState(story?.tellerName ?? '')
-  const [toldOn, setToldOn] = useState(story?.toldOn ?? new Date().toLocaleDateString(lang))
+  const [toldOn, setToldOn] = useState(fmt.date(story?.toldOn ?? localToday()))
   const [about, setAbout] = useState<string[]>(story?.about ?? [person.id])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -39,7 +41,9 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
   const save = async () => {
     setBusy(true)
     setError('')
-    const fields = { title, body, tellerId, tellerName: tellerId ? '' : tellerName, toldOn, about }
+    const told = fmt.store(toldOn)
+    if (told === null) { setBusy(false); return }
+    const fields = { title, body, tellerId, tellerName: tellerId ? '' : tellerName, toldOn: told, about }
     try {
       if (story) {
         await api(`stories/${story.id}`, { method: 'PATCH', json: { ...fields, baseUpdatedAt: story.updatedAt } })
@@ -108,7 +112,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
             <div className={label}>{t('Who is telling')}
               <div className="flex items-center gap-1">
                 <PersonPopover onPick={setTellerId} exclude={hidden}>
-                  <button type="button" className={`${input} flex-1 truncate`}>{teller ? personName(teller) : t('Choose a person')}</button>
+                  <button type="button" className={`${input} flex-1 !h-auto min-h-9 py-1 break-anywhere text-left`}>{teller ? personName(teller) : t('Choose a person')}</button>
                 </PersonPopover>
                 {teller && <button type="button" className="text-ink-soft hover:text-ink" aria-label={t('Remove')} title={t('Remove')} onClick={() => setTellerId(null)}><X size={14} /></button>}
               </div>
@@ -132,7 +136,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
             </div>
           </div>
           <label className={label}>{t('Text or transcript')}
-            <textarea className={`${textareaClass} min-h-24`} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />
+            <textarea className={`${textareaClass} min-h-24`} maxLength={20000} spellCheck value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
           {(preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -146,6 +150,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
 /** One sentence of a story becomes a fact on someone's record, and the fact says where it came from. */
 export function StoryFactDialog({ story, teller, person, onClose }: { story: Story; teller: string; person: Person; onClose: () => void }) {
   const { t, byId, notify } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
   const [personId, setPersonId] = useState(person.id)
   const [kind, setKind] = useState('')
@@ -153,17 +158,19 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
   const [place, setPlace] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const source = [`${t('Story')}${story.title ? ` «${story.title}»` : ''}`, teller && `${t('As told by').toLowerCase()}: ${teller}`, story.toldOn].filter(Boolean).join(', ')
+  const source = [`${t('Story')}${story.title ? ` «${story.title}»` : ''}`, teller && `${t('As told by').toLowerCase()}: ${teller}`, fmt.date(story.toldOn)].filter(Boolean).join(', ')
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
       <DialogContent className="max-w-md">
         <DialogTitle className="font-serif text-lg font-medium">{t('A fact from a story')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault()
+          const stored = fmt.store(date)
+          if (stored === null) return
           setBusy(true)
           const target = byId.get(personId)!
           try {
-            await api(`persons/${personId}`, { method: 'PATCH', json: { facts: [...target.facts, { kind: kind.trim(), date: date.trim(), place: place.trim(), note: note.trim(), source }] } })
+            await api(`persons/${personId}`, { method: 'PATCH', json: { facts: [...target.facts, { kind: kind.trim(), date: stored, place: place.trim(), note: note.trim(), source }] } })
             await qc.invalidateQueries({ queryKey: ['graph'] })
             onClose()
           } catch (x) {

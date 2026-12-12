@@ -12,7 +12,7 @@ import { say, setSetting } from '../lib/ops/app-config'
 import { readableSummary } from '../lib/ops/history-text'
 import { parseGedcom, writeGedcom } from '../lib/gedcom'
 import { toolLabel } from '../lib/agent/labels'
-import { buildAgent } from '../lib/agent/agent'
+import { buildAgent, datesSituation } from '../lib/agent/agent'
 import type { Actor } from '../lib/ops/core'
 import { MockLanguageModelV4 } from 'ai/test'
 import type { Graph } from '../lib/types'
@@ -144,8 +144,8 @@ describe("the assistant's instructions", () => {
     const rules = parts(owner)[0]
     for (const lang of ['ru', 'en']) {
       setSetting('language', lang)
-      expect(parts(owner)).toEqual([rules, 'The person is Ольга, with the role owner.'])
-      expect(parts(reader, { focusId: 'p1', sees: false })[1]).toBe(`The person is Роман, with the role reader. As a reader they do not see living relatives, and neither do you. ${SEES} They have this person open on the chart: id p1.`)
+      expect(parts(owner)).toEqual([rules, `The person is Ольга, with the role owner. ${datesSituation(owner.userId)}`])
+      expect(parts(reader, { focusId: 'p1', sees: false })[1]).toBe(`The person is Роман, with the role reader. As a reader they do not see living relatives, and neither do you. ${SEES} ${datesSituation(reader.userId)} They have this person open on the chart: id p1.`)
       expect(parts(owner).join()).not.toContain('The archive is kept in')
     }
   })
@@ -154,9 +154,9 @@ describe("the assistant's instructions", () => {
     setSetting('language', 'ru')
     const rules = parts(owner)[0]
     setSetting('language', 'es')
-    expect(parts(owner)).toEqual([rules, 'The person is Ольга, with the role owner. The archive is kept in Spanish (Spain): write what you add to it in that language, and reply in it unless the person writes in another.'])
+    expect(parts(owner)).toEqual([rules, `The person is Ольга, with the role owner. The archive is kept in Spanish (Spain): write what you add to it in that language, and reply in it unless the person writes in another. ${datesSituation(owner.userId)}`])
     setSetting('language', 'ca')
-    expect(parts(owner)[1]).toBe('The person is Ольга, with the role owner. The archive is kept in Catalan: write what you add to it in that language, and reply in it unless the person writes in another.')
+    expect(parts(owner)[1]).toBe(`The person is Ольга, with the role owner. The archive is kept in Catalan: write what you add to it in that language, and reply in it unless the person writes in another. ${datesSituation(owner.userId)}`)
   })
 })
 

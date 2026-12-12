@@ -2,14 +2,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { sawServer } from './sync/version'
 
 export interface Present { id: string; name: string; focusId: string | null }
 
-/** What a change elsewhere can touch. An open page's text stays out: its editor settles that by itself. */
-const FRESH = ['graph', 'history', 'gaps', 'pages', 'media', 'proposals', 'views', 'stories', 'story-requests', 'chronicle', 'chronicle-shape']
+/** What a change elsewhere can touch. An open page's text is read again too: its editor never replaces what is typed in it, and settles the rest by itself. */
+const FRESH = ['page', 'graph', 'history', 'gaps', 'pages', 'media', 'proposals', 'views', 'stories', 'story-requests', 'chronicle', 'chronicle-shape', 'marker-kinds', 'genogram']
 const RETRY_MS = 2000
 const MAX_RETRY_MS = 60_000
 const SPREAD_MS = 3000
+/** How long a page closed for the account's share of lines waits before it asks again. */
+const BYE_MS = 30_000
 /** The server speaks at least every 25 seconds. Silence this long means a line that died without saying so: a laptop waking up, a changed network. */
 const SILENCE_MS = 70_000
 const CHECK_MS = 15_000
@@ -60,6 +63,17 @@ export function useLive(focusId: string | null, enabled = true) {
         if (focus.current) api('presence', { json: { client: client.current, focusId: focus.current } }).catch(() => {})
       })
       source.addEventListener('change', () => { alive(); refresh() })
+      // Which server answers: after a deploy (or a rollback) the reconnected line says so.
+      source.addEventListener('version', (e) => { alive(); try { sawServer(JSON.parse((e as MessageEvent).data)) } catch {} })
+      // This account has too many pages open: the oldest is closed. It does not fight for the place; it comes back after a while, or when its tab is shown again.
+      source.addEventListener('bye', () => {
+        source?.close()
+        source = null
+        client.current = null
+        setLiveConnected(false)
+        clearTimeout(again)
+        again = setTimeout(open, BYE_MS * (1 + Math.random()))
+      })
       source.addEventListener('presence', (e) => { alive(); setPresent(JSON.parse((e as MessageEvent).data)) })
       // The browser retries a dropped line by itself, but gives up for good on an error page, such as during a deploy.
       source.onerror = () => {

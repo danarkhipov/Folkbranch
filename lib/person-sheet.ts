@@ -2,7 +2,8 @@
 // escaped here, since names, notes and stories are typed by people.
 import { factWords } from './fact-kinds'
 import { lifeEvents } from './family-dates'
-import { lifeYears, personName, type Graph, type Person, type Story } from './types'
+import { formatDate, formatMoment } from './dates-format'
+import { lifeYears, pageDateStyle, personName, type Graph, type Person, type Story } from './types'
 
 type Inline = { type?: string; text?: string; props?: Record<string, string>; content?: unknown }
 type Block = { type?: string; props?: Record<string, unknown>; content?: unknown; children?: Block[] }
@@ -35,6 +36,8 @@ export interface SheetInput {
 
 export function personSheet({ person, graph, pages, stories, avatar, t, lang }: SheetInput): string {
   const byId = new Map(graph.persons.map((p) => [p.id, p]))
+  const style = pageDateStyle()
+  const when = (v: string) => formatDate(v, style.lang, { format: style.format })
   const shown = (id: string) => { const p = byId.get(id); return p && !p.hidden ? p : null }
   const named = (p: Person) => `${esc(personName(p) || t('Untitled'))}${lifeYears(p, '?', t('now')) ? ` <span class="soft">${esc(lifeYears(p, '?', t('now')))}</span>` : ''}`
   const parents = graph.parentChild.filter((l) => l.childId === person.id).flatMap((l) => shown(l.parentId) ?? [])
@@ -59,12 +62,12 @@ figure { margin: 6px 0; break-inside: avoid; } figure img { max-width: 100%; max
 footer { margin-top: 16px; font-size: 8.5pt; color: #6b604f; }
 </style></head><body>
 <header>${avatar ? `<img src="${esc(avatar)}" alt="">` : ''}<div><h1>${esc(personName(person) || t('Untitled'))}</h1>${lifeYears(person, '?', t('now')) ? `<p class="soft">${esc(lifeYears(person, '?', t('now')))}${where.length ? ` · ${esc(where.join(' — '))}` : ''}</p>` : ''}</div></header>
-${section('Life in order', life.length ? `<ul>${life.map((e) => `<li><b>${esc(e.date)}</b>${e.age !== null ? ` <span class="soft">(${esc(t('age'))} ${e.age})</span>` : ''} ${esc(t(e.title))}${e.note ? `: ${esc(e.note)}` : ''}${e.place ? `, ${esc(e.place)}` : ''}</li>`).join('')}</ul>` : '')}
+${section('Life in order', life.length ? `<ul>${life.map((e) => `<li><b>${esc(when(e.date))}</b>${e.age !== null ? ` <span class="soft">(${esc(t('age'))} ${e.age})</span>` : ''} ${esc(t(e.title))}${e.note ? `: ${esc(e.note)}` : ''}${e.place ? `, ${esc(e.place)}` : ''}</li>`).join('')}</ul>` : '')}
 ${section('Family', kin.map(([title, list]) => `<p><b>${esc(t(title))}:</b> ${list.map(named).join(', ')}</p>`).join(''))}
-${section('Facts', person.facts.filter((f) => f.kind || factWords(f, t)).map((f) => `<p><b>${esc(f.kind)}</b>${f.date ? ` ${esc(f.date)}` : ''}${f.place ? `, ${esc(f.place)}` : ''}${factWords(f, t) ? `. ${esc(factWords(f, t))}` : ''}</p>`).join(''))}
+${section('Facts', person.facts.filter((f) => f.kind || factWords(f, t)).map((f) => `<p><b>${esc(f.kind)}</b>${f.date ? ` ${esc(when(f.date))}` : ''}${f.place ? `, ${esc(f.place)}` : ''}${factWords(f, t) ? `. ${esc(factWords(f, t))}` : ''}</p>`).join(''))}
 ${pages.map((p) => section(p.title || 'Biography', blocks(p.content))).join('')}
 ${section('Stories', stories.map((s) => `<h3>${esc(s.title || t('Story'))}</h3>${s.body ? `<p>${esc(s.body)}</p>` : `<p class="soft">${esc(t('A voice recording, with no text'))}</p>`}`).join(''))}
-${section('Sources_plural', person.sources.filter((s) => s.title).map((s) => `<p>${esc(s.title)}${s.ref ? `, ${esc(s.ref)}` : ''}${s.page ? `, ${esc(s.page)}` : ''}${s.record ? `, ${esc(t('entry'))} ${esc(s.record)}` : ''}${s.date ? `, ${esc(s.date)}` : ''}</p>${s.transcription ? `<blockquote>${esc(s.transcription)}</blockquote>` : ''}`).join(''))}
-<footer>${esc(t('From the family archive'))} · ${esc(new Date().toLocaleDateString(lang))}</footer>
+${section('Sources_plural', person.sources.filter((s) => s.title).map((s) => `<p>${esc(s.title)}${s.ref ? `, ${esc(s.ref)}` : ''}${s.page ? `, ${esc(s.page)}` : ''}${s.record ? `, ${esc(t('entry'))} ${esc(s.record)}` : ''}${s.date ? `, ${esc(when(s.date))}` : ''}</p>${s.transcription ? `<blockquote>${esc(s.transcription)}</blockquote>` : ''}`).join(''))}
+<footer>${esc(t('From the family archive'))} · ${esc(formatMoment(Date.now(), style, { local: true }))}</footer>
 </body></html>`
 }

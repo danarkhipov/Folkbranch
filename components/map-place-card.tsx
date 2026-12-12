@@ -3,8 +3,10 @@
 // (since when), each a button that follows that person; and a way to zoom in until the stack opens into a ring.
 // It closes on Escape, a press outside it, or when the map moves.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { X, ZoomIn } from 'lucide-react'
+import { appWidth, inApp } from '@/lib/app-box'
+import { ZoomIn } from 'lucide-react'
 import { useApp } from '@/lib/client'
+import { DialogControl } from '@/components/ui/icon-button'
 
 export interface PlaceCardPerson { id: string; name: string; face: string; since: number; /** Where this person stands, when the stack gathers several towns at this zoom. */ place?: string }
 export interface PlaceCardProps {
@@ -34,9 +36,9 @@ export function MapPlaceCard({ x, y, place, year, people, onPick, onZoom, onClos
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight
-    let left = x + 22, top = y - 24
-    if (left + w > vw - 8) left = x - 22 - w
+    const w = el.offsetWidth, h = el.offsetHeight, vw = appWidth(), vh = innerHeight, ax = inApp(x)
+    let left = ax + 22, top = y - 24
+    if (left + w > vw - 8) left = ax - 22 - w
     left = Math.max(8, Math.min(vw - w - 8, left))
     top = Math.max(64, Math.min(vh - h - 8, top))
     setAt({ left, top })
@@ -50,11 +52,11 @@ export function MapPlaceCard({ x, y, place, year, people, onPick, onZoom, onClos
     return () => { document.removeEventListener('keydown', key, true); document.removeEventListener('pointerdown', press, true) }
   }, [onClose])
   return (
-    <div ref={box} role="dialog" aria-label={`${place}, ${year}`} className="map-place float fixed z-20 w-80 max-w-[calc(100vw-16px)] p-2" style={at}>
+    <div ref={box} role="dialog" aria-label={`${place}, ${year}`} className="map-place float fixed z-20 w-80 max-w-[calc(var(--app-w)-16px)] p-2" style={at}>
       <div className="flex items-baseline gap-2 px-1">
         <h3 className="min-w-0 flex-1 truncate font-serif text-base text-ink">{place}</h3>
         <span className="font-serif text-sm tabular-nums text-ink-soft">{year}</span>
-        <button type="button" className="self-center rounded p-1 text-ink-soft hover:bg-muted" aria-label={t('Close')} onClick={onClose}><X size={14} /></button>
+        <DialogControl label={t('Close')} onClick={onClose} />
       </div>
       {many && (
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${t('Find among')} ${people.length}`} aria-label={t('Find by name')}
@@ -67,7 +69,7 @@ export function MapPlaceCard({ x, y, place, year, people, onPick, onZoom, onClos
             <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded px-1 py-1 text-left hover:bg-muted" onClick={() => onPick(p.id)}>
               <img src={p.face} alt="" loading="lazy" decoding="async" className="map-place-face" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-ink">{p.name}</span>
+                <span className="block break-anywhere text-sm text-ink">{p.name}</span>
                 {/* A stack gathers towns that touch on screen: name each person's own town, or the card claims one village. */}
                 {several && p.place && <span className="block truncate text-xs text-ink-soft">{p.place}</span>}
               </span>
