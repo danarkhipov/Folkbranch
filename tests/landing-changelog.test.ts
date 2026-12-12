@@ -19,6 +19,21 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
     const latest = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'))[0]
     expect(JSON.parse(readFileSync('landing/site/version.json', 'utf8'))).toMatchObject({ version: latest.version, released: latest.date })
   })
+  it('publishes one localized highlight and a matching GitHub release link per version', () => {
+    const releases = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'))
+    for (const lang of ['', 'ru/']) {
+      const html = readFileSync(`landing/site/${lang}changelog/index.html`, 'utf8')
+      const cards = [...html.matchAll(/<section class="release"[^>]*>([\s\S]*?)<\/section>/g)]
+      expect(cards.length).toBe(releases.length)
+      cards.forEach(([, card], i) => {
+        expect(card).toContain(`/releases/tag/v${releases[i].version}"`)
+        expect(card).toContain(`datetime="${releases[i].date}"`)
+        expect(card).toMatch(/<svg /)
+        expect(card).toMatch(lang ? /<h2>[^<]*[а-я]/ : /<h2>[A-Z][^<]+<\/h2>/)
+        expect(card).toMatch(/<p>[^<]{20,}<\/p>/)
+      })
+    }
+  })
   it('lets the browser read version.json from another origin', () => {
     expect(readFileSync('landing/nginx.conf', 'utf8')).toMatch(/location = \/version\.json \{[^}]*Access-Control-Allow-Origin "\*"/)
   })

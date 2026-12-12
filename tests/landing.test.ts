@@ -44,11 +44,11 @@ const jsonLd = (html: string) =>
 const byUrl = new Map(pages.map((p) => [p.url, p]))
 
 describe('site pages', () => {
-  it('has the home pages and the four guides in both languages', () => {
+  it('has the home pages, release notes and eight guides in both languages', () => {
     const urls = pages.map((p) => p.url)
     for (const base of ['', 'ru/']) {
       expect(urls).toContain(`${ORIGIN}/${base}`)
-      for (const g of ['alternatives', 'gedcom', 'install', 'privacy']) expect(urls).toContain(`${ORIGIN}/${base}${g}/`)
+      for (const g of ['alternatives', 'gedcom', 'install', 'privacy', 'stories', 'map', 'genogram', 'mcp', 'changelog']) expect(urls).toContain(`${ORIGIN}/${base}${g}/`)
     }
   })
 
