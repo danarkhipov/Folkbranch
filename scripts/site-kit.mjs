@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 const base=new URL('../landing/',import.meta.url)
 const read=file=>readFileSync(new URL('site/'+file,base),'utf8')
 const css=read('assets/ui-kit.css')
+const radius=Object.fromEntries(Array.from(css.matchAll(/--fb-(control|group|card):([0-9]+)px/g),m=>m.slice(1)))
 const fonts=read('assets/guides.css').split('\n').filter(line=>line.startsWith('@font-face')).join('\n').replaceAll('/assets/','site/assets/')
 const feed=read('ru/changelog/index.html')
 const matches=re=>Array.from(feed.matchAll(re),m=>m[1])
@@ -47,12 +48,13 @@ summary{cursor:pointer}pre{overflow:auto;max-height:220px;font-size:13px}
 <div class="swatches">${tokens.map(([key,value])=>`<div><i style="background:var(--fb-${key})"></i><code>--fb-${key}</code><small>${value}</small></div>`).join('')}</div>
 <div class="grid">
 ${example('Типографика','<div class="fb-heading" style="font-size:30px">Семейный архив</div><p class="fb-body">Храните фотографии и рассказы родных на своём компьютере.</p><code class="fb-code">Literata · Golos Text</code>')}
-${example('Форма и интервалы','<div class="fb-row">'+['control','group','card'].map((r,i)=>`<span class="fb-button" style="border-radius:var(--fb-${r})">${[5,9,14][i]} px</span>`).join('')+'</div><p>Шаги отступов — 4, 8, 16, 24 и 40 px.</p>')}
+${example('Форма и интервалы','<div class="fb-row">'+['control','group','card'].map(r=>`<span class="fb-button" style="border-radius:var(--fb-${r})">${radius[r]} px</span>`).join('')+'</div><p>Шаги отступов — 4, 8, 16, 24 и 40 px.</p>')}
 </div>${title(1)}<div class="grid">
 ${example('На бумаге',button+'<p><a href="#s4" class="fb-button fb-link">К иллюстрациям</a></p>')}
 ${example('На тёмном фоне','<div class="fb-dark">'+button+'</div>')}
 </div>${title(2)}<div class="grid">
-${example('Выбор модели','<div class="fb-tabs" role="tablist" aria-label="Модель"><button role="tab" aria-selected="true" aria-controls="local">На компьютере</button><button role="tab" aria-selected="false" aria-controls="cloud" tabindex="-1">В облаке</button></div><p id="local" role="tabpanel">Запрос обрабатывается локально.</p><p id="cloud" role="tabpanel" hidden>Запрос отправляется провайдеру.</p>')}
+${example('Вкладки для смены вида','<div class="fb-tabs" role="tablist" aria-label="Просмотр"><button role="tab" aria-selected="true" aria-controls="local">Древо</button><button role="tab" aria-selected="false" aria-controls="cloud" tabindex="-1">Карта</button></div><p id="local" role="tabpanel">Родственные связи.</p><p id="cloud" role="tabpanel" hidden>Места из семейной истории.</p>')}
+${example('Два варианта с иконками',read('ru/index.html').match(/<div class="fb-options">[\s\S]*?<\/p><\/div>\s*<\/div>(?=\s*<\/div>)/)[0])}
 ${example('Раскрывающийся ответ','<details class="fb-disclosure"><summary>Где хранится древо?</summary><p>На вашем компьютере или сервере.</p></details>')}
 </div>${title(3)}<div class="grid">
 ${example('Карточка человека','<div class="fb-card fb-row"><img width="56" class="fb-avatar" src="'+photo('elena')+'" alt=""><div>Елена Морозова<small>1950 · Вологда</small></div></div>')}

@@ -26,7 +26,7 @@ header .directory .directory-panel a{display:flex;align-items:center;justify-con
 header .directory .directory-panel a:hover{background:var(--fb-raised);color:var(--fb-light);text-decoration:none}
 header .directory .directory-panel a[aria-current]{background:var(--fb-raised);color:var(--fb-light)}
 
-/* Руководства и служебные страницы */
+/* guides-only */
 header.top{--edge:max(16px,calc((100% - 1160px)/2))}
 header.top .topright{gap:6px}
 header.top .nav{white-space:nowrap}
@@ -51,12 +51,14 @@ header.top .nav{white-space:nowrap}
   header.top .brand img{width:26px;height:26px}
   header.top .topright{gap:2px}
   header.top a.install-direct{padding:0 14px;font-size:14px}
-  header.top .directory-panel{inset:100% 0 auto;width:auto;padding:14px 8px 12px;border-width:1px 0;border-radius:0 0 18px 18px;max-height:calc(100dvh - 76px)}
+  header.top .directory-panel{inset:100% 0 auto;width:auto;padding:14px 8px 12px;border-width:1px 0;border-radius:0 0 var(--fb-card) var(--fb-card);max-height:calc(100dvh - 76px)}
   header.top .directory-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px}
   header.top .directory-links>div,header.top .directory-links>div:last-child{display:contents}
   header.top .directory-links>div:last-child b{grid-column:1/-1}
 }
 @media(max-width:359px){header.top .brand img{display:none}}
+
+/* end-guides */
 
 /* Главная: ширины считаются от контейнера, как у остальной вёрстки */
 header.n1{--edge:max(6%,50% - 620px)}
@@ -84,7 +86,7 @@ header.n1{--edge:max(6%,50% - 620px)}
   .canvas header.n1 .directory summary .t-wide,.canvas header.n1 .directory summary .i-down{display:none}
   .canvas header.n1 .directory summary .t-narrow{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .canvas header.n1 .directory:not([open]) summary .i-menu{display:inline}
-  header.n1 .directory .directory-panel{inset:100% 0 auto;width:auto;padding:12px 8px;border-width:1px 0;border-radius:0 0 18px 18px;max-height:calc(100dvh - 130px)}
+  header.n1 .directory .directory-panel{inset:100% 0 auto;width:auto;padding:12px 8px;border-width:1px 0;border-radius:0 0 var(--fb-card) var(--fb-card);max-height:calc(100dvh - 130px)}
   header.n1 .directory-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px}
   header.n1 .directory-links>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
   header.n1 .directory-links>div:last-child b{grid-column:1/-1}
@@ -117,7 +119,7 @@ header .locale summary,header .git-direct,.canvas header.n1 a.git-direct{
 }
 header .locale summary::-webkit-details-marker{display:none}
 header .locale summary:after,.canvas header.n1 details.locale summary:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
-header .locale>div{position:absolute;top:100%;right:0;padding:5px;width:154px;border-radius:var(--fb-control);background:var(--fb-panel);border:1px solid var(--fb-edge);box-shadow:0 8px 25px #100c0933}
+header .locale>div{position:absolute;top:100%;right:0;padding:5px;width:154px;border-radius:var(--fb-group);background:var(--fb-panel);border:1px solid var(--fb-edge);box-shadow:0 8px 25px #100c0933}
 header .locale>div a,.canvas header.n1 .locale>div a{display:flex;align-items:center;gap:10px;padding:0 10px;min-height:var(--fb-hit);font:500 15px "Golos Text",system-ui,sans-serif;text-decoration:none;color:var(--fb-cream);border-radius:var(--fb-control)}
 header .locale a:is([aria-current],:hover),.canvas header.n1 .locale a:is([aria-current],:hover){background:var(--fb-raised);color:var(--fb-light)}
 header .git-direct{order:2;flex:none}
