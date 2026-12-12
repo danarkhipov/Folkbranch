@@ -25,3 +25,11 @@ Open [UI-Kit.html](UI-Kit.html) locally. It lives outside the public root. Expan
 - Edit [ui-kit.css](site/assets/ui-kit.css) for shared design tokens and components. Prefer the semantic variables `--fb-surface`, `--fb-text`, `--fb-action` and `--fb-on`. Apply `fb-dark` to a dark section. Product screenshots and app controls inside simulations retain the app's design.
 - Use `fb-button` with `fb-primary` or `fb-link`, `fb-row`, `fb-stack`, `fb-card`, `fb-media`, `fb-avatar`, `fb-disclosure`, `fb-tabs` and `fb-table`. A real tab switcher needs keyboard handling, linked panels and updated selection. A video needs controls and captions where applicable.
 - Regenerate the release feed first when it changes. Run `node scripts/site-menu.mjs` and `node scripts/site-kit.mjs` from the repository root. The first command embeds styles in the Russian home and optional offline copies, and versions the shared CSS on other pages. The second collects release artwork, portraits, palette and live examples.
+
+### Landing analytics
+
+Set POSTHOG_PROJECT_TOKEN (public phc_ project token only) and POSTHOG_REGION (eu or us) on the landing container. Recreate the container after changing settings. Missing or invalid settings leave analytics disabled. Only / and /ru/ load the script. Static exports, guides, the app and demo are outside its scope.
+
+In PostHog Insights, count events by language and layout. Use a funnel from $pageview through landing_scroll (percent 25, 50, 75, 90, 100). The percentage measures the bottom of the viewport against document height. Break down landing_section by section to see which modules entered view. These are impressions, not reading times. Break down landing_action by action and section to locate demo, GitHub, installation, prompt and map interactions. A click does not confirm an install.
+
+Each load gets a new random ID. Counts represent page loads, not unique people across visits. Requests go directly to the selected PostHog Cloud region (network address visible to the receiver), without cookies, replay, query strings, form contents or person profiles. DNT and GPC opt out. Check site privacy disclosures and applicable consent requirements before enabling in production.
