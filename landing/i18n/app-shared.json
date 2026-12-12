@@ -1,0 +1,510 @@
+{
+  "ИИ-ассистент": {
+    "en": "AI assistant",
+    "es": "Asistente de IA"
+  },
+  "Вопросы": {
+    "en": "Questions",
+    "es": "Preguntas"
+  },
+  "Карта семьи": {
+    "en": "Family map",
+    "es": "Mapa de la familia"
+  },
+  "Генограмма": {
+    "en": "Genogram",
+    "es": "Genograma"
+  },
+  "Приватность": {
+    "en": "Privacy",
+    "es": "Privacidad"
+  },
+  "Семейное древо": {
+    "en": "Family tree",
+    "es": "Árbol genealógico"
+  },
+  "Россия": {
+    "en": "Russia",
+    "es": "Rusia"
+  },
+  "Сингапур": {
+    "en": "Singapore",
+    "es": "Singapur"
+  },
+  "Настройки": {
+    "en": "Settings",
+    "es": "Ajustes"
+  },
+  "Ссылка для просмотра": {
+    "en": "Link for viewing",
+    "es": "Enlace para ver"
+  },
+  "Для кого": {
+    "en": "Who it is for",
+    "es": "Para quién"
+  },
+  "Что показать по ссылке": {
+    "en": "What the link shows",
+    "es": "Qué muestra el enlace"
+  },
+  "Всю семью": {
+    "en": "The whole family",
+    "es": "Toda la familia"
+  },
+  "Создать ссылку": {
+    "en": "Create a link",
+    "es": "Crear un enlace"
+  },
+  "Биография": {
+    "en": "Biography",
+    "es": "Biografía"
+  },
+  "Показать всю семью": {
+    "en": "Show the whole family",
+    "es": "Mostrar toda la familia"
+  },
+  "Маршруты": {
+    "en": "Routes",
+    "es": "Rutas"
+  },
+  "Предыдущее событие": {
+    "en": "Previous event",
+    "es": "Hecho anterior"
+  },
+  "Следующее событие": {
+    "en": "Next event",
+    "es": "Hecho siguiente"
+  },
+  "Скорость": {
+    "en": "Speed",
+    "es": "Velocidad"
+  },
+  "Ассистент": {
+    "en": "Assistant",
+    "es": "Asistente"
+  },
+  "Новый разговор": {
+    "en": "New conversation",
+    "es": "Nueva conversación"
+  },
+  "Спросите о семье": {
+    "en": "Ask about the family",
+    "es": "Pregunta sobre la familia"
+  },
+  "Близость": {
+    "en": "Closeness",
+    "es": "Cercanía"
+  },
+  "Конфликт": {
+    "en": "Conflict",
+    "es": "Conflicto"
+  },
+  "Дружба": {
+    "en": "Friendship",
+    "es": "Amistad"
+  },
+  "Слияние": {
+    "en": "Fused, enmeshed",
+    "es": "Fusionados, enredados"
+  },
+  "Значки генограммы": {
+    "en": "Genogram markers",
+    "es": "Marcadores del genograma"
+  },
+  "Роли в семье": {
+    "en": "Family roles",
+    "es": "Roles en la familia"
+  },
+  "Патриарх": {
+    "en": "Patriarch",
+    "es": "Patriarca"
+  },
+  "Матриарх": {
+    "en": "Matriarch",
+    "es": "Matriarca"
+  },
+  "Финансовый патронат": {
+    "en": "Financial provider",
+    "es": "Sostén económico"
+  },
+  "Хранитель семейной истории": {
+    "en": "Keeper of family history",
+    "es": "Guardián de la historia familiar"
+  },
+  "Собиратель семьи": {
+    "en": "Family connector",
+    "es": "Quien une a la familia"
+  },
+  "Миротворец": {
+    "en": "Peacemaker",
+    "es": "Pacificador"
+  },
+  "Опора для больных и старших": {
+    "en": "Family caregiver",
+    "es": "Cuidador de la familia"
+  },
+  "Родитель для своих родителей": {
+    "en": "Parentified child",
+    "es": "Hijo parentalizado"
+  },
+  "«Чёрная овца»": {
+    "en": "Black sheep",
+    "es": "Oveja negra"
+  },
+  "Любимчик": {
+    "en": "Favourite child",
+    "es": "Hijo preferido"
+  },
+  "Жизненные события": {
+    "en": "Life events",
+    "es": "Acontecimientos de la vida"
+  },
+  "Сирота": {
+    "en": "Orphan",
+    "es": "Huérfano"
+  },
+  "Усыновление": {
+    "en": "Adopted",
+    "es": "Adopción"
+  },
+  "Жил в приёмной семье": {
+    "en": "Raised in foster care",
+    "es": "Criado en acogida"
+  },
+  "Усыновитель или приёмный родитель": {
+    "en": "Adoptive or foster parent",
+    "es": "Padre adoptivo o de acogida"
+  },
+  "Близнец": {
+    "en": "Twin",
+    "es": "Gemelo"
+  },
+  "Долгожитель": {
+    "en": "Long life",
+    "es": "Longevidad"
+  },
+  "Эмиграция": {
+    "en": "Emigration",
+    "es": "Emigración"
+  },
+  "Переселение": {
+    "en": "Relocation",
+    "es": "Traslado"
+  },
+  "Растил детей в одиночку": {
+    "en": "Single parent",
+    "es": "Crió a sus hijos solo"
+  },
+  "Достижения и дело жизни": {
+    "en": "Achievements",
+    "es": "Logros y obra"
+  },
+  "Первое высшее образование в семье": {
+    "en": "First in family to study",
+    "es": "Primer título universitario en la familia"
+  },
+  "Предприниматель": {
+    "en": "Entrepreneur",
+    "es": "Emprendedor"
+  },
+  "Известный человек": {
+    "en": "Public figure",
+    "es": "Persona conocida"
+  },
+  "Наука и творчество": {
+    "en": "Science and the arts",
+    "es": "Ciencia y arte"
+  },
+  "Государственные награды": {
+    "en": "State honours",
+    "es": "Condecoraciones del Estado"
+  },
+  "Военная служба": {
+    "en": "Military career",
+    "es": "Carrera militar"
+  },
+  "История и эпоха": {
+    "en": "History and era",
+    "es": "Historia y época"
+  },
+  "Участие в Великой Отечественной войне": {
+    "en": "WWII participant",
+    "es": "Participó en la Segunda Guerra Mundial"
+  },
+  "Участие в боевых действиях": {
+    "en": "Combat veteran",
+    "es": "Veterano de combate"
+  },
+  "Погиб на войне": {
+    "en": "Killed in action",
+    "es": "Muerto en combate"
+  },
+  "Пропал без вести": {
+    "en": "Missing in action",
+    "es": "Desaparecido en la guerra"
+  },
+  "Плен или лагерь в войну": {
+    "en": "Wartime captivity",
+    "es": "Cautiverio en la guerra"
+  },
+  "Труд в тылу": {
+    "en": "Home front worker",
+    "es": "Trabajo en la retaguardia"
+  },
+  "Эвакуация": {
+    "en": "Evacuation",
+    "es": "Evacuación"
+  },
+  "Политические репрессии": {
+    "en": "Political repression",
+    "es": "Represión política"
+  },
+  "Раскулачивание": {
+    "en": "Dekulakization",
+    "es": "Deskulakización"
+  },
+  "Депортация или ссылка": {
+    "en": "Deportation or exile",
+    "es": "Deportación o destierro"
+  },
+  "Реабилитация": {
+    "en": "Rehabilitation",
+    "es": "Rehabilitación"
+  },
+  "Пережил голод": {
+    "en": "Famine survivor",
+    "es": "Sobrevivió al hambre"
+  },
+  "Пережил Холокост": {
+    "en": "Holocaust survivor",
+    "es": "Sobreviviente del Holocausto"
+  },
+  "Вынужденное переселение": {
+    "en": "Forced displacement",
+    "es": "Desplazamiento forzoso"
+  },
+  "Сценарии и паттерны": {
+    "en": "Scripts and patterns",
+    "es": "Guiones y patrones"
+  },
+  "Патриархальный уклад": {
+    "en": "Patriarchal household",
+    "es": "Hogar patriarcal"
+  },
+  "Матриархальный уклад": {
+    "en": "Matriarchal household",
+    "es": "Hogar matriarcal"
+  },
+  "Ранний брак": {
+    "en": "Early marriage",
+    "es": "Matrimonio temprano"
+  },
+  "Несколько браков": {
+    "en": "Multiple marriages",
+    "es": "Varios matrimonios"
+  },
+  "Развод": {
+    "en": "Divorce",
+    "es": "Divorcio"
+  },
+  "Многодетность": {
+    "en": "Large family",
+    "es": "Familia numerosa"
+  },
+  "Профессиональная династия": {
+    "en": "Professional dynasty",
+    "es": "Dinastía profesional"
+  },
+  "Повтор даты или возраста": {
+    "en": "Anniversary pattern",
+    "es": "Repetición de fecha o edad"
+  },
+  "Рождение после утраты": {
+    "en": "Born after a loss",
+    "es": "Nacido tras una pérdida"
+  },
+  "Семейная тайна": {
+    "en": "Family secret",
+    "es": "Secreto familiar"
+  },
+  "Связь с семьёй": {
+    "en": "Bond with the family",
+    "es": "Vínculo con la familia"
+  },
+  "Разрыв с семьёй": {
+    "en": "Cut off from family",
+    "es": "Ruptura con la familia"
+  },
+  "Обособленность": {
+    "en": "Isolation",
+    "es": "Aislamiento"
+  },
+  "Не участвовал в жизни детей": {
+    "en": "Absent parent",
+    "es": "Progenitor ausente"
+  },
+  "Утрачена связь": {
+    "en": "Lost contact",
+    "es": "Contacto perdido"
+  },
+  "Идентичность, вера, имя": {
+    "en": "Identity, faith, name",
+    "es": "Identidad, fe, nombre"
+  },
+  "ЛГБТ+": {
+    "en": "LGBTQ+",
+    "es": "LGBTQ+"
+  },
+  "Трансгендерность": {
+    "en": "Transgender",
+    "es": "Transgénero"
+  },
+  "Служение в церкви": {
+    "en": "Clergy or religious service",
+    "es": "Clero o vida religiosa"
+  },
+  "Смена веры": {
+    "en": "Change of faith",
+    "es": "Cambio de fe"
+  },
+  "Смена имени или фамилии": {
+    "en": "Change of name",
+    "es": "Cambio de nombre"
+  },
+  "Здоровье и зависимости": {
+    "en": "Health and dependencies",
+    "es": "Salud y dependencias"
+  },
+  "Злоупотребление алкоголем": {
+    "en": "Alcohol misuse",
+    "es": "Consumo abusivo de alcohol"
+  },
+  "Злоупотребление веществами": {
+    "en": "Substance misuse",
+    "es": "Consumo abusivo de sustancias"
+  },
+  "Другая зависимость": {
+    "en": "Other dependency",
+    "es": "Otra dependencia"
+  },
+  "Выздоровление или ремиссия": {
+    "en": "Recovery or remission",
+    "es": "Recuperación o remisión"
+  },
+  "Психическое расстройство": {
+    "en": "Mental health condition",
+    "es": "Trastorno mental"
+  },
+  "Попытка суицида": {
+    "en": "Suicide attempt",
+    "es": "Intento de suicidio"
+  },
+  "Смерть от суицида": {
+    "en": "Death by suicide",
+    "es": "Muerte por suicidio"
+  },
+  "Последствия травмы": {
+    "en": "Trauma aftermath",
+    "es": "Secuelas de un trauma"
+  },
+  "Хроническая болезнь": {
+    "en": "Chronic illness",
+    "es": "Enfermedad crónica"
+  },
+  "Онкологическое заболевание": {
+    "en": "Cancer",
+    "es": "Cáncer"
+  },
+  "Деменция": {
+    "en": "Dementia",
+    "es": "Demencia"
+  },
+  "Инвалидность": {
+    "en": "Disability",
+    "es": "Discapacidad"
+  },
+  "Утраты": {
+    "en": "Loss and early death",
+    "es": "Pérdidas y muertes tempranas"
+  },
+  "Ранняя смерть": {
+    "en": "Early death",
+    "es": "Muerte temprana"
+  },
+  "Смерть в детстве": {
+    "en": "Death in childhood",
+    "es": "Muerte en la infancia"
+  },
+  "Мертворождение": {
+    "en": "Stillbirth",
+    "es": "Muerte fetal"
+  },
+  "Выкидыш": {
+    "en": "Miscarriage",
+    "es": "Aborto espontáneo"
+  },
+  "Прерванная беременность": {
+    "en": "Pregnancy termination",
+    "es": "Interrupción del embarazo"
+  },
+  "Потеря ребёнка": {
+    "en": "Bereaved parent",
+    "es": "Pérdida de un hijo"
+  },
+  "Насильственная смерть": {
+    "en": "Violent death",
+    "es": "Muerte violenta"
+  },
+  "Насилие и закон": {
+    "en": "Violence and the law",
+    "es": "Violencia y ley"
+  },
+  "Пережитое насилие": {
+    "en": "Experienced abuse",
+    "es": "Violencia sufrida"
+  },
+  "Применял насилие": {
+    "en": "Used violence",
+    "es": "Ejerció violencia"
+  },
+  "Лишение свободы": {
+    "en": "Imprisonment",
+    "es": "Privación de libertad"
+  },
+  "История изменений": {
+    "en": "Change history",
+    "es": "Historial de cambios"
+  },
+  "Обзор семьи": {
+    "en": "Family overview",
+    "es": "Resumen de la familia"
+  },
+  "Файл для родных": {
+    "en": "A file for relatives",
+    "es": "Un fichero para familiares"
+  },
+  "Загрузка": {
+    "en": "Loading",
+    "es": "Cargando"
+  },
+  "Да": {
+    "en": "Yes",
+    "es": "Sí"
+  },
+  "Нет": {
+    "en": "No",
+    "es": "No"
+  },
+  "Бесплатно": {
+    "en": "Free",
+    "es": "Gratis"
+  },
+  "Рассказы": {
+    "en": "Stories",
+    "es": "Relatos"
+  },
+  "Карта": {
+    "en": "Map",
+    "es": "Mapa"
+  }
+}
