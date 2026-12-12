@@ -4,7 +4,7 @@ import { useChat } from '@ai-sdk/react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Select } from '@/components/ui/select'
 import { DefaultChatTransport, getToolName, isToolUIPart, lastAssistantMessageIsCompleteWithApprovalResponses, type ToolUIPart, type UIMessage } from 'ai'
-import { ArrowUp, Check, ChevronDown, Circle, CircleCheck, CircleX, Copy, FileText, History, Loader2, Paperclip, Plus, Undo2, X } from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, Circle, CircleCheck, CircleX, Copy, FileText, Loader2, Paperclip, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Confirmation, ConfirmationAction, ConfirmationActions, ConfirmationRequest } from '@/components/ai-elements/confirmation'
 import { Conversation, ConversationContent, ConversationScrollButton } from '@/components/ai-elements/conversation'
@@ -25,8 +25,13 @@ import { stampDetail, stampLine, stampOf } from '@/lib/agent/stamp'
 import { forgetChat, loadChats, saveChat, type SavedChat } from '@/lib/chat-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Scope } from '@/lib/graph/select'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton, DialogControl } from '@/components/ui/icon-button'
 import { CardRow, CardRowMain } from '@/components/ui/card-row'
+import { Button } from '@/components/ui/button'
+import { ActionButton, ActionIcon } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
+import { errorMessage } from '@/lib/http'
+import { copyText } from '@/lib/util/clipboard'
 
 /** Told to the model after a person takes an answer back, so it does not build on what is gone. */
 const TAKEN_BACK = '[The edits from this answer were undone]'
@@ -62,7 +67,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
   const busy = status === 'submitted' || status === 'streaming'
   // In the public demo the copy has a few messages to spend: say how many are left. The banner is how a screen knows it is the demo.
   const [demo] = useState(() => !!document.querySelector('[data-demo-banner]'))
-  const { data: left, refetch: recount } = useQuery({ queryKey: ['demo-ai'], queryFn: () => api<{ left: number }>('demo/ai'), enabled: demo, retry: false })
+  const { data: left, refetch: recount } = useQuery({ queryKey: qk.demoAi, queryFn: () => api<{ left: number }>('demo/ai'), enabled: demo, retry: false })
   useEffect(() => { if (demo && (status === 'ready' || status === 'error')) recount() }, [demo, status, recount])
   // The copy has no messages left: the box says so instead of offering a retry that cannot work.
   const capped = demo && left?.left === 0
@@ -123,7 +128,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
         const form = new FormData()
         form.set('file', await (await fetch(f.url)).blob(), f.filename ?? 'file')
         const res = await fetch('/api/agent/files', { method: 'POST', body: form })
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? res.statusText)
+        if (!res.ok) throw new Error(await errorMessage(res))
         const att = await res.json()
         return { type: 'file' as const, mediaType: f.mediaType ?? 'application/octet-stream', filename: att.name as string, url: att.url as string }
       }))
@@ -152,8 +157,8 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
       <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
         <h2 className="flex-1 font-serif text-lg font-medium">{t('Assistant')}</h2>
         <ChatHistory userId={me.id} current={chatId} onOpen={(c) => { stop(); clearError(); forgetEdits(); openChat(c) }} onForget={(c) => { forgetChat(me.id, c.id); if (c.id === chatId) restart() }} />
-        {messages.length > 0 && <button className="bar-btn" onClick={restart}><Plus size={15} /> {t('New conversation')}</button>}
-        <DialogControl label={t('Close')} onClick={onClose} />
+        {messages.length > 0 && <Button variant="bar" onClick={restart}><Plus size={15} /> {t('New conversation')}</Button>}
+        <CloseButton onClick={onClose} />
       </header>
       <Conversation className="min-h-0 flex-1">
         <ConversationContent className="gap-3 p-3">
@@ -182,7 +187,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
                   })}
                   {m.role === 'assistant' && finished && <Stamped meta={m.metadata} />}
                   {ids.length > 0 && finished && !pending.length && !undone.includes(m.id) && (
-                    <button className="bar-btn self-start border border-border !h-7" onClick={() => takeBack(m)}><Undo2 size={13} /> {t('Undo this answer\'s changes')}</button>
+                    <ActionButton action="undo" variant="secondary" size="xs" className="self-start" onClick={() => takeBack(m)}>{t('Undo this answer\'s changes')}</ActionButton>
                   )}
                 </MessageContent>
               </Message>
@@ -191,7 +196,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
           {busy && !visiblyWorking(messages.at(-1), status) && <Thinking />}
           {error && (
             <div role="alert" className="text-xs text-destructive">
-              {plainError(error, t)} {!capped && <button className="underline" onClick={() => regenerate()}>{t('Try again')}</button>}
+              {plainError(error, t)} {!capped && <Button variant="link" onClick={() => regenerate()}>{t('Try again')}</Button>}
             </div>
           )}
         </ConversationContent>
@@ -201,14 +206,14 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
         <div className="flex flex-col items-center gap-2 px-3 pb-2 text-center">
           <h3 className="font-serif text-base font-medium">{t('Ask about the family')}</h3>
           <div className="flex flex-wrap justify-center gap-1.5">
-            {['Who is the eldest in the family?', 'What is missing from the archive?', 'Who was born before 1900?'].map((q) => <button key={q} className="h-7 rounded-full border border-border bg-white px-3 text-xs text-ink-soft hover:text-ink" onClick={() => sendMessage({ text: t(q) })}>{t(q)}</button>)}
+            {['Who is the eldest in the family?', 'What is missing from the archive?', 'Who was born before 1900?'].map((q) => <Button key={q} variant="pill" size="xs" onClick={() => sendMessage({ text: t(q) })}>{t(q)}</Button>)}
           </div>
         </div>
       )}
       {trusted && (
         <p className="flex items-center gap-2 border-t border-border px-3 py-1 text-xs text-ink-soft">
           <span className="flex-1">{t('Ordinary edits in this conversation run without asking')}</span>
-          <button className="underline" onClick={forgetEdits}>{t('Ask again')}</button>
+          <Button variant="link" onClick={forgetEdits}>{t('Ask again')}</Button>
         </p>
       )}
       {demo && left && <p className="px-3 pt-1 text-xs text-ink-soft" data-demo-left>{t('Assistant messages left in this demo: {count}').replace('{count}', () => String(left.left))}</p>}
@@ -236,12 +241,12 @@ function ChatHistory({ userId, current, onOpen, onForget }: { userId: string; cu
   const when = (at: number) => fmt.stamp(at)
   return (
     <Popover open={open} onOpenChange={show}>
-      <PopoverTrigger asChild><button className="bar-btn" title={t('Past conversations')} aria-label={t('Past conversations')}><History size={15} /></button></PopoverTrigger>
+      <PopoverTrigger asChild><Button variant="bar" title={t('Past conversations')} aria-label={t('Past conversations')}><ActionIcon action="history" size={15} /></Button></PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-1">
         <p className="px-2 py-1 text-xs text-ink-soft">{t(chats.length ? 'Conversations are kept in this browser only' : 'No earlier conversations yet')}</p>
         <ul className="max-h-80 overflow-y-auto">
           {chats.map((c) => (
-            <CardRow key={c.id} density="sm" selected={c.id === current} actionsAlways actions={<DialogControl icon={X} label={t('Delete')} onClick={() => { onForget(c); setChats(loadChats(userId)) }} />}>
+            <CardRow key={c.id} density="sm" selected={c.id === current} actionsAlways actions={<DialogControl action="delete" label={t('Delete')} onClick={() => { onForget(c); setChats(loadChats(userId)) }} />}>
               <CardRowMain onClick={() => { setOpen(false); onOpen(c) }} title={c.title || t('Untitled')} lines={1} meta={<span className="crow-meta">{when(c.at)}</span>} />
             </CardRow>
           ))}
@@ -259,7 +264,7 @@ function readPick(userId: string): { provider: string; model: string } | null {
 /** The service and model for the next answers, from those the owner added; shown only when there is a choice. */
 function ModelPick({ userId, pick, onPick }: { userId: string; pick: { provider: string; model: string } | null; onPick: (p: { provider: string; model: string } | null) => void }) {
   const { t } = useApp()
-  const { data: choices = [] } = useQuery({ queryKey: ['assistant-choices'], queryFn: () => api<{ provider: string; label: string; model: string; modelLabel: string; current: boolean }[]>('assistant/choices'), staleTime: 60_000 })
+  const { data: choices = [] } = useQuery({ queryKey: qk.assistantChoices, queryFn: () => api<{ provider: string; label: string; model: string; modelLabel: string; current: boolean }[]>('assistant/choices'), staleTime: 60_000 })
   const value = pick ? `${pick.provider}|${pick.model}` : ''
   // A pick the owner has since removed falls back to the default.
   const known = !pick || choices.some((c) => `${c.provider}|${c.model}` === value)
@@ -272,7 +277,7 @@ function ModelPick({ userId, pick, onPick }: { userId: string; pick: { provider:
     try { if (next) localStorage.setItem(pickKey(userId), JSON.stringify(next)); else localStorage.removeItem(pickKey(userId)) } catch { /* private mode keeps it for this page only */ }
   }
   return (
-    <Select look="quiet" className="max-w-[180px]" aria-label={t('Who answers')} title={t('Who answers')} value={known ? value : ''} onChange={choose}
+    <Select size="quiet" className="max-w-[180px]" aria-label={t('Who answers')} title={t('Who answers')} value={known ? value : ''} onChange={choose}
       options={[{ value: '', label: t('The owner\'s choice') }, ...choices.map((c) => ({ value: `${c.provider}|${c.model}`, label: `${t(c.label)} · ${c.modelLabel}` }))]} />
   )
 }
@@ -284,7 +289,6 @@ function AttachButton() {
 }
 
 function AttachedFiles() {
-  const { t } = useApp()
   const files = usePromptInputAttachments()
   if (!files.files.length) return null
   return (
@@ -292,7 +296,7 @@ function AttachedFiles() {
       {files.files.map((f) => (
         <span key={f.id} className="flex max-w-40 items-center gap-1 rounded border border-border px-1.5 py-0.5">
           <span className="truncate">{f.filename}</span>
-          <button type="button" aria-label={t('Remove')} onClick={() => files.remove(f.id)}><X size={11} /></button>
+          <CloseButton size="inline" action="remove" onClick={() => files.remove(f.id)} />
         </span>
       ))}
     </div>
@@ -347,7 +351,7 @@ function StepSubject({ part }: { part: ToolUIPart }) {
   if (!text) return null
   return (
     <span className="step-subject flex min-w-0 flex-none items-center gap-1 text-ink-soft" data-subject={sub.ids.join(',')} data-progress={sub.done !== undefined ? `${sub.done}/${sub.total}` : undefined}>
-      {shown && <button type="button" className="size-4 flex-none overflow-hidden rounded-full" aria-label={personName(shown)} onClick={() => focus(shown.id)}><img src={avatarUrl(shown)} alt="" className="size-full object-cover" /></button>}
+      {shown && <Button variant="bare" type="button" className="size-4 flex-none overflow-hidden rounded-full" aria-label={personName(shown)} onClick={() => focus(shown.id)}><img src={avatarUrl(shown)} alt="" className="size-full object-cover" /></Button>}
       <span className="min-w-0 truncate">{text}</span>
     </span>
   )
@@ -458,7 +462,7 @@ function InviteLink({ link }: { link: string }) {
   return (
     <div className="flex items-center gap-1 rounded-md border border-border p-1.5 text-xs">
       <span className="min-w-0 flex-1 truncate">{url}</span>
-      <button className="bar-btn !h-7" aria-label={t('Copy')} onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true))}>{copied ? <Check size={13} /> : <Copy size={13} />}</button>
+      <Button variant="bar" size="xs" aria-label={t('Copy')} onClick={() => copyText(url).then((ok) => ok && setCopied(true))}>{copied ? <Check size={13} /> : <Copy size={13} />}</Button>
     </div>
   )
 }

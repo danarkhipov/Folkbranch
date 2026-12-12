@@ -38,7 +38,7 @@ export function AboutLogo({ folded }: { folded: boolean }) {
           <Logo size={24} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="bottom" align="start" collisionPadding={8} aria-label={t('About Folkbranch')} role="dialog"
+      <PopoverContent side="bottom" align="start" collisionPadding={8} aria-label={t('About Folkbranch')}
         className="about-popover flex w-72 max-w-[calc(100vw-16px)] flex-col gap-2.5 overflow-y-auto p-3 text-sm [max-height:var(--radix-popover-content-available-height)]">
         <div className="flex items-center gap-2">
           <Logo size={28} className="flex-none" />

@@ -8,13 +8,14 @@ import { MailCode, OAuthButtons, TelegramButton, authPost } from './sign-in-butt
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import { Logo } from './logo'
 import { RestoreForm } from './settings/restore-form'
-import { inputClass } from '@/components/ui/input'
-import { buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { CheckRow } from '@/components/ui/checkbox'
+import { Disclosure } from '@/components/ui/section'
 
 const shell = 'canvas !overflow-auto !cursor-default grid place-items-center p-4'
 const card = 'float w-full max-w-sm p-6 flex flex-col gap-3'
-const field = inputClass
-const primary = buttonVariants({ size: 'lg' })
 
 const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
@@ -48,19 +49,18 @@ export function SetupScreen({ needsCode, initialCode = '', initialLang, wrongAdd
         <div className="flex gap-1">
           {/* A transition: the old words stay on screen while a Spanish or Catalan table arrives. */}
           {/* English first, as before the language registry: a newcomer's first screen leads with it. */}
-          {[SOURCE_LANG, ...LANGS.filter((l) => l !== SOURCE_LANG)].map((l) => <button type="button" key={l} onClick={() => { setLangCookie(l); startTransition(() => setLang(l)) }} className={lang === l ? 'bar-btn on' : 'bar-btn'}>{langLabel(l)}</button>)}
+          {[SOURCE_LANG, ...LANGS.filter((l) => l !== SOURCE_LANG)].map((l) => <Button type="button" key={l} onClick={() => { setLangCookie(l); startTransition(() => setLang(l)) }} variant="bar" on={lang === l}>{langLabel(l)}</Button>)}
         </div>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Your name')}<input required autoFocus className={field} value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Family name')}<input required className={field} value={familyName} onChange={(e) => setFamilyName(e.target.value)} /></label>
-        {needsCode && <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Setup code')}<input required className={field} value={code} onChange={(e) => setCode(e.target.value)} /></label>}
+        <Field label={t('Your name')}><Input required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label={t('Family name')}><Input required value={familyName} onChange={(e) => setFamilyName(e.target.value)} /></Field>
+        {needsCode && <Field label={t('Setup code')}><Input required value={code} onChange={(e) => setCode(e.target.value)} /></Field>}
         {needsCode && <p className="text-xs text-ink-soft -mt-1">{t('The program shows it on first start. If you cannot find it, ask whoever installed the archive.')}</p>}
-        <label className="flex items-center gap-2 text-ink-soft text-sm"><input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} /> {t('Load the demo family')}</label>
+        <CheckRow className="text-ink-soft text-sm" checked={demo} onChange={(e) => setDemo(e.target.checked)} label={t('Load the demo family')} />
         {error && <p className="text-xs text-destructive">{error}</p>}
-        <button className={primary} disabled={busy}>{t('Create archive')}</button>
-        <details className="text-sm">
-          <summary className="cursor-pointer text-ink-soft">{t('I have a copy of an archive')}</summary>
+        <Button size="lg" disabled={busy}>{t('Create archive')}</Button>
+        <Disclosure title={t('I have a copy of an archive')}>
           <div className="mt-2"><RestoreForm t={t} code={code} warning={t('The archive will be created from this file.')} /></div>
-        </details>
+        </Disclosure>
       </form>
     </main>
   )
@@ -89,7 +89,7 @@ export function LoginScreen({ lang, familyName, providers, error }: { lang: Lang
         <OAuthButtons methods={providers} t={t} />
         {providers.telegram && <TelegramButton bot={providers.telegram} onAuth={telegram} />}
         {telegramError && <p role="alert" className="text-sm text-destructive">{telegramError}</p>}
-        {providers.email && <details className="text-sm"><summary className="cursor-pointer py-2">{t('Sign in with a code by email')}</summary><div className="pt-1"><MailCode t={t} mode="sign-in" onDone={() => { location.href = '/' }} /></div></details>}
+        {providers.email && <Disclosure title={t('Sign in with a code by email')}><div className="pt-1"><MailCode t={t} mode="sign-in" onDone={() => { location.href = '/' }} /></div></Disclosure>}
       </div>
     </main>
   )
@@ -123,7 +123,7 @@ export function InviteScreen({ token, lang, familyName, name, valid, auto }: { t
             <h1 className="font-serif text-2xl font-medium -mt-2">{familyName}</h1>
             {name && <p>{t('You will sign in as')}: {name}. {t('If this is not you, ask for a new link.')}</p>}
             {/* A button, not an automatic sign-in: link previews in messengers must not burn the one-time link. */}
-            <button className={primary} disabled={busy} onClick={accept}>{t('Accept invitation')}</button>
+            <Button size="lg" disabled={busy} onClick={accept}>{t('Accept invitation')}</Button>
           </>
         ) : (
           <>
@@ -161,12 +161,12 @@ export function ShareScreen({ token, valid, needsPassword, lang }: { token: stri
           <h1 className="font-serif text-xl font-medium">{t('A family archive has been opened for you to view')}</h1>
           <p className="text-ink-soft text-sm">{t('No sign-up needed. Living relatives are hidden.')}</p>
           {needsPassword && (
-            <label className="flex flex-col gap-1 text-sm text-ink-soft">{t('Password')}
-              <input className={field} type="password" autoComplete="off" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </label>
+            <Field label={t('Password')}>
+              <Input type="password" autoComplete="off" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </Field>
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <button className={primary} disabled={busy}>{t('Open the archive')}</button>
+          <Button size="lg" disabled={busy}>{t('Open the archive')}</Button>
         </form>
       ) : (
         <div className={card}>

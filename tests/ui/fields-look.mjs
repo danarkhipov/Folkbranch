@@ -10,6 +10,8 @@ const basil = graph.persons.find((p) => p.givenName === 'Basil')
 
 /** Everything wrong with the visible fields of a page, each as a short line. Every field is focused in turn: a focus state may not draw a line either. */
 async function scan(page, where) {
+  // The ring fades in; read it when it has arrived.
+  await page.evaluate(() => { if (!document.getElementById('no-transitions')) { const st = document.createElement('style'); st.id = 'no-transitions'; st.textContent = '*, *::before, *::after { transition: none !important }'; document.head.append(st) } })
   const handles = await page.locator('input:visible, textarea:visible, [contenteditable=true]:visible').elementHandles()
   const bad = []
   let count = 0
@@ -24,7 +26,28 @@ async function scan(page, where) {
     if (!info || !info.box) continue
     count++
     for (const state of ['rest', 'focus']) {
-      if (state === 'focus') await h.evaluate((el) => el.focus({ preventScroll: true })).catch(() => {})
+      if (state === 'focus') await h.evaluate((el) => { window.__rest = (() => { const s = getComputedStyle(el); return { bg: s.backgroundColor, bs: s.boxShadow, bc: s.borderTopColor + s.borderBottomColor } })(); el.scrollIntoView({ block: 'center', inline: 'nearest' }); el.focus({ preventScroll: true }) }).catch(() => {})
+      const ring = state === 'focus' ? await h.evaluate((el) => {
+        // One ring only: an outline, or a ring shadow, never both; and nothing else changes (no fill, no border colour).
+        // The editor surface and the search box of a list are framed by what holds them, by design (see the focus rule in globals.css); a field behind a modal cannot take focus.
+        if (document.activeElement !== el || el.matches('[cmdk-input], [contenteditable]')) return { outline: true, shadowRing: false, filled: false, clipped: [] }
+        const s = getComputedStyle(el), z = window.__rest ?? {}
+        const outline = parseFloat(s.outlineWidth) > 0 && s.outlineStyle !== 'none'
+        const shadowRing = s.boxShadow !== z.bs && s.boxShadow !== 'none'
+        const filled = s.backgroundColor !== z.bg
+        const grown = []
+        for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+          const o = getComputedStyle(n); if (!/(hidden|clip)/.test(o.overflowX + o.overflowY)) continue
+          const b = n.getBoundingClientRect(), r = el.getBoundingClientRect(), g = outline ? parseFloat(s.outlineWidth) + (parseFloat(s.outlineOffset) || 0) : 0
+          if (r.left - g < b.left - 0.5 || r.right + g > b.right + 0.5 || r.top - g < b.top - 0.5 || r.bottom + g > b.bottom + 0.5) grown.push(n.tagName.toLowerCase() + ' ' + [r.left - g - b.left, b.right - r.right - g, r.top - g - b.top, b.bottom - r.bottom - g].map((v) => Math.round(v * 10) / 10).join('/'))
+        }
+        return { outline, shadowRing, filled, clipped: grown }
+      }).catch(() => null) : null
+      if (ring) {
+        if (ring.outline === ring.shadowRing) bad.push(`${where} · ${info.name} (focus): ${ring.outline ? 'an outline and a ring shadow' : 'no focus ring'}`)
+        if (ring.filled) bad.push(`${where} · ${info.name} (focus): the fill changes on focus`)
+        if (ring.clipped.length) bad.push(`${where} · ${info.name} (focus): the ring is cut by ${ring.clipped.join(',')}`)
+      }
       const r = await h.evaluate((el) => {
         const s = getComputedStyle(el)
         let deco = s.textDecorationLine
@@ -81,10 +104,10 @@ for (const [label, size] of [['window-914', { width: 914, height: 992 }], ['phon
     const from = q('[role=group][aria-label=From]'), to = q('[role=group][aria-label=To]')
     const note = q('textarea[aria-label=Note]'), source = [...el.querySelectorAll('input')].find((i) => /document, archive/.test(i.placeholder))
     const box = (n) => n.getBoundingClientRect()
-    const nb = box(note.parentElement.parentElement), sb = box(source), ns = getComputedStyle(note.parentElement.parentElement), ss = getComputedStyle(source)
+    const nb = box(note), sb = box(source), ns = getComputedStyle(note), ss = getComputedStyle(source)
     return { fromH: Math.round(box(from).height), sameRow: Math.abs(box(from).top - box(to).top) < 4, fits: box(to).right <= box(el).right + 1, h: Math.round(box(el).height), noteBorder: ns.borderTopWidth + ns.borderTopStyle === ss.borderTopWidth + ss.borderTopStyle, noteRadius: ns.borderTopLeftRadius === ss.borderTopLeftRadius, steppers: el.querySelectorAll('button[aria-label*="year" i]').length, selects: el.querySelectorAll('[role=combobox][aria-label*="Month"],[role=combobox][aria-label*="Day"]').length }
   })
-  ok(`${label}: the marker's date is one 40 px row, with no steppers and no month or day lists`, m.fromH <= 40 && m.steppers === 0 && m.selects === 0, JSON.stringify(m))
+  ok(`${label}: the marker's date is one row of the field height, with no steppers and no month or day lists`, m.fromH <= 44 && m.steppers === 0 && m.selects === 0, JSON.stringify(m))
   ok(`${label}: the note is boxed like the source`, m.noteBorder && m.noteRadius, JSON.stringify(m))
   if (size.width > 600) ok(`${label}: From and To share a row`, m.sameRow, JSON.stringify(m))
   const sw = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)

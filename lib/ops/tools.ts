@@ -1,6 +1,6 @@
 // Every tool an agent can use, described once. MCP and the built-in assistant are both built from
 // this list, so what one can do and what the ops layer allows never drift apart.
-import { LANG_ENUM } from '../languages'
+import { collator, LANG_ENUM } from '../languages'
 import { z } from 'zod'
 import { blocksToMarkdown } from '../markdown'
 import { Family, RELATIVE_KINDS, type KinKind } from '../kinship'
@@ -241,7 +241,7 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
       const base = { person: { id: p.id, name: fullName(p) }, total: all.length, byKind, bloodByDegree, definition: 'A relative is anyone connected by a birth parent, an adoption, a step relation or a marriage, at any distance. The spouse of a blood relative counts as a relative by marriage, not as a blood relative. "Blood" excludes adopted, step, spouse and by marriage.' }
       if (x.kind || x.maxDegree) {
         const picked = all.filter(([, r]) => (!x.kind || r.kind === x.kind) && (!x.maxDegree || (r.degree !== undefined && r.degree <= x.maxDegree)))
-          .sort((m, n) => (m[1].degree ?? 99) - (n[1].degree ?? 99) || m[1].label.localeCompare(n[1].label))
+          .sort((m, n) => (m[1].degree ?? 99) - (n[1].degree ?? 99) || collator(archiveLang()).compare(m[1].label, n[1].label))
         return { ...base, matching: picked.length, list: picked.slice(0, x.limit).map(entry), ...(picked.length > x.limit ? { more: picked.length - x.limit } : {}) }
       }
       // The immediate family by name; everyone else is a count until asked for.

@@ -3,43 +3,45 @@
 // (map-atlas), the trails (map-trails) and the faces (map-people) are drawn from it; the camera (map-follow) holds
 // still unless someone would leave the view; the bar (map-timeline-bar) plays and scrubs the clock.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import type * as Leaflet from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { appAtLeast, appLeft, appRight, useAppAtLeast } from '@/lib/app-box'
-import { LocateFixed, Newspaper, Plus } from 'lucide-react'
-import { api, avatarUrl, useApp } from '@/lib/client'
+import { appAtLeast, useAppAtLeast } from '@/lib/app-box'
+import { LocateFixed, Newspaper } from 'lucide-react'
+import { avatarUrl, useApp } from '@/lib/client'
 import { showToast, hideToast } from '@/components/ui/toast'
 import { peopleWords } from '@/lib/names'
 import { aheadPoints } from '@/lib/map-camera'
-import { marksAt } from '@/lib/map-layout'
-import { bearerAt, lineFor, lineThread, threadPoints, withLine, type Thread } from '@/lib/map-line'
+import { bearerAt, threadPoints, type Thread } from '@/lib/map-line'
 import { mercator } from '@/lib/map-motion'
-import { msAt, schedule, yearAtMs } from '@/lib/map-pacing'
-import { generationWords } from '@/lib/map-scrub'
-import { eventYear, lifeSpan, mapTimeline, positionAt, routePoints, routeStops, sinceAt, trackLegs, withoutKinds, type MapTimeline, type Position, type RouteStop, type Track } from '@/lib/map-timeline'
+import { msAt, yearAtMs } from '@/lib/map-pacing'
+
+import { lifeSpan, positionAt, routePoints, routeStops, sinceAt, type Track } from '@/lib/map-timeline'
 import { formatDate } from '@/lib/dates-format'
-import { lifeYears, personName, type Graph, type Place } from '@/lib/types'
-import { byStanding, chronicleRange, entryBounds, entryFade, entryMoment, erasOf, pickText, type ChronicleList, type ChronicleSwitches, type Entry, type Shape } from '@/lib/chronicle'
-import { useLayers } from '@/lib/map-layers'
+import { personName } from '@/lib/types'
+import { byStanding, entryBounds, entryFade, entryMoment, pickText, type Entry } from '@/lib/chronicle'
 import { loadAtlas } from './map-atlas'
 import { canvasLayer, type CanvasLayer } from './map-canvas'
 import type { ArticleActions } from './chronicle-card'
-import type { ChronicleState } from './map-chronicle'
 import { useStoryClock } from './map-clock'
-import { Follow, type Insets } from './map-follow'
-import { FollowChip } from './map-follow-chip'
-import { GAP_LABEL, MapGaps } from './map-gaps'
-import { FADE_YEARS, PeopleLayer, RING_ZOOM, type Mark, type StackHit } from './map-people'
+import { Follow } from './map-follow'
+import { CARD_MS, type MapState, type Engine, MAX_ZOOM, insets, narrow, readYear, smoothTouchZoom, wheelPx, writeYear } from './map-view-support'
+import { useMapFamily } from './use-map-family'
+import { useRelayout } from './map-relayout'
+import { AddEventButton } from './map-add-event'
+import { useMapChip } from './use-map-chip'
+import { useMapStory } from './use-map-story'
+import { useChronicleLayer } from './use-map-chronicle-layer'
+import { usePlacer } from './map-positions'
+import { useMapRoom } from './use-map-room'
+
+import { MapGaps } from './map-gaps'
+import { FADE_YEARS, PeopleLayer, RING_ZOOM, type StackHit } from './map-people'
 import { MapPlaceCard, type PlaceCardProps } from './map-place-card'
-import { TimelineBar, type BarEra, type BarEvent, type BarFocus, type Show } from './map-timeline-bar'
-import { agePulses, drawGhost, drawTrails, ghostKey, type LineDraw, type TrailState } from './map-trails'
+import { TimelineBar, type BarEra, type Show } from './map-timeline-bar'
+import { agePulses, drawGhost, drawTrails, ghostKey } from './map-trails'
 import { MapLegend } from './map-layers'
 import { LoaderScreen } from './ui/loader'
-
+import { Button } from '@/components/ui/button'
 /** How far ahead the camera looks while playing, in ms of what the screen will show. */
-/** The room the assistant's button takes above the timeline: its height and a gap. */
-const ASSISTANT_ROOM = 52
 const LOOKAHEAD_MS = 4000
 /** How often, while playing, the camera asks whether it should move. */
 const CAMERA_EVERY_MS = 250
@@ -53,11 +55,7 @@ const TRAIL_STEP = 1 / 6
 const RING_FRAME_MS = 40
 /** The chronicle's shapes are drawn again at most this often while a front moves or an entry fades. */
 const CHRONICLE_FRAME_MS = 33
-/** No chronicle yet, the same empty list every render. */
-const NO_ENTRIES: Entry[] = []
 const NO_ERAS: BarEra[] = []
-/** The chronicle's code, loaded only once a switch under Settings > Map shows it. */
-type ChronicleParts = typeof import('./map-chronicle-parts')
 /**
  * The live trails are drawn at most this often while they change: two screens a frame apart look the same, and a
  * trail 30 ms behind its traveller cannot be seen, while every frame of a big play redraws hundreds of journeys.
@@ -65,103 +63,7 @@ type ChronicleParts = typeof import('./map-chronicle-parts')
 const TRAIL_FRAME_MS = 30
 /** From this speed on, a play of the whole family holds one still view of all its routes, so the pattern builds. */
 const SWEEP_SPEED = 4
-/**
- * The closest the reader can zoom. The bundled coast (Natural Earth 1:50m, simplified) turns to visible facets past
- * this; a crowded town's ring (RING_ZOOM) still opens below it.
- */
-const MAX_ZOOM = 8.5
-/**
- * Wheel pixels per zoom level, so one notch of a mouse wheel zooms about one level on every system, as on Google
- * Maps. Leaflet first divides a wheel's pixels by a factor that differs by system and screen; this undoes it.
- */
-const wheelPx = (L: typeof import('leaflet')) => {
-  const dpr = window.devicePixelRatio || 1
-  const b = L.Browser as typeof L.Browser & { linux: boolean; mac: boolean }
-  const factor = b.linux && b.chrome ? dpr : b.mac ? dpr * 3 : 2 * dpr
-  return 70 / factor
-}
-/**
- * A trackpad or touch mouse sends many small wheel steps, a mouse wheel few large ones. A small step zooms the map at
- * once, every frame, the way Leaflet follows two fingers on a phone; the family is laid out again when the gesture
- * ends. TOUCH_RATE is zoom levels per pixel: a pinch or a two-finger swipe covers ground as on Google Maps.
- */
-const TOUCH_RATE = 0.013
-const isTouchStep = (e: WheelEvent) => e.deltaMode === 0 && Math.abs(e.deltaY) < 50 && e.deltaY !== Math.round(e.deltaY / 10) * 10 || (e.ctrlKey && Math.abs(e.deltaY) < 50)
 
-/** Touch steps take the pinch path; a wheel notch keeps Leaflet's own one-level animated zoom. */
-function smoothTouchZoom(L: typeof import('leaflet'), m: import('leaflet').Map) {
-  type Inner = import('leaflet').Map & { _moveStart: (zoom: boolean, noMove: boolean) => void; _move: (c: import('leaflet').LatLng, z: number, o: object) => void; _moveEnd: (zoomChanged: boolean) => void }
-  const map = m as Inner
-  const wheel = (m as unknown as { scrollWheelZoom: { _onWheelScroll: (e: WheelEvent) => void; removeHooks: () => void; addHooks: () => void } }).scrollWheelZoom
-  const own = wheel._onWheelScroll
-  let zoom: number | null = null, center = m.getCenter(), frame = 0, done = 0
-  // The gesture ends where the fingers left it: snapping to the nearest zoom step would zoom on by itself and slide the
-  // map, since the centre was worked out for the zoom the fingers chose. Leaflet is told the move is over, so the
-  // family is laid out again.
-  const finish = () => {
-    if (zoom === null) return
-    cancelAnimationFrame(frame)
-    map._move(center, zoom, { pinch: true, round: false })
-    map._moveEnd(true)
-    zoom = null
-  }
-  wheel.removeHooks()
-  wheel._onWheelScroll = function (this: typeof wheel, e: WheelEvent) {
-    if (!isTouchStep(e)) return own.call(this, e)
-    e.preventDefault()
-    if (zoom === null) { zoom = m.getZoom(); map._moveStart(true, false) }
-    const next = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), zoom - e.deltaY * TOUCH_RATE))
-    // The point under the fingers stays under them, as on a map in the hand.
-    const at = m.mouseEventToContainerPoint(e), half = m.getSize().divideBy(2)
-    const there = m.containerPointToLatLng(at)
-    center = m.unproject(m.project(there, next).subtract(at.subtract(half)), next)
-    zoom = next
-    cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => { if (zoom !== null) map._move(center, zoom, { pinch: true, round: false }) })
-    clearTimeout(done)
-    done = window.setTimeout(finish, 140)
-  }
-  wheel.addHooks()
-  void L
-}
-/** The family before the places are known: an empty map, not a slow list of everyone missing. */
-const NO_ONE: Graph = { persons: [], parentChild: [], unions: [] }
-
-/** The person card slides in over this long; the camera fits a route once it is there. */
-const CARD_MS = 380
-
-/** The moment kept in the address next to `view` and `p` (?y=1889), so a view can be shared and reloaded. */
-const readYear = () => { const v = Number(new URLSearchParams(location.search).get('y')); return v > 0 && Number.isFinite(v) ? v : null }
-const writeYear = (y: number | null) => {
-  const url = new URL(location.href)
-  if (y === null) url.searchParams.delete('y')
-  else url.searchParams.set('y', String(Math.round(y * 10) / 10))
-  history.replaceState(null, '', url)
-}
-
-/** The line of descent followed, kept in the address as its ancestor (?line=<id>), next to `p`. */
-const readLine = () => new URLSearchParams(location.search).get('line')
-const writeLine = (id: string | null) => {
-  const url = new URL(location.href)
-  if (id === null) url.searchParams.delete('line')
-  else url.searchParams.set('line', id)
-  history.replaceState(null, '', url)
-}
-
-/** Who the map follows: one person's life, or a line of descent (the ancestor first, the end last). */
-export interface Followed { mode: 'life' | 'line'; ids: string[] }
-
-/** Why someone has no place on the map yet, in a few words: their first two gaps ("Birth — place unknown"). */
-function missingFor(data: MapTimeline, id: string, t: (k: string) => string): string {
-  const gaps = data.absent.find((a) => a.personId === id)?.gaps ?? data.missing.filter((m) => m.personId === id)
-  if (!gaps.length) return t('no events written')
-  return gaps.slice(0, 2).map((g) => `${g.what} — ${t(GAP_LABEL[g.gap])}`).join('; ') + (gaps.length > 2 ? ` +${gaps.length - 2}` : '')
-}
-
-interface Engine { L: typeof Leaflet; map: Leaflet.Map; people: PeopleLayer; trails: CanvasLayer; live: CanvasLayer; ghost: CanvasLayer; names: { group: Leaflet.LayerGroup; place: (m: Leaflet.Map, taken: import('@/lib/map-layout').Taken) => void }; follow: Follow; chronicle: CanvasLayer | null }
-
-/** A phone: the person card is a sheet over most of the map, so picking someone follows them with the card closed. */
-const narrow = () => matchMedia('(max-width: 640px)').matches
 /** From this width the chronicle is a front page beside the map; below it, a card inside the bar. */
 
 /**
@@ -169,140 +71,8 @@ const narrow = () => matchMedia('(max-width: 640px)').matches
  * `root`: the person the tree's current view is drawn from, if it is narrowed to one; a line may end there.
  */
 export default function MapView({ card: cardOpen, onCard, sideOpen = false, root = null }: { card: boolean; onCard: (open: boolean) => void; sideOpen?: boolean; root?: string | null }) {
-  const { t, lang, archiveLang, dates, view, graph, family, me, focus, byId, focusId, confirm, notify, assistantShown } = useApp()
-  const qc = useQueryClient()
-  const { data: places, isSuccess } = useQuery({ queryKey: ['places'], queryFn: () => api<Place[]>('places') })
-  // What was going on around the family, when the owner's switches show it (Settings > Map): `history` draws the
-  // shapes, `words` the marks on the bar, the chip, the card and the front page. Off, nothing of it is asked for or
-  // loaded. The list comes again on every change; each shape once per version of its entry.
-  const layers = useLayers()
-  const switches = useQuery({ queryKey: ['chronicle', 'switches'], queryFn: () => api<ChronicleSwitches>('chronicle/switches') })
-  const history = layers.chronicle && !!switches.data?.history, words = layers.chronicle && !!switches.data?.chronicle
-  const chronicle = useQuery({ queryKey: ['chronicle', 'display', lang, archiveLang], queryFn: () => api<ChronicleList>(`chronicle?${new URLSearchParams({ display: '1', lang, archiveLang })}`), enabled: history || words })
-  const entries = (history || words) && chronicle.data?.entries || NO_ENTRIES
-  const [parts, setParts] = useState<ChronicleParts | null>(null)
-  useEffect(() => {
-    if (parts || !(history || words)) return
-    let gone = false
-    void import('./map-chronicle-parts').then((m) => { if (!gone) setParts(m) })
-    return () => { gone = true }
-  }, [parts, history, words])
-  const shapeAnswers = useQueries({ queries: entries.filter((e) => history && e.hasShape).map((e) => ({ queryKey: ['chronicle-shape', e.key, e.updatedAt], queryFn: () => api<{ shape: Shape }>(`chronicle/${encodeURIComponent(e.key)}/shape`).then((r) => [e.key, r.shape] as const), staleTime: Infinity })) })
-  const shapesKey = shapeAnswers.map((q) => q.dataUpdatedAt).join()
-  const shapes = useMemo(() => new Map(shapeAnswers.flatMap((q) => (q.data ? [q.data] : []))), [shapesKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Play slows through a moving front only where the front is drawn.
-  const eras = useMemo(() => (history ? erasOf(entries) : []), [entries, history])
-  // A line is found in the whole family the page holds, not only the part the tree shows, and so is who is placed.
-  // Nothing is built before the places come in: without them every life would be worked through only to be missing.
-  const whole = useMemo(() => mapTimeline(places ? graph : NO_ONE, places ?? [], t), [graph, places, lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  const placedIds = useMemo(() => new Set(whole.tracks.map((x) => x.personId)), [whole])
-  /** How each parent and child are linked, for preferring a chain of birth links. */
-  const linkKind = useMemo(() => new Map(graph.parentChild.map((l) => [`${l.parentId}|${l.childId}`, l.kind])), [graph])
-  /** The line from an ancestor: to the reader's own person, else to the tree's root; null when it is neither's. */
-  const lineFrom = useCallback((anc: string | null) => {
-    const found = lineFor(family.parents, anc, [me.personId, root], { hidden: (id) => !!byId.get(id)?.hidden, placed: (id) => placedIds.has(id), kind: (p, c) => linkKind.get(`${p}|${c}`) ?? 'birth' })
-    return found && { ids: found.ids, you: found.end === me.personId }
-  }, [me.personId, root, byId, family, placedIds, linkKind])
-  const [lineAnc, setLineAnc] = useState<string | null>(() => (typeof location !== 'undefined' ? readLine() : null))
-  const chosenLine = useMemo(() => lineFrom(lineAnc), [lineFrom, lineAnc])
-  // The line holds while the person picked is in it: picking someone outside it follows their life instead.
-  const line = chosenLine && focusId && chosenLine.ids.includes(focusId) ? chosenLine : null
-  const offered = useMemo(() => (line ? line : lineFrom(focusId)), [line, lineFrom, focusId])
-  const setLine = (anc: string | null) => setLineAnc(anc)
-  // A line that no longer holds (the person picked left it, or its ancestor is gone) is let go while rendering,
-  // and the address follows the line chosen.
-  if (lineAnc && byId.size && !line) setLineAnc(null)
-  useEffect(() => writeLine(lineAnc), [lineAnc])
-  // Everyone in the line stands on the map, also those outside the tree's current view.
-  const shown = useMemo<Graph>(() => (line ? withLine(view, graph, line.ids) : view), [view, graph, line])
-  // By language, not by `t`: the app makes a new `t` every render, and new tracks would rebuild every face.
-  const built = useMemo(() => (shown === graph || !places ? whole : mapTimeline(shown, places, t)), [shown, graph, whole, places, lang]) // eslint-disable-line react-hooks/exhaustive-deps
-  /** Without the kinds of event the viewer switched off: the same object when none is. */
-  const data = useMemo(() => withoutKinds(built, layers.hidden), [built, layers.hidden])
-  /** The thread of the line followed, worked out from the tracks drawn. */
-  // Null too when nobody in the line is on the map: then there is nothing to draw, play or frame, only the chip to say so.
-  const thread = useMemo<Thread | null>(() => {
-    if (!line) return null
-    const th = lineThread(line.ids.map((id) => {
-      const p = byId.get(id), tr = data.tracks.find((x) => x.personId === id) ?? null
-      return { id, track: tr, hidden: !!p?.hidden, born: tr?.born ?? (p ? p.birthYear ?? eventYear(p.birthDate) : null) }
-    }), Math.min(new Date().getFullYear(), data.max))
-    return th.placed ? th : null
-  }, [line, data, byId])
-  const lineTracks = useMemo(() => (line ? data.tracks.filter((x) => line.ids.includes(x.personId)) : null), [line, data])
-  // A line plays at its own pace: its busy years get the time, not the rest of the family's.
-  const range = useMemo(() => chronicleRange(data.min, data.max, entries), [data.min, data.max, entries])
-  const pacing = useMemo(() => schedule(lineTracks?.length ? lineTracks : data.tracks, range.min, range.max, eras), [data, lineTracks, eras, range])
-  // Every event with a place and a year, oldest first: for marks, pulses and the camera.
-  // A marriage is a stop for both partners but one mark on the map, as on the bar.
-  const events = useMemo<Mark[]>(() => {
-    const told = new Set<string>()
-    return data.tracks.flatMap((tr) => tr.stops.flatMap((st, i) => {
-      if (st.union) { if (told.has(st.union)) return []; told.add(st.union) }
-      return [{ key: st.union ? `u:${st.union}` : `${tr.personId}:${i}`, lat: st.lat, lon: st.lon, kind: st.kind, caption: `${st.what} · ${tr.name}`, year: st.year, personId: tr.personId }]
-    })).sort((a, b) => a.year - b.year)
-  }, [data])
-  // The same events as the bar tells them, and whether each brought someone somewhere new (for the histogram).
-  // A marriage is a stop for both partners but one event: counted and told once.
-  const barEvents = useMemo<BarEvent[]>(() => {
-    const told = new Set<string>()
-    return data.tracks.flatMap((tr) => tr.stops.flatMap((st, i) => {
-      if (st.union) { if (told.has(st.union)) return []; told.add(st.union) }
-      const before = tr.stops[i - 1]
-      return [{ year: st.year, moved: !!before && (before.lat !== st.lat || before.lon !== st.lon), what: st.what, name: tr.name, place: st.place, personId: tr.personId }]
-    })).sort((a, b) => a.year - b.year)
-  }, [data])
-  /** Every route of everyone in scope, for the still view of the whole family's pattern. */
-  const allPoints = useMemo(() => data.tracks.flatMap(routePoints), [data])
-  // The person followed, when they have somewhere to stand on the map.
-  // Who the map follows. Today one person's life (the app's `p`); the shape leaves room for other ways of following
-  // (a line of descent through several people) without changing what reads it.
-  // Someone hidden from this reader is followed no more than an id nobody has: no chip, no marks.
-  const who = useMemo<Followed | null>(() => (line ? { mode: 'line', ids: line.ids } : focusId && byId.has(focusId) && !byId.get(focusId)!.hidden ? { mode: 'life', ids: [focusId] } : null), [line, focusId, byId])
-  const focusTrack = useMemo(() => (who?.mode === 'life' ? data.tracks.find((tr) => tr.personId === who.ids[0]) ?? null : null), [data, who])
-  const nameOf = (id: string) => data.tracks.find((x) => x.personId === id)?.name ?? (byId.get(id) ? personName(byId.get(id)!) || t('No name') : '')
-  const firstName = (id: string) => (byId.get(id)?.givenName.trim().split(/\s+/)[0] || nameOf(id))
-  /** The line's own events, as the bar steps through them: each bearer's during their stretch, and each handover as a birth. */
-  const lineSteps = useMemo<BarEvent[] | null>(() => {
-    if (!thread) return null
-    const out: BarEvent[] = []
-    for (const [i, s] of thread.stretches.entries()) {
-      const tr = data.tracks.find((x) => x.personId === s.personId)
-      const h = thread.handovers.find((x) => x.child === s.personId)
-      const last = i === thread.stretches.length - 1
-      if (h?.birth) out.push({ year: h.year, moved: false, what: t('Birth'), name: nameOf(s.personId), place: h.bornAt || t('place unknown'), personId: s.personId })
-      for (const st of tr?.stops ?? []) {
-        if (st.year < s.from || (last ? st.year > s.to : st.year >= s.to)) continue
-        if (h?.birth && st.kind === 'birth') continue
-        out.push({ year: st.year, moved: false, what: st.what, name: tr!.name, place: st.place, personId: s.personId })
-      }
-    }
-    return out.sort((a, b) => a.year - b.year)
-  }, [thread, data]) // eslint-disable-line react-hooks/exhaustive-deps
-  const barFocus = useMemo<BarFocus | null>(() => {
-    if (thread && line) {
-      return { id: line.ids[0], name: nameOf(line.ids[0]), from: thread.start, to: thread.end, steps: lineSteps ?? [], bands: thread.stretches.map((s) => ({ from: s.from, to: s.to, name: firstName(s.personId) })) }
-    }
-    if (!focusTrack) return null
-    const [a, b] = lifeSpan(focusTrack)
-    return { id: focusTrack.personId, name: focusTrack.name, from: Math.max(data.min, a), to: Math.min(data.max, b) }
-  }, [focusTrack, data, thread, line, lineSteps]) // eslint-disable-line react-hooks/exhaustive-deps
-  /** What the trails draw for the line, and the generation marks on the map. */
-  const lineDraw = useMemo<LineDraw | null>(() => (thread && line ? { thread, ids: new Set(line.ids), key: line.ids.join(',') } : null), [thread, line])
-  const genStops = useMemo(() => {
-    if (!thread) return []
-    // Marks at one place share one circle: "1·2", and the names beside it in turn.
-    const out: (RouteStop & { text: string; who: string[] })[] = []
-    for (const h of thread.handovers) {
-      if (h.lat === null || h.lon === null) continue
-      const same = out.find((r) => r.lat === h.lat && r.lon === h.lon)
-      // The year they are first at that place: a birth with no place is not put where they were first placed.
-      const who = `${firstName(h.child)} ${Math.floor(h.placeYear)}`
-      if (same) { same.visits.push(h.gen); same.years.push(h.placeYear); same.who.push(who); same.text = `${same.who.join(', ')} · ${same.place}` }
-      else out.push({ lat: h.lat, lon: h.lon, place: h.place, visits: [h.gen], years: [h.placeYear], who: [who], text: `${who} · ${h.place}` })
-    }
-    return out
-  }, [thread]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { t, lang, archiveLang, dates, me, focus, byId, focusId, assistantShown } = useApp()
+  const { allPoints, barEvents, barFocus, chronicle, data, entries, events, focusTrack, genStops, history, isSuccess, layers, line, lineDraw, nameOf, offered, pacing, parts, range, setLine, setParts, shapes, switches, thread, who, words } = useMapFamily(root)
   const clock = useStoryClock(pacing, data.min)
   // Play along a line runs the relay: from its start when the moment is outside it, and it stops at its end.
   const play = () => {
@@ -343,21 +113,9 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   const faceOf = useRef(faceFor)
   useLayoutEffect(() => { faceOf.current = faceFor })
   /** What the canvas and the layout read, kept outside React. */
-  const state = useRef<TrailState & { show: Show; events: Mark[]; points: [number, number][] }>({ tracks: [], year: data.min, positions: new Map(), pulses: [], ink: '#2a2620', show: 'both', events: [], focus: null, line: null, points: [] })
+  const state = useRef<MapState>({ tracks: [], year: data.min, positions: new Map(), pulses: [], ink: '#2a2620', show: 'both', events: [], focus: null, line: null, points: [] })
   useLayoutEffect(() => { state.current.focus = focusTrack; state.current.line = lineDraw; state.current.routes = layers.routes; state.current.trails = layers.trails; state.current.departed = layers.departed; departedRef.current = layers.departed })
-  /** What the chronicle's canvas reads, kept outside React; `chronicleShown` is the look it last drew. */
-  const chron = useRef<ChronicleState>({ entries: [], shapes: new Map(), year: data.min, story: null, name: (x) => pickText(x, lang), colors: { ink: '#2a2620', inkSoft: '#6f685b', accent: '#a4502e', paper: '#f7f3ea', sans: 'sans-serif', serif: 'serif' } })
-  const chronicleShown = useRef('')
-  /** What the chronicle would draw at a moment, while its shapes are on the map; null while they are not. */
-  const look = useRef<ChronicleParts['chronicleLook'] | null>(null)
-  /** Draws the chronicle again if what it shows changed, at most every CHRONICLE_FRAME_MS; set with the clock below. */
-  const redrawChronicle = useRef(() => {})
-  useLayoutEffect(() => {
-    const c = chron.current
-    c.entries = entries; c.shapes = shapes; c.name = (x) => pickText(x, lang)
-    chronicleShown.current = look.current?.(c, c.year) ?? ''
-    engine.current?.chronicle?.redraw()
-  }, [entries, shapes, lang, ready])
+  const { chronRef, chronicleShownRef, lookRef, redrawChronicleRef } = useChronicleLayer({ engineRef: engine, ready, parts, history, entries, shapes, lang, minYear: data.min })
   // Chosen in the map's layers: the lines are drawn again at once.
   useEffect(() => { engine.current?.ghost.redraw(); engine.current?.live.redraw() }, [layers.routes, layers.trails])
   /** The places a followed route or line keeps in view, framed once when it is followed; null when no one is. */
@@ -423,7 +181,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       ghost.layer.addTo(m)
       live.layer.addTo(m)
       const css = getComputedStyle(document.documentElement), cssVar = (k: string, d: string) => css.getPropertyValue(k).trim() || d
-      chron.current.colors = { ink: cssVar('--ink', '#2a2620'), inkSoft: cssVar('--ink-soft', '#6f685b'), accent: cssVar('--accent', '#a4502e'), paper: cssVar('--paper', '#f7f3ea'), sans: cssVar('--font-sans', 'sans-serif'), serif: cssVar('--font-serif', 'serif') }
+      chronRef.current.colors = { ink: cssVar('--ink', '#2a2620'), inkSoft: cssVar('--ink-soft', '#6f685b'), accent: cssVar('--accent', '#a4502e'), paper: cssVar('--paper', '#f7f3ea'), sans: cssVar('--font-sans', 'sans-serif'), serif: cssVar('--font-serif', 'serif') }
       const trails: CanvasLayer = { layer: live.layer, redraw: () => { ghost.redraw(); live.redraw() } }
       state.current.accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#a4502e'
       const people = new PeopleLayer(L, m, { avatar: (id) => faceOf.current(id), pick: (id) => pick.current(id), stack: (h) => openStack.current(h), t: (k) => tr.current(k), date: (v) => formatDate(v, datesRef.current.lang, { format: datesRef.current.format }), people: (n) => peopleWords(n, langRef.current), hover: (id) => { state.current.hover = id ? state.current.tracks.find((t) => t.personId === id) ?? null : null; engine.current?.live.redraw() } })
@@ -458,82 +216,16 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     }
   }, [])
 
-  const bars = useRef<{ at: number; boxes: [number, number, number, number][] }>({ at: -Infinity, boxes: [] })
-  /** Faces, names and marks laid out for the moment shown, and the counts in the bar. */
-  const relayoutNow = () => {
-    const e = engine.current
-    if (!e) return
-    const st = state.current, y = st.year
-    if (st.line) e.people.setCurrent(bearerAt(st.line.thread, y))
-    // A passing event's mark is a small thing: close in it points out where something happened, at world size it is
-    // one stray dot among thousands. Events mode is the exception: there the marks are what the map is for.
-    const marks = !marksAt(st.show, e.map.getZoom()) ? [] : st.events.filter((ev) => y - ev.year >= 0 && y - ev.year < FADE_YEARS).reverse()
-    // The bars over the map hardly move: measured at most every half second, not on every year of a play.
-    const now = performance.now()
-    if (now - bars.current.at > 500) {
-      const box = e.map.getContainer().getBoundingClientRect()
-      bars.current = { at: now, boxes: [...document.querySelectorAll('.main-bar, .map-gaps > *, .map-bar, .map-follow, .chronicle, .chronicle-tab')].map((el): [number, number, number, number] => {
-        const r = el.getBoundingClientRect()
-        return [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]
-      }) }
-    }
-    // In events mode the mark's words are the content, so they are kept at every zoom.
-    const taken = e.people.layout(st.tracks, st.positions, marks, y, bars.current.boxes, st.show === 'events')
-    e.names.place(e.map, taken)
-    let people = 0
-    for (const p of st.positions.values()) if (p) people++
-    const next = { people, events: e.people.markCount }
-    setCounts((c) => (c.people === next.people && c.events === next.events ? c : next))
-  }
+  const relayoutNow = useRelayout(engine, state, setCounts)
   useLayoutEffect(() => { relayout.current = relayoutNow })
 
-  /**
-   * Where each person is, worked out once and kept while the answer cannot change: someone standing at a stop stays
-   * there until the next journey leaves, and a traveller is worked out anew on every frame. The map is filled in
-   * place rather than made again, so a play does not make two thousand entries a frame.
-   */
   const departedRef = useRef(layers.departed)
-  const posCache = useRef(new WeakMap<Track, { from: number; until: number; p: Position | null }>())
-  const positionNow = (tr: Track, y: number): Position | null => {
-    const cache = posCache.current, kept = cache.get(tr)
-    if (kept && y >= kept.from && y < kept.until) return kept.p
-    const [start, end] = lifeSpan(tr)
-    const p = positionAt(tr, y, departedRef.current)
-    let until: number
-    if (!p) until = y < start ? start : Infinity
-    else if (p.gone) until = Infinity
-    else if (p.leg) until = Math.min(p.leg.arrive, end + 1)
-    else {
-      // A journey leaves from the stop they stand at; until then they are exactly where they are now.
-      const next = trackLegs(tr).find((l) => l.from === p.at)
-      until = Math.min(next ? next.leave : Infinity, end + 1)
-    }
-    cache.set(tr, { from: y, until, p })
-    return p
-  }
-  /** Where everyone shown is at a moment. */
-  const place = (y: number) => {
-    const st = state.current, out = st.positions
-    // Only the moment is shown as events, not faces: nothing to place. The cache goes with the emptied map.
-    if (st.show === 'events') {
-      if (out.size) { out.clear(); posCache.current = new WeakMap() }
-      return out
-    }
-    const cache = posCache.current
-    for (const tr of st.tracks) {
-      // A kept answer is already in the map from the frame that worked it out: nothing to write again.
-      const kept = cache.get(tr)
-      if (kept && y >= kept.from && y < kept.until) continue
-      const p = positionNow(tr, y)
-      if (p) out.set(tr.personId, p)
-      else out.delete(tr.personId)
-    }
-    return out
-  }
+  const placer = usePlacer(state, departedRef)
+  const place = placer.place
   // The dead kept or let go: everyone is placed again, and the faces and lines follow.
   useEffect(() => {
     const st = state.current
-    posCache.current = new WeakMap(); st.positions.clear(); st.positions = place(st.year)
+    placer.reset(); st.positions.clear(); st.positions = place(st.year)
     relayout.current(); engine.current?.ghost.redraw(); engine.current?.live.redraw()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layers.departed])
@@ -571,21 +263,21 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     // every CHRONICLE_FRAME_MS; a change inside that time is drawn when it is up.
     let chronicleAt = 0, chronicleWait = 0
     const chronicleFrame = () => {
-      const c = chron.current, now = look.current?.(c, c.year)
-      if (now === undefined || now === chronicleShown.current) return
+      const c = chronRef.current, now = lookRef.current?.(c, c.year)
+      if (now === undefined || now === chronicleShownRef.current) return
       const wait = CHRONICLE_FRAME_MS - (performance.now() - chronicleAt)
       if (wait > 0) { chronicleWait ||= window.setTimeout(() => { chronicleWait = 0; chronicleFrame() }, wait); return }
       chronicleAt = performance.now()
-      chronicleShown.current = now
+      chronicleShownRef.current = now
       engine.current?.chronicle?.redraw()
     }
-    redrawChronicle.current = chronicleFrame
+    redrawChronicleRef.current = chronicleFrame
     const off = clock.listen((y, prev) => {
       const e = engine.current
       if (!e) return
       const st = state.current
       st.year = y
-      chron.current.year = y
+      chronRef.current.year = y
       chronicleFrame()
       st.positions = place(y)
       // Events as they happen: a ring at the place, only when the clock runs forward a little (not a jump).
@@ -630,43 +322,8 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       if ((y >= pacing.max || (lineEndRef.current !== null && y >= lineEndRef.current)) && e.follow.following) e.follow.fit(followRef.current ?? allPointsRef.current, true)
       else e.follow.keep(keepInView(y, 0))
     })
-    return () => { off(); offSettle(); cancelAnimationFrame(pulsing); clearTimeout(chronicleWait); redrawChronicle.current = () => {} }
+    return () => { off(); offSettle(); cancelAnimationFrame(pulsing); clearTimeout(chronicleWait); redrawChronicleRef.current = () => {} }
   }, [ready, clock.listen, clock.onSettle, pacing])
-
-  // The history on the map, once its code is in: the shapes on a canvas over the atlas and under the family, their
-  // names just above, never in the way of a click. Switched off, both leave the map.
-  useEffect(() => {
-    const e = engine.current
-    if (!ready || !e || !parts || !history) return
-    const { L, map: m } = e
-    for (const [name, z] of [['chronicle', '160'], ['chronicleNames', '161']] as const) {
-      if (m.getPane(name)) continue
-      const pane = m.createPane(name)
-      pane.style.zIndex = z
-      pane.style.pointerEvents = 'none'
-    }
-    const canvas = canvasLayer(L, 'chronicle', (v) => parts.drawChronicle(v, chron.current))
-    canvas.layer.addTo(m)
-    const names = new parts.ChronicleNames(L, m, 'chronicleNames')
-    e.chronicle = { layer: canvas.layer, redraw: () => { canvas.redraw(); names.update(chron.current) } }
-    // Names show from a zoom on: looked at again when a zoom ends.
-    const zoomed = () => names.update(chron.current)
-    m.on('zoomend', zoomed)
-    look.current = parts.chronicleLook
-    chronicleShown.current = parts.chronicleLook(chron.current, chron.current.year)
-    e.chronicle.redraw()
-    // A moving front's next step, traced in the worker, is drawn as soon as it comes in.
-    const offMorph = parts.onMorph(() => redrawChronicle.current())
-    return () => {
-      offMorph()
-      m.off('zoomend', zoomed)
-      canvas.layer.remove()
-      names.clear()
-      look.current = null
-      chronicleShown.current = ''
-      e.chronicle = null
-    }
-  }, [ready, parts, history])
 
   // At 4× and 8× over the whole family, the camera frames all routes once and then holds still while they build.
   useEffect(() => {
@@ -698,7 +355,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       setCard(null)
       // The places of people no longer shown would otherwise stay in a map filled in place.
       st.positions.clear()
-      posCache.current = new WeakMap()
+      placer.reset()
     }
     st.tracks = data.tracks
     st.events = events
@@ -801,51 +458,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     const timer = setTimeout(() => e.follow.fit(points, true), CARD_MS)
     return () => clearTimeout(timer)
   }, [cardOpen, ready, followKey, followPoints])
-  // The keyboard goes with the card: into it when "Open" is pressed (the button goes away), back to "Open" after.
-  // Along a line, "Open" opens whoever carries it now; the line holds, since they are in it.
-  const openCard = () => {
-    if (thread) { const now = bearerAt(thread, clock.at.current); if (now && now !== focusId) focus(now) }
-    onCard(true)
-    let tries = 0
-    const find = () => { const a = document.querySelector<HTMLElement>('aside.panel'); if (a) a.focus({ preventScroll: true }); else if (tries++ < 90) requestAnimationFrame(find) }
-    requestAnimationFrame(find)
-  }
-  useEffect(() => {
-    if (cardOpen || !who) return
-    const raf = requestAnimationFrame(() => { if (document.activeElement === document.body) document.querySelector<HTMLElement>('.map-chip-acts button')?.focus({ preventScroll: true }) })
-    return () => cancelAnimationFrame(raf)
-  }, [cardOpen]) // eslint-disable-line react-hooks/exhaustive-deps
-  const unfollow = () => {
-    setLine(null)
-    focus(null)
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('.map-track')?.focus({ preventScroll: true }))
-  }
-  // The two-way choice: their own life, or the line from them down to the end. Their life is the ancestor's.
-  const chooseLine = (on: boolean) => {
-    const anc = line?.ids[0] ?? focusId
-    if (!anc) return
-    if (on) setLine(anc)
-    else { setLine(null); if (focusId !== anc) focus(anc, { center: false }) }
-  }
-  const [gapsOpen, setGapsOpen] = useState(false)
-  const lineGapIds = useMemo(() => (line ? new Set(line.ids.filter((id) => !byId.get(id)?.hidden && !data.tracks.some((x) => x.personId === id))) : null), [line, data, byId])
-  // The chip: the person followed, or, when they have nothing placed yet, what the map is missing for them; along a
-  // line, the line in a few words.
-  const chipPerson = who ? byId.get(who.ids[0]) : undefined
-  const missing = !chipPerson || focusTrack || line ? null : missingFor(data, chipPerson.id, t)
-  const endName = offered ? (offered.you ? t('you') : nameOf(offered.ids.at(-1)!)) : ''
-  const nowYear = new Date().getFullYear()
-  const chipLine = offered && {
-    on: !!line,
-    choice: offered.you ? t('Line to you') : `${t('Line')} → ${endName}`,
-    onChange: chooseLine,
-    summary: thread ? `${generationWords(offered.ids.length, lang)} · ${Math.floor(thread.start)}–${thread.end >= nowYear ? t('now') : thread.end}` : line ? t('Nobody in this line is on the map yet') : undefined,
-    notOnMap: lineGapIds?.size ? { count: lineGapIds.size, words: `${peopleWords(lineGapIds.size, lang)} ${t('not on the map')}`, onShow: () => setGapsOpen(true) } : undefined,
-  }
-  const chip = chipPerson && isSuccess && (
-    <FollowChip name={personName(chipPerson) || t('No name')} to={line ? endName : null} face={faceFor(chipPerson.id)} years={lifeYears(chipPerson, '?', t('now'), dates)}
-      missing={missing} cardOpen={cardOpen} onOpen={openCard} onStop={unfollow} line={chipLine || null} />
-  )
+  const { chip, gapsOpen, setGapsOpen, lineGapIds } = useMapChip({ who, thread, line, offered, setLine, focusTrack, data, nameOf, faceFor, cardOpen, onCard, clock, isSuccess })
 
   // "Who is here": a stack pressed opens a card of everyone standing there now.
   const openStackNow = (h: StackHit) => {
@@ -876,46 +489,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     e.map.flyTo([card.lat, card.lon], Math.max(RING_ZOOM + 0.5, e.map.getZoom() + 1), { duration: 0.8, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches })
   }
 
-  // The chronicle stops just above the timeline, including when its height changes.
-  const bar = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = bar.current?.firstElementChild as HTMLElement | null, map = box.current
-    if (!el || !map) return
-    const root = document.documentElement.style
-    const measure = () => {
-      const r = el.getBoundingClientRect()
-      const top = Math.ceil(map.clientHeight - r.top + 6)
-      // Above the timeline stands the assistant's button (a viewer by link, or a person who turned it off, has none); the chronicle and the legend keep clear of it.
-      root.setProperty('--map-timeline-top', `${top}px`)
-      root.setProperty('--map-timeline-clearance', `${top + (assistantShown ? ASSISTANT_ROOM : 0)}px`)
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    ro.observe(map)
-    return () => { ro.disconnect(); root.removeProperty('--map-timeline-clearance'); root.removeProperty('--map-timeline-top') }
-  }, [assistantShown])
-
-  // The person card on a wide screen: the bar keeps to the room left of it (a phone's card is a sheet below).
-  useEffect(() => {
-    const wrap = bar.current
-    if (!wrap) return
-    let ro: ResizeObserver | null = null, raf = 0, tries = 0
-    const set = () => {
-      const r = document.querySelector('aside.panel')?.getBoundingClientRect()
-      const right = r?.width && r.left - appLeft() > (appRight() - appLeft()) * 0.35 ? Math.round(appRight() - r.left + 4) : 0
-      wrap.style.setProperty('--map-card', `${right}px`)
-    }
-    const find = () => {
-      const panel = document.querySelector('aside.panel')
-      if (panel) { ro = new ResizeObserver(set); ro.observe(panel); set() } else if (tries++ < 60) raf = requestAnimationFrame(find); else set()
-    }
-    find()
-    // The card slides in; where it ends up is known once it has.
-    const late = setTimeout(set, CARD_MS + 50)
-    addEventListener('resize', set)
-    return () => { ro?.disconnect(); cancelAnimationFrame(raf); clearTimeout(late); removeEventListener('resize', set); wrap.style.removeProperty('--map-card') }
-  }, [focusId, cardOpen])
+  const bar = useMapRoom(box, { assistantShown, focusId, cardOpen })
 
   // The chronicle beside the family: a front page on the left from 1100 px, a card inside the bar below that. Both show
   // the entries going on in the year shown, framing ones first; the chip in the bar names the first of them.
@@ -945,38 +519,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     const room = insets(e.map)
     e.map.flyToBounds(points, { paddingTopLeft: [room.left, room.top], paddingBottomRight: [room.right, room.bottom], maxZoom: 7, duration: 0.8, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches })
   }
-  // Story focus: the relatives an entry names stay in full ink and everyone else goes quiet. Following someone wins:
-  // the story waits under it. It ends on "The whole family", Escape, or when the clock settles outside the entry.
-  const [story, setStory] = useState<string | null>(null)
-  const storyEntry = story === null ? null : entries.find((x) => x.key === story) ?? null
-  if (story !== null && chronicle.isSuccess && !storyEntry) setStory(null)
-  const storying = !!storyEntry && !followKey
-  const concerned = useMemo(() => (storying && storyEntry ? new Set(storyEntry.people.map((l) => l.personId)) : null), [storying, storyEntry])
-  useEffect(() => {
-    const e = engine.current
-    if (!ready || !e) return
-    const key = concerned ? story : null
-    e.map.getContainer().classList.toggle('storying', !!concerned)
-    e.people.setConcerned(concerned)
-    state.current.apart = concerned
-    state.current.story = key
-    chron.current.story = key
-    chronicleShown.current = look.current?.(chron.current, chron.current.year) ?? ''
-    relayout.current()
-    e.trails.redraw()
-    e.chronicle?.redraw()
-  }, [ready, concerned]) // eslint-disable-line react-hooks/exhaustive-deps
-  const settleOn = clock.onSettle, listenToClock = clock.listen
-  useEffect(() => {
-    if (!storyEntry) return
-    // The card in the bar takes the first Escape; the next one leaves the story.
-    const key = (ev: KeyboardEvent) => { if (ev.key === 'Escape' && !ev.defaultPrevented && !chronicleOpen && !document.querySelector('[role="dialog"]')) setStory(null) }
-    const outside = (y: number) => { if (y < storyEntry.fromYear || y >= storyEntry.toYear) setStory(null) }
-    const off = settleOn(outside)
-    const offPlayback = clock.playing ? listenToClock(outside) : () => {}
-    addEventListener('keydown', key)
-    return () => { removeEventListener('keydown', key); off(); offPlayback() }
-  }, [storyEntry, settleOn, listenToClock, clock.playing, chronicleOpen])
+  const { story, setStory, storying } = useMapStory({ engineRef: engine, ready, stateRef: state, chronRef, chronicleShownRef, lookRef, relayoutRef: relayout, entries, loaded: chronicle.isSuccess, followKey, clock, chronicleOpen })
   const chronicleActions: ArticleActions = {
     onHeadline: goToEntry,
     story,
@@ -999,51 +542,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     e.follow.fit(keepInView(clock.at.current, 0), true)
   }
 
-  // The locate card stands on the rail's own axis, as wide as it is: where the rail is, it is read from the page.
-  useEffect(() => {
-    const root = document.documentElement
-    const names = ['--rail-right', '--rail-w', '--rail-above', '--rail-below']
-    let ro: ResizeObserver | undefined, mo: MutationObserver | undefined, raf = 0, tries = 0
-    const rail = () => document.querySelector<HTMLElement>('.view-tools')
-    const set = () => {
-      const el = rail()
-      if (!el) return
-      root.style.setProperty('--rail-right', `${root.clientWidth - el.offsetLeft - el.offsetWidth}px`)
-      root.style.setProperty('--rail-w', `${el.offsetWidth}px`)
-      root.style.setProperty('--rail-above', `${root.clientHeight - el.offsetTop + 8}px`)
-      root.style.setProperty('--rail-below', `${el.offsetTop + el.offsetHeight + 8}px`)
-    }
-    const find = () => {
-      const el = rail()
-      if (!el) { if (tries++ < 60) raf = requestAnimationFrame(find); return }
-      ro = new ResizeObserver(set); ro.observe(el)
-      mo = new MutationObserver(set); mo.observe(el, { attributes: true, attributeFilter: ['style'] })
-      set()
-    }
-    find()
-    addEventListener('resize', set)
-    return () => {
-      cancelAnimationFrame(raf); ro?.disconnect(); mo?.disconnect(); removeEventListener('resize', set)
-      for (const n of names) root.style.removeProperty(n)
-    }
-  }, [])
-
-  // The owner can always add an event here. With the chronicle off (as it starts), the first event offers to turn it on,
-  // so the button is never a dead end and an event is never saved where nobody can see it.
-  const startEvent = async () => {
-    if (!switches.data?.chronicle) {
-      if (!await confirm(t('Turn on the chronicle to add an event?'), t('Turn on and add'), t('The chronicle shows dated events on the map for the people you choose. You can change who sees it in Settings → Map.'), true)) return
-      try { qc.setQueryData(['chronicle', 'switches'], await api<ChronicleSwitches>('chronicle', { method: 'PUT', json: { chronicle: true } })) }
-      catch { notify(t('Could not save')); return }
-    }
-    if (!parts) setParts(await import('./map-chronicle-parts'))
-    setEditingChronicle({ key: null })
-  }
-  const addEvent = me.role === 'owner' && !me.guest ? (
-    <button type="button" className="bar-btn map-chronicle-add" aria-label={t('Add event')} title={t('Add event')} aria-haspopup="dialog" aria-expanded={!!editingChronicle} onClick={() => void startEvent()}>
-      <Plus size={15} aria-hidden="true" /><span className="map-add-long">{t('Add event')}</span><span className="map-add-short">{t('Event')}</span>
-    </button>
-  ) : undefined
+  const addEvent = me.role === 'owner' && !me.guest ? <AddEventButton switchesOn={switches.data?.chronicle} parts={parts} setParts={setParts} open={!!editingChronicle} onStart={() => setEditingChronicle({ key: null })} /> : undefined
 
   const followLabel = focusTrack ? t('Follow {name}').replace('{name}', () => focusTrack.name) : t('Follow the family')
   return (
@@ -1058,7 +557,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       )}
       {/* Before the bar in the page, as it is on the screen: top left, then the bar at the bottom. */}
       {words && parts && !chronicleOpen && !sideOpen && (!cardOpen || wide1360) && (me.role === 'owner' && !me.guest || ordered.length > 0 || !chronicle.isSuccess) && (
-        <button type="button" className="chronicle-tab float" aria-label={t('Open the chronicle')} aria-controls="chronicle-panel" aria-expanded={false} onClick={() => setChronicleOpen(true)}><Newspaper size={15} aria-hidden /><span>{t('Chronicle')}</span></button>
+        <Button variant="bare" type="button" className="chronicle-tab float" aria-label={t('Open the chronicle')} aria-controls="chronicle-panel" aria-expanded={false} onClick={() => setChronicleOpen(true)}><Newspaper size={15} aria-hidden /><span>{t('Chronicle')}</span></Button>
       )}
       {words && parts && (
         <parts.ChroniclePage entries={ordered} shapes={shapes} year={shownYear} status={chronicle.isError ? 'error' : chronicle.isSuccess ? 'ready' : 'loading'}
@@ -1074,38 +573,12 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       </div>
       {parts && editingChronicle && <parts.ChronicleEditor entryKey={editingChronicle.key} year={shownYear} show={chronicleShow} onClose={() => setEditingChronicle(null)} />}
       {!following && (
-        <button type="button" className="map-follow float bar-btn fixed z-10 text-ink" aria-label={followLabel} onClick={followAgain} title={focusTrack ? t('The camera goes back to this person and stays with them') : t('The camera goes where people are moving; pick someone on the map to follow only them')}>
+        <Button variant="bar" className="map-follow float fixed z-10 text-ink" aria-label={followLabel} onClick={followAgain} title={focusTrack ? t('The camera goes back to this person and stays with them') : t('The camera goes where people are moving; pick someone on the map to follow only them')}>
           <LocateFixed size={16} aria-hidden="true" /><span>{followLabel}</span>
-        </button>
+        </Button>
       )}
       {card && <MapPlaceCard x={card.x} y={card.y} place={card.place} year={card.year} people={card.people} onClose={closeCard} onZoom={zoomCard} onPick={(id) => { setCard(null); follow(id) }} />}
     </>
   )
 }
 
-/** Room the camera leaves around people: the bars at the top and bottom as they are drawn, and names to the right. */
-function insets(m: Leaflet.Map): Insets {
-  const h = m.getSize().y, w = m.getSize().x
-  let top = 12, bottom = 12
-  for (const el of document.querySelectorAll('.main-bar, .map-gaps > button, .map-bar, .chronicle-tab')) {
-    const r = el.getBoundingClientRect()
-    if (!r.height) continue
-    if (r.top + r.height / 2 < h / 2) top = Math.max(top, r.bottom + 8)
-    else bottom = Math.max(bottom, h - r.top + 8)
-  }
-  // The person card covers the right side on a wide screen, and the lower part of a phone's (a sheet over the bars).
-  const panel = document.querySelector('aside.panel')?.getBoundingClientRect()
-  let right = 0, sheet = false
-  if (panel?.width) {
-    if (panel.left > w * 0.35) right = w - panel.left + 16
-    else if (panel.top > h * 0.15) { bottom = h - panel.top + 8; sheet = true }
-  }
-  const narrow = w < 640
-  // The chronicle's front page stands on the left on a wide screen.
-  const page = document.querySelector('aside.chronicle')?.getBoundingClientRect()
-  if (page?.height && w < 1100) { bottom = Math.max(bottom, h - page.top + 8); sheet = true }
-  const left = Math.max(narrow ? 32 : 64, page?.width && w >= 1100 ? Math.round(page.right + 16) : 0)
-  // A name above a face and an event's mark below it need a little more room, unless a sheet leaves only a strip.
-  const roomy = !sheet || h - top - bottom > 220
-  return { top: top + (roomy ? 24 : 4), bottom: bottom + (roomy ? 34 : 6), left, right: right + (narrow ? Math.round(w * 0.22) : Math.min(200, Math.round(w * 0.14))) }
-}

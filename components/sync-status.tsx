@@ -5,7 +5,7 @@
 // Only a state the person can act on (retry, resolve, sign in) is a real button. Timing: lib/sync/indicator.ts; look: .sync-* in
 // app/globals.css; the reasoning: docs/UI-KIT.md, "Save indicator".
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { CloudCheck, CloudOff, CloudUpload, Eye, PauseCircle, ServerCog, Undo2, GitCompareArrows, KeyRound, LifeBuoy, RotateCw, TriangleAlert } from 'lucide-react'
+import { CloudCheck, CloudOff, CloudUpload, Eye, PauseCircle, ServerCog, GitCompareArrows, KeyRound, LifeBuoy, RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, useApp } from '@/lib/client'
@@ -17,6 +17,7 @@ import { createIndicator, firstView, needsAction, type IndicatorPhase, type Indi
 import { useSyncStatus } from '@/lib/sync/react'
 import { personName } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/ui/action-button'
 
 /** A change waiting, in words: whose card, or what kind of thing. */
 export function useDescribeChange() {
@@ -133,7 +134,7 @@ export function SyncIndicator() {
                       </span>
                     ) : (
                       <span className="flex flex-wrap gap-1">
-                        {m.held?.deleted && <Button size="xs" variant="secondary" leading={Undo2} onClick={() => void bringBack(m)}>{t('Bring it back')}</Button>}
+                        {m.held?.deleted && <ActionButton action="restore" size="xs" variant="secondary" onClick={() => void bringBack(m)}>{t('Bring it back')}</ActionButton>}
                         <Button size="xs" variant="secondary" leading={RotateCw} onClick={() => sync.retry(m.id)}>{m.held?.kind === 'conflict' ? t('Keep mine') : t('Retry')}</Button>
                         <Button size="xs" variant="ghost" onClick={() => void sync.discard(m.id)}>{t('Discard (keep a copy)')}</Button>
                       </span>

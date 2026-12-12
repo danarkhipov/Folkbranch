@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Section } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { Brand } from '../brand-icons'
+import { qk } from '@/lib/query-keys'
 
 type MethodId = 'google' | 'yandex' | 'vk' | 'telegram' | 'email'
 interface Method { id: MethodId; on: boolean; source: 'server' | 'app' | null; values: Record<string, string>; returnAddress: string | null; env: string[] }
@@ -137,11 +138,11 @@ export function SignInMethods() {
   const { t, confirm: ask, lang } = useApp()
   const qc = useQueryClient()
   const router = useRouter()
-  const { data } = useQuery({ queryKey: ['sign-in-methods'], queryFn: () => api<Status>('sign-in-methods') })
+  const { data } = useQuery({ queryKey: qk.signInMethods, queryFn: () => api<Status>('sign-in-methods') })
   const [open, setOpen] = useState<MethodId | null>(null)
   if (!data) return null
   // The page was drawn with the old list of ways; My account and the sign-in page need the new one.
-  const done = () => { setOpen(null); void qc.invalidateQueries({ queryKey: ['sign-in-methods'] }); router.refresh() }
+  const done = () => { setOpen(null); void qc.invalidateQueries({ queryKey: qk.signInMethods }); router.refresh() }
   const off = async (m: Method) => {
     if (!await ask(t('Turn off sign-in: {name}?').replace('{name}', () => t(GUIDE[m.id].name)), t('Turn off'), t('Whoever signed in this way will sign in another way, or with a new link.'))) return
     await api(`sign-in-methods/${m.id}`, { method: 'DELETE' })

@@ -10,6 +10,7 @@ import { api, useApp, useDates } from '@/lib/client'
 import { KinshipCase } from './kinship-case'
 import { RestoreForm } from './restore-form'
 import { Recovery } from './recovery'
+import { qk } from '@/lib/query-keys'
 
 interface BackupStatus { on: boolean; last: number | null; count: number; bytes: number; keep: number; problem: 'disk' | 'failed' | null }
 
@@ -25,7 +26,7 @@ function DailyCopies() {
   const { t, lang } = useApp()
   const fmt = useDates()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['backups'], queryFn: () => api<BackupStatus>('backups/status') })
+  const { data } = useQuery({ queryKey: qk.backups, queryFn: () => api<BackupStatus>('backups/status') })
   const [busy, setBusy] = useState(false)
   const [demo] = useState(inDemo)
   if (!data) return null
@@ -38,7 +39,7 @@ function DailyCopies() {
       {data.problem === 'failed' && <p role="alert" className="text-xs text-destructive">{t('The last copy failed. The server log says why.')}</p>}
       <p className="text-sm">{when ? `${t('Last copy')}: ${when}, ${mb} ${t('MB')}. ${t('Copies kept')}: ${data.count} ${t('of')} ${data.keep}.` : t('No copies yet. The first comes a few minutes after the start.')}</p>
       {demo && <p className="text-xs leading-snug text-ink-soft">{t('The demo cannot make a copy on the server or restore from a file.')}</p>}
-      {!demo && <Button variant="secondary" className="self-start" disabled={busy} onClick={async () => { setBusy(true); try { qc.setQueryData(['backups'], await api<BackupStatus>('backups/now', { method: 'POST' })) } finally { setBusy(false) } }}><DatabaseBackup /> {t(busy ? 'Copying…' : 'Copy now')}</Button>}
+      {!demo && <Button variant="secondary" className="self-start" disabled={busy} onClick={async () => { setBusy(true); try { qc.setQueryData(qk.backups, await api<BackupStatus>('backups/now', { method: 'POST' })) } finally { setBusy(false) } }}><DatabaseBackup /> {t(busy ? 'Copying…' : 'Copy now')}</Button>}
     </Section>
   )
 }
@@ -48,7 +49,7 @@ export function Files({ onText }: { onText: () => void }) {
   const [hide, setHide] = useState(true)
   const [importing, setImporting] = useState(false)
   const [demo] = useState(inDemo)
-  const { data: voices } = useQuery({ queryKey: ['stories', 'usage'], queryFn: () => api<{ used: number; limit: number }>('stories/usage'), enabled: me.role === 'owner' })
+  const { data: voices } = useQuery({ queryKey: qk.storiesUsage, queryFn: () => api<{ used: number; limit: number }>('stories/usage'), enabled: me.role === 'owner' })
   const mb = (n: number) => Math.ceil(n / 1024 / 1024)
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">

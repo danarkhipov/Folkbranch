@@ -13,12 +13,17 @@ import { Brand } from './brand-icons'
 import { PanelEdge } from './panel-size'
 import { assistantAside } from './assistant-dock'
 import { Select } from '@/components/ui/select'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton } from '@/components/ui/icon-button'
+import { Field } from '@/components/ui/field'
+import { CheckRow } from '@/components/ui/checkbox'
+import { Disclosure } from '@/components/ui/section'
+import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
+import { qk } from '@/lib/query-keys'
 
 export interface ProviderStatus { auto?: boolean; autoPossible?: boolean; connected: boolean; provider: PresetId | 'local' | null; label: string | null; model: string | null; source: 'server' | 'app' | null; keyEnding: string | null }
-export const useProviderStatus = () => useQuery({ queryKey: ['provider'], queryFn: () => api<ProviderStatus>('assistant/provider') })
+export const useProviderStatus = () => useQuery({ queryKey: qk.provider, queryFn: () => api<ProviderStatus>('assistant/provider') })
 
 const CUSTOM = '__custom'
 const REGIONS: [Preset['region'], string][] = [['world', 'Europe and America'], ['ru', 'Russia'], ['cn', 'China']]
@@ -31,10 +36,9 @@ export function ModelSelect({ presetId, value, onChange }: { presetId: PresetId;
   const [custom, setCustom] = useState(!listed)
   const current = models.find((m) => m.id === (value || models[0].id))
   return (
-    <label className="flex flex-col gap-1 text-xs text-ink-soft">
-      {t('Model')}
+    <Field label={t('Model')}>
       <Select aria-label={t('Model')} value={custom ? CUSTOM : value || models[0].id} onChange={(v) => { const c = v === CUSTOM; setCustom(c); onChange(c ? '' : v) }} options={[...models.map((m) => ({ value: m.id, label: m.price ? `${m.label}, ${m.price}` : m.label })), { value: CUSTOM, label: t('Another model…') }]} />
-      {custom && <input aria-label={t('Model name')} placeholder={t('Model name')} className={`${inputClass} font-mono`} value={value} onChange={(e) => onChange(e.target.value)} />}
+      {custom && <Input aria-label={t('Model name')} placeholder={t('Model name')} mono value={value} onChange={(e) => onChange(e.target.value)} />}
       {!custom && current?.note && <span>{t(current.note)}</span>}
       {!custom && current && (() => {
         const r = resultFor(presetId, current.id)
@@ -43,7 +47,7 @@ export function ModelSelect({ presetId, value, onChange }: { presetId: PresetId;
           : <span className="text-rust">{t('Not tested')}</span>
       })()}
       <span className="text-ink-faint">{t('Price per million tokens: input / output')}</span>
-    </label>
+    </Field>
   )
 }
 
@@ -53,18 +57,17 @@ interface ModelChoices { current: string | null; models: { id: string; label: st
 export function LiveModelSelect({ value, onChange }: { value: string; onChange: (model: string) => void }) {
   const { t } = useApp()
   const [sightOnly, setSightOnly] = useState(false)
-  const { data, isLoading, isError } = useQuery({ queryKey: ['provider-models'], queryFn: () => api<ModelChoices>('assistant/provider/models'), staleTime: 5 * 60_000 })
+  const { data, isLoading, isError } = useQuery({ queryKey: qk.providerModels, queryFn: () => api<ModelChoices>('assistant/provider/models'), staleTime: 5 * 60_000 })
   if (isLoading) return <p className="text-xs text-ink-soft">{t('Loading the list of models…')}</p>
   if (isError || !data?.models.length) return null
   const shown = data.models.filter((m) => !sightOnly || m.vision || m.id === value)
   const current = data.models.find((m) => m.id === value)
   return (
     <div className="flex flex-col gap-1.5 text-xs text-ink-soft">
-      <label className="flex flex-col gap-1">
-        {t('Every model your key can use, newest first')}
+      <Field label={t('Every model your key can use, newest first')}>
         <Select aria-label={t('Model')} value={value} onChange={onChange} options={shown.map((m) => ({ value: m.id, label: `${m.label}${m.price ? `, ${m.price}` : ''}${m.vision ? ` · ${t('sees pictures')}` : ''}` }))} />
-      </label>
-      <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-[var(--ink)]" checked={sightOnly} onChange={(e) => setSightOnly(e.target.checked)} />{t('Only models that see pictures')}</label>
+      </Field>
+      <CheckRow checked={sightOnly} onChange={(e) => setSightOnly(e.target.checked)} label={t('Only models that see pictures')} />
       {current?.vision === false && <p role="status" className="text-destructive">{t('This model cannot see pictures, so the assistant will not read scans, letters or photos. Choose another marked “sees pictures”.')}</p>}
       {current && current.vision === null && <p>{t('The service does not say whether this model sees pictures. If the assistant cannot read scans, choose another.')}</p>}
     </div>
@@ -93,8 +96,8 @@ export function ProviderForm({ onDone }: { onDone?: () => void }) {
     try {
       await api('assistant/provider', { method: 'PUT', json: { provider: id, key, ...(model.trim() ? { model: model.trim() } : {}), ...(preset.folder ? { folder } : {}) } })
       setKey('')
-      await qc.invalidateQueries({ queryKey: ['provider'] })
-      await qc.invalidateQueries({ queryKey: ['settings'] })
+      await qc.invalidateQueries({ queryKey: qk.provider })
+      await qc.invalidateQueries({ queryKey: qk.settings })
       router.refresh()
       onDone?.()
     } catch (err) {
@@ -106,35 +109,33 @@ export function ProviderForm({ onDone }: { onDone?: () => void }) {
   return (
     <form className="flex flex-col gap-3 text-sm" onSubmit={connect}>
       <PayChoice value={pay} onChange={(v) => { setPay(v); if (v === 'free' && !ASSISTANT_PLANS[id]?.free) { const first = PRESETS.find((p) => ASSISTANT_PLANS[p.id]?.free); if (first) { setId(first.id); setModel('') } } }} />
-      <fieldset className="flex flex-col gap-1.5">
-        <legend className="mb-1 text-xs text-ink-soft">{t('Choose a provider')}</legend>
+      <p className="-mb-1 text-xs text-ink-soft">{t('Choose a provider')}</p>
+      <ChoiceGroup columns={1} label={t('Choose a provider')} value={id} onChange={(next) => { setId(next as typeof id); setError(''); setModel('') }}>
         {REGIONS.map(([region, title]) => PRESETS.some((p) => p.region === region && shown(p)) && (
           <div key={region} className="flex flex-col gap-1.5">
             <p className="mt-1 text-xs text-ink-faint">{t(title)}</p>
             {PRESETS.filter((p) => p.region === region && shown(p)).map((p) => (
-              <label key={p.id} className={`flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 ${p.id === id ? 'border-ink bg-white' : 'border-border'}`}>
-                <input type="radio" name="provider" className="mt-0.5 accent-[var(--ink)]" checked={p.id === id} onChange={() => { setId(p.id); setError(''); setModel('') }} />
-                <span className="min-w-0"><span className="flex items-center gap-1.5 font-medium">{p.icon && <Brand name={p.icon} />}{p.label}</span>{p.pitch && <span className="block text-xs text-ink-soft">{t(p.pitch)}</span>}<PlanLines free={ASSISTANT_PLANS[p.id]?.free} paid={ASSISTANT_PLANS[p.id]?.paid} show={pay} /></span>
-              </label>
+              <ChoiceCard key={p.id} value={p.id} title={<span className="flex items-center gap-1.5">{p.icon && <Brand name={p.icon} />}{p.label}</span>} description={p.pitch ? t(p.pitch) : undefined}>
+                <PlanLines free={ASSISTANT_PLANS[p.id]?.free} paid={ASSISTANT_PLANS[p.id]?.paid} show={pay} />
+              </ChoiceCard>
             ))}
           </div>
         ))}
-      </fieldset>
+      </ChoiceGroup>
       <ol className="flex flex-col gap-2">
         <li><span className="text-ink-soft">1.</span> <a className="inline-flex items-center gap-1 underline" href={preset.keysUrl} target="_blank" rel="noreferrer noopener">{t('Open the keys page of')} {preset.label} <ExternalLink size={12} /></a></li>
         <li><span className="text-ink-soft">2.</span> {t(preset.howTo)}. <span className="text-ink-soft">{t('The service\'s site is in English: look for these words.')}</span></li>
         <li className="flex flex-col gap-1.5"><span><span className="text-ink-soft">3.</span> {t('Copy the key and paste it here')}</span>
-          <input type="password" autoComplete="off" spellCheck={false} aria-label={t('Provider key')} placeholder={t('Provider key')} className={`${inputClass} font-mono`} value={key} onChange={(e) => { setKey(e.target.value); setError('') }} />
+          <Input type="password" autoComplete="off" aria-label={t('Provider key')} placeholder={t('Provider key')} mono value={key} onChange={(e) => { setKey(e.target.value); setError('') }} />
         </li>
         {preset.folder && <li className="flex flex-col gap-1.5"><span><span className="text-ink-soft">4.</span> {t('Paste the folder ID')}</span>
-          <input autoComplete="off" spellCheck={false} aria-label={t('Folder ID')} placeholder={t('Folder ID')} className={`${inputClass} font-mono`} value={folder} onChange={(e) => { setFolder(e.target.value); setError('') }} />
+          <Input autoComplete="off" aria-label={t('Folder ID')} placeholder={t('Folder ID')} mono value={folder} onChange={(e) => { setFolder(e.target.value); setError('') }} />
         </li>}
       </ol>
       {!preset.models.some((m) => resultFor(preset.id, m.id)) && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft">{t('We have not tested this service\'s models. OpenRouter is the safer pick.')}</p>}
-      <details>
-        <summary className="cursor-pointer text-ink-soft">{t('For experts: choose the model yourself')}</summary>
+      <Disclosure title={t('For experts: choose the model yourself')}>
         <div className="mt-2"><p className="mb-1 text-xs text-ink-soft">{t('If you do not choose, the app takes a tested model and then moves by itself to the newest one in its line.')}</p><ModelSelect presetId={id} value={model} onChange={setModel} /></div>
-      </details>
+      </Disclosure>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       <Button disabled={busy || key.trim().length < 10 || (!!preset.folder && folder.trim().length < 10)}>{t(busy ? 'Checking the key…' : 'Check and connect')}</Button>
     </form>
@@ -155,7 +156,7 @@ export default function AssistantSetup({ state, open, onClose, width, dock, onWi
       <PanelEdge width={dock || width} onWidth={onWidth} />
       <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
         <h2 className="flex-1 font-serif text-lg font-medium">{t('Assistant')}</h2>
-        <DialogControl label={t('Close')} onClick={onClose} />
+        <CloseButton onClick={onClose} />
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         {reason === 'no-key' && !state.canFix && <p>{t('The assistant is not connected yet. The owner of the archive can connect it.')}</p>}

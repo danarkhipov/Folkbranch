@@ -393,7 +393,36 @@ The table is sorted by the number of distinct looks per job. Jobs are matched fr
 - **Components**: `ui/button.tsx` (variants primary, secondary, ghost, danger, bar, pill, dashed, link; sizes xs to lg; `icon`, `on`, `tone`, `leading`, `trailing`, `loading`, `asChild`), `ui/icon-button.tsx` (`IconButton`, required `aria-label`, `tone`, `reveal`), `ui/chip.tsx` (`Chip`: status tones, choice chip, removable).
 - **Focus**: one outline for everything that takes focus; no ring shadow, fill or border change. `data-force-focus` draws it without focus (gallery).
 - **Gallery**: `/dev/kit` (404 in a production build unless `KIT_GALLERY=1`; `tests/ui/serve.mjs` sets it), `tests/ui/kit-gallery.mjs`.
+- **Guardrails**: ESLint `no-restricted-syntax` on raw `button`, `select` and checkbox/radio `input` outside `components/ui`, with today's cases in `eslint-suppressions.json` (`eslint --prune-suppressions` after a migration); `tests/ui-inventory.test.ts` fails when a number in `docs/ui-inventory.json` goes up (run `node scripts/ui-inventory.mjs` and commit it after a migration).
 - **Left for later phases**: `person-pages`, `page-*`, `person-fields`, `person-details`, `ui/date-input`, icon files (other branches); choice cards, segmented controls, switches, menus, field-look triggers, text-field inputs, `Select` small/quiet 44 px hit area (phases 2 to 4); the private families of the chart and the map.
+
+## 7. Phase 2 and the first half of phase 3: what is in the code
+
+**Components** (all in `components/ui`, all in the gallery at `/dev/kit` in every state, with the forced focus ring):
+
+| Component | What it is | Replaced |
+|---|---|---|
+| `Field` (`field.tsx`) | name above or inline, `hint`, `error` (announced), `required`, `group` for several controls; hint and error are tied to the control with `aria-describedby` through a context that `Input`, `Textarea`, `Select`, `PickerButton` and `Checkbox` read | 36 hand-written `<label className="flex flex-col gap-1 text-xs text-ink-soft">` blocks, the `Field` that had no error |
+| `Input`, `Textarea` (`input.tsx`, `textarea.tsx`) | `size` md 36 / sm 32 (both 44 on touch), `leading` icon, `mono`, `invalid`, `variant="inline"` (the card's frameless text, `.inline-input`), `prose` and `grow` on Textarea; the spell-check policy lives here (short text off, `prose` on) | 17 raw `<input>`/`<textarea>` with `inputClass`, the four hand-drawn search boxes with an absolutely placed icon, the note box with a wrapper and `!important` overrides |
+| `Select` (`select.tsx`) | `size` md / sm / quiet, `searchable` (list with a search box), `invalid`; `PickerButton` is the same box for a person, a kind or a place that opens something else | `look="field|small|quiet"` renamed, six hand-drawn picker triggers |
+| `Switch`, `SwitchRow`, `Checkbox`, `Radio`, `CheckRow`, `CheckMark` | the bare switch, the row with its words, native boxes, the drawn tick box of a row that is itself the checkbox | the second switch of the AI settings, 14 native checkboxes and radios, three hand-drawn tick boxes |
+| `DateInput` | same behaviour and stored forms; height from the token, the focus ring drawn with `:has(:focus-visible)`, an error state, a 44 px clear button on touch | its own `ring-2` focus |
+| `Segmented`, `SEGMENT*` (`segmented.tsx`) | one control for "pick one of a few": a radio group (arrow keys move and pick, one tab stop), `iconOnly`, `fill`, `wrap`, a disabled group shows the words | the card's `Segmented`, quick add's pair, the relationship direction, the connect-to choice, how to pay |
+| `ChoiceGroup`, `ChoiceCard` | radio cards with a name and a sentence | the cards of the import dialog, the map, the date format, two cloud services, the AI provider list |
+| `Tabs` | the same track and segment as `Segmented`; the ring is drawn inside the tab | the shadcn tabs and the `!important` focus override for the card's tabs |
+| `EmptyState` | one sentence, optional advice, icon and button; `align` start or center | 17 "No X yet" lines in five text styles |
+| `Disclosure` (`section.tsx`) | the browser's `<details>` with the kit's summary; `name` makes a group exclusive; `level` section or quiet | 9 raw `<details>` |
+
+**Numbers** (before this work at 24c6fd6, after; `docs/ui-inventory.json`): raw controls outside the kit 262 to 175; raw buttons 168 to 158; button looks 83 to 82; one-off class families 262 to 235; `!important` in globals.css 49 to 47; looks of switch, checkbox and radio 17 to 7; text input looks 12 to 7; textarea and inline text looks 7 to 4; raw `<input>` 78 to 23 (the rest are hidden file inputs, the page editor's and a range); raw `<textarea>` 7 to 2; raw `<details>` 15 to 6; CSS lines 1069 to 1077 (the `field-sizing` block below); kit component uses 661 to 849.
+
+**Modern platform features used here** (evergreen browsers, each with a fallback where one is needed):
+- `field-sizing: content` sizes the card's text boxes (`GrowText`) and `Textarea grow` to their text; the mirror span with `attr(data-value)` stays under `@supports not (field-sizing: content)` for Firefox and older Safari. The note box of the marker editor no longer needs a wrapper or `!important`.
+- `:has(:focus-visible)` (Tailwind `has-focus-visible`) draws the focus ring of the date box around its parts; `:focus-visible` with `outline` is still the one ring everywhere.
+- `<details name>` for `Disclosure` (keyboard, find in page and the open state are the browser's); `useId` ties labels, hints and errors; Radix `RadioGroup` gives `Segmented` and `ChoiceGroup` the radio keyboard model that was hand-written before.
+- Container queries (`@md`) for the choice cards' columns; `text-wrap: pretty` on hints and empty states; `accent-color` for native boxes; logical units and `color-mix()` already in the stylesheet are kept.
+- Not done yet: cascade layers for the whole stylesheet (a change of every rule's specificity: its own phase, with the 47 remaining `!important` as its list), `<dialog>`, the Popover API and CSS anchor positioning (phase 4: Dialog, Popover, Menu, Tooltip, with Radix as the fallback), `interpolate-size` and `@starting-style` for open and close animations (phase 4), View Transitions for panels.
+
+**Left for phases 3 (rest), 4 and 5**: `Row` (unify `card-row.tsx`, `person-row.tsx`, the `.crow` lists), the legend's tabs and the map's follow chip (own CSS, own keyboard code; they should become `Tabs` and `Segmented`), `GrowText` itself (still a wrapper in `person-fields.tsx`, used by the page editor's title); overlays (Dialog, Popover, Menu, Combobox for the person and kind pickers, Panel, Tooltip); the remaining 158 raw buttons and 47 `!important`.
 
 ## 7. Save indicator
 
@@ -404,3 +433,72 @@ Decision: the slot is a status, never a button, unless the person can act.
 - **Real buttons** only for what can be acted on: `Retry` (stalled), `Resolve` (refused or conflicting changes; opens the panel with Keep mine, Discard and Recovery) and `Sign in`. Small secondary `Button` with a Lucide icon and the label; the label hides in the compact and phone bars, the name stays.
 - The icon sits in a fixed 20 px box, so nothing moves when the state changes; the words unfold from a `0fr` grid column. Motion is CSS only, inside `@media (prefers-reduced-motion: no-preference)`; with reduced motion the icons are the same and static. Entry of a new icon uses `@starting-style`.
 - One `role="status"` `aria-live="polite"` region holds the screen-reader text (not every quick save is announced: waiting, trouble and recovery are). Timing lives in `lib/sync/indicator.ts` (tested with fake timers in `tests/sync-indicator.test.ts`); the browser check is `tests/ui/save-indicator.mjs`.
+
+## Actions and surfaces
+
+The owner's rule: every close control is one component; a button is a component, never a raw element or a bare icon; if two buttons do the same thing they draw the same icon; inputs, selects and menus come from the kit. What is still not done is listed, from the code, in [UI-KIT-REMAINING.md](UI-KIT-REMAINING.md) (`node scripts/ui-reuse-audit.mjs` writes it).
+
+### The action registry (`components/ui/actions.ts`)
+
+One entry per thing a person can do: the Lucide icon, the default name (a phrase of `locales/*.json`), the tone, and a shortcut for the tooltip. 48 actions: close, dismiss, remove, clear, stop, delete, revoke, back, forward, previous, next, undo, redo, history, restore, edit, add, search, settings, filter, sort, more, expand, collapse, fullscreen, copy, download, upload, print, share, link, unlink, show, hide, lock, retry, save, cancel, confirm, info, help, warning, error, success, drag, zoomIn, zoomOut, fit.
+
+| Rule | Icons |
+|---|---|
+| X takes something off the screen or out of a list and destroys nothing | close, dismiss (a notice), remove (a token, a person from a list), clear (a field's value), stop (a mode): `X` |
+| A bin destroys, and the label says what | delete: `Trash2` (lucide 1.x draws it as `lucide-trash`) |
+| A way in is closed | revoke (a share link, an invitation, a key, someone's access): `Ban` |
+| Taking back and bringing back the last change | undo `Undo2`, redo `Redo2` (Ctrl/⌘+Z, Ctrl/⌘+Shift+Z in the tooltip) |
+| The list of changes, and going back to an older state | history `History`; restore (roll the archive back to a point, bring back a deleted thing, reset) `RotateCcw` |
+| Where one came from vs a sequence | back `ArrowLeft` (a settings page, a menu's first view); previous / next `ChevronLeft` / `ChevronRight` (photos, events, pages); a chevron beside a heading only folds |
+| Words, not icons | save, cancel, confirm are text buttons (`textOnly`); a Cancel never carries an X |
+| Copy and its state | copy `Copy`; `Check` is the "copied" state, not an action |
+
+Object icons (Heart for a spouse, Baby for a child, a page's own icon) stay where they say *what* an action acts on; the action icon is the registry's.
+
+### Components
+
+| Component | File | What |
+|---|---|---|
+| `IconButton action=…` | `icon-button.tsx` | icon, name, tooltip with shortcut and tone from the registry; `aria-label` overrides the name for context ("Remove: Anna") |
+| `ActionButton action=…` | `action-button.tsx` | a text `Button` whose icon leads; `withIcon` for a words-only action |
+| `ActionIcon action=…` | `action-button.tsx` | the icon alone, for a Button with other words, a menu row, a status line |
+| `CloseButton` | `icon-button.tsx` | the one X: `size="corner"` (dialog, panel, popover, banner, toast; 32 px, 44 under a finger, the `.dlg-ctl` look) or `size="inline"` (chip, field; 16 px, 44 under a finger); `action` close, dismiss, remove, clear, stop. The kit `Dialog`, `Toast`, `Chip` and `DateInput` use it |
+| `DialogControl` | `icon-button.tsx` | the corner neighbours of the X: expand, collapse, full screen, `action="more"`, `action="delete"` |
+| `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter` | `panel.tsx` | the non-modal floating panel: `variant="sheet"` (the left side sheet: History, Review) or `"card"`; header = title, subtitle, icon, actions, the CloseButton; Escape closes |
+| `Menu`, `MenuItem action=…`, `ContextMenu…` | `menu.tsx` | shadcn/ui dropdown-menu and context-menu (registry new-york-v4) on the kit's tokens: items 36 px (44 under a finger), the action's icon first, a shortcut at the end, a destructive item red |
+| `ConfirmDialog`, `AlertDialog…` | `alert-dialog.tsx` | shadcn/ui alert-dialog: role=alertdialog, Cancel and Escape say no |
+| `Kbd` | `kbd.tsx` | shadcn/ui kbd; `keys="mod+Z"` writes ⌘Z on a Mac, Ctrl+Z elsewhere, the same on the server and the first render (no hydration mismatch) |
+| `Button variant="bare"` | `button.tsx` | the clickable area of a row, a card or a picture: no look of its own, the container draws it. Use it only where the look comes from the thing the button is part of; anything that looks like a button is a `Button`, `IconButton`, `Chip` or `MenuRow` |
+| `FileInput`, `Range` | `file-input.tsx` | the hidden file chooser behind a kit button (`ref.current?.click()`), and the native slider in the app's ink: the only places `<input type="file">` and `type="range"` are written |
+| `Portal`, `useOutsidePress` | `overlay.tsx` | the two things every box that follows a point on the chart needs: a synchronous portal into the body, and "a press elsewhere closes it". Radix Popover stays the choice for anything that hangs from a trigger |
+
+shadcn/ui: the registry (`https://ui.shadcn.com/r/styles/new-york-v4/*.json`) answered; dropdown-menu, context-menu, alert-dialog and kbd were taken from it and restyled by hand rather than written by `shadcn add` (which would overwrite the kit's look and add its own tokens). Not added, and why: sheet (our panels are not modal: `Panel`), drawer/vaul (no use yet), sonner (it cannot place a notice in the free gap between panels or keep the Undo and the clock of `Toast`), breadcrumb (`page-crumbs` has its own overflow menu), hover-card, scroll-area, separator, toggle, toggle-group (`Segmented` covers it), badge (`Chip`), avatar, skeleton, table (no consumer).
+
+### Guards
+
+- ESLint (`eslint.config.mjs`, `REGISTRY_ICONS`): a feature file may not import the Lucide icon of a registry action (X, Undo2, Redo2, Trash2, Pencil, Ellipsis, History, RotateCcw, Printer, Copy, Download, Upload, Settings, …); it uses the action. Existing imports are in `eslint-suppressions.json` and only go down.
+- `tests/ui/kit-gallery.mjs`: every action of the registry is shown and named; the same action draws the same icon everywhere in the gallery; every corner close is an X of 32 px (44 on a phone); Enter on a panel's X and Escape inside it close it; the menu opens, its items are named, 36/44 px tall, lead with their action's icon, Escape gives focus back; Escape on a confirmation answers no.
+- `tests/dialog-controls.test.ts`: no hand-made close or corner control; the kit dialog's close is the CloseButton.
+- `scripts/ui-reuse-audit.mjs`: the numbers in UI-KIT-REMAINING.md (raw buttons, close and undo variants, actions with several icons, overlays, inputs) only go down.
+
+### Redo
+
+Redo existed for the keyboard (Ctrl+Shift+Z, Ctrl+Y: an undo of an undo, `undoTarget` in `components/undo-keys.ts`); the History panel's buttons call the same function (`useUndoRedo`), so the semantics did not change. The page editor's Undo and Redo are the editor's own (BlockNote `editor.undo()` / `redo()`, what Ctrl+Z does inside the text).
+
+
+### Wave 3 (after wave 2)
+
+Numbers, from `node scripts/ui-inventory.mjs` and `node scripts/ui-reuse-audit.mjs` (wave 2 end to wave 3 end): raw `<button>` outside the kit 41 to 4 (the chart canvas's own cards and handle); raw `<button>` and `role=` controls in the audit 45 to 8 (the same four, `fan-chart`, `mention-menu`, `retry-screen`); raw controls outside the kit 58 to 9; raw `<input>` 17 to 7, none outside the kit now (file and range inputs are `FileInput` and `Range`; the 7 are the kit's own files); button looks 25 to 8; one-off class families 160 to 140; hand-built overlays 10 to 4 (two editor suggestion lists, the page tree's `role=tree`, the model-name datalist; all four stay with a reason); `!important` in globals.css 28 to 10 (declarations; 5 lines).
+
+What honestly did not change: the rows with their own CSS (`chronicle-*`, `geno-row`, the marker swatches and icon grid, the histogram bins, `map-layers` kind rows) are now `Button variant="bare"` inside, so they go through the kit's element, but they still draw themselves; turning them into `Row`, `PersonRow` or `Chip` changes heights, radii or the years column, so it needs a design decision. The overlays that follow a point on the chart (`tie-linkbar`, `marker-list`, the map's place card) are not Radix popovers, with the reason in `ui/overlay.tsx`. The 10 `!important` declarations left fight inline styles the code writes (`.bottom-row`, `.view-tools`, `.side-sheet`, Leaflet's atlas label) or must beat every animation (reduced motion). BlockNote's CSS still cannot be put in a cascade layer (see UI-KIT-REMAINING.md), so its rules are beaten by specificity instead; the computed styles of the editor, its inline code, its slash menu and its padding were compared in a browser before and after.
+
+
+### Wave 4 (after wave 3)
+
+The rows that still had their own CSS went onto the kit. Numbers (`node scripts/ui-inventory.mjs`, wave 3 end to wave 4 end): CSS classes 339 to 316, lines of globals.css 1109 to 1071, one-off class families 140 to 139; raw controls, button looks, chip looks and `!important` did not move (they were already at the floor the ratchet allows). Browser checks: `family-overview`, `marker-list`, `chart-marks`, `own-marker`, `map-chronicle`, `chronicle-playback`, `chronicle-editor`, `genogram-tab` pass; screenshots before and after were compared by eye.
+
+- Chronicle: a relative's line in an entry is a `Row` with a `RowMain` (face as the lead, year as the trail, the line of text under the name); "All entries" rows are `Row`s (the open entry is `selected`, no more accent bar); the entry switch on phones is `Chip`s; the toolbar's prev/next/add are plain `IconButton`s and "All entries" a `Button variant="bar"`; the retry and story buttons use kit classes. The `.chronicle-line*`, `-face`, `-switch`, `-story`, `-near`, `-list*`, `-icon`, `-tool` rules are gone. Visible changes: the relative's name is above its text (the text was indented under the face), rows are 36 px with the kit's 10 px radius (were 6 px), the toolbar icons are 32 px (were 32 to 44).
+- Marker list (`geno-row`): `Row` + `RowMain` + `RowBadge` (whose size may now be a CSS length, so the badge scales with the chart's zoom), the type tokens of the list follow its own scaled size. Five rules of `.geno-row*` went; the opening animation reads `.crow-badge` and `.crow-text`. Visible changes: rows are 1 to 2 px tighter, the category line is the kit's meta line.
+- Icon grids and colour swatches (marker editor, page icon picker): `IconGrid`, `IconGridItem`, `ColorSwatch` in `components/ui/icon-grid.tsx`, built on `IconButton`. Icon cells are 44 px (were 40 and 36), swatches 36 px (were 32 desktop, 40 phone). One implementation instead of three copies.
+- Stays: the histogram bins and month cells of the family overview are chart bars, not rows or chips (their height is data); they stay `Button variant="bare"`.
+

@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SwitchRow } from '@/components/ui/switch'
 import { api, useApp } from '@/lib/client'
@@ -19,6 +19,11 @@ import { useMarkerKinds, useMarkerWords } from '../genogram'
 import { MarkerBadge } from '../marker-badge'
 import { MarkerKindFields } from '../marker-kind-fields'
 import { TieSwatch, useTieKinds, useTieWords } from '../genogram-ties'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { Checkbox } from '@/components/ui/checkbox'
+import { EmptyState } from '@/components/ui/empty-state'
+import { qk } from '@/lib/query-keys'
 
 interface Draft { id: string | null; label: string; description: string; category: string; newCategory: string; color: MarkerColor; icon: string; image: string | null; sensitive: boolean; hidden: boolean }
 
@@ -32,7 +37,7 @@ export function GenogramSettings() {
   const edit = (fn: (d: Draft) => Draft) => setDraft((d) => d && fn(d))
   const own = kinds.filter((k) => !k.builtin)
   const ownCategories = [...new Set(own.map((k) => k.category).filter((c) => !catalogueCategory(c) && c !== OWN_CATEGORY))]
-  const refresh = () => qc.invalidateQueries({ queryKey: ['marker-kinds'] })
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.markerKinds })
   const fail = (e: unknown) => notify(`${t('Could not save')}: ${(e as Error).message}`)
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); await refresh() } catch (e) { fail(e) } finally { setBusy(false) } }
 
@@ -56,9 +61,9 @@ export function GenogramSettings() {
   }
   const { kinds: tieKinds } = useTieKinds()
   const tieWords = useTieWords()
-  const toggleTie = (k: TieKind, shown: boolean) => run(async () => { await api(`tie-kinds/${encodeURIComponent(k.id)}`, { method: 'PUT', json: { hidden: !shown } }); await qc.invalidateQueries({ queryKey: ['tie-kinds'] }) })
+  const toggleTie = (k: TieKind, shown: boolean) => run(async () => { await api(`tie-kinds/${encodeURIComponent(k.id)}`, { method: 'PUT', json: { hidden: !shown } }); await qc.invalidateQueries({ queryKey: qk.tieKinds }) })
   const toggleBuiltin = (k: MarkerKind, shown: boolean) => run(() => api(`marker-kinds/${encodeURIComponent(k.id)}`, { method: 'PUT', json: { hidden: !shown } }))
-  const setIdentity = (on: boolean) => run(async () => { await api('genogram', { method: 'PUT', json: { identity: on } }); await qc.invalidateQueries({ queryKey: ['genogram'] }) })
+  const setIdentity = (on: boolean) => run(async () => { await api('genogram', { method: 'PUT', json: { identity: on } }); await qc.invalidateQueries({ queryKey: qk.genogram }) })
 
   if (!ready) return null
   return (
@@ -66,20 +71,20 @@ export function GenogramSettings() {
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-serif text-base font-medium">{t('Your own markers')}</h3>
-          {canEdit && !draft && <button type="button" className="bar-btn border border-border" onClick={() => setDraft({ id: null, label: '', description: '', category: OWN_CATEGORY, newCategory: '', color: OWN_COLOR, icon: 'tag', image: null, sensitive: true, hidden: false })}><Plus size={14} /> {t('New marker')}</button>}
+          {canEdit && !draft && <Button type="button" variant="secondary" onClick={() => setDraft({ id: null, label: '', description: '', category: OWN_CATEGORY, newCategory: '', color: OWN_COLOR, icon: 'tag', image: null, sensitive: true, hidden: false })}><Plus size={14} /> {t('New marker')}</Button>}
         </div>
         <p className="text-xs text-ink-soft">{t('For what the catalogue does not have. A new marker is seen only by editors until you say otherwise.')}</p>
         {draft && !draft.id && <KindForm draft={draft} ownCategories={ownCategories} busy={busy} onChange={edit} onSave={save} onCancel={() => setDraft(null)} />}
-        {!own.length && !draft && <p className="rounded-lg bg-muted px-3 py-2 text-ink-soft">{t('No markers of your own yet.')}</p>}
+        {!own.length && !draft && <EmptyState className="rounded-lg bg-muted px-3 py-2" title={t('No markers of your own yet.')} />}
         <ul className="flex flex-col gap-0.5">
           {own.map((k, i) => (
             <li key={k.id}>
               {draft?.id === k.id ? <KindForm draft={draft} ownCategories={ownCategories} busy={busy} onChange={edit} onSave={save} onCancel={() => setDraft(null)} /> : (
                 <CardRow as="div" actionsAlways wrap actions={canEdit && <>
-                      <button type="button" className="bar-btn !px-1.5" disabled={busy || i === 0} aria-label={`${t('Move up')}: ${k.label}`} title={t('Move up')} onClick={() => move(k, -1)}><ArrowUp size={14} /></button>
-                      <button type="button" className="bar-btn !px-1.5" disabled={busy || i === own.length - 1} aria-label={`${t('Move down')}: ${k.label}`} title={t('Move down')} onClick={() => move(k, 1)}><ArrowDown size={14} /></button>
-                      <button type="button" className="bar-btn !px-1.5" aria-label={`${t('Edit')}: ${k.label}`} title={t('Edit')} onClick={() => setDraft({ id: k.id, label: k.label, description: k.description, category: k.category, newCategory: '', color: k.color, icon: k.iconName, image: isImageIcon(k.icon) ? k.icon : null, sensitive: k.sensitive, hidden: k.hidden })}><Pencil size={14} /></button>
-                      <button type="button" className="bar-btn !px-1.5 text-destructive" aria-label={`${t('Delete')}: ${k.label}`} title={t('Delete')} onClick={() => void remove(k)}><Trash2 size={14} /></button>
+                      <Button type="button" variant="bar" icon disabled={busy || i === 0} aria-label={`${t('Move up')}: ${k.label}`} title={t('Move up')} onClick={() => move(k, -1)}><ArrowUp size={14} /></Button>
+                      <Button type="button" variant="bar" icon disabled={busy || i === own.length - 1} aria-label={`${t('Move down')}: ${k.label}`} title={t('Move down')} onClick={() => move(k, 1)}><ArrowDown size={14} /></Button>
+                      <Button type="button" variant="bar" icon aria-label={`${t('Edit')}: ${k.label}`} title={t('Edit')} onClick={() => setDraft({ id: k.id, label: k.label, description: k.description, category: k.category, newCategory: '', color: k.color, icon: k.iconName, image: isImageIcon(k.icon) ? k.icon : null, sensitive: k.sensitive, hidden: k.hidden })}><Pencil size={14} /></Button>
+                      <Button type="button" variant="bar" icon tone="danger" aria-label={`${t('Delete')}: ${k.label}`} title={t('Delete')} onClick={() => void remove(k)}><Trash2 size={14} /></Button>
                 </>}>
                   <CardRowMain as="div" lines="all" lead={<MarkerBadge kind={k} size={28} />} title={<span className="inline-flex items-center gap-1.5"><span className="break-anywhere">{k.label}</span>{k.sensitive && <Lock size={12} className="flex-none text-ink-soft" aria-label={t('Seen only by editors')} />}{k.hidden && <span className="rounded bg-muted px-1 text-xs text-ink-soft">{t('not offered')}</span>}</span>} meta={<span className="crow-meta">{words.category(k.category)}{k.description && ` · ${k.description}`}</span>} />
                 </CardRow>
@@ -107,7 +112,7 @@ export function GenogramSettings() {
                 {list.map((k) => (
                   <li key={k.id}>
                     <CardRow as="div" density="sm" disabled={!canEdit} className={cn(k.optIn && !identity && 'opacity-60')}>
-                    <CardRowMain as="label" align="start" lines="all" lead={<><input type="checkbox" className="mt-1.5 size-4 flex-none" disabled={!canEdit || busy} checked={!k.hidden} onChange={(e) => void toggleBuiltin(k, e.target.checked)} aria-label={`${t('Offer in the list')}: ${words.label(k)}`} /><MarkerBadge kind={k} size={26} /></>}
+                    <CardRowMain as="label" align="start" lines="all" lead={<><Checkbox className="mt-1.5" disabled={!canEdit || busy} checked={!k.hidden} onChange={(e) => void toggleBuiltin(k, e.target.checked)} aria-label={`${t('Offer in the list')}: ${words.label(k)}`} /><MarkerBadge kind={k} size={26} /></>}
                       title={<>{words.label(k)}{(k.sensitive || k.sensitiveWhileLiving) && <Lock size={12} className="flex-none text-ink-soft" aria-label={k.sensitive ? t('Seen only by editors') : t('Seen only by editors while the person is alive')} />}</>}
                       meta={<><span className="block text-xs leading-snug text-ink-soft">{words.description(k)}</span>{k.sensitiveWhileLiving && <span className="block text-xs text-ink-faint">{t('Readers see it once the person has died.')}</span>}</>} />
                   </CardRow>
@@ -137,7 +142,7 @@ export function GenogramSettings() {
                   {list.map((k) => (
                     <li key={k.id}>
                       <CardRow as="div" density="sm">
-                        <CardRowMain as="label" align="start" lines="all" lead={<><input type="checkbox" className="mt-1.5 size-4 flex-none" disabled={busy} checked={!k.hidden} onChange={(e) => void toggleTie(k, e.target.checked)} aria-label={`${t('Offer in the list')}: ${tieWords.label(k)}`} /><TieSwatch kind={k} className="mt-2" /></>}
+                        <CardRowMain as="label" align="start" lines="all" lead={<><Checkbox className="mt-1.5" disabled={busy} checked={!k.hidden} onChange={(e) => void toggleTie(k, e.target.checked)} aria-label={`${t('Offer in the list')}: ${tieWords.label(k)}`} /><TieSwatch kind={k} className="mt-2" /></>}
                           title={<><span className="break-anywhere">{tieWords.label(k)}</span>{(k.sensitive || k.sensitiveWhileLiving) && <Lock size={12} className="flex-none text-ink-soft" aria-label={k.sensitive ? t('Hidden from readers by default') : t('Seen only by editors while the person is alive')} />}</>}
                           meta={<span className="block text-xs leading-snug text-ink-soft">{tieWords.description(k)}</span>} />
                       </CardRow>
@@ -173,32 +178,30 @@ function KindForm({ draft, ownCategories, busy, onChange, onSave, onCancel }: { 
     <form className="flex flex-col gap-2.5 rounded-lg border border-border bg-paper/60 p-3" onSubmit={(e) => { e.preventDefault(); if (draft.label.trim()) onSave(draft) }}>
       <div className="flex items-center gap-2.5">
         <MarkerBadge kind={preview} size={34} />
-        <input className={inputClass} value={draft.label} maxLength={40} onChange={(e) => set({ label: e.target.value })} placeholder={t('Name, up to 40 characters')} aria-label={t('Name of the marker')} autoFocus />
+        <Input value={draft.label} maxLength={40} onChange={(e) => set({ label: e.target.value })} placeholder={t('Name, up to 40 characters')} aria-label={t('Name of the marker')} autoFocus />
       </div>
-      <input className={inputClass} value={draft.description} maxLength={140} onChange={(e) => set({ description: e.target.value })} placeholder={t('What it means, in one line (optional)')} aria-label={t('What it means')} />
+      <Input value={draft.description} maxLength={140} onChange={(e) => set({ description: e.target.value })} placeholder={t('What it means, in one line (optional)')} aria-label={t('What it means')} />
       <div className="grid gap-2 sm:grid-cols-2">
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-ink-soft">{t('Category')}</span>
-          <Select look="field" aria-label={t('Category')} value={draft.category} onChange={pickCategory} options={[
+        <Field label={t('Category')}>
+          <Select aria-label={t('Category')} value={draft.category} onChange={pickCategory} options={[
             ...MARKER_CATEGORIES.map((c) => ({ value: c.id, label: t(c.label) })),
             { value: OWN_CATEGORY, label: t('Own markers') },
             ...ownCategories.map((c) => ({ value: c, label: c })),
             { value: '+', label: t('New category…') },
           ]} />
-        </label>
+        </Field>
         {draft.category === '+' && (
-          <label className="flex flex-col gap-0.5">
-            <span className="text-xs text-ink-soft">{t('Name of the new category')}</span>
-            <input className={inputClass} value={draft.newCategory} maxLength={40} onChange={(e) => set({ newCategory: e.target.value })} />
-          </label>
+          <Field label={t('Name of the new category')}>
+            <Input value={draft.newCategory} maxLength={40} onChange={(e) => set({ newCategory: e.target.value })} />
+          </Field>
         )}
       </div>
       <MarkerKindFields value={draft} onChange={set} />
       <SwitchRow title={t('Seen only by editors')} description={t('Readers and view links do not see it on any card.')} checked={draft.sensitive} onChange={(sensitive) => set({ sensitive })} />
       <SwitchRow title={t('Offer in the list')} description={t('Off: it is not offered when adding markers; cards that have it keep it.')} checked={!draft.hidden} onChange={(on) => set({ hidden: !on })} />
       <div data-marker-actions className="sticky bottom-0 z-10 -mx-3 -mb-3 flex gap-2 rounded-b-lg border-t border-border bg-paper px-3 py-2">
-        <button type="submit" className="bar-btn border border-border font-medium" disabled={busy || !draft.label.trim() || (draft.category === '+' && !draft.newCategory.trim())}>{t('Save')}</button>
-        <button type="button" data-settings-cancel className="bar-btn" onClick={onCancel}>{t('Cancel')}</button>
+        <Button type="submit" variant="secondary" className="font-medium" disabled={busy || !draft.label.trim() || (draft.category === '+' && !draft.newCategory.trim())}>{t('Save')}</Button>
+        <Button type="button" data-settings-cancel variant="secondary" onClick={onCancel}>{t('Cancel')}</Button>
       </div>
     </form>
   )

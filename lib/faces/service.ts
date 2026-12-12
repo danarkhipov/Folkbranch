@@ -9,7 +9,7 @@ import { getSetting, tell, setSetting } from '../ops/settings'
 import { seal, unseal } from '../sealed'
 import { FACE_PRESETS, faceChoices, facePreset, type FaceBox, type FaceId, type FaceMatch, type FaceSize } from './presets'
 import { refuseInDemo } from '../demo-mode'
-
+import { askService } from '../ops/http'
 const purpose = 'face-key'
 const MAX_BYTES = 10 * 1024 * 1024
 const MAX_REFERENCES = 12
@@ -108,11 +108,7 @@ const input = z.object({
   limitRequests: z.number().int().min(0).max(1_000_000).optional(),
 })
 
-async function ask(url: string, init: RequestInit, timeout = 30_000) {
-  const res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeout) }).catch(() => null)
-  if (!res) throw new OpError(502, tell('Could not reach the service. Check the address and the server\'s internet'))
-  return res
-}
+const ask = askService
 
 const sha256 = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
 const hmac = (key: string | Buffer, s: string) => createHmac('sha256', key).update(s).digest()

@@ -2,6 +2,7 @@
 // can disagree. Each version keeps its source and status; the person's own field holds whichever
 // is accepted, so the chart, the API and GEDCOM read one value as before.
 import type { Certainty, Claim, ClaimField, Person, Reliability, Source } from './types'
+import { newId } from '@/lib/util/id'
 
 export const CLAIM_FIELDS: ClaimField[] = ['birthDate', 'birthPlace', 'deathDate', 'deathPlace']
 export const NAME_FIELDS: ClaimField[] = ['givenName', 'patronymic', 'surname', 'maidenName']
@@ -10,7 +11,6 @@ export const RELIABILITY: Record<Reliability, string> = { original: 'original do
 type Subject = Pick<Person, 'claims' | 'sources' | 'certainty' | ClaimField>
 export type ClaimPatch = Partial<Pick<Person, 'claims' | 'certainty' | ClaimField>>
 
-const newId = () => Math.random().toString(36).slice(2, 10)
 const make = (field: ClaimField, value: string, sourceId: string | null, status: Claim['status']): Claim => ({ id: newId(), field, value, sourceId, status, reason: '', at: Date.now() })
 
 /** The field's value becomes a version of its own the first time a second one appears. */

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { appRight } from '@/lib/app-box'
-import { ArrowUpDown, CalendarDays, ChevronRight, GitFork, Map as MapIcon, BookMarked, ClipboardCheck, EyeOff, Clock, Minus, Plus, Printer, Search, Settings, Tags } from 'lucide-react'
+import { FlipVertical2, CalendarDays, ChevronRight, GitFork, Map as MapIcon, BookMarked, ClipboardCheck, EyeOff, Printer, Search, Settings, Tags } from 'lucide-react'
 import { showToast, hideToast } from '@/components/ui/toast'
 import { useIsMutating } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -19,7 +19,11 @@ import { setLegendOpen, useLegendOpen } from '@/lib/legend-open'
 import { setLegendRight } from './legend-anchor'
 import { closeLegend } from './legend-panel'
 import { setRootVar, removeRootVar } from '@/lib/root-var'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { SyncIndicator } from './sync-status'
+import { ActionIcon } from '@/components/ui/action-button'
+import { serverUp } from '@/lib/http'
 
 /** The folded bar holds its logo and a chevron, so it stays a small pill rather than a bare square. */
 const FOLDED_WIDTH = 58
@@ -69,17 +73,17 @@ export function MainBar({ folded, onHide, onShow, guest, familyName, present, mo
       <nav aria-label={t('Main menu')} ref={navRef} className={cn('float main-bar fixed left-3 top-3 z-10 flex items-center p-1', mode !== 'full' && mode, folded && 'folded')}>
         <AboutLogo folded={folded} />
         <ChevronRight size={14} className="bar-open" aria-hidden="true" />
-        <button className="show-bars" inert={!folded} title={t('Show panels')} data-hint={t('Bring the control panels back.')} aria-label={t('Show panels')} onClick={onShow} />
+        <Button variant="bare" className="show-bars" inert={!folded} title={t('Show panels')} data-hint={t('Bring the control panels back.')} aria-label={t('Show panels')} onClick={onShow} />
         <div className="bar-rest flex items-center gap-0.5" inert={folded}>
         <span className="family-name font-serif font-medium text-base px-2.5 max-w-[220px] truncate">{familyName}</span>
         {!guest && <SyncIndicator />}
         {present.length > 0 && <span className="presence" title={`${t('In the archive now_now')}: ${present.map((o) => o.name).join(', ')}`} aria-label={`${t('In the archive now_now')}: ${present.map((o) => o.name).join(', ')}`} role="img">{present.slice(0, 3).map((o) => <span key={o.id}>{o.name.slice(0, 1).toUpperCase()}</span>)}{present.length > 3 && <span>+{present.length - 3}</span>}</span>}
         <span className="sep w-px h-5 bg-border mx-0.5" />
-        <button className="bar-btn" aria-haspopup="dialog" aria-expanded={searchOpen} title={t('Search people')} data-hint={t('Find someone by name and show them on the chart.')} aria-label={t('Search people')} onClick={onSearch}><Search size={16} /> <span className="nav-label">{t('Search')}</span></button>
-        {!guest && canEdit && <button className="bar-btn relative" aria-expanded={side === 'review'} title={t('Edits to approve, unfinished cards and similar people.')} data-hint={t('Edits to approve, unfinished cards and similar people.')} aria-label={t('Review')} onClick={() => onSide(side === 'review' ? null : 'review')}><ClipboardCheck size={16} /> <span className="nav-label">{t('Review')}</span>{draftOps > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rust px-1 text-center text-xs leading-4 text-white">{draftOps}</span>}</button>}
-        {!guest && <button className="bar-btn" aria-expanded={side === 'history'} title={t('Who changed what. Any change can be rolled back.')} data-hint={t('Who changed what. Any change can be rolled back.')} aria-label={t('History')} onClick={() => onSide(side === 'history' ? null : 'history')}><Clock size={16} /> <span className="nav-label">{t('History')}</span></button>}
-        {!guest && <button className="bar-btn relative" aria-haspopup="dialog" aria-expanded={settingsOpen} title={t('Account, people and access, files, connections.')} data-hint={t('Account, people and access, files, connections.')} aria-label={newer ? `${t('Settings')}. ${t('A new version is out')}` : t('Settings')} onClick={onSettings}><Settings size={16} /> <span className="nav-label">{t('Settings')}</span>{newer && <span aria-hidden className="absolute right-1 top-1 size-2 rounded-full bg-[var(--accent)]" />}</button>}
-        <button className="bar-btn hide-bars" title={t('Hide panels')} data-hint={t('One button stays and the chart fills the screen.')} aria-label={t('Hide panels')} onClick={onHide}><EyeOff size={16} /></button>
+        <Button variant="bar" aria-haspopup="dialog" aria-expanded={searchOpen} title={t('Search people')} data-hint={t('Find someone by name and show them on the chart.')} aria-label={t('Search people')} onClick={onSearch}><Search size={16} /> <span className="nav-label">{t('Search')}</span></Button>
+        {!guest && canEdit && <Button variant="bar" className="relative" aria-expanded={side === 'review'} title={t('Edits to approve, unfinished cards and similar people.')} data-hint={t('Edits to approve, unfinished cards and similar people.')} aria-label={t('Review')} onClick={() => onSide(side === 'review' ? null : 'review')}><ClipboardCheck size={16} /> <span className="nav-label">{t('Review')}</span>{draftOps > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-rust px-1 text-center text-xs leading-4 text-white">{draftOps}</span>}</Button>}
+        {!guest && <Button variant="bar" aria-expanded={side === 'history'} title={t('Who changed what. Any change can be rolled back.')} data-hint={t('Who changed what. Any change can be rolled back.')} aria-label={t('History')} onClick={() => onSide(side === 'history' ? null : 'history')}><ActionIcon action="history" size={16} /> <span className="nav-label">{t('History')}</span></Button>}
+        {!guest && <Button variant="bar" className="relative" aria-haspopup="dialog" aria-expanded={settingsOpen} title={t('Account, people and access, files, connections.')} data-hint={t('Account, people and access, files, connections.')} aria-label={newer ? `${t('Settings')}. ${t('A new version is out')}` : t('Settings')} onClick={onSettings}><Settings size={16} /> <span className="nav-label">{t('Settings')}</span>{newer && <span aria-hidden className="absolute right-1 top-1 size-2 rounded-full bg-[var(--accent)]" />}</Button>}
+        <Button variant="bar" className="hide-bars" title={t('Hide panels')} data-hint={t('One button stays and the chart fills the screen.')} aria-label={t('Hide panels')} onClick={onHide}><EyeOff size={16} /></Button>
         {guest && <span className="nav-label px-2 text-xs text-ink-soft whitespace-nowrap">{t('Viewing by link')}</span>}
         </div>
       </nav>
@@ -92,26 +96,26 @@ export function ViewBar({ folded, onHide, onOverview, onPrint, overviewOpen, pri
   const { t } = useApp()
   return (
       <div aria-label={t('Chart view')} role="toolbar" inert={folded} className={cn('float view-bar flex items-center gap-0.5 p-1', crowded && 'crowded', folded && 'folded')}>
-        <button className="bar-btn" title={t(rootsBelow ? 'Elders at the bottom now. Show elders on top' : 'Elders on top now. Show elders at the bottom')} aria-label={t('Flip the chart')} onClick={onFlip}><ArrowUpDown size={15} /></button>
+        <Button variant="bar" title={t(rootsBelow ? 'Elders at the bottom now. Show elders on top' : 'Elders on top now. Show elders at the bottom')} aria-label={t('Flip the chart')} onClick={onFlip}><FlipVertical2 size={15} /></Button>
         <ViewMenu scope={scope} />
         {allGroups.length > 0 && (
           <Popover>
-            <PopoverTrigger asChild><button className={groups.length ? 'bar-btn on' : 'bar-btn'} title={t('Groups')} data-hint={t('Highlight people with the chosen tags.')} aria-label={t('Groups')}><Tags size={15} />{groups.length > 0 && ` ${groups.length}`}</button></PopoverTrigger>
+            <PopoverTrigger asChild><Button variant="bar" on={groups.length > 0} title={t('Groups')} data-hint={t('Highlight people with the chosen tags.')} aria-label={t('Groups')}><Tags size={15} />{groups.length > 0 && ` ${groups.length}`}</Button></PopoverTrigger>
             <PopoverContent side="top" align="start" className="w-56 text-sm flex flex-col gap-0.5 p-2 max-h-72 overflow-auto">
               {allGroups.map(([name, count]) => (
-                <label key={name} className="flex items-center gap-2 min-h-7 px-1 rounded hover:bg-muted cursor-pointer">
-                  <input type="checkbox" className="accent-[var(--ink)] size-4" checked={groups.includes(name)} onChange={(e) => onGroups(e.target.checked ? [...groups, name] : groups.filter((g) => g !== name))} />
+                <label key={name} className="flex items-center gap-2 min-h-7 px-1 rounded hover:bg-muted cursor-pointer pointer-coarse:min-h-11">
+                  <Checkbox checked={groups.includes(name)} onChange={(e) => onGroups(e.target.checked ? [...groups, name] : groups.filter((g) => g !== name))} />
                   <span className="truncate flex-1">{name}</span>
                   <span className="text-ink-faint">{count}</span>
                 </label>
               ))}
-              {groups.length > 0 && <button className="bar-btn self-start mt-1" onClick={() => onGroups([])}>{t('Show everyone')}</button>}
+              {groups.length > 0 && <Button variant="bar" className="self-start mt-1" onClick={() => onGroups([])}>{t('Show everyone')}</Button>}
             </PopoverContent>
           </Popover>
         )}
-        <button className="bar-btn" aria-haspopup="dialog" aria-expanded={overviewOpen} title={t('Family overview')} data-hint={t('Coming dates, the family at a glance, places and archives.')} aria-label={t('Family overview')} onClick={onOverview}><CalendarDays size={15} /></button>
-        <button className="bar-btn" aria-haspopup="dialog" aria-expanded={printOpen} title={t('Print or picture')} data-hint={t('On one sheet, on several sheets, or as a picture to send.')} aria-label={t('Print or picture')} onClick={onPrint}><Printer size={15} /></button>
-        <button className="bar-btn hide-here" title={t('Hide panels')} aria-label={t('Hide panels')} onClick={onHide}><EyeOff size={15} /></button>
+        <Button variant="bar" aria-haspopup="dialog" aria-expanded={overviewOpen} title={t('Family overview')} data-hint={t('Coming dates, the family at a glance, places and archives.')} aria-label={t('Family overview')} onClick={onOverview}><CalendarDays size={15} /></Button>
+        <Button variant="bar" aria-haspopup="dialog" aria-expanded={printOpen} title={t('Print or picture')} data-hint={t('On one sheet, on several sheets, or as a picture to send.')} aria-label={t('Print or picture')} onClick={onPrint}><Printer size={15} /></Button>
+        <Button variant="bar" className="hide-here" title={t('Hide panels')} aria-label={t('Hide panels')} onClick={onHide}><EyeOff size={15} /></Button>
       </div>
   )
 }
@@ -149,9 +153,9 @@ export function PendingWrites({ t }: { t: (key: string) => string }) {
 export function AssistantEntry({ open, folded, onClick }: { open: boolean; folded: boolean; onClick: () => void }) {
   const { t } = useApp()
   return (
-    <button type="button" inert={folded} className={cn('bar-btn float assistant-entry', open && 'is-open', folded && 'folded')} aria-expanded={open} title={t('AI assistant')} data-hint={t('Ask about the family or ask for edits. Opens a chat.')} aria-label={t('AI assistant')} onClick={onClick}>
+    <Button variant="bare" type="button" inert={folded} className={cn('bar-btn float assistant-entry', open && 'is-open', folded && 'folded')} aria-expanded={open} title={t('AI assistant')} data-hint={t('Ask about the family or ask for edits. Opens a chat.')} aria-label={t('AI assistant')} onClick={onClick}>
       <AssistantIcon /><span className="assistant-entry-label" aria-hidden="true">{t('AI')}</span>
-    </button>
+    </Button>
   )
 }
 
@@ -240,14 +244,14 @@ export function ViewTools({ map, onChange, onZoom, folded, card }: { map: boolea
       {map ? <MapLayers /> : <ChartLayers />}
       <LegendButton map={map} />
       <span className="mx-1 my-1 h-px bg-border" aria-hidden />
-      <button className="bar-btn view-zoom" title={t('Zoom in_near')} data-hint={t('Show people larger.')} aria-label={t('Zoom in_near')} onClick={() => onZoom(true)}><Plus size={16} /></button>
-      <button className="bar-btn view-zoom" title={t('Zoom out_far')} data-hint={t('Fit more people on screen.')} aria-label={t('Zoom out_far')} onClick={() => onZoom(false)}><Minus size={16} /></button>
+      <Button variant="bar" className="view-zoom" title={t('Zoom in_near')} data-hint={t('Show people larger.')} aria-label={t('Zoom in_near')} onClick={() => onZoom(true)}><ActionIcon action="zoomIn" size={16} /></Button>
+      <Button variant="bar" className="view-zoom" title={t('Zoom out_far')} data-hint={t('Fit more people on screen.')} aria-label={t('Zoom out_far')} onClick={() => onZoom(false)}><ActionIcon action="zoomOut" size={16} /></Button>
       <span className="view-zoom mx-1 my-1 h-px bg-border" aria-hidden />
       <div ref={pick} role="radiogroup" aria-label={t('How to show')} onKeyDown={keys} className="flex flex-col gap-0.5">
         {options.map(([on, label, hint]) => (
-          <button key={label} type="button" role="radio" aria-label={label} aria-checked={map === on} tabIndex={map === on ? 0 : -1} title={hint} data-hint={hint} onClick={() => { if (map !== on) onChange(on) }} className={cn('bar-btn', map === on && 'on')}>
+          <Button key={label} variant="bar" icon role="radio" aria-label={label} aria-checked={map === on} tabIndex={map === on ? 0 : -1} title={hint} data-hint={hint} on={map === on} onClick={() => { if (map !== on) onChange(on) }}>
             {on ? <MapIcon size={16} /> : <GitFork size={16} className="rotate-180" />}
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -263,10 +267,10 @@ function LegendButton({ map }: { map: boolean }) {
   const view = map ? 'map' : 'chart'
   const open = useLegendOpen(view)
   return (
-    <button type="button" className={cn('bar-btn legend-toggle', open && 'on')} aria-label={t('Legend_panel')} aria-expanded={open} aria-controls="view-legend"
+    <Button variant="bar" icon className="legend-toggle" on={open} aria-label={t('Legend_panel')} aria-expanded={open} aria-controls="view-legend"
       title={open ? t('Fold the legend') : t('Show the legend')} data-hint={map ? t('What the marks on the map mean') : t('What the lines, rings and colors mean.')} onClick={() => setLegendOpen(view, !open)} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeLegend(view) } }}>
       <BookMarked size={16} />
-    </button>
+    </Button>
   )
 }
 
@@ -275,7 +279,7 @@ export function ConnectionNotice({ t }: { t: (key: string) => string }) {
   const [down, setDown] = useState(false)
   const live = useLiveConnected()
   useEffect(() => {
-    const check = () => document.hidden ? undefined : fetch('/api/health', { cache: 'no-store' }).then((r) => setDown(!r.ok)).catch(() => setDown(true))
+    const check = () => document.hidden ? undefined : serverUp().then((up) => setDown(!up))
     // An open live line already proves the server is there, so it is asked only while that line is down.
     const timer = live ? undefined : setInterval(check, 15_000)
     window.addEventListener('online', check)

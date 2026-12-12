@@ -4,11 +4,15 @@
 // a small tab. The missing-people chip uses the panel's left clearance and the tab's height.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAppAtLeast } from '@/lib/app-box'
-import { EyeOff, List, Plus } from 'lucide-react'
+import { EyeOff, List } from 'lucide-react'
 import { useApp } from '@/lib/client'
 import { activeIn, around, byStanding, formatSpan, pickText, type Entry, type Shape } from '@/lib/chronicle'
 import { ChronicleArticle, type ArticleActions, type ChronicleShow } from './chronicle-card'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton, IconButton } from '@/components/ui/icon-button'
+import { useEscape } from '@/components/hooks/use-escape'
+import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
+import { Row, RowMain, RowMeta } from '@/components/ui/card-row'
 
 /** Below this width the page and the person card do not both fit: the page folds while the card is open. */
 
@@ -57,17 +61,11 @@ export function ChroniclePage({ entries, shapes, year, status, owner, personCard
 
   // The chip asked for an entry: the page opens (and leaves the list of all entries), then brings its article into view.
   // Close the list first, then the panel; an editor dialog handles its own Escape.
-  useEffect(() => {
-    if (!open) return
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="dialog"]')) return
-      e.preventDefault()
-      if (listing) setListing(false)
-      else onClose()
-    }
-    addEventListener('keydown', key)
-    return () => removeEventListener('keydown', key)
-  }, [listing, open, onClose])
+  useEscape((e) => {
+    e.preventDefault()
+    if (listing) setListing(false)
+    else onClose()
+  }, { enabled: open, ignoreHandled: true, unlessOpen: '[role="dialog"]' })
 
   if (!open) return null
   const active = activeIn(entries, year).sort(byStanding)
@@ -83,29 +81,26 @@ export function ChroniclePage({ entries, shapes, year, status, owner, personCard
       <header className="chronicle-mast">
         <span className="chronicle-label">{t('Chronicle')}{draft}</span>
         <div className="chronicle-toolbar" role="group" aria-label={t('Chronicle')}>
-          <button type="button" className="chronicle-icon" disabled={!before} aria-label={before ? `${t('Previous event')}: ${jumpLabel(before)}` : t('Previous event')} title={before ? jumpLabel(before) : undefined} onClick={() => before && jump(before)}><span aria-hidden="true">←</span></button>
-          <button type="button" className="chronicle-icon" disabled={!after} aria-label={after ? `${t('Next event')}: ${jumpLabel(after)}` : t('Next event')} title={after ? jumpLabel(after) : undefined} onClick={() => after && jump(after)}><span aria-hidden="true">→</span></button>
-          <button type="button" className="chronicle-tool" aria-pressed={listing} disabled={!entries.length} onClick={() => { setListing(!listing); scroller.current?.scrollTo(0, 0) }}><List size={16} aria-hidden="true" />{t('All entries')}</button>
-          {owner && <button type="button" className="chronicle-icon" aria-label={t('Add chronicle entry')} title={t('Add chronicle entry')} onClick={onAdd}><Plus size={18} aria-hidden="true" /></button>}
+          <IconButton action="previous" className="rtl:[&_svg]:-scale-x-100" disabled={!before} aria-label={before ? `${t('Previous event')}: ${jumpLabel(before)}` : t('Previous event')} title={before ? jumpLabel(before) : t('Previous event')} onClick={() => before && jump(before)} />
+          <IconButton action="next" className="rtl:[&_svg]:-scale-x-100" disabled={!after} aria-label={after ? `${t('Next event')}: ${jumpLabel(after)}` : t('Next event')} title={after ? jumpLabel(after) : t('Next event')} onClick={() => after && jump(after)} />
+          <Button variant="bar" size="sm" leading={List} className="h-auto min-h-(--h-sm) min-w-0 shrink whitespace-normal py-1 text-start leading-tight" on={listing} aria-pressed={listing} disabled={!entries.length} onClick={() => { setListing(!listing); scroller.current?.scrollTo(0, 0) }}>{t('All entries')}</Button>
+          {owner && <IconButton action="add" aria-label={t('Add chronicle entry')} onClick={onAdd} />}
         </div>
-        <DialogControl label={t('Close')} onClick={onClose} />
+        <CloseButton onClick={onClose} />
       </header>
       <div ref={scroller} className="chronicle-scroll">
         {status === 'loading' ? (
           <div className="chronicle-loading" aria-hidden><i style={{ width: '80%' }} /><i style={{ width: '100%' }} /><i style={{ width: '60%' }} /></div>
         ) : status === 'error' ? (
-          <button type="button" className="chronicle-near" onClick={onRetry}>{t('Try again')}</button>
+          <ActionButton action="retry" variant="secondary" className="w-full" onClick={onRetry}>{t('Try again')}</ActionButton>
         ) : !entries.length ? (
           <p className="chronicle-empty">{t('No entries yet. Use + to add one.')}</p>
         ) : listing ? (
-          <ul className="chronicle-list" aria-label={t('All entries')}>
+          <ul className="flex flex-col gap-0.5" aria-label={t('All entries')}>
             {[...entries].sort((a, b) => a.fromYear - b.fromYear || a.key.localeCompare(b.key)).map((e) => (
-              <li key={e.key}>
-                <button type="button" className={active.includes(e) ? 'current' : undefined} aria-current={active.includes(e) || undefined} onClick={() => jump(e)}>
-                  <span className="chronicle-kicker">{formatSpan(e.from, e.to, lang, dates.format)}</span>
-                  <span className="chronicle-list-title">{title(e)}</span>
-                </button>
-              </li>
+              <Row key={e.key} density="sm" selected={active.includes(e)}>
+                <RowMain lines={1} aria-current={active.includes(e) || undefined} onClick={() => jump(e)} title={title(e)} meta={<RowMeta>{formatSpan(e.from, e.to, lang, dates.format)}</RowMeta>} />
+              </Row>
             ))}
           </ul>
         ) : active.length ? (

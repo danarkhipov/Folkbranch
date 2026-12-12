@@ -1,58 +1,52 @@
 "use client"
 
 import * as React from "react"
-import { Expand, Maximize2, Minimize2, X, type LucideIcon } from "lucide-react"
+import { type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { translate } from "@/lib/i18n"
-import { pageLang } from "@/lib/languages"
 import { Button } from "@/components/ui/button"
+import { ACTIONS, actionHint, actionLabel, useMacKeys, type Action } from "@/components/ui/actions"
 import { ICON, ICON_FOR, ICON_STROKE, type ControlSize } from "@/lib/ui-tokens"
 
 /**
- * The one control for the corner of a dialog, sheet, popover, side panel or banner: close, expand, collapse, full
- * screen. Every one has the same size (32 px, 44 px under a finger), radius, stroke and icon size, the same quiet look
- * at rest, the same hover, pressed, open and keyboard-focus looks, and a label that is both the aria-label and the tooltip.
+ * The one control for the corner of a dialog, sheet, popover, side panel or banner: expand, collapse, full screen, and a
+ * neighbour action in the same corner (more, delete). Closing is the CloseButton below, which draws the same box. Every one
+ * has the same size (32 px, 44 px under a finger), radius, stroke and icon size, the same quiet look at rest, the same hover,
+ * pressed, open and keyboard-focus looks, and a label that is both the aria-label and the tooltip.
  * The look is the `.dlg-ctl` rule in globals.css; tests/dialog-controls.test.ts keeps ad-hoc copies out.
  */
 export type DialogControlKind = "close" | "expand" | "collapse" | "fullscreen"
-
-const ICONS: Record<DialogControlKind, LucideIcon> = { close: X, expand: Maximize2, collapse: Minimize2, fullscreen: Expand }
-
-/** Works on the sign-in screens too, where there is no app context yet. */
-const wording = (kind: DialogControlKind) => {
-  const lang = typeof document === "undefined" ? null : pageLang()
-  if (kind === "expand") return lang ? translate(lang, "Expand") : "Expand"
-  if (kind === "collapse") return lang ? translate(lang, "Collapse") : "Collapse"
-  if (kind === "fullscreen") return lang ? translate(lang, "Full screen") : "Full screen"
-  return lang ? translate(lang, "Close") : "Close"
-}
 
 /** The class alone, for a control that must stay another element (a Radix Close, a trigger). */
 export const dialogControlClass = "dlg-ctl"
 
 export type DialogControlProps = Omit<React.ComponentProps<"button">, "children"> & {
-  /** What it does; sets the icon and the default label. Omit with `icon` for another action in the same row. */
+  /** What it does; sets the icon and the default label. Omit with `icon` or `action` for another action in the same row. */
   kind?: DialogControlKind
-  /** Another icon for a neighbour in the same corner (more, delete). */
+  /** A neighbour in the same corner by what it does (more, delete): the icon and the name come from the registry (actions.ts). */
+  action?: Action
+  /** An icon that is no action of the registry (a list, a picker). Prefer `action`. */
   icon?: LucideIcon
-  /** Both the accessible name and the tooltip. Defaults to the kind's word. */
+  /** Both the accessible name and the tooltip. Defaults to the kind's or the action's name. */
   label?: string
 }
 
 export const DialogControl = React.forwardRef<HTMLButtonElement, DialogControlProps>(function DialogControl(
-  { kind, icon, label, className, type = "button", ...props },
+  { kind, action, icon, label, className, type = "button", ...props },
   ref,
 ) {
-  const Icon = icon ?? ICONS[kind ?? "close"]
-  const name = label ?? wording(kind ?? "close")
+  const mac = useMacKeys()
+  const act: Action = action ?? (icon ? "more" : kind ?? "close")
+  const Icon = icon ?? ACTIONS[act].icon
+  const name = label ?? actionLabel(act)
   return (
     <button
       ref={ref}
       type={type}
       data-dlg-control=""
-      data-kind={kind ?? (icon ? "action" : "close")}
+      data-kind={kind ?? (icon || action ? "action" : "close")}
+      data-action={icon && !action ? undefined : act}
       aria-label={name}
-      title={name}
+      title={actionHint(act, name, mac)}
       className={cn(dialogControlClass, className)}
       {...props}
     >
@@ -61,13 +55,60 @@ export const DialogControl = React.forwardRef<HTMLButtonElement, DialogControlPr
   )
 })
 
+/** What a CloseButton takes away: a window (close), a notice (dismiss), a token (remove), a value (clear), a mode (stop). All draw X. */
+export type CloseAction = "close" | "dismiss" | "remove" | "clear" | "stop"
+export type CloseButtonProps = Omit<React.ComponentProps<"button">, "children"> & {
+  action?: CloseAction
+  /** The name, when the default word needs context ("Close the legend", "Remove: Anna"). */
+  label?: string
+  /**
+   * corner: the corner of a dialog, panel, popover, banner, toast (32 px, 44 under a finger; the `.dlg-ctl` look).
+   * inline: inside a chip or a field (16 px, 44 under a finger, round).
+   */
+  size?: "corner" | "inline"
+}
+
+/**
+ * The one control that closes or takes something away without destroying it: the X of every dialog, panel, popover, banner and
+ * toast, of a removable chip and of a field's "clear". Same icon (X, from the registry), same name, same focus ring and the same
+ * keyboard behaviour (a real button: Enter and Space press it; Escape is the surface's own, which calls the same onClick).
+ */
+export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>(function CloseButton(
+  { action = "close", label, size = "corner", className, type = "button", ...props },
+  ref,
+) {
+  const Icon = ACTIONS[action].icon
+  const name = label ?? actionLabel(action)
+  return (
+    <button
+      ref={ref}
+      type={type}
+      data-kit="close-button"
+      data-dlg-control={size === "corner" ? "" : undefined}
+      data-kind={size === "corner" ? "close" : undefined}
+      data-action={action}
+      aria-label={name}
+      title={name}
+      className={cn(
+        size === "corner" ? dialogControlClass : "grid size-4 flex-none place-items-center rounded-full hover:bg-black/10 pointer-coarse:size-11",
+        className,
+      )}
+      {...props}
+    >
+      <Icon size={size === "corner" ? 16 : ICON.sm - 2} strokeWidth={ICON_STROKE} aria-hidden />
+    </button>
+  )
+})
+
 /** Sizes of an IconButton: the control heights of the kit; the icon grows with it. */
 export type IconButtonSize = ControlSize
-export type IconButtonProps = Omit<React.ComponentProps<"button">, "children" | "aria-label"> & {
-  /** What it does: the accessible name and the tooltip. Required, an icon alone says nothing to a screen reader. */
-  "aria-label": string
-  /** The icon, drawn at the kit's size and stroke. Or pass your own as children when it is not a Lucide icon. */
-  icon?: LucideIcon
+type IconButtonName =
+  /** What it does, from the registry (actions.ts): the icon, the name, the tooltip (with its shortcut) and the tone. */
+  | { action: Action; "aria-label"?: string; icon?: undefined }
+  /** An icon that is no action of the registry, with its name. Required: an icon alone says nothing to a screen reader. */
+  | { action?: undefined; "aria-label": string; icon?: LucideIcon }
+export type IconButtonProps = Omit<React.ComponentProps<"button">, "children" | "aria-label"> & IconButtonName & {
+  /** Your own drawing as children when it is not a Lucide icon. */
   children?: React.ReactNode
   size?: IconButtonSize
   /** quiet: grey, darkens on hover (default). danger: turns red on hover (remove, delete). accent: rust. */
@@ -89,10 +130,14 @@ const TONE: Record<NonNullable<IconButtonProps["tone"]>, string> = {
  * stroke, one hover per tone, a required label. A corner control of a dialog or panel is a DialogControl instead.
  */
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { icon: Icon, size = "sm", tone = "quiet", pressed, reveal, className, children, title, type = "button", ...props },
+  { icon, action, size = "sm", tone, pressed, reveal, className, children, title, type = "button", "aria-label": ariaLabel, ...props },
   ref,
 ) {
-  const name = props["aria-label"]
+  const mac = useMacKeys()
+  const spec = action ? ACTIONS[action] : null
+  const Icon = icon ?? spec?.icon
+  const name = ariaLabel ?? (action ? actionLabel(action) : "")
+  const look = tone ?? (spec && "tone" in spec ? spec.tone : undefined) ?? "quiet"
   return (
     <Button
       ref={ref as React.Ref<HTMLButtonElement>}
@@ -100,12 +145,14 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(f
       size={size}
       icon
       type={type}
-      title={title ?? name}
+      title={title ?? (action ? actionHint(action, name, mac) : name)}
+      aria-label={name}
       data-kit="icon-button"
+      data-action={action}
       aria-pressed={pressed}
       className={cn(
         "rounded-control",
-        TONE[tone],
+        TONE[look],
         pressed && "bg-accent text-ink",
         reveal && "opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
         className,

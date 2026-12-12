@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Section } from '@/components/ui/section'
+import { Section, Disclosure } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
 import { api, useApp } from '@/lib/client'
 import { AssistantHiddenNote } from './assistant-shown'
 import { LiveModelSelect, ProviderForm, useProviderStatus } from '../assistant-setup'
+import { qk } from '@/lib/query-keys'
 
 /** Which provider answers, and changing it. */
 function ProviderSettings() {
@@ -22,7 +23,7 @@ function ProviderSettings() {
     setModelError('')
     try {
       await api('assistant/provider', { method: 'PATCH', json: { model } })
-      await qc.invalidateQueries({ queryKey: ['provider'] })
+      await qc.invalidateQueries({ queryKey: qk.provider })
     } catch (e) {
       setModelError((e as Error).message)
     }
@@ -30,7 +31,7 @@ function ProviderSettings() {
   const remove = async () => {
     if (!await ask(t('Disconnect the assistant from this service?'), t('Disconnect'), t('The key stays in the list of providers on the AI page: the service can be picked there again without pasting the key.'))) return
     await api('assistant/provider', { method: 'DELETE' })
-    await qc.invalidateQueries({ queryKey: ['provider'] })
+    await qc.invalidateQueries({ queryKey: qk.provider })
     location.reload()
   }
   return (
@@ -40,13 +41,12 @@ function ProviderSettings() {
       ) : <p className="text-xs text-ink-soft">{t('Connect a key first: without one the assistant cannot answer.')}</p>}
       {data.source === 'app' && !changing && data.auto && <p className="text-xs text-ink-soft" role="status">{t('Model')}: <b className="font-medium text-ink">{data.model}</b>. {t('Chosen by the app: a tested one, and when a newer one of the same line comes out, the app moves to it without you.')}</p>}
       {data.source === 'app' && !changing && (
-        <details>
-          <summary className="cursor-pointer text-xs text-ink-soft">{t('For experts: choose the model yourself')}</summary>
+        <Disclosure title={t('For experts: choose the model yourself')}>
           <div className="mt-2 flex flex-col gap-2">
             <LiveModelSelect key={`${data.provider}:${data.model}`} value={data.model ?? ''} onChange={changeModel} />
-            {!data.auto && data.autoPossible && <Button type="button" variant="secondary" size="sm" className="self-start" onClick={async () => { await api('assistant/provider', { method: 'PATCH', json: { auto: true } }); await qc.invalidateQueries({ queryKey: ['provider'] }) }}>{t('Choose automatically again')}</Button>}
+            {!data.auto && data.autoPossible && <Button type="button" variant="secondary" size="sm" className="self-start" onClick={async () => { await api('assistant/provider', { method: 'PATCH', json: { auto: true } }); await qc.invalidateQueries({ queryKey: qk.provider }) }}>{t('Choose automatically again')}</Button>}
           </div>
-        </details>
+        </Disclosure>
       )}
       {modelError && <p role="alert" className="text-xs text-destructive">{modelError}</p>}
       {data.source !== 'server' && (changing || !data.connected ? <ProviderForm onDone={() => setChanging(false)} /> : (
@@ -63,11 +63,11 @@ function ProviderSettings() {
 export function AssistantSettings() {
   const { t } = useApp()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['settings'], queryFn: () => api<{ assistantEnabled: boolean; assistantForReaders: boolean; assistantProvider: string | null; assistantModel: string | null }>('settings') })
+  const { data } = useQuery({ queryKey: qk.settings, queryFn: () => api<{ assistantEnabled: boolean; assistantForReaders: boolean; assistantProvider: string | null; assistantModel: string | null }>('settings') })
   if (!data) return null
   const set = async (key: string, on: boolean) => {
     await api('settings', { method: 'PATCH', json: { [key]: on ? '1' : '0' } })
-    await qc.invalidateQueries({ queryKey: ['settings'] })
+    await qc.invalidateQueries({ queryKey: qk.settings })
     location.reload()
   }
   return (

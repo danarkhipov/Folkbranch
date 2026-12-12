@@ -1,9 +1,11 @@
 'use client'
+import { Row, RowBadge, RowMain, RowMeta } from '@/components/ui/card-row'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { appLeft, appRight } from '@/lib/app-box'
-import { createPortal } from 'react-dom'
+import { Portal, useOutsidePress } from '@/components/ui/overlay'
 import { ChevronRight } from 'lucide-react'
-import { DialogControl } from '@/components/ui/icon-button'
+import { Panel } from '@/components/ui/panel'
+import { CloseButton } from '@/components/ui/icon-button'
 import { colorOf } from '@/lib/genogram'
 import { cn } from '@/lib/utils'
 import { MarkerIcon } from './genogram-icons'
@@ -50,7 +52,7 @@ function place(list: HTMLElement, pill: HTMLElement) {
   list.style.left = '0px'; list.style.top = '0px'; list.style.maxHeight = 'none'
   const W = list.offsetWidth, H = list.offsetHeight
   const L0 = list.getBoundingClientRect()
-  const icon = list.querySelector('.geno-row-icon')?.getBoundingClientRect()
+  const icon = list.querySelector('.crow-badge')?.getBoundingClientRect()
   const dot = pill.querySelector('.geno-dot')?.getBoundingClientRect() ?? P
   const io = icon ? { x: center(icon).x - L0.left, y: center(icon).y - L0.top } : { x: 16, y: 16 }
   const at = center(dot)
@@ -97,7 +99,7 @@ function pillClip(list: HTMLElement, pill: HTMLElement) {
 function growFrom(list: HTMLElement, pill: HTMLElement) {
   list.animate([{ clipPath: pillClip(list, pill) }, { clipPath: 'inset(0 round 14px)' }], { duration: OPEN_MS, easing: EASE })
   const dots = [...pill.querySelectorAll('.geno-dot')], count = pill.querySelector('.geno-count') ?? dots.at(-1)
-  list.querySelectorAll<HTMLElement>('.geno-row-icon').forEach((icon, i) => {
+  list.querySelectorAll<HTMLElement>('.crow-badge').forEach((icon, i) => {
     const from = (dots[i] ?? count)?.getBoundingClientRect(), to = icon.getBoundingClientRect()
     if (!from || !to.width) return
     const a = center(from), b = center(to)
@@ -106,7 +108,7 @@ function growFrom(list: HTMLElement, pill: HTMLElement) {
       { transform: 'none', opacity: 1 },
     ], { duration: OPEN_MS, easing: EASE })
   })
-  list.querySelectorAll<HTMLElement>('.geno-row-text, .geno-list-close').forEach((el) => el.animate(
+  list.querySelectorAll<HTMLElement>('.crow-text, .geno-list-close').forEach((el) => el.animate(
     [{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }],
     { duration: 160, delay: 60, easing: EASE, fill: 'backwards' },
   ))
@@ -152,7 +154,7 @@ export function MarkerList({ open, onClose, onPick, t }: {
     measure()
     if (fresh && !still()) growFrom(el, open.pill)
     if (open.focusRow) {
-      const rows = el.querySelectorAll<HTMLElement>('.geno-row')
+      const rows = el.querySelectorAll<HTMLElement>('[data-card-row-main]')
       ;(open.focusRow === 'first' ? rows[0] : rows[rows.length - 1])?.focus({ preventScroll: false })
     }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -178,10 +180,10 @@ export function MarkerList({ open, onClose, onPick, t }: {
   }, [closing, shown])
 
   // A press elsewhere, the wheel over the chart (it moves the badge), a new window size, or Escape: closed.
+  useOutsidePress(!!open, (target) => !!(target as Element | null)?.closest?.('.geno-list') || !!open?.pill.contains(target as Node), () => onClose())
   useEffect(() => {
     if (!open) return
     const inside = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('.geno-list') || open.pill.contains(target as Node)
-    const press = (e: PointerEvent) => { if (!inside(e.target)) onClose() }
     const wheel = (e: WheelEvent) => { if (!inside(e.target)) onClose() }
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -190,19 +192,18 @@ export function MarkerList({ open, onClose, onPick, t }: {
       onClose({ refocus: here })
     }
     const resize = () => onClose()
-    window.addEventListener('pointerdown', press, true)
     window.addEventListener('wheel', wheel, { passive: true, capture: true })
     window.addEventListener('keydown', key, true)
     window.addEventListener('resize', resize)
     return () => {
-      window.removeEventListener('pointerdown', press, true); window.removeEventListener('wheel', wheel, true)
+      window.removeEventListener('wheel', wheel, true)
       window.removeEventListener('keydown', key, true); window.removeEventListener('resize', resize)
     }
   }, [open, onClose])
 
   if (!shown) return null
   const { lines, name, personId, mode, pill } = shown
-  const rows = () => [...(list.current?.querySelectorAll<HTMLElement>('.geno-row') ?? [])]
+  const rows = () => [...(list.current?.querySelectorAll<HTMLElement>('[data-card-row-main]') ?? [])]
   const keys = (e: React.KeyboardEvent) => {
     const all = rows(), i = all.indexOf(document.activeElement as HTMLElement)
     const go = (j: number) => { e.preventDefault(); all[(j + all.length) % all.length]?.focus() }
@@ -211,14 +212,15 @@ export function MarkerList({ open, onClose, onPick, t }: {
     else if (e.key === 'Home') go(0)
     else if (e.key === 'End') go(all.length - 1)
   }
-  return createPortal(
-    <div
-      ref={list}
-      role="dialog"
-      aria-label={name}
+  return (
+    <Portal><Panel
+      as="dialog"
+      variant="card"
+      ref={list as React.Ref<HTMLElement>}
+      label={name}
       data-mode={mode}
       data-person={personId}
-      className={cn('geno-list float', closing && 'is-closing', pill.matches(':focus-visible') && 'is-focus')}
+      className={cn('geno-list', closing && 'is-closing', pill.matches(':focus-visible') && 'is-focus')}
       onKeyDown={keys}
       onBlur={(e) => {
         // The focus left for somewhere else on the page (not a press on the list itself, nor back to its badge).
@@ -231,29 +233,27 @@ export function MarkerList({ open, onClose, onPick, t }: {
           const c = colorOf(l.color)
           const one = l.items.length === 1 ? l.items[0] : null
           return (
-            <button
-              key={l.id}
-              type="button"
-              className="geno-row"
-              data-kind={l.id}
-              tabIndex={-1}
-              aria-label={[l.label, l.category, ...l.items.map((x) => [x.years, x.note].filter(Boolean).join(': ')), t('Open on the card')].filter(Boolean).join(', ')}
-              onClick={() => onPick(personId, l.id)}
-            >
-              <span className="geno-row-icon" style={{ background: c.bg, color: c.fg, borderColor: c.border }} aria-hidden><MarkerIcon name={l.icon} size={12} strokeWidth={2.25} /></span>
-              <span className="geno-row-text">
-                <span className="geno-row-name">{l.label}{one?.years && <span className="geno-row-years"> · {one.years}</span>}</span>
-                {one ? one.note && <span className="geno-row-note">{one.note}</span>
-                  : l.items.map((x, i) => <span key={i} className="geno-row-note">{[x.years, x.note].filter(Boolean).join(' · ')}</span>)}
-                <span className="geno-row-cat">{l.category}</span>
-              </span>
-              <ChevronRight className="geno-row-go" aria-hidden />
-            </button>
+            <Row as="div" density="sm" key={l.id}>
+              <RowMain
+                data-kind={l.id}
+                tabIndex={-1}
+                aria-label={[l.label, l.category, ...l.items.map((x) => [x.years, x.note].filter(Boolean).join(': ')), t('Open on the card')].filter(Boolean).join(', ')}
+                onClick={() => onPick(personId, l.id)}
+                align="start"
+                lines="all"
+                lead={<RowBadge size="calc(20px * var(--s, 1))" color={c}><MarkerIcon name={l.icon} size={12} strokeWidth={2.25} /></RowBadge>}
+                title={<span className="font-semibold">{l.label}{one?.years && <span className="font-normal tabular-nums text-ink-soft"> · {one.years}</span>}</span>}
+                trail={<ChevronRight className="mt-0.5 size-[1.05em] flex-none text-ink-faint opacity-0 pointer-coarse:opacity-70 [.crow:hover_&]:opacity-100 [.crow:has(:focus-visible)_&]:opacity-100" aria-hidden />}
+              >
+                {one ? one.note && <span className="line-clamp-3 break-anywhere text-[.93em]">{one.note}</span>
+                  : l.items.map((x, i) => <span key={i} className="line-clamp-3 break-anywhere text-[.93em]">{[x.years, x.note].filter(Boolean).join(' · ')}</span>)}
+                <RowMeta className="text-ink-faint">{l.category}</RowMeta>
+              </RowMain>
+            </Row>
           )
         })}
       </div>
-      {mode !== 'hover' && <DialogControl label={t('Close')} className="geno-list-close" onClick={() => onClose({ refocus: true })} />}
-    </div>,
-    document.body,
+      {mode !== 'hover' && <CloseButton className="geno-list-close" onClick={() => onClose({ refocus: true })} />}
+    </Panel></Portal>
   )
 }

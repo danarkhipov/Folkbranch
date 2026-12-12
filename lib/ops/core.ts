@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
-import { nanoid } from 'nanoid'
+import { newId } from '../util/id'
 import { getDb, schema } from '../db'
 import { normalizeIcon } from '../icons'
 import { lastPosition, rootOf } from '../page-root'
@@ -130,7 +130,7 @@ export class Changes {
   }
 }
 
-export const newId = () => nanoid(12)
+export { newId }
 
 const pick = (row: Row, fields: string[]) => Object.fromEntries(fields.map((k) => [k, row[k]])) as Row
 /** Two readings of one timestamp are two dates; only the moment they hold says whether the field changed. */

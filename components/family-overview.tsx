@@ -13,6 +13,8 @@ import { LANGUAGES } from '@/lib/languages'
 import { personName } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { ScopeNote } from './scope-note'
+import { EmptyState } from '@/components/ui/empty-state'
+import { saveBlob } from '@/lib/util/download'
 
 const WORD: Record<DayKind, string> = {
   birthday: 'Birthday', 'birth-memory': 'Years since birth', 'death-memory': 'Years since death', wedding: 'Wedding anniversary', 'wedding-memory': 'Years since the wedding',
@@ -111,7 +113,7 @@ function Overview({ onOpen, person, fmt, onManage, onMap }: { onOpen: (id: strin
     <div className="grid items-start gap-3 md:grid-cols-2">
       <ComingUp fmt={fmt} onOpen={onOpen} />
       <Card title={t('The family at a glance')} purpose={t('How many people, how the years are spread, how many generations.')} id="overview-glance">
-        {empty ? <p className="text-ink-soft">{t('Nobody is in the archive yet. Add a person and their dates, and the numbers appear here.')}</p> : <>
+        {empty ? <EmptyState title={t('Nobody is in the archive yet. Add a person and their dates, and the numbers appear here.')} /> : <>
           <div className="grid grid-cols-3 gap-2">
             <Tile label={t('People_count')} value={numbers.people} />
             <Tile label={t('Living')} value={living}>
@@ -136,11 +138,11 @@ function Overview({ onOpen, person, fmt, onManage, onMap }: { onOpen: (id: strin
           {onMap && <Button size="sm" variant="secondary" onClick={onMap}><MapIcon /> {t('Open on the map')}</Button>}
           <Button size="sm" variant="secondary" onClick={() => onManage('places')}>{canEdit ? t('Manage places') : t('All places')}</Button>
         </div>}>
-        {places.length ? <RankList items={places} label={t('Places')} /> : <p className="text-ink-soft">{t('No places yet.')} {t('Places appear when a card has a place of birth or death.')}</p>}
+        {places.length ? <RankList items={places} label={t('Places')} /> : <EmptyState title={t('No places yet.')} description={t('Places appear when a card has a place of birth or death.')} />}
       </Card>
       <Card title={t('Sources and archives')} purpose={t('Where the sources are kept: archives, libraries, parishes.')} id="overview-archives"
         action={<Button size="sm" variant="secondary" onClick={() => onManage('archives')}>{!canEdit ? t('All archives') : ranked.length ? t('Manage archives') : <><Plus /> {t('Add an archive')}</>}</Button>}>
-        {ranked.length ? <RankList items={ranked.slice(0, 5).map((r) => ({ name: r.name, count: r.count }))} label={t('Archives')} /> : <p className="text-ink-soft">{t('No archives yet.')} {t('Add the archive where a source is kept, then choose it on a source of a person\'s card.')}</p>}
+        {ranked.length ? <RankList items={ranked.slice(0, 5).map((r) => ({ name: r.name, count: r.count }))} label={t('Archives')} /> : <EmptyState title={t('No archives yet.')} description={t('Add the archive where a source is kept, then choose it on a source of a person\'s card.')} />}
         {ranked.length > 5 && <p className="text-xs text-ink-faint">+{ranked.length - 5}</p>}
       </Card>
     </div>
@@ -177,15 +179,15 @@ function Years({ onOpen }: { onOpen: (id: string) => void }) {
         <h4 className="text-xs font-medium text-ink-soft">{kind === 'birth' ? t('Born in each decade') : t('Died in each decade')}</h4>
         <Segmented label={t('What to count')} value={kind} onChange={(v) => { setKind(v); setPick(null) }} options={[['birth', t('Births')], ['death', t('Deaths')]]} />
       </div>
-      {!data.bins.length ? <p className="text-ink-soft">{t('No years yet. Years of birth and death written on the cards make this chart.')}</p> : <>
+      {!data.bins.length ? <EmptyState title={t('No years yet. Years of birth and death written on the cards make this chart.')} /> : <>
         <div role="group" aria-label={`${kind === 'birth' ? t('Births') : t('Deaths')}: ${range({ from: first.from, to: last.to })}`} className="flex h-24 items-end gap-px border-b border-border" data-bars>
           {data.bins.map((b, i) => {
             const n = b.ids.length
             return n ? (
-              <button key={b.from} type="button" data-bin={b.from} aria-pressed={pick === i} aria-label={`${range(b)}: ${n}`} title={`${range(b)}: ${n}`}
+              <Button variant="bare" key={b.from} type="button" data-bin={b.from} aria-pressed={pick === i} aria-label={`${range(b)}: ${n}`} title={`${range(b)}: ${n}`}
                 className="group flex h-full !min-w-0 flex-1 items-end rounded-t-sm p-0 focus-visible:outline-2 focus-visible:outline-offset-1" onClick={() => pickBin(i)}>
                 <span className={cn('block w-full rounded-t-sm transition-colors', pick === i ? 'bg-accent' : 'bg-primary/55 group-hover:bg-primary')} style={{ height: `${Math.max(6, (n / peak) * 100)}%` }} />
-              </button>
+              </Button>
             ) : <span key={b.from} className="h-0.5 min-w-0 flex-1 bg-border" aria-hidden />
           })}
         </div>
@@ -227,10 +229,7 @@ function ComingUp({ fmt, onOpen }: { fmt: Fmt; onOpen: (id: string) => void }) {
   const when = (n: number) => (n >= 45 ? rel.format(Math.round(n / 30), 'month') : rel.format(n, 'day'))
   const name = (id: string) => { const p = byId.get(id); return p ? personName(p) || t('Untitled') : '' }
   const saveCalendar = () => {
-    const url = URL.createObjectURL(new Blob([familyCalendar(graph, t)], { type: 'text/calendar' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'family-days.ics' })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    saveBlob(familyCalendar(graph, t), 'family-days.ics', { type: 'text/calendar', revokeMs: 1000 })
   }
   const needle = q.trim().toLowerCase()
   const pool = useMemo(() => {
@@ -271,16 +270,16 @@ function ComingUp({ fmt, onOpen }: { fmt: Fmt; onOpen: (id: string) => void }) {
   return (
     <Card title={t('Coming up')} purpose={t('Birthdays, anniversaries and days of remembrance in the next year, from the cards.')} id="overview-dates"
       action={<Button size="sm" variant="secondary" disabled={!calendarDays} title={t(calendarDays ? 'A file for the calendar on a phone or computer: birthdays, anniversaries and days of remembrance, every year.' : 'Only dates with a day and month go to the calendar, and there are none yet.')} onClick={saveCalendar}><CalendarPlus /> {t('To calendar')}</Button>}>
-      {!days.length ? <p className="text-ink-soft">{t('Nothing in the next year. Dates appear here when written with a day and month, such as 12.03.1890.')}</p> : <>
+      {!days.length ? <EmptyState title={t('Nothing in the next year. Dates appear here when written with a day and month, such as 12.03.1890.')} /> : <>
         <div role="group" aria-label={t('Dates by month')} className="grid grid-cols-12 gap-0.5" data-months>
           {months.map((m, i) => {
             const label = `${monthName.format(new Date(Date.UTC(m.year, m.month - 1, 1)))}: ${m.count}`
             return (
-              <button key={i} type="button" disabled={!m.count} aria-pressed={month === i} aria-label={label} title={label} data-month={i}
+              <Button variant="bare" key={i} type="button" disabled={!m.count} aria-pressed={month === i} aria-label={label} title={label} data-month={i}
                 className={cn('flex !min-w-0 flex-col items-center gap-0.5 rounded-md px-0 py-1 text-xs transition-colors disabled:cursor-default', month === i ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')} onClick={() => { setMonth(month === i ? null : i); setAll(false) }}>
                 <span className="flex h-6 w-full items-end justify-center" aria-hidden><span className={cn('block w-3/5 rounded-t-sm', month === i ? 'bg-primary-foreground' : 'bg-primary/55')} style={{ height: m.count ? `${Math.max(12, (m.count / peak) * 100)}%` : 2, opacity: m.count ? 1 : 0.25 }} /></span>
                 <span className={month === i ? '' : m.count ? 'text-ink-soft' : 'text-ink-faint'} aria-hidden>{monthLetter.format(new Date(Date.UTC(m.year, m.month - 1, 1)))}</span>
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -288,7 +287,7 @@ function ComingUp({ fmt, onOpen }: { fmt: Fmt; onOpen: (id: string) => void }) {
         {groups ? groups.map((g) => (
           <div key={g.key} className="flex flex-col"><h4 className="pt-1 text-xs font-medium capitalize text-ink-soft">{g.label}</h4><ul className="flex flex-col">{g.items.map(({ d, i }) => row(d, i))}</ul></div>
         )) : <ul className="flex flex-col">{list.map(row)}</ul>}
-        {expanded && !pool.length && <p className="text-ink-soft">{t('Nothing found.')}</p>}
+        {expanded && !pool.length && <EmptyState title={t('Nothing found.')} />}
         <div className="flex flex-wrap gap-2">
           {expanded && pool.length > shown && <Button size="xs" variant="ghost" onClick={() => setShown(shown + PAGE)}>{t('Show {n} more').replace('{n}', String(Math.min(PAGE, pool.length - shown)))}</Button>}
           {!expanded && days.length > FEW && <Button size="xs" variant="ghost" onClick={() => setAll(true)}>{t('Show all')} ({days.length})</Button>}

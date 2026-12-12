@@ -1,10 +1,12 @@
 'use client'
+import { FileInput, Range } from '@/components/ui/file-input'
 import { useRef, useState } from 'react'
 import Cropper from 'react-easy-crop'
 import 'react-easy-crop/react-easy-crop.css'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, avatarUrl, useApp, useWrite } from '@/lib/client'
 import { type Media, type Person } from '@/lib/types'
+import { Button } from '@/components/ui/button'
 
 export function AvatarButton({ person }: { person: Person }) {
   const { canEdit, t } = useApp()
@@ -26,10 +28,10 @@ export function AvatarButton({ person }: { person: Person }) {
 
   return (
     <>
-      <button disabled={!canEdit} aria-label={t('Choose photo')} title={canEdit ? t('Choose photo') : undefined} className="w-[48px] h-[48px] flex-none rounded-full overflow-hidden bg-[#e7dfcd] flex-none shadow-[0_0_0_3px_#fffdf8,0_2px_10px_rgb(60_45_20/.25)] enabled:hover:opacity-85 transition" onClick={() => input.current?.click()}>
+      <Button variant="bare" disabled={!canEdit} aria-label={t('Choose photo')} title={canEdit ? t('Choose photo') : undefined} className="w-[48px] h-[48px] flex-none rounded-full overflow-hidden bg-[#e7dfcd] flex-none shadow-[0_0_0_3px_#fffdf8,0_2px_10px_rgb(60_45_20/.25)] enabled:hover:opacity-85 transition" onClick={() => input.current?.click()}>
         <img src={avatarUrl(person)} alt="" className="w-full h-full object-cover" />
-      </button>
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => {
+      </Button>
+      <FileInput ref={input} accept="image/*" onChange={(e) => {
         const f = e.target.files?.[0]
         if (f) { setSrc(f); setSrcUrl(URL.createObjectURL(f)); setZoom(1); setCrop({ x: 0, y: 0 }) }
         e.target.value = ''
@@ -40,10 +42,10 @@ export function AvatarButton({ person }: { person: Person }) {
           <div className="relative h-80 rounded-lg overflow-hidden bg-ink">
             <Cropper image={srcUrl} crop={crop} zoom={zoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={(a) => (area.current = a)} />
           </div>
-          <input type="range" min={1} max={4} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} className="w-full accent-[var(--ink)]" />
+          <Range min={1} max={4} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} />
           <div className="flex justify-end gap-2">
-            <button className="bar-btn" onClick={() => setSrc(null)}>{t('Cancel')}</button>
-            <button className="bar-btn on" disabled={save.isPending} aria-busy={save.isPending} onClick={async () => { await save.mutateAsync(); setSrc(null) }}>{t('Save')}</button>
+            <Button variant="secondary" onClick={() => setSrc(null)}>{t('Cancel')}</Button>
+            <Button variant="primary" disabled={save.isPending} aria-busy={save.isPending} onClick={async () => { await save.mutateAsync(); setSrc(null) }}>{t('Save')}</Button>
           </div>
         </DialogContent>
       </Dialog>

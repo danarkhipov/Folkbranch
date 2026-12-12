@@ -135,4 +135,9 @@ export const setPageLang = (lang: Lang) => {
 export const pageLang = (): Lang => langOf(typeof document === 'undefined' ? null : document.documentElement.lang)
 
 /** `Intl` options and sorting for a language: one place, so a list sorts by the reader's alphabet and not by the browser's. */
-export const collator = (lang: Lang) => new Intl.Collator(LANGUAGES[lang].locale, { sensitivity: 'base', numeric: true })
+const collators = new Map<Lang, Intl.Collator>()
+export const collator = (lang: Lang): Intl.Collator => {
+  let c = collators.get(lang)
+  if (!c) collators.set(lang, c = new Intl.Collator(LANGUAGES[lang].locale, { sensitivity: 'base', numeric: true }))
+  return c
+}

@@ -4,11 +4,11 @@
 // are shown as their editor typed them. Writes go through the card's own save, so they merge and land in history.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, CircleHelp, EyeOff, ListX, Lock, Pencil, Plus, Search, Settings2, Spline, Trash2, X } from 'lucide-react'
+import { Check, CircleHelp, EyeOff, Lock, Pencil, Search, Spline } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select } from '@/components/ui/select'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { api, useApp } from '@/lib/client'
 import { catalogueCategory, colorOf, hiddenByDefault, MARKER_CATEGORIES, markerKinds, markerYears, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind, type MarkerKindRow } from '@/lib/genogram'
 import { listWriter } from '@/lib/list-writes'
@@ -20,15 +20,21 @@ import { MarkerKindFields } from './marker-kind-fields'
 import { isImageIcon } from '@/lib/marker-image'
 import { openTieEditor, TieList } from './genogram-ties'
 import { MarkerDetailFields, MarkerDetailList, rangeBlocks } from './marker-detail-fields'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton, DialogControl } from '@/components/ui/icon-button'
 import { CardRow, CardRowMain, RowBadge, RowMeta } from '@/components/ui/card-row'
 import { focusMarker, useRowChartFocus } from '@/lib/chart-focus'
 import { EmptyAdd, GenoHeading, yearsWithDoubt } from './genogram-parts'
+import { Button } from '@/components/ui/button'
+import { CheckRow, CheckMark } from '@/components/ui/checkbox'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ActionButton, ActionIcon } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
+import { newId } from '@/lib/util/id'
 
 /** The kinds this archive uses, as this person may know them, and whether the owner offers identity markers. */
 export function useMarkerKinds() {
-  const { data: rows } = useQuery({ queryKey: ['marker-kinds'], queryFn: () => api<MarkerKindRow[]>('marker-kinds') })
-  const { data: setting } = useQuery({ queryKey: ['genogram'], queryFn: () => api<{ identity: boolean }>('genogram') })
+  const { data: rows } = useQuery({ queryKey: qk.markerKinds, queryFn: () => api<MarkerKindRow[]>('marker-kinds') })
+  const { data: setting } = useQuery({ queryKey: qk.genogram, queryFn: () => api<{ identity: boolean }>('genogram') })
   return useMemo(() => {
     const kinds = markerKinds(rows ?? [])
     return { kinds, byId: new Map(kinds.map((k) => [k.id, k])), identity: !!setting?.identity, rows: rows ?? [], ready: !!rows }
@@ -46,7 +52,6 @@ export function useMarkerWords() {
   return useMemo(() => markerWords(t), [t])
 }
 
-const newId = () => Math.random().toString(36).slice(2, 10)
 
 /** Who a marker is shown to, in a word for the card: what editors chose, or what the kind says. */
 function readersSee(m: Marker, kind: MarkerKind | undefined, living: boolean) {
@@ -89,13 +94,13 @@ export function CardMarkerStrip({ person, onOpen }: { person: Person; onOpen: ()
   const shown = kinds.slice(0, 6)
   const said = [kinds.length ? `${t('Genogram')}: ${kinds.map((k) => words.label(k)).join(', ')}` : t('Genogram'), ties ? `${t('Relationships')}: ${ties}` : ''].filter(Boolean).join('. ')
   return (
-    <button type="button" className="geno-strip inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2 text-left text-xs tabular-nums text-ink-soft hover:bg-muted hover:text-ink" onClick={onOpen} aria-label={said} title={said}>
+    <Button variant="bare" type="button" className="geno-strip inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2 text-left text-xs tabular-nums text-ink-soft hover:bg-muted hover:text-ink" onClick={onOpen} aria-label={said} title={said}>
       {shown.length > 0 && <span className="flex flex-none items-center" aria-hidden>
         {shown.map((k, i) => <span key={k.id} className={cn('rounded-full ring-2 ring-paper', i > 0 && '-ml-1.5')}><MarkerBadge kind={k} size={22} /></span>)}
       </span>}
       {kinds.length > shown.length && <span aria-hidden>+{kinds.length - shown.length}</span>}
       {ties > 0 && <span className="inline-flex flex-none items-center gap-0.5" aria-hidden><Spline size={14} strokeWidth={2} />{ties}</span>}
-    </button>
+    </Button>
   )
 }
 
@@ -130,7 +135,7 @@ export function GenogramTab({ person, save }: { person: Person; save: (patch: Pa
       {(canEdit || list.length > 0) && (
         <section aria-labelledby={`markers-${person.id}`}>
           <GenoHeading id={`markers-${person.id}`} title={t('Markers')}>
-            {canEdit && list.length > 0 && <DialogControl icon={Plus} label={t('Add markers')} aria-haspopup="dialog" aria-expanded={picking} onClick={add} />}
+            {canEdit && list.length > 0 && <DialogControl action="add" label={t('Add markers')} aria-haspopup="dialog" aria-expanded={picking} onClick={add} />}
           </GenoHeading>
           {!list.length && <EmptyAdd label={t('Add markers')} hint={t('Roles, events, health, losses')} open={picking} onClick={add} />}
           <div className="flex flex-col gap-2">
@@ -139,7 +144,7 @@ export function GenogramTab({ person, save }: { person: Person; save: (patch: Pa
                 <h4 className="geno-item flex min-h-8 items-center gap-2 pl-2 text-[11px] font-medium uppercase tracking-wide text-ink-soft">
                   <span className="size-2 flex-none rounded-full" style={{ background: g.color }} aria-hidden />
                   <span className="min-w-0 flex-1 break-anywhere">{words.category(g.category)}</span>
-                  {canEdit && g.items.length > 1 && <DialogControl icon={ListX} label={`${t('Remove all')}: ${words.category(g.category)}`} className="geno-act hover:!text-destructive" onClick={() => void removeGroup(g)} />}
+                  {canEdit && g.items.length > 1 && <DialogControl action="delete" label={`${t('Remove all')}: ${words.category(g.category)}`} className="geno-act hover:!text-destructive" onClick={() => void removeGroup(g)} />}
                 </h4>
                 <ul className="flex flex-col">
                   {g.items.map((m) => (
@@ -169,7 +174,7 @@ function MarkerRow({ marker, kind, person, onChange, onRemove }: { marker: Marke
   // Pointing at the row (or focusing it, or pressing it with a finger) lights this marker on the person's card on the chart.
   const point = useRowChartFocus(() => focusMarker(person.id, marker.kind))
   return (
-    <CardRow data-marker-kind={marker.kind} selected={open} actions={canEdit && <DialogControl icon={Trash2} label={`${t('Remove')}: ${label}`} className="hover:!text-destructive" onClick={onRemove} />} {...point}>
+    <CardRow data-marker-kind={marker.kind} selected={open} actions={canEdit && <DialogControl action="delete" label={`${t('Remove')}: ${label}`} className="hover:!text-destructive" onClick={onRemove} />} {...point}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <CardRowMain
@@ -196,7 +201,6 @@ function MarkerRow({ marker, kind, person, onChange, onRemove }: { marker: Marke
     </CardRow>
   )
 }
-
 
 /**
  * What is known about one marker. An editor fills it in here; a field is saved when it loses focus, and Done or the ✕
@@ -228,7 +232,7 @@ function MarkerDetails({ marker, kind, person, onChange, onClose, onRemove }: { 
           <div className="break-anywhere font-serif text-base font-medium leading-snug">{kind ? words.label(kind) : t('Unknown marker')}</div>
           {kind && <div className="text-xs text-ink-soft">{words.category(kind.category)}</div>}
         </div>
-        <DialogControl label={t('Close')} onClick={finish} />
+        <CloseButton onClick={finish} />
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pb-3">
         {kind && words.description(kind) && <p className="text-xs leading-snug text-ink-soft">{words.description(kind)}</p>}
@@ -237,8 +241,8 @@ function MarkerDetails({ marker, kind, person, onChange, onClose, onRemove }: { 
           : <MarkerDetailList value={m} />}
       </div>
       <div className="flex flex-none items-center gap-2 border-t border-border px-3 py-2">
-        {canEdit && <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 text-xs text-destructive hover:bg-muted" onClick={onRemove}><Trash2 size={13} aria-hidden /> {t('Remove the marker')}</button>}
-        <button type="button" className="bar-btn ml-auto border border-border font-medium" disabled={canEdit && rangeBad} aria-describedby={canEdit && rangeBad ? hintId : undefined} onClick={finish}>{t('Done')}</button>
+        {canEdit && <ActionButton action="delete" variant="ghost" className="px-1.5 text-xs text-destructive hover:bg-muted hover:text-destructive" onClick={onRemove}>{t('Remove the marker')}</ActionButton>}
+        <Button type="button" variant="secondary" className="ml-auto font-medium" disabled={canEdit && rangeBad} aria-describedby={canEdit && rangeBad ? hintId : undefined} onClick={finish}>{t('Done')}</Button>
       </div>
     </>
   )
@@ -275,7 +279,7 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
       const { id } = own.id
         ? await api<{ id: string }>(`marker-kinds/${encodeURIComponent(own.id)}`, { method: 'PUT', json: body }).then(() => ({ id: own.id as string }))
         : await api<{ id: string }>('marker-kinds', { json: body })
-      await qc.invalidateQueries({ queryKey: ['marker-kinds'] })
+      await qc.invalidateQueries({ queryKey: qk.markerKinds })
       if (!own.id) setChosen((list) => [...list, id])
       setOwn(null)
     } catch (e) { setFailed(`${t('Could not save')}: ${(e as Error).message}`) } finally { setBusy(false) }
@@ -289,12 +293,9 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
           <DialogTitle className="font-serif text-lg font-medium">{t('Markers')}</DialogTitle>
           <DialogDescription className="text-sm text-ink-soft">{t('Choose one or more. Markers with a lock are seen only by editors.')}</DialogDescription>
         </div>
-        <div className="relative">
-          <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
-          <input className={cn(inputClass, 'pl-8')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a marker')} aria-label={t('Find a marker')} autoFocus />
-        </div>
+        <Input leading={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a marker')} aria-label={t('Find a marker')} autoFocus />
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" role="group" aria-label={t('Markers')}>
-          {!groups.length && <p className="py-6 text-center text-sm text-ink-soft">{t('No marker fits. You can make your own below.')}</p>}
+          {!groups.length && <EmptyState align="center" title={t('No marker fits. You can make your own below.')} />}
           {groups.map(([category, list]) => (
             <section key={category} className="mb-3">
               <h3 className="sticky top-0 z-[1] bg-background py-1 text-xs font-medium uppercase tracking-wide text-ink-soft">{words.category(category)}</h3>
@@ -320,12 +321,12 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
                             {already && <span className="geno-already mt-0.5 flex items-center gap-1 text-xs text-ink-soft"><Check size={12} strokeWidth={2.5} className="flex-none" aria-hidden />{t('Already on the card')}</span>}
                           </> : undefined}
                           trail={/* Already on the card: the name stays readable; only the box shows it cannot be ticked again. */
-                            <span className={cn('mt-1 grid size-5 flex-none place-items-center rounded border', already ? 'border-input bg-muted text-ink-soft' : picked ? 'border-ink bg-ink text-white' : 'border-input bg-white')} aria-hidden>{(already || picked) && <Check size={13} strokeWidth={3} />}</span>}
+                            <CheckMark className="mt-1" checked={picked} muted={already} />}
                         />
                       </CardRow>
-                      {canEdit && !k.builtin && !own && <button type="button" className="mb-1 ml-[46px] inline-flex min-h-8 items-center gap-1 text-left text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={() => setOwn({ id: k.id, label: k.label, description: k.description, hidden: k.hidden, category: k.category, sensitive: k.sensitive, color: k.color, icon: k.iconName, image: isImageIcon(k.icon) ? k.icon : null })}><Pencil size={12} aria-hidden /> {t('Edit this marker')}</button>}
+                      {canEdit && !k.builtin && !own && <Button type="button" variant="link" size="sm" className="mb-1 ml-[46px] items-center gap-1 text-left" onClick={() => setOwn({ id: k.id, label: k.label, description: k.description, hidden: k.hidden, category: k.category, sensitive: k.sensitive, color: k.color, icon: k.iconName, image: isImageIcon(k.icon) ? k.icon : null })}><Pencil size={12} aria-hidden /> {t('Edit this marker')}</Button>}
                       {/* A role that is really about one other person may be better as a line to them. */}
-                      {tie && personId && <button type="button" className="mb-1 ml-[46px] text-left text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={() => { onClose(); openTieEditor({ a: personId, kind: tie }) }}>{t('Towards someone in particular? Add a relationship.')}</button>}
+                      {tie && personId && <Button type="button" variant="link" size="sm" className="mb-1 ml-[46px] text-left" onClick={() => { onClose(); openTieEditor({ a: personId, kind: tie }) }}>{t('Towards someone in particular? Add a relationship.')}</Button>}
                     </li>
                   )
                 })}
@@ -335,25 +336,25 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
           {canEdit && (own ? (
             <form className="mb-2 flex flex-col gap-2.5 rounded-lg border border-border p-2.5" data-own-marker onSubmit={(e) => { e.preventDefault(); void createOwn() }}>
               <h3 className="text-sm font-medium">{own.id ? t('Edit this marker') : t('Your own marker')}</h3>
-              <input className={inputClass} value={own.label} maxLength={40} onChange={(e) => setOwn({ ...own, label: e.target.value })} placeholder={t('Name, up to 40 characters')} aria-label={t('Name of the marker')} autoFocus />
-              <Select look="small" aria-label={t('Category')} value={own.category} onChange={pickCategory} options={[...MARKER_CATEGORIES.map((c) => ({ value: c.id, label: t(c.label) })), { value: OWN_CATEGORY, label: t('Own markers') }, ...(catalogueCategory(own.category) || own.category === OWN_CATEGORY ? [] : [{ value: own.category, label: own.category }])]} />
+              <Input value={own.label} maxLength={40} onChange={(e) => setOwn({ ...own, label: e.target.value })} placeholder={t('Name, up to 40 characters')} aria-label={t('Name of the marker')} autoFocus />
+              <Select size="sm" aria-label={t('Category')} value={own.category} onChange={pickCategory} options={[...MARKER_CATEGORIES.map((c) => ({ value: c.id, label: t(c.label) })), { value: OWN_CATEGORY, label: t('Own markers') }, ...(catalogueCategory(own.category) || own.category === OWN_CATEGORY ? [] : [{ value: own.category, label: own.category }])]} />
               <MarkerKindFields value={own} onChange={(patch) => setOwn((o) => o && { ...o, ...patch })} preview={{ label: own.label }} />
-              <label className="flex items-start gap-2 text-xs text-ink-soft"><input type="checkbox" className="mt-0.5 size-4 flex-none" checked={own.sensitive} onChange={(e) => setOwn({ ...own, sensitive: e.target.checked })} />{t('Seen only by editors (recommended until you are sure it is safe for everyone)')}</label>
+              <CheckRow align="start" className="text-xs text-ink-soft" checked={own.sensitive} onChange={(e) => setOwn({ ...own, sensitive: e.target.checked })} label={t('Seen only by editors (recommended until you are sure it is safe for everyone)')} />
               {failed && <p role="alert" className="text-xs text-destructive">{failed}</p>}
               <div className="flex gap-2">
-                <button type="submit" className="bar-btn border border-border" disabled={busy || !own.label.trim()}>{own.id ? t('Save') : t('Create and choose')}</button>
-                <button type="button" className="bar-btn" onClick={() => { setOwn(null); setFailed('') }}>{t('Cancel')}</button>
+                <Button type="submit" variant="secondary" disabled={busy || !own.label.trim()}>{own.id ? t('Save') : t('Create and choose')}</Button>
+                <Button type="button" variant="bar" onClick={() => { setOwn(null); setFailed('') }}>{t('Cancel')}</Button>
               </div>
             </form>
           ) : (
-            <button type="button" className="mb-2 flex min-h-9 w-full items-center gap-2 rounded-lg px-1.5 text-left text-sm text-ink-soft hover:bg-muted hover:text-ink" onClick={() => setOwn(blank)}><Plus size={15} /> {t('Did not find it? Make your own marker')}</button>
+            <Button variant="ghost" className="mb-2 w-full justify-start px-1.5 font-normal text-ink-soft hover:text-ink" onClick={() => setOwn(blank)}><ActionIcon action="add" size={15} /> {t('Did not find it? Make your own marker')}</Button>
           ))}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-          <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-ink-soft underline underline-offset-2 hover:text-ink" onClick={() => { onClose(); commands.settings('genogram') }}><Settings2 size={14} /> {t('Manage markers')}</button>
+          <Button type="button" variant="link" className="items-center gap-1.5" onClick={() => { onClose(); commands.settings('genogram') }}><ActionIcon action="settings" size={14} /> {t('Manage markers')}</Button>
           <div className="ml-auto flex gap-2">
-            <button type="button" className="bar-btn" onClick={onClose}><X size={14} /> {t('Cancel')}</button>
-            <button type="button" className="bar-btn on font-medium" disabled={!chosen.length} onClick={done}>{chosen.length ? t('Add {n}').replace('{n}', String(chosen.length)) : t('Add')}</button>
+            <Button type="button" variant="bar" onClick={onClose}>{t('Cancel')}</Button>
+            <Button type="button" variant="primary" className="font-medium" disabled={!chosen.length} onClick={done}>{chosen.length ? t('Add {n}').replace('{n}', String(chosen.length)) : t('Add')}</Button>
           </div>
         </div>
       </DialogContent>

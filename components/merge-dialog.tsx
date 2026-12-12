@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp } from '@/lib/client'
 import { lifeYearsShort } from '@/lib/types'
 import { Button } from '@/components/ui/button'
+import { Radio } from '@/components/ui/checkbox'
+import { qk } from '@/lib/query-keys'
 
 interface Side { id: string; name: string; updatedAt: number; parents: number; children: number; unions: number; pages: number; photos: number; stories: number }
 interface Plan { blocked: string | null; warnings: string[]; fields: { field: string; keep: string; drop: string }[]; keep: Side; drop: Side }
@@ -21,7 +23,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
   const [choose, setChoose] = useState<Record<string, 'keep' | 'drop'>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const { data: plan } = useQuery({ queryKey: ['merge', ids[0], ids[1]], queryFn: () => api<Plan>(`merge/preview?keep=${ids[0]}&drop=${ids[1]}`), gcTime: 0 })
+  const { data: plan } = useQuery({ queryKey: qk.mergeOf(ids[0], ids[1]), queryFn: () => api<Plan>(`merge/preview?keep=${ids[0]}&drop=${ids[1]}`), gcTime: 0 })
   /** Two cards of one person usually carry one name, so the name alone says nothing. */
   const whose = (side: Side) => { const p = byId.get(side.id); return [side.name || t('Untitled'), p && lifeYearsShort(p)].filter(Boolean).join(', ') }
   const shown = (field: string, v: string) => (field === 'sex' ? t(SEX[v] ?? v) : v)
@@ -40,7 +42,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
     } catch (e) {
       setError(String((e as Error).message))
       setBusy(false)
-      qc.invalidateQueries({ queryKey: ['merge'] })
+      qc.invalidateQueries({ queryKey: qk.merge })
     }
   }
   return (
@@ -51,7 +53,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
           <div className="flex min-w-0 flex-col gap-3 text-sm">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="break-anywhere min-w-0"><span className="text-ink-soft">{t('Stays')}:</span> <b className="font-medium">{whose(plan.keep)}</b></span>
-              <button type="button" className="bar-btn border border-border !h-7 flex-none" onClick={() => { setIds([ids[1], ids[0]]); setChoose({}) }}><ArrowLeftRight size={13} /> {t('Swap')}</button>
+              <Button type="button" variant="secondary" size="xs" className="flex-none" onClick={() => { setIds([ids[1], ids[0]]); setChoose({}) }}><ArrowLeftRight size={13} /> {t('Swap')}</Button>
             </div>
             <p className="break-anywhere"><span className="text-ink-soft">{t('Will be removed')}:</span> {whose(plan.drop)}</p>
             {plan.blocked && <p role="alert" className="rounded-lg bg-muted px-3 py-2 text-destructive">{t('Cannot be merged')}: {plan.blocked}</p>}
@@ -64,7 +66,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
                     <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                       {(['keep', 'drop'] as const).map((side) => (
                         <label key={side} className="flex min-w-0 min-h-8 items-start gap-2 rounded-lg border border-border px-2 py-1.5 cursor-pointer has-[:checked]:border-ink">
-                          <input type="radio" className="accent-[var(--ink)] mt-0.5 size-4 flex-none" name={f.field} checked={(choose[f.field] ?? 'keep') === side} onChange={() => setChoose({ ...choose, [f.field]: side })} />
+                          <Radio className="mt-0.5" name={f.field} checked={(choose[f.field] ?? 'keep') === side} onChange={() => setChoose({ ...choose, [f.field]: side })} />
                           <span className="break-anywhere min-w-0">{shown(f.field, f[side])}</span>
                         </label>
                       ))}
@@ -79,7 +81,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
             <p className="text-xs text-ink-soft">{t('Everything can be put back in History.')}</p>
             <div className="flex gap-2">
               <Button type="button" disabled={busy || !!plan.blocked} onClick={go}>{t('Merge')}</Button>
-              <button type="button" className="bar-btn border border-border" onClick={onClose}>{t('Cancel')}</button>
+              <Button type="button" variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
             </div>
           </div>
         )}

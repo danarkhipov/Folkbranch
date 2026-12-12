@@ -1,5 +1,6 @@
 'use client'
 import { useApp } from '@/lib/client'
+import { Segmented } from '@/components/ui/segmented'
 
 export type Pay = 'all' | 'paid' | 'free'
 type Free = { data: 'private' | 'trains' | 'mixed' | 'unknown'; note: string } | null | undefined
@@ -20,13 +21,9 @@ export function PayChoice({ value, onChange }: { value: Pay; onChange: (v: Pay) 
     ['all', 'Show all', ''],
   ]
   return (
-    <div role="radiogroup" aria-label={t('How will you pay?')} className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <p className="text-xs text-ink-soft">{t('How will you pay?')}</p>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map(([id, title]) => (
-          <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${value === id ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>{t(title)}</button>
-        ))}
-      </div>
+      <Segmented wrap className="self-start" label={t('How will you pay?')} value={value} onChange={onChange} options={options.map(([id, title]) => ({ value: id, label: t(title) }))} />
       {options.find(([id]) => id === value)?.[2] && <p className="text-xs text-ink-soft">{t(options.find(([id]) => id === value)![2])}</p>}
     </div>
   )

@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { isLang, langFromCookie, matchLanguage, setPageLang } from '@/lib/languages'
 import type { Lang } from '@/lib/types'
 import { LoaderMark, LOADER_CSS } from './ui/loader'
+import { serverUp } from '@/lib/http'
 
 // Its own words, beside the code: this screen shows when the server cannot send anything, the tables included.
 type Words = { title: string; text: string; again: string }
@@ -39,10 +40,7 @@ export function RetryScreen({ onRetry }: { onRetry?: () => void }) {
   useEffect(() => {
     let stop = false
     const ask = async () => {
-      try {
-        const r = await fetch('/api/health', { cache: 'no-store' })
-        if (r.ok && !stop) return void (onRetry ? onRetry() : location.reload())
-      } catch {}
+      if ((await serverUp()) && !stop) return void (onRetry ? onRetry() : location.reload())
       if (!stop) timer = setTimeout(ask, 2000)
     }
     let timer = setTimeout(ask, 1500)

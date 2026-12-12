@@ -1,6 +1,6 @@
 'use client'
 import { useDeferredValue, useRef, useState, type ComponentType } from 'react'
-import { AudioLines, ChevronLeft, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Shapes, Sparkles, ListChecks, SlidersHorizontal, UserRound, Users } from 'lucide-react'
+import { AudioLines, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Shapes, Sparkles, ListChecks, SlidersHorizontal, UserRound, Users } from 'lucide-react'
 import { AssistantIcon } from '../assistant-icon'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/lib/client'
@@ -22,7 +22,9 @@ import { SmartSettings } from './smart'
 import type { SignInMethods as Methods } from '@/lib/sign-in-methods'
 import { TokensTab } from './tokens'
 import { GenogramSettings } from './genogram'
-import { DialogControl } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
+import { CloseButton } from '@/components/ui/icon-button'
+import { ActionIcon } from '@/components/ui/action-button'
 
 export type Section = 'ai' | 'speech' | 'faces' | 'tips' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data' | 'map' | 'genogram'
 
@@ -65,7 +67,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
   // For the owner the AI pages open from the AI screen: the list shows only "AI", and each page has a way back to it.
   const underAi = isOwner && AI_PAGES.includes(section)
   const current = underAi ? 'ai' : section
-  const closeButton = <DialogControl label={t('Close')} onClick={() => onOpenChange(false)} />
+  const closeButton = <CloseButton onClick={() => onOpenChange(false)} />
   // The layout follows the dialog's own width, not the window's (container queries on "dialog"):
   // under 35rem the list and a section take turns; 35–45rem the list is a rail of icons; wider, icons with names.
   return (
@@ -97,11 +99,11 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
                   const name = t(SECTIONS[id][0])
                   // On the rail the name is read out and shown on hover; beside the icon a long name takes two lines, never a cut word.
                   return (
-                    <button key={id} type="button" title={name} className={cn('settings-item flex w-full shrink-0 items-center gap-2 rounded-lg px-2.5 min-h-11 text-left text-sm @[35rem]/dialog:size-10 @[35rem]/dialog:min-h-0 @[35rem]/dialog:justify-center @[35rem]/dialog:px-0 @[45rem]/dialog:h-auto @[45rem]/dialog:min-h-8 @[45rem]/dialog:w-full @[45rem]/dialog:justify-start @[45rem]/dialog:px-2 @[45rem]/dialog:py-1.5', current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink')} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}>
+                    <Button key={id} variant="ghost" title={name} className={cn('settings-item h-auto w-full justify-start whitespace-normal rounded-lg px-2.5 min-h-11 text-left font-normal text-sm @[35rem]/dialog:size-10 @[35rem]/dialog:min-h-0 @[35rem]/dialog:justify-center @[35rem]/dialog:px-0 @[45rem]/dialog:h-auto @[45rem]/dialog:min-h-8 @[45rem]/dialog:w-full @[45rem]/dialog:justify-start @[45rem]/dialog:px-2 @[45rem]/dialog:py-1.5', current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink')} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}>
                       <span className="flex-none" aria-hidden><Icon size={15} /></span>
                       <span className="min-w-0 flex-1 line-clamp-2 @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only">{name}</span>
                       <ChevronRight size={15} className="flex-none text-ink-faint @[35rem]/dialog:hidden" aria-hidden />
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
@@ -109,16 +111,16 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
           </nav>
           <section className={cn('flex min-h-0 min-w-0 flex-1 flex-col', !inside && '@max-[35rem]/dialog:hidden')}>
             <header className="flex shrink-0 items-center gap-2 border-b border-border bg-background py-1 pr-2 pl-4 @[35rem]/dialog:pl-5 @[45rem]/dialog:pl-6">
-              <button type="button" data-settings-back className="-ml-1 flex min-h-10 shrink-0 items-center gap-0.5 rounded-lg text-sm text-ink-soft hover:text-ink @[35rem]/dialog:hidden" onClick={() => {
+              <Button variant="ghost" data-settings-back className="-ml-1 h-auto min-h-10 shrink-0 gap-0.5 px-2 font-normal text-ink-soft hover:bg-transparent hover:text-ink @[35rem]/dialog:hidden" onClick={() => {
                 setInside(false)
                 requestAnimationFrame(() => content.current?.querySelector<HTMLButtonElement>('nav [aria-current="page"]')?.focus())
-              }}><ChevronLeft size={16} aria-hidden /> {t('Settings')}</button>
+              }}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('Settings')}</Button>
               <h2 className="min-w-0 flex-1 font-serif text-lg font-medium leading-tight wrap-break-word @[35rem]/dialog:text-xl">{t(title)}</h2>
               {closeButton}
             </header>
             {/* Controls inside size their grids by the width of this scroll area. */}
             <div key={section} data-settings-scroll className="@container min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 after:block after:h-3 has-[[data-marker-actions]]:scroll-pb-14 @[35rem]/dialog:px-5 @[35rem]/dialog:pt-4 @[35rem]/dialog:after:h-4 @[45rem]/dialog:px-6">
-              {underAi && <button type="button" className="pick -ml-1 mb-1 flex min-h-8 items-center gap-0.5 text-sm text-[#a4502e] hover:text-ink" onClick={() => setSectionNow('ai')}><ChevronLeft size={16} aria-hidden /> {t('AI')}</button>}
+              {underAi && <Button variant="link" tone="accent" className="-ml-1 mb-1 gap-0.5 no-underline" onClick={() => setSectionNow('ai')}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('AI')}</Button>}
               <DialogDescription className="mb-4 text-sm text-ink-soft @[35rem]/dialog:mb-5">{t(description)}</DialogDescription>
               {filled && <>
               {section === 'ai' && isOwner && <AiOverview onGo={setSection} />}

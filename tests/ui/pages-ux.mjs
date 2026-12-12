@@ -297,7 +297,7 @@ for (const [name, size, lang] of [['914 en', { width: 914, height: 900 }, 'en'],
   ok('page menu: Move to another page works from the page too', (await pagesOf(host)).find((p) => p.id === trash.id).parentPageId === home.id)
   await head.locator('[data-page-menu]').click()
   await menu.getByRole('button', { name: /^Delete/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await sleep(1000)
   ok('page menu: Delete removes the page', !(await pagesOf(host)).some((p) => p.id === trash.id))
 

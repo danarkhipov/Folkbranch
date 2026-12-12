@@ -4,8 +4,7 @@ import { appWidth } from '@/lib/app-box'
 import { useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import dynamic from 'next/dynamic'
-import { History, MoreHorizontal, PencilLine, Printer, Search, Trash2, X } from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Search } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api, avatarUrl, Presence, useApp, useDates, usePersonSave } from '@/lib/client'
 import { yourTerm } from '@/lib/kinship'
@@ -24,7 +23,11 @@ import { Details } from './person-details'
 import { StoriesTab } from './person-stories'
 import { PersonHistory } from './side-panels'
 import { CardMarkerStrip, GenogramTab } from './genogram'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton, DialogControl } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
+import { ActionIcon } from '@/components/ui/action-button'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
+import { qk } from '@/lib/query-keys'
 
 const NO_TERMS: string[] = []
 const RECENT = 7 * 24 * 3600 * 1000
@@ -98,7 +101,7 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
     const { status } = e as Error & { status?: number }
     if (status === 409 || status === 404) {
       notify(t(status === 409 ? 'This was just changed on another device or by someone else. The new version is shown; please check it.' : 'This person has just been deleted.'))
-      qc.invalidateQueries({ queryKey: ['graph'] })
+      qc.invalidateQueries({ queryKey: qk.graph })
       return
     }
     notify(t('Not saved. What you wrote is still on this screen. Check the connection and try again.'), [{ label: t('Try again'), run: () => patch.mutate(patch.variables as Partial<Person>) }], true)
@@ -108,8 +111,8 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   // What the card asks the server for is asked once its first frame is out (settledTab, below, is empty until then).
   const [ready, setReady] = useState(false)
   useEffect(() => { const frame = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(frame) }, [])
-  const { data: pageList, isPending: pagesPending } = useQuery({ queryKey: ['pages', person.id], queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`), enabled: ready })
-  const { data: changes } = useQuery({ queryKey: ['history', person.id], queryFn: () => api<HistoryEntry[]>(`persons/${person.id}/history`), enabled: !me.guest && ready })
+  const { data: pageList, isPending: pagesPending } = useQuery({ queryKey: qk.pagesOf(person.id), queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`), enabled: ready })
+  const { data: changes } = useQuery({ queryKey: qk.historyOf(person.id), queryFn: () => api<HistoryEntry[]>(`persons/${person.id}/history`), enabled: !me.guest && ready })
   // Someone else's recent edit is worth a word before anyone relies on the card.
   const last = changes?.find((r) => !r.undoOf && !r.undoneAt)
   const changedByOther = last && last.userId !== me.id && Date.now() - last.at < RECENT ? last : null
@@ -184,46 +187,46 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
           </div>
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-ink-soft [&>button]:whitespace-nowrap">
             {(person.maidenName || (!ro && person.sex === 'F')) && <Field fit readOnly={ro} value={person.maidenName} placeholder={t('maiden name')} onSave={saveName('maidenName')} />}
-            {!person.patronymic && !addPatronymic && !ro && archiveLang === 'ru' && !suggested && <button className="pick !px-0 hover:text-ink" onClick={() => { setAddPatronymic(true); setTimeout(() => document.getElementById('f-patronymic')?.focus(), 30) }}>{t('Add patronymic')}</button>}
-            {!person.patronymic && !ro && archiveLang === 'ru' && suggested && <button className="pick !px-0 underline underline-offset-2 hover:text-ink" title={t('Fill in from the father\'s name')} onClick={() => patch.mutate({ patronymic: suggested })}>{t('Add patronymic')} «{suggested}»</button>}
+            {!person.patronymic && !addPatronymic && !ro && archiveLang === 'ru' && !suggested && <Button variant="link" className="px-0" onClick={() => { setAddPatronymic(true); setTimeout(() => document.getElementById('f-patronymic')?.focus(), 30) }}>{t('Add patronymic')}</Button>}
+            {!person.patronymic && !ro && archiveLang === 'ru' && suggested && <Button variant="link" title={t('Fill in from the father\'s name')} onClick={() => patch.mutate({ patronymic: suggested })}>{t('Add patronymic')} «{suggested}»</Button>}
             {toMe && <span className="text-rust">{yourTerm(toMe.label, person.sex, lang)}</span>}
             {me.personId === person.id && <span className="text-rust">{t('This is you')}</span>}
             {hereToo.length > 0 && <span className="whitespace-nowrap">{t('Also here')}: {hereToo.join(', ')}</span>}
-            {ro && !me.guest && <button className="pick !px-0 flex items-center gap-1 underline underline-offset-2 hover:text-ink" onClick={() => setSuggesting(true)}><PencilLine size={12} /> {t('Suggest a correction')}</button>}
+            {ro && !me.guest && <Button variant="link" className="flex items-center gap-1" onClick={() => setSuggesting(true)}><ActionIcon action="edit" size={12} /> {t('Suggest a correction')}</Button>}
           </div>
         </div>
         <div className="sticky top-0 z-10 flex flex-none gap-0.5 -mt-1 ml-auto rounded-lg bg-[#fffdf8]">
           {(
-            <Popover open={menu} onOpenChange={setMenu}>
-              <PopoverTrigger asChild><DialogControl icon={MoreHorizontal} label={t('More')} /></PopoverTrigger>
-              <PopoverContent align="end" className="flex w-56 flex-col gap-0.5 p-1.5 text-sm">
-                <button className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left hover:bg-muted" onClick={() => { setMenu(false); void printSheet() }}><Printer size={15} className="text-ink-soft" /> {t('Print or save as PDF')}</button>
-                {!me.guest && <button className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left hover:bg-muted" onClick={() => { setMenu(false); setTab('history') }}><History size={15} className="text-ink-soft" /> {t('Change history')}</button>}
-                {canEdit && <button className="flex min-h-9 items-center gap-2 rounded-md px-2 text-left text-destructive hover:bg-muted" onClick={() => { setMenu(false); onDelete(person.id) }}><Trash2 size={15} /> {t('Delete person')}</button>}
-              </PopoverContent>
-            </Popover>
+            <Menu open={menu} onOpenChange={setMenu}>
+              <MenuTrigger asChild><DialogControl action="more" label={t('More')} /></MenuTrigger>
+              <MenuContent align="end" className="w-56">
+                <MenuItem action="print" onSelect={() => void printSheet()}>{t('Print or save as PDF')}</MenuItem>
+                {!me.guest && <MenuItem action="history" onSelect={() => setTab('history')}>{t('Change history')}</MenuItem>}
+                {canEdit && <MenuItem action="delete" onSelect={() => onDelete(person.id)}>{t('Delete person')}</MenuItem>}
+              </MenuContent>
+            </Menu>
           )}
           <DialogControl kind={full ? 'collapse' : 'expand'} aria-expanded={full} label={t(full ? 'Collapse' : 'Expand')} onClick={() => setFull(!full)} />
-          <DialogControl label={t('Close')} onClick={onClose} />
+          <CloseButton onClick={onClose} />
         </div>
       </header>
       {/* Under the name, the whole width of the card: a phone's narrow name column would break the words. */}
       <div className="flex-none px-4 pb-2 empty:hidden"><CardMarkerStrip person={person} onOpen={() => setTab('genogram')} /></div>
 
       {changedByOther && !hit && (
-        <button className="mx-3 mb-2 flex flex-none items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1.5 text-left text-xs text-ink-soft hover:text-ink" onClick={() => setTab('history')}>
-          <History size={13} className="flex-none" />
+        <Button variant="ghost" className="mx-3 mb-2 h-auto min-h-0 flex-none justify-start gap-1.5 whitespace-normal bg-muted px-2.5 py-1.5 text-left text-xs font-normal text-ink-soft hover:text-ink" onClick={() => setTab('history')}>
+          <ActionIcon action="history" size={13} className="flex-none" />
           <span className="min-w-0 break-anywhere">{t('Last change')}: {changedByOther.actorName}, {fmt.stamp(changedByOther.at)}{changedByOther.details?.length ? ` · ${changedByOther.details.map((d) => d.label).join(', ')}` : ''}</span>
-        </button>
+        </Button>
       )}
       {hit && (
         <div className="mx-3 mb-2 flex flex-none items-start gap-2 rounded-lg bg-muted px-2.5 py-1.5 text-xs max-h-28 overflow-y-auto">
           <Search size={13} className="mt-0.5 flex-none text-ink-soft" />
           <div className="min-w-0 flex-1">
             <div className="text-ink-soft">{t('Found for')} «{hit.query}»</div>
-            {hit.matches.slice(0, 5).map((m, i) => <button key={i} className="block w-full text-left hover:underline" onClick={() => { setTab(m.tab); if (m.tab === 'pages') setPageId(m.refId) }}><MatchLine match={m} /></button>)}
+            {hit.matches.slice(0, 5).map((m, i) => <Button key={i} variant="link" size="xs" className="block h-auto w-full min-h-0 text-left text-inherit no-underline hover:underline" onClick={() => { setTab(m.tab); if (m.tab === 'pages') setPageId(m.refId) }}><MatchLine match={m} /></Button>)}
           </div>
-          <button className="flex-none text-ink-faint hover:text-ink" aria-label={t('Remove the marks')} title={t('Remove the marks')} onClick={onClearHit}><X size={13} /></button>
+          <CloseButton size="inline" action="clear" className="text-ink-faint hover:text-ink" label={t('Remove the marks')} onClick={onClearHit} />
         </div>
       )}
       <Tabs value={activeTab} onValueChange={setTab} className="flex-1 min-h-0 flex flex-col gap-0">

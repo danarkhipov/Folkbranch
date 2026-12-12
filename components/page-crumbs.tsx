@@ -3,6 +3,8 @@
 // itself last and not a link. One line only: each name is cut with an ellipsis (the whole name in its tooltip), and when the whole
 // path does not fit, the pages in the middle fold into "…", a menu of them, while the first page and the last two stay in sight.
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { MenuRow } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/lib/client'
 import { ancestors } from '@/lib/page-tree'
@@ -72,13 +74,13 @@ export function PageCrumbs({ pages, page, onOpen }: { pages: PageMeta[]; page: P
                 <li className="flex flex-none items-center">
                   <Popover>
                     <PopoverTrigger asChild>
-                      <button title={t('Pages on the way')} aria-label={t('Pages on the way')} data-crumb-fold="" className="flex h-7 flex-none items-center rounded-md px-1.5 text-ink-faint hover:bg-muted hover:text-ink [@media(pointer:coarse)]:h-9">…</button>
+                      <Button variant="ghost" size="xs" title={t('Pages on the way')} aria-label={t('Pages on the way')} data-crumb-fold="" className="px-1.5 text-ink-faint">…</Button>
                     </PopoverTrigger>
                     <PopoverContent align="start" className="flex w-max min-w-48 max-w-[min(22rem,calc(100vw-1rem))] flex-col gap-0.5 p-1.5 text-sm">
                       {folded.map((f) => (
-                        <button key={f.id} data-crumb-menu={f.id} title={name(f)} className="flex min-h-8 items-center gap-2 rounded-md px-2 text-start hover:bg-muted [@media(pointer:coarse)]:min-h-10" onClick={() => onOpen(f.id)}>
-                          <PageIcon icon={f.icon} /><span className="min-w-0 break-words">{name(f)}</span>
-                        </button>
+                        <MenuRow key={f.id} data-crumb-menu={f.id} title={name(f)} onClick={() => onOpen(f.id)}>
+                          <span className="flex min-w-0 items-center gap-2"><PageIcon icon={f.icon} /><span className="min-w-0 break-words">{name(f)}</span></span>
+                        </MenuRow>
                       ))}
                     </PopoverContent>
                   </Popover>

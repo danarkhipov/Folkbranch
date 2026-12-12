@@ -6,12 +6,13 @@ import { createContext, useContext } from 'react'
 import { createReactBlockSpec } from '@blocknote/react'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { X } from 'lucide-react'
+
 import { useApp } from '@/lib/client'
 import { ancestors, flatten } from '@/lib/page-tree'
 import type { PageMeta } from '@/lib/types'
 import { PageIcon } from './page-icon'
 import { PAGE_LINK_CONFIG } from '@/lib/page-schema'
+import { IconButton } from '@/components/ui/icon-button'
 
 export interface PageLinks {
   /** The person's pages; null until they are known, so a link is not called lost while they load. */
@@ -32,7 +33,7 @@ function PageLinkRow({ pageId, onRemove }: { pageId: string; onRemove: () => voi
       <div data-page-link-missing="" className="my-0.5 flex min-h-8 items-center gap-2 rounded-md px-1.5 text-sm text-ink-faint">
         <PageIcon icon="" className="opacity-40" />
         <span className="min-w-0 flex-1 break-words">{t('Page not found')}</span>
-        <button className="grid size-6 flex-none place-items-center rounded hover:bg-muted hover:text-ink" aria-label={t('Remove')} title={t('Remove')} onClick={onRemove}><X size={14} /></button>
+        <IconButton action="remove" size="xs" className="flex-none" onClick={onRemove} />
       </div>
     )
   }

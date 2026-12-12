@@ -3,6 +3,8 @@ import { CLAIM_FIELDS, hasConflict, NAME_FIELDS, summary } from '../claims'
 import type { Person } from '../types'
 import type { Actor } from './core'
 import { getGraph } from './people'
+import { collator } from '../languages'
+import { archiveLang } from './settings'
 
 export const GAP_FIELDS = ['birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'parents', 'unsourced', 'conflicts'] as const
 
@@ -27,5 +29,5 @@ export function findGaps(actor: Actor, { limit = 30, onlyConflicts = false, fiel
     const missing = [!p.birthDate && 'birthDate', !p.birthPlace && 'birthPlace', !p.living && !p.deathDate && 'deathDate', !p.living && !p.deathPlace && 'deathPlace', !parents.has(p.id) && 'parents', oneOfTwo(p.id) && 'secondParent', p.sex === 'U' && 'sex'].filter(Boolean) as string[]
     return { person: p, missing, unsourced: summary(p).unsourced, conflicts: CLAIM_FIELDS.concat(NAME_FIELDS).filter((f) => hasConflict(p, f)) as string[] }
   }).filter((r) => (field === 'unsourced' ? r.unsourced > 0 : field === 'conflicts' ? r.conflicts.length > 0 : field ? r.missing.includes(field) : onlyConflicts ? r.conflicts.length : r.missing.length || r.unsourced || r.conflicts.length))
-    .sort(sort === 'name' ? (p, q) => `${p.person.surname} ${p.person.givenName}`.localeCompare(`${q.person.surname} ${q.person.givenName}`) : sort === 'birth' ? (p, q) => (p.person.birthYear ?? 9999) - (q.person.birthYear ?? 9999) : (p, q) => q.conflicts.length - p.conflicts.length || q.missing.length - p.missing.length).slice(0, limit)
+    .sort(sort === 'name' ? (p, q) => collator(archiveLang()).compare(`${p.person.surname} ${p.person.givenName}`, `${q.person.surname} ${q.person.givenName}`) : sort === 'birth' ? (p, q) => (p.person.birthYear ?? 9999) - (q.person.birthYear ?? 9999) : (p, q) => q.conflicts.length - p.conflicts.length || q.missing.length - p.missing.length).slice(0, limit)
 }

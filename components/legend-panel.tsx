@@ -1,7 +1,7 @@
 'use client'
 // One legend for the chart and the map: a panel beside the right rail, opened and closed by the legend button on it
 // (LegendButton in chart-bars), in the same place in both views. Its header stays; the list unfolds under it.
-import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookMarked } from 'lucide-react'
 import { useApp } from '@/lib/client'
@@ -43,16 +43,6 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
   const { t } = useApp()
   const right = useLegendRight()
   const shown = tabs?.length ? tabs.find((x) => x.id === tab) ?? tabs[0] : null
-  const move = (e: React.KeyboardEvent) => {
-    if (!tabs || tabs.length < 2) return
-    const at = tabs.findIndex((x) => x.id === shown?.id)
-    const to = e.key === 'ArrowRight' ? at + 1 : e.key === 'ArrowLeft' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null
-    if (to === null) return
-    e.preventDefault()
-    const next = tabs[(to + tabs.length) % tabs.length]
-    setLegendTab(view, next.id)
-    requestAnimationFrame(() => document.getElementById(`legend-tab-${view}-${next.id}`)?.focus())
-  }
   return (
     <section id="view-legend" className={cn('float legend-panel', className)} data-open={open || undefined} style={{ '--legend-right': `${right}px` } as React.CSSProperties} aria-label={t('Legend_panel')} inert={!open || undefined}
       onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.stopPropagation(); closeLegend(view) } }}>
@@ -66,12 +56,13 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
             </span>
           </div>
           {tabs && tabs.length > 1 && (
-            <div role="tablist" aria-label={t('Legend_panel')} className="legend-tabs" onKeyDown={move}>
-              {tabs.map((x) => (
-                <Button key={x.id} variant="ghost" size="xs" type="button" role="tab" id={`legend-tab-${view}-${x.id}`} aria-selected={x.id === shown?.id} aria-controls={`legend-tabpanel-${view}`} tabIndex={x.id === shown?.id ? 0 : -1}
-                  className="legend-tab h-auto" onClick={() => setLegendTab(view, x.id)}>{x.label}</Button>
-              ))}
-            </div>
+            <Tabs value={shown?.id} onValueChange={(id) => setLegendTab(view, id as LegendTab)} className="gap-0">
+              <TabsList aria-label={t('Legend_panel')} className="mx-3 mt-2 flex">
+                {tabs.map((x) => (
+                  <TabsTrigger key={x.id} value={x.id} id={`legend-tab-${view}-${x.id}`} aria-controls={`legend-tabpanel-${view}`} className="legend-tab h-auto min-h-(--h-xs) min-w-0 flex-1 basis-0 px-2 py-1 text-xs leading-tight font-normal whitespace-normal [overflow-wrap:anywhere]">{x.label}</TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
           )}
           <LegendList open={open} tabbed={!!tabs && tabs.length > 1} view={view} tabId={shown?.id}>{shown ? shown.content : children}</LegendList>
         </div>
