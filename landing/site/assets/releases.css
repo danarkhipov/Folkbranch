@@ -3,7 +3,7 @@
 .release .when{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--soft);flex-wrap:wrap}
 .release .when a{display:inline-flex;align-items:center;gap:9px;font-weight:600;text-decoration:none}
 .release .when a:hover{text-decoration:underline}
-.release .drawing{display:block;margin:20px 0;width:100%;color:#79452f;background:linear-gradient(125deg,#e4cca568,#bdcabb60);border-radius:14px}
+.release .drawing{display:block;margin:20px 0;width:100%;color:#79452f;background:linear-gradient(125deg,#efdfc5f5,#dfdfcdf5),var(--paper-grain);box-shadow:inset 0 0 0 1px #75462f17,0 4px 10px #55341d0a;border-radius:14px}
 .release .release-link{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:550;min-height:44px;text-decoration:none}
 .release .release-link:hover{text-decoration:underline}
 .release:target .when a{outline:2px solid currentColor;outline-offset:5px}

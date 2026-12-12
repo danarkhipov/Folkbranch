@@ -21,6 +21,7 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
   })
   it('publishes one localized highlight and a matching GitHub release link per version', () => {
     const releases = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'))
+    const pictures = new Map<string, string>()
     for (const lang of ['', 'ru/']) {
       const html = readFileSync(`landing/site/${lang}changelog/index.html`, 'utf8')
       const cards = [...html.matchAll(/<section class="release"[^>]*>([\s\S]*?)<\/section>/g)]
@@ -28,11 +29,20 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
       cards.forEach(([, card], i) => {
         expect(card).toContain(`/releases/tag/v${releases[i].version}"`)
         expect(card).toContain(`datetime="${releases[i].date}"`)
-        expect(card).toMatch(/<svg /)
+        const drawing = card.match(/<svg class="drawing"[^>]*>[\s\S]*?<\/svg>/)?.[0]
+        expect(drawing).toBeTruthy()
+        expect(drawing).not.toMatch(/<text|foreignObject|[а-яё]/i)
+        const images = [...drawing!.matchAll(/<image [^>]*href="([^"]+)"/g)].map(m => m[1])
+        expect(images).toEqual(releases[i].version === '1.1.0' ? ['/assets/logo.svg'] : [])
+        expect(card).toMatch(/<div class="when"><a [^>]*><svg [^>]*><path d="[^"]+"/)
+        const version = releases[i].version
+        if (lang === '') pictures.set(version, drawing!)
+        else expect(drawing, version).toBe(pictures.get(version))
         expect(card).toMatch(lang ? /<h2>[^<]*[а-я]/ : /<h2>[A-Z][^<]+<\/h2>/)
         expect(card).toMatch(/<p>[^<]{20,}<\/p>/)
       })
     }
+    expect(new Set(pictures.values()).size).toBe(releases.length)
   })
   it('lets the browser read version.json from another origin', () => {
     expect(readFileSync('landing/nginx.conf', 'utf8')).toMatch(/location = \/version\.json \{[^}]*Access-Control-Allow-Origin "\*"/)

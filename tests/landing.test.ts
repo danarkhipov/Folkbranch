@@ -217,6 +217,19 @@ describe('links and images', () => {
     }
   })
 
+  it('makes every page in each locale reachable from the shared menu', () => {
+    for (const p of byUrl.values()) {
+      const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : '/'
+      const menu = p.html.match(/<details class="directory"[\s\S]*?<\/details>/)?.[0]
+      expect(menu, p.rel).toBeTruthy()
+      const hrefs = tags(menu!, 'a').map(a => attr(a, 'href'))
+      for (const url of sitemapUrls) {
+        const route = new URL(url).pathname
+        if (route.startsWith('/ru/') === (prefix === '/ru/')) expect(hrefs, p.rel).toContain(route)
+      }
+    }
+  })
+
   it('links the four guides from every page footer', () => {
     for (const p of pages) {
       const prefix = p.url.includes('/ru/') || p.url === `${ORIGIN}/ru/` ? '/ru' : ''

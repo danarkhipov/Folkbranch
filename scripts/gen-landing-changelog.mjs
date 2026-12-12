@@ -1,3 +1,4 @@
+import { addMenu } from './site-menu.mjs'
 // Dates and version anchors come from CHANGELOG.md. Keep short localized highlights in landing-releases.json.
 // Full technical notes and downloads live in GitHub Releases. Both pages reuse the privacy page header and footer.
 //   node scripts/gen-landing-changelog.mjs            writes the pages and adds them to sitemap.xml
@@ -143,7 +144,7 @@ function sitemap(sections) {
 export function build() {
   const sections = parseChangelog(readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'))
   if (!sections.length) throw new Error('CHANGELOG.md has no released version')
-  return { 'changelog/index.html': page('en', sections), 'ru/changelog/index.html': page('ru', sections), 'sitemap.xml': sitemap(sections) }
+  return { 'changelog/index.html': addMenu(page('en', sections),'changelog/'), 'ru/changelog/index.html': addMenu(page('ru', sections),'ru/changelog/'), 'sitemap.xml': sitemap(sections) }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

@@ -1,0 +1,69 @@
+import {readFileSync,writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {fileURLToPath} from 'node:url'
+
+const groups = [
+  ['Возможности','Features',[
+    ['stories','Рассказы родных','Family stories'],['map','Карта семьи','Family map'],
+    ['genogram','Генограмма','Genogram'],['mcp','Агенты и MCP','Agents and MCP']]],
+  ['Установка и данные','Setup and data',[
+    ['install','Установка','Installation'],['gedcom','Перенос древа','GEDCOM transfer'],['privacy','Приватность','Privacy']]],
+  ['О проекте','About Folkbranch',[
+    ['','Главная','Home'],['alternatives','Сравнение','Compare apps'],['changelog','Что нового','What’s new']]],
+]
+const site=new URL('../landing/site/',import.meta.url)
+const css=readFileSync(new URL('./site-menu.css',import.meta.url),'utf8')
+export const script=`const directory=document.querySelector('details.directory'),summary=directory.querySelector('summary')
+document.addEventListener('click',e=>{if(!directory.contains(e.target)||e.target.closest('a[href^="#"]'))directory.open=false})
+document.addEventListener('keydown',e=>{if(directory.open&&e.key==='Escape'){e.stopPropagation();directory.open=false;summary.focus()}},true)
+directory.addEventListener('focusout',e=>{if(e.relatedTarget&&!directory.contains(e.relatedTarget))directory.open=false})
+`
+// /assets/ кэшируется на 30 дней, поэтому адрес меняется вместе с содержимым.
+const asset=(name,body)=>`/assets/${name}?v=${createHash('sha256').update(body).digest('hex').slice(0,10)}`
+const github='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg>'
+export function addMenu(html, route, offline=false) {
+  const ru=route.startsWith('ru/'), lang=ru?0:1, home=route==='ru/'
+  const prefix=ru?'ru/':''
+  const origin=offline?'https://folkbranch.com':''
+  const items=groups.map(group=>`<div role="group" aria-label="${group[lang]}"><b aria-hidden="true">${group[lang]}</b>${group[2].map(item=>{
+    const dest=prefix+(item[0]?item[0]+'/':'')
+    const current=dest===route?' aria-current="page"':''
+    return `<a href="${origin}/${dest}"${current}>${item[lang+1]}</a>`
+  }).join('')}</div>`).join('')
+  // Всё меню — один плоский лист: разделы страницы (только главная на телефоне), 10 страниц, демо и GitHub.
+  const onPage=home?'<div class="directory-page" role="group" aria-label="На этой странице"><a href="#how">Возможности</a><a href="#demo">ИИ-ассистент</a><a href="#m13">Вопросы</a></div>':''
+  const extra=`<div class="directory-extra"><a class="x-demo" href="https://demo.folkbranch.com/${ru?'?lang=ru':''}">${ru?'Открыть демо':'Try the demo'}</a><a class="x-gh" href="https://github.com/danarkhipov/folkbranch">GitHub</a></div>`
+  const icon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>'
+  const menu=`<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel">${onPage}<div class="directory-links">${items}</div>${extra}</div></details>`
+  html=html.replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
+    .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/s,'').replace(/<script[^>]*data-directory[^>]*>.*?<\/script>/s,'')
+  // Прямая установка: на главной ведёт к разделу на странице, на остальных — к руководству.
+  const dest=prefix+'install/'
+  const install=`<a class="install-direct" href="${home?'#install':`${origin}/${dest}`}"${dest===route?' aria-current="page"':''}>${ru?'Установить':'Install'}</a>`
+  if(home){
+    const brand=/<header class="nav n1[^"]*"><strong>.*?<\/strong>/s
+    if(!brand.test(html)||!html.includes('</header>'))throw Error('Missing header on '+route)
+    const english=`<a class="lang-direct" href="${origin}/" hreflang="en" lang="en" aria-label="In English">EN</a>`
+    html=html.replace(brand,m=>m+install+english).replace('</header>',()=>menu+'</header>')
+  }else{
+    const slot='<div class="topright">'
+    if(!html.includes(slot))throw Error('Missing header on '+route)
+    html=html.replace(slot,()=>slot+install+menu)
+      .replace(/(<a class="ghlink"[^>]*?)(?: aria-label="GitHub")?>(?:GitHub|<svg.*?<\/svg>)<\/a>/s,(_,open)=>`${open} aria-label="GitHub">${github}</a>`)
+  }
+  const style=offline||home?`<style data-directory>${css}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
+  const control=offline?`<script data-directory>${script}</script>`:`<script defer src="${asset('site-menu.js',script)}" data-directory></script>`
+  return html.replace('</head>',()=>style+'</head>').replace('</body>',()=>control+'</body>')
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+  writeFileSync(new URL('assets/site-menu.css',site),css)
+  writeFileSync(new URL('assets/site-menu.js',site),script)
+  for(const base of ['','ru/'])for(const [,,links] of groups)for(const [slug] of links){
+    const route=base+(slug?slug+'/':'')
+    const file=new URL(route+'index.html',site)
+    writeFileSync(file,addMenu(readFileSync(file,'utf8'),route))
+  }
+  const error=new URL('404.html',site)
+  writeFileSync(error,addMenu(readFileSync(error,'utf8'),'404.html'))
+  for(const path of process.argv.slice(2))writeFileSync(path,addMenu(readFileSync(path,'utf8'),'ru/',true))
+}

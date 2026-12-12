@@ -1,0 +1,128 @@
+/* Общая шапка. ПК: бренд — разделы — «Руководства» — GitHub — язык.
+   Телефон: бренд — «Установить» — язык — одна кнопка меню с плоским листом. */
+header.top,header.n1{position:relative;z-index:12}
+
+header.top a.install-direct,.canvas header.n1 a.install-direct{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:44px;padding:0 18px;border-radius:999px;background:#f3c084;color:#251c14;font:600 15px/1 'Golos Text',system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+header.top a.install-direct:hover,.canvas header.n1 a.install-direct:hover{background:#ffd5a6;color:#251c14;text-decoration:none}
+header.top a.install-direct[aria-current]{box-shadow:0 0 0 2px #211c18,0 0 0 4px #f3c084}
+header.top .nav a[href$="/install/"],header.top .nav a[href="#install"]{display:none}
+header.top>.brand{flex:none}
+.canvas header.n1 a.lang-direct{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:40px;min-height:44px;color:#fff6e8;font:500 16px/1 'Golos Text',system-ui,sans-serif}
+
+header .directory{margin:0;padding:0;border:0;font:500 16px/1.4 'Golos Text',system-ui,sans-serif;text-align:left}
+header .directory summary{display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;min-width:44px;min-height:44px;margin:0;padding:0 10px;border-radius:10px;color:#fff6e8;font:inherit;cursor:pointer;list-style:none;white-space:nowrap;user-select:none}
+header .directory summary::-webkit-details-marker{display:none}
+.canvas header.n1 .directory summary:after{display:none}
+header .directory summary:hover,header .directory[open] summary{background:#3c3128;color:#ffce97}
+header .directory summary:focus-visible,header .directory .directory-panel a:focus-visible,header a.install-direct:focus-visible{outline:2px solid #ffce97;outline-offset:2px}
+header .directory summary svg{flex:none;margin:0;stroke:currentColor}
+header .directory summary .t-narrow,header .directory summary .i-menu,header .directory summary .i-close,header .directory[open] summary .i-down{display:none}
+header .directory[open] summary .i-close{display:inline}
+
+/* Панель */
+header .directory-panel{position:absolute;top:calc(100% + 8px);right:var(--edge);width:min(660px,calc(100% - 32px));box-sizing:border-box;padding:18px 14px 12px;background:#251f1a;color:#fff6e8;border:1px solid #544537;border-radius:16px;box-shadow:0 20px 44px #0d090566;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;overscroll-behavior:contain;z-index:5}
+header .directory-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px 16px}
+header .directory-links>div{min-width:0}
+header .directory-links b{display:block;margin:0 10px 6px;padding-bottom:8px;border-bottom:1px solid #4a3d32;font:600 12px/1.35 'Golos Text',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#d9ad7c}
+header .directory .directory-panel a{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;min-height:44px;margin:0;padding:4px 10px;border:0;border-radius:8px;background:none;color:#fff6e8;font:500 16px/1.3 'Golos Text',system-ui,sans-serif;text-decoration:none}
+header .directory .directory-panel a:hover{background:#3c3128;color:#ffce97;text-decoration:none}
+header .directory .directory-panel a[aria-current]{background:#3c3128;color:#ffce97;box-shadow:inset 3px 0 #f3c084}
+header .directory-page{display:none}
+header .directory-extra{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #4a3d32}
+header .directory .directory-panel .directory-extra a{justify-content:center;padding:4px 8px;min-width:96px;border:1px solid #655346;white-space:nowrap}
+
+/* Руководства и служебные страницы */
+header.top{--edge:max(16px,calc((100% - 1160px)/2))}
+header.top .topright{gap:6px}
+header.top .nav{white-space:nowrap}
+header.top .ghlink{justify-content:center;width:44px;padding:0}
+header.top .ghlink svg{display:block}
+@media(min-width:621px){header.top:has(.ghlink) .x-gh{display:none}header .directory .directory-panel .x-gh{display:none}header:not(:has(.ghlink,.repoMark)) .directory .directory-panel .x-gh{display:flex}}
+@media(min-width:900px) and (max-width:1099px){
+  header.top{padding-inline:20px;gap:8px}
+  header.top .nav a{padding:0 6px;font-size:16px}
+  header.top .brand{font-size:20px}
+  header.top a.install-direct{padding:0 14px}
+  header.top .topright{gap:2px}
+}
+@media(max-width:899px){
+  header.top .nav{display:none}
+  header.top .topright .directory{order:1}
+  header.top .directory summary .t-wide,header.top .directory summary .i-down{display:none}
+  header.top .directory summary .t-narrow{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  header.top .directory:not([open]) summary .i-menu{display:inline}
+}
+@media(max-width:620px){
+  header.top{gap:6px;padding-inline:14px}
+  header.top .brand{gap:7px;font-size:19px}
+  header.top .brand img{width:26px;height:26px}
+  header.top .topright{gap:2px}
+  header.top a.install-direct{padding:0 14px;font-size:14px}
+  header.top .ghlink{display:none}
+  header.top .langlink{justify-content:center;min-width:40px;padding:0 6px}
+  header.top .directory-panel{inset:100% 0 auto;width:auto;padding:14px 8px 12px;border-width:1px 0;border-radius:0 0 18px 18px;max-height:calc(100dvh - 76px)}
+  header.top .directory-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 6px}
+  header.top .directory-links>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
+  header.top .directory-links>div:last-child b{grid-column:1/-1}
+  header.top .directory-extra>a{flex:1}
+}
+@media(max-width:359px){header.top .brand img{display:none}}
+
+/* Главная: ширины считаются от контейнера, как у остальной вёрстки */
+header.n1{--edge:max(6%,50% - 620px)}
+.canvas header.n1>.burger{display:none}
+.canvas header.n1>strong{flex:none;white-space:nowrap}
+@container view (min-width:900px){
+  .canvas header.n1{flex-wrap:nowrap;gap:10px}
+  .canvas header.n1>strong{order:0}
+  .canvas header.n1>nav{order:1;flex-wrap:nowrap;justify-content:center;padding-left:0;gap:clamp(16px,2.4cqw,36px)}
+  .canvas header.n1>.directory{order:2}
+  .canvas header.n1>.repoMark{order:3;margin-left:0}
+  .canvas header.n1>a.lang-direct{order:4}
+  .canvas header.n1>a.install-direct{display:none}
+  header.n1 .directory .directory-panel .x-gh{display:none}
+}
+@container view (min-width:900px) and (max-width:1099px){
+  .canvas header.n1{padding-inline:18px;gap:6px}
+  .canvas header.n1>strong{font-size:20px}
+  .canvas header.n1>strong .mark{width:28px;height:32px;margin-right:6px}
+  .canvas header.n1>nav{gap:14px}
+}
+@container view (max-width:899px){
+  .canvas header.n1{flex-wrap:nowrap;column-gap:4px}
+  .canvas header.n1>strong{order:0;margin-right:auto}
+  .canvas header.n1>a.install-direct{order:1;padding:0 14px;font-size:14px}
+  .canvas header.n1>a.lang-direct{order:2}
+  .canvas header.n1>.directory{order:3}
+  .canvas header.n1>.repoMark,.canvas header.n1>nav{display:none}
+  .canvas header.n1 .directory summary .t-wide,.canvas header.n1 .directory summary .i-down{display:none}
+  .canvas header.n1 .directory summary .t-narrow{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .canvas header.n1 .directory:not([open]) summary .i-menu{display:inline}
+  header.n1 .directory .directory-panel{inset:100% 0 auto;width:auto;padding:12px 8px;border-width:1px 0;border-radius:0 0 18px 18px;max-height:calc(100dvh - 130px)}
+  header.n1 .directory-page{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #4a3d32}
+  header.n1 .directory-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 6px}
+  header.n1 .directory-links>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
+  header.n1 .directory-links>div:last-child b{grid-column:1/-1}
+  header.n1 .directory-extra>a{flex:1}
+}
+@container view (max-width:899px){
+  .canvas header.n1>strong{font-size:20px}
+  .canvas header.n1>strong .mark{width:28px;height:32px;margin-right:6px}
+}
+@container view (max-width:379px){
+  header.n1 .directory .directory-page a{padding-inline:7px;font-size:15px}
+  .canvas header.n1{padding-inline:14px}
+  .canvas header.n1>strong{font-size:19px}
+  .canvas header.n1>strong .mark{display:none}
+}
+
+header .directory:not([open]) .directory-panel{display:none}
+header .directory .directory-panel .directory-extra a{white-space:normal;text-align:center}
+@container view (max-width:359px){
+  .canvas header.n1{padding-inline:5px;column-gap:1px}
+  .canvas header.n1>a.install-direct{padding-inline:7px}
+}
+@media(max-width:359px){
+  header.top{padding-inline:6px;gap:2px}
+  header.top a.install-direct{padding-inline:6px}
+}
