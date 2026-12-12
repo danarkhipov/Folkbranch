@@ -13,8 +13,27 @@ const groups = [
 ]
 const site=new URL('../landing/site/',import.meta.url)
 const css=readFileSync(new URL('./site-menu.css',import.meta.url),'utf8')
+const kit=readFileSync(new URL('assets/ui-kit.css',site),'utf8')
+const compact=sheet=>sheet.replace(/\/\*.*?\*\//gs,'').replace(/\s*([{};,])\s*/g,'$1').trim()
 export const script=`for(const panel of document.querySelectorAll('header details.directory,header details.locale')){
- const close=()=>{panel.open=false}
+ let timer,hovered=false
+ const close=()=>{clearTimeout(timer);hovered=false;panel.open=false}
+ if(panel.matches('.directory')){
+  const trigger=panel.querySelector('summary')
+  panel.addEventListener('pointerenter',e=>{
+   clearTimeout(timer)
+   if(e.pointerType!=='mouse'||!trigger.querySelector('.t-wide').offsetWidth||panel.open)return
+   document.querySelector('header .locale').open=false
+   hovered=true
+   panel.open=true
+  })
+  panel.addEventListener('pointerleave',()=>{
+   if(hovered)timer=setTimeout(()=>{if(!panel.contains(document.activeElement))close()},220)
+  })
+  trigger.addEventListener('click',e=>{
+   if(hovered&&e.detail){e.preventDefault();hovered=false}
+  })
+ }
  document.addEventListener('click',e=>{if(!panel.contains(e.target)||e.target.closest('a'))close()})
  document.addEventListener('keydown',e=>{if(panel.open&&e.key==='Escape'){e.stopPropagation();close();panel.querySelector('summary').focus()}},true)
  panel.addEventListener('focusout',e=>{if(e.relatedTarget&&!panel.contains(e.relatedTarget))close()})
@@ -24,6 +43,7 @@ export const script=`for(const panel of document.querySelectorAll('header detail
 const asset=(name,body)=>`/assets/${name}?v=${createHash('sha256').update(body).digest('hex').slice(0,10)}`
 const github='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg>'
 export function addMenu(html, route, offline=false) {
+  html=html.replace(/<meta name="theme-color" content="#[a-f0-9]+"/i,'<meta name="theme-color" content="#211c18"')
   const ru=route.startsWith('ru/'), lang=ru?0:1, home=route==='ru/'
   const prefix=ru?'ru/':''
   const origin=offline?'https://folkbranch.com':''
@@ -33,21 +53,14 @@ export function addMenu(html, route, offline=false) {
     return `<a href="${origin}/${dest}"${current}>${item[lang+1]}</a>`
   }).join('')}</div>`).join('')
   const page=route==='404.html'?'':route.slice(prefix.length)
-  const locale=(code,name,art)=>({
-    code,name,href:origin+(code==='ru'?'/ru/':'/')+page,
-    flag:`<svg aria-hidden="true" viewBox="0 0 36 24" width="24" height="16">${art}</svg>`
-  })
-  const options=[
-    locale('ru','Русский','<path fill="#f1e3c8" d="M0 0h36v8H0z"/><path fill="#516882" d="M0 8h36v8H0z"/><path fill="#ac6251" d="M0 16h36v8H0z"/>'),
-    locale('en','English','<path fill="#516882" d="M0 0h36v24H0z"/><path stroke="#f1e3c8" stroke-width="5" d="M0 0l36 24M0 24L36 0"/><path stroke="#ac6251" stroke-width="2" d="M0 0l36 24M0 24L36 0"/><path stroke="#f1e3c8" stroke-width="8" d="M18 0v24M0 12h36"/><path stroke="#ac6251" stroke-width="5" d="M18 0v24M0 12h36"/>')
-  ]
-  const languages=`<details class="locale"><summary aria-label="${ru?'Язык, русский':'Language, English'}">${options[lang].flag}</summary><div>${options.map(({code,name,href,flag},i)=>`<a href="${href}" hreflang="${code}" lang="${code}"${i===lang?' aria-current="true"':''}>${flag}${name}</a>`).join('')}</div></details>`
+  const options=[['ru','Русский','/ru/'],['en','English','/']]
+  const languages=`<details class="locale"><summary aria-label="${ru?'Язык, русский':'Language, English'}">${options[lang][0].toUpperCase()}</summary><div>${options.map(([code,name,base],i)=>`<a href="${origin+base+page}" hreflang="${code}" lang="${code}"${i===lang?' aria-current="true"':''}>${name}</a>`).join('')}</div></details>`
   const repo=`<a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub">${github}<span>GitHub</span></a>`
   const icon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>'
   const menu=`<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
   html=html.replace(/<details class="locale">.*?<\/details>/gs,'').replace(/<a class="(?:git-direct|langlink|ghlink)"[^>]*>.*?<\/a>/gs,'')
     .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
-    .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/s,'').replace(/<script[^>]*data-directory[^>]*>.*?<\/script>/s,'')
+    .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/gs,'').replace(/<script[^>]*data-directory[^>]*>.*?<\/script>/s,'')
   // Прямая установка: на главной ведёт к разделу на странице, на остальных — к руководству.
   const dest=prefix+'install/'
   const install=`<a class="install-direct" href="${home?'#install':`${origin}/${dest}`}"${dest===route?' aria-current="page"':''}>${ru?'Установить':'Install'}</a>`
@@ -60,9 +73,11 @@ export function addMenu(html, route, offline=false) {
     if(!html.includes(slot))throw Error('Missing header on '+route)
     html=html.replace(slot,()=>slot+install+menu+repo+languages)
   }
-  const style=offline||home?`<style data-directory>${css}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
+  // Inline on the critical path and in single-file exports. Guides share a cacheable stylesheet.
+  const components=offline||home?`<style data-directory>${compact(kit)}</style>`:`<link rel="stylesheet" href="${asset('ui-kit.css',kit)}" data-directory>`
+  const style=offline||home?`<style data-directory>${compact(css)}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
   const control=offline?`<script data-directory>${script}</script>`:`<script defer src="${asset('site-menu.js',script)}" data-directory></script>`
-  return html.replace('</head>',()=>style+'</head>').replace('</body>',()=>control+'</body>')
+  return html.replace('</head>',()=>components+style+'</head>').replace('</body>',()=>control+'</body>')
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   writeFileSync(new URL('assets/site-menu.css',site),css)

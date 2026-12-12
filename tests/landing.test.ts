@@ -217,6 +217,18 @@ describe('links and images', () => {
     }
   })
 
+  it('loads one UI kit per document and keeps flags out of language controls', () => {
+    for (const {html, rel} of pages) {
+      const embedded = html.match(/--fb-control:5px/g) ?? []
+      const external = html.match(/href="\/assets\/ui-kit\.css\?v=[a-f0-9]+"/g) ?? []
+      expect(embedded.length + external.length, rel).toBe(1)
+      const picker = html.match(/<details class="locale">([\s\S]*?)<\/details>/)?.[1]
+      expect(picker, rel).toContain('Русский')
+      expect(picker, rel).toContain('English')
+      expect(picker, rel).not.toContain('<svg')
+    }
+  })
+
   it('makes every page in each locale reachable from the shared menu', () => {
     for (const p of byUrl.values()) {
       const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : '/'

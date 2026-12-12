@@ -17,3 +17,11 @@ Add a distinct language-neutral paper illustration for that version and a matchi
 Describe one concrete change, include essential upgrade caveats and keep technical notes in the GitHub release.
 Run `node scripts/gen-landing-changelog.mjs` from the repository root, then run it with `--check`.
 Existing version anchors such as `#v1-10-0` continue to work.
+
+## Website UI kit
+
+Open [UI-Kit.html](UI-Kit.html) locally. It lives outside the public root. Expand the markup beneath an example to reuse it. The interactive controls in the catalog demonstrate styling and states. Bind actions to the feature on the destination page.
+
+- Edit [ui-kit.css](site/assets/ui-kit.css) for shared design tokens and components. Prefer the semantic variables `--fb-surface`, `--fb-text`, `--fb-action` and `--fb-on`. Apply `fb-dark` to a dark section. Product screenshots and app controls inside simulations retain the app's design.
+- Use `fb-button` with `fb-primary` or `fb-link`, `fb-row`, `fb-stack`, `fb-card`, `fb-media`, `fb-avatar`, `fb-disclosure`, `fb-tabs` and `fb-table`. A real tab switcher needs keyboard handling, linked panels and updated selection. A video needs controls and captions where applicable.
+- Regenerate the release feed first when it changes. Run `node scripts/site-menu.mjs` and `node scripts/site-kit.mjs` from the repository root. The first command embeds styles in the Russian home and optional offline copies, and versions the shared CSS on other pages. The second collects release artwork, portraits, palette and live examples.
