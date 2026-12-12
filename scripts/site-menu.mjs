@@ -64,7 +64,7 @@ export function addMenu(html, route, offline=false) {
     return `<a href="${origin}/${dest}"${current}>${item[lang+1]}</a>`
   }).join('')}</div>`).join('')
   const page=route==='404.html'?'':route.slice(prefix.length)
-  const options=[['ru','Русский','/ru/'],['en','English','/']]
+  const options=[['ru',ru?'Русский':'Russian','/ru/'],['en','English','/']]
   const languages=`<details class="locale"><summary aria-label="${ru?'Язык, русский':'Language, English'}">${options[lang][0].toUpperCase()}</summary><div>${options.map(([code,name,base],i)=>`<a href="${origin+base+page}" hreflang="${code}" lang="${code}"${i===lang?' aria-current="true"':''}>${name}</a>`).join('')}</div></details>`
   const repo=`<a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub">${github}<span>GitHub</span></a>`
   const icon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>'
