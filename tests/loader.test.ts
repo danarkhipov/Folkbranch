@@ -35,14 +35,18 @@ describe('the loader', () => {
   it('moves only what the browser moves off the page\'s thread: a plain box, transform and opacity, fixed in size', () => {
     const box = LOADER_CSS.match(/\.fb-loader\{([^}]*)\}/)![1]
     expect(box).toMatch(/will-change:transform,opacity/)
-    expect(box).toMatch(/contain:layout paint size/)
+    expect(box).not.toMatch(/contain:[^;]*paint/)
     expect(box).toMatch(/width:\d+px;height:\d+px/)
-    expect(keyframes(LOADER_CSS, 'fb-turn').replace(/\s/g, '')).toBe('from{transform:rotate(0deg)}to{transform:rotate(360deg)}')
+    expect(TURN_MS).toBe(1540)
+    expect(keyframes(LOADER_CSS, 'fb-turn')).toContain('rotate(180deg)')
+    expect(keyframes(LOADER_CSS, 'fb-turn')).toContain('rotate(360deg)')
     expect(keyframes(LOADER_CSS, 'fb-appear').replace(/\s/g, '')).toBe('from{opacity:0}to{opacity:1}')
     // Nothing the artwork or its surroundings would have to redraw while it turns.
     expect(LOADER_CSS).not.toMatch(/filter|box-shadow|drop-shadow|animation[^;}]*(width|height|fill)/)
-    // The turn is on the box, never on the <svg> or the paths inside it.
-    expect(LOADER_CSS).not.toMatch(/\.fb-loader\s+(svg|\.a|\.b)\s*\{[^}]*(animation|transform)/)
+    // Both hooks animate, and the drawing is allowed beyond the SVG viewport.
+    expect(LOADER_CSS).toMatch(/\.fb-loader svg\{[^}]*overflow:visible/)
+    expect(LOADER_CSS).toContain('fb-hook-a')
+    expect(LOADER_CSS).toContain('fb-hook-b')
   })
 
   it('draws the brand mark on the demo pages, in the same box', () => {
@@ -50,7 +54,7 @@ describe('the loader', () => {
     const starting = noticePage('en', 'starting', 3)
     expect(starting).toContain('role="status"')
     expect(starting).toContain('aria-label="Loading"')
-    expect(starting).toMatch(/<div class="fb-loader" style="width:96px;height:96px" aria-hidden="true"><svg viewBox="0 0 64 64">/)
+    expect(starting).toMatch(/<div class="fb-loader" style="width:67px;height:67px" aria-hidden="true"><svg viewBox="0 0 64 64">/)
     expect(noticePage('ru', 'starting', 3)).toContain('aria-label="Загрузка"')
     // Other notices are words only; the start page keeps the mark hidden until "Start" is pressed.
     expect(noticePage('en', 'broken', 5)).not.toContain('fb-loader"')
