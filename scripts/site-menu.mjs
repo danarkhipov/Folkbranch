@@ -13,10 +13,12 @@ const groups = [
 ]
 const site=new URL('../landing/site/',import.meta.url)
 const css=readFileSync(new URL('./site-menu.css',import.meta.url),'utf8')
-export const script=`const directory=document.querySelector('details.directory'),summary=directory.querySelector('summary')
-document.addEventListener('click',e=>{if(!directory.contains(e.target)||e.target.closest('a[href^="#"]'))directory.open=false})
-document.addEventListener('keydown',e=>{if(directory.open&&e.key==='Escape'){e.stopPropagation();directory.open=false;summary.focus()}},true)
-directory.addEventListener('focusout',e=>{if(e.relatedTarget&&!directory.contains(e.relatedTarget))directory.open=false})
+export const script=`for(const panel of document.querySelectorAll('header details.directory,header details.locale')){
+ const close=()=>{panel.open=false}
+ document.addEventListener('click',e=>{if(!panel.contains(e.target)||e.target.closest('a'))close()})
+ document.addEventListener('keydown',e=>{if(panel.open&&e.key==='Escape'){e.stopPropagation();close();panel.querySelector('summary').focus()}},true)
+ panel.addEventListener('focusout',e=>{if(e.relatedTarget&&!panel.contains(e.relatedTarget))close()})
+}
 `
 // /assets/ кэшируется на 30 дней, поэтому адрес меняется вместе с содержимым.
 const asset=(name,body)=>`/assets/${name}?v=${createHash('sha256').update(body).digest('hex').slice(0,10)}`
@@ -30,12 +32,21 @@ export function addMenu(html, route, offline=false) {
     const current=dest===route?' aria-current="page"':''
     return `<a href="${origin}/${dest}"${current}>${item[lang+1]}</a>`
   }).join('')}</div>`).join('')
-  // Всё меню — один плоский лист: разделы страницы (только главная на телефоне), 10 страниц, демо и GitHub.
-  const onPage=home?'<div class="directory-page" role="group" aria-label="На этой странице"><a href="#how">Возможности</a><a href="#demo">ИИ-ассистент</a><a href="#m13">Вопросы</a></div>':''
-  const extra=`<div class="directory-extra"><a class="x-demo" href="https://demo.folkbranch.com/${ru?'?lang=ru':''}">${ru?'Открыть демо':'Try the demo'}</a><a class="x-gh" href="https://github.com/danarkhipov/folkbranch">GitHub</a></div>`
+  const page=route==='404.html'?'':route.slice(prefix.length)
+  const locale=(code,name,art)=>({
+    code,name,href:origin+(code==='ru'?'/ru/':'/')+page,
+    flag:`<svg aria-hidden="true" viewBox="0 0 36 24" width="24" height="16">${art}</svg>`
+  })
+  const options=[
+    locale('ru','Русский','<path fill="#f1e3c8" d="M0 0h36v8H0z"/><path fill="#516882" d="M0 8h36v8H0z"/><path fill="#ac6251" d="M0 16h36v8H0z"/>'),
+    locale('en','English','<path fill="#516882" d="M0 0h36v24H0z"/><path stroke="#f1e3c8" stroke-width="5" d="M0 0l36 24M0 24L36 0"/><path stroke="#ac6251" stroke-width="2" d="M0 0l36 24M0 24L36 0"/><path stroke="#f1e3c8" stroke-width="8" d="M18 0v24M0 12h36"/><path stroke="#ac6251" stroke-width="5" d="M18 0v24M0 12h36"/>')
+  ]
+  const languages=`<details class="locale"><summary aria-label="${ru?'Язык, русский':'Language, English'}">${options[lang].flag}</summary><div>${options.map(({code,name,href,flag},i)=>`<a href="${href}" hreflang="${code}" lang="${code}"${i===lang?' aria-current="true"':''}>${flag}${name}</a>`).join('')}</div></details>`
+  const repo=`<a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub">${github}<span>GitHub</span></a>`
   const icon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>'
-  const menu=`<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel">${onPage}<div class="directory-links">${items}</div>${extra}</div></details>`
-  html=html.replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
+  const menu=`<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
+  html=html.replace(/<details class="locale">.*?<\/details>/gs,'').replace(/<a class="(?:git-direct|langlink|ghlink)"[^>]*>.*?<\/a>/gs,'')
+    .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
     .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/s,'').replace(/<script[^>]*data-directory[^>]*>.*?<\/script>/s,'')
   // Прямая установка: на главной ведёт к разделу на странице, на остальных — к руководству.
   const dest=prefix+'install/'
@@ -43,13 +54,11 @@ export function addMenu(html, route, offline=false) {
   if(home){
     const brand=/<header class="nav n1[^"]*"><strong>.*?<\/strong>/s
     if(!brand.test(html)||!html.includes('</header>'))throw Error('Missing header on '+route)
-    const english=`<a class="lang-direct" href="${origin}/" hreflang="en" lang="en" aria-label="In English">EN</a>`
-    html=html.replace(brand,m=>m+install+english).replace('</header>',()=>menu+'</header>')
+    html=html.replace(brand,m=>m+repo+languages).replace('</header>',()=>menu+'</header>')
   }else{
     const slot='<div class="topright">'
     if(!html.includes(slot))throw Error('Missing header on '+route)
-    html=html.replace(slot,()=>slot+install+menu)
-      .replace(/(<a class="ghlink"[^>]*?)(?: aria-label="GitHub")?>(?:GitHub|<svg.*?<\/svg>)<\/a>/s,(_,open)=>`${open} aria-label="GitHub">${github}</a>`)
+    html=html.replace(slot,()=>slot+install+menu+repo+languages)
   }
   const style=offline||home?`<style data-directory>${css}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
   const control=offline?`<script data-directory>${script}</script>`:`<script defer src="${asset('site-menu.js',script)}" data-directory></script>`

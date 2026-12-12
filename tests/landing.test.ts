@@ -262,6 +262,20 @@ describe('home pages', () => {
     }
   })
 
+  it('keeps the repository and both localized page links outside the directory', () => {
+    for (const p of byUrl.values()) {
+      const header = p.html.match(/<header[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? ''
+      const direct = header.replace(/<details class="directory"[\s\S]*?<\/details>/, '')
+      const links = tags(direct, 'a')
+      expect(links.map(a => attr(a, 'href')), p.rel).toContain('https://github.com/danarkhipov/folkbranch')
+      const page = new URL(p.url).pathname.replace(/^\/ru\//, '/')
+      for (const lang of ['ru', 'en']) {
+        const choice = links.find(a => attr(a, 'hreflang') === lang)
+        expect(choice && attr(choice, 'href'), p.rel).toBe((lang === 'ru' ? '/ru' : '') + page)
+      }
+    }
+  })
+
   it('serves responsive Russian home images without shipping the design picker', () => {
     const html = byUrl.get(ORIGIN + '/ru/')!.html
     expect(html).not.toMatch(/id="(?:modes|moduleData|selector)"|data:image\//)

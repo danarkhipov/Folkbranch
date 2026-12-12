@@ -1,4 +1,6 @@
-const directory=document.querySelector('details.directory'),summary=directory.querySelector('summary')
-document.addEventListener('click',e=>{if(!directory.contains(e.target)||e.target.closest('a[href^="#"]'))directory.open=false})
-document.addEventListener('keydown',e=>{if(directory.open&&e.key==='Escape'){e.stopPropagation();directory.open=false;summary.focus()}},true)
-directory.addEventListener('focusout',e=>{if(e.relatedTarget&&!directory.contains(e.relatedTarget))directory.open=false})
+for(const panel of document.querySelectorAll('header details.directory,header details.locale')){
+ const close=()=>{panel.open=false}
+ document.addEventListener('click',e=>{if(!panel.contains(e.target)||e.target.closest('a'))close()})
+ document.addEventListener('keydown',e=>{if(panel.open&&e.key==='Escape'){e.stopPropagation();close();panel.querySelector('summary').focus()}},true)
+ panel.addEventListener('focusout',e=>{if(e.relatedTarget&&!panel.contains(e.relatedTarget))close()})
+}
