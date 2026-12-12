@@ -591,7 +591,7 @@ aside.panel:focus { outline: none; }
 .view-bar.folded, .view-tools.folded, .assistant-entry.folded { transform: translateY(24px); opacity: 0; visibility: hidden; transition: transform .34s, opacity .22s, visibility 0s .34s; }
 .panel header .grow-text { min-height: 24px; }
 .nav-label { display: none; }
-.main-bar:not(.compact) .nav-label { display: inline; }
+@media (width > 640px) { .main-bar:not(.compact) .nav-label { display: inline; } }
 .main-bar.no-name .family-name, .main-bar.no-name .sep { display: none; }
 .main-bar.no-name .bar-btn { padding: 0 7px; }
 @media (max-width: 1000px) { .main-bar.compact .family-name, .main-bar.compact .sep { display: none; } }
