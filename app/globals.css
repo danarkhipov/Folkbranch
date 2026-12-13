@@ -627,13 +627,14 @@ aside.panel:focus { outline: none; }
   /* Icons only on a phone: the words did not fit and took room from the family; each button keeps its name for a
      screen reader and its tooltip. */
   .main-bar { padding: 2px; transition: background-color .18s, box-shadow .18s; }
-  .main-bar .bar-btn { flex: 1 1 0; height: 44px; min-width: 0; padding: 0; }
+  /* A nonzero basis includes the assistant button’s border in its share. */
+  .main-bar .bar-btn, .main-bar .sync-slot:has(.sync-ind) { flex: 1 1 44px; min-width: 0; }
+  .main-bar .bar-btn { height: 44px; padding: 0; }
   .main-bar .nav-label { display: none; }
   .main-bar .hide-bars { display: none; }
   /* As wide as the main bar under it, its buttons spread evenly: the two bars line up edge to edge. */
   .main-bar { bottom: max(8px, env(safe-area-inset-bottom)); }
   .main-bar .assistant-entry-label { display: none; }
-  .main-bar .bar-btn.assistant-entry { padding: 0; flex: 0 0 44px; }
   .view-tools, .view-tools [role=radiogroup] { flex-direction: row; align-items: center; }
   .view-tools > span[aria-hidden] { width: 1px; height: 28px; }
   #app-shell:has(aside.panel.full) .view-tools { visibility: hidden; }
@@ -1097,7 +1098,7 @@ button.crow-lead-btn:focus-visible { outline: 2px solid var(--ink); outline-offs
 .sync-ind:not([data-sync-view='resting']) .sync-label { grid-template-columns: 1fr; opacity: 1; }
 .main-bar.compact .sync-label, .main-bar.no-name .sync-label { display: none; }
 /* On a phone the status takes a slot of the row like the buttons around it (equal width, 44 px tall), so the items sit evenly. */
-@media (max-width: 640px) { .main-bar .sync-label { display: none; } .main-bar .sync-slot:has(.sync-ind) { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; } .main-bar .sync-ind { height: 44px; padding-inline: 0; } }
+@media (max-width: 640px) { .main-bar .sync-label { display: none; } .main-bar .sync-slot:has(.sync-ind) { display: flex; justify-content: center; } .main-bar .sync-ind { height: 44px; padding-inline: 0; } }
 .sync-action { flex: none; }
 /* Motion only for a person who has not asked for less: an arrow rises into the cloud while it saves; the check is drawn once saved. */
 @media (prefers-reduced-motion: no-preference) {
