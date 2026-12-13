@@ -311,6 +311,9 @@
 .legend-panel .legend-list { max-height: min(60dvh, 460px, calc(100dvh - 120px)); padding-bottom: 10px; }
 /* The fade says there is more below; at the end of the list the last line stands clear of it. */
 .legend-panel .legend-list[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+@media (min-width: 641px) and (max-width: 1024px) and (min-height: 600px) {
+  .legend-panel:not(.map-legend) { bottom: calc(var(--bottom-bar-top, 64px) + 8px); }
+}
 .map-legend { bottom: calc(var(--map-timeline-clearance, 120px) + 4px); }
 .map-legend .legend-list { max-height: min(60dvh, 460px, calc(100dvh - var(--map-timeline-clearance, 120px) - 120px)); }
 @media (max-width: 640px) {

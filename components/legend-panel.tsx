@@ -4,6 +4,7 @@
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookMarked } from 'lucide-react'
+import { useEscape } from './hooks/use-escape'
 import { useApp } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { useLegendRight } from './legend-anchor'
@@ -42,6 +43,12 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
 }) {
   const { t } = useApp()
   const right = useLegendRight()
+  // A tap on the rail may leave keyboard focus on the canvas or body.
+  useEscape((event) => {
+    if (event.target instanceof Element && !event.target.matches('body, .canvas, .world')) return
+    event.preventDefault()
+    closeLegend(view)
+  }, { enabled: open, ignoreHandled: true, unlessOpen: '[role=dialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper]' })
   const shown = tabs?.length ? tabs.find((x) => x.id === tab) ?? tabs[0] : null
   return (
     <section id="view-legend" className={cn('float legend-panel', className)} data-open={open || undefined} style={{ '--legend-right': `${right}px` } as React.CSSProperties} aria-label={t('Legend_panel')} inert={!open || undefined}

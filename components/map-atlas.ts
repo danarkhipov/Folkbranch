@@ -49,6 +49,9 @@ async function onPage(L: typeof Leaflet, colours: AtlasColours) {
  * to be drawn. Nothing, if this browser cannot draw off the page; a file that does not come is a failure as on the page.
  */
 async function inWorker(L: typeof Leaflet, colours: AtlasColours) {
+  // Next's worker bootstrap depends on hashed chunks that may not have been
+  // requested before connectivity was lost. The already-loaded drawer uses the same atlas.
+  if (!activeApiTransport() && !navigator.onLine) return null
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !('transferToImageBitmap' in OffscreenCanvas.prototype)) return null
   let worker: Worker
   try {

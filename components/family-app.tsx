@@ -16,6 +16,7 @@ import { GenogramLegend } from './genogram-chart'
 import { setLegendOpen, useLegendOpen } from '@/lib/legend-open'
 import { ConnectionNotice, MainBar, AssistantEntry, BottomRow, PendingWrites, ViewBar, ViewTools, type Side } from './chart-bars'
 import { useChartScope } from './chart-scope'
+import { loadMap } from './load-map'
 import { CardHost, loadPanel } from './card-host'
 import { SettingsDialog } from './settings/settings-host'
 import { selectPerson } from '@/lib/selection'
@@ -72,7 +73,7 @@ const HistoryPanel = dynamic(() => import('./side-panels').then((m) => m.History
 const ReviewPanel = dynamic(() => import('./review-panel').then((m) => m.ReviewPanel), { ssr: false })
 const PrintDialog = dynamic(() => import('./print-dialog').then((m) => m.PrintDialog), { ssr: false })
 // The card opens on a press, so its tabs need not come with the first screen.
-const MapView = dynamic(() => import('./map-view'), { ssr: false })
+const MapView = dynamic(loadMap, { ssr: false })
 const FeatureTour = dynamic(() => import('./feature-tour').then((m) => m.FeatureTour), { ssr: false })
 const TextDialog = dynamic(() => import('./text-dialog').then((m) => m.TextDialog), { ssr: false })
 
@@ -366,6 +367,25 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   }, [graph, lookups, me, lang, archiveLang, dates, dateFormats, familyName, aiOn, setAssistantShown, focusId, focus, rootsBelow, viewGraph, inView, viewLabel, scope.showAll]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [drawn, setDrawn] = useState(false)
+  // A touch device may lose reception mid-session. Warm the card and map after first paint,
+  // leaving the heavy document editor for explicit download or first use.
+  useEffect(() => {
+    if (!drawn || browserDemo || me.guest || !matchMedia('(pointer: coarse)').matches || !navigator.serviceWorker) return
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return
+    const warm = () => {
+      if (navigator.onLine && navigator.serviceWorker.controller)
+        void import('./offline-session').then(m => m.prepareSession(lang)).catch(() => {})
+    }
+    const timer = setTimeout(warm, 3000)
+    window.addEventListener('online', warm)
+    navigator.serviceWorker.addEventListener('controllerchange', warm)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', warm)
+      navigator.serviceWorker.removeEventListener('controllerchange', warm)
+    }
+  }, [drawn, browserDemo, me.guest, lang])
   useEffect(() => {
     if (!ctx || drawn) return
     let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => setDrawn(true)) })

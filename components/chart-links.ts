@@ -10,6 +10,23 @@ import { openLinkPanel } from './relationship-hosts'
 import type { GuessedLink } from './link-panel'
 import { qk } from '@/lib/query-keys'
 
+// The second finger turns a drag into a pinch. Never treat its release as a drop.
+function trackDrag(start: React.PointerEvent, move: (e: PointerEvent) => void, end: (e: PointerEvent) => void, cancel: () => void) {
+  const listeners = new AbortController()
+  const options = { signal: listeners.signal }
+  const stop = () => { listeners.abort(); cancel() }
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' && e.pointerId !== start.pointerId) stop()
+  }, { ...options, capture: true })
+  window.addEventListener('pointermove', (e) => { if (e.pointerId === start.pointerId) move(e) }, options)
+  window.addEventListener('pointercancel', (e) => { if (e.pointerId === start.pointerId) stop() }, options)
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== start.pointerId) return
+    listeners.abort()
+    end(e)
+  }, options)
+}
+
 type Source = LinkSource
 /** Moving one end of a link that is already there: which link and end it is, once the person to move it to is known. */
 type MovePlan = { type: 'parent' | 'union'; id: string; also?: string[]; end: 'parent' | 'child' | 'a' | 'b' } | { refuse: string }
@@ -102,7 +119,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
 
   /** A press becomes a drag only after a few pixels, so plain clicks keep working. */
   const startLink = (e: React.PointerEvent, source: Source, fromX: number, fromY: number, onEmpty: (dir: 'up' | 'down' | 'side') => void) => {
-    if (!app.canEdit || e.button) return
+    if (!app.canEdit || e.button || (e.pointerType === 'touch' && !e.isPrimary)) return
     const startX = e.clientX, startY = e.clientY
     let active = false
     /** The person card or the couple's dot under the pointer, whichever is on top; a dot takes a drop only from a person. */
@@ -133,16 +150,12 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
       })
     }
     const up = (ev: PointerEvent) => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
       if (!active) return
       setDraft(null)
       // The click that follows this release must not open the panel or a window.
       const swallow = (c: Event) => { c.stopPropagation(); c.preventDefault() }
       window.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 200)
-      if (ev.type === 'pointercancel') return
       const hit = targetAt(ev.clientX, ev.clientY)
       if ((hit.person || hit.union) && !('person' in source && hit.person === source.person)) finishLink(source, hit, ev.altKey, { x: ev.clientX, y: ev.clientY })
       else if (!hit.person && !hit.union) {
@@ -150,9 +163,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
         onEmpty(Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'up' : 'down') : 'side')
       }
     }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
+    trackDrag(e, move, up, () => setDraft(null))
   }
   /** The handles on the ends of the selected link: drag one onto another person to move that end there. */
   const handlesFor = (edges: EdgePos[], union?: UnionPos): MoveHandle[] => {
@@ -183,7 +194,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
   }
 
   const startEndMove = (e: React.PointerEvent, h: MoveHandle) => {
-    if (!app.canEdit || e.button) return
+    if (!app.canEdit || e.button || (e.pointerType === 'touch' && !e.isPrimary)) return
     e.stopPropagation()
     const startX = e.clientX, startY = e.clientY
     let active = false
@@ -202,15 +213,11 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
         label: !target ? t('Release on a person to move the end of the link there') : plan && 'refuse' in plan ? t(plan.refuse) : `${t('Move to')}: ${nameOf(target)}` })
     }
     const up = async (ev: PointerEvent) => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
       if (!active) return
       setDraft(null)
       const swallow = (c: Event) => { c.stopPropagation(); c.preventDefault() }
       window.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 200)
-      if (ev.type === 'pointercancel') return
       const target = targetAt(ev.clientX, ev.clientY)
       if (!target) return
       const plan = h.plan(target)
@@ -227,9 +234,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
       const id = await lastChangeId()
       app.notify(`${t('Link moved')}: ${nameOf(target)}`, [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
     }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
+    trackDrag(e, move, up, () => setDraft(null))
   }
   const startFromPerson = (e: React.PointerEvent, id: string) => {
     const c = layout.cards.get(id)

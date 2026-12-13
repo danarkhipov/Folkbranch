@@ -9,6 +9,9 @@ import { acquireDemoLock } from './lock'
 /** Open one temporary or persistent demo database inside a dedicated browser worker. */
 export async function openBrowserDatabase(migrations: MigrationMeta[], seed?: () => Promise<{ database: ArrayBuffer; media: ArrayBuffer }>, temporary?: string) {
   if (temporary && seed) {
+    // This worker owns only an in-memory demo. Avoid booting both OPFS proxy
+    // workers, which otherwise require two more network requests even offline.
+    Object.assign(globalThis, { sqlite3ApiConfig: { disable: { vfs: { opfs: true, 'opfs-wl': true, 'opfs-sahpool': true } } } })
     const [sqlite, initial] = await Promise.all([initSqlite(), seed()])
     const engine = new sqlite.oo1.DB(':memory:')
     try {

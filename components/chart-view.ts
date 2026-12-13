@@ -1,5 +1,5 @@
 'use client'
-import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { select } from 'd3-selection'
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom'
 import { cardBox, CARD_H, type EdgePos, type Layout } from '@/lib/graph/layout'
@@ -65,7 +65,7 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
         dropOld.current = setTimeout(() => away(step + 1), DROP_GAP_MS)
       }
       dropOld.current = setTimeout(() => away(1), MOVE_MS)
-    } else startTransition(() => setViews([next]))
+    } else setViews([next])
   }
 
   const apply = (x: number, y: number, k: number) => {
@@ -100,7 +100,7 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
     const z = d3zoom<HTMLDivElement, unknown>()
       .scaleExtent([MIN_ZOOM, 2.4])
       .clickDistance(4)
-      .filter((e) => e.type === 'wheel' || (!e.button && !e.target.closest?.('.tools, .link-start, .linkbar') && !(e.type === 'mousedown' && e.target.closest?.('.movable'))))
+      .filter((e) => e.type === 'wheel' || (e.type === 'touchstart' && e.touches.length > 1) || (!e.button && !e.target.closest?.('.tools, .link-start, .linkbar') && !(e.type === 'mousedown' && e.target.closest?.('.movable'))))
       .on('zoom', (e) => {
         if (e.sourceEvent) {
           world.current?.classList.remove('animate')

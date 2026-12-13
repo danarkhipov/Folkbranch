@@ -70,3 +70,24 @@ The local renderer used 1,000 synthetic people, bundled Chromium and an isolated
 Separating the marker data hooks from the editor and icon picker reduced first-screen JavaScript from 561 to 525 KiB. Idle JavaScript stayed at zero. The 380 KiB budget still fails. This test measures encoded script bodies before the warm mark, separately from the demo cold-load measurements above.
 
 The combined run had 6,508 elements, 1,000 cards and no portrait or caption elements at full zoom-out. After zooming back towards a person, all 61 mounted cards had portraits and captions again. Both print modes completed without page errors. The fixture uses generated portraits, so these element counts do not establish network savings for photos.
+
+## Mobile offline and zoom checks
+
+Run these with bundled headless Chromium and the project browser guard. For the installed app, set `FG_IMAGE` to a local production image. The test uses a disposable synthetic archive on port 18462.
+
+- `tests/e2e/offline-touch.mjs` waits for atlas storage, cuts connectivity before opening a card, changes a name, opens the map and checks the server graph after reconnecting. Automatic preparation passed at 390×844 and 1180×820. Manual preparation in Account passed at 820×1180. No API paths appeared in Cache Storage.
+- The installed app needs an authenticated open tab. Its automatic preparation skips guests, data saver and 2G. It loads code and public geography. A full reload, uncached media and previously unopened documents still need connectivity. The private archive is never placed in the public service worker cache.
+- After `pnpm build:demo-website`, `tests/demo-offline.mjs` downloads the fictional Russian demo, reopens it offline, edits a card, visits its tabs and opens the map. No other language's archive was downloaded. Edits in this temporary demo still disappear on reload.
+- `tests/demo-zoom.mjs` checks the legend, chart pinch and atlas coverage at the three sizes above and 844×390. In one run all 324 sampled frames covered the viewport within one CSS pixel. Each touch atlas canvas stayed within 3 million pixels (about 12 MB at four bytes per pixel, excluding other layers and browser buffers). The check measures geometry, not dropped frames, GPU memory or pixel correctness. Safari and physical devices remain untested.
+
+## Rust/WASM scope
+
+The existing crossing counter runs Rust compiled to WASM for 64 through 16,384 endpoints. A local Node 24.22.3 comparison against the JavaScript merge counter matched on 40 deterministic cases. Median of 31 calls after eight warmups, random order, including the copy into WASM memory and excluding endpoint preparation:
+
+| Endpoints | JS (µs) | WASM (µs) |
+| ---: | ---: | ---: |
+| 64 | 13.08 | 2.12 |
+| 1,024 | 135.75 | 22.67 |
+| 16,384 | 3,554.42 | 921.58 |
+
+A single synthetic layout of 1,501 cards took 488 ms. Of 428 V8 samples, 30 were in `crossed()` and 16 in `cost()` in `lib/graph/order.ts`. Even eliminating both self-times would give about 1.12× for that layout. Benchmark batching comparisons and preserving ordering before porting more code. These timings do not predict mobile frame rates.

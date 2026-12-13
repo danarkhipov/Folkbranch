@@ -6,7 +6,13 @@ import { ToastHost } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 export function Providers({ children, browserDemo = false }: { children: React.ReactNode; browserDemo?: boolean }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false } } }))
+  // The demo's queries and writes talk to the local SQLite worker even in airplane mode.
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: 15_000, refetchOnWindowFocus: false, networkMode: browserDemo ? 'always' : 'online' },
+      mutations: { networkMode: browserDemo ? 'always' : 'online' },
+    },
+  }))
   // A trackpad pinch arrives as ctrl+wheel. Over the canvas it zooms the chart; anywhere else, or at
   // the chart's zoom limit, the browser would magnify the whole page and push the interface off screen.
   useEffect(() => {

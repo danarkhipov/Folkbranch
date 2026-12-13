@@ -33,3 +33,5 @@ await writeFile(path.join(output,'index.html'),`<!doctype html><html lang="en"><
 await writeFile(path.join(output,'_headers'),`/*\n  Cache-Control: no-cache\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n`)
 console.log(`Static demo ready at ${output}; seed checksums verified`)
 await cp('scripts/demo-static',output,{recursive:true})
+const { buildOfflineDemo } = await import('./demo-offline.mjs')
+await buildOfflineDemo(output)

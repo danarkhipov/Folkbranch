@@ -45,8 +45,8 @@ if (process.env.PUBLIC_DEMO) {
   const { FIRST, SECOND } = await import('../lib/brand.ts')
   const { LOADER_CSS } = await import('../components/ui/loader-css.ts')
   const messages = {
-    ru: ['Готовим демо', 'Вы откроете дерево вымышленной семьи Соколовых. Попробуйте изменить родство или добавить историю.', 'Это демо. После обновления или закрытия вкладки изменения исчезнут. Не вводите важные данные.'],
-    en: ['Preparing the demo', 'Explore the fictional Whitlock family tree. Try editing a relationship or adding a story.', 'This is a demo. Refreshing or closing the tab clears your changes. Don’t enter sensitive information.'],
+    ru: ['Готовим демо', 'Вы откроете дерево вымышленной семьи Соколовых. Попробуйте изменить родство или добавить историю.', 'Демо. Не вводите личные данные. Изменения исчезнут при перезагрузке или закрытии вкладки.'],
+    en: ['Preparing the demo', 'Explore the fictional Whitlock family tree. Try editing a relationship or adding a story.', 'Demo. Keep personal data out. Reloading or closing this tab clears your changes.'],
     es: ['Preparando la demo', 'Explora el árbol de los Whitlock, una familia ficticia. Prueba a editar una relación o añadir una historia.', 'Es una demo. Al recargar o cerrar la pestaña se perderán los cambios. No introduzcas datos sensibles.'],
     ca: ['Preparem la demo', 'Explora l’arbre dels Whitlock, una família fictícia. Prova de modificar una relació o afegir una història.', 'És una demo. En tornar a carregar o tancar la pestanya es perdran els canvis. No hi introdueixis dades sensibles.'],
   }
@@ -59,6 +59,9 @@ if (process.env.PUBLIC_DEMO) {
     #demo-message p{font:17px/1.55 system-ui;max-width:29em;margin:12px auto}
     #demo-message p:last-child{color:#685649;font-size:15px}
     #demo-warning{background:#2d241e;color:#fff7ea;padding:6px 14px;font:13px/1.35 system-ui;text-align:center}
+    #demo-warning:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 10px}
+    html[data-temporary] [data-slot="dialog-overlay"]{top:var(--notice-height,0px)}
+    html[data-temporary] [data-slot="dialog-content"]{top:calc(50% + var(--notice-height,0px)/2);max-height:calc(100dvh - var(--notice-height,0px) - 16px)}
     html[data-temporary] body{display:flex;flex-direction:column;height:100dvh}
     #app{contain:layout;flex:1;min-height:0;position:relative;overflow:hidden}
     #app>div:first-child{max-height:100%}
@@ -69,6 +72,6 @@ if (process.env.PUBLIC_DEMO) {
      const lines=words[document.documentElement.lang]
      document.querySelectorAll('#demo-message h1,#demo-message p').forEach((el,i)=>el.textContent=lines[i])
      document.getElementById('demo-warning').textContent=lines[2]
-    }</script><div id="app">`)
+    }</script><script>${await readFile('scripts/demo-download.js', 'utf8')}</script><div id="app">`)
 }
 await writeFile(`${outdir}/index.html`,html)
