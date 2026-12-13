@@ -66,7 +66,7 @@ const server = createServer(async (req, res) => {
   } catch (error) {
     missing.push(`${req.url}: ${error}`)
     res.writeHead(500)
-    res.end(String(error))
+    res.end('Fixture read failed')
   }
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))

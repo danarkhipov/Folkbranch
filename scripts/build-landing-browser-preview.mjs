@@ -30,7 +30,7 @@ async function verifySeed(directory) {
 }
 
 try {
-  let replace = await assertOwnedPreviewOutput(output, markerFile, markerKind)
+  await assertOwnedPreviewOutput(output, markerFile, markerKind)
   await cp(siteSource, temporary, { recursive: true })
   assert.equal((await lstat(path.join(temporary, 'browser-demo')).catch(() => null)), null, 'tracked landing site must not already contain generated browser demo assets')
   assert.equal((await lstat(path.join(temporary, 'atlas')).catch(() => null)), null, 'tracked landing site must not already contain the atlas copy')
@@ -62,7 +62,7 @@ try {
   const totalBytes = Object.values(files).reduce((sum, file) => sum + file.bytes, 0)
   await writeFile(path.join(temporary, markerFile), JSON.stringify({ kind: markerKind, seeds, totalBytes, files }, null, 2))
 
-  replace = await assertOwnedPreviewOutput(output, markerFile, markerKind)
+  const replace = await assertOwnedPreviewOutput(output, markerFile, markerKind)
   if (replace) {
     try {
       await lstat(backup)
