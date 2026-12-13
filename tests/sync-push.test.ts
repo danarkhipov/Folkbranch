@@ -57,7 +57,8 @@ describe('a batch of changes from a page', () => {
     const one = await push(anna, { clientId: 'c1', mutations: [add, change] })
     expect(one.results.map((r) => r.status)).toEqual(['applied', 'applied'])
     const realId = one.results[0].realId!
-    expect(realId).toMatch(/^[^t]/)
+    expect(realId).toMatch(/^(?!tmp_)[A-Za-z0-9_-]{12}$/)
+    expect(getDb().select().from(schema.ties).where(eq(schema.ties.id, realId)).get()?.note).toBe('с детства')
     const later = { id: mid(), entity: 'tie', op: 'update', key: 'tie:tmp_newtie01', payload: { id: 'tmp_newtie01', note: 'с юности' } }
     expect((await push(anna, { clientId: 'c1', mutations: [later] })).results[0].status).toBe('applied')
     expect(getDb().select().from(schema.ties).where(eq(schema.ties.id, realId)).get()!.note).toBe('с юности')
