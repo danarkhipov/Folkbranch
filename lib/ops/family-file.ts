@@ -38,11 +38,26 @@ function lines(text: string, max = 14, most = 3) {
   return out.length > most ? [...out.slice(0, most - 1), `${out[most - 1].slice(0, max - 1)}…`] : out
 }
 
+// Omit even nested draft notes. An unfinished note stays private through the
+// end of this page. Text on either side is still HTML-escaped at rendering.
+function withoutNotes(md: string) {
+  const visible: string[] = []
+  let depth = 0
+  for (const part of md.split(/(<!--|-->)/)) {
+    if (part === '<!--') {
+      if (depth === 0) visible.push(' ')
+      depth++
+    } else if (part === '-->' && depth > 0) depth--
+    else if (depth === 0) visible.push(part)
+  }
+  return visible.join('')
+}
+
 /** A biography as plain paragraphs: pictures in the text are server addresses, and mean nothing in a file. */
 function pageHtml(content: string) {
   let md = ''
   try { md = blocksToMarkdown(JSON.parse(content)) } catch { return '' }
-  return md.replace(/<!--.*?-->/gs, '').split('\n').map((raw) => {
+  return withoutNotes(md).split('\n').map((raw) => {
     const line = raw.trim()
       .replace(/^!\[.*\]\(.*\)$/, '').replace(/^---$/, '')
       .replace(/\[@?([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/(^|\s)\*(\S)/g, '$1$2').replace(/(\S)\*(\s|$)/g, '$1$2')
