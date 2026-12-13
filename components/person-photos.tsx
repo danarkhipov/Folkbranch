@@ -86,12 +86,16 @@ export function PhotosTab({ person }: { person: Person }) {
       )}
       {!images.length && <p className="text-ink-faint text-sm">{t('Add the first photo: pictures help you recognise a person')}</p>}
       <div ref={grid} className="grid grid-cols-3 gap-2">
-        {images.map((m) => (
-          <Button variant="bare" key={m.id} className="min-w-0 text-left hover:opacity-90 transition" onClick={() => openPhoto(m.id, images.map((i) => i.id))}>
-            <img data-id={m.id} data-thumb={`/api/v1/media/${m.id}/file?size=thumb`} alt={m.caption || m.originalName} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" decoding="async" />
+        {images.map((m, index) => {
+          const label = m.caption || m.originalName || `${t('photo')} ${index + 1}`
+          return <Button variant="bare" key={m.id}
+            aria-label={label}
+            title={m.caption ? undefined : label}
+            className="min-w-0 text-left hover:opacity-90 transition" onClick={() => openPhoto(m.id, images.map((i) => i.id))}>
+            <img data-id={m.id} data-thumb={`/api/v1/media/${m.id}/file?size=thumb`} alt={label} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" decoding="async" />
             {m.caption && <span className="mt-0.5 block text-xs text-ink-soft line-clamp-2 break-anywhere" title={m.caption}>{m.caption}</span>}
           </Button>
-        ))}
+        })}
       </div>
     </div>
   )
