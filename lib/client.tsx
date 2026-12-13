@@ -19,6 +19,11 @@ import { settledSync, sync } from './sync'
 import { qk } from '@/lib/query-keys'
 import { errorOf } from '@/lib/http'
 
+// Tie the validator to this exact response, never to another account or an optimistic copy.
+const graphTags = new WeakMap<object, string>()
+export const matchesGraph = (data: unknown, tag?: string) =>
+  !!tag && !!data && typeof data === 'object' && graphTags.get(data) === tag
+
 export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
   const transport = activeApiTransport()
   if (transport) return transport(path, init) as Promise<T>
@@ -32,7 +37,10 @@ export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
     keepalive: init?.keepalive,
   })
   if (!res.ok) throw await errorOf(res)
-  return res.json()
+  const data = await res.json()
+  const tag = path === 'graph' && res.headers.get('etag')
+  if (tag && data && typeof data === 'object') graphTags.set(data, tag)
+  return data
 }
 
 export { retryAfterSeconds }

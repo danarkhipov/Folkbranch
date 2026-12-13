@@ -52,9 +52,9 @@ function isLikelyLiving(birthYear: number | null, deathDate: string, deathYear: 
 
 const PERSON_JSON = (r: any) => ({ ...r, tags: JSON.parse(r.tags ?? '[]') as string[], facts: JSON.parse(r.facts ?? '[]') as Fact[], sources: JSON.parse(r.sources ?? '[]') as Source[], claims: JSON.parse(r.claims ?? '[]'), markers: JSON.parse(r.markers ?? '[]') as Marker[] })
 
-const BOOT = Date.now().toString(36)
 interface GraphEntry { stamp: string; graph: Graph; json?: string; hidden?: Map<string, Graph['persons'][number]>; markerRules?: MarkerRules; tieRules?: TieRules }
-const shared = globalThis as unknown as { __folkbranch?: GraphEntry }
+const shared = globalThis as unknown as { __folkbranch?: GraphEntry; __graphBoot?: string }
+const BOOT = (shared.__graphBoot ??= Date.now().toString(36))
 
 /** Everyone and all links as they stand, parsed once per change. Shared by all callers: read it, never change it. */
 function wholeGraph() {
@@ -135,11 +135,16 @@ export function canSeePerson(actor: Actor, id: string) {
   return !maskedOf(entry).has(id) || id === actor.personId
 }
 
+// Also used by the live handshake. Reading the stamp does not build a graph.
+export function graphTag(actor: Actor) {
+  const stamp = dataStamp()
+  return stamp ? `"${BOOT}.${stamp}.${seesOnlyPublic(actor) ? `r${actor.personId}${actor.guest ? `.${actor.userId}.${actor.guest.only?.size}` : ''}` : 'all'}"` : null
+}
+
 /** The graph as sent to a page, with a tag that lets an unchanged one travel as a short "not modified". */
 export function graphForPage(actor: Actor): { etag: string | null; body: () => string } {
   const entry = wholeGraph()
-  const stamp = dataStamp()
-  const etag = stamp ? `"${BOOT}.${stamp}.${seesOnlyPublic(actor) ? `r${actor.personId}${actor.guest ? `.${actor.userId}.${actor.guest.only?.size}` : ''}` : 'all'}"` : null
+  const etag = graphTag(actor)
   return { etag, body: () => (seesOnlyPublic(actor) ? JSON.stringify(getGraph(actor)) : (entry.json ??= JSON.stringify(entry.graph))) }
 }
 

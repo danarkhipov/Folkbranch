@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api } from './client'
+import { api, matchesGraph } from './client'
 import { sawServer } from './sync/version'
 
 export interface Present { id: string; name: string; focusId: string | null }
@@ -45,7 +45,11 @@ export function useLive(focusId: string | null, enabled = true) {
     let wait = RETRY_MS
     let returning = false
     let heard = 0
-    const refresh = () => FRESH.forEach((k) => qc.invalidateQueries({ queryKey: [k] }))
+    const refresh = (tag?: string) => FRESH.forEach((k) => {
+      // A write between the initial GET and the stream opening must still trigger a refresh.
+      if (k === 'graph' && matchesGraph(qc.getQueryData([k]), tag)) return
+      qc.invalidateQueries({ queryKey: [k] })
+    })
     const open = () => {
       if (source || document.hidden) return
       source = new EventSource('/api/events')
@@ -54,11 +58,12 @@ export function useLive(focusId: string | null, enabled = true) {
       source.addEventListener('ping', alive)
       source.addEventListener('hello', (e) => {
         alive()
-        client.current = JSON.parse((e as MessageEvent).data).id
+        const hello = JSON.parse((e as MessageEvent).data)
+        client.current = hello.id
         wait = RETRY_MS
         setLiveConnected(true)
         // Whatever changed before this line opened was not announced here. After a restart all pages ask at once, so they spread out.
-        setTimeout(refresh, returning ? Math.random() * SPREAD_MS : 0)
+        setTimeout(refresh, returning ? Math.random() * SPREAD_MS : 0, returning ? undefined : hello.graphTag)
         returning = true
         if (focus.current) api('presence', { json: { client: client.current, focusId: focus.current } }).catch(() => {})
       })
