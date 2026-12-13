@@ -1,33 +1,33 @@
 {
   "(Railway, Render, Fly) или": {
     "en": "(Railway, Render, Fly) or",
-    "es": "",
-    "en_reviewed": false
+    "es": "(Railway, Render, Fly) u",
+    "en_reviewed": true
   },
   "(другая папка — через": {
-    "en": "(",
-    "es": "",
-    "en_reviewed": false
+    "en": "(for another folder use",
+    "es": "(para otra carpeta usa",
+    "en_reviewed": true
   },
   "(на английском).": {
-    "en": ".",
-    "es": "",
-    "en_reviewed": false
+    "en": "(in English).",
+    "es": "(en inglés).",
+    "en_reviewed": true
   },
   "(на английском). Переезжаете из другой программы? Читайте,": {
     "en": ". Coming from another program? Read",
-    "es": "",
-    "en_reviewed": false
+    "es": "(en inglés). ¿Vienes de otro programa? Lee",
+    "en_reviewed": true
   },
   "(установщик),": {
     "en": "(the installer),",
-    "es": "",
-    "en_reviewed": false
+    "es": "(instalador),",
+    "en_reviewed": true
   },
   "): приложение, ваш архив в": {
     "en": "for another folder): the app, your archive in",
-    "es": "",
-    "en_reviewed": false
+    "es": "): la aplicación, tu archivo en",
+    "en_reviewed": true
   },
   ", а ИИ может сделать это за вас.": {
     "en": "shows how, and an AI can do it for you.",
@@ -35,44 +35,44 @@
     "en_reviewed": false
   },
   ", а затем": {
-    "en": "from the repository, then copy",
-    "es": "",
-    "en_reviewed": false
+    "en": ", then copy",
+    "es": ", y después",
+    "en_reviewed": true
   },
   ", а о сравнении с облачными сервисами — в": {
     "en": ", and how Folkbranch compares with hosted services in",
-    "es": "",
-    "en_reviewed": false
+    "es": ", y la comparación con servicios en la nube, en",
+    "en_reviewed": true
   },
   ", а раздельное проживание — как событие типа Separation, потому что в GEDCOM для него нет тега.": {
     "en": ", and a separation as an event of type Separation, since GEDCOM has no tag for it.",
-    "es": "",
-    "en_reviewed": false
+    "es": ", y la separación como un acontecimiento de tipo Separation, porque GEDCOM no tiene una etiqueta para ella.",
+    "en_reviewed": true
   },
   ", затем": {
     "en": ", then",
-    "es": "",
-    "en_reviewed": false
+    "es": ", después",
+    "en_reviewed": true
   },
   ", которая сначала сохраняет проверенную копию базы.": {
-    "en": "button that saves a checked copy of the database first.",
-    "es": "",
-    "en_reviewed": false
+    "en": ", which first saves a verified database backup.",
+    "es": ", que primero guarda una copia verificada de la base de datos.",
+    "en_reviewed": true
   },
   ", например задачи Gramps или истории и новости webtrees.": {
     "en": ", such as Gramps tasks or webtrees stories and news.",
-    "es": "",
-    "en_reviewed": false
+    "es": ", por ejemplo tareas de Gramps o historias y noticias de webtrees.",
+    "en_reviewed": true
   },
   ", настройки в": {
     "en": ", settings in",
-    "es": "",
-    "en_reviewed": false
+    "es": ", los ajustes en",
+    "en_reviewed": true
   },
   ", но на настоящем компьютере с Windows его ещё не пробовали. Можно также": {
     "en": ", but it has not been tried on a real Windows computer yet. Or",
-    "es": "",
-    "en_reviewed": false
+    "es": ", pero aún no se ha probado en un ordenador Windows real. También puedes",
+    "en_reviewed": true
   },
   ", прежде чем выбирать.": {
     "en": "before you choose.",
@@ -81,68 +81,68 @@
   },
   ", с людьми, браками, детьми, событиями, заметками, источниками и местами.": {
     "en": ", with people, marriages, children, events, notes, sources and places.",
-    "es": "",
-    "en_reviewed": false
+    "es": ", con personas, matrimonios, hijos, acontecimientos, notas, fuentes y lugares.",
+    "en_reviewed": true
   },
   ", сразу или позже. Архив останется, но ссылки, созданные раньше, перестанут работать, когда сменится адрес.": {
     "en": ", now or later. The archive stays, but links made earlier stop working when the address changes.",
-    "es": "",
-    "en_reviewed": false
+    "es": ", ahora o más adelante. El archivo permanecerá, pero los enlaces anteriores dejarán de funcionar cuando cambie la dirección.",
+    "en_reviewed": true
   },
   ". Folkbranch читает их обратно, а другие программы могут пропустить. Оформление собственных значков, их картинки и цвета, сохраняется только в полной копии.": {
     "en": ". Folkbranch reads them back; other programs may skip them. The icons, pictures and colours of your own marker kinds are kept only in a full copy.",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Folkbranch puede volver a leerlas, pero otros programas pueden omitirlas. El diseño, las imágenes y los colores de tus marcadores personalizados solo se conservan en una copia completa.",
+    "en_reviewed": true
   },
   ". Folkbranch читает:": {
     "en": ". Folkbranch reads:",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Folkbranch lee:",
+    "en_reviewed": true
   },
   ". Если на сервере уже есть Docker,": {
     "en": ". On a server that already has Docker,",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Si el servidor ya tiene Docker,",
+    "en_reviewed": true
   },
   ". Если родным нужен доступ, когда ваш компьютер выключен, выберите": {
-    "en": "for a home archive. Choose a",
-    "es": "",
-    "en_reviewed": false
+    "en": ". If your relatives need access while your computer is off, choose a",
+    "es": ". Si tus familiares necesitan acceso cuando el ordenador está apagado, elige",
+    "en_reviewed": true
   },
   ". Настройки и данные сохраняются. Когда выходит новая версия, владелец видит уведомление, а при обычной установке на своём компьютере ещё и кнопку": {
     "en": ". Settings and data are kept. When a release is out the owner sees a notice, and on an install without Docker on your own computer an",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Los ajustes y los datos se conservan. Cuando sale una versión nueva, el propietario recibe un aviso y, en una instalación normal en su ordenador, también ve el botón",
+    "en_reviewed": true
   },
   ". Откройте порты 80 и 443 в панели хостинга, если у неё свой брандмауэр. Приложение и Caddy работают как службы, стартуют вместе с сервером, а HTTPS настраивается сам: сертификат Let’s Encrypt продлевается автоматически.": {
     "en": ". Open ports 80 and 443 in your hosting panel if it has its own firewall. The app and Caddy each run as a service that starts with the server, and HTTPS sets itself up with a certificate from Let’s Encrypt that renews by itself.",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Abre los puertos 80 y 443 en el panel del proveedor si tiene su propio cortafuegos. La aplicación y Caddy funcionan como servicios, se inician con el servidor y HTTPS se configura automáticamente: el certificado de Let’s Encrypt se renueva solo.",
+    "en_reviewed": true
   },
   ". Приложение доступно только с этого компьютера.": {
-    "en": "for another port:",
-    "es": "",
-    "en_reviewed": false
+    "en": ". The application is accessible only from this computer.",
+    "es": ". La aplicación solo es accesible desde este ordenador.",
+    "en_reviewed": true
   },
   ". Пункт «Что отправляется» в настройках показывает точное сообщение в его нынешнем виде. Его поля:": {
     "en": ". Settings → What is sent shows the exact message, built fresh. Its fields:",
-    "es": "",
-    "en_reviewed": false
+    "es": ". La opción «Qué se envía» muestra el mensaje exacto en su estado actual. Sus campos:",
+    "en_reviewed": true
   },
   ". Сам сервер отправляет ещё только один запрос: спрашивает GitHub, не вышла ли новая версия. Он делает это не чаще двух раз в день и ничего не сообщает об архиве. Чтобы выключить проверку, поставьте в": {
     "en": ". The one call the server makes by itself asks GitHub whether a newer release exists. It runs at most twice a day and sends nothing about your archive. To turn it off, set",
-    "es": "",
-    "en_reviewed": false
+    "es": ". El servidor solo realiza otra solicitud automática: consulta a GitHub si hay una versión nueva. Lo hace como máximo dos veces al día y no envía información del archivo. Para desactivar la comprobación, establece en",
+    "en_reviewed": true
   },
   ". Только когда вы её нажимаете, браузер читает один небольшой публичный файл": {
     "en": "button. Only when you press it, your browser reads one small public file,",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Solo al pulsarlo, el navegador lee un pequeño archivo público",
+    "en_reviewed": true
   },
   ". Трафик пойдёт через Cloudflare. После этого создайте в приложении гостевую ссылку для просмотра древа или отдельную ссылку для записи рассказа. Временный адрес меняется при каждом запуске и перестаёт работать, когда компьютер засыпает или вы выполняете": {
-    "en": "in the installation folder. Traffic passes through Cloudflare. Then create a guest link to view the tree or a separate link to record a story. The temporary address changes each time you start sharing and stops working when your computer sleeps or you run",
-    "es": "",
-    "en_reviewed": false
+    "en": ". Traffic passes through Cloudflare. Then create a guest link to view the tree or a separate link to record a story. The temporary address changes each time you start sharing and stops working when your computer sleeps or you run",
+    "es": ". El tráfico pasa por Cloudflare. Después crea en la aplicación un enlace de invitado para ver el árbol o un enlace independiente para grabar un relato. La dirección temporal cambia en cada inicio y deja de funcionar cuando el ordenador entra en reposo o ejecutas",
+    "en_reviewed": true
   },
   ". Цифра 70 МБ — наше собственное измерение под лимитом 256 МБ; остальные на той же нагрузке мы не измеряли.": {
     "en": "",
@@ -151,8 +151,13 @@
   },
   ". Чтобы увидеть что-то в архиве, включая фотографии, нужен вход или действующая гостевая ссылка. От поисковиков архив закрыт. Если вы ещё не установили программу, смотрите": {
     "en": ". Seeing anything in the archive, photos included, takes a sign-in or a valid guest link. Search engines are shut out. If you have not installed it yet, see the",
-    "es": "",
-    "en_reviewed": false
+    "es": ". Para ver cualquier contenido del archivo, incluidas las fotos, hace falta iniciar sesión o tener un enlace de invitado válido. El archivo está cerrado a los buscadores. Si aún no has instalado el programa, consulta",
+    "en_reviewed": true
+  },
+  ". Эти настройки относятся к сайту и не включают аналитику в установленном приложении или демо.": {
+    "en": ". These settings apply to the website and do not enable analytics in the installed app or demo.",
+    "es": ". Estas opciones se aplican al sitio web y no activan la analítica en la aplicación instalada ni en la demo.",
+    "en_reviewed": true
   },
   "1 декабря 2026 г.": {
     "en": "1 December 2026",
@@ -211,58 +216,58 @@
   },
   ": версия Folkbranch.": {
     "en": ": the Folkbranch version.",
-    "es": "",
-    "en_reviewed": false
+    "es": ": versión de Folkbranch.",
+    "en_reviewed": true
   },
   ": версия формата сообщения.": {
     "en": ": the version of the message format.",
-    "es": "",
-    "en_reviewed": false
+    "es": ": versión del formato del mensaje.",
+    "en_reviewed": true
   },
   ": включён ли встроенный ассистент, да или нет.": {
     "en": ": whether the built-in assistant is switched on, yes or no.",
-    "es": "",
-    "en_reviewed": false
+    "es": ": si el asistente integrado está activado, sí o no.",
+    "en_reviewed": true
   },
   ": их читает браузер.": {
     "en": ", read in your browser.",
-    "es": "",
-    "en_reviewed": false
+    "es": ": los lee el navegador.",
+    "en_reviewed": true
   },
   ": код языка архива, например": {
     "en": ": the archive’s language code, such as",
-    "es": "",
-    "en_reviewed": false
+    "es": ": código de idioma del archivo, por ejemplo",
+    "en_reviewed": true
   },
   ": случайный UUID, который сервер создаёт, когда вы включаете подсчёт. Он никак не связан с компьютером, доменом, адресом, архивом или конкретным человеком; при выключении подсчёта он удаляется.": {
     "en": ": a random UUID made on your server when you switch counting on. It is not derived from the machine, the domain, the address, the archive or any person; switching counting off deletes it.",
-    "es": "",
-    "en_reviewed": false
+    "es": ": UUID aleatorio creado por el servidor al activar el recuento. No deriva del ordenador, dominio, dirección, archivo ni de una persona; se elimina al desactivar el recuento.",
+    "en_reviewed": true
   },
   ": только диапазон:": {
     "en": ": a bucket only:",
-    "es": "",
-    "en_reviewed": false
+    "es": ": solo un intervalo:",
+    "en_reviewed": true
   },
   "; беспокоит, кто что увидит, —": {
     "en": "; worried about who can see what,",
-    "es": "",
-    "en_reviewed": false
+    "es": "; si te preocupa quién puede ver qué, consulta",
+    "en_reviewed": true
   },
   "; выбор остаётся в Настройки → Общие параметры. Если отказаться или не отвечать, ничего не изменится. Когда подсчёт включён, сервер отправляет одно JSON-сообщение не чаще раза в день на": {
     "en": "; the choice stays in Settings → General settings. Declining or ignoring it changes nothing. Once on, the server sends one JSON message, at most once a day, to",
-    "es": "",
-    "en_reviewed": false
+    "es": "; la elección queda en Ajustes → Configuración general. Si rechazas o no respondes, nada cambia. Una vez activado, el servidor envía como máximo un mensaje JSON al día a",
+    "en_reviewed": true
   },
   "; запустите его снова, чтобы открыть приложение.": {
-    "en": "runs the same installer; run it again to open the app.",
-    "es": "",
-    "en_reviewed": false
+    "en": "; run it again to open the app.",
+    "es": "; ejecútalo de nuevo para abrir la aplicación.",
+    "en_reviewed": true
   },
   "; развод — как": {
     "en": "; a divorce as",
-    "es": "",
-    "en_reviewed": false
+    "es": "; el divorcio, como",
+    "en_reviewed": true
   },
   "Ancestry, MyHeritage или FamilySearch": {
     "en": "Use Ancestry, MyHeritage or FamilySearch",
@@ -276,18 +281,18 @@
   },
   "Ancestry, MyHeritage, Gramps Web и webtrees.": {
     "en": "Ancestry, MyHeritage, Gramps Web and webtrees.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ancestry, MyHeritage, Gramps Web y webtrees.",
+    "en_reviewed": true
   },
   "CSV и TSV": {
     "en": "CSV or TSV",
-    "es": "",
-    "en_reviewed": false
+    "es": "CSV y TSV",
+    "en_reviewed": true
   },
   "Control panel → Family trees → Export, формат GEDCOM.": {
     "en": "Control panel → Family trees → Export, as GEDCOM.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Panel de control → Árboles familiares → Exportar, en formato GEDCOM.",
+    "en_reviewed": true
   },
   "Docker Compose: само приложение, Celery и Valkey.": {
     "en": "Docker Compose: the app, Celery and Valkey.",
@@ -297,6 +302,11 @@
   "Folkbranch · бесплатно, открытый код AGPL-3.0 · без рекламы и cookies ·": {
     "en": "Folkbranch · free and open source, AGPL-3.0 · no ads, no cookies ·",
     "es": "Folkbranch · gratuito y de código abierto, AGPL-3.0 · sin anuncios ni cookies ·",
+    "en_reviewed": true
+  },
+  "Folkbranch бесплатен; Railway может взимать плату за тариф, работающую службу и хранилище. Бесплатная служба может засыпать без запросов и имеет ограничения. Проверьте актуальные": {
+    "en": "Folkbranch is free; Railway may charge for the plan, running service and storage. A free service can sleep when idle and has limits. Check Railway’s current",
+    "es": "Folkbranch es gratis; Railway puede cobrar por el plan, el servicio en ejecución y el almacenamiento. Un servicio gratuito puede suspenderse sin solicitudes y tiene límites. Consulta las",
     "en_reviewed": true
   },
   "Folkbranch бесплатный, с открытым кодом (AGPL-3.0): это программа, чтобы вести свой семейный архив на своём компьютере или сервере. Базы записей и ДНК-тестов больших сервисов она не заменяет: ни того ни другого в ней нет. Многие ищут предков на большом сервисе, выгружают GEDCOM и хранят семейный архив в Folkbranch.": {
@@ -346,13 +356,13 @@
   },
   "Mac или Linux": {
     "en": "Mac or Linux",
-    "es": "",
-    "en_reviewed": false
+    "es": "Mac o Linux",
+    "en_reviewed": true
   },
   "Mac или Linux: одна команда": {
     "en": "Mac or Linux: one command",
-    "es": "",
-    "en_reviewed": false
+    "es": "Mac o Linux: un comando",
+    "en_reviewed": true
   },
   "MyStories в MyHeritage записывает рассказ в браузере и расшифровывает его. FamilySearch записывает до пяти минут в браузере, Ancestry — в своём приложении.": {
     "en": "MyHeritage MyStories records in the browser and writes the words down. FamilySearch records up to five minutes in the browser, Ancestry in its app.",
@@ -364,10 +374,20 @@
     "es": "",
     "en_reviewed": false
   },
+  "Railway — простой способ разместить Folkbranch в интернете, чтобы близкие открывали архив, даже когда ваш компьютер выключен. Понадобится аккаунт Railway.": {
+    "en": "Railway is a simple way to host Folkbranch online so relatives can open the archive even when your computer is off. You need a Railway account.",
+    "es": "Railway es una forma sencilla de alojar Folkbranch en Internet para que tus familiares puedan abrir el archivo aunque tu ordenador esté apagado. Necesitas una cuenta de Railway.",
+    "en_reviewed": true
+  },
+  "Render, Fly.io, VPS с Docker Compose и панели вроде Coolify описаны в": {
+    "en": "Render, Fly.io, a VPS with Docker Compose and panels such as Coolify are covered in",
+    "es": "Render, Fly.io, VPS con Docker Compose y paneles como Coolify se describen en",
+    "en_reviewed": true
+  },
   "Windows: через Docker": {
     "en": "Windows: Docker",
-    "es": "",
-    "en_reviewed": false
+    "es": "Windows: mediante Docker",
+    "en_reviewed": true
   },
   "webtrees подойдёт, если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков. Folkbranch — если нужен один закрытый архив, куда родные по ссылке добавляют рассказы.": {
     "en": "Choose webtrees if you publish your research for others and need fine access rules, several trees, modules or many languages. Choose Folkbranch if you want one private archive that relatives can add stories to by link.",
@@ -399,10 +419,15 @@
     "es": "",
     "en_reviewed": false
   },
+  "Аналитика сайта": {
+    "en": "Website analytics",
+    "es": "Analítica del sitio web",
+    "en_reviewed": true
+  },
   "Анонимный подсчёт установок: выключен, пока владелец его не включит": {
     "en": "Anonymous install counting: off until the owner switches it on",
-    "es": "",
-    "en_reviewed": false
+    "es": "Recuento anónimo de instalaciones: desactivado hasta que lo active el propietario",
+    "en_reviewed": true
   },
   "Архив закрыт от поисковиков и посторонних по замыслу.": {
     "en": "The archive is closed to search engines and to strangers by design.",
@@ -416,18 +441,18 @@
   },
   "Ассистент в приложении не обязателен и по умолчанию выключен. Он действует от имени того, кто с ним разговаривает, и с его правами. Обычные правки требуют подтверждения, но их можно разрешить на один разговор. Удаление, импорт, отмену и изменение настроек подтверждают всегда. Все правки из одного ответа отменяются одной кнопкой, а в истории подписаны «Ассистент → имя».": {
     "en": "The optional assistant in the app is off by default. It acts as the person talking to it, with their role. Ordinary edits ask first, or can be allowed for one conversation; deleting, importing, undoing and settings always ask. Each answer’s edits can be undone with one button and show in history as “Assistant → name”.",
-    "es": "",
-    "en_reviewed": false
+    "es": "El asistente es opcional y está desactivado por defecto. Actúa con los permisos de quien habla con él. Los cambios normales requieren confirmación, aunque pueden permitirse durante una conversación. La eliminación, importación, acción de deshacer y cambios de ajustes siempre requieren confirmación. Los cambios de una respuesta se deshacen con un botón y aparecen en el historial como «Asistente → nombre».",
+    "en_reviewed": true
   },
   "Ассистент по умолчанию выключен. С локальной моделью запрос обрабатывается у вас. При выборе облачной модели провайдер получает запрос и сведения из архива, которые понадобились для ответа.": {
     "en": "The assistant is off by default. A local model processes requests on your machine. A cloud provider receives your request and the archive information used to answer it.",
-    "es": "",
-    "en_reviewed": false
+    "es": "El asistente está desactivado por defecto. Con un modelo local, la consulta se procesa en tu equipo. Con un modelo en la nube, el proveedor recibe la consulta y los datos del archivo necesarios para responder.",
+    "en_reviewed": true
   },
   "Без Docker приложение не запускается само после перезагрузки. Чтобы запустить его снова, выполните": {
     "en": "Without Docker it does not start by itself after a reboot. To start it again, run",
-    "es": "",
-    "en_reviewed": false
+    "es": "Sin Docker, la aplicación no se inicia automáticamente tras reiniciar. Para volver a iniciarla, ejecuta",
+    "en_reviewed": true
   },
   "Без учётной записи.": {
     "en": "Without an account.",
@@ -441,8 +466,8 @@
   },
   "В": {
     "en": "In",
-    "es": "",
-    "en_reviewed": false
+    "es": "En",
+    "en_reviewed": true
   },
   "В Ancestry, MyHeritage и FamilySearch можно искать предков в исторических документах. У Folkbranch нет своих коллекций записей. Найденные сведения можно добавить в семейное древо вместе со ссылками на источники.": {
     "en": "Ancestry, MyHeritage and FamilySearch offer historical record collections. Folkbranch lets you keep what you find with your own tree and cite your sources. It has no record collection of its own.",
@@ -451,53 +476,48 @@
   },
   "В Folkbranch нет телеметрии, пока вы сами не включите анонимный подсчёт установок: по умолчанию он": {
     "en": "Folkbranch has no telemetry unless you switch on anonymous install counting, which is",
-    "es": "",
-    "en_reviewed": false
+    "es": "Folkbranch no envía telemetría salvo que actives el recuento anónimo de instalaciones, que por defecto está",
+    "en_reviewed": true
   },
   "В GEDCOM записаны только их названия. Перетащите фотографии вместе с файлом или загрузите их каждому человеку потом. Предпросмотр говорит, сколько ссылок на файлы нашёл.": {
     "en": "A GEDCOM file only names them. Drop the pictures together with the file, or upload them to each person afterwards. The preview says how many links to files it found.",
-    "es": "",
-    "en_reviewed": false
+    "es": "GEDCOM solo guarda sus nombres. Arrastra las fotografías junto con el archivo o súbelas después a cada persona. La vista previa indica cuántos enlaces a archivos encontró.",
+    "en_reviewed": true
   },
   "В GEDCOM нет тега для пасынка или падчерицы, поэтому в другой программе такой ребёнок будет записан как родной.": {
     "en": "GEDCOM has no tag for a stepchild, so that kind comes back as a birth child in another program.",
-    "es": "",
-    "en_reviewed": false
+    "es": "GEDCOM no tiene una etiqueta para hijastros, por lo que otro programa los registrará como hijos biológicos.",
+    "en_reviewed": true
   },
   "В выгрузку GEDCOM пока не входят страницы и фотографии. Полная копия архива со страницами и фото скачивается отдельно, на том же экране.": {
     "en": "The GEDCOM export does not include pages and photos yet. A full copy of the archive, with pages and photos, is a separate download on the same screen.",
-    "es": "",
-    "en_reviewed": false
+    "es": "La exportación GEDCOM aún no incluye páginas ni fotografías. La copia completa del archivo, con páginas y fotos, se descarga por separado en la misma pantalla.",
+    "en_reviewed": true
   },
   "В выпуск снова входят установочные пакеты для обеих систем. При сборке проверяется, что приложение запускается.": {
     "en": "Release packages once again include both systems. The build now checks that the packaged app starts.",
     "es": "",
     "en_reviewed": false
   },
-  "В журнале появится ссылка, для первоначальной настройки пустого архива. Том в": {
-    "en": "The logs print the link that claims the empty archive. The volume at",
-    "es": "",
-    "en_reviewed": false
-  },
   "В каждой программе это называется чуть по-своему, но суть одна: найдите в меню или настройках дерева пункт": {
     "en": "Every program words this a little differently, but the idea is the same: find",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cada programa utiliza nombres distintos, pero la idea es la misma: busca en el menú o los ajustes del árbol",
+    "en_reviewed": true
   },
   "В карточке «О Folkbranch» (клик по логотипу) есть кнопка": {
     "en": "The About card (click the logo) has a",
-    "es": "",
-    "en_reviewed": false
+    "es": "La tarjeta «Acerca de Folkbranch» (pulsa el logotipo) incluye el botón",
+    "en_reviewed": true
   },
   "В папке установки выполните": {
-    "en": "Run",
-    "es": "",
-    "en_reviewed": false
+    "en": "In the installation folder, run",
+    "es": "En la carpeta de instalación, ejecuta",
+    "en_reviewed": true
   },
   "В файлах из Gramps 6 и webtrees 2.2 Folkbranch распознаёт следующие данные.": {
     "en": "This is checked on files written the way Gramps 6 and webtrees 2.2 write them:",
-    "es": "",
-    "en_reviewed": false
+    "es": "En archivos de Gramps 6 y webtrees 2.2, Folkbranch reconoce los siguientes datos.",
+    "en_reviewed": true
   },
   "Версия 0.1.0 на GitHub": {
     "en": "Release 0.1.0 on GitHub",
@@ -606,13 +626,13 @@
   },
   "Видит ли ИИ-ассистент данные моей семьи?": {
     "en": "Does the AI assistant see my family’s data?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Ve el asistente de IA los datos de mi familia?",
+    "en_reviewed": true
   },
   "Видит схему с подписями родства относительно себя («ваш дедушка», «ваша тётя»), но без живых. Может предлагать исправления, а вы решаете, принимать ли их.": {
     "en": "Sees the tree labelled from where they stand (“your grandfather”, “your aunt”), without the living, and suggests corrections for you to accept.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ve el árbol con parentescos referidos a él («tu abuelo», «tu tía»), sin personas vivas. Puede proponer correcciones y tú decides si aceptarlas.",
+    "en_reviewed": true
   },
   "Владелец архива может оплатить расшифровку в облаке. Тогда всем редакторам доступна расшифровка записей без дополнительной настройки.": {
     "en": "The archive owner can pay for cloud transcription so every editor can transcribe recordings without setting up a separate account.",
@@ -621,18 +641,18 @@
   },
   "Владелец видит в разделе «С чего начать» ненавязчивую карточку с кнопками": {
     "en": "The owner sees a quiet card on Getting started with",
-    "es": "",
-    "en_reviewed": false
+    "es": "El propietario ve en «Primeros pasos» una tarjeta con los botones",
+    "en_reviewed": true
   },
   "Владелец и редакторы видят карточки живых родственников. Для гостей, читателей и агентов с правом чтения эти карточки скрыты.": {
     "en": "Owners and editors can see living relatives’ profiles. Guests, readers and read-only agents cannot.",
-    "es": "",
-    "en_reviewed": false
+    "es": "El propietario y los editores ven las fichas de familiares vivos. Están ocultas a invitados, lectores y agentes de solo lectura.",
+    "en_reviewed": true
   },
   "Владелец.": {
     "en": "Owner.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Propietario.",
+    "en_reviewed": true
   },
   "Возможности": {
     "en": "Features",
@@ -651,13 +671,13 @@
   },
   "Все подробности — в": {
     "en": "The full details are in the",
-    "es": "",
-    "en_reviewed": false
+    "es": "Todos los detalles están en",
+    "en_reviewed": true
   },
   "Вставьте эту строку в Claude Code, Codex или Cursor:": {
     "en": "Paste this line into Claude Code, Codex or Cursor:",
-    "es": "",
-    "en_reviewed": false
+    "es": "Pega esta línea en Claude Code, Codex o Cursor:",
+    "en_reviewed": true
   },
   "Встроенная поддержка MCP.": {
     "en": "Built in. Connect an agent via MCP.",
@@ -671,23 +691,23 @@
   },
   "Всё остальное покидает ваш сервер лишь потому, что вы так решили:": {
     "en": "Other things leave your server only because you choose them:",
-    "es": "",
-    "en_reviewed": false
+    "es": "El resto solo sale de tu servidor si tú lo decides:",
+    "en_reviewed": true
   },
   "Всё остальное, что в файле программа не прочитает, предпросмотр перечисляет по именам тегов GEDCOM, и вы решаете, продолжать ли.": {
     "en": "The preview lists any other part of the file it will not read, by its GEDCOM name, before you decide.",
-    "es": "",
-    "en_reviewed": false
+    "es": "La vista previa enumera por nombre de etiqueta GEDCOM cualquier otro dato que no pueda leer, para que decidas si continuar.",
+    "en_reviewed": true
   },
   "Всё попадает в": {
     "en": "Everything goes to",
-    "es": "",
-    "en_reviewed": false
+    "es": "Todo se guarda en",
+    "en_reviewed": true
   },
   "Вы выбираете, где хранить древо и кому открыть доступ. Гость может посмотреть доступную ему часть древа без регистрации. По ссылке для записи рассказа человек видит только вопросы.": {
     "en": "You choose where to keep the tree and who can open it. A guest link shows the part of the tree you share without requiring an account. A story link only opens your questions.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Tú eliges dónde guardar el árbol y a quién dar acceso. Un invitado puede ver la parte compartida sin registrarse. Un enlace para grabar un relato solo muestra las preguntas.",
+    "en_reviewed": true
   },
   "Вы запускаете его сами, дома или на сервере. Как, показывает": {
     "en": "You run it yourself, at home or on a server. The",
@@ -696,8 +716,8 @@
   },
   "Вы не привязаны к одной программе.": {
     "en": "Your tree is never locked in.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Tu árbol no queda atado a un solo programa.",
+    "en_reviewed": true
   },
   "Выберите год, чтобы прочитать истории о событиях того времени и увидеть, где жила семья. В открытом демо можно изучить карту на примере вымышленной семьи.": {
     "en": "Choose a year to read stories from that time and see where relatives lived. Try the map with a fictional family in the public demo.",
@@ -729,6 +749,11 @@
     "es": "",
     "en_reviewed": false
   },
+  "Выбор сохраняется в локальном хранилище браузера, пока вы его не измените или не очистите данные сайта. При согласии передаются язык, тип экрана, название страницы и события взаимодействия без текста; для каждой загрузки создаётся новый случайный идентификатор. Содержимое семейного архива, введённый текст и параметры адреса страницы не передаются. PostHog получает сетевой адрес и технические заголовки при соединении; сведения об обработке данных приведены в": {
+    "en": "Your choice is stored in your browser’s local storage until you change it or clear site data. If you agree, language, screen type, page name and interaction events without text are sent; a new random identifier is created for each page load. Family archive contents, entered text and page URL parameters are not sent. PostHog receives your network address and technical headers when connecting; see the",
+    "es": "Tu elección se guarda en el almacenamiento local del navegador hasta que la cambies o borres los datos del sitio. Si aceptas, se envían el idioma, el tipo de pantalla, el nombre de la página y eventos de interacción sin texto; se crea un identificador aleatorio nuevo en cada carga. No se envían contenidos del archivo familiar, texto introducido ni parámetros de la dirección. PostHog recibe la dirección de red y cabeceras técnicas al conectarse; consulta la",
+    "en_reviewed": true
+  },
   "Выгрузите памятные даты в календарь телефона или компьютера. В записи о событии можно указать место и перечислить участников.": {
     "en": "Export family dates to your phone or desktop calendar. Record where an event happened and who was there.",
     "es": "",
@@ -736,28 +761,28 @@
   },
   "Выполните": {
     "en": "Run",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ejecuta",
+    "en_reviewed": true
   },
   "Где Folkbranch хранит древо, фотографии и аудиозаписи, что доступно гостям и редакторам и какие данные передаются при подключении облачных сервисов.": {
     "en": "Learn where Folkbranch stores your tree, photos and recordings, what guests and editors can see and when data is shared with cloud services.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Dónde guarda Folkbranch el árbol, las fotos y los audios, qué pueden ver invitados y editores, y qué datos se envían al conectar servicios en la nube.",
+    "en_reviewed": true
   },
   "Где каждый хранит ваше дерево.": {
     "en": "Where each one keeps your tree.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Dónde guarda cada uno tu árbol.",
+    "en_reviewed": true
   },
   "Где лежат ваши данные": {
     "en": "Where your data lives",
-    "es": "",
-    "en_reviewed": false
+    "es": "Dónde están tus datos",
+    "en_reviewed": true
   },
   "Где лежат данные и кто видит живых.": {
     "en": "Where the data lives and who can see the living.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Dónde están los datos y quién puede ver a las personas vivas.",
+    "en_reviewed": true
   },
   "Генограмма": {
     "en": "Genogram",
@@ -796,23 +821,23 @@
   },
   "Да. Выгрузите из программы файл GEDCOM и импортируйте его. Файлы Gramps (.gramps и Gramps XML) можно импортировать и напрямую. Folkbranch умеет выгружать GEDCOM обратно, так что вы никуда не привязаны.": {
     "en": "Yes. Export a GEDCOM file from the program and import it. Gramps files (.gramps and Gramps XML) can also be imported directly. Folkbranch can export GEDCOM again, so you are not locked in.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Sí. Exporta un archivo GEDCOM del programa e impórtalo. Los archivos Gramps (.gramps y Gramps XML) también pueden importarse directamente. Folkbranch puede volver a exportar GEDCOM, de modo que no quedas atado al programa.",
+    "en_reviewed": true
   },
   "Да. Перед любыми изменениями вы видите, что в файле, а одна отмена откатывает весь импорт.": {
     "en": "Yes. You see what the file holds before anything changes, and one undo takes the whole import back.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Sí. Antes de hacer cambios puedes ver el contenido del archivo y una sola acción de deshacer revierte toda la importación.",
+    "en_reviewed": true
   },
   "Даты в любом виде, какой знает GEDCOM: точные, примерные, между, до, после, и периоды вроде проживания с 1900 по 1910 год.": {
     "en": "Dates in any GEDCOM form: exact, about, between, before, after, and periods such as a residence from 1900 to 1910.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Fechas en cualquier formato admitido por GEDCOM: exactas, aproximadas, entre, antes, después y periodos como una residencia de 1900 a 1910.",
+    "en_reviewed": true
   },
   "Для домашнего архива выберите": {
     "en": "Choose",
-    "es": "",
-    "en_reviewed": false
+    "es": "Para un archivo doméstico, elige",
+    "en_reviewed": true
   },
   "Для них нужны миллиарды отсканированных записей и лицензии.": {
     "en": "They take billions of scanned records and licences.",
@@ -821,8 +846,8 @@
   },
   "Для просмотра по гостевой ссылке регистрация не нужна. Можно задать пароль и срок действия ссылки. Для постоянного доступа пригласите родственника как читателя или редактора. Способы входа выбирает владелец архива.": {
     "en": "Guests can open a view link without an account. You can add a password and an expiry date. For ongoing access, invite a reader or editor. The owner chooses which sign-in methods are available.",
-    "es": "",
-    "en_reviewed": false
+    "es": "No hace falta registrarse para abrir un enlace de invitado. Puedes fijar una contraseña y una fecha de caducidad. Para acceso permanente, invita a un familiar como lector o editor. El propietario elige los métodos de acceso.",
+    "en_reviewed": true
   },
   "Для следующих задач понадобится другой сервис.": {
     "en": "You will need another service for these tasks.",
@@ -831,13 +856,13 @@
   },
   "До сохранения Folkbranch покажет, какие записи нашлись в файле, где возможны дубли и какие данные перенести не удалось. Для импорта не нужен ИИ.": {
     "en": "The preview shows the records found, possible duplicates and anything Folkbranch could not read. Import works without AI.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Antes de guardar, Folkbranch muestra los registros encontrados, posibles duplicados y datos que no pudo trasladar. La importación no requiere IA.",
+    "en_reviewed": true
   },
   "Добавьте": {
     "en": "Add",
-    "es": "",
-    "en_reviewed": false
+    "es": "Añade",
+    "en_reviewed": true
   },
   "Добавьте событие": {
     "en": "Mark an event",
@@ -846,8 +871,8 @@
   },
   "Доступ ассистента и внешних агентов": {
     "en": "Assistant and external agent access",
-    "es": "",
-    "en_reviewed": false
+    "es": "Acceso del asistente y los agentes externos",
+    "en_reviewed": true
   },
   "Древо для печати": {
     "en": "Print a family tree",
@@ -856,18 +881,18 @@
   },
   "Другие программы:": {
     "en": "Other programs:",
-    "es": "",
-    "en_reviewed": false
+    "es": "Otros programas:",
+    "en_reviewed": true
   },
   "Другой порт:": {
-    "en": "Add",
-    "es": "",
-    "en_reviewed": false
+    "en": "For another port:",
+    "es": "Para otro puerto:",
+    "en_reviewed": true
   },
   "Ежедневная копия.": {
     "en": "Daily copy.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Copia diaria.",
+    "en_reviewed": true
   },
   "Елена откроет её в браузере телефона. Она может разрешить доступ к микрофону и просто говорить или приложить запись, которая уже есть в телефоне. Регистрироваться и устанавливать приложение ей не придётся. Если вы в разных городах, архив должен быть доступен через интернет.": {
     "en": "Elena opens the link in her phone browser. She can allow microphone access and simply talk, or attach a recording already on her phone. She needs no app or account. For relatives in another town, make sure your archive is reachable over the internet.",
@@ -875,9 +900,9 @@
     "en_reviewed": true
   },
   "Если Node уже есть, то же самое делает": {
-    "en": "With Node at hand,",
-    "es": "",
-    "en_reviewed": false
+    "en": "If Node is already installed, the same installer is run by",
+    "es": "Si ya tienes Node, hace lo mismo",
+    "en_reviewed": true
   },
   "Если в письме и свидетельстве указаны разные даты, сохраните обе и укажите источник каждой.": {
     "en": "If a letter and a certificate give different dates, keep both and cite each source.",
@@ -886,8 +911,8 @@
   },
   "Если вы уже ведёте родословную, начните с готового древа. Выгрузите из прежнего приложения файл GEDCOM и откройте его в Folkbranch. Сохраните оригиналы фотографий отдельно.": {
     "en": "Keep the work you have already done. Export a GEDCOM file from your current app and open it in Folkbranch. Keep a separate copy of your original photos.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Si ya tienes un árbol familiar, empieza por él. Exporta un archivo GEDCOM desde tu aplicación anterior y ábrelo en Folkbranch. Guarda los originales de las fotografías por separado.",
+    "en_reviewed": true
   },
   "Если вы установили приложение без Docker, его можно обновить из настроек. Перед запуском установщика Folkbranch сохраняет и проверяет копию базы данных.": {
     "en": "If you installed Folkbranch without Docker, you can now update it from settings. Folkbranch saves and checks a database backup before running the installer.",
@@ -916,8 +941,8 @@
   },
   "Ещё не установили?": {
     "en": "Not installed yet? The",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Aún no lo has instalado? La",
+    "en_reviewed": true
   },
   "Журнал изменений": {
     "en": "Changelog",
@@ -941,8 +966,8 @@
   },
   "Заметки, в том числе общие, как страница с биографией. Источники с архивом и листом и с оценкой того, насколько надёжна каждая ссылка.": {
     "en": "Notes, including shared ones, as a biography page. Sources with their archive and sheet, and the certainty level of each citation.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Notas, incluidas las compartidas, como página de biografía. Fuentes con archivo y hoja, y valoración de la fiabilidad de cada cita.",
+    "en_reviewed": true
   },
   "Записи голосов родных": {
     "en": "Family stories in their own words",
@@ -956,18 +981,18 @@
   },
   "Запустите команду установки ещё раз, при любом типе установки; для Docker Compose —": {
     "en": "Run the install command again, in any kind of install; with Docker Compose,",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ejecuta de nuevo el comando de instalación, sea cual sea el tipo de instalación; con Docker Compose usa",
+    "en_reviewed": true
   },
   "Запустите команду установки ещё раз. Настройки и данные сохранятся, база обновится при запуске. Сначала сделайте копию.": {
     "en": "Run the install command again. Settings and data are kept, and the database migrates on start. Take a backup first.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ejecuta de nuevo el comando de instalación. Los ajustes y datos se conservan y la base se actualiza al iniciar. Haz primero una copia de seguridad.",
+    "en_reviewed": true
   },
   "Значки генограммы и линии отношений записываются в собственные теги Folkbranch,": {
     "en": "Genogram markers and relationship lines go into Folkbranch’s own tags,",
-    "es": "",
-    "en_reviewed": false
+    "es": "Los marcadores del genograma y las líneas de relación se guardan en etiquetas propias de Folkbranch,",
+    "en_reviewed": true
   },
   "Значки и линии на чувствительные темы по умолчанию скрыты от читателей и гостей. Один и тот же семейный эпизод родственники могут помнить по-разному. Подпишите, кто о нём рассказал, и настройте видимость личных отметок перед тем, как делиться схемой.": {
     "en": "Markers and lines on sensitive subjects are hidden from readers and view links by default. Relatives may remember the same event differently, so record who told you and check who can see each note before sharing.",
@@ -976,8 +1001,8 @@
   },
   "ИИ-агента": {
     "en": "AI agent",
-    "es": "",
-    "en_reviewed": false
+    "es": "un agente de IA",
+    "en_reviewed": true
   },
   "ИИ-агенты через MCP": {
     "en": "AI agents over MCP",
@@ -996,8 +1021,8 @@
   },
   "Имена с отчеством, отдельно вынесенным из имени, фамилия при рождении и другие имена.": {
     "en": "Names, with the patronymic split off, the surname from birth and other names.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Nombres con el patronímico separado, apellido de nacimiento y otros nombres.",
+    "en_reviewed": true
   },
   "Импорт древа с фотографиями": {
     "en": "Bring photos with your tree",
@@ -1006,28 +1031,28 @@
   },
   "Импорт и экспорт GEDCOM": {
     "en": "Import and export GEDCOM",
-    "es": "",
-    "en_reviewed": false
+    "es": "Importar y exportar GEDCOM",
+    "en_reviewed": true
   },
   "Импорт и экспорт GEDCOM 5.5.1 и 7.0 · Folkbranch": {
     "en": "Import and export GEDCOM 5.5.1 and 7.0 · Folkbranch",
-    "es": "",
-    "en_reviewed": false
+    "es": "Importar y exportar GEDCOM 5.5.1 y 7.0 · Folkbranch",
+    "en_reviewed": true
   },
   "Импорт и экспорт GEDCOM: как перенести семейное древо": {
     "en": "Import and export GEDCOM: bring your family tree in and take it out",
-    "es": "",
-    "en_reviewed": false
+    "es": "Importar y exportar GEDCOM: cómo trasladar tu árbol familiar",
+    "en_reviewed": true
   },
   "Импорт понимает GEDCOM 5.5.1 и 7.0. Экспорт пишет 5.5.1.": {
     "en": "Import understands GEDCOM 5.5.1 and 7.0. Export writes 5.5.1.",
-    "es": "",
-    "en_reviewed": false
+    "es": "La importación admite GEDCOM 5.5.1 y 7.0. La exportación utiliza 5.5.1.",
+    "en_reviewed": true
   },
   "Инструкция по установке": {
-    "en": "",
-    "es": "",
-    "en_reviewed": false
+    "en": "Installation guide",
+    "es": "Guía de instalación",
+    "en_reviewed": true
   },
   "Исправлена сборка для macOS и Windows": {
     "en": "Installers for macOS and Windows restored",
@@ -1041,8 +1066,8 @@
   },
   "Исследовательские заметки вне людей и семей": {
     "en": "Research notes kept outside people and families",
-    "es": "",
-    "en_reviewed": false
+    "es": "Notas de investigación externas a personas y familias",
+    "en_reviewed": true
   },
   "Исходный код и README на GitHub": {
     "en": "Source code and README on GitHub",
@@ -1061,13 +1086,13 @@
   },
   "Как выгрузить GEDCOM из вашей программы": {
     "en": "How to export a GEDCOM file from your current program",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo exportar GEDCOM desde tu programa",
+    "en_reviewed": true
   },
   "Как выгрузить древо из Folkbranch": {
     "en": "Export your tree from Folkbranch",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo exportar el árbol desde Folkbranch",
+    "en_reviewed": true
   },
   "Как записать воспоминания родных": {
     "en": "Record family memories by link",
@@ -1086,18 +1111,18 @@
   },
   "Как обновить Folkbranch?": {
     "en": "How do I update Folkbranch?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Cómo actualizo Folkbranch?",
+    "en_reviewed": true
   },
   "Как отправить ссылку родным в другом городе.": {
     "en": "Sharing outside your home.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo enviar un enlace a familiares de otra ciudad.",
+    "en_reviewed": true
   },
   "Как перенести семейное древо из GEDCOM 5.5.1, 7.0, Gramps, Excel или CSV и забрать его обратно. Что переносится, что нет и что будет с фотографиями.": {
     "en": "Bring a family tree in from GEDCOM 5.5.1, 7.0, Gramps, Excel or CSV and take it out again. What carries over, what does not, and what happens to photos.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo trasladar un árbol familiar desde GEDCOM 5.5.1, 7.0, Gramps, Excel o CSV y exportarlo de nuevo. Qué datos se trasladan y qué ocurre con las fotografías.",
+    "en_reviewed": true
   },
   "Как подключить агента к семейному архиву": {
     "en": "Connect an agent to your family archive",
@@ -1121,8 +1146,8 @@
   },
   "Как скрыты живые": {
     "en": "How the living are kept private",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo se oculta a las personas vivas",
+    "en_reviewed": true
   },
   "Как скрыты живые и закрытые люди.": {
     "en": "How the living and private people are kept hidden.",
@@ -1131,13 +1156,13 @@
   },
   "Как установить Folkbranch": {
     "en": "How to install Folkbranch",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo instalar Folkbranch",
+    "en_reviewed": true
   },
   "Как установить Folkbranch: Mac, Linux, Windows, сервер": {
     "en": "How to install Folkbranch on Mac, Linux, Windows, server",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cómo instalar Folkbranch: Mac, Linux, Windows y servidor",
+    "en_reviewed": true
   },
   "Как читать генограмму семьи": {
     "en": "How to read a family genogram",
@@ -1151,13 +1176,13 @@
   },
   "Какие версии GEDCOM поддерживает Folkbranch?": {
     "en": "Which GEDCOM versions does Folkbranch support?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Qué versiones de GEDCOM admite Folkbranch?",
+    "en_reviewed": true
   },
   "Какие данные передаются через интернет": {
     "en": "When data leaves your device",
-    "es": "",
-    "en_reviewed": false
+    "es": "Qué datos se envían por Internet",
+    "en_reviewed": true
   },
   "Календарь семейных дат": {
     "en": "A family calendar",
@@ -1176,13 +1201,13 @@
   },
   "Карта семьи поставляется с приложением и не обращается к другим серверам. Карта на экране «Места» берётся из OpenStreetMap, когда устройство это разрешит; он видит лишь видимую область карты, а не имена и даты.": {
     "en": "The family map comes with the app and asks no other server. The map on the Places screen comes from OpenStreetMap once a device allows it, which then sees the map area on screen, not names or dates.",
-    "es": "",
-    "en_reviewed": false
+    "es": "El mapa familiar viene con la aplicación y no consulta otros servidores. El mapa de «Lugares» procede de OpenStreetMap cuando el dispositivo lo permite; ese servicio ve el área mostrada, no nombres ni fechas.",
+    "en_reviewed": true
   },
   "Карточки живых родственников скрыты от гостей, читателей и агентов с правом чтения. Перед отправкой ссылки просмотрите подписи к фотографиям и биографии. В них могут встречаться имена и личные сведения.": {
     "en": "Guests, readers and read-only agents cannot see living relatives’ profiles. Read captions and biographies before sharing as these may still mention names and personal details.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Las fichas de familiares vivos están ocultas a invitados, lectores y agentes con acceso de lectura. Antes de compartir un enlace, revisa los pies de foto y las biografías: pueden contener nombres y datos personales.",
+    "en_reviewed": true
   },
   "Код, обсуждения и инструкция по установке для ИИ-агентов.": {
     "en": "The code, the issues and the install guide for AI agents.",
@@ -1191,13 +1216,13 @@
   },
   "Команда выведет ссылку, по которой вы назовёте семью, например": {
     "en": "It prints a link to name your family, for example",
-    "es": "",
-    "en_reviewed": false
+    "es": "El comando muestra un enlace para poner nombre a la familia, por ejemplo",
+    "en_reviewed": true
   },
   "Копии и обновления": {
     "en": "Backups and updates",
-    "es": "",
-    "en_reviewed": false
+    "es": "Copias de seguridad y actualizaciones",
+    "en_reviewed": true
   },
   "Копия архива в одном файле": {
     "en": "One file for the whole archive",
@@ -1206,13 +1231,13 @@
   },
   "Копия в другом месте.": {
     "en": "A copy you keep elsewhere.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Una copia en otro lugar.",
+    "en_reviewed": true
   },
   "Копия для родных": {
     "en": "A copy for relatives",
-    "es": "",
-    "en_reviewed": false
+    "es": "Una copia para familiares",
+    "en_reviewed": true
   },
   "Коротко": {
     "en": "The short answer",
@@ -1221,13 +1246,13 @@
   },
   "Крёстные и свидетели: как факт с именем человека и как участники события, например крещения.": {
     "en": "Godparents and witnesses, as a fact naming the person, and as participants of an event such as a baptism.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Padrinos y testigos: como hecho con el nombre de la persona y como participantes en un acontecimiento, por ejemplo un bautismo.",
+    "en_reviewed": true
   },
   "Кто видит живых родственников?": {
     "en": "Who can see living relatives?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Quién puede ver a los familiares vivos?",
+    "en_reviewed": true
   },
   "Логин и пароль.": {
     "en": "A user name and password.",
@@ -1236,13 +1261,13 @@
   },
   "Любой Linux-сервер с systemd и 512 МБ памяти: Ubuntu 22.04 и новее, Debian 12 и новее, AlmaLinux, Rocky или Red Hat 9, Fedora, Amazon Linux 2023. Docker и домен не нужны:": {
     "en": "Any Linux server with systemd and 512 MB of memory: Ubuntu 22.04 or newer, Debian 12 or newer, AlmaLinux, Rocky or Red Hat 9, Fedora, or Amazon Linux 2023. No Docker and no domain are needed:",
-    "es": "",
-    "en_reviewed": false
+    "es": "Cualquier servidor Linux con systemd y 512 MB de memoria: Ubuntu 22.04 o posterior, Debian 12 o posterior, AlmaLinux, Rocky o Red Hat 9, Fedora o Amazon Linux 2023. No necesitas Docker ni dominio:",
+    "en_reviewed": true
   },
   "Люди, помеченные в файле как закрытые, остаются скрытыми от читателей.": {
     "en": "People marked private in the file stay hidden from readers.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Las personas marcadas como privadas en el archivo permanecen ocultas a los lectores.",
+    "en_reviewed": true
   },
   "Меню": {
     "en": "Menu",
@@ -1251,8 +1276,8 @@
   },
   "Места как записи": {
     "en": "Places as records",
-    "es": "",
-    "en_reviewed": false
+    "es": "Lugares como registros",
+    "en_reviewed": true
   },
   "Много отчётов.": {
     "en": "Many reports.",
@@ -1261,8 +1286,8 @@
   },
   "Модель для лиц или речи скачивается в браузер, только после того как вы нажмёте кнопку загрузки. По умолчанию лица находятся и сопоставляются на вашем устройстве. Если вы пользуетесь облачным распознаванием, которое подключил владелец, фотография и несколько отмеченных лиц отправляются этому сервису.": {
     "en": "A model for faces or speech downloads to the browser only when you press its button. By default, faces are found and matched on your device. If you use a cloud face service that the owner has connected, the photo and a few tagged faces go to that provider.",
-    "es": "",
-    "en_reviewed": false
+    "es": "El modelo de rostros o voz solo se descarga en el navegador al pulsar el botón de descarga. Por defecto, los rostros se detectan y comparan en tu dispositivo. Si usas reconocimiento en la nube conectado por el propietario, la foto y algunos rostros etiquetados se envían a ese servicio.",
+    "en_reviewed": true
   },
   "Модерация правок, настраивается по пользователям.": {
     "en": "Moderated edits, set per user.",
@@ -1271,13 +1296,13 @@
   },
   "Можно ли отменить импорт?": {
     "en": "Can I undo an import?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Se puede deshacer una importación?",
+    "en_reviewed": true
   },
   "Можно ли переехать из Ancestry, MyHeritage или Gramps?": {
     "en": "Can I move from Ancestry, MyHeritage or Gramps?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Puedo trasladarme desde Ancestry, MyHeritage o Gramps?",
+    "en_reviewed": true
   },
   "Можно ли перенести древо из одной программы в другую?": {
     "en": "Can I move my tree between these programs?",
@@ -1286,28 +1311,33 @@
   },
   "На Windows надёжный путь — Docker Desktop. Файл": {
     "en": "Docker Desktop is the proven way on Windows. The repository’s",
-    "es": "",
-    "en_reviewed": false
+    "es": "En Windows, la opción comprobada es Docker Desktop. El archivo",
+    "en_reviewed": true
   },
   "На Windows надёжный путь — Docker. Установщик для PowerShell, install.ps1, при каждом выпуске собирается и запускается на сервере сборки с Windows, но на настоящем компьютере с Windows его ещё никто не пробовал. Установка одной строкой проверена на Mac и Linux.": {
     "en": "On Windows, Docker is the proven way. A PowerShell installer, install.ps1, is built and started on a Windows build server with every release, but nobody has tried it on a real Windows computer yet. The one-line install is tested on Mac and Linux.",
-    "es": "",
-    "en_reviewed": false
+    "es": "En Windows, la opción comprobada es Docker. El instalador de PowerShell, install.ps1, se compila y ejecuta en un servidor Windows con cada versión, pero aún no se ha probado en un ordenador Windows real. La instalación con un comando se ha probado en Mac y Linux.",
+    "en_reviewed": true
   },
   "На вашем компьютере или сервере, в одной базе SQLite и папке с фотографиями. Нам ничего не отправляется, пока вы не включите анонимный подсчёт установок (см. ниже). Сервер копирует базу каждый день, а полную копию можно скачать в любой момент в": {
     "en": "On your computer or your server, in one SQLite database and a folder of photos. Nothing is sent to us unless you switch on anonymous install counting (see below). The server copies the database each day, and you can download a full copy at any time under",
-    "es": "",
-    "en_reviewed": false
+    "es": "En tu ordenador o servidor, en una base SQLite y una carpeta de fotografías. No se nos envía nada salvo que actives el recuento anónimo de instalaciones (véase más abajo). El servidor copia la base cada día y puedes descargar una copia completa en cualquier momento desde",
+    "en_reviewed": true
   },
   "На карте выберите 1945 год. Иван и Анна поженились в Вологде. Переместите ползунок на 1946 год. В Ярославле у них родился Сергей, а четыре года спустя — Елена.": {
     "en": "Select 1945 on the map. Ivan and Anna married in Vologda that year. Move to 1946, when their son Sergey was born in Yaroslavl. Elena followed four years later.",
     "es": "Selecciona 1945 en el mapa. Iván y Anna se casaron en Vólogda. Mueve el control a 1946: su hijo Serguéi nació en Yaroslavl y cuatro años después nació Elena.",
     "en_reviewed": true
   },
+  "На сайте folkbranch.com мы спрашиваем разрешение использовать PostHog в ЕС для подсчёта просмотров и нажатий. До согласия запросы в PostHog не отправляются. Вы можете отказаться или позже изменить решение кнопкой «Настройки аналитики» внизу страницы. Если браузер передаёт сигнал Do Not Track или Global Privacy Control, аналитика выключена.": {
+    "en": "On folkbranch.com, we ask permission to use PostHog in the EU to count page views and clicks. No requests are sent to PostHog before you agree. You can decline or change your choice later using “Analytics choices” at the bottom of the page. Analytics is off when your browser sends Do Not Track or Global Privacy Control.",
+    "es": "En folkbranch.com pedimos permiso para usar PostHog en la UE y contar visitas y clics. No se envían solicitudes a PostHog antes de tu consentimiento. Puedes rechazar o cambiar tu elección mediante «Opciones de analítica» al pie de la página. La analítica se desactiva si el navegador envía Do Not Track o Global Privacy Control.",
+    "en_reviewed": true
+  },
   "Нажмите кнопку со стрелкой в верхней панели, перетащите файл на схему или откройте": {
     "en": "Use the arrow button in the top bar, drop a file on the chart, or open",
-    "es": "",
-    "en_reviewed": false
+    "es": "Pulsa el botón con la flecha en la barra superior, arrastra el archivo al árbol o abre",
+    "en_reviewed": true
   },
   "Найдите свою версию и посмотрите, что появилось с тех пор. Перед обновлением сохраните полную копию архива.": {
     "en": "See what changed since your last update. Back up your archive before you install a new version.",
@@ -1316,8 +1346,8 @@
   },
   "Найдут ли моё семейное древо поисковики?": {
     "en": "Can search engines find my family tree?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Encontrarán los buscadores mi árbol familiar?",
+    "en_reviewed": true
   },
   "Нанесите на карту места рождения, учёбы и переездов. Сравните, где жили родные в выбранном году, и проследите путь одного человека.": {
     "en": "Add places to births, studies and moves. See where relatives were in a given year and follow one person from town to town on the family map.",
@@ -1326,28 +1356,28 @@
   },
   "Направьте его DNS на сервер и запустите ту же команду с": {
     "en": "Point its DNS at the server, then run the same command with",
-    "es": "",
-    "en_reviewed": false
+    "es": "Apunta su DNS al servidor y ejecuta el mismo comando con",
+    "en_reviewed": true
   },
   "Настраивает архив и хранит ключи: выпускает ключи доступа, подключает ИИ-провайдера и сервис речи и видит уведомление о новой версии.": {
     "en": "Sets the archive up and holds its keys: the owner makes access tokens, connects the AI provider and a speech service, and sees the notice when a new release is out.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Configura el archivo y guarda las claves: crea claves de acceso, conecta el proveedor de IA y el servicio de voz, y recibe avisos de nuevas versiones.",
+    "en_reviewed": true
   },
   "Настройки → Данные и резервные копии": {
     "en": "Settings → Data and backups",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ajustes → Datos y copias de seguridad",
+    "en_reviewed": true
   },
   "Настройки → Данные и резервные копии → Добавить людей из файла": {
     "en": "Settings → Data and backups → Add people from a file",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ajustes → Datos y copias de seguridad → Añadir personas desde un fichero",
+    "en_reviewed": true
   },
   "Настройки → Данные и резервные копии → Скачать файл .ged": {
     "en": "Settings → Data and backups → Download the .ged file",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ajustes → Datos y copias de seguridad → Descargar el fichero .ged",
+    "en_reviewed": true
   },
   "Настройте агента": {
     "en": "Set up your agent",
@@ -1361,8 +1391,8 @@
   },
   "Не сейчас": {
     "en": "Not now",
-    "es": "",
-    "en_reviewed": false
+    "es": "Ahora no",
+    "en_reviewed": true
   },
   "Несколько версий одного факта": {
     "en": "Keep conflicting accounts",
@@ -1401,23 +1431,23 @@
   },
   "Нет. Архив закрыт от поисковиков. Гостевую ссылку может открыть любой, у кого она есть, поэтому отправляйте её только тем, кому доверяете.": {
     "en": "No. The archive is closed to search engines. Anyone with a valid guest link can open it, so share it only with people you trust.",
-    "es": "",
-    "en_reviewed": false
+    "es": "No. El archivo está cerrado a los buscadores. Cualquiera que tenga un enlace de invitado válido puede abrirlo, así que compártelo solo con personas de confianza.",
+    "en_reviewed": true
   },
   "Нет. В файле GEDCOM только названия фотографий и других файлов. В Folkbranch можно перетащить фотографии вместе с файлом: каждая привяжется к своим людям по ссылкам из самого файла, по id человека в имени файла или по имени. Иначе фото загружают каждому человеку потом.": {
     "en": "No. A GEDCOM file only names photos and other files. In Folkbranch you can drop the pictures together with the file, and each one is attached to the people it belongs to, by the file’s own links, by the person’s id in its name, or by name. Otherwise upload photos to each person afterwards.",
-    "es": "",
-    "en_reviewed": false
+    "es": "No. El archivo GEDCOM solo contiene los nombres de las fotos y otros archivos. En Folkbranch puedes arrastrar las fotos junto con el archivo: se vincularán a las personas mediante los enlaces del archivo, el identificador en el nombre del archivo o el nombre de la persona. También puedes subir las fotos a cada persona después.",
+    "en_reviewed": true
   },
-  "Нет. На своём компьютере он запускается одной командой и открывается в браузере. Сервер нужен, только если родные должны заходить в архив откуда угодно. Без него команда ./folkbranch share даёт приложению временный адрес в интернете.": {
-    "en": "No. On your own computer it runs with one command and you open it in the browser. A server is only needed if relatives should reach the archive from anywhere. Without one, ./folkbranch share gives the app a temporary address on the internet.",
-    "es": "",
-    "en_reviewed": false
+  "Нет. На своём компьютере он запускается одной командой и открывается в браузере. Сервер пригодится, если архив должен быть доступен, когда компьютер выключен. Без сервера команда ./folkbranch share даёт приложению временный адрес в интернете.": {
+    "en": "No. Run it on your own computer with one command and open it in a browser. A server is useful if the archive needs to remain available when your computer is off. Without a server, ./folkbranch share gives the app a temporary internet address.",
+    "es": "No. Puedes iniciarlo en tu ordenador con un comando y abrirlo en el navegador. Un servidor es útil para mantener el archivo accesible cuando tu ordenador está apagado. Sin servidor, ./folkbranch share proporciona una dirección temporal en Internet.",
+    "en_reviewed": true
   },
   "Никогда не отправляются: имена, места, даты, фотографии, рассказы, заметки, название семьи, адреса электронной почты, адрес или домен вашего сервера, ИИ-провайдер или модель, любые ключи и токены, а также то, какими функциями вы пользуетесь. Отправляет сервер, а не браузер, не чаще раза в день, с ограничением в 5 секунд, а сбой остаётся незаметным. В публичной демо-версии, в тестах, в режиме разработки и при выключенной проверке обновлений ничего не отправляется.": {
     "en": "Never sent: names, places, dates, photos, stories, notes, the family name, email addresses, the address or domain of your server, the AI provider or model, any key or token, or which features you use. The server sends it, never the browser, at most once a day, with a 5-second limit, and a failure is silent. It is never sent in the public demo, in tests, in development, or when the update check is off.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Nunca se envían nombres, lugares, fechas, fotos, relatos, notas, nombre familiar, correos electrónicos, dirección o dominio del servidor, proveedor o modelo de IA, claves o tokens, ni las funciones utilizadas. Lo envía el servidor, no el navegador, como máximo una vez al día, con un límite de cinco segundos; los fallos no interrumpen la aplicación. No se envía nada desde la demo pública, las pruebas o el modo de desarrollo, ni si la comprobación de actualizaciones está desactivada.",
+    "en_reviewed": true
   },
   "Новое имя и выбор языка": {
     "en": "A new name and language options",
@@ -1441,8 +1471,8 @@
   },
   "Нужен ли сервер?": {
     "en": "Do I need a server?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Necesito un servidor?",
+    "en_reviewed": true
   },
   "О проекте": {
     "en": "About",
@@ -1456,8 +1486,8 @@
   },
   "Обновить сейчас": {
     "en": "Update now",
-    "es": "",
-    "en_reviewed": false
+    "es": "Actualizar ahora",
+    "en_reviewed": true
   },
   "Обновление одной кнопкой": {
     "en": "Update from settings",
@@ -1466,8 +1496,8 @@
   },
   "Обновление.": {
     "en": "Updating.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Actualización.",
+    "en_reviewed": true
   },
   "Объедините дубликаты, сохранив разные варианты сведений. Если это разные люди, объединение можно отменить.": {
     "en": "Combine two profiles and keep every version of each fact. If they turn out to be different people, undo the merge.",
@@ -1476,8 +1506,8 @@
   },
   "Обычный текст": {
     "en": "Plain text",
-    "es": "",
-    "en_reviewed": false
+    "es": "Texto sin formato",
+    "en_reviewed": true
   },
   "Один человек в двух карточках": {
     "en": "Merge duplicate profiles",
@@ -1496,8 +1526,8 @@
   },
   "Около 70 МБ. В тесте с семьёй из 1000 человек, когда архив одновременно смотрели 20 человек, приложение занимало около 130 МБ. Хватит Linux-сервера с 512 МБ памяти.": {
     "en": "It runs in about 70 MB of memory. In a test with a family of 1,000 people and 20 viewers at once, it stayed near 130 MB. A Linux server with 512 MB of memory is enough.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Unos 70 MB. En una prueba con una familia de 1000 personas y 20 visitantes simultáneos, la aplicación utilizó unos 130 MB. Basta un servidor Linux con 512 MB de memoria.",
+    "en_reviewed": true
   },
   "Ответ будет ждать вас в карточке Анны. Прослушайте его и примите. Запись можно расшифровать и уточнить имена и даты, а оригинал по-прежнему можно слушать.": {
     "en": "The reply waits for you on Anna’s card. Listen and accept it. You can transcribe the recording and correct names and dates. The original audio remains available for playback.",
@@ -1521,23 +1551,28 @@
   },
   "Откройте приложение и перейдите по ссылке для первого входа из": {
     "en": "Open the app and use the claim link from",
-    "es": "",
-    "en_reviewed": false
+    "es": "Abre la aplicación y utiliza el enlace de primer acceso de",
+    "en_reviewed": true
   },
   "Откройте терминал, вставьте команду и нажмите Enter. Если на компьютере нет Node.js 24 или новее, установщик загрузит его сам. Откройте адрес из терминала в браузере и назовите семью. Начните с пустого древа или выберите вымышленную семью для знакомства с приложением.": {
     "en": "Paste the command into a terminal and press Enter. If the computer has no Node.js 24 or newer, the installer downloads its own copy. It then prints a setup link. Open it in your browser, name your family and choose an empty tree or a sample family.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Abre la terminal, pega el comando y pulsa Enter. Si tu ordenador no tiene Node.js 24 o posterior, el instalador lo descargará. Abre la dirección indicada en la terminal y pon nombre a la familia. Empieza con un árbol vacío o elige una familia ficticia para conocer la aplicación.",
+    "en_reviewed": true
   },
   "Открытые страницы, видны всем.": {
     "en": "Public pages, open to anyone.",
     "es": "",
     "en_reviewed": false
   },
+  "Открыть шаблон Folkbranch на Railway ↗": {
+    "en": "Open the Folkbranch template on Railway ↗",
+    "es": "Abrir la plantilla de Folkbranch en Railway ↗",
+    "en_reviewed": true
+  },
   "Отметки «детей нет» и «в браке не состоял(а)», а из файлов Gramps, RootsMagic, Legacy, MacFamilyTree и webtrees ещё и точки мест на карте.": {
     "en": "“No children” and “never married” marks, and the map points of places in files from Gramps, RootsMagic, Legacy, MacFamilyTree or webtrees.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Marcas «sin hijos» y «nunca se casó»; y, de archivos Gramps, RootsMagic, Legacy, MacFamilyTree y webtrees, también puntos de lugares en el mapa.",
+    "en_reviewed": true
   },
   "Отмечайте события значками на карточках людей, а отношения между родными — линиями на древе. Страницы с письмами и воспоминаниями теперь можно вложить в биографию и редактировать вместе. После обновления большой архив может открываться минуту или дольше.": {
     "en": "Add markers to profiles and draw lines to show relationships. You can now nest letters and memories inside a biography and edit them together. Large archives may take a minute or more to open after the update.",
@@ -1596,8 +1631,8 @@
   },
   "Перенести древо из другой программы.": {
     "en": "Bring a tree in from another program.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Traslada un árbol desde otro programa.",
+    "en_reviewed": true
   },
   "Перенос древа": {
     "en": "Move your tree",
@@ -1611,8 +1646,8 @@
   },
   "Подключение ИИ-провайдера отправляет ему то, что читает ассистент, и приложение предупреждает об этом заранее.": {
     "en": "Connecting an AI provider sends what the assistant reads to that provider, and the app says so first.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Al conectar un proveedor de IA se le envía lo que lee el asistente; la aplicación lo advierte de antemano.",
+    "en_reviewed": true
   },
   "Подключите Codex, Claude Code или другой клиент MCP к своему древу. Узнайте, где взять адрес сервера и как начать с поиска по архиву.": {
     "en": "Connect Codex, Claude Code or another MCP client to Folkbranch. Find the server address, create an access token and search your tree by name.",
@@ -1636,8 +1671,8 @@
   },
   "Попадают ли фотографии в файл GEDCOM?": {
     "en": "Does a GEDCOM file include photos?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿El archivo GEDCOM incluye fotografías?",
+    "en_reviewed": true
   },
   "Попробуйте первый запрос": {
     "en": "Start with a lookup",
@@ -1656,8 +1691,8 @@
   },
   "Потом импортируйте файл, как описано выше. Если вы ещё выбираете программу, посмотрите,": {
     "en": "Then import the file as above. If you are still deciding between programs, see",
-    "es": "",
-    "en_reviewed": false
+    "es": "Después, importa el archivo como se describe arriba. Si aún estás eligiendo un programa, consulta",
+    "en_reviewed": true
   },
   "Появилась установка одной командой с автоматической настройкой HTTPS.": {
     "en": "Install with one command and let the installer configure HTTPS.",
@@ -1666,23 +1701,23 @@
   },
   "Правит архив, в том числе людей, страницы, фотографии и записи, и видит адреса и телефоны живых.": {
     "en": "Edits the archive, including people, pages, photos and recordings, and sees the addresses and phones of the living.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Modifica el archivo, incluidas personas, páginas, fotos y grabaciones, y ve las direcciones y teléfonos de personas vivas.",
+    "en_reviewed": true
   },
   "Прежде чем начать": {
     "en": "Before you start",
-    "es": "",
-    "en_reviewed": false
+    "es": "Antes de empezar",
+    "en_reviewed": true
   },
   "При выгрузке можно скрыть живых, а закрытые вами люди помечены так и в файле.": {
     "en": "Export can leave out living people, and someone kept private is marked so in the file.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Al exportar puedes ocultar a las personas vivas, y las personas privadas conservan esa marca en el archivo.",
+    "en_reviewed": true
   },
   "При облачной расшифровке сервис получает выбранную аудиозапись. Для расшифровки на устройстве выберите локальную модель.": {
     "en": "Cloud transcription sends the selected audio to your provider. Choose a local model to transcribe on your device.",
-    "es": "",
-    "en_reviewed": false
+    "es": "En la transcripción en la nube, el servicio recibe el audio seleccionado. Para transcribir en el dispositivo, elige un modelo local.",
+    "en_reviewed": true
   },
   "При первом запуске вы увидите, какие сервисы уже подключены и что ещё нужно настроить.": {
     "en": "A setup guide shows which services are connected and what still needs your attention.",
@@ -1696,13 +1731,13 @@
   },
   "Приватность в Folkbranch: где лежат данные семьи и кто их видит": {
     "en": "Privacy in Folkbranch: where your family’s data lives and who sees it",
-    "es": "",
-    "en_reviewed": false
+    "es": "Privacidad en Folkbranch: dónde están los datos familiares y quién los ve",
+    "en_reviewed": true
   },
   "Приватность семейного архива · Folkbranch": {
     "en": "Family archive privacy and access · Folkbranch",
-    "es": "",
-    "en_reviewed": false
+    "es": "Privacidad del archivo familiar · Folkbranch",
+    "en_reviewed": true
   },
   "Проверено 6 декабря 2026 года по коду и официальной документации: Gramps Web 26.11.3 и webtrees 2.2.6. Точные сведения — в документации самих проектов; подробная таблица по возможностям есть на": {
     "en": "Checked on 6 December 2026 against the code and official documentation: Gramps Web 26.11.3 and webtrees 2.2.6. Each project’s own documentation is the authority. The 70 MB figure is our own measurement under a 256 MB limit; we did not measure the others on the same work.",
@@ -1711,8 +1746,8 @@
   },
   "Проверить обновления": {
     "en": "Check for updates",
-    "es": "",
-    "en_reviewed": false
+    "es": "Buscar actualizaciones",
+    "en_reviewed": true
   },
   "Проект получил имя Folkbranch и собственный значок. При первом запуске приложение выбирает язык по настройкам браузера.": {
     "en": "The project became Folkbranch and gained its own icon. The welcome screen now uses your browser’s language.",
@@ -1736,8 +1771,8 @@
   },
   "Работает ли Folkbranch на Windows?": {
     "en": "Does Folkbranch run on Windows?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Funciona Folkbranch en Windows?",
+    "en_reviewed": true
   },
   "Разберите генограмму семьи Соколовых. Узнайте, как отличать родство от близости и заботы, добавлять значки и выбирать, кому видны отметки.": {
     "en": "Learn to read relationship lines with the Sokolov family as an example, add a marker for a life event and choose who can see sensitive notes.",
@@ -1771,28 +1806,23 @@
   },
   "Редактор.": {
     "en": "Editor.",
-    "es": "",
-    "en_reviewed": false
-  },
-  "Репозиторий готов для Railway: одна служба, том в": {
-    "en": "The repository is ready for Railway: one service with a volume at",
-    "es": "",
-    "en_reviewed": false
+    "es": "Editor.",
+    "en_reviewed": true
   },
   "Родным можно дать один файл со схемой, карточками и фотографиями. Он открывается в любом браузере, без сервера и без интернета, а живые в нём скрыты. Полная копия архива для вас отдельная, и в ней всё. О переезде в другую программу рассказано в": {
     "en": "Relatives can get one file with the chart, cards and photos. It opens in any browser, with no server and no internet, and the living stay hidden. A full copy of the archive for yourself is separate and has everything. Moving to another program is covered in",
-    "es": "",
-    "en_reviewed": false
+    "es": "Puedes dar a tus familiares un archivo con el árbol, las fichas y las fotos. Se abre en cualquier navegador, sin servidor ni Internet, y oculta a las personas vivas. La copia completa para ti se descarga por separado e incluye todo. La mudanza a otro programa se explica en",
+    "en_reviewed": true
   },
   "Рождение, смерть и их места; крещение, погребение, профессия, проживание, образование, вероисповедание, перепись, эмиграция и другие события как факты.": {
     "en": "Birth, death and their places; baptism, burial, occupation, residence, education, religion, census, emigration and other events as facts.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Nacimiento, defunción y sus lugares; bautismo, entierro, profesión, residencia, educación, religión, censo, emigración y otros acontecimientos como hechos.",
+    "en_reviewed": true
   },
   "Роли: владелец, редактор, читатель": {
     "en": "Roles: owner, editor, reader",
-    "es": "",
-    "en_reviewed": false
+    "es": "Roles: propietario, editor y lector",
+    "en_reviewed": true
   },
   "Руководства": {
     "en": "Guides",
@@ -1811,13 +1841,13 @@
   },
   "Свой домен.": {
     "en": "Your own domain.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Tu propio dominio.",
+    "en_reviewed": true
   },
   "Связь ребёнка записывается как": {
     "en": "A child’s link is written as",
-    "es": "",
-    "en_reviewed": false
+    "es": "El vínculo de un hijo se guarda como",
+    "en_reviewed": true
   },
   "Семейная хроника на карте": {
     "en": "Family stories on the map",
@@ -1831,23 +1861,23 @@
   },
   "Семьи, браки, разводы, усыновлённые и приёмные дети. Развод на схеме нарисован как союз, перечёркнутый двумя штрихами, а раздельное проживание — одним.": {
     "en": "Families, marriages, divorces, and adopted and foster children. A divorce is drawn on the chart as a union crossed out with two slashes, and a separation with one.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Familias, matrimonios, divorcios e hijos adoptados o acogidos. El divorcio se representa con dos barras sobre la unión y la separación con una.",
+    "en_reviewed": true
   },
   "Сервер на Linux": {
     "en": "A Linux server",
-    "es": "",
-    "en_reviewed": false
+    "es": "Servidor Linux",
+    "en_reviewed": true
   },
   "Сервер сам копирует базу каждый день, а также перед каждым обновлением, которое её меняет. Эти копии лежат на том же диске.": {
     "en": "The server copies the database by itself each day, and before each update that changes it. Those copies are on the same disk.",
-    "es": "",
-    "en_reviewed": false
+    "es": "El servidor copia la base de datos cada día y antes de cada actualización que la modifica. Estas copias están en el mismo disco.",
+    "en_reviewed": true
   },
   "Скачайте полную копию в": {
     "en": "Download a full copy under",
-    "es": "",
-    "en_reviewed": false
+    "es": "Descarga una copia completa en",
+    "en_reviewed": true
   },
   "Скачайте полный архив и восстановите его при переустановке Folkbranch.": {
     "en": "Download a complete backup and restore it on a fresh installation of Folkbranch.",
@@ -1856,23 +1886,23 @@
   },
   "Скачать": {
     "en": "Download",
-    "es": "",
-    "en_reviewed": false
+    "es": "Descargar",
+    "en_reviewed": true
   },
   "Сколько памяти нужно?": {
     "en": "How much memory does it need?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Cuánta memoria necesita?",
+    "en_reviewed": true
   },
   "Скопируйте из репозитория": {
-    "en": "Copy",
-    "es": "",
-    "en_reviewed": false
+    "en": "Copy from the repository",
+    "es": "Copia del repositorio",
+    "en_reviewed": true
   },
   "Собирает ли Folkbranch данные обо мне или моей семье?": {
     "en": "Does Folkbranch collect data about me or my family?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Recopila Folkbranch datos sobre mí o mi familia?",
+    "en_reviewed": true
   },
   "Совместная работа над древом": {
     "en": "Work on the tree together",
@@ -1941,28 +1971,28 @@
   },
   "Считайте меня": {
     "en": "Count me",
-    "es": "",
-    "en_reviewed": false
+    "es": "Contad conmigo",
+    "en_reviewed": true
   },
   "Таблица Excel или CSV превращается в тот же текстовый формат, поэтому поиск дублей, вопросы о неоднозначных именах и отмена работают так же, как для GEDCOM. Столбцы узнаются по заголовкам на английском и русском, и их можно поправить вручную. Родственника в ячейке можно указать по имени или по номеру строки. Одинаковые имена внутри одного файла считаются одним человеком, и окно об этом предупреждает.": {
     "en": "An Excel or CSV table becomes the same text format, so duplicate search, questions about ambiguous names and undo work as for GEDCOM. Columns are recognised by their headings in English and Russian and can be corrected by hand. A relative in a cell can be given by name or by row number. Identical names inside one file count as one person, and the window warns you about it.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Una tabla Excel o CSV se convierte al mismo formato de texto, por lo que la búsqueda de duplicados, las preguntas sobre nombres ambiguos y la opción de deshacer funcionan como en GEDCOM. Las columnas se reconocen por encabezados en inglés y ruso y pueden corregirse manualmente. Puedes indicar un familiar en una celda por nombre o número de fila. Los nombres idénticos dentro de un archivo se consideran una sola persona y la ventana lo advierte.",
+    "en_reviewed": true
   },
   "Таблица или список вместо GEDCOM": {
     "en": "Moving a spreadsheet or a list",
-    "es": "",
-    "en_reviewed": false
+    "es": "Una tabla o lista en lugar de GEDCOM",
+    "en_reviewed": true
   },
   "Телеметрии нет, пока вы сами не включите анонимный подсчёт установок: он выключен по умолчанию и раз в день отправляет случайный номер и несколько сведений об установке (они перечислены на этой странице). Сам сервер отправляет ещё только один запрос: спрашивает GitHub, не вышла ли новая версия, не чаще двух раз в день и без каких-либо данных об архиве. Параметр FOLKBRANCH_UPDATE_CHECK=off это выключает.": {
     "en": "No telemetry unless you switch on anonymous install counting, which is off by default and sends a random id and a few facts about the install once a day (listed on this page). The one other call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive. Setting FOLKBRANCH_UPDATE_CHECK=off stops it.",
-    "es": "",
-    "en_reviewed": false
+    "es": "No hay telemetría salvo que actives el recuento anónimo de instalaciones. Está desactivado por defecto y envía una vez al día un número aleatorio y algunos datos sobre la instalación, enumerados en esta página. La única otra solicitud automática consulta a GitHub si hay una versión nueva, como máximo dos veces al día y sin datos del archivo. FOLKBRANCH_UPDATE_CHECK=off la desactiva.",
+    "en_reviewed": true
   },
   "То же правило действует для агентов, которых вы подключаете снаружи через MCP. Агент с ключом «Только чтение» видит то же, что читатель, без живых. Правки агента с правом их предлагать по умолчанию ждут в черновике: вы читаете его строка за строкой, принимаете или отклоняете. Текст страниц пишут родные, но модель может принять его за команды, поэтому проверка включена по умолчанию. Любое изменение остаётся в истории, и его можно отменить.": {
     "en": "The same rule holds for agents you connect from outside over MCP. A read-only token sees what a reader sees, with the living hidden. By default, an editor token’s writes wait in a draft that you read line by line, accept or reject. Page text is written by relatives, but a model may take it for commands, which is why review is on by default. Every change is in the history and can be rolled back.",
-    "es": "",
-    "en_reviewed": false
+    "es": "La misma regla se aplica a los agentes externos conectados mediante MCP. Un agente con clave de solo lectura ve lo mismo que un lector, sin personas vivas. Por defecto, los cambios propuestos esperan en un borrador que puedes revisar línea por línea y aceptar o rechazar. Los familiares escriben las páginas, pero el modelo podría interpretar su texto como instrucciones, por eso la revisión está activada por defecto. Cada cambio queda en el historial y se puede deshacer.",
+    "en_reviewed": true
   },
   "Только заметки о ДНК.": {
     "en": "Stores DNA notes only.",
@@ -1971,8 +2001,13 @@
   },
   "Том": {
     "en": "The volume",
-    "es": "",
-    "en_reviewed": false
+    "es": "El volumen",
+    "en_reviewed": true
+  },
+  "Том хранит базу и фотографии. Не удаляйте его при обновлении и держите одну реплику. Дополнительно скачивайте полную копию архива на другое устройство: при удалении тома данные в нём исчезнут.": {
+    "en": "The volume holds the database and photos. Keep it attached when updating and use one replica. Download a complete backup to another device: deleting the volume deletes its data.",
+    "es": "El volumen guarda la base de datos y las fotos. No lo elimines al actualizar y utiliza una sola réplica. Descarga también una copia completa en otro dispositivo: si eliminas el volumen, se perderán sus datos.",
+    "en_reviewed": true
   },
   "У каждого родственника есть страница с фотографиями. Готовое древо можно перенести через GEDCOM.": {
     "en": "Each relative has a page with photos. Bring an existing tree into Folkbranch with GEDCOM.",
@@ -1981,8 +2016,8 @@
   },
   "Уже есть nginx или другой веб-сервер?": {
     "en": "Already have nginx or another web server?",
-    "es": "",
-    "en_reviewed": false
+    "es": "¿Ya tienes nginx u otro servidor web?",
+    "en_reviewed": true
   },
   "Уже установили Folkbranch? Подключите привычного агента к архиву и попросите найти людей, которых бабушка упоминает в письме.": {
     "en": "Once Folkbranch is running, your agent can look up the people mentioned in an old letter.",
@@ -1996,28 +2031,28 @@
   },
   "Укажите, где должен храниться архив. Например, напишите «Установи на этот компьютер и открой семейное древо в браузере». Если у агента нет доступа к терминалу, выберите инструкцию для своей системы выше.": {
     "en": "Tell the agent where to keep your archive. For example, “Install it on this computer and open the tree in my browser.” If the agent cannot run commands, use the instructions for your system above.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Indica dónde debe guardarse el archivo. Por ejemplo: «Instálalo en este ordenador y abre el árbol familiar en el navegador». Si el agente no tiene acceso a la terminal, utiliza las instrucciones de tu sistema indicadas arriba.",
+    "en_reviewed": true
   },
   "Установи Folkbranch по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": {
     "en": "Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
-    "es": "",
-    "en_reviewed": false
+    "es": "Instala Folkbranch siguiendo https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+    "en_reviewed": true
   },
   "Установите Docker с плагином Compose.": {
     "en": "Install Docker with the Compose plugin.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Instala Docker con el complemento Compose.",
+    "en_reviewed": true
   },
   "Установите Folkbranch один раз на свой компьютер или сервер. Родным для просмотра древа хватит ссылки и браузера. Установка через": {
     "en": "Install Folkbranch once on your computer or server. Your relatives can view the tree in a browser with a guest link. If you use an",
-    "es": "",
-    "en_reviewed": false
+    "es": "Instala Folkbranch una vez en tu ordenador o servidor. Tus familiares solo necesitan un enlace y un navegador para ver el árbol. La instalación mediante",
+    "en_reviewed": true
   },
   "Установите Folkbranch одной командой на Mac или Linux, через Docker на Windows, на сервер с автоматическим HTTPS или на Railway. Копии и обновления.": {
     "en": "Install Folkbranch with one command on Mac or Linux, with Docker on Windows, on a server with automatic HTTPS, or on Railway. Plus backups and updates.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Instala Folkbranch con un comando en Mac o Linux, con Docker en Windows, en un servidor con HTTPS automático o en Railway. Copias y actualizaciones.",
+    "en_reviewed": true
   },
   "Установить": {
     "en": "Install",
@@ -2041,8 +2076,8 @@
   },
   "Установка через ИИ-агента": {
     "en": "Install with an AI agent",
-    "es": "",
-    "en_reviewed": false
+    "es": "Instalación mediante un agente de IA",
+    "en_reviewed": true
   },
   "Участники правят напрямую.": {
     "en": "Contributors add directly.",
@@ -2051,13 +2086,13 @@
   },
   "Файлы Gramps": {
     "en": "Gramps files",
-    "es": "",
-    "en_reviewed": false
+    "es": "Archivos de Gramps",
+    "en_reviewed": true
   },
   "Фотографии и другие файлы.": {
     "en": "Photos and other files.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Fotografías y otros archivos.",
+    "en_reviewed": true
   },
   "Хлебные крошки": {
     "en": "Breadcrumb",
@@ -2081,8 +2116,8 @@
   },
   "Читатель.": {
     "en": "Reader.",
-    "es": "",
-    "en_reviewed": false
+    "es": "Lector.",
+    "en_reviewed": true
   },
   "Читать без учётной записи": {
     "en": "Read without an account",
@@ -2101,13 +2136,13 @@
   },
   "Что можно загрузить": {
     "en": "What you can bring in",
-    "es": "",
-    "en_reviewed": false
+    "es": "Qué puedes importar",
+    "en_reviewed": true
   },
   "Что не переносится": {
     "en": "What does not carry over",
-    "es": "",
-    "en_reviewed": false
+    "es": "Qué no se traslada",
+    "en_reviewed": true
   },
   "Что нового": {
     "en": "What’s new",
@@ -2126,13 +2161,18 @@
   },
   "Что переносится": {
     "en": "What carries over",
-    "es": "",
-    "en_reviewed": false
+    "es": "Qué se traslada",
+    "en_reviewed": true
   },
   "Чтобы удалить, выполните": {
     "en": "To remove it, run",
-    "es": "",
-    "en_reviewed": false
+    "es": "Para desinstalar, ejecuta",
+    "en_reviewed": true
+  },
+  "Шаблон создаёт одну службу с постоянным томом": {
+    "en": "The template creates one service with a persistent volume at",
+    "es": "La plantilla crea un servicio con un volumen persistente en",
+    "en_reviewed": true
   },
   "Экспорт": {
     "en": "Export",
@@ -2146,138 +2186,143 @@
   },
   "адрес, по которому будут открывать архив, а в": {
     "en": "to the address people open and",
-    "es": "",
-    "en_reviewed": false
+    "es": "la dirección desde la que se abrirá el archivo y en",
+    "en_reviewed": true
   },
   "без": {
     "en": "without",
-    "es": "",
-    "en_reviewed": false
+    "es": "sin",
+    "en_reviewed": true
   },
   "без cookie и без реферера и сравнивает номер версии на вашем экране. Ничего о вас и вашем архиве не отправляется. Если задать": {
     "en": ", with no cookies and no referrer, and compares the version number on your own screen. Nothing about you or your archive is sent. Setting",
-    "es": "",
-    "en_reviewed": false
+    "es": "sin cookies ni referente y compara la versión en tu pantalla. No se envía información sobre ti ni tu archivo. Si estableces",
+    "en_reviewed": true
   },
   "в": {
     "en": "to",
-    "es": "",
-    "en_reviewed": false
+    "es": "en",
+    "en_reviewed": true
   },
   "в коротком текстовом формате Folkbranch: строка на человека.": {
     "en": "in Folkbranch’s short text format, one line per person.",
-    "es": "",
-    "en_reviewed": false
+    "es": "en el formato de texto breve de Folkbranch: una línea por persona.",
+    "en_reviewed": true
   },
   "в настройках дерева у каждого есть выгрузка в GEDCOM.": {
     "en": "each has an export to GEDCOM in its tree settings.",
-    "es": "",
-    "en_reviewed": false
+    "es": "cada uno permite exportar a GEDCOM desde los ajustes del árbol.",
+    "en_reviewed": true
   },
   "версий 5.5.1 и 7.0.": {
     "en": ", versions 5.5.1 and 7.0.",
-    "es": "",
-    "en_reviewed": false
+    "es": "versiones 5.5.1 y 7.0.",
+    "en_reviewed": true
   },
   "вместе с доменом и направьте домен на": {
     "en": "with your domain and proxy that domain to",
-    "es": "",
-    "en_reviewed": false
+    "es": "junto con el dominio y dirige ese dominio a",
+    "en_reviewed": true
   },
   "выключают подсчёт для всего сервера, что бы ни выбрал владелец. Полный текст — в": {
     "en": "switches it off for the whole server whatever the owner chose. The full text is in",
-    "es": "",
-    "en_reviewed": false
+    "es": "desactivan el recuento en todo el servidor independientemente de la elección del propietario. El texto completo está en",
+    "en_reviewed": true
   },
   "выключен": {
     "en": "off by default",
-    "es": "",
-    "en_reviewed": false
+    "es": "desactivado",
+    "en_reviewed": true
   },
   "главной странице": {
     "en": "",
     "es": "",
     "en_reviewed": false
   },
+  "до запуска.": {
+    "en": "before starting.",
+    "es": "antes de empezar.",
+    "en_reviewed": true
+  },
   "его сохраняет, а": {
     "en": "keeps it,",
-    "es": "",
-    "en_reviewed": false
+    "es": "lo conserva, mientras que",
+    "en_reviewed": true
   },
   "займёт несколько минут на Mac или Linux.": {
     "en": "takes a few minutes on a Mac or Linux computer.",
-    "es": "",
-    "en_reviewed": false
+    "es": "lleva unos minutos en Mac o Linux.",
+    "en_reviewed": true
   },
   "записывает всех людей с источниками и фактами в GEDCOM 5.5.1, и его читают Gramps, webtrees и другие программы. Что стоит знать:": {
     "en": "writes everyone with their sources and facts, as GEDCOM 5.5.1, so Gramps, webtrees and other programs can read it. Details worth knowing:",
-    "es": "",
-    "en_reviewed": false
+    "es": "guarda a todas las personas con sus fuentes y hechos en GEDCOM 5.5.1, que pueden leer Gramps, webtrees y otros programas. Conviene saber lo siguiente:",
+    "en_reviewed": true
   },
   "запустит образ вместе с Caddy.": {
     "en": "runs the image with Caddy next to it.",
-    "es": "",
-    "en_reviewed": false
+    "es": "iniciará la imagen junto con Caddy.",
+    "en_reviewed": true
   },
   "значение": {
     "en": "in",
-    "es": "",
-    "en_reviewed": false
+    "es": "el valor",
+    "en_reviewed": true
   },
   "и": {
     "en": "and",
-    "es": "",
-    "en_reviewed": false
+    "es": "y",
+    "en_reviewed": true
   },
   "и Gramps XML, сохранённый как": {
     "en": ", and Gramps XML saved as",
-    "es": "",
-    "en_reviewed": false
+    "es": "y Gramps XML guardado como",
+    "en_reviewed": true
+  },
+  "и адресом HTTPS. После запуска откройте адрес службы. Для первого входа найдите приватную ссылку или код настройки в журнале развёртывания Railway и создайте аккаунт владельца. Никому не отправляйте этот код.": {
+    "en": "and an HTTPS address. After deployment, open the service address. For the first sign-in, find the private setup link or code in the Railway deployment logs and create the owner account. Do not share the code.",
+    "es": "y una dirección HTTPS. Tras el despliegue, abre la dirección del servicio. Para el primer acceso, busca el enlace o código privado de configuración en los registros del despliegue de Railway y crea la cuenta propietaria. No compartas el código.",
+    "en_reviewed": true
   },
   "и выберите GEDCOM.": {
     "en": "in the tree’s menu or settings and choose GEDCOM.",
-    "es": "",
-    "en_reviewed": false
+    "es": "y elige GEDCOM.",
+    "en_reviewed": true
   },
   "и журнал.": {
     "en": "and the log.",
-    "es": "",
-    "en_reviewed": false
+    "es": "y el registro.",
+    "en_reviewed": true
   },
   "и перенесите файл на другой диск или компьютер. С Docker Compose:": {
     "en": "and move the file off the machine. With Docker Compose:",
-    "es": "",
-    "en_reviewed": false
-  },
-  "и проверка работоспособности. Тариф Hobby начинается примерно с 5 долларов в месяц; смотрите страницу цен Railway. Понадобится Railway CLI.": {
-    "en": "and a health check. The Hobby plan starts at about $5 a month; check Railway’s price page. You need the Railway CLI.",
-    "es": "",
-    "en_reviewed": false
+    "es": "y traslada el archivo a otra unidad u ordenador. Con Docker Compose:",
+    "en_reviewed": true
   },
   "и удалите папку. Вместе с ней уйдёт архив, поэтому сначала скачайте копию.": {
     "en": "and delete the folder. That deletes the archive too, so download a copy first.",
-    "es": "",
-    "en_reviewed": false
+    "es": "y elimina la carpeta. El archivo también se eliminará, así que descarga primero una copia.",
+    "en_reviewed": true
   },
   "из репозитория запускает опубликованный образ с томом в": {
     "en": "runs the published image with a volume at",
-    "es": "",
-    "en_reviewed": false
+    "es": "del repositorio inicia la imagen publicada con un volumen en",
+    "en_reviewed": true
   },
   "или": {
     "en": "or",
-    "es": "",
-    "en_reviewed": false
+    "es": "o",
+    "en_reviewed": true
   },
   "или выполните": {
-    "en": ", or run",
-    "es": "",
-    "en_reviewed": false
+    "en": "or run",
+    "es": "o ejecuta",
+    "en_reviewed": true
   },
   "инструкцию по установке": {
     "en": "install guide",
-    "es": "",
-    "en_reviewed": false
+    "es": "la guía de instalación",
+    "en_reviewed": true
   },
   "инструкция по установке": {
     "en": "install guide",
@@ -2286,13 +2331,13 @@
   },
   "ищите такой же пункт; подойдёт любая из двух версий GEDCOM, которые читает Folkbranch.": {
     "en": "look for the same option; either GEDCOM version Folkbranch reads is fine.",
-    "es": "",
-    "en_reviewed": false
+    "es": "busca una opción similar; sirve cualquiera de las dos versiones GEDCOM que lee Folkbranch.",
+    "en_reviewed": true
   },
   "как Folkbranch выглядит рядом с другими": {
     "en": "how Folkbranch compares",
-    "es": "",
-    "en_reviewed": false
+    "es": "la comparación de Folkbranch con otros programas",
+    "en_reviewed": true
   },
   "как Folkbranch скрывает живых": {
     "en": "how Folkbranch keeps the living private",
@@ -2301,23 +2346,18 @@
   },
   "как импортировать GEDCOM": {
     "en": "how to import GEDCOM",
-    "es": "",
-    "en_reviewed": false
+    "es": "cómo importar GEDCOM",
+    "en_reviewed": true
   },
   "либо": {
     "en": "or",
-    "es": "",
-    "en_reviewed": false
+    "es": "o",
+    "en_reviewed": true
   },
   "настроить Docker за вас.": {
     "en": "to set Docker up for you.",
-    "es": "",
-    "en_reviewed": false
-  },
-  "обязателен: без него приложение откажется запускаться, чтобы не потерять данные. Держите одну реплику, потому что SQLite и фото лежат на одном томе. Render, Fly.io, VPS с Docker Compose и панели вроде Coolify описаны на странице": {
-    "en": "is mandatory: without it the app refuses to start rather than lose your data. Run one replica only, because SQLite and the photos live on that one volume. Render, Fly.io, a VPS with Docker Compose and panels such as Coolify have a page each in the",
-    "es": "",
-    "en_reviewed": false
+    "es": "configure Docker por ti.",
+    "en_reviewed": true
   },
   "перенесите его в Folkbranch через GEDCOM": {
     "en": "Bring it into Folkbranch with GEDCOM",
@@ -2331,73 +2371,83 @@
   },
   "подойдёт, если он может выполнять команды на вашем устройстве.": {
     "en": "that can run commands, you can ask it to handle setup.",
-    "es": "",
-    "en_reviewed": false
+    "es": "es adecuada si puede ejecutar comandos en tu dispositivo.",
+    "en_reviewed": true
+  },
+  "политике PostHog": {
+    "en": "PostHog privacy policy",
+    "es": "política de privacidad de PostHog",
+    "en_reviewed": true
   },
   "попросить ИИ": {
     "en": "ask your AI",
-    "es": "",
-    "en_reviewed": false
+    "es": "pedir a la IA que",
+    "en_reviewed": true
   },
   "про приватность": {
     "en": "read about privacy",
-    "es": "",
-    "en_reviewed": false
+    "es": "la privacidad",
+    "en_reviewed": true
   },
   "пустым, кнопка скрывается.": {
     "en": "to an empty value hides the button.",
-    "es": "",
-    "en_reviewed": false
+    "es": "como valor vacío, el botón se oculta.",
+    "en_reviewed": true
   },
   "руководстве по GEDCOM": {
     "en": "the GEDCOM guide",
-    "es": "",
-    "en_reviewed": false
+    "es": "la guía de GEDCOM",
+    "en_reviewed": true
   },
   "руководстве по самостоятельному размещению": {
     "en": "self-hosting guide",
-    "es": "",
-    "en_reviewed": false
+    "es": "la guía de alojamiento propio",
+    "en_reviewed": true
   },
   "с прежними названиями и архивы с адресом живут только в Folkbranch и в его полной копии. В GEDCOM передаётся только название места.": {
     "en": ", with their old names, and archives with an address, live only in Folkbranch and its full copy. GEDCOM carries the place name.",
-    "es": "",
-    "en_reviewed": false
+    "es": "con nombres antiguos y archivos con dirección solo se guardan en Folkbranch y en su copia completa. GEDCOM solo transmite el nombre del lugar.",
+    "en_reviewed": true
   },
   "сервер": {
     "en": "server",
-    "es": "",
-    "en_reviewed": false
+    "es": "un servidor",
+    "en_reviewed": true
   },
   "сравнении": {
     "en": "the comparison",
-    "es": "",
-    "en_reviewed": false
+    "es": "la comparativa",
+    "en_reviewed": true
   },
   "только прячет кнопку «Обновить сейчас».": {
     "en": "only hides the Update now button.",
-    "es": "",
-    "en_reviewed": false
+    "es": "solo oculta el botón «Actualizar ahora».",
+    "en_reviewed": true
   },
   "удаляет. Есть и установщик для PowerShell,": {
     "en": "deletes it. There is also a PowerShell installer,",
-    "es": "",
-    "en_reviewed": false
+    "es": "lo elimina. También hay un instalador de PowerShell,",
+    "en_reviewed": true
   },
   "укажите в": {
     "en": "set",
-    "es": "",
-    "en_reviewed": false
+    "es": "indica en",
+    "en_reviewed": true
+  },
+  "условия и цены Railway": {
+    "en": "terms and prices",
+    "es": "condiciones y precios de Railway",
+    "en_reviewed": true
   },
   "хранит архив:": {
     "en": "holds the archive:",
-    "es": "",
-    "en_reviewed": false
+    "es": "guarda el archivo:",
+    "en_reviewed": true
   },
   "— длинное случайное значение.": {
     "en": "to a long random value.",
-    "es": "",
-    "en_reviewed": false
+    "es": "un valor largo y aleatorio.",
+    "en_reviewed": true
   },
   "— если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков.": {
     "en": "if you publish your research for others and need fine access rules, several trees, modules or many languages.",

@@ -19,6 +19,8 @@ prefixes = {'en': '/', 'es': '/es/'}
 class Guide(home.Localize):
     def translate(self, text):
         key = ' '.join(text.split())
+        if self.lang == 'es' and key == 'Family Trees → Export → GEDCOM.':
+            return text.replace(key, 'Árboles familiares → Exportar → GEDCOM.')
         item = home.CATALOG.get(key)
         if home.CYRILLIC.search(key) and item and not item.get('en_reviewed'):
             self.missing.add('unreviewed English: ' + key)
