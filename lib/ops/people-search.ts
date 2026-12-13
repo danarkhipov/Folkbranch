@@ -1,6 +1,6 @@
 // What the search looks through for each person, seen as this person is allowed to see it.
 import { factWords } from '../fact-kinds'
-import { dataStamp, getDb, schema } from '../db'
+import { searchStamp, getDb, schema } from '../db'
 import { blocksToMarkdown } from '../markdown'
 import { buildIndex, search, type SearchDoc, type SearchField, type SearchIndex, type SearchResult } from '../search/engine'
 import { normal } from '../search/words'
@@ -81,7 +81,7 @@ const NAME_KEYS = new Set(['givenName', 'surname', 'patronymic', 'maidenName', '
 
 /** Readers and links see less, so only the full view is kept between searches. */
 function indexFor(actor: Actor): Indexes {
-  const stamp = dataStamp()
+  const stamp = searchStamp()
   const full = !seesOnlyPublic(actor) && !actor.guest && !actor.tokenId && !actor.assistant
   // The field labels read in the viewer's language, so a kept index belongs to one language too.
   const key = stamp && `${stamp}:${viewerLangNow()}`

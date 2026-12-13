@@ -19,7 +19,7 @@ import { and, eq, inArray, lte, ne } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 import * as Y from 'yjs'
 import * as awarenessProtocol from 'y-protocols/awareness'
-import { getDb, schema } from '@/lib/db'
+import { appendPageEdit, getDb, schema } from '@/lib/db'
 import { onAccessRevoked, onAnnounce, onPagesReplaced, onWriteOut } from '@/lib/live'
 import { SERVER } from '@/lib/sync/protocol'
 import type { Actor } from '@/lib/ops/core'
@@ -288,7 +288,7 @@ export function applyEdit(actor: Actor, pageId: string, epoch: string, update: U
   const added = Y.encodeStateAsUpdate(live.doc, before)
   // Something already here, or waiting on an edit not yet received (Yjs keeps it pending inside the doc): nothing new to keep.
   if (added.length <= 2 && !live.doc.store.pendingStructs && !live.doc.store.pendingDs) return { stateVector: b64(Y.encodeStateVector(live.doc)) }
-  const row = getDb().insert(schema.pageYupdates).values({ pageId, epoch, update: Buffer.from(update), userId: actor.userId, at: Date.now() }).returning({ id: schema.pageYupdates.id }).get()
+  const row = appendPageEdit({ pageId, epoch, update: Buffer.from(update), userId: actor.userId, at: Date.now() })
   live.lastLogId = row.id
   live.dirty = true
   if (!live.authors.size) live.firstDirtyAt = Date.now()

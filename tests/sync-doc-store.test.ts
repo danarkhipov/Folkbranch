@@ -9,6 +9,7 @@ import * as Y from 'yjs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { syncRoutes } from '../lib/api/routes/sync'
 import { getDb, schema } from '../lib/db'
+import { searchArchive } from '../lib/ops/search'
 import { writeOut } from '../lib/live'
 import { type Actor, undo } from '../lib/ops/core'
 import * as pages from '../lib/ops/pages'
@@ -61,6 +62,21 @@ function browser(pageId: string, name = `b${++n}`) {
 afterEach(() => resetDocs())
 
 describe('pages edited together, on the server', () => {
+  it('keeps search warm across journal appends and refreshes snippets on persist', () => {
+    const id = fresh([para('barberry')])
+    const b = browser(id)
+    const index = () => Reflect.get(globalThis, '__folkbranchArchive')?.index
+    expect(searchArchive(owner, 'barberry').results[0]).toMatchObject({ id, snippet: 'barberry' })
+    const first = index()
+    expect(first).toBeDefined()
+    b.write(anna, [para('blueberry')])
+    expect(searchArchive(owner, 'blueberry').total).toBe(0)
+    expect(index()).toBe(first)
+    persist(id)
+    expect(searchArchive(owner, 'blueberry').results[0]).toMatchObject({ id, snippet: 'blueberry' })
+    expect(searchArchive(owner, 'barberry').total).toBe(0)
+  })
+
   it('a page opened and left unchanged is not written: same text, same version, no history', () => {
     const id = fresh()
     const before = stored(id)
