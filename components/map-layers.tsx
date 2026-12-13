@@ -26,7 +26,7 @@ const KIND_TEXT: Record<EventKind, string> = {
   birth: 'Births', union: 'Marriages and unions', move: 'Moves and places of residence', work: 'Work, service, study', death: 'Deaths', other: 'Other',
 }
 
-export function MapLayers() {
+export function MapLayers({ phone }: { phone: boolean }) {
   const { t } = useApp()
   const layers = useLayers()
   const switches = useQuery({ queryKey: qk.chronicleSwitches, queryFn: () => api<ChronicleSwitches>('chronicle/switches') })
@@ -46,7 +46,7 @@ export function MapLayers() {
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="start" collisionPadding={{ top: topPad, bottom: 12, left: 8, right: 8 }} className="map-key max-h-[min(68dvh,var(--radix-popover-content-available-height),calc(100dvh-24px))] w-72 max-w-[min(calc(var(--app-w)-72px),calc(100vw-24px))] overflow-y-auto overscroll-contain p-3 pt-0 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="start" collisionPadding={{ top: topPad, bottom: 12, left: 8, right: 8 }} className="map-key max-h-[min(68dvh,var(--radix-popover-content-available-height),calc(100dvh-24px))] w-72 max-w-[min(calc(var(--app-w)-72px),calc(100vw-24px))] overflow-y-auto overscroll-contain p-3 pt-0 text-sm">
         {/* The title and the way out stay in view while the rows scroll: a phone has no click outside to close by. */}
         <div className="sticky top-0 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-popover px-3 pb-1 pt-2">
           <h3 className="font-serif text-base text-ink">{t('Map layers')}</h3>

@@ -36,7 +36,7 @@ function useCategoriesInUse() {
   }, [graph, byId])
 }
 
-export function ChartLayers() {
+export function ChartLayers({ phone }: { phone: boolean }) {
   const { t } = useApp()
   const layers = useChartLayers()
   const words = useMarkerWords()
@@ -51,7 +51,7 @@ export function ChartLayers() {
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="end" collisionPadding={8} className="chart-layers max-h-[calc(100dvh-16px)] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="end" collisionPadding={8} className="chart-layers max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <h3 className="font-serif text-base text-ink">{t('Chart layers')}</h3>
           {changed && <Button type="button" variant="link" size="sm" onClick={resetChartLayers}>{t('Reset')}</Button>}

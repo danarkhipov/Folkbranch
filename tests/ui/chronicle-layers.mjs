@@ -31,7 +31,8 @@ for (const [name, size] of Object.entries({ desktop: { width: 1440, height: 900 
   ok(`archive settings do not change @ ${name}`, JSON.stringify(await page.evaluate(async () => (await fetch('/api/v1/chronicle/switches')).json())) === JSON.stringify(before))
   await sleep(500)
   await shot(page, `chronicle-layers-${name}`)
-  ok(`layer control fits @ ${name}`, await layers.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth }))
+  const bounds = await layers.evaluate(el => el.getBoundingClientRect().toJSON())
+  ok(`layer control fits @ ${name}`, bounds.top >= 0 && bounds.bottom <= size.height && bounds.left >= 0 && bounds.right <= size.width, JSON.stringify(bounds))
   await layers.evaluate((el) => { el.scrollTop = el.scrollHeight })
   // The map's marks moved to the Legend panel; the last row of the layers is now the last kind of place.
   const legend = layers.locator('[role=group] li').last()

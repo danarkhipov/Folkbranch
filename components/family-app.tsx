@@ -529,7 +529,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
 
       </>}
       </main>
-      <ViewTools map={mapOn} onChange={showMap} onZoom={zoomView} folded={barsHidden} card={panelOpen} />
+      <ViewTools phone={vw <= 640} map={mapOn} onChange={showMap} onZoom={zoomView} folded={barsHidden} card={panelOpen} />
       {!compact && (!mapOn || aiOn) && <BottomRow left={barsLeft} onMap={mapOn}>
         {assistantButton}
         {chartTools}

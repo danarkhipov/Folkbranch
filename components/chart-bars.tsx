@@ -206,7 +206,7 @@ export function BottomRow({ left, onMap, children }: { left: number; onMap?: boo
  * choices show at once and the current one stays marked, arrows move between them and one Tab reaches the pair. It
  * keeps to the left of an open person card. A phone, zoomed with fingers, keeps only tree or map, top right.
  */
-export function ViewTools({ map, onChange, onZoom, folded, card }: { map: boolean; onChange: (map: boolean) => void; onZoom: (inward: boolean) => void; folded: boolean; card: boolean }) {
+export function ViewTools({ phone, map, onChange, onZoom, folded, card }: { phone: boolean; map: boolean; onChange: (map: boolean) => void; onZoom: (inward: boolean) => void; folded: boolean; card: boolean }) {
   const { t } = useApp()
   const box = useRef<HTMLDivElement>(null)
   const pick = useRef<HTMLDivElement>(null)
@@ -264,7 +264,7 @@ export function ViewTools({ map, onChange, onZoom, folded, card }: { map: boolea
   }
   return (
     <div ref={box} inert={folded} className={cn('float view-tools fixed bottom-3 z-10 flex flex-col p-1', folded && 'folded')} style={{ right }}>
-      {map ? <MapLayers /> : <ChartLayers />}
+      {map ? <MapLayers phone={phone} /> : <ChartLayers phone={phone} />}
       <LegendButton map={map} />
       <span className="mx-1 my-1 h-px bg-border" aria-hidden />
       <Button variant="bar" className="view-zoom" title={t('Zoom in_near')} data-hint={t('Show people larger.')} aria-label={t('Zoom in_near')} onClick={() => onZoom(true)}><ActionIcon action="zoomIn" size={16} /></Button>
