@@ -1,3 +1,4 @@
+import { buildAbout } from '../lib/about-build.ts'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
@@ -33,7 +34,7 @@ await build({
     })
   } }],
   alias: { 'next/dynamic': path.join(root, 'lib/browser-demo/next-dynamic.tsx'), 'next/navigation': path.join(root, 'lib/browser-demo/next-navigation.ts') },
-  define: { ...workerUrls, 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_BUILD': '"demo"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_ABOUT': '"{}"' }, loader,
+  define: { ...workerUrls, 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_BUILD': '"demo"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_ABOUT': JSON.stringify(JSON.stringify(buildAbout(root))) }, loader,
 })
 const css = await readFile('app/globals.css', 'utf8')
 const compiled = await postcss([tailwind()]).process(css, { from: 'app/globals.css', to: `${outdir}/global.css` })

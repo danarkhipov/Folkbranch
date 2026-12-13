@@ -10,6 +10,11 @@ try {
  await page.goto(origin+'/?lang=ru')
  await page.locator('.pcard').first().waitFor({timeout:30000})
  await page.waitForTimeout(1600)
+ const intercepted=await page.locator('.card-main').evaluateAll(cards=>cards.filter(el=>{
+   const r=el.getBoundingClientRect()
+   return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.matches('svg.hits .line-hit')
+ }).map(el=>el.innerText))
+ assert.deepEqual(intercepted,[])
  const card=page.locator('aside.panel')
  const issues=[]
  for (const [width,height] of [[360,632],[320,568],[390,844],[640,360],[844,390],[1280,800]]) {
@@ -39,4 +44,38 @@ try {
    }
  }
  assert.deepEqual(issues,[])
+ await page.setViewportSize({width:360,height:632})
+ await page.locator('.view-tools [role=radio]').last().tap()
+ const track=page.locator('.map-track')
+ await track.waitFor({timeout:20000})
+ for (const [width,height] of [[320,568],[390,844],[844,390],[360,632]]) {
+   await page.setViewportSize({width,height})
+   await page.waitForTimeout(600)
+   const clear=await track.evaluate(el=>{
+     const r=el.getBoundingClientRect()
+     return [.05,.5,.95].every(f=>el.contains(document.elementFromPoint(r.left+r.width*f,r.top+r.height/2)))
+   })
+   assert(clear,`Timeline obstructed at ${width}`)
+   assert.equal(await page.locator('.assistant-entry').count(),0)
+   await track.tap()
+ }
+ console.log('Map track reachable after rotation')
+ await page.locator('.map-chronicle-add').tap()
+ await page.getByRole('button',{name:'Включить и добавить'}).tap()
+ const dialog=page.getByRole('dialog').last()
+ await dialog.waitFor()
+ for(const [width,height] of [[360,632],[844,390],[667,375]]){
+   await page.setViewportSize({width,height})
+   await page.waitForTimeout(350)
+   for(const name of ['Сохранить','Отмена']){
+     const button=dialog.getByRole('button',{name,exact:true})
+     assert(await button.evaluate(el=>{
+       const r=el.getBoundingClientRect()
+       return r.bottom<=innerHeight && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+     }),name+' inaccessible at '+width)
+   }
+ }
+ await dialog.getByRole('button',{name:'Отмена',exact:true}).tap()
+ await dialog.waitFor({state:'hidden'})
+ console.log('Chronicle actions reachable after rotation')
 }finally{await browser.close();if(!process.argv[2])await host.close()}

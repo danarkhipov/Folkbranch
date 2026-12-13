@@ -4,7 +4,7 @@ const PACK_NAME = 'folkbranch-demo-media.pack'
 const MAX_HEADER = 1024 * 1024
 
 let temporary: { file: Blob; language: string } | undefined
-export function enableTemporaryMedia(bytes: ArrayBuffer, language: string) {
+export function activateTemporaryMedia(bytes: ArrayBuffer, language: string) {
   temporary = { file: new Blob([bytes]), language }
 }
 

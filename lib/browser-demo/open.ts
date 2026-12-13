@@ -2,8 +2,8 @@ import initSqlite from '@sqlite.org/sqlite-wasm'
 import type { MigrationMeta } from 'drizzle-orm/migrator'
 import { browserDatabase } from './database'
 import { migrateBrowserDatabase } from './migrate'
-import { enableTemporaryUploads } from './user-media'
-import { enableTemporaryMedia, saveSeedMedia } from './media-pack'
+import { activateTemporaryUploads } from './user-media'
+import { activateTemporaryMedia, saveSeedMedia } from './media-pack'
 import { acquireDemoLock } from './lock'
 
 /** Open one temporary or persistent demo database inside a dedicated browser worker. */
@@ -22,8 +22,8 @@ export async function openBrowserDatabase(migrations: MigrationMeta[], seed?: ()
       if (result !== 0) throw new Error('Could not load the demo archive')
       engine.exec('PRAGMA foreign_keys = ON')
       migrateBrowserDatabase(engine, migrations)
-      enableTemporaryMedia(initial.media, temporary)
-      enableTemporaryUploads()
+      activateTemporaryMedia(initial.media, temporary)
+      activateTemporaryUploads()
       return { db: browserDatabase(engine), close: () => engine.close() }
     } catch (error) {
       engine.close()

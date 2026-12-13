@@ -100,29 +100,41 @@ export const narrow = () => matchMedia('(max-width: 640px)').matches
 
 /** Room the camera leaves around people: the bars at the top and bottom as they are drawn, and names to the right. */
 export function insets(m: Leaflet.Map): Insets {
-  const h = m.getSize().y, w = m.getSize().x
-  let top = 12, bottom = 12
+  const mr = m.getContainer().getBoundingClientRect()
+  const h = mr.height || m.getSize().y, w = mr.width || m.getSize().x
+  let top = 12, bottom = 12, right = 0
   for (const el of document.querySelectorAll('.main-bar, .map-gaps > button, .map-bar, .chronicle-tab')) {
     const r = el.getBoundingClientRect()
     if (!r.height) continue
-    if (r.top + r.height / 2 < h / 2) top = Math.max(top, r.bottom + 8)
-    else bottom = Math.max(bottom, h - r.top + 8)
+    const rTop = r.top - mr.top, rBottom = r.bottom - mr.top
+    if (rTop + r.height / 2 < h / 2) top = Math.max(top, rBottom + 8)
+    else bottom = Math.max(bottom, h - rTop + 8)
   }
+  const rail = document.querySelector('.view-tools')?.getBoundingClientRect()
+  if (rail?.width) right = Math.max(right, Math.round(mr.right - rail.left + 8))
   // The person card covers the right side on a wide screen, and the lower part of a phone's (a sheet over the bars).
   const panel = document.querySelector('aside.panel')?.getBoundingClientRect()
-  let right = 0, sheet = false
+  let sheet = false
   if (panel?.width) {
-    if (panel.left > w * 0.35) right = w - panel.left + 16
-    else if (panel.top > h * 0.15) { bottom = h - panel.top + 8; sheet = true }
+    const pLeft = panel.left - mr.left, pTop = panel.top - mr.top
+    if (pLeft > w * 0.35) right = Math.max(right, w - pLeft + 16)
+    else if (pTop > h * 0.15) { bottom = h - pTop + 8; sheet = true }
   }
-  const narrow = w < 640
+  const isNarrow = w < 640
   // The chronicle's front page stands on the left on a wide screen.
   const page = document.querySelector('aside.chronicle')?.getBoundingClientRect()
-  if (page?.height && w < 1100) { bottom = Math.max(bottom, h - page.top + 8); sheet = true }
-  const left = Math.max(narrow ? 32 : 64, page?.width && w >= 1100 ? Math.round(page.right + 16) : 0)
-  // A name above a face and an event's mark below it need a little more room, unless a sheet leaves only a strip.
-  const roomy = !sheet || h - top - bottom > 220
-  return { top: top + (roomy ? 24 : 4), bottom: bottom + (roomy ? 34 : 6), left, right: right + (narrow ? Math.round(w * 0.22) : Math.min(200, Math.round(w * 0.14))) }
+  if (page?.height && w < 1100) { bottom = Math.max(bottom, h - (page.top - mr.top) + 8); sheet = true }
+  const left = Math.max(isNarrow ? 32 : 64, page?.width && w >= 1100 ? Math.round(page.right - mr.left + 16) : 0)
+  // A name above a face and an event's mark below it need a little more room, unless a sheet or short landscape leaves only a strip.
+  const roomy = !sheet && h - top - bottom > 220
+  let padTop = top + (roomy ? 24 : 6), padBottom = bottom + (roomy ? 34 : 8)
+  const maxVert = Math.max(0, h - 48)
+  if (padTop + padBottom > maxVert && padTop + padBottom > 0) {
+    const k = maxVert / (padTop + padBottom)
+    padTop = Math.round(padTop * k)
+    padBottom = Math.round(padBottom * k)
+  }
+  return { top: padTop, bottom: padBottom, left, right: Math.max(right, isNarrow ? Math.round(w * 0.22) : Math.min(200, Math.round(w * 0.14))) }
 }
 
 /** The room the assistant's button takes above the timeline: its height and a gap. */

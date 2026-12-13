@@ -4,11 +4,14 @@ All notable changes are listed here, newest first. Versions follow [Semantic Ver
 
 ## Unreleased
 
-## 1.11.0 - 2026-12-16
+## 1.11.0 - 2026-12-13
 
 This release makes Folkbranch feel like one product. Every button, field, menu, panel and confirmation is the same part wherever you meet it, the same action always has the same icon, Undo and Redo sit where you look for them, and lists share one look. The biggest parts of the code are split into smaller ones, and guardrails keep it that way. Nothing you stored changes.
 
 ### Highlights
+
+- **Try the demo in your browser.** Explore a sample family without signing in. Changes disappear when you reload or close the tab. The assistant starts switched off.
+- **More room on phones.** Swipe through profile tabs in one row. The close button stays within reach above the bottom navigation.
 
 - **One button, one chip, one focus ring.** The same parts everywhere, in the same sizes, with the same keyboard focus.
 - **Forms look and behave the same everywhere.** One field frame, one text box, one dropdown, one switch, one set of choice cards and one row of pick-one buttons.

@@ -1,6 +1,9 @@
 # Folkbranch
 
-> Free, open-source family tree with photos and voice stories, hosted by its owner: a relative records a story from a link on their phone, with no account, and the owner reviews it before it joins the person's page. One SQLite file and a photos folder on the owner's computer or server.
+- [Español](https://folkbranch.com/es/)
+- [Català](https://folkbranch.com/ca/)
+
+> Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately.
 
 - [Try the live demo](https://demo.folkbranch.com/): an invented family to look around in.
 - [Source code and README](https://github.com/danarkhipov/folkbranch)
@@ -20,14 +23,22 @@
 
 ## Facts
 
-- Licence: AGPL-3.0. Price: free, no paid plan; you pay only for a server if you rent one.
+- Licence: AGPL-3.0. Price: free, no paid plan; hosting and optional cloud services may cost extra.
 - Data: one SQLite file and a photos folder on the owner's computer or server. Daily database copy, full download any time.
-- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`), under a minute on a Mac or Linux computer; `npx folkbranch`; a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
+- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`), `npx folkbranch`; a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
 - Builds: macOS and Linux on arm64 and x64; Docker image for amd64 and arm64.
-- Memory: about 70 MB in the project's own test, about 130 MB with a family of a thousand people; a 512 MB server is enough.
+- Memory: about 70 MB in the project's own test, about 130 MB in a test with 1,000 people in the tree and 20 concurrent viewers.
 - GEDCOM 5.5.1 and 7.0 import, GEDCOM export; Excel, CSV and plain-text import.
-- AI: MCP access for agents such as Claude Code and Codex (their edits wait for approval); an optional in-app assistant that is off until the owner adds a key.
-- Limits: one author, young project; 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
+- AI: MCP access for agents such as Claude Code and Codex (edits require approval by default); an optional in-app assistant with local and cloud options.
+- Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-01.
+Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-12.
+
+- Agents and MCP: https://folkbranch.com/mcp/ · https://folkbranch.com/ru/mcp/
+
+- Genogram: https://folkbranch.com/genogram/ · https://folkbranch.com/ru/genogram/
+
+- Map: https://folkbranch.com/map/ · https://folkbranch.com/ru/map/
+
+- Stories: https://folkbranch.com/stories/ · https://folkbranch.com/ru/stories/

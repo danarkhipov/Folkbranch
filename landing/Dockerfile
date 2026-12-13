@@ -4,3 +4,4 @@ FROM nginx:1.27-alpine
 RUN rm -f /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/site.conf
 COPY site/ /usr/share/nginx/html/
+COPY --chmod=755 40-analytics.sh /docker-entrypoint.d/40-analytics.sh

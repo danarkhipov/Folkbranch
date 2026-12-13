@@ -217,10 +217,11 @@ export class PeopleLayer {
     marker.on('click', () => this.activate(id))
     // Hovered or reached by the keyboard: on top, named, with where and when.
     // Their route lights up as well, as a line of descent does on the chart.
+    const fineHover = () => typeof matchMedia !== 'function' || matchMedia('(hover: hover) and (pointer: fine)').matches
     const open = () => { el.classList.add('open'); marker.setZIndexOffset(30000); this.opts.hover?.(f?.hoverAs ?? id) }
-    const close = () => { if (document.activeElement === el || el.matches(':hover')) return; el.classList.remove('open'); marker.setZIndexOffset(f!.z); this.opts.hover?.(null) }
-    marker.on('mouseover', open)
-    marker.on('mouseout', close)
+    const close = () => { if (document.activeElement === el || (fineHover() && el.matches(':hover'))) return; el.classList.remove('open'); marker.setZIndexOffset(f!.z); this.opts.hover?.(null) }
+    marker.on('mouseover', () => { if (fineHover()) open() })
+    marker.on('mouseout', () => { if (fineHover()) close() })
     el.addEventListener('focus', () => { open(); this.setActive(id) })
     el.addEventListener('blur', close)
     el.addEventListener('keydown', (e) => {
@@ -483,7 +484,8 @@ export class PeopleLayer {
     }
     // A name must stay on the screen: one that would run off an edge goes to another side.
     const size = m.getSize()
-    const free = (b: Box) => b[0] >= 2 && b[2] <= size.x - 2 && b[1] >= 0 && b[3] <= size.y && !taken.hit(b)
+    const inView = (b: Box) => b[0] >= 2 && b[2] <= size.x - 2 && b[1] >= 0 && b[3] <= size.y
+    const free = (b: Box) => inView(b) && !taken.hit(b)
     for (const { f, x, y } of moving) {
       const sides: Side[] = ['right', 'left', 'above', 'below']
       const boxes = this.sides(f, x, y, sides)
@@ -492,8 +494,9 @@ export class PeopleLayer {
       // few pixels apart and every name forced to the right of them lay across the next face and the next name. While
       // one or two are on their way, the name is kept even over another mark: there the eye is following them.
       const keep = moving.length <= KEPT_NAMES
-      this.setSide(f, i >= 0 ? sides[i] : keep ? sides[0] : null)
-      if (i >= 0 || keep) taken.add(boxes[Math.max(0, i)])
+      const fit = i >= 0 ? i : keep ? Math.max(0, boxes.findIndex(inView)) : -1
+      this.setSide(f, fit >= 0 ? sides[fit] : null)
+      if (fit >= 0) taken.add(boxes[fit])
       f.name.classList.remove('collide')
     }
     const near = (b: Box, own: Box) => routeBoxes.some((o) => o.box !== own && b[0] - 14 < o.box[2] && b[2] + 14 > o.box[0] && b[1] < o.box[3] && b[3] > o.box[1])

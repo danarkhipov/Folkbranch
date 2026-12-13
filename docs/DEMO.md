@@ -1,4 +1,12 @@
-# The public demo
+# The public browser demo
+
+The public demo serves static files. A dedicated worker opens an in-memory SQLite archive in each tab, using the application’s family fixture, migrations, UI and operations. Closing or refreshing the tab discards edits. Large photos load on demand. The assistant starts off. Do not put personal data in the sample archive.
+
+Use Node 24 and run `pnpm build:demo-website`, then `node tests/browser-demo-website.mjs`, `node tests/demo-mobile.mjs` and `sh tests/demo-static-guard.sh`. The last check uses an offline Docker container. Deploy only the generated `.local/browser-demo-website` directory to the demo service. Verify each locale on the public host and check that a new worker restores the original family.
+
+## Previous server-based demo
+
+The following describes the legacy router for self-hosted testing. It is not used by the public demo.
 
 A visitor presses one button and gets their own copy of Folkbranch with an invented family, signed in as its owner, with no sign-up. They can try everything, the assistant included. The copy is deleted after an hour. Nothing here changes a normal install: all of it is switched on by `FOLKBRANCH_DEMO=1`.
 
