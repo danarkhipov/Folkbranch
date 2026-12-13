@@ -191,6 +191,7 @@ export function persist(pageId: string) {
   live.idle = live.max = undefined
   if (!live.dirty) return { written: false }
   const db = getDb()
+  const wasFailed = !!live.failed
   const actor = authorOf(live) ?? { userId: 'system', name: '', role: 'editor', personId: null }
   try {
     db.transaction(() => {
@@ -207,12 +208,15 @@ export function persist(pageId: string) {
   } catch (e) {
     // The page refused the text (too large, a title too long): the edits stay in the log and the state, nothing is lost; tried again later.
     live.failed = (e as Error).message
+    // Only the state crosses the wire. Storage exceptions may include internal paths.
+    if (!wasFailed) for (const c of live.clients.values()) safeSend(live, c, 'persistence', { failed: true })
     console.error(`Page ${pageId} could not be written from its shared state:`, e)
     return { written: false, error: live.failed }
   }
   live.failed = undefined
   live.dirty = false
   live.authors.clear()
+  if (wasFailed) for (const c of live.clients.values()) safeSend(live, c, 'persistence', { failed: false })
   if (!live.clients.size) scheduleUnload(live)
   return { written: true }
 }
@@ -250,6 +254,7 @@ export function join(pageId: string, client: DocClient, stateVector?: Uint8Array
   try {
     client.send('init', {
       server: SERVER,
+      failed: !!live.failed,
       epoch: live.epoch,
       update: b64(Y.encodeStateAsUpdate(live.doc, stateVector)),
       stateVector: b64(Y.encodeStateVector(live.doc)),
