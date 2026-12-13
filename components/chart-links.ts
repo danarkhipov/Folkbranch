@@ -7,6 +7,7 @@ import { personName } from '@/lib/types'
 import { dropOnCouple, relationFor as rules, type LinkSource, type LinkVerdict } from '@/lib/graph/link-rules'
 import { openTieEditor } from './genogram-ties'
 import { openLinkPanel, type GuessedLink } from './link-panel'
+import { qk } from '@/lib/query-keys'
 
 type Source = LinkSource
 /** Moving one end of a link that is already there: which link and end it is, once the person to move it to is known. */
@@ -52,8 +53,8 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
       app.notify(`${t('Could not save')}: ${(e as Error).message}`)
       return
     }
-    await qc.invalidateQueries({ queryKey: ['graph'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    await qc.invalidateQueries({ queryKey: qk.graph })
+    qc.invalidateQueries({ queryKey: qk.history })
     const id = await lastChangeId()
     const text = parentIds.length === 2
       ? t('Now a child of {a} and {b}').replace('{a}', () => nameOf(parentIds[0])).replace('{b}', () => nameOf(parentIds[1]))
@@ -71,8 +72,8 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
       app.notify(`${t('Could not save')}: ${(e as Error).message}`)
       return
     }
-    await qc.invalidateQueries({ queryKey: ['graph'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    await qc.invalidateQueries({ queryKey: qk.graph })
+    qc.invalidateQueries({ queryKey: qk.history })
     const id = await lastChangeId()
     app.notify(text, [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
   }
@@ -220,8 +221,8 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
         cancelAnchor()
         return app.notify(`${t('Could not save')}: ${(err as Error).message}`)
       }
-      await qc.invalidateQueries({ queryKey: ['graph'] })
-      qc.invalidateQueries({ queryKey: ['history'] })
+      await qc.invalidateQueries({ queryKey: qk.graph })
+      qc.invalidateQueries({ queryKey: qk.history })
       const id = await lastChangeId()
       app.notify(`${t('Link moved')}: ${nameOf(target)}`, [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
     }

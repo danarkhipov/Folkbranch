@@ -1,7 +1,8 @@
 'use client'
+import { Chip } from '@/components/ui/chip'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Link2, Mic, RefreshCw, Share2, X } from 'lucide-react'
+import { Check, Link2, Mic, RefreshCw, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyField } from '@/components/ui/copy'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -11,6 +12,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { api, useApp, useDates, useLinkOrigin } from '@/lib/client'
 import { READY, toggleLine } from '@/lib/story-questions'
 import { personName, type Person } from '@/lib/types'
+import { ActionButton } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
 
 export interface StoryRequest {
   id: string
@@ -33,7 +36,7 @@ export function QuestionPicker({ value, onChange }: { value: string; onChange: (
       <div className="flex flex-wrap gap-1.5">
         {READY.map((q) => {
           const on = value.split('\n').map((x) => x.trim()).includes(t(q))
-          return <button key={q} type="button" aria-pressed={on} className={`min-h-8 rounded-full border px-2.5 py-1 text-left text-xs ${on ? 'border-ink bg-ink text-white' : 'border-border bg-white text-ink hover:bg-muted'}`} onClick={() => onChange(toggleLine(value, t(q)))}>{t(q)}</button>
+          return <Chip key={q} size="md" selected={on} onClick={() => onChange(toggleLine(value, t(q)))}>{t(q)}</Chip>
         })}
       </div>
       <Textarea rows={3} maxLength={1200} spellCheck aria-label={t('Questions')} placeholder={t('Your own questions, one per line')} value={value} onChange={(e) => onChange(e.target.value)} />
@@ -85,7 +88,7 @@ export function AskDialog({ person, preset, onClose }: { person: Person; preset?
             try {
               const { token } = await api<{ token: string }>('story-requests', { json: { personId: person.id, tellerName: tellerName.trim(), question: question.trim() } })
               setLink(`${origin}/tell/${token}`)
-              qc.invalidateQueries({ queryKey: ['story-requests'] })
+              qc.invalidateQueries({ queryKey: qk.storyRequests })
             } catch (x) {
               setError(String((x as Error).message ?? x))
             }
@@ -109,16 +112,16 @@ export function PersonRequests({ person }: { person: Person }) {
   const fmt = useDates()
   const day = (ms: number) => { const at = new Date(ms); return fmt.dayMonth(at.getMonth() + 1, at.getDate()) }
   const qc = useQueryClient()
-  const { data: rows = [] } = useQuery({ queryKey: ['story-requests'], queryFn: () => api<StoryRequest[]>('story-requests') })
+  const { data: rows = [] } = useQuery({ queryKey: qk.storyRequests, queryFn: () => api<StoryRequest[]>('story-requests') })
   const [again, setAgain] = useState<StoryRequest | null>(null)
   const mine = rows.filter((r) => r.personId === person.id)
   if (!mine.length) return null
-  const refresh = () => qc.invalidateQueries({ queryKey: ['story-requests'] })
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.storyRequests })
   const act = async (fn: () => Promise<unknown>) => {
     await fn().catch((e) => notify(String(e.message ?? e)))
-    await qc.invalidateQueries({ queryKey: ['stories'] })
-    await qc.invalidateQueries({ queryKey: ['proposals'] })
-    await qc.invalidateQueries({ queryKey: ['graph'] })
+    await qc.invalidateQueries({ queryKey: qk.stories })
+    await qc.invalidateQueries({ queryKey: qk.proposals })
+    await qc.invalidateQueries({ queryKey: qk.graph })
     refresh()
   }
   return (
@@ -140,8 +143,8 @@ export function PersonRequests({ person }: { person: Person }) {
               </div>
             ))}
             <div className="flex flex-wrap gap-3 text-xs text-ink-soft">
-              <button className="flex items-center gap-1 hover:text-ink" onClick={() => setAgain(r)}><RefreshCw size={12} /> {t('New link')}</button>
-              <button className="flex items-center gap-1 hover:text-destructive" aria-label={`${t('Close the link')}: ${who}`} onClick={async () => { if (await ask(t('Close the link? No more recordings can be sent with it.'), t('Close'))) act(() => api(`story-requests/${r.id}`, { method: 'DELETE' })) }}><X size={12} /> {t('Close')}</button>
+              <Button variant="bare" className="flex items-center gap-1 hover:text-ink" onClick={() => setAgain(r)}><RefreshCw size={12} /> {t('New link')}</Button>
+              <ActionButton action="revoke" variant="link" size="xs" tone={undefined} className="no-underline hover:text-destructive" aria-label={`${t('Close the link')}: ${who}`} onClick={async () => { if (await ask(t('Close the link? No more recordings can be sent with it.'), t('Close'))) act(() => api(`story-requests/${r.id}`, { method: 'DELETE' })) }}>{t('Close')}</ActionButton>
             </div>
           </div>
         )

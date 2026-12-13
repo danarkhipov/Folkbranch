@@ -1,17 +1,20 @@
 'use client'
+import { FileInput } from '@/components/ui/file-input'
 // The look of an own marker kind: an icon searched over the Lucide library (in English and Russian) or the family's own
 // picture uploaded, and a colour, with a preview of the badge as the chart draws it. One component for Settings →
 // Genogram and for the card's «make your own marker» form, so both offer the same.
 import { useMemo, useRef, useState } from 'react'
-import { Check, Search, Upload, X } from 'lucide-react'
-import { inputClass } from '@/components/ui/input'
+import { Search, Upload } from 'lucide-react'
+import { Input } from '@/components/ui/input'
 import { useApp } from '@/lib/client'
 import { colorOf, MARKER_COLORS, OWN_ICONS, type MarkerColor, type MarkerKind } from '@/lib/genogram'
 import { findIconsAnyLang, lucideName } from '@/lib/icon-search'
 import { checkMarkerImage, MARKER_IMAGE_MAX, MARKER_IMAGE_TYPES } from '@/lib/marker-image'
-import { cn } from '@/lib/utils'
 import { MarkerBadge } from './marker-badge'
 import { MarkerIcon } from './genogram-icons'
+import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
+import { ColorSwatch, IconGrid, IconGridItem } from '@/components/ui/icon-grid'
 
 export const COLOR_NAMES: Record<MarkerColor, string> = { amber: 'Amber', indigo: 'Indigo', rose: 'Rose', brick: 'Brick', moss: 'Moss', teal: 'Teal', mauve: 'Mauve', stone: 'Stone', sky: 'Sky', graphite: 'Graphite' }
 
@@ -40,7 +43,6 @@ const readFile = (file: File) => new Promise<string>((resolve, reject) => {
   r.onerror = () => reject(r.error)
   r.readAsDataURL(file)
 })
-
 
 /** Colour, icon (searched or uploaded) and, when `preview` is given, the badge as it will look on the chart. */
 export function MarkerKindFields({ value, onChange, preview }: { value: KindLook; onChange: (patch: Partial<KindLook>) => void; preview?: { label: string } }) {
@@ -81,11 +83,7 @@ export function MarkerKindFields({ value, onChange, preview }: { value: KindLook
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-xs text-ink-soft">{t('Color')}: <span className="font-medium text-ink">{colorName(draft.color)}</span></legend>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Color')} onKeyDown={radioKeys}>
-          {MARKER_COLORS.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={draft.color === c} tabIndex={draft.color === c ? 0 : -1} aria-label={colorName(c)} title={colorName(c)} onClick={() => set({ color: c })} className={cn('grid size-10 place-items-center rounded-full border-2 sm:size-8', draft.color === c && 'ring-2 ring-ink ring-offset-2 ring-offset-paper')} style={{ background: colorOf(c).bg, borderColor: colorOf(c).fg, color: colorOf(c).fg }}>
-              {draft.color === c && <Check size={16} strokeWidth={3} aria-hidden />}
-            </button>
-          ))}
+          {MARKER_COLORS.map((c) => <ColorSwatch key={c} label={colorName(c)} tint={colorOf(c)} selected={draft.color === c} tabStop={draft.color === c} onClick={() => set({ color: c })} />)}
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-1.5">
@@ -95,22 +93,19 @@ export function MarkerKindFields({ value, onChange, preview }: { value: KindLook
             <>
               <span className="inline-grid size-9 flex-none place-items-center rounded-full border" style={{ background: colorOf(draft.color).bg, color: colorOf(draft.color).fg, borderColor: colorOf(draft.color).border }}><MarkerIcon name={draft.image} size={20} /></span>
               <span className="min-w-0 flex-1 text-xs text-ink-soft">{t('Your uploaded icon is shown instead of the one chosen below.')}</span>
-              <button type="button" className="bar-btn border border-border" onClick={() => file.current?.click()}><Upload size={14} /> {t('Replace')}</button>
-              <button type="button" className="bar-btn text-destructive" onClick={() => { setImageError(''); set({ image: null }) }}><X size={14} /> {t('Remove the uploaded icon')}</button>
+              <Button type="button" variant="secondary" onClick={() => file.current?.click()}><Upload size={14} /> {t('Replace')}</Button>
+              <ActionButton action="remove" type="button" variant="bar" tone="danger" onClick={() => { setImageError(''); set({ image: null }) }}>{t('Remove the uploaded icon')}</ActionButton>
             </>
           ) : (
             <>
-              <button type="button" className="bar-btn border border-border" onClick={() => file.current?.click()}><Upload size={14} /> {t('Upload an icon')}</button>
+              <Button type="button" variant="secondary" onClick={() => file.current?.click()}><Upload size={14} /> {t('Upload an icon')}</Button>
               <span className="text-xs text-ink-soft">{t('PNG, SVG or WebP, up to 64 KB')}</span>
             </>
           )}
-          <input ref={file} type="file" hidden accept={MARKER_IMAGE_TYPES.join(',')} aria-label={t('Upload an icon')} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
+          <FileInput ref={file} accept={MARKER_IMAGE_TYPES.join(',')} aria-label={t('Upload an icon')} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
         </div>
         {imageError && <p role="alert" className="text-xs text-destructive">{imageError}</p>}
-        <div className="relative">
-          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
-          <input type="search" className={cn(inputClass, 'h-8 pl-8')} value={iconQuery} onChange={(e) => setIconQuery(e.target.value)} placeholder={t('Find an icon')} aria-label={t('Find an icon')} />
-        </div>
+        <Input type="search" size="sm" leading={<Search />} value={iconQuery} onChange={(e) => setIconQuery(e.target.value)} placeholder={t('Find an icon')} aria-label={t('Find an icon')} />
         <p className="text-xs text-ink-soft" aria-live="polite">
           {!found ? t('Suggested icons. Search to see all of them.')
             : !found.total ? t('No icons found. Try another word.')
@@ -118,11 +113,9 @@ export function MarkerKindFields({ value, onChange, preview }: { value: KindLook
                 : t('Icons found: {n}').replace('{n}', String(found.total))}
         </p>
         {icons.length > 0 && (
-          <div className="grid max-h-48 grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1 overflow-y-auto rounded-lg border border-border bg-white p-1" role="radiogroup" aria-label={t('Icon')} onKeyDown={radioKeys}>
-            {icons.map((name) => (
-              <button key={name} type="button" role="radio" aria-checked={chosen(name)} tabIndex={name === tabStop ? 0 : -1} aria-label={name} title={name} onClick={() => set({ icon: name })} className={cn('grid size-10 place-items-center rounded-md text-ink-soft hover:bg-muted hover:text-ink', chosen(name) && 'bg-ink text-white hover:bg-ink hover:text-white')}><MarkerIcon name={name} size={17} /></button>
-            ))}
-          </div>
+          <IconGrid label={t('Icon')} onKeyDown={radioKeys}>
+            {icons.map((name) => <IconGridItem key={name} label={name} selected={chosen(name)} tabStop={name === tabStop} onClick={() => set({ icon: name })}><MarkerIcon name={name} size={17} /></IconGridItem>)}
+          </IconGrid>
         )}
       </fieldset>
     </>

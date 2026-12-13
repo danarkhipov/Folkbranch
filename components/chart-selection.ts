@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { Layout } from '@/lib/graph/layout'
 import { api, lastChangeId, useApp } from '@/lib/client'
 import { useTieWrites } from './genogram-ties'
+import { qk } from '@/lib/query-keys'
 
 /** Open the relationship editor from a line. A shared bar selects all siblings from it; a tie selects that one tie. */
 export function useLineSelection(layout: Layout, onPick: () => void, anchorForEdit?: (id: string) => () => void) {
@@ -46,8 +47,8 @@ export function useLineSelection(layout: Layout, onPick: () => void, anchorForEd
     } catch (e) {
       return app.notify(`${t('Could not save')}: ${(e as Error).message}`)
     }
-    await qc.invalidateQueries({ queryKey: ['graph'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    await qc.invalidateQueries({ queryKey: qk.graph })
+    qc.invalidateQueries({ queryKey: qk.history })
     const id = await lastChangeId()
     app.notify(t('Link removed_deleted'), [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
   }
@@ -63,8 +64,8 @@ export function useLineSelection(layout: Layout, onPick: () => void, anchorForEd
       cancelAnchor?.()
       app.notify(`${t('Could not save')}: ${(e as Error).message}`)
     }
-    await qc.invalidateQueries({ queryKey: ['graph'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    await qc.invalidateQueries({ queryKey: qk.graph })
+    qc.invalidateQueries({ queryKey: qk.history })
   }
   const removeRef = useRef(removeSelected)
   removeRef.current = removeSelected

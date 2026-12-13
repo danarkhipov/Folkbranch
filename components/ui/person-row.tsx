@@ -10,13 +10,13 @@ import { Mini } from '../person-mini'
  * look alike. Only years are shown and the name takes the room (it wraps to a second line before it is cut); the title
  * carries the whole name and the full dates. `children` are lines under the name (what a search found).
  */
-export function PersonRow({ person, name, size = 24, className, children }: { person: Person; name?: ReactNode; size?: number; className?: string; children?: ReactNode }) {
+export function PersonRow({ person, name, size = 24, className, children, onClick, trail }: { person: Person; name?: ReactNode; size?: number; className?: string; children?: ReactNode; onClick?: () => void; trail?: ReactNode }) {
   const { t, dates } = useApp()
   const label = personName(person) || t('Untitled')
   const years = lifeYearsShort(person)
   const full = lifeYears(person, '?', undefined, dates)
-  return (
-    <span className={cn('flex min-w-0 flex-1 gap-2', children ? 'items-start' : 'items-center', className)} title={[label, full].filter(Boolean).join(', ')} data-person-row>
+  const row = (
+    <span className={cn('flex min-w-0 flex-1 gap-2', children ? 'items-start' : 'items-center', !onClick && className)} title={[label, full].filter(Boolean).join(', ')} data-person-row>
       <Mini person={person} size={size} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
@@ -26,5 +26,12 @@ export function PersonRow({ person, name, size = 24, className, children }: { pe
         {children}
       </span>
     </span>
+  )
+  // A row that opens the person: the same row inside a button, so the lists of faces (a map card, a review, a quick add) look alike.
+  if (!onClick) return row
+  return (
+    <button type="button" data-kit="person-row" className={cn('flex min-h-(--h-md) w-full min-w-0 items-center gap-2 rounded-control px-2 py-1 text-left hover:bg-muted focus-visible:bg-muted pointer-coarse:min-h-(--h-touch)', className)} onClick={onClick}>
+      {row}{trail}
+    </button>
   )
 }

@@ -146,13 +146,17 @@ export function proposeCreatePerson(value: unknown) {
   })
 }
 
+function decideProposal<T>(proposalId: string, apply: (row: ProposalRow) => T): T {
+  initializeLocalAiProposalStore()
+  return getDb().transaction(() => {
+    verifyStore()
+    return apply(readProposal(proposalId))
+  })
+}
+
 export function confirmCreatePerson(actor: Actor, value: unknown) {
   const { proposalId, proposal: expectedProposal } = confirmInput.parse(cleanText(value))
-  initializeLocalAiProposalStore()
-  const db = getDb()
-  return db.transaction(() => {
-    verifyStore()
-    const row = readProposal(proposalId)
+  return decideProposal(proposalId, (row) => {
     if (row.first_name !== expectedProposal.firstName || row.last_name !== expectedProposal.lastName) throw new OpError(409, 'proposal contents changed; review the exact names again')
     if (row.status === 'accepted') return asProposal(row)
     if (row.status === 'denied') throw new OpError(409, 'a denied proposal cannot be confirmed')
@@ -168,11 +172,7 @@ export function confirmCreatePerson(actor: Actor, value: unknown) {
 
 export function denyCreatePerson(value: unknown) {
   const { proposalId } = decisionInput.parse(cleanText(value))
-  initializeLocalAiProposalStore()
-  const db = getDb()
-  return db.transaction(() => {
-    verifyStore()
-    const row = readProposal(proposalId)
+  return decideProposal(proposalId, (row) => {
     if (row.status === 'denied') return asProposal(row)
     if (row.status === 'accepted') throw new OpError(409, 'an accepted proposal cannot be denied')
     const updated = client().prepare(`UPDATE ${TABLE} SET status = 'denied', decided_at = ? WHERE proposal_id = ? AND status = 'pending'`).run(Date.now(), proposalId)

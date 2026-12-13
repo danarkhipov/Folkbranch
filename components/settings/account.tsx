@@ -2,10 +2,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronsUpDown, LogOut, MonitorX, X } from 'lucide-react'
+import { LogOut, MonitorX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
-import { Select } from '@/components/ui/select'
+import { Select, PickerButton } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
 import { draftsLeft } from '@/lib/autosave'
 import { signOut } from '@/lib/sign-out'
@@ -17,6 +17,8 @@ import { PersonPopover } from '../person-pickers'
 import { DateFormatChoice } from './date-format'
 import { AssistantShownChoice } from './assistant-shown'
 import { roleHelp, roleName } from './roles'
+import { ActionButton } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
 
 /** Who I am here: my card on the chart, how I get back in, where I am signed in. */
 export function Account({ providers }: { providers: SignInMethods }) {
@@ -61,9 +63,9 @@ export function Account({ providers }: { providers: SignInMethods }) {
         <Section title={t('My card on the chart')} description={t('The chart will then show how each person is related to you. Only a living person can be chosen.')}>
           <div className="flex flex-wrap items-center gap-2">
             <PersonPopover onPick={claim} exclude={[...byId.values()].filter((p) => !p.living || p.deathDate).map((p) => p.id)}>
-              <button type="button" className="flex min-h-9 min-w-48 max-w-64 items-center justify-between gap-1.5 rounded-lg border border-input bg-white py-1 pl-3 pr-2.5 text-left"><span className="min-w-0 break-anywhere">{mine ? personName(mine) : t('Choose yourself')}</span><ChevronsUpDown size={14} className="flex-none text-ink-soft" /></button>
+              <PickerButton className="min-w-48 max-w-64">{mine ? personName(mine) : t('Choose yourself')}</PickerButton>
             </PersonPopover>
-            {mine && <Button type="button" size="sm" variant="ghost" onClick={() => claim(null)}><X /> {t('Remove')}</Button>}
+            {mine && <ActionButton action="remove" type="button" size="sm" variant="ghost" onClick={() => claim(null)} />}
           </div>
         </Section>
       )}
@@ -82,15 +84,15 @@ export function Account({ providers }: { providers: SignInMethods }) {
 function SignInWays({ providers }: { providers: SignInMethods }) {
   const { t, notify } = useApp()
   const qc = useQueryClient()
-  const { data: accounts = [] } = useQuery({ queryKey: ['my-accounts'], queryFn: async () => ((await (await fetch('/api/auth/list-accounts')).json()) as { providerId: string }[]).map((a) => a.providerId) })
-  const { data: email } = useQuery({ queryKey: ['my-email'], queryFn: async () => ((await (await fetch('/api/auth/get-session')).json())?.user?.email as string | undefined) ?? '' })
+  const { data: accounts = [] } = useQuery({ queryKey: qk.myAccounts, queryFn: async () => ((await (await fetch('/api/auth/list-accounts')).json()) as { providerId: string }[]).map((a) => a.providerId) })
+  const { data: email } = useQuery({ queryKey: qk.myEmail, queryFn: async () => ((await (await fetch('/api/auth/get-session')).json())?.user?.email as string | undefined) ?? '' })
   // Relatives who came by a link have a stand-in address; it is not shown as theirs.
   const realEmail = email && !/\.invalid$/.test(email) ? email : ''
   const [mailOpen, setMailOpen] = useState(false)
   const [telegramError, setTelegramError] = useState('')
   const telegram = async (data: Record<string, unknown>) => {
     const r = await authPost('/api/auth/family/telegram/link', data)
-    if (r.ok) { notify(t('Telegram linked')); void qc.invalidateQueries({ queryKey: ['my-accounts'] }) }
+    if (r.ok) { notify(t('Telegram linked')); void qc.invalidateQueries({ queryKey: qk.myAccounts }) }
     else setTelegramError(r.status === 409 ? t('This Telegram is already linked to someone else in the archive.') : t('Telegram did not confirm the sign-in. Please try again.'))
   }
   return (
@@ -108,7 +110,7 @@ function SignInWays({ providers }: { providers: SignInMethods }) {
         <div className="flex max-w-sm flex-col gap-2">
           <p className="text-sm break-anywhere">{realEmail ? `${t('Email for signing in')}: ${realEmail}` : t('Add an email, and a sign-in code will come to it.')}</p>
           {mailOpen
-            ? <MailCode t={t} mode="change" onDone={() => { setMailOpen(false); notify(t('Email saved')); void qc.invalidateQueries({ queryKey: ['my-email'] }) }} />
+            ? <MailCode t={t} mode="change" onDone={() => { setMailOpen(false); notify(t('Email saved')); void qc.invalidateQueries({ queryKey: qk.myEmail }) }} />
             : <Button type="button" variant="secondary" className="self-start" onClick={() => setMailOpen(true)}>{realEmail ? t('Change the email') : t('Add an email')}</Button>}
         </div>
       )}

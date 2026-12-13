@@ -4,6 +4,39 @@ All notable changes are listed here, newest first. Versions follow [Semantic Ver
 
 ## Unreleased
 
+## 1.11.0 - 2026-12-16
+
+This release makes Folkbranch feel like one product. Every button, field, menu, panel and confirmation is the same part wherever you meet it, the same action always has the same icon, Undo and Redo sit where you look for them, and lists share one look. The biggest parts of the code are split into smaller ones, and guardrails keep it that way. Nothing you stored changes.
+
+### Highlights
+
+- **One button, one chip, one focus ring.** The same parts everywhere, in the same sizes, with the same keyboard focus.
+- **Forms look and behave the same everywhere.** One field frame, one text box, one dropdown, one switch, one set of choice cards and one row of pick-one buttons.
+- **The same action has the same icon.** Closing is one X and deleting is a bin; undo, redo, history, back, next, zoom and settings each keep their own icon in every panel, card, menu and dialog.
+- **Undo and Redo where you look for them.** The History panel and the bar over selected text in a page have the buttons; they do what Ctrl+Z and Ctrl+Shift+Z (⌘Z, ⌘⇧Z) do there.
+- **Menus, panels and confirmations are one set.** The page menu, breadcrumbs, sub-pages and page tree, the chart's bars and view menu, the settings navigation, the person and place cards and the confirmation window use the same parts.
+- **Lists look alike.** The chronicle, the genogram's marker list, the icon and colour pickers and the lines for a person share one row.
+- **Names sort the way your language does.**
+
+### Upgrading
+
+- Run the installer again, or pull the new Docker image and restart your existing container with its data volume. There is no migration and nothing to do.
+
+### Changed
+
+- **One button, one chip, one focus ring.** Every button in the chart and map bars, dialogs, settings, genogram, link panel, assistant, sign-in and story screens is now the same component with a few variants (primary, secondary, ghost, danger, bar, pill, dashed, link) and four heights (28, 32, 36 and 44 px; all grow to 44 px under a finger). In a dialog the main action is filled and Cancel is the bordered one, text links look alike, round remove and edit icons share one size and hover, and the choice chips are one chip. Whatever you focus, with the keyboard or in a text field, shows the same single ring in one colour; the double rings and grey fills on focus are gone.
+- **Forms look and behave the same everywhere.** One field frame (name above, a line saying what it does, a line saying what is wrong, announced to screen readers and tied to the field), one text box and note box (the same height, one focus ring, no line under the text, spell-check only in long free text), one dropdown with a searchable form, one switch and tick box, one set of choice cards (AI services, date format, who sees the map, what to do with an imported tree), one row of pick-one buttons and the same look for the card's tabs. Empty lists say so in one voice, and folded parts open the same way. On a touch screen the date box and the small dropdowns are 44 px tall.
+- **The same action has the same icon everywhere.** Closing anything (a dialog, a panel, a notice, a chip, a field's value) is one X button; deleting is a bin; undo, redo, history and "roll back to a point" each have their own icon; back, previous and next, zoom, settings, revoking a link or a key: one icon each.
+- **Undo and Redo where you look for them.** The History panel has Undo and Redo buttons in its header, and the bar over selected text in a page has them too; a button with nothing to undo or redo is greyed out, and its tooltip names the keys.
+- **Menus, panels and confirmations are one set.** Deleting asks in one confirmation window, menus and context menus open and close the same way, and side panels share one frame. This covers the page menu and tree, the chart's bars, the settings navigation and the person and place cards.
+- **Rows in lists look alike.** The chronicle's entries and "All entries", the genogram's marker list, the icon and colour pickers (44 px cells and 36 px swatches) and the lines for a person in a list share one row, with a little more room than before. On a phone "All entries" wraps instead of running under the close button.
+- **Names sort the way your language does.** A list of people, places or tags sorts digits as numbers and ignores case and accents ("ё" next to "е"), instead of by character code.
+- **Under the hood.** The largest files (the assistant's tool registry, the map and the main screen) are split into smaller ones, and the shared code for saving a file, copying text, closing with Escape and reading an error from the server exists once. New ids for notes, markers and sources are shorter random strings; the old ids keep working. Guardrails in the checks stop new copies of a button, a field or a menu from creeping back.
+
+### Compatibility
+
+- No data, setting, API or file format changed, and no migration was added. Going back to the previous version is fine and loses nothing. Items made in 1.11.0 get a new style of id; 1.10.0 reads them as before.
+
 ## 1.10.0 - 2026-12-10
 
 This release adds a genogram to the chart (markers on people and relationship lines between them) and makes pages work like a notebook. Saving is safe, two people can type in the same page, and there is one set of icons, a docked assistant, a family overview and a key on prints. It also tidies history and settings.

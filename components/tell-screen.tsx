@@ -1,12 +1,15 @@
 'use client'
+import { Button } from '@/components/ui/button'
+import { FileInput } from '@/components/ui/file-input'
 import { setPageLang } from '@/lib/languages'
 import { useEffect, useRef, useState } from 'react'
-import { Mic, RotateCcw, Send, Square, Upload } from 'lucide-react'
+import { Mic, Send, Square, Upload } from 'lucide-react'
 import { translate } from '@/lib/i18n'
 import { useTable } from '@/lib/i18n-load'
 import type { Lang } from '@/lib/types'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { Logo } from './logo'
+import { ActionIcon } from '@/components/ui/action-button'
 
 const big = 'flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-medium disabled:opacity-50'
 const TOPICS = ['What do you remember most?', 'Where did the family live? What was the house like?', 'What story does the family tell?', 'What should not be forgotten?']
@@ -75,25 +78,25 @@ export function TellScreen({ token, info, lang }: { token: string; info: { about
           <div role="radiogroup" aria-label={t('What to tell about')} className="flex flex-col gap-2">
             <p className="text-base text-ink-soft">{t('Choose a question and record your answer. Then you can answer the next one.')}</p>
             {asked.map((q, i) => (
-              <button key={i} role="radio" aria-checked={topic === i} className={`min-h-14 rounded-2xl border px-4 py-2 text-left text-lg break-anywhere ${topic === i ? 'border-ink bg-white font-medium' : 'border-border bg-white/60'}`} onClick={() => setTopic(i)}>{q}</button>
+              <Button variant="bare" key={i} role="radio" aria-checked={topic === i} className={`min-h-14 rounded-2xl border px-4 py-2 text-left text-lg break-anywhere ${topic === i ? 'border-ink bg-white font-medium' : 'border-border bg-white/60'}`} onClick={() => setTopic(i)}>{q}</Button>
             ))}
           </div>
         )}
         {asked.length > 1 && (audio || rec.recording) && <p className="text-lg font-medium break-anywhere">{asked[topic]}</p>}
 
         {rec.recording ? (
-          <button className={`${big} bg-rust text-white`} onClick={rec.stop}><Square size={26} fill="currentColor" /> {t('Finish')} · {clock(rec.seconds)}</button>
+          <Button variant="bare" className={`${big} bg-rust text-white`} onClick={rec.stop}><Square size={26} fill="currentColor" /> {t('Finish')} · {clock(rec.seconds)}</Button>
         ) : audio ? (
           <div className="flex flex-col gap-3">
             <audio controls className="w-full" src={url || undefined} />
-            <button className={`${big} bg-ink text-white`} disabled={busy} onClick={send}><Send size={24} /> {busy ? t('Sending…') : t('Send to the family')}</button>
-            <button className={`${big} border border-border bg-white`} disabled={busy} onClick={again}><RotateCcw size={22} /> {t('Record again')}</button>
+            <Button variant="bare" className={`${big} bg-ink text-white`} disabled={busy} onClick={send}><Send size={24} /> {busy ? t('Sending…') : t('Send to the family')}</Button>
+            <Button variant="bare" className={`${big} border border-border bg-white`} disabled={busy} onClick={again}><ActionIcon action="retry" size={22} /> {t('Record again')}</Button>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <button className={`${big} bg-ink text-white`} onClick={rec.start}><Mic size={28} /> {sent ? t('Record another') : t('Start recording')}</button>
-            <input ref={input} type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm,.opus" hidden aria-label={t('Choose a recording from the phone')} onChange={(e) => { rec.reset(); setFile(e.target.files?.[0] ?? null); e.target.value = '' }} />
-            <button className={`${big} ${rec.problem ? 'bg-ink text-white' : 'border border-border bg-white'}`} onClick={() => input.current?.click()}><Upload size={22} /> {t('I already have a recording')}</button>
+            <Button variant="bare" className={`${big} bg-ink text-white`} onClick={rec.start}><Mic size={28} /> {sent ? t('Record another') : t('Start recording')}</Button>
+            <FileInput ref={input} accept="audio/*,.m4a,.mp3,.wav,.ogg,.flac,.webm,.opus" aria-label={t('Choose a recording from the phone')} onChange={(e) => { rec.reset(); setFile(e.target.files?.[0] ?? null); e.target.value = '' }} />
+            <Button variant="bare" className={`${big} ${rec.problem ? 'bg-ink text-white' : 'border border-border bg-white'}`} onClick={() => input.current?.click()}><Upload size={22} /> {t('I already have a recording')}</Button>
           </div>
         )}
         {rec.problem && !audio && <p role="alert" className="text-base">{t(rec.problem === 'denied' ? 'The browser did not allow the microphone. You can record in the phone\'s usual app and choose the file.' : 'Recording in the browser does not work here. Record in the phone\'s usual app and choose the file.')}</p>}

@@ -4,6 +4,7 @@
 // not of the archive. Privacy is not decided here: what a reader may not see never reaches the page.
 import { useSyncExternalStore } from 'react'
 import type { tieLegendOf } from './graph/ties'
+import { storedValue } from './util/stored'
 
 export interface ChartLayers {
   /** Genogram markers beside each portrait. */
@@ -20,8 +21,6 @@ export interface ChartLayers {
 }
 
 export const DEFAULT_CHART_LAYERS: ChartLayers = { markers: true, ties: true, photos: true, dates: true, kinship: true, hidden: [] }
-const KEY = 'folkbranch.chart.layers'
-const listeners = new Set<() => void>()
 
 /** What was saved, read back safely: anything unknown or damaged falls back to the default for that part. */
 export function parseChartLayers(raw: string | null): ChartLayers {
@@ -36,25 +35,16 @@ export function parseChartLayers(raw: string | null): ChartLayers {
   }
 }
 
-let current: ChartLayers | null = null
-function read(): ChartLayers {
-  if (!current) { try { current = parseChartLayers(localStorage.getItem(KEY)) } catch { current = DEFAULT_CHART_LAYERS } }
-  return current
-}
+const stored = storedValue('folkbranch.chart.layers', parseChartLayers)
 /** Changes some layers and tells every listener; kept in this browser when it lets us. */
-export function setChartLayers(patch: Partial<ChartLayers>) {
-  current = parseChartLayers(JSON.stringify({ ...read(), ...patch }))
-  try { localStorage.setItem(KEY, JSON.stringify(current)) } catch { /* private window: kept for this page only */ }
-  for (const l of listeners) l()
-}
+export const setChartLayers = (patch: Partial<ChartLayers>) => stored.set(parseChartLayers(JSON.stringify({ ...stored.get(), ...patch })))
 export const resetChartLayers = () => setChartLayers(DEFAULT_CHART_LAYERS)
 /** Whether anything differs from the default, for the button to say so. */
 export const chartLayersChanged = (l: ChartLayers) => JSON.stringify(l) !== JSON.stringify(DEFAULT_CHART_LAYERS)
 /** Whether markers of this category are drawn on the chart. */
 export const categoryShown = (l: ChartLayers, category: string) => l.markers && !l.hidden.includes(category)
 
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
-export const useChartLayers = () => useSyncExternalStore(subscribe, read, () => DEFAULT_CHART_LAYERS)
+export const useChartLayers = () => useSyncExternalStore(stored.subscribe, stored.get, () => DEFAULT_CHART_LAYERS)
 
 // The floating legend is a sibling of the canvas. Carry only the visible counts across, never the geometry or notes.
 type TieLegend = ReturnType<typeof tieLegendOf>

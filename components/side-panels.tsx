@@ -1,17 +1,24 @@
 'use client'
 import { Fragment, startTransition, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Bot, Contact, FileText, History, Image as ImageIcon, KeyRound, Landmark, Link2, MapPin, Mic, PenLine, Redo2, ScrollText, Search, Tag, Undo2, User, UserMinus, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Bot, Contact, FileText, Image as ImageIcon, KeyRound, Landmark, Link2, MapPin, Mic, PenLine, ScrollText, Search, Tag, User, UserMinus, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { api, undoFailure, useApp, useDates, useWrite } from '@/lib/client'
 import { cn } from '@/lib/utils'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { personName, type HistoryEntry, type HistoryKind } from '@/lib/types'
-import { DialogControl } from '@/components/ui/icon-button'
+import { IconButton } from '@/components/ui/icon-button'
+import { ACTIONS, type Action } from '@/components/ui/actions'
+import { ActionIcon } from '@/components/ui/action-button'
+import { Panel, PanelBody, PanelHeader } from '@/components/ui/panel'
+import { undoTarget, useUndoRedo } from './undo-keys'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { qk } from '@/lib/query-keys'
 
 const PERSON_WORD = { added: 'Person added', updated: 'Changed', removed: 'Person deleted' } as const
 const KIND_ICON: Record<HistoryKind, LucideIcon> = {
   person: User, 'person-added': UserPlus, 'person-removed': UserMinus, people: Users, relation: Link2, page: FileText, photo: ImageIcon, story: Mic,
-  place: MapPin, source: Landmark, contact: Contact, chronicle: ScrollText, marker: Tag, access: KeyRound, undo: Undo2, redo: Redo2, other: PenLine,
+  place: MapPin, source: Landmark, contact: Contact, chronicle: ScrollText, marker: Tag, access: KeyRound, undo: ACTIONS.undo.icon, redo: ACTIONS.redo.icon, other: PenLine,
 }
 /** An entry shows this many lines of what changed; an import of a whole family folds the rest away. */
 const LINES = 4
@@ -46,23 +53,21 @@ function withNames(text: string, people: Named[], link: (id: string, name: strin
 }
 
 /** A round button of an icon alone, quiet until its row is pointed at. Under a finger there is no tooltip, so the same actions are written out (TextAction) and these are not drawn. */
-function RowAction({ icon: Icon, label, hint, disabled, onClick }: { icon: LucideIcon; label: string; hint?: string; disabled?: boolean; onClick: () => void }) {
+function RowAction({ action, label, hint, disabled, onClick }: { action: Action; label: string; hint?: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button" title={label} aria-label={label} data-hint={hint} disabled={disabled} onClick={onClick}
-      className="grid size-7 !min-h-0 !min-w-0 flex-none place-items-center rounded-full text-ink-soft transition-[color,background-color,opacity] hover:bg-accent hover:text-ink disabled:opacity-40 motion-reduce:transition-none pointer-coarse:hidden [@media(hover:hover)]:opacity-45 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100"
-    >
-      <Icon size={15} aria-hidden="true" />
-    </button>
+    <IconButton
+      action={action} size="xs" title={label} aria-label={label} data-hint={hint} disabled={disabled} onClick={onClick}
+      className="flex-none rounded-full text-ink-soft transition-[color,background-color,opacity] hover:bg-accent hover:text-ink motion-reduce:transition-none pointer-coarse:hidden [@media(hover:hover)]:opacity-45 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100"
+    />
   )
 }
 
 /** The same action as a RowAction, for a finger: a small button with its name written on it. */
 function TextAction({ label, disabled, onClick }: { label: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="!min-h-9 !min-w-0 rounded-full border border-border px-3 text-xs font-medium text-ink-soft hover:bg-accent hover:text-ink disabled:opacity-40">
+    <Button type="button" variant="pill" disabled={disabled} onClick={onClick} className="font-medium hover:bg-accent">
       {label}
-    </button>
+    </Button>
   )
 }
 
@@ -124,13 +129,10 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
   return (
     <>
       {search && rows.length > 6 && (
-        <div className="relative mb-1">
-          <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search the history')} aria-label={t('Search the history')} className={cn(inputClass, 'h-8 pl-8 pr-2 pointer-coarse:h-10')} />
-        </div>
+        <Input type="search" size="sm" className="mb-1" leading={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search the history')} aria-label={t('Search the history')} />
       )}
-      {!rows.length && <p className="text-sm text-ink-faint">{t('No changes yet')}</p>}
-      {!!rows.length && !shown.length && <p className="py-2 text-sm text-ink-faint">{t('No change matches the search')}</p>}
+      {!rows.length && <EmptyState title={t('No changes yet')} />}
+      {!!rows.length && !shown.length && <EmptyState className="py-2" title={t('No change matches the search')} />}
       {shown.slice(0, cap).map((r, i) => {
         const first = i === 0 || day(shown[i - 1].at) !== day(r.at)
         const last = i === shown.length - 1 || day(shown[i + 1].at) !== day(r.at)
@@ -166,7 +168,7 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
                       <div key={p.id} className="break-anywhere">
                         {t(PERSON_WORD[p.change])}: {byId.has(p.id) && p.id !== selfId ? nameLink(p.id, p.name) : <span className="text-ink">{p.name}</span>}
                         {canEdit && live && (
-                          <button type="button" className="ml-1 inline-grid size-5 !min-h-0 !min-w-0 place-items-center rounded-full align-middle text-ink-faint hover:bg-accent hover:text-ink pointer-coarse:size-8" aria-label={`${t('Roll back only this person')}: ${p.name}`} title={t('Roll back only this person')} disabled={busy} onClick={() => undoPerson.mutate({ id: r.id, personId: p.id })}><Undo2 size={11} aria-hidden="true" /></button>
+                          <IconButton action="undo" size="xs" className="ml-1 inline-grid size-5 !min-h-0 !min-w-0 rounded-full align-middle text-ink-faint hover:bg-accent hover:text-ink pointer-coarse:size-8 [&_svg]:size-[11px]" aria-label={`${t('Roll back only this person')}: ${p.name}`} title={t('Roll back only this person')} disabled={busy} onClick={() => undoPerson.mutate({ id: r.id, personId: p.id })} />
                         )}
                       </div>
                     ))}
@@ -180,9 +182,9 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
                       </div>
                     ))}
                     {lines > LINES + 1 && (
-                      <button type="button" aria-expanded={all} className="!min-h-0 !min-w-0 text-left font-medium text-ink-soft underline decoration-border underline-offset-[3px] hover:text-ink hover:decoration-ink pointer-coarse:py-2" onClick={() => setOpen((o) => ({ ...o, [r.id]: !o[r.id] }))}>
+                      <Button type="button" aria-expanded={all} variant="link" className="text-left font-medium" onClick={() => setOpen((o) => ({ ...o, [r.id]: !o[r.id] }))}>
                         {all ? t('Collapse') : `${t('More')}: ${lines - LINES}`}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -190,7 +192,7 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
                   <span className="break-anywhere">{r.actorName}</span>
                   {r.byAgent && <span className="inline-flex items-center gap-1 rounded-full border border-border px-1.5 leading-[1.5]"><Bot size={11} aria-hidden="true" />{t('agent')}</span>}
                   <span className="whitespace-nowrap"><span aria-hidden="true">· </span><time dateTime={new Date(r.at).toISOString()} title={fmt.stamp(r.at)} className="tabular-nums">{fmt.time(r.at)}</time></span>
-                  {!!r.undoneAt && <span className="inline-flex items-center gap-1 rounded-full bg-accent px-1.5 leading-[1.5] text-ink-soft"><Undo2 size={11} aria-hidden="true" />{t('Rolled back')}</span>}
+                  {!!r.undoneAt && <span className="inline-flex items-center gap-1 rounded-full bg-accent px-1.5 leading-[1.5] text-ink-soft"><ActionIcon action="undo" size={11} />{t('Rolled back')}</span>}
                 </div>
                 {canEdit && (live || back) && (
                   <div className="mt-1.5 hidden flex-wrap gap-2 pointer-coarse:flex">
@@ -202,9 +204,9 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
               </div>
               {canEdit && (live || back) && (
                 <div className="-mr-1 flex flex-none items-center gap-0.5 pointer-coarse:hidden">
-                  {live && <RowAction icon={Undo2} label={t('Roll back this change')} hint={t('Puts things back as they were before it. The rollback stays in the history too.')} disabled={busy} onClick={() => undo.mutate(r.id)} />}
-                  {live && me.role === 'owner' && <RowAction icon={History} label={t('Roll back to this point')} hint={t('Takes back this change and every change after it. You will be asked first.')} disabled={busy} onClick={() => askRollback(r)} />}
-                  {back && <RowAction icon={Redo2} label={t('Bring this change back')} disabled={busy} onClick={() => undo.mutate(back)} />}
+                  {live && <RowAction action="undo" label={t('Roll back this change')} hint={t('Puts things back as they were before it. The rollback stays in the history too.')} disabled={busy} onClick={() => undo.mutate(r.id)} />}
+                  {live && me.role === 'owner' && <RowAction action="restore" label={t('Roll back to this point')} hint={t('Takes back this change and every change after it. You will be asked first.')} disabled={busy} onClick={() => askRollback(r)} />}
+                  {back && <RowAction action="redo" label={t('Bring this change back')} disabled={busy} onClick={() => undo.mutate(back)} />}
                 </div>
               )}
             </div>
@@ -215,20 +217,38 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
   )
 }
 
+/**
+ * Undo and Redo of the person's own last change, the same as Ctrl+Z and Ctrl+Shift+Z (components/undo-keys.ts): what they would
+ * act on is read from the history shown, so a button with nothing to do is off and says so.
+ */
+function UndoRedo({ rows }: { rows: HistoryEntry[] }) {
+  const { t, me, canEdit } = useApp()
+  const run = useUndoRedo()
+  if (!canEdit || me.guest) return null
+  const mine = rows.filter((h) => h.userId === me.id)
+  const canUndo = !!undoTarget(mine, false), canRedo = !!undoTarget(mine, true)
+  return (
+    <>
+      <IconButton action="undo" disabled={!canUndo} title={canUndo ? undefined : t('Nothing to undo')} onClick={() => void run(false)} />
+      <IconButton action="redo" disabled={!canRedo} title={canRedo ? undefined : t('Nothing to redo')} onClick={() => void run(true)} />
+    </>
+  )
+}
+
 export function HistoryPanel({ onClose }: { onClose: () => void }) {
   const { t } = useApp()
-  const { data: rows = [] } = useQuery({ queryKey: ['history'], queryFn: () => api<HistoryEntry[]>('history') })
+  const { data: rows = [] } = useQuery({ queryKey: qk.history, queryFn: () => api<HistoryEntry[]>('history') })
   return (
-    <aside aria-label={t('History')} className="float side-sheet fixed left-3 top-[60px] bottom-3 w-[26rem] max-w-[calc(var(--app-w)-24px)] flex flex-col z-10 !bg-[#fffdf8]">
-      <div className="flex items-center justify-between px-3 pt-3 pb-2"><h3 className="font-serif font-medium text-lg">{t('History')}</h3><DialogControl label={t('Close')} onClick={onClose} /></div>
+    <Panel label={t('History')} onClose={onClose} className="w-[26rem] !bg-[#fffdf8]">
+      <PanelHeader title={t('History')} actions={<UndoRedo rows={rows} />} onClose={onClose} />
       {/* The sheet stops above the bottom bars on a phone; the last entries scroll clear of them and fade out at the edge. */}
-      <div className="flex-1 overflow-auto px-3 pb-3 max-sm:pb-[68px] [mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]"><HistoryList rows={rows} search /></div>
-    </aside>
+      <PanelBody className="max-sm:pb-[68px] [mask-image:linear-gradient(to_bottom,#000_calc(100%-28px),transparent)]"><HistoryList rows={rows} search /></PanelBody>
+    </Panel>
   )
 }
 
 /** A person's own changes, for the card. */
 export function PersonHistory({ personId }: { personId: string }) {
-  const { data: rows = [] } = useQuery({ queryKey: ['history', personId], queryFn: () => api<HistoryEntry[]>(`persons/${personId}/history`) })
+  const { data: rows = [] } = useQuery({ queryKey: qk.historyOf(personId), queryFn: () => api<HistoryEntry[]>(`persons/${personId}/history`) })
   return <div className="px-3 pb-3"><HistoryList rows={rows} selfId={personId} /></div>
 }

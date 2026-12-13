@@ -9,7 +9,7 @@ const outdir = path.resolve(process.argv[2] ?? 'public/browser-demo')
 const loader = { '.woff2': 'file', '.woff': 'file', '.png': 'file', '.svg': 'file' }
 const root = process.cwd()
 await build({
-  entryPoints: ['lib/browser-demo/entry.tsx'], bundle: true, splitting: true, format: 'esm', platform: 'browser', outdir,
+  entryPoints: ['app/browser-demo-entry.tsx'], entryNames: 'entry', bundle: true, splitting: true, format: 'esm', platform: 'browser', outdir,
   alias: { 'next/dynamic': path.join(root, 'lib/browser-demo/next-dynamic.tsx'), 'next/navigation': path.join(root, 'lib/browser-demo/next-navigation.ts') },
   define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_BUILD': '"demo"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_ABOUT': '"{}"' }, loader,
 })

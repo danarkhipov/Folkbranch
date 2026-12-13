@@ -17,13 +17,15 @@ import { ICON, ICON_FOR, ICON_STROKE, type ControlSize } from "@/lib/ui-tokens"
  *   pill       a small round bordered button (a suggestion, a filter)
  *   dashed     a round dashed button that adds something (the "+ Add" of a list)
  *   link       text that acts: underlined, no frame
+ *   bare       the clickable area of a row, a card or a picture: no look of its own, the container draws it (a person row, a
+ *              swatch, a histogram bin). Use it only where the look comes from the thing the button is part of.
  * Icons come with `leading` / `trailing` (a Lucide icon, sized and stroked by the kit); an icon-only button is `icon`
  * with an aria-label, or better the IconButton.
  */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "bar" | "pill" | "dashed" | "link"
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "bar" | "pill" | "dashed" | "link" | "bare"
 export type ButtonSize = ControlSize
 
-type Look = { variant?: ButtonVariant; size?: ButtonSize; icon?: boolean; on?: boolean; tone?: "danger" }
+type Look = { variant?: ButtonVariant; size?: ButtonSize; icon?: boolean; on?: boolean; tone?: "danger" | "accent" }
 
 const HEIGHT_CLASS: Record<ButtonSize, string> = { xs: "h-(--h-xs)", sm: "h-(--h-sm)", md: "h-(--h-md)", lg: "h-(--h-lg)" }
 const WIDTH_CLASS: Record<ButtonSize, string> = { xs: "w-(--h-xs)", sm: "w-(--h-sm)", md: "w-(--h-md)", lg: "w-(--h-lg)" }
@@ -33,22 +35,26 @@ const PAD_TIGHT: Record<ButtonSize, string> = { xs: "px-2", sm: "px-2.5", md: "p
 const PAD_PILL: Record<ButtonSize, string> = { xs: "px-3", sm: "px-3", md: "px-3", lg: "px-4" }
 
 const BASE = "inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors [&_svg]:pointer-events-none [&_svg]:shrink-0"
-const SOLID = "rounded-control font-medium gap-2 disabled:pointer-events-none disabled:opacity-40 aria-invalid:border-destructive [&_svg:not([class*='size-'])]:size-4"
+const SOLID = "rounded-control font-medium gap-2 disabled:pointer-events-none disabled:opacity-40 aria-invalid:border-destructive"
+const SOLID_ICON = "[&_svg:not([class*='size-'])]:size-4"
+const SOLID_ICON_XS = "[&_svg:not([class*='size-'])]:size-3.5"
 
 /** The classes of a button's look. Use `<Button>`; this is for the few places that must keep another element (a label, a link). */
 export function buttonVariants({ variant = "primary", size = "md", icon = false, on = false, tone }: Look = {}) {
   const text = size === "xs" ? "text-xs" : "text-sm"
   switch (variant) {
+    case "bare":
+      return ""
     case "primary":
-      return cn(BASE, SOLID, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size],
+      return cn(BASE, SOLID, size === "xs" ? SOLID_ICON_XS : SOLID_ICON, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size],
         tone === "danger" ? "bg-destructive text-white hover:bg-destructive/90" : "bg-primary text-primary-foreground hover:bg-primary/90")
     case "secondary":
-      return cn(BASE, SOLID, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size],
+      return cn(BASE, SOLID, size === "xs" ? SOLID_ICON_XS : SOLID_ICON, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size],
         "border border-input bg-white text-ink hover:bg-accent")
     case "ghost":
-      return cn(BASE, SOLID, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size], "hover:bg-accent hover:text-accent-foreground")
+      return cn(BASE, SOLID, size === "xs" ? SOLID_ICON_XS : SOLID_ICON, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size], "hover:bg-accent hover:text-accent-foreground")
     case "danger":
-      return cn(BASE, SOLID, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size], "border border-input bg-white text-destructive hover:bg-destructive/10")
+      return cn(BASE, SOLID, size === "xs" ? SOLID_ICON_XS : SOLID_ICON, text, HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD[size], "border border-input bg-white text-destructive hover:bg-destructive/10")
     case "bar":
       // The state looks (hover, .on, open, disabled) live in the .bar-btn rules of globals.css.
       return cn(BASE, "bar-btn rounded-control gap-1.5 text-xs cursor-pointer", HEIGHT_CLASS[size], MIN_WIDTH_CLASS[size], icon ? "px-0" : PAD_TIGHT[size], on && "on", tone === "danger" && "text-destructive")
@@ -57,9 +63,9 @@ export function buttonVariants({ variant = "primary", size = "md", icon = false,
     case "dashed":
       return cn(BASE, "gap-1 rounded-full border border-dashed border-ink-faint text-xs text-ink-soft hover:border-ink hover:text-ink disabled:opacity-40", HEIGHT_CLASS[size], PAD_PILL[size])
     case "link":
-      // Text that acts. It has no height of its own; a finger gets a 44 px box.
-      return cn("inline rounded-sm underline underline-offset-2 hover:text-ink disabled:no-underline disabled:opacity-50 pointer-coarse:min-h-(--h-touch)",
-        size === "xs" || size === "sm" ? "text-xs" : "text-sm", tone === "danger" ? "text-destructive" : "text-ink-soft", on && "text-ink")
+      // Text that acts: no frame, at least 24 px to hit, and a 44 px box under a finger.
+      return cn("inline-flex min-h-6 items-center rounded-sm underline underline-offset-2 hover:text-ink disabled:no-underline disabled:opacity-50 pointer-coarse:min-h-(--h-touch)",
+        size === "xs" || size === "sm" ? "text-xs" : "text-sm", tone === "danger" ? "text-destructive" : tone === "accent" ? "text-rust" : "text-ink-soft", on && "text-ink")
   }
 }
 

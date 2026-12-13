@@ -1,0 +1,10 @@
+{
+ "note": "Ratchet of tests/modularity.test.ts: these may only go down. Lower them with node scripts/audit-modules.mjs --baseline after a change that improves them.",
+ "totals": {
+  "duplicatedPercent": 1.05,
+  "importCycles": 0,
+  "filesOver600": 4,
+  "layeringViolations": 1,
+  "clientReachesServer": 0
+ }
+}

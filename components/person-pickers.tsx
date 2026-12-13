@@ -10,7 +10,10 @@ import type { SearchMatch, SearchResult } from '@/lib/search/engine'
 import { markParts } from '@/lib/search/mark'
 import { compareNames, personName, shownTags, type Person } from '@/lib/types'
 import { Mini } from './person-mini'
-
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { qk } from '@/lib/query-keys'
+import { useEscape } from '@/components/hooks/use-escape'
 export interface SearchHit { personId: string; query: string; matches: SearchMatch[]; terms: string[] }
 
 export { Mini }
@@ -88,7 +91,7 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
   const [query, setQuery] = useState('')
   useEffect(() => { const timer = setTimeout(() => setQuery(typed.trim()), 120); return () => clearTimeout(timer) }, [typed])
   useEffect(() => { if (!open) { setTyped(''); setQuery(''); setWhole(false) } }, [open])
-  const { data, isFetching } = useQuery({ queryKey: ['search', query], queryFn: () => api<SearchResult[]>(`search?q=${encodeURIComponent(query)}`), enabled: !!query, placeholderData: keepPreviousData, staleTime: 0 })
+  const { data, isFetching } = useQuery({ queryKey: qk.search(query), queryFn: () => api<SearchResult[]>(`search?q=${encodeURIComponent(query)}`), enabled: !!query, placeholderData: keepPreviousData, staleTime: 0 })
   const results = query ? (data ?? []).filter((r) => byId.has(r.personId) && inside(r.personId)) : []
   const partial = results.some((r) => r.partial)
   // The list changes with each answer, so Enter is pointed at the first line again.
@@ -102,14 +105,14 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
         <DialogTitle className="sr-only">{t('Search people')}</DialogTitle>
         <Command shouldFilter={false} value={active} onValueChange={setActive}>
           <CommandInput className="pr-10" value={typed} onValueChange={setTyped} placeholder={t('Name, date, place, job, "Ivan\'s wife"…')} aria-label={t('Search people')} />
-          {viewInfo && !whole && <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 break-anywhere">{t('Only:')} {viewInfo.label}</span><button className="pick underline hover:text-ink" onClick={() => setWhole(true)}>{t('Search the whole family')}</button></p>}
+          {viewInfo && !whole && <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 break-anywhere">{t('Only:')} {viewInfo.label}</span><Button variant="link" onClick={() => setWhole(true)}>{t('Search the whole family')}</Button></p>}
           <CommandList className="max-h-[min(460px,60dvh)]">
             {!query && people.map((p) => (
               <CommandItem key={p.id} value={p.id} onSelect={() => { onOpenChange(false); onPick(p.id) }}>
                 <PersonRow person={p} />
               </CommandItem>
             ))}
-            {query && !isFetching && !results.length && <p className="px-3 py-6 text-center text-sm text-ink-soft">{t('Nobody found. Try one word: a surname, a year or a place')}</p>}
+            {query && !isFetching && !results.length && <EmptyState align="center" title={t('Nobody found. Try one word: a surname, a year or a place')} />}
             {partial && <p className="px-3 pt-2 pb-1 text-xs text-ink-soft">{t('Nobody has all the words. Here is who has some')}</p>}
             {results.map((r) => <SearchRow key={r.personId} result={r} person={byId.get(r.personId)!} onPick={() => pick(r)} />)}
           </CommandList>
@@ -133,14 +136,9 @@ export function PersonPopover({ children, onPick, exclude, open, onOpenChange }:
   )
 }
 
-
 export function useEsc(fn: () => void) {
   const saved = useRef(fn)
   saved.current = fn
-  useEffect(() => {
-    // A dialog that closed on this very key has already called preventDefault: the card behind it stays.
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog],[role=menu]') && saved.current()
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [])
+  // A dialog that closed on this very key has already called preventDefault: the card behind it stays.
+  useEscape(() => saved.current(), { ignoreHandled: true, unlessOpen: '[role=dialog],[role=menu]' })
 }

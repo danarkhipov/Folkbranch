@@ -13,11 +13,11 @@ import * as Y from 'yjs'
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates } from 'y-protocols/awareness'
 import { IndexeddbPersistence, clearDocument } from 'y-indexeddb'
 import { DOC_FRAGMENT } from '../page-schema'
-import { classify, retryDelay, retryAfterSeconds } from './retry'
+import { classify, retryDelay } from './retry'
 import { announceRestored, clientId, keepAside, reportDoc } from './session'
 import { keptCopy } from './kept-page'
 import { sawServer, subscribeUpdate, writesAllowed } from './version'
-
+import { errorOf } from '../http'
 export type DocPhase = 'loading' | 'ready' | 'offline-new' | 'error'
 export interface DocHandle {
   doc: Y.Doc
@@ -106,7 +106,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
 
   async function post(body: Record<string, unknown>, keepalive = false) {
     const res = await fetch(`/api/v1/sync/doc/${encodeURIComponent(pageId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: clientId, epoch, ...body }), keepalive })
-    if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => null))?.error ?? res.statusText), { status: res.status, retryAfter: retryAfterSeconds(res.headers.get('retry-after')) })
+    if (!res.ok) throw await errorOf(res)
     return res.json()
   }
 

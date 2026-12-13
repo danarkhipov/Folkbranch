@@ -1,8 +1,9 @@
 'use client'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { isLang, langFromCookie, matchLanguage, setPageLang } from '@/lib/languages'
 import type { Lang } from '@/lib/types'
 import { LoaderMark, LOADER_CSS } from './ui/loader'
+import { serverUp } from '@/lib/http'
 
 // Its own words, beside the code: this screen shows when the server cannot send anything, the tables included.
 type Words = { title: string; text: string; again: string }
@@ -33,16 +34,23 @@ function pickLang(): Lang {
 
 /** What a person sees when the page cannot be drawn, usually for the moments a new version is being put in place. It asks the server until it answers, then reloads. */
 export function RetryScreen({ onRetry }: { onRetry?: () => void }) {
+  const mark = useRef<HTMLDivElement>(null)
   const lang = useSyncExternalStore(subscribe, pickLang, serverLang)
   const w = lang && WORDS[lang === 'xx' ? 'en' : lang]
   useEffect(() => { if (lang) setPageLang(lang) }, [lang])
   useEffect(() => {
     let stop = false
     const ask = async () => {
-      try {
-        const r = await fetch('/api/health', { cache: 'no-store' })
-        if (r.ok && !stop) return void (onRetry ? onRetry() : location.reload())
-      } catch {}
+      if ((await serverUp()) && !stop) {
+        const turn = mark.current?.querySelector('.fb-loader')?.getAnimations?.().find((a) => (a as CSSAnimation).animationName === 'fb-turn')
+        if (turn) {
+          const iteration = turn.effect?.getComputedTiming().currentIteration ?? 0
+          turn.effect?.updateTiming({ iterations: iteration + 1 })
+          await turn.finished.catch(() => {})
+        }
+        if (!stop) onRetry ? onRetry() : location.reload()
+        return
+      }
       if (!stop) timer = setTimeout(ask, 2000)
     }
     let timer = setTimeout(ask, 1500)
@@ -53,7 +61,7 @@ export function RetryScreen({ onRetry }: { onRetry?: () => void }) {
       {/* Drawn without the app's styles: the mark brings its own, and waits 0.4 s like everywhere else. */}
       <style>{LOADER_CSS}</style>
       <div role="status" aria-busy="true" style={{ maxWidth: '26rem', textAlign: 'center' }}>
-        <div className="fb-wait" style={{ display: 'grid', placeItems: 'center', marginBottom: '1.5rem', minHeight: 96, ['--fb-a' as string]: '#2a2620', ['--fb-b' as string]: '#a4502e' }}><LoaderMark size={96} /></div>
+        <div ref={mark} className="fb-wait" style={{ display: 'grid', placeItems: 'center', marginBottom: '1.5rem', minHeight: 67, ['--fb-a' as string]: '#2a2620', ['--fb-b' as string]: '#a4502e' }}><LoaderMark size={67} /></div>
         {w && <>
         <h1 style={{ fontSize: '1.35rem', fontWeight: 500, margin: '0 0 .4rem' }}>{w.title}</h1>
         <p style={{ margin: '0 0 1rem', color: '#5d5446', fontSize: '.95rem' }}>{w.text}</p>

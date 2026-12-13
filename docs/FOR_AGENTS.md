@@ -43,6 +43,16 @@ People and agents must be able to do the same things under the same rules: the o
 - `eslint-suppressions.json`: old lint findings. Only new findings fail.
 - `docs/brand`: logo sources.
 
+## Where shared logic goes
+
+Read [MODULES.md](MODULES.md) before adding a helper or a file. In short:
+
+- Search before writing: `lib/util/` (`stored` for localStorage, `html` for escaping), `lib/types.ts`, `collator(lang)` in `lib/languages.ts`, `lib/dates-format.ts`, `api()` in `lib/client.tsx`, `retryDelay` in `lib/sync/retry.ts`, and the table of repeated jobs in [MODULARITY.md](MODULARITY.md).
+- A pure helper with no domain goes to `lib/util/<topic>.ts` with a test; domain logic goes to that domain's `lib/` module, not into a component.
+- Imports point down: `app` → `components` → `components/ui` and `lib`; `lib` never imports `components` or `app`; the kit never imports feature components; browser code never imports `lib/db`, `lib/sync-server` or Node modules (types are fine). ESLint fails a new break (`eslint-suppressions.json` holds the old ones).
+- Platform first (`Intl`, `structuredClone`, `AbortSignal.timeout`, `Map.groupBy`), then an installed library, then a new MIT/Apache/BSD/ISC one recorded in MODULARITY.md. Do not replace the importers, `zip-guard`, the sync engine, the layout or the search engine with a library.
+- `tests/modularity.test.ts` fails when copied code, import cycles, files over 600 lines or boundary breaks grow. When you lower one, run `node scripts/audit-modules.mjs --baseline` and commit `docs/modularity-baseline.json`.
+
 ## Rules
 
 - Use English only in code comments and docs. A test enforces this.

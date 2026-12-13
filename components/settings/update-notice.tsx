@@ -5,6 +5,7 @@ import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy'
 import { api, useApp } from '@/lib/client'
+import { qk } from '@/lib/query-keys'
 
 export interface UpdateInfo {
   current: string
@@ -21,7 +22,7 @@ export interface UpdateInfo {
 const inDemo = () => typeof document !== 'undefined' && !!document.querySelector('[data-demo-banner]')
 
 /** The options of the update query; the hook and the test share them. */
-export const updateQuery = (enabled = true) => ({ queryKey: ['update'], queryFn: () => api<UpdateInfo>('update'), staleTime: 3_600_000, enabled: enabled && !inDemo() })
+export const updateQuery = (enabled = true) => ({ queryKey: qk.update, queryFn: () => api<UpdateInfo>('update'), staleTime: 3_600_000, enabled: enabled && !inDemo() })
 
 export const useUpdate = (enabled = true) => useQuery(updateQuery(enabled))
 

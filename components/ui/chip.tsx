@@ -1,7 +1,6 @@
 import * as React from "react"
-import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { ICON, ICON_STROKE } from "@/lib/ui-tokens"
+import { CloseButton } from "@/components/ui/icon-button"
 
 /**
  * The one chip: a short round label. Three jobs, one look:
@@ -64,9 +63,7 @@ export function Chip({ tone = "neutral", size, onClick, selected, leading, onRem
     <span data-kit="chip" className={cn(SHAPE, TONE[tone], SIZE[size ?? "sm"], className)} {...rest}>
       {leading}{children}
       {onRemove && (
-        <button type="button" aria-label={removeLabel ?? "Remove"} onClick={onRemove} className="-me-1 grid size-4 place-items-center rounded-full hover:bg-black/10 pointer-coarse:-my-3 pointer-coarse:-ms-3 pointer-coarse:size-11">
-          <X size={ICON.sm - 2} strokeWidth={ICON_STROKE} aria-hidden />
-        </button>
+        <CloseButton size="inline" action="remove" label={removeLabel} onClick={onRemove} className="-me-1 pointer-coarse:-my-3 pointer-coarse:-ms-3" />
       )}
     </span>
   )

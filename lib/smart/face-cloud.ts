@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../client'
 import { squareCrop } from '../faces'
 import type { Box } from '../types'
+import { qk } from '@/lib/query-keys'
+import { errorMessage } from '../http'
 
 export interface FaceCloudInfo {
   enabled: boolean
@@ -16,7 +18,7 @@ export interface FaceCloudInfo {
 
 /** Whether the owner connected a face service, and which: asked once a minute at most. */
 export function useFaceCloudInfo() {
-  return useQuery({ queryKey: ['face-cloud-info'], queryFn: () => api<FaceCloudInfo>('faces/info'), staleTime: 60_000, retry: false })
+  return useQuery({ queryKey: qk.faceCloudInfo, queryFn: () => api<FaceCloudInfo>('faces/info'), staleTime: 60_000, retry: false })
 }
 
 // A photo leaves the device only on this device's own say-so. Unlike speech, cloud faces are the
@@ -82,6 +84,6 @@ export async function scanFacesCloud(
     body: JSON.stringify({ photo, references }),
     signal,
   })
-  if (!res.ok) throw new FaceCloudError((await res.json().catch(() => null))?.error ?? res.statusText)
+  if (!res.ok) throw new FaceCloudError(await errorMessage(res))
   return res.json()
 }

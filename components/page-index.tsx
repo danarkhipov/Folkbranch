@@ -1,6 +1,7 @@
 'use client'
 // Finding your place in one page of a biography: its contents from the headings, and the heading being read.
 import { useEffect, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { useApp } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import type { Heading } from '@/lib/page-tree'
@@ -50,13 +51,15 @@ export function Outline({ headings, active, onGo, className }: { headings: Headi
       <ul className="flex flex-col">
         {headings.map((h) => (
           <li key={h.id}>
-            <button
+            <Button
+              variant="ghost"
+              size="xs"
               aria-current={active === h.id ? 'location' : undefined}
-              className={cn('block w-full truncate rounded-md border-s-2 py-1 pe-2 text-start text-[13px] leading-snug transition-colors motion-reduce:transition-none', active === h.id ? 'border-rust/70 text-ink' : 'border-transparent text-ink-faint hover:text-ink')}
+              className={cn('block h-auto min-h-7 w-full truncate rounded-md border-s-2 py-1 pe-2 text-start text-[13px] leading-snug hover:bg-transparent', active === h.id ? 'border-rust/70 text-ink' : 'border-transparent text-ink-faint hover:text-ink')}
               style={{ paddingInlineStart: 8 + (h.level - top) * 12 }}
               title={h.text}
               onClick={() => onGo(h.id)}
-            >{h.text}</button>
+            >{h.text}</Button>
           </li>
         ))}
       </ul>

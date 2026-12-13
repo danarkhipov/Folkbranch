@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { inputClass } from '@/components/ui/input'
-import { buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import { Brand } from './brand-icons'
+import { Field } from '@/components/ui/field'
 
 export const authPost = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
@@ -19,9 +20,9 @@ const OAUTH = [['yandex', 'Yandex ID', 'text-[#fc3f1d]'], ['vk', 'VK ID', 'text-
 /** One button per way the owner switched on, in the order most people in Russia would look for them. */
 export function OAuthButtons({ methods, t, link, linked = [] }: { methods: SignInMethods; t: (k: string) => string; link?: boolean; linked?: string[] }) {
   return <>{OAUTH.filter(([id]) => methods[id]).map(([id, name, color]) => (
-    <button key={id} type="button" className={buttonVariants({ variant: 'secondary', size: link ? 'md' : 'lg' })} disabled={linked.includes(id)} onClick={() => goOAuth(id, link)}>
+    <Button key={id} type="button" variant="secondary" size={link ? 'md' : 'lg'} disabled={linked.includes(id)} onClick={() => goOAuth(id, link)}>
       <Brand name={id} className={color} /> {linked.includes(id) ? `${t(name)}: ${t('linked')}` : `${link ? t('Link') : t('Sign in with')} ${t(name)}`}
-    </button>
+    </Button>
   ))}</>
 }
 
@@ -88,22 +89,20 @@ export function MailCode({ t, mode, onDone }: { t: (k: string) => string; mode: 
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void (sent ? check() : send()) }}>
       {!sent ? (
         <>
-          <label className="flex flex-col gap-1 text-sm">
-            {mode === 'sign-in' ? t('Email') : t('Your email')}
-            <input className={inputClass} type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value.trim())} />
-          </label>
-          <button className={buttonVariants({ variant: mode === 'sign-in' ? 'secondary' : 'primary', size: mode === 'sign-in' ? 'lg' : 'md' })} disabled={busy || !email}>{t('Send a code')}</button>
+          <Field label={mode === 'sign-in' ? t('Email') : t('Your email')}>
+            <Input type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value.trim())} />
+          </Field>
+          <Button variant={mode === 'sign-in' ? 'secondary' : 'primary'} size={mode === 'sign-in' ? 'lg' : 'md'} disabled={busy || !email}>{t('Send a code')}</Button>
         </>
       ) : (
         <>
           <p className="text-sm break-anywhere">{t('Code sent to')} {email}. {t('If there is no letter, look in Spam.')}</p>
-          <label className="flex flex-col gap-1 text-sm">
-            {t('Code from the email')}
-            <input className={inputClass} autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
-          </label>
+          <Field label={t('Code from the email')}>
+            <Input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus />
+          </Field>
           <div className="flex flex-wrap gap-2">
-            <button className={buttonVariants({ size: mode === 'sign-in' ? 'lg' : 'md' })} disabled={busy || code.length < 6}>{mode === 'sign-in' ? t('Sign in') : t('Confirm')}</button>
-            <button type="button" className={buttonVariants({ variant: 'ghost', size: mode === 'sign-in' ? 'lg' : 'md' })} onClick={() => { setSent(false); setCode(''); setError('') }}>{t('Another email')}</button>
+            <Button size={mode === 'sign-in' ? 'lg' : 'md'} disabled={busy || code.length < 6}>{mode === 'sign-in' ? t('Sign in') : t('Confirm')}</Button>
+            <Button type="button" variant="ghost" size={mode === 'sign-in' ? 'lg' : 'md'} onClick={() => { setSent(false); setCode(''); setError('') }}>{t('Another email')}</Button>
           </div>
         </>
       )}

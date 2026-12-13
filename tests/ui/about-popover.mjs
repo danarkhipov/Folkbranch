@@ -27,6 +27,16 @@ for (const [name, size] of Object.entries(widths)) {
   const logo = page.locator('nav.main-bar').getByRole('button', { name: 'About Folkbranch' })
   ok(`${name}: the logo is a button with a name`, (await logo.count()) === 1 && (await logo.getAttribute('aria-expanded')) === 'false')
   if (size.width <= 640) {
+    // A phone can report the full bar width after rotating. Labels must still stay hidden.
+    const labels = await page.locator('nav.main-bar').evaluate(nav => {
+      const mode = nav.className
+      nav.classList.remove('compact', 'no-name')
+      const items = [...nav.querySelectorAll('.nav-label')]
+      const hidden = items.length > 0 && items.every(item => item.getClientRects().length === 0)
+      nav.className = mode
+      return hidden
+    })
+    ok(`${name}: phones keep icon-only navigation even in full mode`, labels)
     // One row of equal items: the logo is the same size as its neighbours, and nothing is stretched.
     const boxes = await page.locator('nav.main-bar').evaluate((nav) => [...nav.querySelectorAll(':scope button:not(.show-bars), :scope .bar-rest button')].filter((b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).display !== 'none').map((b) => { const r = b.getBoundingClientRect(); return { l: b.getAttribute('aria-label'), x: r.x, w: r.width, h: r.height } }))
     const widthsSet = boxes.map((b) => Math.round(b.w))

@@ -319,7 +319,7 @@ for (const choice of ['keep', 'theirs']) {
   await editor(page).waitFor({ timeout: 30000 })
   ok('H: after a reload the saved text is there, no draft is offered', (await shown(page)).includes('Still the same burst.') && (await page.locator('[data-draft-offer]').count()) === 0)
   await page.locator('aside.panel').getByRole('button', { name: 'More', exact: true }).first().click()
-  await page.getByRole('button', { name: 'Change history' }).first().click({ timeout: 8000 })
+  await page.getByRole('menuitem', { name: 'Change history' }).first().click({ timeout: 8000 })
   const row = page.locator('aside.panel').getByRole('button', { name: 'Roll back this change' }).first()
   await row.waitFor({ timeout: 10000 })
   await row.click({ force: true })

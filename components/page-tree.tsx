@@ -2,8 +2,10 @@
 // A person's pages as a tree, the way Notion's sidebar works: one line per page, actions on hover, drag to reorder or nest
 // with a thin line where the page will land, and the same moves from the keyboard and the page's menu.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
-import { ChevronRight, Plus } from 'lucide-react'
+import { Portal } from '@/components/ui/overlay'
+import { ChevronRight } from 'lucide-react'
+import { IconButton } from '@/components/ui/icon-button'
+import { Input } from '@/components/ui/input'
 import { useApp } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { ancestors, childrenOf, edgeScroll, flatten, isWithin, LONG_PRESS_MS, longPress, parentOf, placement, shift, type Move, type Zone } from '@/lib/page-tree'
@@ -280,9 +282,9 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
             {Array.from({ length: depth }, (_, d) => <span key={d} aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-border" style={{ insetInlineStart: pad(d) + 10 }} />)}
             {children
               ? (
-                <button tabIndex={-1} aria-label={open ? t('Collapse') : t('Expand')} className="grid size-5 flex-none place-items-center rounded text-ink-faint hover:bg-border hover:text-ink" onClick={(e) => { e.stopPropagation(); toggle(p.id) }}>
+                <IconButton size="xs" tabIndex={-1} aria-label={open ? t('Collapse') : t('Expand')} className="size-5 min-h-0 min-w-0 flex-none rounded hover:bg-border" onClick={(e) => { e.stopPropagation(); toggle(p.id) }}>
                   <ChevronRight size={14} className={cn('transition-transform duration-150 motion-reduce:transition-none', open ? 'rotate-90' : 'rtl:-scale-x-100')} />
-                </button>
+                </IconButton>
               )
               : <span className="size-5 flex-none" />}
             <PageIconButton icon={p.icon} canEdit={mayEdit} onPick={(icon) => actions.icon(p, icon)} />
@@ -298,13 +300,14 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
             {mayEdit && renaming !== p.id && (
               // Where a pointer can hover, the actions stand over the end of the row only while it is pointed at, so the title keeps the width.
               <span className="ms-auto flex flex-none items-center gap-0.5 rounded-e-md bg-inherit [@media(hover:hover)]:absolute [@media(hover:hover)]:inset-y-0 [@media(hover:hover)]:end-0 [@media(hover:hover)]:pe-1.5 [@media(hover:hover)]:ps-1 [@media(hover:hover)]:group-[:not(:hover):not(:focus-within):not(:has([data-state=open]))]/row:opacity-0">
-                <button
+                <IconButton
+                  action="add"
+                  size="xs"
                   tabIndex={current === p.id ? 0 : -1}
-                  title={t('Add a page inside')}
                   aria-label={t('Add a page inside')}
-                  className="grid size-6 place-items-center rounded text-ink-faint opacity-0 hover:bg-border hover:text-ink group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:hidden"
+                  className="size-6 min-h-0 min-w-0 rounded opacity-0 hover:bg-border group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:hidden"
                   onClick={(e) => { e.stopPropagation(); toggle(p.id, true); actions.add(p.id) }}
-                ><Plus size={14} /></button>
+                />
                 <PageMenu tabbable={current === p.id} page={p} pages={pages} actions={actions} onRename={() => rename(p)} className={(open) => cn('group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100', open ? 'opacity-100' : 'opacity-0')} />
               </span>
             )}
@@ -314,12 +317,11 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
       })}
       {/* Room under the last page: a drop here puts the page at the end of the top level. */}
       <div data-tree-end aria-hidden className="min-h-6 flex-1" />
-      {dragged && ghost && createPortal(
-        <div aria-hidden data-tree-ghost="" className="pointer-events-none fixed left-0 top-0 z-[100] flex items-center gap-1.5 rounded-md border border-border bg-card/95 px-2 text-sm text-ink shadow-[0_6px_18px_rgb(60_45_20/.16)]" style={{ width: ghost.w, height: ghost.h, transform: `translate3d(${ghost.x - ghost.ox}px, ${ghost.y - ghost.oy}px, 0)${ghost.touch ? ' scale(1.03)' : ''}` }}>
+      {dragged && ghost && (
+        <Portal><div aria-hidden data-tree-ghost="" className="pointer-events-none fixed left-0 top-0 z-[100] flex items-center gap-1.5 rounded-md border border-border bg-card/95 px-2 text-sm text-ink shadow-[0_6px_18px_rgb(60_45_20/.16)]" style={{ width: ghost.w, height: ghost.h, transform: `translate3d(${ghost.x - ghost.ox}px, ${ghost.y - ghost.oy}px, 0)${ghost.touch ? ' scale(1.03)' : ''}` }}>
           <PageIcon icon={dragged.icon} />
           <span className="min-w-0 truncate">{dragged.title || t('Untitled')}</span>
-        </div>,
-        document.body,
+        </div></Portal>
       )}
     </div>
   )
@@ -350,8 +352,9 @@ function RenameInput({ page, onDone }: { page: PageMeta; onDone: (title: string 
     return () => window.removeEventListener('keydown', key, true)
   })
   return (
-    <input
+    <Input
       ref={input}
+      size="sm"
       autoFocus
       value={value}
       aria-label={t('Title_name')}
@@ -364,7 +367,7 @@ function RenameInput({ page, onDone }: { page: PageMeta; onDone: (title: string 
         if (e.key === 'Enter') finish(value.trim())
       }}
       onBlur={() => finish(value.trim())}
-      className="h-6 min-w-0 flex-1 rounded border border-border bg-card px-1.5 text-sm text-ink outline-none focus:border-ink-faint"
+      className="h-6 flex-1 px-1.5 pointer-coarse:h-8"
     />
   )
 }

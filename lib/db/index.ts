@@ -1,3 +1,4 @@
+import { databaseStamp } from './data-stamp'
 import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
@@ -68,11 +69,7 @@ export function getDb(): DB {
 }
 
 /** Moves with every write by anyone, so what was read at one stamp is still true at the same stamp. Null inside a transaction, which can still be rolled back. */
-export function dataStamp() {
-  const sqlite = getDb().$client
-  if (sqlite.inTransaction) return null
-  return `${sqlite.pragma('data_version', { simple: true })}.${sqlite.prepare('select total_changes()').pluck().get()}`
-}
+export function dataStamp() { return databaseStamp(getDb().$client) }
 
 /** Clears what has expired and lets SQLite refresh its plans. Cheap, and rare enough not to matter. */
 export function tidyDatabase() {

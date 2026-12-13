@@ -1,113 +1,58 @@
 {
- "generated": "2026-12-10",
+ "generated": "2026-12-11",
  "totals": {
-  "files": 167,
-  "rawButtons": 321,
-  "rawButtonsOutsideKit": 316,
+  "files": 177,
+  "rawButtons": 12,
+  "rawButtonsOutsideKit": 4,
   "rawSelects": 0,
-  "rawInputs": 78,
-  "rawTextareas": 12,
-  "rawDetails": 15,
-  "kitComponentUses": 603,
-  "distinctClassSignaturesAllJobs": 319,
-  "cssClasses": 340,
-  "cssFamilies": 128,
-  "cssLines": 1108,
-  "iconUses": 369,
-  "iconSizes": 19,
-  "iconStrokes": 5
+  "rawInputs": 7,
+  "rawTextareas": 1,
+  "rawDetails": 6,
+  "kitComponentUses": 1132,
+  "distinctClassSignaturesAllJobs": 139,
+  "cssClasses": 316,
+  "cssFamilies": 127,
+  "cssLines": 1071,
+  "iconUses": 264,
+  "iconSizes": 18,
+  "iconStrokes": 5,
+  "rawControlsOutsideKit": 9,
+  "rawButtonFlavours": 2,
+  "buttonLooks": 8,
+  "chipPillLooks": 8,
+  "cssImportant": 10
  },
  "jobs": [
   {
-   "job": "plain button",
-   "uses": 158,
-   "files": 54,
-   "distinctLooks": 91,
-   "distinctLooksOutsideKit": 90,
+   "job": "card / bordered box",
+   "uses": 46,
+   "files": 33,
+   "distinctLooks": 39,
+   "distinctLooksOutsideKit": 34,
    "radii": {
-    "(inherits)": 128,
-    "rounded-md": 19,
-    "rounded": 10,
-    "rounded-full": 1
+    "(inherits)": 30,
+    "rounded-md": 9,
+    "rounded-xl": 5,
+    "rounded-full": 1,
+    "rounded": 1
    },
    "heights": {
-    "min-h-8": 9,
-    "min-h-9": 8,
-    "size-6": 6,
-    "size-7": 3,
-    "size-4": 2,
     "min-h-11": 2,
-    "h-7": 2,
+    "h-56": 1,
+    "size-7": 1,
+    "min-h-0": 1,
     "size-5": 1
    },
    "textSizes": {
-    "text-xs": 24,
-    "text-sm": 5,
-    "text-[13px]": 1
-   },
-   "tags": {
-    "button": 158
-   },
-   "commonLooks": [
-    {
-     "n": 23,
-     "sig": "(none)"
-    },
-    {
-     "n": 8,
-     "sig": "add-btn"
-    },
-    {
-     "n": 7,
-     "sig": "hover:text-ink text-ink-soft text-xs underline"
-    },
-    {
-     "n": 7,
-     "sig": "hover:text-ink underline"
-    }
-   ],
-   "examples": [
-    "components/photo-dialog.tsx:219 <button>",
-    "components/tie-linkbar.tsx:111 <button>",
-    "components/assistant-panel.tsx:350 <button>",
-    "components/chart-bars.tsx:72 <button>",
-    "components/chronicle-card.tsx:57 <button>",
-    "components/chronicle-card.tsx:70 <button>"
-   ]
-  },
-  {
-   "job": "card / bordered box",
-   "uses": 58,
-   "files": 43,
-   "distinctLooks": 50,
-   "distinctLooksOutsideKit": 47,
-   "radii": {
-    "(inherits)": 38,
-    "rounded-md": 12,
-    "rounded-xl": 4,
-    "rounded": 3,
-    "rounded-full": 1
-   },
-   "heights": {
-    "size-5": 3,
-    "min-h-9": 3,
-    "h-9": 2,
-    "size-7": 2,
-    "min-h-11": 1,
-    "min-h-10": 1,
-    "h-56": 1,
-    "min-h-8": 1
-   },
-   "textSizes": {
-    "text-sm": 14,
+    "text-sm": 8,
     "text-xs": 6
    },
    "tags": {
-    "div": 24,
-    "span": 10,
-    "button": 8,
+    "div": 22,
+    "span": 7,
     "section": 5,
     "form": 3,
+    "Button": 2,
     "ul": 2
    },
    "commonLooks": [
@@ -121,73 +66,30 @@
     },
     {
      "n": 2,
-     "sig": "bg-ink bg-white border border-ink border-input rounded text-white"
+     "sig": "border border-border p-2 rounded-md text-sm"
     },
     {
      "n": 2,
-     "sig": "border border-border p-2 rounded-md text-sm"
+     "sig": "bg-white border border-border px-3 py-2.5 rounded-lg"
     }
    ],
    "examples": [
-    "components/assistant-panel.tsx:362 <div>",
-    "components/assistant-panel.tsx:459 <div>",
-    "components/assistant-setup.tsx:115 <label>",
-    "components/chart-view-menu.tsx:54 <button>",
-    "components/family-overview.tsx:29 <section>",
-    "components/settings/tokens.tsx:83 <div>"
-   ]
-  },
-  {
-   "job": "bar-btn",
-   "uses": 95,
-   "files": 36,
-   "distinctLooks": 31,
-   "distinctLooksOutsideKit": 30,
-   "radii": {
-    "(inherits)": 95
-   },
-   "heights": {},
-   "textSizes": {},
-   "tags": {
-    "button": 91,
-    "a": 3,
-    "Link": 1
-   },
-   "commonLooks": [
-    {
-     "n": 27,
-     "sig": "bar-btn"
-    },
-    {
-     "n": 14,
-     "sig": "bar-btn border border-border"
-    },
-    {
-     "n": 10,
-     "sig": "bar-btn on"
-    },
-    {
-     "n": 4,
-     "sig": "!px-0 bar-btn"
-    }
-   ],
-   "examples": [
-    "components/text-dialog.tsx:100 <button>",
-    "components/merge-dialog.tsx:54 <button>",
-    "components/photo-dialog.tsx:231 <button>",
-    "components/chart-view-menu.tsx:47 <button>",
-    "components/chart-bars.tsx:82 <button>",
-    "components/chart-bars.tsx:114 <button>"
+    "components/assistant-panel.tsx:366 <div>",
+    "components/assistant-panel.tsx:463 <div>",
+    "components/family-overview.tsx:31 <section>",
+    "components/settings/tokens.tsx:86 <div>",
+    "components/genogram-parts.tsx:23 <Button>",
+    "components/genogram.tsx:337 <form>"
    ]
   },
   {
    "job": "section header",
-   "uses": 72,
-   "files": 37,
-   "distinctLooks": 28,
-   "distinctLooksOutsideKit": 27,
+   "uses": 68,
+   "files": 35,
+   "distinctLooks": 27,
+   "distinctLooksOutsideKit": 26,
    "radii": {
-    "(inherits)": 72
+    "(inherits)": 68
    },
    "heights": {
     "min-h-8": 1
@@ -195,18 +97,18 @@
    "textSizes": {
     "text-base": 23,
     "text-xs": 17,
-    "text-lg": 8,
-    "text-2xl": 5,
+    "text-lg": 5,
+    "text-2xl": 4,
     "text-xl": 4,
     "text-[11px]": 4,
     "text-[15px]": 3,
     "text-sm": 2
    },
    "tags": {
-    "h3": 34,
+    "h3": 32,
     "h4": 21,
-    "h1": 10,
-    "h2": 7
+    "h1": 9,
+    "h2": 6
    },
    "commonLooks": [
     {
@@ -219,30 +121,30 @@
     },
     {
      "n": 6,
-     "sig": "font-medium font-serif text-lg"
+     "sig": "font-medium text-base"
     },
     {
-     "n": 6,
-     "sig": "font-medium text-base"
+     "n": 5,
+     "sig": "font-medium"
     }
    ],
    "examples": [
-    "components/side-panels.tsx:223 <h3>",
-    "components/settings/genogram.tsx:155 <h3>",
-    "components/person-family.tsx:59 <h4>",
-    "components/tell-screen.tsx:58 <h1>",
+    "components/settings/settings-dialog.tsx:90 <h2>",
+    "components/settings/genogram.tsx:160 <h3>",
+    "components/person-family.tsx:63 <h4>",
+    "components/tell-screen.tsx:61 <h1>",
     "app/not-found.tsx:16 <h1>",
-    "components/chart-view-menu.tsx:49 <h3>"
+    "components/chart-view-menu.tsx:55 <h3>"
    ]
   },
   {
    "job": "floating surface (.float / popover / menu panel)",
-   "uses": 26,
-   "files": 17,
-   "distinctLooks": 24,
-   "distinctLooksOutsideKit": 21,
+   "uses": 21,
+   "files": 12,
+   "distinctLooks": 18,
+   "distinctLooksOutsideKit": 16,
    "radii": {
-    "(inherits)": 25,
+    "(inherits)": 20,
     "rounded-md": 1
    },
    "heights": {
@@ -250,252 +152,43 @@
     "min-h-9": 1
    },
    "textSizes": {
-    "text-sm": 6,
+    "text-sm": 4,
     "text-xs": 3,
     "text-base": 2
    },
    "tags": {
-    "div": 14,
-    "aside": 3,
-    "button": 3,
-    "Primitive.Content": 2,
+    "div": 10,
+    "Button": 4,
     "nav": 1,
-    "section": 1
+    "aside": 1,
+    "section": 1,
+    "Primitive.Content": 1
    },
    "commonLooks": [
     {
      "n": 2,
-     "sig": "float font-serif h-12 hover:bg-muted px-5 text-base"
+     "sig": "float font-normal font-serif h-12 px-5 text-base"
     },
     {
      "n": 2,
      "sig": "float px-2 py-1 text-xs"
     },
     {
+     "n": 2,
+     "sig": "bg-background border data-[state=open]:animate-in data-[state=open]:duration-100 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 outline-none p-6 round"
+    },
+    {
      "n": 1,
      "sig": "float folded full main-bar p-1"
-    },
-    {
-     "n": 1,
-     "sig": "crowded float folded p-1 view-bar"
     }
    ],
    "examples": [
-    "components/chart-bars.tsx:69 <nav>",
-    "components/chart-bars.tsx:94 <div>",
-    "components/chart-bars.tsx:239 <div>",
-    "components/chronicle-page.tsx:82 <aside>",
-    "components/family-app.tsx:542 <button>",
-    "components/graph-canvas.tsx:284 <div>"
-   ]
-  },
-  {
-   "job": "switch / checkbox / radio",
-   "uses": 33,
-   "files": 28,
-   "distinctLooks": 17,
-   "distinctLooksOutsideKit": 17,
-   "radii": {
-    "(inherits)": 24,
-    "rounded-md": 7,
-    "rounded-full": 2,
-    "rounded-2xl": 1
-   },
-   "heights": {
-    "size-4": 8,
-    "h-7": 3,
-    "size-10": 2,
-    "min-h-11": 2,
-    "min-h-8": 1,
-    "size-9": 1,
-    "h-9": 1,
-    "min-h-14": 1
-   },
-   "textSizes": {
-    "text-sm": 3,
-    "text-[13px]": 1,
-    "text-lg": 1
-   },
-   "tags": {
-    "button": 18,
-    "input": 15
-   },
-   "commonLooks": [
-    {
-     "n": 8,
-     "sig": "accent-[var(--ink)]"
-    },
-    {
-     "n": 7,
-     "sig": "(none)"
-    },
-    {
-     "n": 2,
-     "sig": "bg-ink hover:bg-ink hover:bg-muted hover:text-ink hover:text-white rounded-md text-ink-soft text-white"
-    },
-    {
-     "n": 2,
-     "sig": "bg-white border border-border border-ink hover:border-ink-faint p-2.5 rounded-lg"
-    }
-   ],
-   "examples": [
-    "components/settings/cloud-speech.tsx:105 <input>",
-    "components/settings/genogram.tsx:140 <input>",
-    "components/genogram-chart.tsx:72 <button>",
-    "components/genogram-ties.tsx:293 <button>",
-    "components/import-dialog.tsx:296 <button>",
-    "components/map-follow-chip.tsx:59 <button>"
-   ]
-  },
-  {
-   "job": "text input",
-   "uses": 62,
-   "files": 34,
-   "distinctLooks": 12,
-   "distinctLooksOutsideKit": 12,
-   "radii": {
-    "(inherits)": 57,
-    "rounded-md": 3,
-    "rounded": 1,
-    "rounded-full": 1
-   },
-   "heights": {
-    "h-8": 6,
-    "h-9": 1,
-    "h-6": 1,
-    "h-7": 1
-   },
-   "textSizes": {
-    "text-sm": 4,
-    "text-xs": 1
-   },
-   "tags": {
-    "input": 62
-   },
-   "commonLooks": [
-    {
-     "n": 43,
-     "sig": "(none)"
-    },
-    {
-     "n": 7,
-     "sig": "font-mono"
-    },
-    {
-     "n": 2,
-     "sig": "pl-8"
-    },
-    {
-     "n": 2,
-     "sig": "h-8 pl-8"
-    }
-   ],
-   "examples": [
-    "components/tell-screen.tsx:95 <input>",
-    "components/settings/cloud-speech.tsx:109 <input>",
-    "components/genogram.tsx:294 <input>",
-    "components/map-place-card.tsx:62 <input>",
-    "components/marker-detail-fields.tsx:54 <input>",
-    "components/page-icon-picker.tsx:26 <input>"
-   ]
-  },
-  {
-   "job": "pick (touch-target class on a text/link button)",
-   "uses": 17,
-   "files": 9,
-   "distinctLooks": 12,
-   "distinctLooksOutsideKit": 12,
-   "radii": {
-    "(inherits)": 15,
-    "rounded-full": 1,
-    "rounded-md": 1
-   },
-   "heights": {
-    "h-6": 1,
-    "min-h-8": 1,
-    "min-h-6": 1
-   },
-   "textSizes": {
-    "text-xs": 5,
-    "text-sm": 2
-   },
-   "tags": {
-    "button": 16,
-    "Primitive.Trigger": 1
-   },
-   "commonLooks": [
-    {
-     "n": 4,
-     "sig": "hover:text-ink pick underline"
-    },
-    {
-     "n": 2,
-     "sig": "hover:text-ink pick text-ink-soft text-xs underline"
-    },
-    {
-     "n": 2,
-     "sig": "!px-0 hover:text-ink pick underline"
-    },
-    {
-     "n": 1,
-     "sig": "hover:text-ink pick text-xs underline"
-    }
-   ],
-   "examples": [
-    "components/feature-guide.tsx:51 <button>",
-    "components/import-dialog.tsx:232 <button>",
-    "components/scope-note.tsx:13 <button>",
-    "components/person-details.tsx:285 <button>",
-    "components/person-details.tsx:286 <button>",
-    "components/person-details.tsx:290 <button>"
-   ]
-  },
-  {
-   "job": "chip / badge / tag",
-   "uses": 10,
-   "files": 7,
-   "distinctLooks": 10,
-   "distinctLooksOutsideKit": 10,
-   "radii": {
-    "rounded-full": 5,
-    "(inherits)": 5
-   },
-   "heights": {
-    "min-h-8": 2
-   },
-   "textSizes": {
-    "text-xs": 5
-   },
-   "tags": {
-    "span": 7,
-    "button": 2,
-    "div": 1
-   },
-   "commonLooks": [
-    {
-     "n": 1,
-     "sig": "bg-rust px-1 rounded-full text-white text-xs"
-    },
-    {
-     "n": 1,
-     "sig": "geno-strip hover:bg-muted hover:text-ink min-h-8 pl-0.5 pr-2 py-0.5 rounded-full text-ink-soft text-xs"
-    },
-    {
-     "n": 1,
-     "sig": "bg-muted px-2 rounded-full text-ink-soft text-xs"
-    },
-    {
-     "n": 1,
-     "sig": "lining map-chip"
-    }
-   ],
-   "examples": [
-    "components/chart-bars.tsx:79 <span>",
-    "components/genogram.tsx:92 <button>",
-    "components/import-dialog.tsx:195 <span>",
-    "components/map-follow-chip.tsx:44 <div>",
-    "components/page-editor.tsx:45 <span>",
-    "components/page-editor.tsx:53 <span>"
+    "components/chart-bars.tsx:73 <nav>",
+    "components/chart-bars.tsx:98 <div>",
+    "components/chart-bars.tsx:243 <div>",
+    "components/chronicle-page.tsx:80 <aside>",
+    "components/family-app.tsx:490 <Button>",
+    "components/graph-canvas.tsx:281 <div>"
    ]
   },
   {
@@ -534,60 +227,95 @@
     }
    ],
    "examples": [
-    "components/settings/genogram.tsx:84 <span>"
+    "components/settings/genogram.tsx:89 <span>"
    ]
   },
   {
-   "job": "textarea / inline text",
-   "uses": 19,
-   "files": 8,
+   "job": "chip / badge / tag",
+   "uses": 8,
+   "files": 5,
    "distinctLooks": 8,
-   "distinctLooksOutsideKit": 7,
+   "distinctLooksOutsideKit": 8,
    "radii": {
-    "(inherits)": 18,
-    "rounded-md": 1
+    "(inherits)": 5,
+    "rounded-full": 3
    },
    "heights": {
-    "min-h-16": 2,
-    "min-h-24": 1,
-    "min-h-20": 1,
-    "min-h-0": 1
+    "min-h-8": 1
    },
    "textSizes": {
-    "text-2xl": 2,
-    "text-base": 1
+    "text-xs": 3
    },
    "tags": {
-    "textarea": 12,
-    "div": 5,
-    "span": 1,
-    "input": 1
+    "span": 6,
+    "Button": 1,
+    "div": 1
    },
    "commonLooks": [
     {
-     "n": 8,
-     "sig": "(none)"
-    },
-    {
-     "n": 4,
-     "sig": "fit"
-    },
-    {
-     "n": 2,
-     "sig": "font-serif text-2xl"
+     "n": 1,
+     "sig": "bg-rust px-1 rounded-full text-white text-xs"
     },
     {
      "n": 1,
-     "sig": "min-h-24"
+     "sig": "geno-strip hover:bg-muted hover:text-ink min-h-8 pl-0.5 pr-2 py-0.5 rounded-full text-ink-soft text-xs"
+    },
+    {
+     "n": 1,
+     "sig": "bg-muted px-2 rounded-full text-ink-soft text-xs"
+    },
+    {
+     "n": 1,
+     "sig": "lining map-chip"
     }
    ],
    "examples": [
-    "components/photo-dialog.tsx:259 <input>",
-    "components/person-fields.tsx:22 <span>",
-    "components/dev/kit-gallery.tsx:165 <textarea>",
-    "components/story-dialog.tsx:139 <textarea>",
-    "components/story-dialog.tsx:195 <textarea>",
-    "components/suggest-dialog.tsx:56 <textarea>"
+    "components/chart-bars.tsx:83 <span>",
+    "components/genogram.tsx:97 <Button>",
+    "components/import-dialog.tsx:200 <span>",
+    "components/map-follow-chip.tsx:38 <div>",
+    "components/page-editor.tsx:50 <span>",
+    "components/page-editor.tsx:58 <span>"
+   ]
+  },
+  {
+   "job": "plain button",
+   "uses": 8,
+   "files": 6,
+   "distinctLooks": 7,
+   "distinctLooksOutsideKit": 4,
+   "radii": {
+    "(inherits)": 7,
+    "rounded-control": 1
+   },
+   "heights": {},
+   "textSizes": {},
+   "tags": {
+    "button": 8
+   },
+   "commonLooks": [
+    {
+     "n": 2,
+     "sig": "(none)"
+    },
+    {
+     "n": 1,
+     "sig": "folded"
+    },
+    {
+     "n": 1,
+     "sig": "geno-mark one"
+    },
+    {
+     "n": 1,
+     "sig": "add tool"
+    }
+   ],
+   "examples": [
+    "components/graph-parts.tsx:171 <button>",
+    "components/graph-parts.tsx:212 <button>",
+    "components/graph-parts.tsx:375 <button>",
+    "components/retry-screen.tsx:58 <button>"
    ]
   },
   {
@@ -628,93 +356,160 @@
    "examples": []
   },
   {
-   "job": "pill button",
-   "uses": 6,
-   "files": 4,
+   "job": "switch / checkbox / radio",
+   "uses": 7,
+   "files": 5,
    "distinctLooks": 6,
-   "distinctLooksOutsideKit": 5,
+   "distinctLooksOutsideKit": 3,
    "radii": {
-    "rounded-full": 6
+    "(inherits)": 5,
+    "rounded-2xl": 1,
+    "rounded-full": 1
    },
    "heights": {
-    "h-7": 1,
-    "size-7": 1,
-    "size-5": 1,
-    "size-4": 1
+    "min-h-14": 1
    },
    "textSizes": {
-    "text-xs": 2
+    "text-lg": 1
    },
    "tags": {
-    "button": 6
-   },
-   "commonLooks": [
-    {
-     "n": 1,
-     "sig": "bg-white border border-border h-7 hover:text-ink px-3 rounded-full text-ink-soft text-xs"
-    },
-    {
-     "n": 1,
-     "sig": "bg-[#e7dfcd] enabled:hover:opacity-85 h-[48px] rounded-full shadow-[0_0_0_3px_#fffdf8,0_2px_10px_rgb(60_45_20/.25)]"
-    },
-    {
-     "n": 1,
-     "sig": "!min-h-0 !min-w-0 [@media(hover:hover)]:group-focus-within/row:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:opacity-45 di"
-    },
-    {
-     "n": 1,
-     "sig": "!min-h-9 !min-w-0 border border-border disabled:opacity-40 font-medium hover:bg-accent hover:text-ink px-3 rounded-full text-ink-soft text-xs"
-    }
-   ],
-   "examples": [
-    "components/assistant-panel.tsx:204 <button>",
-    "components/person-avatar.tsx:29 <button>",
-    "components/side-panels.tsx:51 <button>",
-    "components/side-panels.tsx:63 <button>",
-    "components/side-panels.tsx:169 <button>"
-   ]
-  },
-  {
-   "job": "selectable option (segmented / choice card / chip with an on state)",
-   "uses": 7,
-   "files": 4,
-   "distinctLooks": 6,
-   "distinctLooksOutsideKit": 5,
-   "radii": {
-    "(inherits)": 6,
-    "rounded-xl": 1
-   },
-   "heights": {
-    "min-h-9": 1
-   },
-   "textSizes": {},
-   "tags": {
-    "button": 7
+    "Button": 3,
+    "input": 2,
+    "IconButton": 2
    },
    "commonLooks": [
     {
      "n": 2,
-     "sig": "bg-ink text-white"
+     "sig": "(none)"
     },
     {
      "n": 1,
-     "sig": "bg-white border border-input min-h-9 px-2.5 rounded-lg text-ink-soft"
+     "sig": "disabled:opacity-50 py-1.5"
     },
     {
      "n": 1,
-     "sig": "bg-muted border-2 border-border border-dashed border-ink hover:border-ink-faint px-6 py-12 rounded-xl"
+     "sig": "opacity-60 py-1.5"
     },
     {
      "n": 1,
-     "sig": "bg-white border border-border"
+     "sig": "bg-white bg-white/60 border border-border border-ink font-medium min-h-14 px-4 py-2 rounded-2xl text-lg"
     }
    ],
    "examples": [
-    "components/genogram-ties.tsx:266 <button>",
-    "components/import-dialog.tsx:179 <button>",
-    "components/tell-screen.tsx:94 <button>",
-    "components/tell-screen.tsx:90 <button>",
-    "components/tell-screen.tsx:96 <button>"
+    "components/genogram-chart.tsx:74 <Button>",
+    "components/map-layers.tsx:66 <Button>",
+    "components/tell-screen.tsx:81 <Button>"
+   ]
+  },
+  {
+   "job": "bar-btn",
+   "uses": 4,
+   "files": 4,
+   "distinctLooks": 4,
+   "distinctLooksOutsideKit": 3,
+   "radii": {
+    "(inherits)": 4
+   },
+   "heights": {},
+   "textSizes": {},
+   "tags": {
+    "Button": 1,
+    "a": 1,
+    "button": 1,
+    "Link": 1
+   },
+   "commonLooks": [
+    {
+     "n": 1,
+     "sig": "assistant-entry bar-btn float folded is-open"
+    },
+    {
+     "n": 1,
+     "sig": "bar-btn float skip-link"
+    },
+    {
+     "n": 1,
+     "sig": "bar-btn toast-action"
+    },
+    {
+     "n": 1,
+     "sig": "bar-btn border border-border"
+    }
+   ],
+   "examples": [
+    "components/chart-bars.tsx:156 <Button>",
+    "components/family-app.tsx:471 <a>",
+    "app/not-found.tsx:18 <Link>"
+   ]
+  },
+  {
+   "job": "select / dropdown",
+   "uses": 3,
+   "files": 3,
+   "distinctLooks": 3,
+   "distinctLooksOutsideKit": 2,
+   "radii": {
+    "(inherits)": 3
+   },
+   "heights": {},
+   "textSizes": {},
+   "tags": {
+    "div": 2,
+    "button": 1
+   },
+   "commonLooks": [
+    {
+     "n": 1,
+     "sig": "max-h-[min(18rem,40dvh)] overscroll-contain p-1"
+    },
+    {
+     "n": 1,
+     "sig": "max-h-[min(320px,50dvh)]"
+    },
+    {
+     "n": 1,
+     "sig": "(none)"
+    }
+   ],
+   "examples": [
+    "components/mention-menu.tsx:38 <div>",
+    "components/page-menu.tsx:124 <div>"
+   ]
+  },
+  {
+   "job": "textarea / inline text",
+   "uses": 3,
+   "files": 3,
+   "distinctLooks": 3,
+   "distinctLooksOutsideKit": 1,
+   "radii": {
+    "(inherits)": 3
+   },
+   "heights": {
+    "min-h-16": 1
+   },
+   "textSizes": {},
+   "tags": {
+    "span": 1,
+    "input": 1,
+    "textarea": 1
+   },
+   "commonLooks": [
+    {
+     "n": 1,
+     "sig": "fit"
+    },
+    {
+     "n": 1,
+     "sig": "font-mono ps-8"
+    },
+    {
+     "n": 1,
+     "sig": "field-sizing-content min-h-16 resize-none"
+    }
+   ],
+   "examples": [
+    "components/person-fields.tsx:26 <span>"
    ]
   },
   {
@@ -752,121 +547,176 @@
    "examples": []
   },
   {
-   "job": "menu item",
-   "uses": 11,
-   "files": 1,
+   "job": "text input",
+   "uses": 4,
+   "files": 2,
    "distinctLooks": 2,
-   "distinctLooksOutsideKit": 2,
+   "distinctLooksOutsideKit": 0,
    "radii": {
-    "(inherits)": 11
+    "(inherits)": 4
    },
    "heights": {},
    "textSizes": {},
    "tags": {
-    "button": 11
+    "input": 4
    },
    "commonLooks": [
     {
-     "n": 9,
-     "sig": "menu-item"
+     "n": 3,
+     "sig": "(none)"
     },
     {
-     "n": 2,
-     "sig": "!text-destructive menu-item"
+     "n": 1,
+     "sig": "accent-[var(--ink)]"
     }
    ],
-   "examples": [
-    "components/graph-canvas.tsx:333 <button>",
-    "components/graph-canvas.tsx:337 <button>"
-   ]
+   "examples": []
   },
   {
    "job": "tab",
-   "uses": 2,
-   "files": 2,
-   "distinctLooks": 2,
-   "distinctLooksOutsideKit": 2,
+   "uses": 1,
+   "files": 1,
+   "distinctLooks": 1,
+   "distinctLooksOutsideKit": 1,
    "radii": {
-    "(inherits)": 2
+    "(inherits)": 1
    },
    "heights": {},
    "textSizes": {},
    "tags": {
-    "Button": 1,
-    "button": 1
+    "Button": 1
    },
    "commonLooks": [
-    {
-     "n": 1,
-     "sig": "h-auto legend-tab"
-    },
     {
      "n": 1,
      "sig": "chronicle-tab float"
     }
    ],
    "examples": [
-    "components/legend-panel.tsx:71 <Button>",
-    "components/map-view.tsx:1061 <button>"
+    "components/map-view.tsx:560 <Button>"
    ]
   },
   {
-   "job": "select / dropdown",
-   "uses": 2,
-   "files": 2,
-   "distinctLooks": 2,
-   "distinctLooksOutsideKit": 2,
+   "job": "pick (touch-target class on a text/link button)",
+   "uses": 1,
+   "files": 1,
+   "distinctLooks": 1,
+   "distinctLooksOutsideKit": 1,
    "radii": {
-    "(inherits)": 2
+    "rounded-md": 1
    },
-   "heights": {},
-   "textSizes": {},
+   "heights": {
+    "min-h-6": 1
+   },
+   "textSizes": {
+    "text-xs": 1
+   },
    "tags": {
-    "div": 2
+    "Primitive.Trigger": 1
    },
    "commonLooks": [
     {
      "n": 1,
-     "sig": "max-h-[min(18rem,40dvh)] overscroll-contain p-1"
-    },
-    {
-     "n": 1,
-     "sig": "max-h-[min(320px,50dvh)]"
+     "sig": "focus-visible:ring-2 focus-visible:ring-ring/40 hover:bg-muted hover:text-ink min-h-6 outline-none pick pl-1 pr-0.5 rounded-md text-ink-soft text-xs tie-kind"
     }
    ],
    "examples": [
-    "components/mention-menu.tsx:38 <div>",
-    "components/page-menu.tsx:127 <div>"
+    "components/tie-linkbar.tsx:135 <Primitive.Trigger>"
    ]
+  },
+  {
+   "job": "selectable option (segmented / choice card / chip with an on state)",
+   "uses": 1,
+   "files": 1,
+   "distinctLooks": 1,
+   "distinctLooksOutsideKit": 0,
+   "radii": {
+    "(inherits)": 1
+   },
+   "heights": {},
+   "textSizes": {},
+   "tags": {
+    "button": 1
+   },
+   "commonLooks": [
+    {
+     "n": 1,
+     "sig": "bg-ink bg-white border border-border border-ink disabled:opacity-45 hover:bg-ink hover:bg-muted pointer-coarse:min-h-(--h-touch) pointer-coarse:px-3.5 text-ink "
+    }
+   ],
+   "examples": []
+  },
+  {
+   "job": "pill button",
+   "uses": 1,
+   "files": 1,
+   "distinctLooks": 1,
+   "distinctLooksOutsideKit": 0,
+   "radii": {
+    "rounded-full": 1
+   },
+   "heights": {
+    "size-4": 1
+   },
+   "textSizes": {},
+   "tags": {
+    "button": 1
+   },
+   "commonLooks": [
+    {
+     "n": 1,
+     "sig": "hover:bg-black/10 rounded-full"
+    }
+   ],
+   "examples": []
   }
  ],
  "kit": [
   {
    "component": "button:Button",
-   "uses": 147,
-   "files": 39,
+   "uses": 329,
+   "files": 94,
    "props": {
-    "variant=bar": 6,
-    "variant=secondary": 71,
-    "size=sm": 54,
-    "size=md": 1,
-    "tone=danger": 1,
-    "variant=primary": 7,
-    "variant=link": 4,
-    "variant=ghost": 20,
-    "size=xs": 25,
-    "size=lg": 1,
-    "variant=danger": 7
+    "variant=bar": 49,
+    "variant=secondary": 94,
+    "size=sm": 68,
+    "size=md": 2,
+    "variant=link": 56,
+    "variant=pill": 2,
+    "size=xs": 46,
+    "variant=bare": 30,
+    "size=lg": 9,
+    "variant=ghost": 31,
+    "variant=primary": 19,
+    "variant=dashed": 6,
+    "variant=danger": 4,
+    "tone=accent": 6,
+    "tone=danger": 4
+   }
+  },
+  {
+   "component": "field:Field",
+   "uses": 88,
+   "files": 23,
+   "props": {}
+  },
+  {
+   "component": "input:Input",
+   "uses": 76,
+   "files": 37,
+   "props": {
+    "size=sm": 7,
+    "variant=pill": 1,
+    "variant=inline": 1
    }
   },
   {
    "component": "select:Select",
-   "uses": 54,
-   "files": 23,
+   "uses": 50,
+   "files": 22,
    "props": {
-    "look=quiet": 10,
-    "look=small": 11,
-    "look=field": 1
+    "size=quiet": 9,
+    "size=sm": 10
    }
   },
   {
@@ -876,69 +726,127 @@
    "props": {}
   },
   {
-   "component": "input:Input",
-   "uses": 35,
-   "files": 14,
-   "props": {}
-  },
-  {
-   "component": "icon-button:DialogControl",
-   "uses": 33,
-   "files": 19,
+   "component": "icon-button:IconButton",
+   "uses": 31,
+   "files": 17,
    "props": {
-    "kind=close": 1,
-    "kind=expand": 1,
-    "kind=collapse": 2,
-    "kind=fullscreen": 2
+    "size=xs": 18,
+    "tone=danger": 4,
+    "size=sm": 1,
+    "size=lg": 3,
+    "size=md": 1
    }
   },
   {
-   "component": "switch:SwitchRow",
+   "component": "action-button:ActionIcon",
    "uses": 29,
-   "files": 12,
+   "files": 17,
    "props": {}
   },
   {
+   "component": "switch:SwitchRow",
+   "uses": 27,
+   "files": 11,
+   "props": {}
+  },
+  {
+   "component": "icon-button:CloseButton",
+   "uses": 25,
+   "files": 21,
+   "props": {
+    "size=inline": 9
+   }
+  },
+  {
    "component": "dialog:Dialog",
-   "uses": 23,
-   "files": 22,
+   "uses": 22,
+   "files": 21,
    "props": {}
   },
   {
    "component": "dialog:DialogContent",
-   "uses": 23,
-   "files": 22,
+   "uses": 22,
+   "files": 21,
    "props": {}
   },
   {
    "component": "dialog:DialogTitle",
-   "uses": 23,
-   "files": 22,
+   "uses": 22,
+   "files": 21,
    "props": {}
   },
   {
-   "component": "field:Field",
+   "component": "action-button:ActionButton",
+   "uses": 20,
+   "files": 17,
+   "props": {
+    "variant=secondary": 4,
+    "size=xs": 8,
+    "variant=ghost": 7,
+    "size=sm": 6,
+    "variant=bar": 1,
+    "tone=danger": 1,
+    "variant=dashed": 2,
+    "variant=link": 3,
+    "variant=danger": 3
+   }
+  },
+  {
+   "component": "empty-state:EmptyState",
    "uses": 17,
-   "files": 9,
+   "files": 10,
    "props": {}
+  },
+  {
+   "component": "chip:Chip",
+   "uses": 17,
+   "files": 7,
+   "props": {
+    "size=sm": 4,
+    "tone=info": 1,
+    "size=md": 7,
+    "tone=success": 6
+   }
   },
   {
    "component": "popover:Popover",
-   "uses": 16,
-   "files": 16,
+   "uses": 15,
+   "files": 15,
    "props": {}
   },
   {
    "component": "popover:PopoverTrigger",
-   "uses": 16,
-   "files": 16,
+   "uses": 15,
+   "files": 15,
    "props": {}
   },
   {
    "component": "popover:PopoverContent",
-   "uses": 16,
-   "files": 16,
+   "uses": 15,
+   "files": 15,
    "props": {}
+  },
+  {
+   "component": "menu:MenuItem",
+   "uses": 15,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "menu:MenuRow",
+   "uses": 14,
+   "files": 5,
+   "props": {
+    "tone=danger": 1
+   }
+  },
+  {
+   "component": "checkbox:CheckRow",
+   "uses": 13,
+   "files": 8,
+   "props": {
+    "kind=radio": 3
+   }
   },
   {
    "component": "card-row:CardRow",
@@ -947,32 +855,44 @@
    "props": {}
   },
   {
+   "component": "icon-button:DialogControl",
+   "uses": 12,
+   "files": 6,
+   "props": {
+    "kind=collapse": 1,
+    "kind=fullscreen": 1
+   }
+  },
+  {
    "component": "card-row:CardRowMain",
    "uses": 12,
    "files": 7,
    "props": {}
   },
   {
-   "component": "chip:Chip",
-   "uses": 11,
-   "files": 2,
+   "component": "textarea:Textarea",
+   "uses": 12,
+   "files": 10,
    "props": {
-    "tone=info": 2,
-    "size=sm": 2,
-    "size=md": 1,
-    "tone=neutral": 1
+    "variant=inline": 1
    }
+  },
+  {
+   "component": "file-input:FileInput",
+   "uses": 11,
+   "files": 10,
+   "props": {}
+  },
+  {
+   "component": "section:Disclosure",
+   "uses": 10,
+   "files": 7,
+   "props": {}
   },
   {
    "component": "copy:CopyField",
    "uses": 9,
    "files": 6,
-   "props": {}
-  },
-  {
-   "component": "textarea:Textarea",
-   "uses": 7,
-   "files": 5,
    "props": {}
   },
   {
@@ -982,15 +902,45 @@
    "props": {}
   },
   {
+   "component": "tabs:TabsTrigger",
+   "uses": 7,
+   "files": 2,
+   "props": {}
+  },
+  {
    "component": "tabs:TabsContent",
    "uses": 7,
    "files": 1,
    "props": {}
   },
   {
-   "component": "tabs:TabsTrigger",
+   "component": "choice-card:ChoiceGroup",
    "uses": 6,
-   "files": 1,
+   "files": 6,
+   "props": {}
+  },
+  {
+   "component": "choice-card:ChoiceCard",
+   "uses": 6,
+   "files": 6,
+   "props": {}
+  },
+  {
+   "component": "select:PickerButton",
+   "uses": 6,
+   "files": 6,
+   "props": {}
+  },
+  {
+   "component": "person-row:PersonRow",
+   "uses": 6,
+   "files": 4,
+   "props": {}
+  },
+  {
+   "component": "segmented:Segmented",
+   "uses": 6,
+   "files": 6,
    "props": {}
   },
   {
@@ -1000,7 +950,15 @@
    "props": {}
   },
   {
-   "component": "person-row:PersonRow",
+   "component": "panel:Panel",
+   "uses": 5,
+   "files": 5,
+   "props": {
+    "variant=card": 3
+   }
+  },
+  {
+   "component": "command:CommandItem",
    "uses": 5,
    "files": 3,
    "props": {}
@@ -1012,45 +970,89 @@
    "props": {}
   },
   {
-   "component": "icon-button:IconButton",
+   "component": "card-row:RowMeta",
    "uses": 4,
-   "files": 1,
-   "props": {}
-  },
-  {
-   "component": "command:CommandItem",
-   "uses": 4,
-   "files": 2,
+   "files": 4,
    "props": {}
   },
   {
    "component": "command:Command",
-   "uses": 3,
-   "files": 2,
+   "uses": 4,
+   "files": 3,
    "props": {}
   },
   {
    "component": "command:CommandInput",
-   "uses": 3,
-   "files": 2,
+   "uses": 4,
+   "files": 3,
    "props": {}
   },
   {
    "component": "command:CommandList",
-   "uses": 3,
-   "files": 2,
-   "props": {}
-  },
-  {
-   "component": "checkbox:Radio",
-   "uses": 3,
-   "files": 1,
+   "uses": 4,
+   "files": 3,
    "props": {}
   },
   {
    "component": "checkbox:Checkbox",
    "uses": 3,
-   "files": 1,
+   "files": 2,
+   "props": {}
+  },
+  {
+   "component": "card-row:Row",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "card-row:RowMain",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "checkbox:CheckMark",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "card-row:RowBadge",
+   "uses": 3,
+   "files": 3,
+   "props": {
+    "size=calc(20px * var(--s, 1))": 1
+   }
+  },
+  {
+   "component": "menu:Menu",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "menu:MenuTrigger",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "menu:MenuContent",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "overlay:Portal",
+   "uses": 3,
+   "files": 3,
+   "props": {}
+  },
+  {
+   "component": "command:CommandEmpty",
+   "uses": 3,
+   "files": 3,
    "props": {}
   },
   {
@@ -1060,13 +1062,19 @@
    "props": {}
   },
   {
-   "component": "card-row:RowMeta",
+   "component": "menu:MenuSeparator",
+   "uses": 2,
+   "files": 1,
+   "props": {}
+  },
+  {
+   "component": "tabs:Tabs",
    "uses": 2,
    "files": 2,
    "props": {}
   },
   {
-   "component": "card-row:RowBadge",
+   "component": "tabs:TabsList",
    "uses": 2,
    "files": 2,
    "props": {}
@@ -1078,7 +1086,25 @@
    "props": {}
   },
   {
-   "component": "command:CommandEmpty",
+   "component": "icon-grid:IconGrid",
+   "uses": 2,
+   "files": 2,
+   "props": {}
+  },
+  {
+   "component": "icon-grid:IconGridItem",
+   "uses": 2,
+   "files": 2,
+   "props": {}
+  },
+  {
+   "component": "checkbox:Radio",
+   "uses": 2,
+   "files": 2,
+   "props": {}
+  },
+  {
+   "component": "panel:PanelHeader",
    "uses": 2,
    "files": 2,
    "props": {}
@@ -1132,19 +1158,33 @@
    "props": {}
   },
   {
+   "component": "alert-dialog:ConfirmDialog",
+   "uses": 1,
+   "files": 1,
+   "props": {
+    "tone=plain": 1
+   }
+  },
+  {
+   "component": "menu:MenuLabel",
+   "uses": 1,
+   "files": 1,
+   "props": {}
+  },
+  {
    "component": "loader:Loader",
    "uses": 1,
    "files": 1,
    "props": {}
   },
   {
-   "component": "tabs:Tabs",
+   "component": "icon-grid:ColorSwatch",
    "uses": 1,
    "files": 1,
    "props": {}
   },
   {
-   "component": "tabs:TabsList",
+   "component": "file-input:Range",
    "uses": 1,
    "files": 1,
    "props": {}
@@ -1168,7 +1208,25 @@
    "props": {}
   },
   {
+   "component": "switch:Switch",
+   "uses": 1,
+   "files": 1,
+   "props": {}
+  },
+  {
    "component": "copy:CopyButton",
+   "uses": 1,
+   "files": 1,
+   "props": {}
+  },
+  {
+   "component": "panel:PanelBody",
+   "uses": 1,
+   "files": 1,
+   "props": {}
+  },
+  {
+   "component": "kbd:Kbd",
    "uses": 1,
    "files": 1,
    "props": {}
@@ -1176,184 +1234,28 @@
  ],
  "kitFilesUnused": [],
  "rawButtonFlavours": {
-  "bar-btn (36px toolbar/dialog button, .on = filled)": {
-   "count": 89,
-   "files": 33,
+  "map-/geno-/tie-/tool- private buttons": {
+   "count": 3,
+   "files": 1,
    "examples": [
-    "components/assistant-panel.tsx:155",
-    "components/assistant-panel.tsx:185",
-    "components/assistant-panel.tsx:239",
-    "components/assistant-panel.tsx:461",
-    "components/auth-screens.tsx:51"
-   ]
-  },
-  "text link button (underline)": {
-   "count": 41,
-   "files": 18,
-   "examples": [
-    "components/assistant-panel.tsx:194",
-    "components/assistant-panel.tsx:211",
-    "components/feature-guide.tsx:51",
-    "components/genogram-chart.tsx:55",
-    "components/genogram.tsx:326"
-   ]
-  },
-  "bare text button (hover colour only)": {
-   "count": 32,
-   "files": 19,
-   "examples": [
-    "components/genogram-ties.tsx:293",
-    "components/import-dialog.tsx:246",
-    "components/link-panel.tsx:374",
-    "components/page-index.tsx:53",
-    "components/page-subpages.tsx:50"
-   ]
-  },
-  "other": {
-   "count": 30,
-   "files": 21,
-   "examples": [
-    "components/assistant-panel.tsx:350",
-    "components/chart-view-menu.tsx:80",
-    "components/chronicle-page.tsx:104",
-    "components/face-review.tsx:112",
-    "components/family-overview.tsx:185"
-   ]
-  },
-  "list row / menu row (hover:bg-muted, left aligned)": {
-   "count": 25,
-   "files": 15,
-   "examples": [
-    "components/family-app.tsx:541",
-    "components/family-app.tsx:542",
-    "components/family-overview.tsx:279",
-    "components/genogram-ties.tsx:310",
-    "components/genogram.tsx:240"
+    "components/graph-parts.tsx:171",
+    "components/graph-parts.tsx:212",
+    "components/graph-parts.tsx:375"
    ]
   },
   "no classes at all": {
-   "count": 16,
-   "files": 7,
-   "examples": [
-    "components/assistant-panel.tsx:295",
-    "components/auth-screens.tsx:59",
-    "components/auth-screens.tsx:126",
-    "components/auth-screens.tsx:169",
-    "components/chart-view-menu.tsx:50"
-   ]
-  },
-  "icon-only (grid size-N place-items-center)": {
-   "count": 14,
-   "files": 10,
-   "examples": [
-    "components/marker-kind-fields.tsx:123",
-    "components/page-icon-picker.tsx:37",
-    "components/page-link-block.tsx:35",
-    "components/page-menu.tsx:66",
-    "components/page-subpages.tsx:44"
-   ]
-  },
-  "menu-item (context menu row)": {
-   "count": 11,
-   "files": 1,
-   "examples": [
-    "components/graph-canvas.tsx:316",
-    "components/graph-canvas.tsx:319",
-    "components/graph-canvas.tsx:320",
-    "components/graph-canvas.tsx:321",
-    "components/graph-canvas.tsx:323"
-   ]
-  },
-  "map-/geno-/tie-/tool- private buttons": {
-   "count": 10,
-   "files": 8,
-   "examples": [
-    "components/chart-bars.tsx:72",
-    "components/genogram-parts.tsx:22",
-    "components/genogram-ties.tsx:373",
-    "components/genogram.tsx:92",
-    "components/graph-canvas.tsx:298"
-   ]
-  },
-  "chronicle-* private buttons": {
-   "count": 10,
-   "files": 4,
-   "examples": [
-    "components/chronicle-card.tsx:57",
-    "components/chronicle-card.tsx:70",
-    "components/chronicle-card.tsx:80",
-    "components/chronicle-page.tsx:86",
-    "components/chronicle-page.tsx:87"
-   ]
-  },
-  "pill / chip button (rounded-full)": {
-   "count": 8,
-   "files": 6,
-   "examples": [
-    "components/assistant-panel.tsx:204",
-    "components/marker-kind-fields.tsx:85",
-    "components/person-details.tsx:290",
-    "components/settings/ai-overview.tsx:327",
-    "components/side-panels.tsx:51"
-   ]
-  },
-  "choice card (border + p-2.5, selected = border-ink)": {
-   "count": 8,
-   "files": 7,
-   "examples": [
-    "components/import-dialog.tsx:179",
-    "components/import-dialog.tsx:296",
-    "components/plan-badge.tsx:27",
-    "components/settings/cloud-faces.tsx:61",
-    "components/settings/cloud-speech.tsx:75"
-   ]
-  },
-  "add-btn (dashed pill: add something)": {
-   "count": 8,
-   "files": 5,
-   "examples": [
-    "components/person-family.tsx:62",
-    "components/person-family.tsx:64",
-    "components/person-fields.tsx:60",
-    "components/person-photos.tsx:26",
-    "components/person-stories.tsx:61"
-   ]
-  },
-  "kit Button look via buttonVariants()": {
-   "count": 7,
-   "files": 2,
-   "examples": [
-    "components/chronicle-editor.tsx:102",
-    "components/chronicle-editor.tsx:103",
-    "components/chronicle-editor.tsx:104",
-    "components/sign-in-buttons.tsx:22",
-    "components/sign-in-buttons.tsx:95"
-   ]
-  },
-  "field-look trigger (border-input bg-white, select-like)": {
-   "count": 6,
-   "files": 5,
-   "examples": [
-    "components/chart-view-menu.tsx:54",
-    "components/genogram-ties.tsx:266",
-    "components/genogram-ties.tsx:278",
-    "components/settings/access.tsx:42",
-    "components/settings/account.tsx:64"
-   ]
-  },
-  "assistant entry (gradient)": {
    "count": 1,
    "files": 1,
    "examples": [
-    "components/chart-bars.tsx:152"
+    "components/retry-screen.tsx:58"
    ]
   }
  },
  "rawControls": {
   "button": {
-   "count": 321,
-   "outsideKit": 316,
-   "files": 84
+   "count": 12,
+   "outsideKit": 4,
+   "files": 8
   },
   "select": {
    "count": 0,
@@ -1361,24 +1263,24 @@
    "files": 0
   },
   "input": {
-   "count": 78,
-   "outsideKit": 73,
-   "files": 38
+   "count": 7,
+   "outsideKit": 0,
+   "files": 4
   },
   "textarea": {
-   "count": 12,
-   "outsideKit": 11,
-   "files": 7
+   "count": 1,
+   "outsideKit": 0,
+   "files": 1
   },
   "details": {
-   "count": 15,
-   "outsideKit": 15,
-   "files": 10
+   "count": 6,
+   "outsideKit": 5,
+   "files": 4
   },
   "summary": {
-   "count": 15,
-   "outsideKit": 15,
-   "files": 10
+   "count": 6,
+   "outsideKit": 5,
+   "files": 4
   },
   "dialog": {
    "count": 0,
@@ -1391,425 +1293,32 @@
    "files": 22
   },
   "label": {
-   "count": 94,
-   "outsideKit": 92,
-   "files": 27
-  },
-  "input[type=file]": {
-   "count": 11,
-   "outsideKit": 11,
+   "count": 10,
+   "outsideKit": 7,
    "files": 10
   },
   "input[type=checkbox]": {
-   "count": 11,
-   "outsideKit": 10,
-   "files": 10
+   "count": 1,
+   "outsideKit": 0,
+   "files": 1
   },
   "input[type=radio]": {
-   "count": 4,
-   "outsideKit": 3,
-   "files": 4
+   "count": 1,
+   "outsideKit": 0,
+   "files": 1
   },
-  "input[type=password]": {
-   "count": 5,
-   "outsideKit": 5,
-   "files": 4
-  },
-  "input[type=search]": {
-   "count": 6,
-   "outsideKit": 6,
-   "files": 6
+  "input[type=file]": {
+   "count": 1,
+   "outsideKit": 0,
+   "files": 1
   },
   "input[type=range]": {
    "count": 1,
-   "outsideKit": 1,
-   "files": 1
-  },
-  "input[type=email]": {
-   "count": 1,
-   "outsideKit": 1,
+   "outsideKit": 0,
    "files": 1
   }
  },
  "rawControlsByFile": [
-  {
-   "file": "components/story-dialog.tsx",
-   "button": 10,
-   "select": 0,
-   "input": 7,
-   "textarea": 2,
-   "details": 0,
-   "kitUses": 7
-  },
-  {
-   "file": "components/chart-bars.tsx",
-   "button": 17,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/person-details.tsx",
-   "button": 15,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 3,
-   "kitUses": 8
-  },
-  {
-   "file": "components/genogram.tsx",
-   "button": 11,
-   "select": 0,
-   "input": 3,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 18
-  },
-  {
-   "file": "components/graph-canvas.tsx",
-   "button": 12,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/photo-dialog.tsx",
-   "button": 10,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 6
-  },
-  {
-   "file": "components/settings/ai-overview.tsx",
-   "button": 11,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 5
-  },
-  {
-   "file": "components/settings/genogram.tsx",
-   "button": 7,
-   "select": 0,
-   "input": 5,
-   "textarea": 0,
-   "details": 2,
-   "kitUses": 10
-  },
-  {
-   "file": "components/chart-view-menu.tsx",
-   "button": 10,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 5
-  },
-  {
-   "file": "components/assistant-panel.tsx",
-   "button": 9,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 2,
-   "kitUses": 8
-  },
-  {
-   "file": "components/auth-screens.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 5,
-   "textarea": 0,
-   "details": 2,
-   "kitUses": 0
-  },
-  {
-   "file": "components/import-dialog.tsx",
-   "button": 7,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 6
-  },
-  {
-   "file": "components/person-panel.tsx",
-   "button": 9,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 21
-  },
-  {
-   "file": "components/places-tab.tsx",
-   "button": 9,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 19
-  },
-  {
-   "file": "components/genogram-ties.tsx",
-   "button": 7,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 11
-  },
-  {
-   "file": "components/chronicle-editor.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 3,
-   "textarea": 1,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/marker-kind-fields.tsx",
-   "button": 5,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/person-fields.tsx",
-   "button": 5,
-   "select": 0,
-   "input": 1,
-   "textarea": 1,
-   "details": 0,
-   "kitUses": 4
-  },
-  {
-   "file": "components/tell-screen.tsx",
-   "button": 6,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/chronicle-card.tsx",
-   "button": 6,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 1
-  },
-  {
-   "file": "components/chronicle-page.tsx",
-   "button": 6,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 1
-  },
-  {
-   "file": "components/page-menu.tsx",
-   "button": 5,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/person-stories.tsx",
-   "button": 6,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/settings/cloud-speech.tsx",
-   "button": 1,
-   "select": 0,
-   "input": 5,
-   "textarea": 0,
-   "details": 1,
-   "kitUses": 6
-  },
-  {
-   "file": "components/sign-in-buttons.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/assistant-setup.tsx",
-   "button": 0,
-   "select": 0,
-   "input": 5,
-   "textarea": 0,
-   "details": 1,
-   "kitUses": 5
-  },
-  {
-   "file": "components/dev/kit-gallery.tsx",
-   "button": 0,
-   "select": 0,
-   "input": 0,
-   "textarea": 5,
-   "details": 0,
-   "kitUses": 58
-  },
-  {
-   "file": "components/person-avatar.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/person-family.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 1
-  },
-  {
-   "file": "components/person-pages.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/settings/cloud-faces.tsx",
-   "button": 1,
-   "select": 0,
-   "input": 4,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 4
-  },
-  {
-   "file": "components/side-panels.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 1
-  },
-  {
-   "file": "components/link-panel.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/map-follow-chip.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/map-timeline-bar.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/point-guesses.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/quick-add.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 2,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 6
-  },
-  {
-   "file": "components/settings/custom-provider.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 5
-  },
-  {
-   "file": "components/settings/restore-form.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/settings/setup-guide.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/tie-linkbar.tsx",
-   "button": 4,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/genogram-chart.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 8
-  },
   {
    "file": "components/graph-parts.tsx",
    "button": 3,
@@ -1820,26 +1329,8 @@
    "kitUses": 0
   },
   {
-   "file": "components/map-layers.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 10
-  },
-  {
-   "file": "components/map-place-card.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 1
-  },
-  {
-   "file": "components/map-view.tsx",
-   "button": 3,
+   "file": "components/retry-screen.tsx",
+   "button": 1,
    "select": 0,
    "input": 0,
    "textarea": 0,
@@ -1847,151 +1338,42 @@
    "kitUses": 0
   },
   {
-   "file": "components/merge-dialog.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 4
-  },
-  {
-   "file": "components/page-editor.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
-  },
-  {
-   "file": "components/page-subpages.tsx",
-   "button": 3,
+   "file": "components/assistant-panel.tsx",
+   "button": 0,
    "select": 0,
    "input": 0,
    "textarea": 0,
-   "details": 0,
-   "kitUses": 0
+   "details": 2,
+   "kitUses": 18
   },
   {
-   "file": "components/page-tree.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/person-extras.tsx",
-   "button": 3,
+   "file": "components/family-overview.tsx",
+   "button": 0,
    "select": 0,
    "input": 0,
    "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/person-photos.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 1,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 0
-  },
-  {
-   "file": "components/print-dialog.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
+   "details": 1,
    "kitUses": 25
   },
   {
-   "file": "components/review-panel.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 1
-  },
-  {
-   "file": "components/settings/settings-dialog.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 5
-  },
-  {
-   "file": "components/story-ask.tsx",
-   "button": 3,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 12
-  },
-  {
-   "file": "components/suggest-dialog.tsx",
+   "file": "components/settings/genogram.tsx",
    "button": 0,
    "select": 0,
-   "input": 2,
-   "textarea": 1,
-   "details": 0,
-   "kitUses": 4
-  },
-  {
-   "file": "components/text-dialog.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 0,
-   "textarea": 1,
-   "details": 0,
-   "kitUses": 4
-  },
-  {
-   "file": "components/check-lists.tsx",
-   "button": 2,
-   "select": 0,
    "input": 0,
    "textarea": 0,
-   "details": 0,
-   "kitUses": 2
-  },
-  {
-   "file": "components/confirm-dialog.tsx",
-   "button": 2,
-   "select": 0,
-   "input": 0,
-   "textarea": 0,
-   "details": 0,
-   "kitUses": 3
+   "details": 2,
+   "kitUses": 25
   }
  ],
  "roles": {
-  "dialog": {
-   "count": 4,
-   "files": 4,
-   "examples": [
-    "components/about-popover.tsx:41",
-    "components/link-panel.tsx:292",
-    "components/map-place-card.tsx:55",
-    "components/marker-list.tsx:215"
-   ]
-  },
   "status": {
    "count": 36,
    "files": 31,
    "examples": [
     "components/about-popover.tsx:55",
-    "components/assistant-panel.tsx:414",
-    "components/assistant-setup.tsx:68",
-    "components/assistant-setup.tsx:133"
+    "components/assistant-panel.tsx:418",
+    "components/assistant-setup.tsx:71",
+    "components/assistant-setup.tsx:135"
    ]
   },
   "log": {
@@ -2002,12 +1384,12 @@
    ]
   },
   "alert": {
-   "count": 59,
-   "files": 41,
+   "count": 60,
+   "files": 42,
    "examples": [
-    "components/assistant-panel.tsx:193",
-    "components/assistant-setup.tsx:138",
-    "components/auth-screens.tsx:47",
+    "components/assistant-panel.tsx:198",
+    "components/assistant-setup.tsx:139",
+    "components/auth-screens.tsx:48",
     "components/auth-screens.tsx:88"
    ]
   },
@@ -2015,55 +1397,55 @@
    "count": 4,
    "files": 3,
    "examples": [
-    "components/chart-bars.tsx:76",
-    "components/family-overview.tsx:118",
-    "components/family-overview.tsx:121",
-    "components/print-dialog.tsx:295"
+    "components/chart-bars.tsx:80",
+    "components/family-overview.tsx:120",
+    "components/family-overview.tsx:123",
+    "components/print-dialog.tsx:287"
    ]
   },
   "toolbar": {
    "count": 1,
    "files": 1,
    "examples": [
-    "components/chart-bars.tsx:94"
+    "components/chart-bars.tsx:98"
    ]
   },
   "radiogroup": {
-   "count": 19,
-   "files": 17,
+   "count": 7,
+   "files": 6,
    "examples": [
-    "components/chart-bars.tsx:246",
-    "components/genogram-ties.tsx:291",
-    "components/import-dialog.tsx:294",
-    "components/link-panel.tsx:333"
+    "components/chart-bars.tsx:250",
+    "components/link-panel.tsx:325",
+    "components/link-panel.tsx:330",
+    "components/marker-kind-fields.tsx:85"
    ]
   },
   "radio": {
-   "count": 18,
-   "files": 16,
+   "count": 6,
+   "files": 4,
    "examples": [
-    "components/chart-bars.tsx:248",
-    "components/genogram-ties.tsx:293",
-    "components/import-dialog.tsx:296",
-    "components/link-panel.tsx:334"
+    "components/chart-bars.tsx:252",
+    "components/link-panel.tsx:326",
+    "components/link-panel.tsx:331",
+    "components/tell-screen.tsx:81"
    ]
   },
   "region": {
    "count": 3,
    "files": 3,
    "examples": [
-    "components/chronicle-card.tsx:117",
-    "components/map-view.tsx:1051",
+    "components/chronicle-card.tsx:115",
+    "components/map-view.tsx:550",
     "components/place-map.tsx:89"
    ]
   },
   "group": {
-   "count": 16,
-   "files": 12,
+   "count": 17,
+   "files": 13,
    "examples": [
-    "components/chronicle-page.tsx:85",
-    "components/family-overview.tsx:181",
-    "components/family-overview.tsx:275",
+    "components/chronicle-page.tsx:83",
+    "components/family-overview.tsx:183",
+    "components/family-overview.tsx:274",
     "components/fan-chart.tsx:60"
    ]
   },
@@ -2087,55 +1469,24 @@
    "count": 3,
    "files": 3,
    "examples": [
-    "components/genogram-chart.tsx:72",
-    "components/genogram.tsx:310",
-    "components/map-layers.tsx:63"
+    "components/genogram-chart.tsx:74",
+    "components/genogram.tsx:311",
+    "components/map-layers.tsx:66"
    ]
   },
   "tooltip": {
    "count": 2,
    "files": 2,
    "examples": [
-    "components/graph-canvas.tsx:304",
+    "components/graph-canvas.tsx:302",
     "components/ui/hints.tsx:106"
-   ]
-  },
-  "menu": {
-   "count": 1,
-   "files": 1,
-   "examples": [
-    "components/graph-canvas.tsx:312"
-   ]
-  },
-  "menuitem": {
-   "count": 11,
-   "files": 1,
-   "examples": [
-    "components/graph-canvas.tsx:316",
-    "components/graph-canvas.tsx:319",
-    "components/graph-canvas.tsx:320",
-    "components/graph-canvas.tsx:321"
-   ]
-  },
-  "tablist": {
-   "count": 1,
-   "files": 1,
-   "examples": [
-    "components/legend-panel.tsx:69"
-   ]
-  },
-  "tab": {
-   "count": 1,
-   "files": 1,
-   "examples": [
-    "components/legend-panel.tsx:71"
    ]
   },
   "slider": {
    "count": 1,
    "files": 1,
    "examples": [
-    "components/map-timeline-bar.tsx:159"
+    "components/map-timeline-bar.tsx:160"
    ]
   },
   "listbox": {
@@ -2143,7 +1494,7 @@
    "files": 2,
    "examples": [
     "components/mention-menu.tsx:38",
-    "components/page-menu.tsx:127"
+    "components/page-menu.tsx:124"
    ]
   },
   "presentation": {
@@ -2164,21 +1515,21 @@
    "count": 1,
    "files": 1,
    "examples": [
-    "components/page-link-block.tsx:40"
+    "components/page-link-block.tsx:41"
    ]
   },
   "tree": {
    "count": 1,
    "files": 1,
    "examples": [
-    "components/page-tree.tsx:251"
+    "components/page-tree.tsx:253"
    ]
   },
   "treeitem": {
    "count": 1,
    "files": 1,
    "examples": [
-    "components/page-tree.tsx:257"
+    "components/page-tree.tsx:259"
    ]
   },
   "separator": {
@@ -2192,14 +1543,21 @@
    "count": 1,
    "files": 1,
    "examples": [
-    "components/settings/ai-overview.tsx:310"
+    "components/settings/ai-overview.tsx:314"
    ]
   },
-  "switch": {
+  "dialog": {
    "count": 1,
    "files": 1,
    "examples": [
-    "components/settings/ai-overview.tsx:327"
+    "components/ui/panel.tsx:36"
+   ]
+  },
+  "combobox": {
+   "count": 1,
+   "files": 1,
+   "examples": [
+    "components/ui/select.tsx:72"
    ]
   }
  },
@@ -2219,29 +1577,15 @@
    "positioned": 1
   },
   {
-   "file": "components/map-place-card.tsx",
-   "portal": false,
-   "outsideClick": true,
-   "ariaExpanded": 0,
-   "positioned": 1
-  },
-  {
    "file": "components/map-view.tsx",
    "portal": false,
    "outsideClick": false,
-   "ariaExpanded": 2,
+   "ariaExpanded": 1,
    "positioned": 3
   },
   {
-   "file": "components/marker-list.tsx",
-   "portal": true,
-   "outsideClick": true,
-   "ariaExpanded": 2,
-   "positioned": 0
-  },
-  {
    "file": "components/page-tree.tsx",
-   "portal": true,
+   "portal": false,
    "outsideClick": false,
    "ariaExpanded": 1,
    "positioned": 3
@@ -2251,65 +1595,64 @@
    "portal": false,
    "outsideClick": false,
    "ariaExpanded": 1,
-   "positioned": 3
+   "positioned": 1
   }
  ],
  "icons": {
   "sizes": {
    "10": 1,
-   "11": 11,
-   "12": 47,
-   "13": 45,
-   "14": 74,
-   "15": 60,
-   "16": 42,
-   "17": 2,
-   "18": 3,
-   "22": 4,
+   "11": 5,
+   "12": 38,
+   "13": 29,
+   "14": 45,
+   "15": 36,
+   "16": 27,
+   "18": 2,
+   "22": 3,
    "24": 1,
    "26": 1,
    "28": 1,
-   "default": 66,
+   "default": 60,
    "class:16": 7,
+   "{ICON.sm}": 3,
+   "{size === 'md' ? 15}": 3,
    "{size}": 1,
-   "{px}": 1,
-   "{ICON.sm - 2}": 1,
-   "{look === 'field' ?}": 1
+   "{px}": 1
   },
   "strokeWidths": {
    "2": 2,
-   "3": 4,
-   "default": 359,
-   "2.5": 2,
-   "{ICON_STROKE}": 2
+   "3": 2,
+   "default": 254,
+   "{ICON_STROKE}": 4,
+   "2.5": 2
   }
  },
  "tokens": {
   "rounded": {
-   "distinct": 10,
+   "distinct": 11,
    "top": {
-    "rounded-lg": 91,
-    "rounded-md": 69,
-    "rounded-full": 53,
-    "rounded": 18,
+    "rounded-lg": 68,
+    "rounded-full": 45,
+    "rounded-md": 37,
+    "rounded": 11,
     "rounded-xl": 5,
     "rounded-sm": 4,
     "rounded-2xl": 4,
-    "rounded-control": 1,
-    "rounded-none": 1,
+    "rounded-none": 3,
+    "rounded-control": 2,
+    "rounded-chip": 1,
     "rounded-[2px]": 1
    }
   },
   "shadow": {
-   "distinct": 9,
+   "distinct": 8,
    "top": {
-    "shadow-sm": 6,
-    "shadow-xs": 2,
+    "shadow-sm": 3,
+    "shadow-lg": 2,
     "shadow-[0_8px_24px_rgb(60_45_20/.16)]": 1,
     "shadow-[0_6px_18px_rgb(60_45_20/.16)]": 1,
     "shadow-[0_0_0_3px_#fffdf8,0_2px_10px_rgb(60_45_20/.25)]": 1,
-    "shadow": 1,
-    "shadow-lg": 1,
+    "shadow-xs": 1,
     "shadow-none": 1,
     "shadow-md": 1
    }
@@ -2317,14 +1660,14 @@
   "fontSize": {
    "distinct": 13,
    "top": {
-    "text-xs": 464,
-    "text-sm": 203,
-    "text-base": 46,
-    "text-lg": 31,
-    "text-[11px]": 9,
-    "text-2xl": 8,
+    "text-xs": 386,
+    "text-sm": 163,
+    "text-base": 44,
+    "text-lg": 29,
     "text-xl": 8,
-    "text-[13px]": 5,
+    "text-[11px]": 8,
+    "text-2xl": 5,
+    "text-[13px]": 4,
     "text-[15px]": 4,
     "text-[12px]": 1,
     "text-[17px]": 1,
@@ -2335,11 +1678,11 @@
   "z": {
    "distinct": 9,
    "top": {
-    "z-10": 16,
-    "z-50": 7,
+    "z-10": 14,
+    "z-50": 9,
     "z-[1]": 4,
-    "z-[60]": 3,
     "z-20": 3,
+    "z-[60]": 2,
     "z-0": 2,
     "z-40": 1,
     "z-[2]": 1,
@@ -2347,77 +1690,75 @@
    }
   },
   "height": {
-   "distinct": 37,
+   "distinct": 36,
    "top": {
-    "min-h-0": 35,
-    "min-h-8": 20,
-    "h-9": 16,
-    "min-h-9": 16,
-    "h-8": 11,
-    "h-7": 11,
-    "min-h-11": 7,
-    "min-h-7": 6,
+    "min-h-0": 45,
+    "h-9": 11,
+    "min-h-11": 11,
+    "min-h-7": 7,
+    "min-h-8": 7,
     "h-1.5": 6,
-    "h-10": 6,
     "h-40": 6,
+    "h-8": 5,
+    "min-h-9": 4,
     "min-h-10": 4,
     "min-h-6": 4,
-    "min-h-16": 3
+    "min-h-16": 3,
+    "h-5": 3,
+    "h-10": 3
    }
   },
   "textColor": {
-   "distinct": 18,
+   "distinct": 17,
    "top": {
-    "text-ink-soft": 507,
-    "text-ink-faint": 148,
-    "text-ink": 146,
-    "text-destructive": 105,
-    "text-white": 17,
-    "text-[#a4502e]": 9,
-    "text-muted-foreground": 4,
-    "text-[#8a5412]": 4,
-    "text-[#3d683a]": 2,
-    "text-foreground": 2,
+    "text-ink-soft": 418,
+    "text-ink-faint": 125,
+    "text-destructive": 97,
+    "text-ink": 76,
+    "text-white": 11,
+    "text-[#8a5412]": 3,
+    "text-[#a4502e]": 3,
+    "text-muted-foreground": 2,
     "text-[#2f7d4f]": 1,
     "text-accent": 1,
+    "text-[#3d683a]": 1,
     "text-[#4d7a4a]": 1,
-    "text-[#5a5245]": 1
+    "text-[#5a5245]": 1,
+    "text-[#fc3f1d]": 1
    }
   },
   "bgColor": {
-   "distinct": 12,
+   "distinct": 10,
    "top": {
     "bg-[#fffdf8]": 5,
     "bg-[#e7dfcd]": 2,
-    "bg-[#edf3ea]": 2,
-    "bg-[#f8eedc]": 2,
     "bg-[#f4ede0]": 2,
     "bg-[#fcfaf5]": 2,
     "bg-[#26221c]": 1,
+    "bg-[#edf3ea]": 1,
+    "bg-[#f8eedc]": 1,
     "bg-[#efe8da]": 1,
     "bg-[#c98a2b]": 1,
-    "bg-[#7a9a6e]": 1,
-    "bg-[#4d7a4a]": 1,
-    "bg-[#d8d0bf]": 1
+    "bg-[#7a9a6e]": 1
    }
   },
   "hexColors": {
-   "distinct": 55,
+   "distinct": 54,
    "top": {
-    "#a4502e": 16,
     "#fffdf8": 10,
-    "#2a2620": 6,
-    "#8a5412": 6,
-    "#f7f3ea": 4,
-    "#3d683a": 4,
+    "#a4502e": 9,
+    "#2a2620": 5,
+    "#8a5412": 5,
     "#e7dfcd": 4,
     "#2f7d4f": 3,
     "#3f6169": 3,
-    "#edf3ea": 3,
-    "#f8eedc": 3,
+    "#f7f3ea": 3,
+    "#3d683a": 3,
     "#f4ede0": 3,
     "#d97757": 2,
-    "#08b962": 2
+    "#08b962": 2,
+    "#f94543": 2,
+    "#fabc12": 2
    }
   }
  },
@@ -2425,7 +1766,7 @@
   {
    "family": "map",
    "classes": 52,
-   "rules": 156,
+   "rules": 155,
    "unusedClasses": 3,
    "unused": [
     "map-era-chip",
@@ -2488,52 +1829,6 @@
    ]
   },
   {
-   "family": "chronicle",
-   "classes": 37,
-   "rules": 79,
-   "unusedClasses": 0,
-   "unused": [],
-   "names": [
-    "chronicle-article",
-    "chronicle-entry-header",
-    "chronicle-icon",
-    "chronicle-edit",
-    "chronicle-kicker",
-    "chronicle-headline",
-    "chronicle-legend",
-    "chronicle-swatch",
-    "chronicle-body",
-    "chronicle-link",
-    "chronicle-mention",
-    "chronicle-more",
-    "chronicle-family",
-    "chronicle-line",
-    "chronicle-line-head",
-    "chronicle-face",
-    "chronicle-line-name",
-    "chronicle-line-year",
-    "chronicle-line-text",
-    "chronicle-story",
-    "chronicle-print",
-    "chronicle-card",
-    "chronicle-switch",
-    "chronicle",
-    "chronicle-mast",
-    "chronicle-label",
-    "chronicle-scroll",
-    "chronicle-loading",
-    "chronicle-empty",
-    "chronicle-near",
-    "chronicle-list",
-    "chronicle-list-title",
-    "chronicle-toolbar",
-    "chronicle-tool",
-    "chronicle-draft",
-    "chronicle-tab",
-    "chronicle-dot"
-   ]
-  },
-  {
    "family": "pcard",
    "classes": 1,
    "rules": 64,
@@ -2544,36 +1839,9 @@
    ]
   },
   {
-   "family": "geno",
-   "classes": 18,
-   "rules": 56,
-   "unusedClasses": 0,
-   "unused": [],
-   "names": [
-    "geno-marks",
-    "geno-mark",
-    "geno-count",
-    "geno-dot",
-    "geno-item",
-    "geno-act",
-    "geno-list",
-    "geno-list-scroll",
-    "geno-row",
-    "geno-row-icon",
-    "geno-row-text",
-    "geno-row-name",
-    "geno-row-years",
-    "geno-row-note",
-    "geno-row-cat",
-    "geno-row-go",
-    "geno-list-close",
-    "geno-flash"
-   ]
-  },
-  {
    "family": "panel",
    "classes": 7,
-   "rules": 54,
+   "rules": 52,
    "unusedClasses": 0,
    "unused": [],
    "names": [
@@ -2584,6 +1852,23 @@
     "panel-edge-left",
     "panel-edge-top",
     "panel-tabs"
+   ]
+  },
+  {
+   "family": "crow",
+   "classes": 8,
+   "rules": 50,
+   "unusedClasses": 0,
+   "unused": [],
+   "names": [
+    "crow",
+    "crow-main",
+    "crow-actions",
+    "crow-text",
+    "crow-title",
+    "crow-meta",
+    "crow-badge",
+    "crow-lead-btn"
    ]
   },
   {
@@ -2608,37 +1893,54 @@
    ]
   },
   {
-   "family": "crow",
-   "classes": 8,
-   "rules": 48,
+   "family": "chronicle",
+   "classes": 23,
+   "rules": 45,
    "unusedClasses": 0,
    "unused": [],
    "names": [
-    "crow",
-    "crow-main",
-    "crow-actions",
-    "crow-text",
-    "crow-title",
-    "crow-meta",
-    "crow-badge",
-    "crow-lead-btn"
+    "chronicle-article",
+    "chronicle-entry-header",
+    "chronicle-kicker",
+    "chronicle-headline",
+    "chronicle-legend",
+    "chronicle-swatch",
+    "chronicle-body",
+    "chronicle-link",
+    "chronicle-mention",
+    "chronicle-more",
+    "chronicle-family",
+    "chronicle-print",
+    "chronicle-card",
+    "chronicle",
+    "chronicle-mast",
+    "chronicle-label",
+    "chronicle-toolbar",
+    "chronicle-scroll",
+    "chronicle-loading",
+    "chronicle-empty",
+    "chronicle-draft",
+    "chronicle-tab",
+    "chronicle-dot"
    ]
   },
   {
-   "family": "legend",
-   "classes": 8,
-   "rules": 32,
+   "family": "geno",
+   "classes": 10,
+   "rules": 42,
    "unusedClasses": 0,
    "unused": [],
    "names": [
-    "legend-panel",
-    "legend-body",
-    "legend-head",
-    "legend-tabs",
-    "legend-tab",
-    "legend-list",
-    "legend-svg",
-    "legend-ring"
+    "geno-marks",
+    "geno-mark",
+    "geno-count",
+    "geno-dot",
+    "geno-item",
+    "geno-act",
+    "geno-list",
+    "geno-list-scroll",
+    "geno-list-close",
+    "geno-flash"
    ]
   },
   {
@@ -2656,19 +1958,9 @@
    ]
   },
   {
-   "family": "main",
-   "classes": 1,
-   "rules": 27,
-   "unusedClasses": 0,
-   "unused": [],
-   "names": [
-    "main-bar"
-   ]
-  },
-  {
    "family": "bn",
    "classes": 7,
-   "rules": 26,
+   "rules": 31,
    "unusedClasses": 5,
    "unused": [
     "bn-container",
@@ -2685,6 +1977,31 @@
     "bn-side-menu",
     "bn-block-outer",
     "bn-block"
+   ]
+  },
+  {
+   "family": "main",
+   "classes": 1,
+   "rules": 27,
+   "unusedClasses": 0,
+   "unused": [],
+   "names": [
+    "main-bar"
+   ]
+  },
+  {
+   "family": "legend",
+   "classes": 6,
+   "rules": 24,
+   "unusedClasses": 0,
+   "unused": [],
+   "names": [
+    "legend-panel",
+    "legend-body",
+    "legend-head",
+    "legend-list",
+    "legend-svg",
+    "legend-ring"
    ]
   },
   {
@@ -2811,6 +2128,17 @@
    ]
   },
   {
+   "family": "grow",
+   "classes": 2,
+   "rules": 14,
+   "unusedClasses": 0,
+   "unused": [],
+   "names": [
+    "grow-marks",
+    "grow-text"
+   ]
+  },
+  {
    "family": "union",
    "classes": 4,
    "rules": 13,
@@ -2908,14 +2236,14 @@
    ]
   },
   {
-   "family": "grow",
+   "family": "fit",
    "classes": 2,
    "rules": 7,
    "unusedClasses": 0,
    "unused": [],
    "names": [
-    "grow-marks",
-    "grow-text"
+    "fit-move",
+    "fit"
    ]
   },
   {
@@ -3006,6 +2334,23 @@
    "names": [
     "bottom",
     "bottom-row"
+   ]
+  },
+  {
+   "family": "leaflet",
+   "classes": 4,
+   "rules": 6,
+   "unusedClasses": 3,
+   "unused": [
+    "leaflet-container",
+    "leaflet-marker-icon",
+    "leaflet-tooltip"
+   ],
+   "names": [
+    "leaflet-container",
+    "leaflet-marker-icon",
+    "leaflet-control-zoom",
+    "leaflet-tooltip"
    ]
   },
   {
@@ -3169,21 +2514,6 @@
    ]
   },
   {
-   "family": "leaflet",
-   "classes": 3,
-   "rules": 4,
-   "unusedClasses": 2,
-   "unused": [
-    "leaflet-container",
-    "leaflet-tooltip"
-   ],
-   "names": [
-    "leaflet-container",
-    "leaflet-control-zoom",
-    "leaflet-tooltip"
-   ]
-  },
-  {
    "family": "thinking",
    "classes": 1,
    "rules": 4,
@@ -3191,17 +2521,6 @@
    "unused": [],
    "names": [
     "thinking-dots"
-   ]
-  },
-  {
-   "family": "fit",
-   "classes": 2,
-   "rules": 3,
-   "unusedClasses": 0,
-   "unused": [],
-   "names": [
-    "fit-move",
-    "fit"
    ]
   },
   {

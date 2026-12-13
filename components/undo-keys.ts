@@ -1,7 +1,7 @@
 // Ctrl+Z (⌘Z) takes back the person's own last change in the archive, Ctrl+Shift+Z or Ctrl+Y (⌘⇧Z) brings back what was
 // last taken back. Inside a text field the keys stay the field's own. Both go through the history, so they are recorded
 // like the Undo button and anyone else's later edit is never overwritten.
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, undoFailure, useApp } from '@/lib/client'
 import type { HistoryEntry } from '@/lib/types'
@@ -23,35 +23,48 @@ const editable = (t: EventTarget | null) => {
   return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || !!el.closest?.('[contenteditable="true"], .bn-editor'))
 }
 
-/** Renders nothing: listens for the keys while the archive is open. */
-export function UndoKeys() {
-  const { me, canEdit, notify, t } = useApp()
+/**
+ * Takes back the person's own last change (`redo` false) or brings back what was last taken back (`redo` true), through the
+ * history, with the same notice. The keys below and the Undo / Redo buttons of the History panel both call this one function.
+ */
+export function useUndoRedo() {
+  const { me, notify, t } = useApp()
   const qc = useQueryClient()
   const busy = useRef(false)
+  return useCallback(async (redo: boolean) => {
+    if (busy.current) return
+    busy.current = true
+    try {
+      const list = await api<HistoryEntry[]>('history?limit=100')
+      const entry = undoTarget(list.filter((h) => h.userId === me.id), redo)
+      if (!entry) { notify(t(redo ? 'Nothing to redo' : 'Nothing to undo')); return }
+      await api(`history/${entry.id}/undo`, { json: {} })
+      notify(`${t(redo ? 'Redone' : 'Undone')}: ${entry.summary}`)
+      await qc.invalidateQueries()
+    } catch (err) {
+      notify(undoFailure(err, t))
+    } finally {
+      busy.current = false
+    }
+  }, [me.id, notify, t, qc])
+}
+
+/** Renders nothing: listens for the keys while the archive is open. */
+export function UndoKeys() {
+  const { me, canEdit } = useApp()
+  const run = useUndoRedo()
   useEffect(() => {
     if (!canEdit || me.guest) return
-    const onKey = async (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey
       const key = e.key.toLowerCase()
       const redo = mod && ((key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey && !e.metaKey))
-      if (!mod || e.altKey || (!redo && !(key === 'z' && !e.shiftKey)) || editable(e.target) || busy.current) return
+      if (!mod || e.altKey || (!redo && !(key === 'z' && !e.shiftKey)) || editable(e.target)) return
       e.preventDefault()
-      busy.current = true
-      try {
-        const list = await api<HistoryEntry[]>('history?limit=100')
-        const entry = undoTarget(list.filter((h) => h.userId === me.id), redo)
-        if (!entry) { notify(t(redo ? 'Nothing to redo' : 'Nothing to undo')); return }
-        await api(`history/${entry.id}/undo`, { json: {} })
-        notify(`${t(redo ? 'Redone' : 'Undone')}: ${entry.summary}`)
-        await qc.invalidateQueries()
-      } catch (err) {
-        notify(undoFailure(err, t))
-      } finally {
-        busy.current = false
-      }
+      void run(redo)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [canEdit, me.guest, me.id, notify, t, qc])
+  }, [canEdit, me.guest, run])
   return null
 }

@@ -3,18 +3,21 @@
 // And “+ Relationship” for the bars over a couple's or a parent's line, which opens the editor with both people set.
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { appLeft, appRight } from '@/lib/app-box'
-import { createPortal } from 'react-dom'
+import { Portal } from '@/components/ui/overlay'
 import { Select as Primitive } from 'radix-ui'
-import { ArrowRightLeft, Check, ChevronDown, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ArrowRightLeft, Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 import { useApp } from '@/lib/client'
 import { TIE_CATEGORIES, tieCategory } from '@/lib/genogram-ties'
 import type { TiePos } from '@/lib/graph/ties'
 import { fitWay, nextWay, wayAsStored, wayFrom } from '@/lib/tie-edit'
 import type { Tie } from '@/lib/types'
 import { openTieEditor, TieSwatch, useTieEditorOpen, useTieKinds, useTieWords, useTieWrites } from './genogram-ties'
+import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
+import { ActionIcon } from '@/components/ui/action-button'
 
 const stop = { onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(), onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(), onClick: (e: React.SyntheticEvent) => e.stopPropagation() }
-const iconBtn = 'grid size-[26px] place-items-center rounded-md text-ink-soft hover:bg-muted hover:text-ink'
+const iconBtn = 'size-[26px] min-h-0 min-w-0 text-ink-soft hover:text-ink'
 /** What the bar keeps clear of besides the two people: the panels that float over the chart. */
 const PANELS = '.main-bar, .bottom-row, .view-tools, section.chart-legend, aside.panel'
 const MARGIN = 8, GAP = 10
@@ -125,17 +128,16 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     if (typeof ref === 'function') ref(el)
     else if (ref) ref.current = el
   }
-  return createPortal(
-    <div ref={setRef} className="float tie-bar" data-below={below || undefined} style={{ left: 0, top: 0, visibility: 'hidden' }} {...stop}>
+  return (
+    <Portal><div ref={setRef} className="float tie-bar" data-below={below || undefined} style={{ left: 0, top: 0, visibility: 'hidden' }} {...stop}>
       <TieSwatch kind={kind} way={wayFrom(tie, tie.aId)} className="mx-1" />
       <TieKindSelect value={tie.kind} onChange={setKind} below={below} />
-      {turn !== way && <button type="button" className={iconBtn} title={t('Turn the relationship round')} aria-label={t('Turn the relationship round')} onClick={() => void writes.update(tie.id, { direction: wayAsStored(turn, from, tie) })}><ArrowRightLeft size={14} aria-hidden /></button>}
-      <button type="button" className={iconBtn} title={t('Details…')} aria-label={t('Details…')} aria-haspopup="dialog" aria-expanded={detailsOpen} onClick={() => openTieEditor({ tie, a: tie.aId })}><SlidersHorizontal size={14} aria-hidden /></button>
+      {turn !== way && <IconButton icon={ArrowRightLeft} size="xs" className={iconBtn} aria-label={t('Turn the relationship round')} onClick={() => void writes.update(tie.id, { direction: wayAsStored(turn, from, tie) })} />}
+      <IconButton icon={SlidersHorizontal} size="xs" className={iconBtn} aria-label={t('Details…')} aria-haspopup="dialog" aria-expanded={detailsOpen} onClick={() => openTieEditor({ tie, a: tie.aId })} />
       {/* Apart from the rest: a finger reaching for the details does not land on delete. */}
       <span className="tie-bar-sep" aria-hidden />
-      <button type="button" className="linkbar-del" title={t('Remove the relationship')} aria-label={t('Remove the relationship')} onClick={onRemove}><Trash2 size={14} aria-hidden /></button>
-    </div>,
-    document.body,
+      <IconButton action="delete" className="linkbar-del" aria-label={t('Remove the relationship')} onClick={onRemove} />
+    </div></Portal>
   )
 })
 
@@ -183,8 +185,8 @@ export function TieAddButton({ a, b }: { a: string; b: string }) {
   const { t } = useApp()
   const open = useTieEditorOpen((o) => !o.tie && o.a === a && o.b === b)
   return (
-    <button type="button" aria-haspopup="dialog" aria-expanded={open} className="inline-flex h-[26px] items-center gap-1 rounded-md px-1.5 text-ink-soft hover:bg-muted hover:text-ink" title={t('Add relationship')} onClick={() => openTieEditor({ a, b })}>
-      <Plus size={13} aria-hidden /> {t('Relationship…')}
-    </button>
+    <Button variant="ghost" aria-haspopup="dialog" aria-expanded={open} className="h-[26px] min-h-0 gap-1 px-1.5 text-xs font-normal text-ink-soft hover:text-ink" title={t('Add relationship')} onClick={() => openTieEditor({ a, b })}>
+      <ActionIcon action="add" size={13} /> {t('Relationship…')}
+    </Button>
   )
 }

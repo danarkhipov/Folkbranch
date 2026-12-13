@@ -4,12 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../client'
 import type { Lang } from '../types'
 import { decodeSpeech, RATE } from './audio'
+import { qk } from '@/lib/query-keys'
+import { errorMessage } from '../http'
 
 export interface CloudInfo { enabled: boolean; label: string | null; where: string | null }
 
 /** Whether the owner connected a speech service, and which: asked once a minute at most. */
 export function useCloudInfo() {
-  return useQuery({ queryKey: ['stt-info'], queryFn: () => api<CloudInfo>('transcription/info'), staleTime: 60_000, retry: false })
+  return useQuery({ queryKey: qk.sttInfo, queryFn: () => api<CloudInfo>('transcription/info'), staleTime: 60_000, retry: false })
 }
 
 // A recording leaves the device only on this device's own say-so.
@@ -39,6 +41,6 @@ export async function transcribeCloud(blob: Blob, lang: Lang, signal: AbortSigna
   form.set('language', lang)
   form.set('seconds', String(Math.ceil(seconds)))
   const res = await fetch('/api/v1/transcribe', { method: 'POST', body: form, signal })
-  if (!res.ok) throw new CloudError((await res.json().catch(() => null))?.error ?? res.statusText)
+  if (!res.ok) throw new CloudError(await errorMessage(res))
   return ((await res.json()) as { text: string }).text
 }

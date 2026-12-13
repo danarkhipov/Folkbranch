@@ -1,8 +1,10 @@
 'use client'
+import { useOutsidePress } from '@/components/ui/overlay'
+import { Button } from '@/components/ui/button'
 import { useChangedCards } from './chart-changes'
 import { appWidth, inApp } from '@/lib/app-box'
 import { useEffect, forwardRef, memo, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { ArrowUpDown, Baby, FileUp, Maximize2, Search, Trash2, UserPlus, UserRound, Users, Heart } from 'lucide-react'
+import { Baby, FileUp, FlipVertical2, UserPlus, UserRound, Users, Heart } from 'lucide-react'
 import { layoutFamily, CARD_W } from '@/lib/graph/layout'
 import { useApp } from '@/lib/client'
 import { yourTerm } from '@/lib/kinship'
@@ -28,7 +30,9 @@ import { useTieWords } from './genogram-ties'
 import { MarkerList } from './marker-list'
 import { useMarkerList } from './use-marker-list'
 import { requestCardTab } from '@/lib/card-tab'
-
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { ActionIcon } from '@/components/ui/action-button'
+import { useEscape } from '@/components/hooks/use-escape'
 const CHART_TIE_KINDS = new Map(tieKinds([]).map((k) => [k.id, k]))
 
 /**
@@ -76,16 +80,15 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     const [hoveredTie, setHoveredTie] = useState<TiePos | null>(null)
     const { draft, startLink, startFromPerson, startEndMove, handlesFor } = useLinkDrawing(layout, view.toChart, () => light.setHoverId(null), view.anchorForEdit)
     const [menu, setMenu] = useState<{ x: number; y: number; id?: string; at?: { x: number; rank: number } } | null>(null)
+    useOutsidePress(!!menu, (target) => !!(target as HTMLElement | null)?.closest?.('[data-canvas-menu]'), () => setMenu(null))
     useEffect(() => {
       if (!menu) return
-      const close = (e: Event) => { if (!(e.target as HTMLElement | null)?.closest?.('[data-canvas-menu]')) setMenu(null) }
-      const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null) }
-      window.addEventListener('pointerdown', close, true)
+      const close = () => setMenu(null)
       window.addEventListener('wheel', close, { passive: true })
       window.addEventListener('resize', close)
-      window.addEventListener('keydown', key)
-      return () => { window.removeEventListener('pointerdown', close, true); window.removeEventListener('wheel', close); window.removeEventListener('resize', close); window.removeEventListener('keydown', key) }
+      return () => { window.removeEventListener('wheel', close); window.removeEventListener('resize', close) }
     }, [menu])
+    useEscape(() => setMenu(null), { enabled: !!menu })
     const [tip, setTip] = useState<{ x: number; y: number; text: string; tieId?: string; pinned?: boolean } | null>(null)
     // A card's markers in words, grown out of its badge (components/marker-list.tsx); when it is open is decided by
     // one small state machine (lib/marker-hover.ts).
@@ -94,26 +97,15 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     const pinned = tip?.pinned
     // The words were taken when the badge was tapped: a change to the family (a marker removed, made private) closes them.
     useEffect(() => { setTip((now) => (now?.tieId ? null : now)) }, [graph])
-    useEffect(() => {
-      if (!pinned) return
-      const away = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.('.geno-mark, .geno-list, .tie-hit')) setTip(null) }
-      const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setTip(null) }
-      window.addEventListener('pointerdown', away, true)
-      window.addEventListener('keydown', key)
-      return () => { window.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', key) }
-    }, [pinned])
+    useOutsidePress(!!pinned, (target) => !!(target as HTMLElement | null)?.closest?.('.geno-mark, .geno-list, .tie-hit'), () => setTip(null))
+    useEscape(() => setTip(null), { enabled: !!pinned })
     const barPress = useRef(0)
     const { sel, setSel, selIds, selEdges, selUnion, selTie, tiePair, hoverIds, setHoverIds, pick, removeSelected, patchSelected, linkbar } = useLineSelection(layout, () => setTip(null), view.anchorForEdit)
     const selectedTieId = sel?.kind === 'tie' ? sel.ids[0] : null
     // Opening a person's card puts the line's bar away: it belongs to the chart, the card is the thing being looked at now.
     useEffect(() => { if (app.focusId) setSel(null) }, [app.focusId, setSel])
     // The bar stays only while the press is on it, on a line, or in a menu it opened: any other press puts it away.
-    useEffect(() => {
-      if (selectedTieId === null) return
-      const press = (e: PointerEvent) => { if (!(e.target as HTMLElement | null)?.closest?.('.tie-bar, .line-hit, [data-radix-popper-content-wrapper], [role=menu], [role=listbox]')) setSel(null) }
-      window.addEventListener('pointerdown', press, true)
-      return () => window.removeEventListener('pointerdown', press, true)
-    }, [selectedTieId, setSel])
+    useOutsidePress(selectedTieId !== null, (target) => !!(target as HTMLElement | null)?.closest?.('.tie-bar, .line-hit, [data-radix-popper-content-wrapper], [role=menu], [role=listbox]'), () => setSel(null))
     // The bar over a family line keeps one size on the screen: the chart's scale is not inherited (a pan would restyle
     // every card), so the bar is handed it as the chart moves.
     useEffect(() => {
@@ -293,18 +285,19 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
             <div ref={linkbar} className="float linkbar" style={{ left: sel.ax, top: sel.ay }} onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               {selEdges.length > 0 && (
                 <>
-                  <Select look="quiet" aria-label={t('Relationship')} value={parentKind} onChange={(kind) => patchSelected({ kind })} options={[...(!parentKind ? [{ value: '', label: t('Relationship'), disabled: true }] : []), { value: 'birth', label: t('birth_masculine') }, { value: 'adopted', label: t('adopted_masculine') }, { value: 'foster', label: t('foster') }, { value: 'step', label: t('step') }]} />
+                  <Select size="quiet" aria-label={t('Relationship')} value={parentKind} onChange={(kind) => patchSelected({ kind })} options={[...(!parentKind ? [{ value: '', label: t('Relationship'), disabled: true }] : []), { value: 'birth', label: t('birth_masculine') }, { value: 'adopted', label: t('adopted_masculine') }, { value: 'foster', label: t('foster') }, { value: 'step', label: t('step') }]} />
                   {selEdges.length > 1 && <span className="linkbar-count">{t('Selected')}: {selEdges.length}</span>}
                 </>
               )}
               {selUnion && (
                 <>
-                  <Select look="quiet" aria-label={t('Relationship')} value={selUnion.union.kind} onChange={(kind) => patchSelected({ kind })} options={[{ value: 'marriage', label: t('marriage') }, { value: 'civil', label: t('civil union') }]} />
-                  <Select look="quiet" aria-label={t('Union status')} value={unionEnd(selUnion.union)} onChange={(endKind) => patchSelected(endKind ? { endKind, ...(selUnion.union.endDate ? {} : { endDate: '?' }) } : { endKind: '', endDate: '' })} options={[{ value: '', label: t('No end') }, { value: 'separated', label: t('separated') }, { value: 'divorced', label: t('divorced') }, { value: 'widowed', label: t('widowed') }]} />
+                  <Select size="quiet" aria-label={t('Relationship')} value={selUnion.union.kind} onChange={(kind) => patchSelected({ kind })} options={[{ value: 'marriage', label: t('marriage') }, { value: 'civil', label: t('civil union') }]} />
+                  <Select size="quiet" aria-label={t('Union status')} value={unionEnd(selUnion.union)} onChange={(endKind) => patchSelected(endKind ? { endKind, ...(selUnion.union.endDate ? {} : { endDate: '?' }) } : { endKind: '', endDate: '' })} options={[{ value: '', label: t('No end') }, { value: 'separated', label: t('separated') }, { value: 'divorced', label: t('divorced') }, { value: 'widowed', label: t('widowed') }]} />
                 </>
               )}
               {tiePair && layers.markers && layers.ties && <TieAddButton a={tiePair[0]} b={tiePair[1]} />}
-              <button className="linkbar-del" title={t('Remove relation (Delete)')} aria-label={t('Remove relation')} onClick={removeSelected}><Trash2 size={14} /></button>
+              {/* eslint-disable-next-line no-restricted-syntax -- chart-internal (docs/UI-KIT.md 2.4): the kit's IconButton here moved the view on a relationship edit (tests/ui/gaps.mjs); the icon is the registry's */}
+              <Button variant="bare" className="linkbar-del" title={t('Remove relation (Delete)')} aria-label={t('Remove relation')} onClick={removeSelected}><ActionIcon action="delete" size={14} /></Button>
             </div>
           )}
         </div>
@@ -317,39 +310,41 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
           requestCardTab({ personId, tab: 'genogram', markerKind: kind })
           app.focus(personId)
         }} />
-        {menu && (
-          <div data-canvas-menu role="menu" className="float fixed z-[60] min-w-56 p-1 text-sm" style={{ left: menu.x, top: menu.y }} onContextMenu={(e) => e.preventDefault()}>
-            {menu.id ? (
+        {/* A right click or a long press on the chart: the kit's Menu, anchored at the point (non-modal, so the chart keeps its wheel and drag). */}
+        <Menu open={!!menu} onOpenChange={(o) => { if (!o) setMenu(null) }} modal={false}>
+          <MenuTrigger asChild><span aria-hidden className="pointer-events-none fixed size-0" style={{ left: menu?.x ?? 0, top: menu?.y ?? 0 }} /></MenuTrigger>
+          <MenuContent data-canvas-menu align="start" side="bottom" sideOffset={0} className="z-[60] min-w-56" onContextMenu={(e) => e.preventDefault()}>
+            {menu?.id ? (
               <>
-                <div className="px-2.5 py-1.5 text-xs text-ink-soft break-anywhere max-w-64">{personName(byId.get(menu.id)!) || t('Untitled')}</div>
-                <button role="menuitem" className="menu-item" onClick={() => { const id = menu.id!; setMenu(null); app.focus(id, { center: true }) }}><UserRound size={15} /> {t('Open the card')}</button>
+                <MenuLabel className="max-w-64 break-anywhere font-normal">{personName(byId.get(menu.id)!) || t('Untitled')}</MenuLabel>
+                <MenuItem icon={UserRound} onSelect={() => { const id = menu.id!; setMenu(null); app.focus(id, { center: true }) }}>{t('Open the card')}</MenuItem>
                 {app.canEdit && (
                   <>
-                    <button role="menuitem" className="menu-item" onClick={() => { const id = menu.id!; setMenu(null); acts.current.add('parent', id) }}><Users size={15} /> {t('Add parent')}</button>
-                    <button role="menuitem" className="menu-item" onClick={() => { const id = menu.id!; setMenu(null); acts.current.add('spouse', id) }}><Heart size={15} /> {t('Add spouse')}</button>
-                    <button role="menuitem" className="menu-item" onClick={() => { const id = menu.id!; setMenu(null); acts.current.add('child', id) }}><Baby size={15} /> {t('Add child')}</button>
-                    <div className="my-1 h-px bg-border" />
-                    <button role="menuitem" className="menu-item !text-destructive" onClick={() => { const id = menu.id!; setMenu(null); app.commands.deletePerson(id) }}><Trash2 size={15} /> {t('Delete person')}</button>
+                    <MenuItem icon={Users} onSelect={() => { const id = menu.id!; setMenu(null); acts.current.add('parent', id) }}>{t('Add parent')}</MenuItem>
+                    <MenuItem icon={Heart} onSelect={() => { const id = menu.id!; setMenu(null); acts.current.add('spouse', id) }}>{t('Add spouse')}</MenuItem>
+                    <MenuItem icon={Baby} onSelect={() => { const id = menu.id!; setMenu(null); acts.current.add('child', id) }}>{t('Add child')}</MenuItem>
+                    <MenuSeparator />
+                    <MenuItem action="delete" onSelect={() => { const id = menu.id!; setMenu(null); app.commands.deletePerson(id) }}>{t('Delete person')}</MenuItem>
                   </>
                 )}
               </>
-            ) : (
+            ) : menu && (
               <>
-                {app.canEdit && <button role="menuitem" className="menu-item" onClick={() => { const at = menu.at; setMenu(null); app.commands.addPerson(at) }}><UserPlus size={15} /> {t('Add a person with no relation')}</button>}
-                {app.canEdit && <button role="menuitem" className="menu-item" onClick={() => { setMenu(null); app.commands.importFile() }}><FileUp size={15} /> {t('Add people from a file')}</button>}
-                <button role="menuitem" className="menu-item" onClick={() => { setMenu(null); app.commands.search() }}><Search size={15} /> {t('Find a person')}</button>
-                <button role="menuitem" className="menu-item" onClick={() => { setMenu(null); view.refit() }}><Maximize2 size={15} /> {t('Show everyone')}</button>
-                <button role="menuitem" className="menu-item" onClick={() => { setMenu(null); app.commands.flip() }}><ArrowUpDown size={15} /> {t('Flip the chart')}</button>
+                {app.canEdit && <MenuItem icon={UserPlus} onSelect={() => { const at = menu.at; setMenu(null); app.commands.addPerson(at) }}>{t('Add a person with no relation')}</MenuItem>}
+                {app.canEdit && <MenuItem icon={FileUp} onSelect={() => { setMenu(null); app.commands.importFile() }}>{t('Add people from a file')}</MenuItem>}
+                <MenuItem action="search" onSelect={() => { setMenu(null); app.commands.search() }}>{t('Find a person')}</MenuItem>
+                <MenuItem action="fit" onSelect={() => { setMenu(null); view.refit() }}>{t('Show everyone')}</MenuItem>
+                <MenuItem icon={FlipVertical2} onSelect={() => { setMenu(null); app.commands.flip() }}>{t('Flip the chart')}</MenuItem>
                 {me.role === 'owner' && graph.persons.length > 0 && (
                   <>
-                    <div className="my-1 h-px bg-border" />
-                    <button role="menuitem" className="menu-item !text-destructive" onClick={() => { setMenu(null); app.commands.clearAll() }}><Trash2 size={15} /> {t('Delete the whole chart')}</button>
+                    <MenuSeparator />
+                    <MenuItem action="delete" onSelect={() => { setMenu(null); app.commands.clearAll() }}>{t('Delete the whole chart')}</MenuItem>
                   </>
                 )}
               </>
             )}
-          </div>
-        )}
+          </MenuContent>
+        </Menu>
       </div>
     )
   },

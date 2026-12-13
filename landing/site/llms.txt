@@ -30,4 +30,4 @@
 - Limits: one author, young project; 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.10.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.10.0). Page updated 2026-12-01.
+Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-01.

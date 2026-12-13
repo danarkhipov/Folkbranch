@@ -1,8 +1,10 @@
 'use client'
+import { FileInput } from '@/components/ui/file-input'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, ChevronRight, Cpu, ExternalLink, KeyRound, MessageSquare, Plug, Plus, ScanFace, Trash2 } from 'lucide-react'
+import { AudioLines, ChevronRight, Cpu, ExternalLink, KeyRound, MessageSquare, Plug, Plus, ScanFace } from 'lucide-react'
 import { Select } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { Input } from '@/components/ui/input'
 import { DataTerms } from './data-terms'
 import { CustomProviderForm, type OwnProvider } from './custom-provider'
@@ -14,6 +16,13 @@ import { applyChoices, chosen, currentChoices, type Pack } from '@/lib/smart/mod
 import { sttPreset } from '@/lib/transcribe/presets'
 import { facePreset } from '@/lib/faces/presets'
 import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { IconButton } from '@/components/ui/icon-button'
+import { Field } from '@/components/ui/field'
+import { qk } from '@/lib/query-keys'
+import { saveBlob } from '@/lib/util/download'
+import { copyText } from '@/lib/util/clipboard'
 
 interface Applied { applied: string[]; skipped: { what: string; why: string }[]; onDevice: Partial<Record<Pack, string>> | null }
 interface Provider { custom?: boolean; connected: boolean; provider: string | null; label: string | null; model: string | null; auto: boolean; source: 'server' | 'app' | null; tokensToday: number; dailyLimit: number; month: Spend & { input: number; cached: number; output: number } }
@@ -32,7 +41,6 @@ type Go = (to: 'assistant' | 'speech' | 'faces' | 'smart' | 'agents') => void
 /** One card of rows, as in the system settings of a phone: a hairline between rows, nothing else. */
 const Card = ({ children }: { children: ReactNode }) => <div className="overflow-hidden rounded-xl border border-border bg-white divide-y divide-border">{children}</div>
 const Head = ({ children, right }: { children: ReactNode; right?: ReactNode }) => <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-0.5"><h3 className="text-[15px] font-semibold">{children}</h3>{right && <div className="ml-auto text-sm">{right}</div>}</div>
-const Chip = ({ children, warn }: { children: ReactNode; warn?: boolean }) => <span className={cn('flex-none rounded-full px-2 py-0.5 text-xs', warn ? 'bg-[#f8eedc] text-[#8a5412]' : 'bg-[#edf3ea] text-[#3d683a]')}>{children}</span>
 
 /** A row: an icon, the name, one short line of what it uses, and what can be done; the whole row opens its page. */
 function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: ReactNode; title: ReactNode; meta?: ReactNode; right?: ReactNode; onOpen?: () => void; accent?: boolean; control?: ReactNode }) {
@@ -43,7 +51,7 @@ function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: Reac
         <span className="grid size-7 flex-none place-items-center rounded-lg bg-[#f4ede0] text-[#a4502e]">{icon}</span>
         <span className="flex min-w-0 flex-[1_1_7rem] flex-wrap items-baseline gap-x-2.5">
           {/* The button holds the name alone; its covering layer makes the whole row open the page. */}
-          {onOpen ? <button type="button" className={cn(name, 'text-left after:absolute after:inset-0 after:content-[""]')} onClick={onOpen}>{title}</button> : <span className={name}>{title}</span>}
+          {onOpen ? <Button variant="bare" type="button" className={cn(name, 'text-left after:absolute after:inset-0 after:content-[""]')} onClick={onOpen}>{title}</Button> : <span className={name}>{title}</span>}
           {meta && <span className="min-w-0 wrap-break-word text-xs text-ink-faint">{meta}</span>}
         </span>
         {/* What stands on the right wraps onto a second line of its own before it squeezes the name. */}
@@ -61,16 +69,16 @@ export function AiOverview({ onGo }: { onGo: Go }) {
   const { t, notify, confirm, lang } = useApp()
   const fmt = useDates()
   const qc = useQueryClient()
-  const { data: file } = useQuery({ queryKey: ['ai-settings'], queryFn: () => api<AiSettingsFile>('ai-settings') })
-  const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: () => api<{ assistantEnabled: boolean }>('settings') })
-  const { data: provider } = useQuery({ queryKey: ['provider'], queryFn: () => api<Provider>('assistant/provider') })
-  const { data: speech } = useQuery({ queryKey: ['stt'], queryFn: () => api<Speech>('transcription') })
-  const { data: faces } = useQuery({ queryKey: ['faces'], queryFn: () => api<Faces>('faces') })
-  const { data: tokens = [] } = useQuery({ queryKey: ['tokens'], queryFn: () => api<Token[]>('tokens') })
-  const { data: keys } = useQuery({ queryKey: ['ai-keys'], queryFn: () => api<Keys>('ai/keys') })
-  const { data: report } = useQuery({ queryKey: ['ai-usage'], queryFn: () => api<Report>('ai/usage') })
-  const { data: own = [] } = useQuery({ queryKey: ['ai-custom'], queryFn: () => api<OwnProvider[]>('ai/custom') })
-  const { data: choices = [] } = useQuery({ queryKey: ['assistant-choices'], queryFn: () => api<Choice[]>('assistant/choices') })
+  const { data: file } = useQuery({ queryKey: qk.aiSettings, queryFn: () => api<AiSettingsFile>('ai-settings') })
+  const { data: settings } = useQuery({ queryKey: qk.settings, queryFn: () => api<{ assistantEnabled: boolean }>('settings') })
+  const { data: provider } = useQuery({ queryKey: qk.provider, queryFn: () => api<Provider>('assistant/provider') })
+  const { data: speech } = useQuery({ queryKey: qk.stt, queryFn: () => api<Speech>('transcription') })
+  const { data: faces } = useQuery({ queryKey: qk.faces, queryFn: () => api<Faces>('faces') })
+  const { data: tokens = [] } = useQuery({ queryKey: qk.tokens, queryFn: () => api<Token[]>('tokens') })
+  const { data: keys } = useQuery({ queryKey: qk.aiKeys, queryFn: () => api<Keys>('ai/keys') })
+  const { data: report } = useQuery({ queryKey: qk.aiUsage, queryFn: () => api<Report>('ai/usage') })
+  const { data: own = [] } = useQuery({ queryKey: qk.aiCustom, queryFn: () => api<OwnProvider[]>('ai/custom') })
+  const { data: choices = [] } = useQuery({ queryKey: qk.assistantChoices, queryFn: () => api<Choice[]>('assistant/choices') })
   const refresh = () => Promise.all(['ai-keys', 'ai-custom', 'assistant-choices', 'provider', 'stt', 'settings', 'ai-usage'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
   /** A change from a picker: the error, if any, said where it happened. */
   const apply = async (call: () => Promise<unknown>) => {
@@ -78,7 +86,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
   }
   const [result, setResult] = useState<Applied | null>(null)
   const pick = useRef<HTMLInputElement>(null)
-  const { data: balance } = useQuery({ queryKey: ['provider-balance'], queryFn: () => api<{ remaining: number | null; spentThisMonth: number | null } | null>('assistant/provider/balance'), enabled: provider?.provider === 'openrouter', staleTime: 60_000 })
+  const { data: balance } = useQuery({ queryKey: qk.providerBalance, queryFn: () => api<{ remaining: number | null; spentThisMonth: number | null } | null>('assistant/provider/balance'), enabled: provider?.provider === 'openrouter', staleTime: 60_000 })
   // A real cost can be a fraction of a cent: shown to the digit it has, never rounded to zero.
   const money = (d: number) => formatMoney(d, lang)
   /** Never $0 for a price nobody knows; ≈ where the figure is ours, not the provider's. */
@@ -153,16 +161,12 @@ export function AiOverview({ onGo }: { onGo: Go }) {
 
   const switchAssistant = async (on: boolean) => {
     await api('settings', { method: 'PATCH', json: { assistantEnabled: on ? '1' : '0' } })
-    await qc.invalidateQueries({ queryKey: ['settings'] })
+    await qc.invalidateQueries({ queryKey: qk.settings })
     location.reload()
   }
   const download = () => {
     if (!file) return
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...file, onDevice: currentChoices() }, null, 2)], { type: 'application/json' }))
-    a.download = 'folkbranch-ai-settings.json'
-    a.click()
-    URL.revokeObjectURL(a.href)
+    saveBlob(JSON.stringify({ ...file, onDevice: currentChoices() }, null, 2), 'folkbranch-ai-settings.json', { type: 'application/json', revokeMs: 0 })
   }
   const upload = async (f: File) => {
     try {
@@ -220,12 +224,12 @@ export function AiOverview({ onGo }: { onGo: Go }) {
         <Card>
           <Row icon={<MessageSquare size={15} />} title={t('Assistant')} onOpen={() => onGo('assistant')}
             meta={provider?.source === 'server' ? `${provider.label} · ${provider.model} · ${t('set on the server_masculine')}` : undefined}
-            control={provider?.source !== 'server' && keys && <Select look="small" className="max-w-xs" aria-label={t('The assistant\'s service and model')} value={assistantValue} placeholder={t('Not chosen: the assistant is off')} onChange={pickAssistant}
+            control={provider?.source !== 'server' && keys && <Select size="sm" className="max-w-xs" aria-label={t('The assistant\'s service and model')} value={assistantValue} placeholder={t('Not chosen: the assistant is off')} onChange={pickAssistant}
               options={assistantList} />}
-            right={settings && provider?.connected ? <Toggle on={settings.assistantEnabled} label={t('Assistant')} onChange={switchAssistant} /> : undefined} />
+            right={settings && provider?.connected ? <Switch checked={settings.assistantEnabled} aria-label={t('Assistant')} onChange={switchAssistant} /> : undefined} />
           <Row icon={<AudioLines size={15} />} title={t('Speech recognition')} onOpen={() => onGo('speech')}
             meta={speech?.current?.source === 'server' ? `${speechName} · ${t('set on the server')}` : speech?.current?.provider === 'custom' ? speechName : undefined}
-            control={speech?.current?.provider !== 'custom' && speech?.current?.source !== 'server' && <Select look="small" className="max-w-xs" aria-label={t('Service and model for speech recognition')} value={speechValue} onChange={pickSpeech} options={speechOptions} />} />
+            control={speech?.current?.provider !== 'custom' && speech?.current?.source !== 'server' && <Select size="sm" className="max-w-xs" aria-label={t('Service and model for speech recognition')} value={speechValue} onChange={pickSpeech} options={speechOptions} />} />
           <Row icon={<ScanFace size={15} />} title={t('Face recognition')} onOpen={() => onGo('faces')}
             meta={faces?.current ? facesName : t('local model in the browser')} />
           <Row icon={<Cpu size={15} />} title={t('Models on this device')} onOpen={() => onGo('smart')}
@@ -240,22 +244,22 @@ export function AiOverview({ onGo }: { onGo: Go }) {
             <Row key={k.service} icon={<KeyRound size={15} />} title={t(k.label)}
               meta={`…${k.keyEnding}`} control={<DataTerms service={k.service} />}
               right={<>
-                {k.usedBy.assistant && <Chip>{t('assistant')}</Chip>}
-                {k.usedBy.speech && <Chip>{t('speech')}</Chip>}
+                {k.usedBy.assistant && <Chip tone="success">{t('assistant')}</Chip>}
+                {k.usedBy.speech && <Chip tone="success">{t('speech')}</Chip>}
                 {!k.usedBy.assistant && !k.usedBy.speech && <span className="text-xs text-ink-faint">{t('not in use')}</span>}
                 <TrashButton label={`${t('Remove the key')} ${t(k.label)}`} onClick={() => void removeKey(k)} />
               </>} />
           ))}
-          {provider?.source === 'server' && <Row icon={<KeyRound size={15} />} title={provider.label} meta={t('key in the server settings')} right={<Chip>{t('assistant')}</Chip>} />}
-          {faces?.current && <Row icon={<ScanFace size={15} />} title={facesName} meta={t('its own key, for faces')} onOpen={() => onGo('faces')} right={<Chip>{t('faces')}</Chip>} control={<DataTerms service={faces.current.provider} />} />}
+          {provider?.source === 'server' && <Row icon={<KeyRound size={15} />} title={provider.label} meta={t('key in the server settings')} right={<Chip tone="success">{t('assistant')}</Chip>} />}
+          {faces?.current && <Row icon={<ScanFace size={15} />} title={facesName} meta={t('its own key, for faces')} onOpen={() => onGo('faces')} right={<Chip tone="success">{t('faces')}</Chip>} control={<DataTerms service={faces.current.provider} />} />}
           {own.map((p) => (
             <Row key={p.id} icon={<KeyRound size={15} />} title={p.name}
               meta={`${hostOf(p.baseUrl)} · ${p.model}`}
               control={<span className="text-xs text-ink-faint break-anywhere">{p.keyNeeded ? t('Needs its key again: edit the provider and paste it') : p.hasKey ? t('Key saved for this address') : t('No key: a server on your own network')}</span>}
               right={<>
-                <Chip>{t('your provider')}</Chip>
-                {p.active ? <Chip>{t('assistant')}</Chip> : <button type="button" className="flex-none text-xs font-medium text-[#a4502e] disabled:opacity-40" disabled={p.keyNeeded} onClick={() => switchToOwn(p)}>{t('Use')}</button>}
-                <button type="button" className="flex-none text-xs font-medium text-[#a4502e]" onClick={() => setForm(p)} aria-label={`${t('Edit')} ${p.name}`} title={`${t('Edit')} ${p.name}`}>{t('Edit')}</button>
+                <Chip tone="success">{t('your provider')}</Chip>
+                {p.active ? <Chip tone="success">{t('assistant')}</Chip> : <Button type="button" variant="link" size="sm" tone="accent" className="flex-none disabled:opacity-40" disabled={p.keyNeeded} onClick={() => switchToOwn(p)}>{t('Use')}</Button>}
+                <Button type="button" variant="link" size="sm" tone="accent" className="flex-none" onClick={() => setForm(p)} aria-label={`${t('Edit')} ${p.name}`} title={`${t('Edit')} ${p.name}`}>{t('Edit')}</Button>
                 <TrashButton label={`${t('Remove the provider')} ${p.name}`} onClick={() => void removeOwn(p)} />
               </>} />
           ))}
@@ -275,17 +279,17 @@ export function AiOverview({ onGo }: { onGo: Go }) {
               right={<span className="min-w-0 text-right text-xs tabular-nums text-ink-soft">{t('calls this month')}: {report?.tokens.find((x) => x.id === k.id)?.requests ?? 0}</span>} />
           ))}
           <Row icon={<Plug size={15} />} title={t('Server URL')} meta={<span className="font-mono text-xs">{mcpUrl}</span>}
-            right={<button type="button" className="flex-none font-medium text-[#a4502e]" onClick={() => navigator.clipboard.writeText(mcpUrl).then(() => notify(t('Copied')))}>{t('Copy_infinitive')}</button>} />
+            right={<Button type="button" variant="link" tone="accent" className="flex-none" onClick={() => copyText(mcpUrl).then((ok) => ok && notify(t('Copied')))}>{t('Copy_infinitive')}</Button>} />
           <Row icon={<Plus size={15} />} accent title={t('Create an access token')} meta={t('for Claude, ChatGPT, Cursor and others')} onOpen={() => onGo('agents')} />
         </Card>
       </section>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-0.5 text-ink-soft">
         <span>{t('AI configuration')}:</span>
-        <button type="button" className="font-medium text-[#a4502e] disabled:opacity-50" disabled={!file} onClick={download}>{t('Download')}</button>
-        <button type="button" className="font-medium text-[#a4502e]" onClick={() => pick.current?.click()}>{t('Load')}</button>
+        <Button type="button" variant="link" tone="accent" className="disabled:opacity-50" disabled={!file} onClick={download}>{t('Download')}</Button>
+        <Button type="button" variant="link" tone="accent" onClick={() => pick.current?.click()}>{t('Load')}</Button>
         <span className="ml-auto text-xs text-ink-faint">{t('exported without keys or tokens')}</span>
-        <input ref={pick} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
+        <FileInput ref={pick} accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
       </div>
       {result && (
         <div role="status" className="flex flex-col gap-1">
@@ -319,16 +323,7 @@ function Usage({ icon, label, value, unit, sub, used, limitLabel }: { icon: Reac
 }
 
 function TrashButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return <button type="button" className="grid size-7 flex-none place-items-center rounded-md text-ink-faint hover:bg-black/5 hover:text-destructive" aria-label={label} title={label} onClick={onClick}><Trash2 size={14} /></button>
-}
-
-function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} title={label} onClick={() => onChange(!on)}
-      className={cn('relative h-[22px] w-[38px] flex-none rounded-full transition-colors', on ? 'bg-[#4d7a4a]' : 'bg-[#d8d0bf]')}>
-      <span className={cn('absolute top-0.5 size-[18px] rounded-full bg-white shadow transition-[left]', on ? 'left-[18px]' : 'left-0.5')} />
-    </button>
-  )
+  return <IconButton action="delete" size="xs" className="flex-none" aria-label={label} onClick={onClick} />
 }
 
 /** A key for one more service, added right here: checked with the service before it is kept. */
@@ -361,26 +356,26 @@ function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available:
   return (
     <form ref={form} className="flex flex-col gap-3 bg-[#fcfaf5] p-4 @max-[20rem]:p-3" onSubmit={(e) => { e.preventDefault(); if (service && key.trim()) void save() }}>
       <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-soft">{t('Service')}
+        <Field label={t('Service')}>
           <Select aria-label={t('Service')} value={service} onChange={setService}
             options={[{ value: '', label: <span className="text-ink-faint">{t('Choose a provider')}</span>, disabled: true }, ...available.map((a) => ({ value: a.service, label: `${t(a.label)} · ${[a.can.assistant && t('assistant'), a.can.speech && t('speech')].filter(Boolean).join(', ')}` }))]} />
-        </label>
-        <label className="flex min-w-0 flex-col gap-1 text-xs text-ink-soft">{t('API key')}
-          <Input type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder={t('Paste the key')} />
-        </label>
+        </Field>
+        <Field label={t('API key')}>
+          <Input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder={t('Paste the key')} />
+        </Field>
         {chosen?.needsFolder && (
-          <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Folder ID')}
+          <Field label={t('Folder ID')}>
             <Input value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="b1g…" spellCheck={false} />
-          </label>
+          </Field>
         )}
       </div>
       {chosen && <DataTerms service={chosen.service} open />}
       {chosen?.keysUrl && <a className="inline-flex items-center gap-1 self-start text-xs text-[#a4502e] hover:underline" href={chosen.keysUrl} target="_blank" rel="noreferrer">{t('Where to get a key')} <ExternalLink size={12} /></a>}
       {error && <p role="alert" className="text-xs text-destructive break-anywhere">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" className="bar-btn on" disabled={busy || !service || !key.trim()}>{busy ? t('Checking the key…_we') : t('Check and add')}</button>
-        <button type="button" data-settings-cancel className="bar-btn" onClick={reset}>{t('Cancel')}</button>
-        <button type="button" className="ml-auto text-xs text-ink-soft hover:text-ink" onClick={onFaces}>{t('A service for face recognition')} →</button>
+        <Button type="submit" variant="primary" disabled={busy || !service || !key.trim()}>{busy ? t('Checking the key…_we') : t('Check and add')}</Button>
+        <Button type="button" data-settings-cancel variant="secondary" onClick={reset}>{t('Cancel')}</Button>
+        <Button type="button" variant="link" size="sm" className="ml-auto" onClick={onFaces}>{t('A service for face recognition')} →</Button>
       </div>
     </form>
   )

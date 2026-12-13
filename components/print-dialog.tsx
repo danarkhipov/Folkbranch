@@ -1,5 +1,5 @@
 'use client'
-import { Checkbox, Radio } from '@/components/ui/checkbox'
+import { CheckRow } from '@/components/ui/checkbox'
 import { useEffect, useMemo, useState } from 'react'
 import { Ban, Download, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, Share2, WandSparkles } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -28,6 +28,9 @@ import { useMarkerKinds, useMarkerWords } from './genogram'
 import { useTieWords } from './genogram-ties'
 import { MARKER_ICONS, markerIcon } from './genogram-icons'
 import { isImageIcon } from '@/lib/marker-image'
+import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { saveBlob } from '@/lib/util/download'
 
 const SIZES = [7, 8, 9, 10, 12]
 const TIE_KINDS = new Map(tieKinds([]).map((k) => [k.id, k]))
@@ -215,12 +218,7 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
       if (mode === 'one' && fileType === 'svg') {
         const { chartToSvg } = await import('@/lib/chart-svg')
         const svg = await chartToSvg({ layout, persons: printed.persons, plan: next.print?.plan ?? plan, title: partName ? `${familyName}. ${partName}` : familyName, hiddenLabel: t('Living relative'), marks: readied, ties, legend: next.print?.legend, legendBox: next.print?.legendBox, block, photos: layers.photos, dates: layers.dates, onProgress: (done, total) => setBusy(Math.round((done / Math.max(1, total)) * 100)) })
-        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `${familyName}-${paperName}.svg`
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 30_000)
+        saveBlob(svg, `${familyName}-${paperName}.svg`, { type: 'image/svg+xml' })
         return
       }
       const bytes = await chartToPdf({
@@ -228,12 +226,7 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
         sheetLabel: (n, of, row, col) => `${familyName}. ${t('Page_sheet')} ${n} ${t('of')} ${of}, ${t('row')} ${row}, ${t('place')} ${col}`,
         onProgress: (done, total) => setBusy(Math.round((done / Math.max(1, total)) * 100)),
       })
-      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `${familyName}-${mode === 'one' ? paperName : `${sheet}-${plan.sheets.length}`}.pdf`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 30_000)
+      saveBlob(bytes as BlobPart, `${familyName}-${mode === 'one' ? paperName : `${sheet}-${plan.sheets.length}`}.pdf`, { type: 'application/pdf' })
     } catch (e) {
       notify(`${t('Could not prepare the file')}: ${(e as Error).message}`)
     } finally {
@@ -272,22 +265,21 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
       setBusy(null)
     }
   }
-  const label = 'flex flex-col gap-1 text-xs text-ink-soft'
   return (
     <Dialog open onOpenChange={(o) => !o && busy === null && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-4xl">
         <DialogTitle className="font-serif font-medium text-lg">{t('Print or picture')}</DialogTitle>
         <div className="flex flex-wrap items-end gap-2 text-sm">
-          <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('What to include')}
+          <Field label={t('What to include')}>
             <Select aria-label={t('What to include')} value={part} onChange={(v) => setPart(v as Part)} options={[
               { value: 'shown', label: t('As the chart shows it now') }, { value: 'all', label: t('The whole family_nominative') },
               { value: 'ancestors', label: t('A person\'s ancestors') }, { value: 'descendants', label: t('A person\'s descendants') }, { value: 'near', label: t('A person\'s close family') },
             ]} />
-          </label>
+          </Field>
           {part !== 'shown' && part !== 'all' && (
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-ink-soft">{t('Whose branch')}
+            <Field label={t('Whose branch')} className="flex-1">
               <Select aria-label={t('Whose branch')} value={rootId} onChange={setRootId} options={people.map((p) => ({ value: p.id, label: [personName(p) || t('Untitled'), lifeYearsShort(p)].filter(Boolean).join(', ') }))} />
-            </label>
+            </Field>
           )}
           <span className="pb-2 text-ink-soft">{printed.persons.length} {t('people')}</span>
         </div>
@@ -310,20 +302,20 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
           </svg>
           <div className="flex flex-col gap-3 text-sm">
             <div role="radiogroup" aria-label={t('How to save')} className="flex flex-col gap-1">
-              <label className="flex items-center gap-2"><Radio name="print-mode" checked={mode === 'one'} onChange={() => setMode('one')} /> {t('On one sheet')}</label>
-              <label className="flex items-center gap-2"><Radio name="print-mode" checked={mode === 'sheets'} onChange={() => setMode('sheets')} /> {t('Tape sheets together')}</label>
-              <label className="flex items-center gap-2"><Radio name="print-mode" checked={mode === 'image'} onChange={() => setMode('image')} /> {t('A picture to send')}</label>
+              <CheckRow kind="radio" name="print-mode" checked={mode === 'one'} onChange={() => setMode('one')} label={t('On one sheet')} />
+              <CheckRow kind="radio" name="print-mode" checked={mode === 'sheets'} onChange={() => setMode('sheets')} label={t('Tape sheets together')} />
+              <CheckRow kind="radio" name="print-mode" checked={mode === 'image'} onChange={() => setMode('image')} label={t('A picture to send')} />
             </div>
             {mode === 'image' ? (
               <p className="text-ink-soft">{t('One PNG picture, as large as the chart: send it in a messenger, open and zoom it on a phone. For a page of a given paper size, save a PDF or an SVG.')}</p>
             ) : mode === 'one' ? (
               <>
-                <label className={label}>{t('File type')}
+                <Field label={t('File type')}>
                   <Select aria-label={t('File type')} value={fileType} onChange={(v) => setFileType(v as 'pdf' | 'svg')} options={[{ value: 'pdf', label: 'PDF' }, { value: 'svg', label: 'SVG' }]} />
-                </label>
-                <label className={label}>{t('Paper')}
+                </Field>
+                <Field label={t('Paper')}>
                   <Select aria-label={t('Paper')} value={paper} onChange={(v) => setPaper(v as Paper | 'custom')} options={[...(Object.keys(PAPERS) as Paper[]).map((p) => ({ value: p, label: `${p}, ${PAPERS[p][0]} × ${PAPERS[p][1]} ${t('mm')}` })), { value: 'custom', label: t('Custom size') }]} />
-                </label>
+                </Field>
                 {paper === 'custom' && (
                   <div className="flex flex-col gap-1 text-xs text-ink-soft" data-print="custom">
                     <div className="flex items-center gap-1.5">
@@ -338,26 +330,26 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
               </>
             ) : (
               <>
-                <label className={label}>{t('Paper')}
+                <Field label={t('Paper')}>
                   <Select aria-label={t('Paper')} value={sheet} onChange={(v) => setSheet(v as Paper)} options={(['A4', 'A3', 'Letter', 'Tabloid'] as Paper[]).map((p) => ({ value: p, label: p }))} />
-                </label>
-                <label className={label}>{t('Name size')}
+                </Field>
+                <Field label={t('Name size')}>
                   <Select aria-label={t('Name size')} value={String(namePt)} onChange={(v) => setNamePt(Number(v))} options={SIZES.map((n) => ({ value: String(n), label: `${n} ${t('pt')}` }))} />
-                </label>
+                </Field>
               </>
             )}
             {mode !== 'image' && (
-              <label className={label}>{t('Orientation')}
+              <Field label={t('Orientation')}>
                 <Select aria-label={t('Orientation')} value={orientation} onChange={(v) => setOrientation(v as Orientation)} options={[{ value: 'auto', label: t('Automatic') }, { value: 'portrait', label: t('Portrait') }, { value: 'landscape', label: t('Landscape') }]} />
-              </label>
+              </Field>
             )}
             {mode !== 'image' && (
-              <label className={label}>{t('Margins')}
+              <Field label={t('Margins')}>
                 <Select aria-label={t('Margins')} value={margin} onChange={(v) => setMargin(v as MarginPreset)} options={[{ value: 'narrow', label: `${t('Narrow')}, ${MARGIN_PRESETS.narrow} ${t('mm')}` }, { value: 'normal', label: `${t('Normal')}, 10 ${t('mm')}` }, { value: 'wide', label: `${t('Wide')}, ${MARGIN_PRESETS.wide} ${t('mm')}` }]} />
-              </label>
+              </Field>
             )}
-            {mode === 'one' && <label className="flex items-start gap-2"><Checkbox className="mt-1" checked={titleBlock} onChange={(e) => setTitleBlock(e.target.checked)} /> {t('Title block: family, people, date')}</label>}
-            <label className={label}>{t('Legend_panel')}
+            {mode === 'one' && <CheckRow align="start" checked={titleBlock} onChange={(e) => setTitleBlock(e.target.checked)} label={t('Title block: family, people, date')} />}
+            <Field label={t('Legend_panel')}>
               <Select aria-label={t('Legend_panel')} value={placement === 'corner' && !planned.cornerFree ? 'auto' : placement} onChange={(v) => setPlacement(v as Placement)} options={[
                 { value: 'auto', label: <span className="flex items-center gap-2"><WandSparkles size={14} /> {t('Automatic')}</span> },
                 { value: 'left', label: <span className="flex items-center gap-2"><PanelLeft size={14} /> {t('Left')}</span> },
@@ -367,30 +359,30 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
                 { value: 'corner', label: <span className="flex items-center gap-2"><PictureInPicture2 size={14} /> {t('In a free corner')}</span>, disabled: !planned.cornerFree },
                 { value: 'none', label: <span className="flex items-center gap-2"><Ban size={14} /> {t('No legend')}</span> },
               ]} />
-            </label>
+            </Field>
             {mode === 'sheets' && placement !== 'none' && (
-              <label className={label}>{t('Legend on the sheets')}
+              <Field label={t('Legend on the sheets')}>
                 <Select aria-label={t('Legend on the sheets')} value={sheetLegend} onChange={(v) => setSheetLegend(v as 'every' | 'first')} options={[{ value: 'every', label: t('Repeated on every sheet') }, { value: 'first', label: t('On the first sheet only') }]} />
-              </label>
+              </Field>
             )}
             {placement !== 'none' && (
-              <label className={label}>{t('Legend size')}
+              <Field label={t('Legend size')}>
                 <Select aria-label={t('Legend size')} value={legendSize} onChange={(v) => setLegendSize(v as LegendSize)} options={[{ value: 'small', label: t('Small') }, { value: 'medium', label: t('Medium') }, { value: 'large', label: t('Large') }]} />
-              </label>
+              </Field>
             )}
             {mode === 'image' && (
               <>
-                <label className={label}>{t('Resolution')}
+                <Field label={t('Resolution')}>
                   <Select aria-label={t('Resolution')} value={String(dpi)} onChange={(v) => setDpi(Number(v))} options={[150, 300, 600].map((n) => ({ value: String(n), label: `${n} ${t('dpi')}` }))} />
-                </label>
-                <label className={label}>{t('Background')}
+                </Field>
+                <Field label={t('Background')}>
                   <Select aria-label={t('Background')} value={background} onChange={(v) => setBackground(v as 'white' | 'paper' | 'none')} options={[{ value: 'white', label: t('White') }, { value: 'paper', label: t('Paper tone') }, { value: 'none', label: t('Transparent') }]} />
-                </label>
+                </Field>
               </>
             )}
-            <label className="flex items-start gap-2"><Checkbox className="mt-1" checked={genogram} onChange={(e) => setGenogram(e.target.checked)} /> {t('Genogram: markers and relationship lines')}</label>
+            <CheckRow align="start" checked={genogram} onChange={(e) => setGenogram(e.target.checked)} label={t('Genogram: markers and relationship lines')} />
             {planned.print?.squeezed && <p className="text-rust">{t('The legend is long, so its text is small.')}</p>}
-            {canEdit && <label className="flex items-start gap-2"><Checkbox className="mt-1" checked={hideLiving} onChange={(e) => setHideLiving(e.target.checked)} /> {t('Hide living relatives')}</label>}
+            {canEdit && <CheckRow align="start" checked={hideLiving} onChange={(e) => setHideLiving(e.target.checked)} label={t('Hide living relatives')} />}
             {mode === 'image' ? (
               <div role="status" className="rounded-lg bg-muted p-2">
                 <p>{t('Size')}: <b>{pixels.w.toLocaleString(lang)} × {pixels.h.toLocaleString(lang)} {t('px')}</b></p>
@@ -407,11 +399,11 @@ export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: {
             )}
             {mode === 'image' ? (
               <div className="flex flex-wrap gap-2">
-                <button className="bar-btn on" disabled={busy !== null || !printed.persons.length} onClick={() => void picture(false)}><Download size={14} /> {busy === null ? t('Download the picture') : `${t('Making the picture')}: ${busy}%`}</button>
-                {canShare && <button className="bar-btn" disabled={busy !== null || !printed.persons.length} onClick={() => void picture(true)}><Share2 size={14} /> {t('Send')}</button>}
+                <Button variant="primary" disabled={busy !== null || !printed.persons.length} onClick={() => void picture(false)}><Download size={14} /> {busy === null ? t('Download the picture') : `${t('Making the picture')}: ${busy}%`}</Button>
+                {canShare && <Button variant="bar" disabled={busy !== null || !printed.persons.length} onClick={() => void picture(true)}><Share2 size={14} /> {t('Send')}</Button>}
               </div>
             ) : (
-              <button className="bar-btn on self-start" disabled={busy !== null || !printed.persons.length} onClick={save}><Download size={14} /> {busy === null ? (mode === 'one' && fileType === 'svg' ? t('Download SVG') : t('Download PDF')) : `${t('Preparing the file')}: ${busy}%`}</button>
+              <Button variant="primary" className="self-start" disabled={busy !== null || !printed.persons.length} onClick={save}><Download size={14} /> {busy === null ? (mode === 'one' && fileType === 'svg' ? t('Download SVG') : t('Download PDF')) : `${t('Preparing the file')}: ${busy}%`}</Button>
             )}
           </div>
         </div>

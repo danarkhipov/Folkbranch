@@ -1,4 +1,5 @@
 'use client'
+import { FileInput } from '@/components/ui/file-input'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, TriangleAlert, Upload } from 'lucide-react'
@@ -13,6 +14,10 @@ import { parseFamilyText, planFamilyText } from '@/lib/textformat'
 import { MiniGraph, PlanSummary } from './text-dialog'
 import { Select } from '@/components/ui/select'
 import { Loader } from '@/components/ui/loader'
+import { Button } from '@/components/ui/button'
+import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
+import { CloseButton } from '@/components/ui/icon-button'
+import { qk } from '@/lib/query-keys'
 
 const KIND_LABEL: Record<ImportKind, string> = { gedcom: 'GEDCOM', gramps: 'Gramps XML', table: 'CSV table', xlsx: 'Excel table', json: 'JSON', text: 'text format' }
 
@@ -103,7 +108,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
   const named = mapping.includes('name') || mapping.includes('given') || mapping.includes('surname')
   const built = useMemo(() => (table && named ? rowsToText(table.rows, mapping, familyName, table.headers) : null), [table, mapping, named, familyName])
   // The archive's own places, to say before the import which towns the map will not have yet.
-  const { data: places } = useQuery({ queryKey: ['places'], queryFn: () => api<Place[]>('places'), enabled: !!table })
+  const { data: places } = useQuery({ queryKey: qk.places, queryFn: () => api<Place[]>('places'), enabled: !!table })
   const filePlaces = useMemo(() => {
     if (!table) return []
     const fields = new Set<ColumnField>(['birthPlace', 'deathPlace', 'residencePlace', 'residencePlace2', 'residencePlace3'])
@@ -170,13 +175,13 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[min(1000px,calc(var(--app-w)-32px))] sm:max-w-[min(1000px,calc(var(--app-w)-32px))] max-h-[calc(100vh-64px)] overflow-auto flex flex-col gap-3 text-sm">
         <DialogTitle className="font-serif font-medium text-lg">{t('Add people from a file')}</DialogTitle>
-        <input ref={input} type="file" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) take(list) }} />
-        <input ref={more} type="file" multiple hidden onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) setExtra((x) => [...x, ...list]) }} />
+        <FileInput ref={input} multiple onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) take(list) }} />
+        <FileInput ref={more} multiple onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) setExtra((x) => [...x, ...list]) }} />
 
         {reading && <Loader className="flex-col gap-3 text-ink-soft py-6 justify-center">{t('Reading the file…')}</Loader>}
 
         {!loaded && !reading && (
-          <button
+          <Button variant="bare"
             className={`rounded-xl border-2 border-dashed px-6 py-12 flex flex-col items-center gap-2 transition-colors ${over ? 'border-ink bg-muted' : 'border-border hover:border-ink-faint'}`}
             onClick={() => input.current?.click()}
             onDragOver={(e) => { e.preventDefault(); setOver(true) }}
@@ -186,14 +191,14 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
             <Upload size={22} className="text-ink-soft" />
             <span className="font-medium">{t('Drop files here or choose them')}</span>
             <span className="text-ink-soft">{t('The tree file (GEDCOM, Gramps, table, text) and, if you have them, the photos and documents that go with it')}</span>
-          </button>
+          </Button>
         )}
 
         {loaded && (
           <p className="flex flex-wrap items-center gap-2">
             <b className="font-medium truncate max-w-[60%]">{loaded.name}</b>
             <span className="rounded-full bg-muted px-2 text-xs text-ink-soft">{t(KIND_LABEL[loaded.kind === 'gedcom' && loaded.format ? loaded.format : loaded.kind])}</span>
-            <button className="pick text-xs text-ink-soft underline hover:text-ink" onClick={reset}>{t('Another file')}</button>
+            <Button variant="link" size="sm" onClick={reset}>{t('Another file')}</Button>
           </p>
         )}
 
@@ -206,7 +211,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
                   <tr>{table.headers.map((h, i) => (
                     <th key={i} className="p-1.5 text-left font-normal whitespace-nowrap align-top">
                       <div className="text-ink-soft mb-1">{h || '—'}</div>
-                      <Select look="small" aria-label={h} value={mapping[i] ?? ''} onChange={(v) => setMapping(mapping.map((m, j) => (j === i ? (v as ColumnField) : m === v ? '' : m)))} options={COLUMN_FIELDS.map(([f, label]) => ({ value: f, label: t(label) }))} />
+                      <Select size="sm" aria-label={h} value={mapping[i] ?? ''} onChange={(v) => setMapping(mapping.map((m, j) => (j === i ? (v as ColumnField) : m === v ? '' : m)))} options={COLUMN_FIELDS.map(([f, label]) => ({ value: f, label: t(label) }))} />
                     </th>
                   ))}</tr>
                 </thead>
@@ -229,7 +234,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
           <section className="flex flex-col gap-1.5" data-testid="files-with-tree">
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-xs text-ink-soft">{t('Photos and files for people')}{extra.length ? ` · ${t('will be attached')}: ${attached} ${t('of')} ${extra.length}` : ''}</h4>
-              <button className="pick text-xs text-ink-soft underline hover:text-ink" onClick={() => more.current?.click()}>{t('Add files')}</button>
+              <Button variant="link" size="sm" onClick={() => more.current?.click()}>{t('Add files')}</Button>
             </div>
             {!extra.length && <p className="text-xs text-ink-faint">{loaded.preview.media.length ? `${t('File links in the tree')}: ${loaded.preview.media.length}. ` : ''}{t('A file goes to a person if the tree names it, if its name holds the person\'s number from the tree (P012) or their given name and surname. The others can be chosen by hand.')}</p>}
             {extra.length > 0 && (
@@ -241,9 +246,9 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
                     <li key={key(f) + i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1">
                       <span className="truncate" title={f.name}>{f.name}</span>
                       {who.length ? <span className="truncate text-ink-soft">→ {who.map(name).join(', ')}</span> : (
-                        <Select look="small" aria-label={f.name} value={chosen[key(f)] ?? ''} onChange={(v) => setChosen({ ...chosen, [key(f)]: v })} options={[{ value: '', label: t('Choose a person…') }, ...(tree?.people ?? []).map((p) => ({ value: p.xref, label: `${p.name}${p.year ? ` · ${p.year}` : ''}` }))]} />
+                        <Select size="sm" aria-label={f.name} value={chosen[key(f)] ?? ''} onChange={(v) => setChosen({ ...chosen, [key(f)]: v })} options={[{ value: '', label: t('Choose a person…') }, ...(tree?.people ?? []).map((p) => ({ value: p.xref, label: `${p.name}${p.year ? ` · ${p.year}` : ''}` }))]} />
                       )}
-                      <button className="text-ink-faint hover:text-ink" aria-label={t('Remove')} title={t('Remove')} onClick={() => setExtra(extra.filter((_, j) => j !== i))}>×</button>
+                      <CloseButton size="inline" action="remove" className="text-ink-faint hover:text-ink" label={t('Remove')} onClick={() => setExtra(extra.filter((_, j) => j !== i))} />
                     </li>
                   )
                 })}
@@ -263,8 +268,8 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
         {loaded && (
           <div className="flex items-center justify-end gap-2">
             <span className="mr-auto text-xs text-ink-faint">{t('One action undoes the import')}</span>
-            <button className="bar-btn" onClick={() => onOpenChange(false)}>{t('Cancel')}</button>
-            <button className="bar-btn on disabled:opacity-40" disabled={!ready || busy} aria-busy={busy} onClick={apply}>{busy ? (sending ? `${t('Uploading files')} ${sending.done} ${t('of')} ${sending.total}` : t('Working…')) : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'replace' ? t('Replace the tree') : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'merge' ? t('Merge') : t('Import')}</button>
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
+            <Button variant="primary" disabled={!ready || busy} aria-busy={busy} onClick={apply}>{busy ? (sending ? `${t('Uploading files')} ${sending.done} ${t('of')} ${sending.total}` : t('Working…')) : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'replace' ? t('Replace the tree') : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'merge' ? t('Merge') : t('Import')}</Button>
           </div>
         )}
       </DialogContent>
@@ -291,14 +296,9 @@ function GedcomPlan({ preview: p, mode, onMode, withFiles }: { preview: Preview;
       <p className="text-xs text-ink-soft truncate">{p.sample.join(', ')}</p>
       {!empty && (
         <>
-          <div role="radiogroup" aria-label={t('What to do with the tree')} className="grid sm:grid-cols-3 gap-2">
-            {modes.map(([id, title, hint]) => (
-              <button key={id} role="radio" aria-checked={mode === id} onClick={() => onMode(id)} className={`text-left rounded-lg border p-2 transition-colors ${mode === id ? 'border-ink bg-paper' : 'border-border hover:border-ink-faint'} ${id === 'replace' ? 'text-destructive' : ''}`}>
-                <b className="font-medium block">{t(title)}</b>
-                <span className="text-xs text-ink-soft block">{t(hint)}</span>
-              </button>
-            ))}
-          </div>
+          <ChoiceGroup label={t('What to do with the tree')} columns={3} value={mode} onChange={(id) => onMode(id as typeof mode)}>
+            {modes.map(([id, title, hint]) => <ChoiceCard key={id} value={id} title={t(title)} description={t(hint)} danger={id === 'replace'} />)}
+          </ChoiceGroup>
           {mode === 'merge' && (
             <div className="flex flex-col gap-2" data-testid="merge-scheme">
               <div className="grid grid-cols-3 gap-2 text-center text-xs">

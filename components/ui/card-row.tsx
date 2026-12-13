@@ -104,7 +104,10 @@ export function RowText({ children, className }: { children: React.ReactNode; cl
 }
 
 /** The round icon badge: a disc in the colour's tint (`bg`, `fg`, `border`), the neutral tint without one. */
-export function RowBadge({ color, size = 28, className, children }: { color?: { bg: string; fg: string; border: string } | null; size?: number; className?: string; children?: React.ReactNode }) {
-  const vars = { '--rb-size': `${size}px`, ...(color ? { '--rb-bg': color.bg, '--rb-fg': color.fg, '--rb-bd': color.border } : {}) } as React.CSSProperties
+export function RowBadge({ color, size = 28, className, children }: { color?: { bg: string; fg: string; border: string } | null; size?: number | string; className?: string; children?: React.ReactNode }) {
+  const vars = { '--rb-size': typeof size === 'number' ? `${size}px` : size, ...(color ? { '--rb-bg': color.bg, '--rb-fg': color.fg, '--rb-bd': color.border } : {}) } as React.CSSProperties
   return <span aria-hidden className={cn('crow-badge', className)} style={vars}>{children}</span>
 }
+
+/** The kit's name for the row: `Row` (the frame), `RowMain` (what is pressed), `RowBadge` as the leading mark. `CardRow` and `CardRowMain` stay as the same components, so nothing that imports them changes. */
+export { CardRow as Row, CardRowMain as RowMain }

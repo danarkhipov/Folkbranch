@@ -8,6 +8,7 @@ import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { useApp } from '@/lib/client'
 import { axisTicks, bins, caption, eventWords, share, stepYear, yearAt } from '@/lib/map-scrub'
 import { peopleWords } from '@/lib/names'
+import { Button } from '@/components/ui/button'
 
 export type Show = 'both' | 'people' | 'events'
 
@@ -189,12 +190,12 @@ export function TimelineBar({ min, max, year, playing, speed, show, counts, even
         {bubble !== null && <span ref={bubbleRef} className="map-bubble" style={drag ? undefined : ({ '--bx': pct(bubble + 0.5) } as CSSProperties)} aria-hidden>{bubble}{bubbleEra && ` · ${bubbleEra.title}`}</span>}
       </div>
       <div className="map-controls flex min-w-0 items-center gap-x-1">
-        <button type="button" className="bar-btn !px-0" aria-label={t('Previous event')} title={t('Previous event')} disabled={prev === null} onClick={() => step(-1)}><SkipBack size={15} /></button>
-        <button type="button" className="bar-btn !px-0" aria-label={t(playing ? 'Pause' : 'Play')} title={t(playing ? 'Pause' : 'Play')} onClick={onPlay}>
+        <Button type="button" variant="bar" icon aria-label={t('Previous event')} title={t('Previous event')} disabled={prev === null} onClick={() => step(-1)}><SkipBack size={15} /></Button>
+        <Button type="button" variant="bar" icon aria-label={t(playing ? 'Pause' : 'Play')} title={t(playing ? 'Pause' : 'Play')} onClick={onPlay}>
           {playing ? <Pause size={15} /> : <Play size={15} />}
-        </button>
-        <button type="button" className="bar-btn !px-0" aria-label={t('Next event')} title={t('Next event')} disabled={next === null} onClick={() => step(1)}><SkipForward size={15} /></button>
-        <button type="button" className="bar-btn map-speed !px-1 font-serif tabular-nums" aria-label={`${t('Speed')}: ${speedText(speed)}`} title={t('Speed')} onClick={onSpeed}>{speedText(speed)}</button>
+        </Button>
+        <Button type="button" variant="bar" icon aria-label={t('Next event')} title={t('Next event')} disabled={next === null} onClick={() => step(1)}><SkipForward size={15} /></Button>
+        <Button type="button" variant="bar" className="map-speed px-1 font-serif tabular-nums" aria-label={`${t('Speed')}: ${speedText(speed)}`} title={t('Speed')} onClick={onSpeed}>{speedText(speed)}</Button>
         <span className="map-now ml-1 w-14 flex-none font-serif text-xl tabular-nums" aria-hidden>{whole}</span>
         {told && <span className="map-caption min-w-0 flex-1 truncate font-serif text-sm italic text-ink-soft" title={told}>{t('Family')} · {told}</span>}
         <span className="map-count ml-auto flex-none text-sm text-ink-soft">{count}</span>

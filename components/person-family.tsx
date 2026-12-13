@@ -1,12 +1,16 @@
 'use client'
+import { IconButton } from '@/components/ui/icon-button'
 import { useMemo, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+
 import { api, useApp, useWrite } from '@/lib/client'
 import { lifeYears, personName, type Certainty, type Person, type Union, type UnionEnd, unionEnd } from '@/lib/types'
 import { Mini } from './person-pickers'
 import { Field, CERTAINTY, DateField, Segmented } from './person-fields'
 import { cn } from '@/lib/utils'
 import { Select } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { CheckRow } from '@/components/ui/checkbox'
+import { ActionButton } from '@/components/ui/action-button'
 
 /** A big family shows its first few; the rest are one press away. */
 const SHOWN = 8
@@ -36,20 +40,20 @@ export function FamilyTab({ person }: { person: Person }) {
     // phone the relationship drops under the name, always in the same place.
     return (
       <div key={id} className={cn('group flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl bg-muted pl-1 pr-2 min-h-7 py-0.5 max-w-full min-w-0 [&_select]:max-w-full [&_select]:min-w-0 [&_select]:[field-sizing:content]', extra && 'w-full')} data-relative-row title={[label, years].filter(Boolean).join(', ')}>
-        <button className="flex flex-[1_1_10rem] items-center gap-2 min-w-0 text-left" onClick={() => focus(id, { center: true })}>
+        <Button variant="bare" className="flex flex-[1_1_10rem] items-center gap-2 min-w-0 text-left" onClick={() => focus(id, { center: true })}>
           <Mini person={p} size={28} />
           <span className="flex min-w-0 flex-1 flex-col leading-snug">
             <span className="truncate" data-row-name>{label}</span>
             {years && <span className="truncate text-xs text-ink-faint">{years}</span>}
           </span>
-        </button>
+        </Button>
         {extra}
-        {canEdit && onRemove && <button className="order-1 ml-auto max-sm:p-2 max-sm:-m-1 text-ink-faint hover:text-destructive opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity" title={t('Remove relation')} aria-label={`${t('Remove relation')}: ${label}`} onClick={onRemove}><X size={12} /></button>}
+        {canEdit && onRemove && <IconButton action="delete" size="xs" reveal className="order-1 ml-auto" title={t('Remove relation')} aria-label={`${t('Remove relation')}: ${label}`} onClick={onRemove} />}
       </div>
     )
   }
   const kindToggle = (l: { id: string; kind: string; certainty: string }, female: boolean, stepWord = 'step') => canEdit && (
-    <Select look="quiet" title={t('Relationship')} aria-label={t('Relationship')} value={`${l.kind}:${l.certainty}`} onChange={(v) => {
+    <Select size="quiet" title={t('Relationship')} aria-label={t('Relationship')} value={`${l.kind}:${l.certainty}`} onChange={(v) => {
       const [kind, certainty] = v.split(':')
       setCertainty.mutate({ type: 'parent', id: l.id, kind, certainty })
     }} options={(['birth', 'adopted', 'foster', 'step'] as const).flatMap((k) => (Object.keys(CERTAINTY) as Certainty[]).map((c) => ({ value: `${k}:${c}`, label: `${t(k === 'birth' ? (female ? 'birth_feminine' : 'birth_masculine') : k === 'adopted' ? (female ? 'adopted' : 'adopted_masculine') : k === 'foster' ? 'foster' : stepWord)} · ${t(CERTAINTY[c])}` })))} />
@@ -59,9 +63,9 @@ export function FamilyTab({ person }: { person: Person }) {
       <h4 className="text-base font-medium mb-1.5">{t(title)}</h4>
       <div className="flex flex-wrap gap-1.5 items-center">
         {(open.includes(title) ? items : items.slice(0, SHOWN))}
-        {items.length > SHOWN && !open.includes(title) && <button className="add-btn" onClick={() => setOpen([...open, title])}>{t('Show everyone')}: {items.length}</button>}
+        {items.length > SHOWN && !open.includes(title) && <Button variant="dashed" onClick={() => setOpen([...open, title])}>{t('Show everyone')}: {items.length}</Button>}
         {canEdit && add && (
-          <button className="add-btn" onClick={() => quickAdd(add[0] as never, person.id)}><Plus size={14} /> {t(add[1])}</button>
+          <ActionButton action="add" variant="dashed" onClick={() => quickAdd(add[0] as never, person.id)}>{t(add[1])}</ActionButton>
         )}
       </div>
     </section>
@@ -69,7 +73,7 @@ export function FamilyTab({ person }: { person: Person }) {
   const save = useWrite((json: Partial<Person>) => api(`persons/${person.id}`, { method: 'PATCH', json }))
   // "None" known is different from "none recorded": said here, and the review stops asking.
   const none = (key: 'noChildren' | 'neverMarried', label: string, empty: boolean) => (!empty && !person[key] ? null : canEdit
-    ? <label className="mb-4 -mt-2 flex items-center gap-2 cursor-pointer min-h-7 text-ink-soft"><input type="checkbox" className="accent-[var(--ink)] size-4" checked={!!person[key]} onChange={(e) => save.mutate({ [key]: e.target.checked })} />{t(label)}</label>
+    ? <CheckRow className="mb-4 -mt-2 text-ink-soft" checked={!!person[key]} onChange={(e) => save.mutate({ [key]: e.target.checked })} label={t(label)} />
     : person[key] ? <p className="mb-4 -mt-2 text-ink-soft">{t(label)}</p> : null)
   return (
     <div className="px-4 py-4 text-sm">

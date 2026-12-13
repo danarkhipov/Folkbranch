@@ -13,6 +13,8 @@ import { readablePages } from './pages'
 import { getGraph } from './people'
 import { archiveLang, dateStyleNow, getSetting, sayDate } from './settings'
 import { listViews, MAIN_VIEW } from './views'
+import { escapeHtml as esc } from '../util/html'
+import { collator } from '../languages'
 
 /** Fits in a messenger and opens on an old phone. Past it photos get smaller, then stay out. */
 const PHOTO_BUDGET = 25 * 1024 * 1024
@@ -20,7 +22,6 @@ const PHOTOS_PER_PERSON = 8
 const PROJECT_URL = 'https://github.com/danarkhipov/Folkbranch'
 const AVATAR = 30
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const dataUri = (mime: string, data: Buffer) => `data:${mime};base64,${data.toString('base64')}`
 const webLink = (url: string) => (/^https?:\/\//i.test(url) ? url : '')
 
@@ -210,8 +211,7 @@ ${facts && `<h3>${esc(t('Events'))}</h3>${facts}`}${pages}${photos && `<h3>${esc
 ${sources && `<h3>${esc(t('Sources_plural'))}</h3><ul class="links">${sources}</ul>`}</div></article>`
   }).join('\n')
 
-  const collator = new Intl.Collator(lang)
-  const list = [...seen].sort((a, b) => collator.compare(`${a.surname} ${a.givenName}`, `${b.surname} ${b.givenName}`))
+  const list = [...seen].sort((a, b) => collator(lang).compare(`${a.surname} ${a.givenName}`, `${b.surname} ${b.givenName}`))
     .map((p) => `<li><a href="#p-${esc(p.id)}">${esc(nameOf(p))}</a>${lifeYears(p, '?', t('now')) ? `<span>${esc(lifeYears(p, '?', t('now')))}</span>` : ''}</li>`).join('')
   const hiddenCount = graph.persons.length - seen.length
   const photoCss = [...stored].map(([id, m]) => `.m-${id}{background-image:url(${m.uri})}`).join('\n')
