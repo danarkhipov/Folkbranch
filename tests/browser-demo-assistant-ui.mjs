@@ -62,7 +62,7 @@ try {
   const input = page.getByRole('textbox', { name: 'Message to the assistant' })
   await input.fill('Create a person')
   await input.press('Enter')
-  const consent = page.getByRole('dialog').filter({ hasText: 'Send this message to a cloud AI service?' })
+  const consent = page.getByRole('alertdialog').filter({ hasText: 'Send this message to a cloud AI service?' })
   await consent.getByRole('button', { name: 'Cancel' }).click()
   assert.equal(await page.locator('html').getAttribute('data-test-ai-calls'), null)
   assert.equal(received.length, 0, 'declining consent must not call the gateway')
