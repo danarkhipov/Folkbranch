@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { Select, PickerButton } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
-import { draftsLeft } from '@/lib/autosave'
-import { signOut } from '@/lib/sign-out'
+import { hasUnsentText, signOut } from '@/lib/sign-out'
 import { LANGS, langLabel, setLangCookie, setPageLang } from '@/lib/languages'
 import { personName, type Lang } from '@/lib/types'
 import type { SignInMethods } from '@/lib/sign-in-methods'
@@ -40,7 +39,7 @@ export function Account({ providers }: { providers: SignInMethods }) {
   }
   const canLink = !me.guest && !!(providers.google || providers.yandex || providers.vk || providers.telegram || providers.email)
   const leave = async () => {
-    if (draftsLeft().length && !(await confirm(t('This device has text that has not reached the server yet. It will be gone after you sign out.'), t('Sign out')))) return
+    if (hasUnsentText(me.id) && !(await confirm(t('This device has text that has not reached the server yet. It will be gone after you sign out.'), t('Sign out')))) return
     // Someone who came in by an invitation link and linked no other way has no road back but a new link.
     const [accounts, session] = await Promise.all([
       fetch('/api/auth/list-accounts').then((r) => r.json()).catch(() => null) as Promise<unknown[] | null>,
@@ -49,7 +48,7 @@ export function Account({ providers }: { providers: SignInMethods }) {
     const mail = session?.user?.email ?? ''
     const noWayBack = Array.isArray(accounts) && !accounts.length && (!mail || mail.endsWith('.invalid'))
     if (noWayBack && !(await confirm(t('You came in by an invitation and linked no email or account. After signing out, you can only come back with a new link from the owner.'), t('Sign out anyway'), canLink ? t('You can link an email or account above, under Sign in without a link.') : undefined))) return
-    await signOut()
+    try { await signOut(me.id) } catch { notify(t('That did not work. Check the connection and try again.')) }
   }
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">

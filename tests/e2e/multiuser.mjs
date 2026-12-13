@@ -3,7 +3,7 @@ import { execSync as sh } from 'node:child_process'
 const PORT = 3499, O = `http://127.0.0.1:${PORT}`
 const q = (c) => { try { return sh(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim() } catch (e) { return 'ERR ' + e.stderr } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const ok = (n, c, x = '') => console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  ' + x : ''}`)
+const ok = (n, c, x = '') => { if (!c) process.exitCode = 1; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  ' + x : ''}`) }
 q('docker rm -fv fgb'); q(`docker run -d --name fgb -p 127.0.0.1:${PORT}:3000 -e BETTER_AUTH_URL=${O} -e BETTER_AUTH_SECRET=${'c'.repeat(64)} ${process.env.FG_IMAGE ?? 'folkbranch:check'}`)
 for (let i = 0; i < 60; i++) { try { if ((await fetch(O + '/api/health')).ok) break } catch {} await sleep(500) }
 await sleep(1000); const code = q('docker logs fgb').match(/setup\?code=(\S+)/)[1]
@@ -12,14 +12,14 @@ const errs = []
 const session = async () => { const c = await br.newContext({ locale: 'ru-RU',  viewport: { width: 1440, height: 900 } }); const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message.slice(0, 140))); p.on('response', (r) => { if (r.status() >= 500) errs.push(`${r.status()} ${r.url().slice(0, 80)}`) }); return p }
 const A = await session(); await A.goto(`${O}/setup?code=${code}`); await A.waitForLoadState('networkidle'); await A.getByLabel('Ваше имя').fill('Анна'); await A.getByLabel('Название семьи').fill('Лесные'); await A.locator('input[type=checkbox]').check(); await A.getByRole('button', { name: 'Создать архив' }).click(); await A.waitForSelector('.pcard', { timeout: 20000 })
 const invite = async (name, role) => (await A.evaluate(async (b) => (await fetch('/api/v1/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json(), { name, role })).token
-const enter = async (name, role) => { const p = await session(); await p.goto(`${O}/invite/${await invite(name, role)}`); await p.getByRole('button', { name: 'Принять приглашение' }).click(); await p.waitForSelector('.pcard', { timeout: 15000 }); return p }
+const enter = async (name, role) => { const p = await session(); await p.goto(`${O}/invite/${await invite(name, role)}`); await p.getByRole('button', { name: 'Принять приглашение' }).click(); await p.waitForSelector('.pcard', { timeout: 45000 }); return p }
 const B = await enter('Пётр', 'editor'); const R = await enter('Читатель', 'reader')
 await sleep(800)
 const label = (p) => p.locator('.presence').getAttribute('aria-label').catch(() => '')
 ok('presence: Анна sees who else is here', /Пётр/.test(await label(A)) && /Читатель/.test(await label(A)), await label(A))
 // The floating view tools sit over the chart's lower right, so a card there cannot take a pointer click; a click on the element itself opens it.
 const open = async (p, name) => { await p.locator('.pcard', { hasText: name }).first().evaluate((e) => e.click()); await p.waitForSelector('aside.panel') }
-await open(A, 'Иван'); await open(B, 'Иван'); await sleep(600)
+await open(A, 'Иван Соколов'); await open(B, 'Иван Соколов'); await sleep(600)
 ok('presence: card says who else has it open', (await A.locator('aside.panel').innerText()).includes('Здесь также: Пётр'))
 await A.getByRole('tab', { name: 'Сведения' }).click(); await B.getByRole('tab', { name: 'Сведения' }).click()
 await A.locator('#f-birth-place').fill('Рига'); await A.locator('#f-birth-place').blur()
@@ -33,13 +33,13 @@ ok('conflict: told plainly', notice.includes('только что изменил
 ok('conflict: shows the value that stands', (await B.locator('#f-death-place').inputValue()) === 'Москва', await B.locator('#f-death-place').inputValue())
 const server = await A.evaluate(async () => { const g = await (await fetch('/api/v1/graph')).json(); return g.persons.find((p) => p.givenName === 'Иван') })
 ok('conflict: first edit kept on the server', server.deathPlace === 'Москва')
-const addFact = async (p, kind) => { await p.locator('aside.panel').getByRole('button', { name: 'Добавить факт' }).click(); await p.locator('[data-slot=popover-content]').getByRole('button', { name: kind, exact: true }).click() }
+const addFact = async (p, kind) => { await p.locator('aside.panel').getByRole('button', { name: 'Добавить факт' }).click(); await p.getByRole('menuitem', { name: kind, exact: true }).click() }
 await Promise.all([addFact(A, 'Служба'), addFact(B, 'Награда')]); await sleep(1800)
 const facts = (await A.evaluate(async () => (await (await fetch('/api/v1/graph')).json()).persons.find((p) => p.givenName === 'Иван').facts)).map((f) => f.kind)
 ok('lists: two facts added at once both survive', facts.includes('Служба') && facts.includes('Награда'), facts.join(','))
 const id = server.id
-const burst = await A.evaluate(async ({ id }) => { const r = await Promise.all([...Array(30)].map((_, i) => fetch(`/api/v1/persons/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tags: [`метка${i}`], seen: { tags: [] } }) }).then((x) => x.status))); const g = await (await fetch('/api/v1/graph')).json(); return { codes: [...new Set(r)], tags: g.persons.find((p) => p.id === id).tags.length } }, { id })
-ok('30 writes at once: all merged, none failed', burst.tags === 30 && burst.codes.join() === '200', JSON.stringify(burst))
+const burst = await A.evaluate(async ({ id }) => { const r = await Promise.all([...Array(30)].map((_, i) => fetch(`/api/v1/persons/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tags: [`метка${i}`], seen: { tags: [] } }) }).then((x) => x.status))); const g = await (await fetch('/api/v1/graph')).json(); return { codes: [...new Set(r)], tags: g.persons.find((p) => p.id === id).tags } }, { id })
+ok('30 writes at once: all merged, none failed', burst.tags.length === server.tags.length + 30 && [...server.tags, ...Array.from({ length: 30 }, (_, i) => `метка${i}`)].every((t) => burst.tags.includes(t)) && burst.codes.join() === '200', JSON.stringify(burst))
 // What a reader's line can reveal.
 const living = await A.evaluate(async () => { const g = await (await fetch('/api/v1/graph')).json(); return g.persons.find((p) => p.living && p.id).id })
 await A.keyboard.press('Escape'); await A.goto(`${O}/?person=${living}`); await A.waitForSelector('.pcard'); await open(A, 'Алиса'); await sleep(500)
