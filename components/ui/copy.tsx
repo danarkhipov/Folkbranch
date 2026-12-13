@@ -2,20 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { useApp } from '@/lib/client'
+import { copyText } from '@/lib/util/clipboard'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
-
-/** The clipboard exists only on https and localhost; a home network address gets the old way. */
-async function write(text: string) {
-  if (navigator.clipboard) return navigator.clipboard.writeText(text)
-  const area = document.createElement('textarea')
-  area.value = text
-  area.style.position = 'fixed'
-  document.body.append(area)
-  area.select()
-  document.execCommand('copy')
-  area.remove()
-}
 
 export function CopyButton({ value, primary }: { value: string; primary?: boolean }) {
   const { t } = useApp()
@@ -24,7 +13,7 @@ export function CopyButton({ value, primary }: { value: string; primary?: boolea
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <Button type="button" size="sm" variant={primary ? 'primary' : 'secondary'} onClick={async () => {
-      await write(value)
+      if (!await copyText(value)) return
       setDone(true)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setDone(false), 2000)

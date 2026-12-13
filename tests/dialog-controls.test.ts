@@ -1,5 +1,5 @@
-// Every corner control of a dialog, sheet, popover, side panel or banner (close, expand, collapse, full screen) is the one
-// shared DialogControl (components/ui/icon-button.tsx), so they all look and behave alike. A cheap source scan keeps an
+// Every corner control of a dialog, sheet, popover, side panel or banner is the one shared control (components/ui/icon-button.tsx):
+// CloseButton for close, DialogControl for expand, collapse, full screen and a neighbour action, so they all look and behave alike. A cheap source scan keeps an
 // ad-hoc copy from coming back: an icon-only button that closes or expands something and does not use it fails here.
 // Buttons that remove a row or a chip are not window controls and are left alone; a real exception goes in ALLOWED with its reason.
 import fs from 'node:fs'
@@ -26,7 +26,6 @@ const ALLOWED: Array<[string, string, string]> = [
 ]
 /** Dialogs that hide the kit's corner button, and what they show instead (a DialogControl or a Cancel button). */
 const NO_CLOSE: Array<[string, string]> = [
-  ['components/confirm-dialog.tsx', 'a question with a visible Cancel button next to the action'],
   ['components/photo-dialog.tsx', 'draws its own DialogControl close beside full screen and delete'],
   ['components/settings/settings-dialog.tsx', 'draws its own DialogControl close inside its header'],
 ]
@@ -53,7 +52,7 @@ describe('window controls', () => {
         found.push(`${file}:${i + 1}: ${line.trim().slice(0, 140)}`)
       })
     }
-    expect(found, 'use <DialogControl> from components/ui/icon-button.tsx').toEqual([])
+    expect(found, 'use <CloseButton> or <DialogControl> from components/ui/icon-button.tsx').toEqual([])
   })
 
   it('a close button spread over several lines is caught too', () => {
@@ -83,7 +82,7 @@ describe('window controls', () => {
     for (const [f, reason] of NO_CLOSE) {
       expect(reason.length, f).toBeGreaterThan(10)
       const src = fs.readFileSync(path.join(root, f), 'utf8')
-      expect(src, `${f} must still show a way out`).toMatch(/<DialogControl\b|\{t\('Cancel'\)\}/)
+      expect(src, `${f} must still show a way out`).toMatch(/<(DialogControl|CloseButton)\b|\{t\('Cancel'\)\}|<ConfirmDialog\b/)
     }
   })
 
@@ -95,9 +94,9 @@ describe('window controls', () => {
     expect(bad).toEqual([])
   })
 
-  it('every dialog the kit builds gets its close button from DialogControl', () => {
+  it('every dialog the kit builds gets its close button from CloseButton', () => {
     const dialog = fs.readFileSync(path.join(root, 'components/ui/dialog.tsx'), 'utf8')
-    expect(dialog).toMatch(/<DialogControl\b/)
+    expect(dialog).toMatch(/<CloseButton\b/)
     expect(dialog).not.toMatch(/XIcon/)
   })
 })

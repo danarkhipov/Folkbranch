@@ -5,8 +5,14 @@ import { Hints } from '@/components/ui/hints'
 import { ToastHost } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
-export function Providers({ children }: { children: React.ReactNode }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false } } }))
+export function Providers({ children, browserDemo = false }: { children: React.ReactNode; browserDemo?: boolean }) {
+  // The demo's queries and writes talk to the local SQLite worker even in airplane mode.
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: {
+      queries: { staleTime: 15_000, refetchOnWindowFocus: false, networkMode: browserDemo ? 'always' : 'online' },
+      mutations: { networkMode: browserDemo ? 'always' : 'online' },
+    },
+  }))
   // A trackpad pinch arrives as ctrl+wheel. Over the canvas it zooms the chart; anywhere else, or at
   // the chart's zoom limit, the browser would magnify the whole page and push the interface off screen.
   useEffect(() => {
@@ -27,7 +33,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [])
   // Not while developing: a kept copy of a file that keeps changing only confuses.
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
-  }, [])
+    if (!browserDemo && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+  }, [browserDemo])
   return <QueryClientProvider client={client}><TooltipProvider>{children}<Hints /><ToastHost /></TooltipProvider></QueryClientProvider>
 }

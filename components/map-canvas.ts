@@ -9,9 +9,18 @@ export interface View { ctx: CanvasRenderingContext2D; scale: number; ox: number
 export interface CanvasLayer { layer: Leaflet.Layer; redraw: () => void }
 
 /** Room drawn around the view, as a share of its size: what a pan or a zoom-out shows at its edges before a redraw. */
-const PAD = 0.25
+// Keep 60% of a viewport around the view. This lets the old picture cover a 2× zoom-out while the worker
+// redraws; the pixel budget below lowers its density on phones instead of growing the bitmap without bound.
+export const CANVAS_PAD = 0.6
 /** The most pixels one canvas holds: a phone keeps memory and fill low, and fine lines need no more than this. */
 const maxPixels = () => (matchMedia('(pointer: coarse)').matches ? 3e6 : 6e6)
+
+/** A padded viewport sized to the pixel budget, with device density reduced before the backing bitmap grows. */
+export function canvasDimensions(width: number, height: number, devicePixelRatio: number, pixelLimit: number) {
+  const w = Math.max(1, Math.round(width * (1 + 2 * CANVAS_PAD))), h = Math.max(1, Math.round(height * (1 + 2 * CANVAS_PAD)))
+  const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(pixelLimit / (w * h)))
+  return { w, h, dpr, pw: Math.floor(w * dpr), ph: Math.floor(h * dpr) }
+}
 
 /** A worker that draws a view at a size in device pixels and gives back the picture, or nothing if it cannot. */
 export type RemoteDraw = (view: Omit<View, 'ctx'>, pw: number, ph: number) => Promise<ImageBitmap | null>
@@ -42,18 +51,16 @@ export function canvasLayer(L: typeof Leaflet, pane: string, draw: ((v: View) =>
     // Meanwhile the picture already shown keeps following the map, so it never stands still under moving lines.
     if (busy) { again = true; fit(map.getCenter(), map.getZoom()); return }
     const size = map.getSize()
-    const tl = map.containerPointToLayerPoint([-size.x * PAD, -size.y * PAD]).round()
-    const w = Math.round(size.x * (1 + 2 * PAD)), h = Math.round(size.y * (1 + 2 * PAD))
-    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(maxPixels() / (w * h))))
-    const pw = Math.round(w * dpr), ph = Math.round(h * dpr)
+    const tl = map.containerPointToLayerPoint([-size.x * CANVAS_PAD, -size.y * CANVAS_PAD]).round()
+    const { w, h, dpr, pw, ph } = canvasDimensions(size.x, size.y, window.devicePixelRatio || 1, maxPixels())
     const origin = map.getPixelOrigin(), zoom = map.getZoom(), center = map.getCenter()
     const at = { scale: 2 ** zoom, ox: tl.x + origin.x, oy: tl.y + origin.y, w, h, dpr }
     /** The canvas stands where this view is: until then the old picture keeps following the map by transform. */
     const place = () => {
       if (canvas.width !== pw || canvas.height !== ph) {
         canvas.width = pw; canvas.height = ph
-        canvas.style.width = `${w}px`; canvas.style.height = `${h}px`
       }
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`
       L.DomUtil.setPosition(canvas, tl)
       drawnZoom = zoom; drawnCenter = center
       box = { x0: tl.x, y0: tl.y, x1: tl.x + w, y1: tl.y + h }
@@ -80,7 +87,7 @@ export function canvasLayer(L: typeof Leaflet, pane: string, draw: ((v: View) =>
     if (!map || !drawnCenter) return
     const m = map as Leaflet.Map & { _getNewPixelOrigin(c: Leaflet.LatLng, z: number): Leaflet.Point }
     const scale = m.getZoomScale(zoom, drawnZoom)
-    const half = m.getSize().multiplyBy(0.5 + PAD)
+    const half = m.getSize().multiplyBy(0.5 + CANVAS_PAD)
     const tl = half.multiplyBy(-scale).add(m.project(drawnCenter, zoom)).subtract(m._getNewPixelOrigin(center, zoom))
     L.DomUtil.setTransform(canvas, tl, scale)
   }
@@ -99,7 +106,7 @@ export function canvasLayer(L: typeof Leaflet, pane: string, draw: ((v: View) =>
     fit(map.getCenter(), map.getZoom())
     const k = map.getZoomScale(map.getZoom(), drawnZoom)
     const now = performance.now()
-    if (k < 1 / (1 + 2 * PAD) + 0.1 && now - lastEdge > 200) { lastEdge = now; reset() }
+    if (k < 1 / (1 + 2 * CANVAS_PAD) + 0.1 && now - lastEdge > 200) { lastEdge = now; reset() }
   }
   const zoomanim = (e: Leaflet.ZoomAnimEvent) => fit(e.center, e.zoom)
 

@@ -1,7 +1,7 @@
 // The family overview: one view of cards, no tabs. What is coming up (with a month strip and "Show all"), the family at a
 // glance (a decade histogram a bar of which opens who is in it), the places and the archives, each with its way to manage.
 // Run against three families by size: the demo (82 people), an empty archive, and 1,000 people (speed on a 4x slower CPU).
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { browser, revealChartActions, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 import { openPage, throttle, measure } from './perf-lib.mjs'
 // A task over this holds the page. A big overview opens slower on a shared CI machine, so it gets more room there.
 const HOLD = process.env.CI ? 180 : 120
@@ -21,6 +21,7 @@ const decades = (kind) => new Set(graph.persons.filter((p) => !p.hidden && Numbe
 
 const openDialog = async (page, opener = OPENER) => {
   await page.goto(O + '/')
+  await revealChartActions(page)
   await page.getByRole('button', opener).first().waitFor({ timeout: 90000 })
   await sleep(1200)
   await page.getByRole('button', opener).first().click()

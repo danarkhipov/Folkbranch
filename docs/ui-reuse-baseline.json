@@ -1,0 +1,14 @@
+{
+ "controls": 448,
+ "rawButtons": 8,
+ "rawButtonFiles": 4,
+ "closeControls": 32,
+ "closeVariants": 6,
+ "undoControls": 24,
+ "undoVariants": 9,
+ "actionsWithSeveralIcons": 7,
+ "iconsWithSeveralActions": 11,
+ "handBuiltOverlays": 4,
+ "nonKitInputs": 0,
+ "registryActions": 48
+}

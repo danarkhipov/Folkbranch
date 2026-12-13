@@ -2,9 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { translate } from "@/lib/i18n"
-import { pageLang } from "@/lib/languages"
-import { DialogControl } from "@/components/ui/icon-button"
+import { CloseButton } from "@/components/ui/icon-button"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 
@@ -38,9 +36,6 @@ function DialogOverlay({
   )
 }
 
-/** Works on the sign-in screens too, where there is no app context yet. */
-const closeLabel = () => (typeof document === "undefined" ? 'Close' : translate(pageLang(), 'Close'))
-
 function DialogContent({
   className,
   children,
@@ -63,7 +58,7 @@ function DialogContent({
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close asChild>
-            <DialogControl data-slot="dialog-close" className="absolute top-3 right-3" label={closeLabel()} />
+            <CloseButton data-slot="dialog-close" className="absolute top-3 right-3" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>

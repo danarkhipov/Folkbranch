@@ -1,0 +1,7 @@
+FROM nginx:1.27-alpine
+RUN rm -f /etc/nginx/conf.d/default.conf
+COPY nginx.browser-preview.conf /etc/nginx/conf.d/site.conf
+# This context is landing/; the generated tree is created and hash-verified by
+# pnpm build:landing-browser-preview before this image is built.
+COPY .generated-browser-preview/ /usr/share/nginx/html/
+RUN nginx -t

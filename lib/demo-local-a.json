@@ -1,0 +1,2176 @@
+{
+  "bas": {
+    "es": {
+      "note": "Recuerdo familiar. No se ha copiado ninguna partida parroquial.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "h": "Manos pacientes"
+            },
+            {
+              "p": [
+                "De joven, Basil Whitlock aprendió el oficio de tonelero en Salem. Daba forma a las duelas hasta que encajaban sin dejar escapar una gota. Tras casarse en 1882 con ",
+                {
+                  "m": "ana"
+                },
+                ", se estableció allí y dejó atrás sus años en la milicia."
+              ]
+            },
+            {
+              "q": "Para hacer un buen tonel hay que tener paciencia con cada duela."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Record de família. No s’ha copiat cap partida parroquial.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "h": "Mans pacients"
+            },
+            {
+              "p": [
+                "De jove, en Basil Whitlock va aprendre l’ofici de boter a Salem. Donava forma a les dogues fins que encaixaven sense deixar escapar ni una gota. Després de casar-se el 1882 amb l’",
+                {
+                  "m": "ana"
+                },
+                ", s’hi va establir i va deixar enrere els anys de milícia."
+              ]
+            },
+            {
+              "q": "Per fer una bona bóta cal tenir paciència amb cada doga."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ana": {
+    "es": {
+      "note": "Según la familia, nació en 1862.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Antes de casarse, Anastasia Whitlock se ganaba la vida como modista en Salem. En 1882 se fue a vivir con ",
+                {
+                  "m": "bas"
+                },
+                " a casa de los Whitlock. Coser siguió siendo su oficio y una forma de cuidar de los suyos."
+              ]
+            },
+            {
+              "q": "Siempre queda un dobladillo por hacer."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Segons la família, va néixer el 1862.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "Abans de casar-se, l’Anastasia Whitlock es guanyava la vida fent de modista a Salem. El 1882 va anar a viure amb en ",
+                {
+                  "m": "bas"
+                },
+                " a casa dels Whitlock. Cosir va continuar sent el seu ofici i una manera de tenir cura dels seus."
+              ]
+            },
+            {
+              "q": "Sempre queda una vora per fer."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "gav": {
+    "es": {
+      "note": "Las fechas del servicio militar proceden de apuntes familiares.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Gabriel Lowell aprendió a fabricar muebles en Salem e hizo dos años de servicio militar. En 1883 se casó con ",
+                {
+                  "m": "xen"
+                },
+                ". Sus hijos recordaban que a su padre le bastaba oír crujir una silla para saber si estaba bien hecha."
+              ]
+            },
+            {
+              "q": "Si se tambalea, vuelve a empezar por el ensamble."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Les dates del servei militar provenen d’unes notes familiars.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Gabriel Lowell va aprendre a fer mobles a Salem i va fer dos anys de servei militar. El 1883 es va casar amb l’",
+                {
+                  "m": "xen"
+                },
+                ". Els fills recordaven que al pare li bastava sentir cruixir una cadira per saber si estava ben feta."
+              ]
+            },
+            {
+              "q": "Si balla, torna a començar per l’encaix."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "xen": {
+    "es": {
+      "note": "Un cuaderno familiar conserva las fechas de su paso por la escuela del distrito.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "h": "Las clases"
+            },
+            {
+              "p": [
+                "Eugenia Lowell estudió en la escuela del distrito de Salem y años después volvió a sus aulas como maestra. Tras casarse con ",
+                {
+                  "m": "gav"
+                },
+                ", crio a cuatro hijos. En clase reinaba el orden y en casa nunca faltaba animación."
+              ]
+            },
+            {
+              "q": "Es más amable explicar las cosas con claridad que levantar la voz."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Una llibreta familiar conserva les dates del seu pas per l’escola del districte.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "h": "Les classes"
+            },
+            {
+              "p": [
+                "L’Eugenia Lowell va estudiar a l’escola del districte de Salem i anys després hi va tornar com a mestra. Després de casar-se amb en ",
+                {
+                  "m": "gav"
+                },
+                ", va criar quatre fills. A classe hi regnava l’ordre i a casa no hi faltava mai animació."
+              ]
+            },
+            {
+              "q": "És més amable explicar les coses amb claredat que alçar la veu."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "pnk": {
+    "es": {
+      "note": "El registro del molino indica su oficio, pero omite el nombre del molino.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "George Pankov conocía de oído las máquinas del molino de Salem, donde trabajó como mecánico desde 1908. En 1914 se casó con ",
+                {
+                  "m": "sof"
+                },
+                ". Al año siguiente, el servicio militar lo alejó de casa una larga temporada."
+              ]
+            },
+            {
+              "q": "Si escuchas, la máquina te dice qué necesita."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "El registre del molí indica el seu ofici, però omet el nom del molí.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En George Pankov coneixia d’oïda les màquines del molí de Salem, on va treballar de mecànic des del 1908. El 1914 es va casar amb la ",
+                {
+                  "m": "sof"
+                },
+                ". L’any següent, el servei militar el va allunyar de casa una llarga temporada."
+              ]
+            },
+            {
+              "q": "Si escoltes, la màquina et diu què necessita."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "vsl": {
+    "es": {
+      "note": "Consta su puesto en el ferrocarril, pero se desconoce la estación.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Vsevolod Gorin empezó como administrativo del ferrocarril en Salem. Llevaba al día los horarios y las cuentas menores. En 1919 se marchó al ejército. A su regreso formó allí una familia con ",
+                {
+                  "m": "marf"
+                },
+                "."
+              ]
+            },
+            {
+              "q": "Un horario es una promesa para quien espera."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Consta el seu lloc de treball al ferrocarril, però es desconeix l’estació.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Vsevolod Gorin va començar fent d’administratiu del ferrocarril a Salem. Duia al dia els horaris i els petits comptes. El 1919 va marxar a l’exèrcit. En tornar, hi va formar una família amb la ",
+                {
+                  "m": "marf"
+                },
+                "."
+              ]
+            },
+            {
+              "q": "Un horari és una promesa per a qui espera."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "vlf": {
+    "es": {
+      "note": "Según la familia, nació en 1902.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Vlada Lowell trabajaba como costurera en Salem y en 1921 se casó con ",
+                {
+                  "m": "yak"
+                },
+                ". Murió en 1940, cuando Larissa aún era una niña. La familia recuerda a Vlada por la ropa que confeccionaba y remendaba con tanto esmero."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Segons la família, va néixer el 1902.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Vlada Lowell feia de cosidora a Salem i el 1921 es va casar amb en ",
+                {
+                  "m": "yak"
+                },
+                ". Va morir el 1940, quan la Larissa encara era una nena. La família recorda la Vlada per la roba que cosia i apedaçava amb tanta cura."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "zoy": {
+    "es": {
+      "note": "El apellido de nacimiento de Zoe era Fomin. La historia de la casa se basa en los recuerdos familiares, sin recurrir a escrituras.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Zoe Lowell nació en Portland en el seno de la familia Fomin y allí formó su propio hogar. En 1944 se casó con ",
+                {
+                  "m": "yak"
+                },
+                ". Se hizo cargo de Larissa, hija del primer matrimonio de él, y crio a Victoria en una casa donde siempre parecía quedar algo por arreglar."
+              ]
+            },
+            {
+              "p": [
+                "Tanto este texto como todos los miembros de la familia de la demo son ficticios."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "La casa y sus arreglos",
+          "blocks": [
+            {
+              "h": "Antes de la mudanza"
+            },
+            {
+              "p": [
+                "La casa de Portland pertenecía a la familia desde años antes de que Zoe se casara con James. Cuando Zoe, de soltera Fomin, se fue a vivir con él en 1944, en casa aún se seguían las costumbres del primer matrimonio de James."
+              ]
+            },
+            {
+              "h": "La familia crece"
+            },
+            {
+              "p": [
+                "James y Zoe criaron allí a Victoria. Larissa, hija de James y Vlada, siguió formando parte de la misma historia familiar. James se había mudado de Salem a Portland en 1937. Cada estación traía una pequeña tarea, como ajustar una puerta que se atascaba, remendar un peldaño o revisar el tejado tras la lluvia."
+              ]
+            },
+            {
+              "q": "Conserva las tablas sanas y cambia solo las agrietadas."
+            },
+            {
+              "h": "Otras manos"
+            },
+            {
+              "p": [
+                "Su hija Victoria creció en la casa de Portland y transmitió a la siguiente generación esa manera de cuidar las cosas con calma y sentido práctico."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "El cognom de naixement de la Zoe era Fomin. La història de la casa es basa en els records familiars, sense recórrer a escriptures.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Zoe Lowell va néixer a Portland en el si de la família Fomin i hi va formar la seva pròpia llar. El 1944 es va casar amb en ",
+                {
+                  "m": "yak"
+                },
+                ". Es va fer càrrec de la Larissa, filla del primer matrimoni d’ell, i va criar la Victoria en una casa on sempre semblava que quedés alguna cosa per arreglar."
+              ]
+            },
+            {
+              "p": [
+                "Tant aquest text com tots els membres de la família de la demo són ficticis."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "La casa i les reparacions",
+          "blocks": [
+            {
+              "h": "Abans de la mudança"
+            },
+            {
+              "p": [
+                "La casa de Portland ja feia anys que era de la família quan la Zoe es va casar amb en James. Quan la Zoe, de soltera Fomin, va anar a viure amb ell el 1944, a casa encara se seguien els costums del primer matrimoni d’en James."
+              ]
+            },
+            {
+              "h": "La família creix"
+            },
+            {
+              "p": [
+                "En James i la Zoe hi van criar la Victoria. La Larissa, filla d’en James i la Vlada, va continuar formant part de la mateixa història familiar. En James s’havia traslladat de Salem a Portland el 1937. Cada estació duia una petita feina, com ara ajustar una porta que s’encallava, apedaçar un graó o revisar la teulada després de la pluja."
+              ]
+            },
+            {
+              "q": "Conserva els taulons bons i canvia només els esquerdats."
+            },
+            {
+              "h": "Altres mans"
+            },
+            {
+              "p": [
+                "La seva filla Victoria va créixer a la casa de Portland i va transmetre a la generació següent aquella manera de tenir cura de les coses amb calma i sentit pràctic."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ilia": {
+    "es": {
+      "note": "Los documentos familiares no detallan la causa de su muerte.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Elijah Whitlock aprendió el oficio de tonelero en Salem. En 1904 lo llamaron a filas. Murió en 1919 a los treinta y cinco años. La familia recuerda su breve vida laboral sin aventurar una causa de muerte que nunca dejó por escrito."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Els documents familiars no detallen la causa de la mort.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "L’Elijah Whitlock va aprendre l’ofici de boter a Salem. El 1904 el van cridar a files. Va morir el 1919 als trenta-cinc anys. La família recorda la seva breu vida laboral sense aventurar una causa de mort que mai no va deixar per escrit."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "vera": {
+    "es": {
+      "note": "La mudanza se sitúa en el año en que empezó a dar clase en Portland.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "h": "Un aula propia"
+            },
+            {
+              "p": [
+                "Vera Whitlock se formó como maestra en Salem y en 1908 se mudó a Portland para enseñar en una escuela del distrito. Cinco años después asistió con la familia a la boda de ",
+                {
+                  "m": "nik"
+                },
+                " y Barbara, con la misma seguridad serena que mostraba en el aula."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "En la boda de Nicholas y Barbara, 1913"
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "La mudança se situa l’any que va començar a fer classe a Portland.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "h": "Una aula pròpia"
+            },
+            {
+              "p": [
+                "La Vera Whitlock es va formar com a mestra a Salem i el 1908 es va traslladar a Portland per ensenyar en una escola del districte. Cinc anys després va assistir amb la família al casament d’en ",
+                {
+                  "m": "nik"
+                },
+                " i la Barbara, amb la mateixa seguretat serena que mostrava a l’aula."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "Al casament d’en Nicholas i la Barbara, 1913"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "nik": {
+    "es": {
+      "note": "Nicholas figura entre los presentes en la fotografía de 1913.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Nicholas Whitlock aprendió el oficio con una cuadrilla de carpinteros en Ipswich, cerca de Salem. En 1913 se casó con ",
+                {
+                  "m": "var"
+                },
+                " y se instaló en Salem. En 1915 se marchó a la guerra. Más tarde se estableció en Portland, donde sus hijos se familiarizaron con el olor de las virutas recién cortadas."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "Nicholas en su boda en Salem, 1913"
+            }
+          ]
+        },
+        {
+          "title": "Nicholas, el carpintero",
+          "blocks": [
+            {
+              "h": "La cuadrilla"
+            },
+            {
+              "p": [
+                "En 1912 Nicholas trabajaba con una cuadrilla de carpinteros en Ipswich. Aprendió a ajustar puertas y marcos para que las hojas siguieran girando tras una temporada húmeda. Con ese mismo cuidado volvió a trabajar por la zona de Salem."
+              ]
+            },
+            {
+              "h": "El año de la boda"
+            },
+            {
+              "p": [
+                "La fotografía de 1913 muestra a Nicholas junto a ",
+                {
+                  "m": "var"
+                },
+                " el día de su boda. Cerca están sus padres y su hermana Vera. Su nombre figura entre los retratados, y la pequeña celebración es uno de los pocos momentos que podemos ver directamente en el archivo."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "Nicholas y Barbara se casan en Salem, 1913"
+            },
+            {
+              "h": "El trabajo y el hogar"
+            },
+            {
+              "p": [
+                "Tras su servicio en la guerra, Nicholas acabó instalándose en Portland. Una puerta que cerrara bien y un banco que se mantuviera firme seguían siendo para él la medida de una buena jornada."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "En Nicholas figura entre els presents a la fotografia del 1913.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Nicholas Whitlock va aprendre l’ofici amb una colla de fusters a Ipswich, prop de Salem. El 1913 es va casar amb la ",
+                {
+                  "m": "var"
+                },
+                " i es va instal·lar a Salem. El 1915 va marxar a la guerra. Més endavant es va establir a Portland, on els fills es van familiaritzar amb l’olor dels encenalls acabats de tallar."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "En Nicholas el dia del seu casament a Salem, 1913"
+            }
+          ]
+        },
+        {
+          "title": "En Nicholas, el fuster",
+          "blocks": [
+            {
+              "h": "La colla"
+            },
+            {
+              "p": [
+                "El 1912 en Nicholas treballava amb una colla de fusters a Ipswich. Va aprendre a ajustar portes i marcs perquè les fulles continuessin girant després d’una temporada humida. Amb la mateixa cura va tornar a treballar pels volts de Salem."
+              ]
+            },
+            {
+              "h": "L’any del casament"
+            },
+            {
+              "p": [
+                "La fotografia del 1913 mostra en Nicholas al costat de la ",
+                {
+                  "m": "var"
+                },
+                " el dia del casament. A prop hi ha els pares i la seva germana Vera. El seu nom figura entre els retratats, i la petita celebració és un dels pocs moments que podem veure directament a l’arxiu."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "En Nicholas i la Barbara es casen a Salem, 1913"
+            },
+            {
+              "h": "La feina i la llar"
+            },
+            {
+              "p": [
+                "Després de servir a la guerra, en Nicholas es va acabar instal·lant a Portland. Una porta que tanqués bé i un banc que es mantingués ferm continuaven sent per a ell la mesura d’una bona jornada."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sof": {
+    "es": {
+      "note": "Los apuntes familiares mencionan por su nombre la escuela y el taller.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Sophia Whitlock estudió en la escuela de niñas de Salem antes de entrar en un taller de costura. En 1914 se casó con el mecánico del molino, ",
+                {
+                  "m": "pnk"
+                },
+                ". Sabía ver, sin que nadie dijera nada, cuándo hacía falta remendar una manga."
+              ]
+            },
+            {
+              "q": "Una buena costura pasa inadvertida."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Les notes familiars esmenten pel nom l’escola i el taller.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Sophia Whitlock va estudiar a l’escola de nenes de Salem abans d’entrar en un taller de costura. El 1914 es va casar amb el mecànic del molí, en ",
+                {
+                  "m": "pnk"
+                },
+                ". Sabia veure, sense que ningú digués res, quan calia apedaçar una màniga."
+              ]
+            },
+            {
+              "q": "Una bona costura passa desapercebuda."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "lev": {
+    "es": {
+      "note": "La familia menciona su oficio y su servicio militar en 1917 sin dar más detalles.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Leo Whitlock repartía mercancías en carro de caballos por Salem. Reconocía las calles por sus curvas y cuestas. En 1917 ingresó en la Guardia Nacional. Las escasas notas familiares posteriores recuerdan a un hombre que sabía orientarse hiciera el tiempo que hiciera."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "La família esmenta el seu ofici i el servei militar el 1917 sense donar més detalls.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Leo Whitlock repartia mercaderies amb carro de cavalls per Salem. Reconeixia els carrers pels revolts i els pendents. El 1917 va ingressar a la Guàrdia Nacional. Les poques notes familiars posteriors recorden un home que sabia trobar el camí fes el temps que fes."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "var": {
+    "es": {
+      "note": "El año de nacimiento es aproximado.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Barbara Lowell creció en Salem, aprendió a coser y en 1913 se casó con ",
+                {
+                  "m": "nik"
+                },
+                ". En 1932 se mudó con él a Portland. Se llevó consigo las costumbres prácticas que había adquirido en la ajetreada casa de sus padres."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "Barbara con Nicholas en su boda en Salem, 1913"
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "L’any de naixement és aproximat.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Barbara Lowell va créixer a Salem, va aprendre a cosir i el 1913 es va casar amb en ",
+                {
+                  "m": "nik"
+                },
+                ". El 1932 es va traslladar amb ell a Portland. Es va endur els costums pràctics que havia adquirit enmig del tràfec de casa dels pares."
+              ]
+            },
+            {
+              "img": "ph01",
+              "caption": "La Barbara amb en Nicholas al seu casament a Salem, 1913"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "yak": {
+    "es": {
+      "note": "La mudanza a Portland consta en 1937.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "James Lowell empezó como aprendiz de mecánico en Salem y sirvió en el ejército en 1919. Se mudó a Portland en 1937. Tras la muerte de Vlada, se casó en 1944 con ",
+                {
+                  "m": "zoy"
+                },
+                " y formó un nuevo hogar para sus hijos."
+              ]
+            },
+            {
+              "q": "Arregla lo que tenga arreglo y busca un uso para lo demás."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "El trasllat a Portland consta l’any 1937.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En James Lowell va començar d’aprenent de mecànic a Salem i va servir a l’exèrcit el 1919. Es va traslladar a Portland el 1937. Després de la mort de la Vlada, es va casar el 1944 amb la ",
+                {
+                  "m": "zoy"
+                },
+                " i va formar una nova llar per als fills."
+              ]
+            },
+            {
+              "q": "Arregla el que tingui remei i troba un ús per a la resta."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "marf": {
+    "es": {
+      "note": "Según la familia, se casó en 1925.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Martha Lowell trabajaba en la oficina de telégrafos de Salem. Los mensajes llegaban en frases cortas que había que copiar al pie de la letra. En 1925 se casó con ",
+                {
+                  "m": "vsl"
+                },
+                " y llevó las cuentas de la familia con la misma letra ordenada."
+              ]
+            },
+            {
+              "q": "Escribe primero el nombre y el mensaje ya puede viajar."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Segons la família, es va casar el 1925.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Martha Lowell treballava a l’oficina de telègrafs de Salem. Els missatges arribaven en frases curtes que calia copiar al peu de la lletra. El 1925 es va casar amb en ",
+                {
+                  "m": "vsl"
+                },
+                " i va dur els comptes de la família amb la mateixa lletra endreçada."
+              ]
+            },
+            {
+              "q": "Escriu primer el nom i el missatge ja pot viatjar."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "kst": {
+    "es": {
+      "note": "Las anotaciones familiares terminan en 1929 sin explicar cómo murió.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Nikita Lowell terminó sus estudios en la escuela municipal de Salem y en 1922 entró como aprendiz de carpintero. Murió en 1929 a los veinticinco años. La familia conserva su nombre junto al oficio que apenas había empezado a aprender."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Les anotacions familiars s’acaben el 1929 sense explicar com va morir.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Nikita Lowell va acabar els estudis a l’escola municipal de Salem i el 1922 va entrar d’aprenent de fuster. Va morir el 1929 als vint-i-cinc anys. La família conserva el seu nom al costat de l’ofici que tot just havia començat a aprendre."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "har": {
+    "es": {
+      "note": "Su hoja de servicios indica que lo mataron en 1942, sin más detalles.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Henry Whitlock aprendió el oficio de ajustador en una fábrica de Salem. En 1941 lo llamaron a filas y al año siguiente lo mataron a los veintiocho años. La familia recuerda con cariño su corta vida y deja en blanco los detalles que desconoce."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "El full de serveis indica que el van matar el 1942, sense més detalls.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Henry Whitlock va aprendre l’ofici d’ajustador en una fàbrica de Salem. El 1941 el van cridar a files i l’any següent el van matar als vint-i-vuit anys. La família recorda amb afecte la seva curta vida i deixa en blanc els detalls que desconeix."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "lar": {
+    "es": {
+      "note": "Era hija de James Lowell y de su primera esposa, Vlada.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Larissa Lowell creció en Portland y desde 1944 trabajó como administrativa en la fábrica de aviones. Su padre, ",
+                {
+                  "m": "yak"
+                },
+                ", se casó más tarde con Zoe. Larissa era hija del primer matrimonio y hermana de Victoria por parte de padre."
+              ]
+            },
+            {
+              "q": "Las cuentas claras y los lápices bien afilados."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Era filla d’en James Lowell i de la seva primera esposa, la Vlada.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Larissa Lowell va créixer a Portland i des del 1944 va treballar d’administrativa a la fàbrica d’avions. El seu pare, en ",
+                {
+                  "m": "yak"
+                },
+                ", es va casar més tard amb la Zoe. La Larissa era filla del primer matrimoni i germana de la Victoria per part de pare."
+              ]
+            },
+            {
+              "q": "Els comptes clars i els llapis ben esmolats."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "vic": {
+    "es": {
+      "note": "Consta el día exacto de su nacimiento.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Victoria Lowell nació en Portland en 1946, hija de ",
+                {
+                  "m": "yak"
+                },
+                " y Zoe. Creció junto a Larissa, su hermana mayor por parte de padre, en una casa donde las reparaciones eran parte del día a día."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Consta el dia exacte del seu naixement.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Victoria Lowell va néixer a Portland el 1946, filla d’en ",
+                {
+                  "m": "yak"
+                },
+                " i la Zoe. Va créixer al costat de la Larissa, la seva germana gran per part de pare, en una casa on les reparacions formaven part del dia a dia."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mc1": {
+    "es": {
+      "note": "Las fechas del astillero y del servicio militar proceden de apuntes familiares.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "El escocés Michael McLeod aprendió el ritmo del astillero trabajando de remachador en Glasgow. El estrépito del trabajo lo acompañaba hasta casa. Tras casarse con ",
+                {
+                  "m": "ag1"
+                },
+                " en 1915, se estableció allí. Sirvió en el ejército durante la Primera Guerra Mundial."
+              ]
+            },
+            {
+              "h": "Una frase que quedó en el recuerdo"
+            },
+            {
+              "q": "«Mantén el pulso firme y el trabajo aguantará»."
+            }
+          ]
+        },
+        {
+          "title": "Carta de Michael desde la guerra",
+          "blocks": [
+            {
+              "h": "De 1916"
+            },
+            {
+              "p": [
+                "Entre los papeles de la familia se conserva una breve carta. La calma de sus detalles evoca más el hogar que el camino al frente."
+              ]
+            },
+            {
+              "q": "«Querida Agnes, estoy bien y procuro abrigarme cuando puedo. En el astillero aprendí a escuchar a la espera del próximo golpe. Aquí aguzo el oído para distinguir voces conocidas. Saluda de mi parte a los vecinos. Volveré a las calles de Glasgow que tan bien conozco»."
+            },
+            {
+              "h": "Los años del astillero"
+            },
+            {
+              "p": [
+                "Michael empezó a trabajar en el astillero de Glasgow en 1904. En 1915, un año antes de que lo llamaran a filas en 1916, él y Agnes establecieron su hogar en la ciudad."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Les dates de la drassana i del servei militar provenen de notes familiars.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "L’escocès Michael McLeod va aprendre el ritme de la drassana fent de reblador a Glasgow. L’estrèpit de la feina l’acompanyava fins a casa. Després de casar-se amb l’",
+                {
+                  "m": "ag1"
+                },
+                " el 1915, s’hi va establir. Va servir a l’exèrcit durant la Primera Guerra Mundial."
+              ]
+            },
+            {
+              "h": "Una frase que va quedar en el record"
+            },
+            {
+              "q": "«Mantén el pols ferm i la feina aguantarà»."
+            }
+          ]
+        },
+        {
+          "title": "Carta d’en Michael des de la guerra",
+          "blocks": [
+            {
+              "h": "Del 1916"
+            },
+            {
+              "p": [
+                "Entre els papers de la família es conserva una carta breu. La calma dels detalls evoca més la llar que el camí cap al front."
+              ]
+            },
+            {
+              "q": "«Estimada Agnes, estic bé i miro d’abrigar-me quan puc. A la drassana vaig aprendre a parar l’orella tot esperant el cop següent. Aquí l’afino per distingir veus conegudes. Saluda els veïns de part meva. Tornaré als carrers de Glasgow que tan bé conec»."
+            },
+            {
+              "h": "Els anys de la drassana"
+            },
+            {
+              "p": [
+                "En Michael va començar a treballar a la drassana de Glasgow el 1904. El 1915, abans que el cridessin a files el 1916, ell i l’Agnes van establir la seva llar a la ciutat."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ag1": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Agnes Stone creció en Glasgow, estudió en la escuela pública y más tarde trabajó de dependienta. Su boda con ",
+                {
+                  "m": "mc1"
+                },
+                " en 1915 dio comienzo a una larga vida en común, marcada por los duros horarios del astillero."
+              ]
+            },
+            {
+              "q": "«Siempre había que poner una taza más»."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "L’Agnes Stone va créixer a Glasgow, va anar a l’escola pública i més endavant va treballar de dependenta. El casament amb en ",
+                {
+                  "m": "mc1"
+                },
+                " el 1915 va encetar una llarga vida en comú, marcada pels horaris exigents de la drassana."
+              ]
+            },
+            {
+              "q": "«Sempre calia posar una tassa més»."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ark": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "h": "Aprender un oficio"
+            },
+            {
+              "p": [
+                "De adolescente, Arkady Frost entró como aprendiz de mecánico en Augusta. ",
+                {
+                  "m": "zin"
+                },
+                " era enfermera. Durante la guerra, la vida de ambos giró en torno al trabajo, el servicio militar y, por fin, un hogar en la ciudad."
+              ]
+            },
+            {
+              "q": "«Si tienes paciencia, la máquina te da pistas»."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "h": "Aprendre un ofici"
+            },
+            {
+              "p": [
+                "D’adolescent, l’Arkady Frost va entrar d’aprenent de mecànic a Augusta. La ",
+                {
+                  "m": "zin"
+                },
+                " era infermera. Durant la guerra, la vida de tots dos va girar al voltant de la feina, el servei militar i, finalment, una llar a la ciutat."
+              ]
+            },
+            {
+              "q": "«Si tens paciència, la màquina et dona pistes»."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "zin": {
+    "es": {
+      "note": "Según las anotaciones familiares, Zinaida trabajaba de enfermera desde 1937.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Zinaida Brook ya era enfermera cuando se casó con el mecánico ",
+                {
+                  "m": "ark"
+                },
+                " en 1945. Se establecieron en Augusta, donde cuidó de su familia con la misma atención constante que dedicaba a los pacientes."
+              ]
+            },
+            {
+              "h": "En casa"
+            },
+            {
+              "p": [
+                "Sus hijos Victor, Igor y Valentina crecieron en la ciudad que ella había hecho suya."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Segons les anotacions familiars, la Zinaida feia d’infermera des del 1937.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Zinaida Brook ja era infermera quan es va casar amb el mecànic ",
+                {
+                  "m": "ark"
+                },
+                " el 1945. Es van establir a Augusta, on va tenir cura de la família amb la mateixa atenció constant que dedicava als pacients."
+              ]
+            },
+            {
+              "h": "A casa"
+            },
+            {
+              "p": [
+                "Els fills, en Victor, l’Igor i la Valentina, van créixer a la ciutat que ella havia fet seva."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "nat": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Natalia Lapin nació en Anchorage y encontró trabajo de cocinera en una base pesquera. En 1976 se casó con ",
+                {
+                  "m": "igr"
+                },
+                " y estableció su hogar en la ciudad. Después de un largo turno debía de dar gusto entrar en su cocina."
+              ]
+            },
+            {
+              "h": "Familia"
+            },
+            {
+              "p": [
+                "Ella e Igor empezaron a criar juntos a Lia y Roman en Anchorage."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Natalia Lapin va néixer a Anchorage i va trobar feina de cuinera en una base pesquera. El 1976 es va casar amb l’",
+                {
+                  "m": "igr"
+                },
+                " i va establir la seva llar a la ciutat. Després d’un torn llarg devia fer goig entrar a la seva cuina."
+              ]
+            },
+            {
+              "h": "Família"
+            },
+            {
+              "p": [
+                "Ella i l’Igor van començar a criar junts la Lia i en Roman a Anchorage."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "wnd": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Wanda Kamin creció en Boston, se familiarizó con las tareas de oficina y se hizo secretaria. En 1984 se casó con ",
+                {
+                  "m": "don"
+                },
+                ". Fue su segunda esposa y compartió con él su casa de Boston en los últimos años de vida de Donald."
+              ]
+            },
+            {
+              "q": "«Una página ordenada aligera un día ajetreado»."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Wanda Kamin va créixer a Boston, es va familiaritzar amb les feines d’oficina i es va fer secretària. El 1984 es va casar amb en ",
+                {
+                  "m": "don"
+                },
+                ". Va ser la seva segona esposa i va compartir amb ell la casa de Boston els últims anys de vida d’en Donald."
+              ]
+            },
+            {
+              "q": "«Una pàgina endreçada alleugereix un dia atrafegat»."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "gre": {
+    "es": {
+      "note": "Consta que la mudanza de 1965 fue posterior a la boda.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Margaret Fowler, a quien la familia llamaba Greta, creció en Glasgow y aprendió el oficio de peluquera. En 1965 se casó con ",
+                {
+                  "m": "don"
+                },
+                " y cruzó el Atlántico para formar un nuevo hogar en Boston."
+              ]
+            },
+            {
+              "q": "«Con un peine, una tetera y tiempo podía hacer de cualquier lugar un hogar»."
+            }
+          ]
+        },
+        {
+          "title": "La travesía de Margaret",
+          "blocks": [
+            {
+              "h": "Diario de 1965"
+            },
+            {
+              "p": [
+                "10 de abril de 1965. Otro cumpleaños en Glasgow. No dejo de pensar en lo lejos que puede viajar contigo una calle conocida."
+              ]
+            },
+            {
+              "p": [
+                "Junio de 1965. La mudanza está decidida. He envuelto con cuidado mis peines y he guardado las cosas que hacen habitable una habitación desconocida."
+              ]
+            },
+            {
+              "q": "«Boston es una novedad para mí, pero una bienvenida cálida no tiene acento»."
+            },
+            {
+              "p": [
+                "Más tarde, ese mismo año. Estoy aprendiendo el camino de la tienda a casa. Donald dice que pronto la ciudad me resultará de lo más normal. Creo que eso es una especie de promesa."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "Consta que la mudança del 1965 va ser posterior al casament.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Margaret Fowler, a qui la família deia Greta, va créixer a Glasgow i va aprendre l’ofici de perruquera. El 1965 es va casar amb en ",
+                {
+                  "m": "don"
+                },
+                " i va travessar l’Atlàntic per formar una nova llar a Boston."
+              ]
+            },
+            {
+              "q": "«Amb una pinta, una tetera i temps podia fer de qualsevol lloc una llar»."
+            }
+          ]
+        },
+        {
+          "title": "La travessia de la Margaret",
+          "blocks": [
+            {
+              "h": "Diari del 1965"
+            },
+            {
+              "p": [
+                "10 d’abril de 1965. Un altre aniversari a Glasgow. No paro de pensar fins on et pot acompanyar un carrer conegut."
+              ]
+            },
+            {
+              "p": [
+                "Juny de 1965. La mudança està decidida. He embolicat amb cura les pintes i he desat les coses que fan habitable una habitació desconeguda."
+              ]
+            },
+            {
+              "q": "«Boston és una novetat per a mi, però una benvinguda càlida no té accent»."
+            },
+            {
+              "p": [
+                "Més endavant, aquell mateix any. Estic aprenent el camí de la botiga a casa. En Donald diu que aviat la ciutat em semblarà d’allò més normal. Crec que això és una mena de promesa."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "jea": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Jean Fisher pasó su infancia en Glasgow y empezó a trabajar como dependienta en los difíciles años de la guerra. Se casó con ",
+                {
+                  "m": "ron"
+                },
+                " en 1950. Cinco años después se mudaron juntos mucho más lejos, a Seattle."
+              ]
+            },
+            {
+              "h": "Otra costa"
+            },
+            {
+              "p": [
+                "El Pacífico fue el telón de fondo de la siguiente etapa de su vida, lejos de las calles donde había crecido."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Jean Fisher va passar la infantesa a Glasgow i va començar a treballar de dependenta durant els anys difícils de la guerra. Es va casar amb en ",
+                {
+                  "m": "ron"
+                },
+                " el 1950. Cinc anys després es van traslladar junts molt més lluny, a Seattle."
+              ]
+            },
+            {
+              "h": "Una altra costa"
+            },
+            {
+              "p": [
+                "El Pacífic va ser el teló de fons de l’etapa següent de la seva vida, lluny dels carrers on havia crescut."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "eli": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Eliza McLeod nació en Glasgow en 1917. Fue la primogénita de ",
+                {
+                  "m": "mc1"
+                },
+                " y ",
+                {
+                  "m": "ag1"
+                },
+                ". Murió siendo un bebé en 1918, el año en que la gripe llegó a tantas familias. En los papeles familiares se guarda su nombre con ternura."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "L’Eliza McLeod va néixer a Glasgow el 1917. Va ser la primogènita d’en ",
+                {
+                  "m": "mc1"
+                },
+                " i l’",
+                {
+                  "m": "ag1"
+                },
+                ". Va morir quan encara era un nadó el 1918, l’any que la grip va arribar a tantes famílies. Els papers familiars en conserven el nom amb tendresa."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "don": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Tras la guerra, Donald McLeod dejó Glasgow para instalarse en Boston. Aprovechó lo aprendido en el ejército para trabajar como empleado de embarques. En Boston compartió casa con ",
+                {
+                  "m": "gre"
+                },
+                " y sus hijos. Más tarde se casó con ",
+                {
+                  "m": "wnd"
+                },
+                ", su segunda esposa."
+              ]
+            },
+            {
+              "q": "«Un puerto siempre está lleno de gente a punto de partir»."
+            }
+          ]
+        },
+        {
+          "title": "Un baúl familiar rumbo al oeste",
+          "blocks": [
+            {
+              "h": "La travesía de 1946"
+            },
+            {
+              "p": [
+                "El baúl salió de Glasgow con Donald después de la guerra. Contenía cosas prácticas para empezar de nuevo y algunos pequeños objetos que daban un aire familiar a cualquier habitación."
+              ]
+            },
+            {
+              "q": "«Podemos comprar otra silla, pero la vieja foto de familia es insustituible»."
+            },
+            {
+              "h": "Primeros días en Boston"
+            },
+            {
+              "p": [
+                "Donald encontró trabajo como empleado de embarques en los muelles. El ruido de las cuerdas y la carga pasó a formar parte de su día a día."
+              ]
+            },
+            {
+              "p": [
+                "El baúl quedó vacío, pero la idea que llevaba dentro perduró. Se podía volver a construir un hogar, objeto a objeto."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "Després de la guerra, en Donald McLeod va deixar Glasgow per instal·lar-se a Boston. Va aprofitar el que havia après a l’exèrcit per treballar d’administratiu d’embarcament. A Boston va compartir casa amb la ",
+                {
+                  "m": "gre"
+                },
+                " i els fills. Més endavant es va casar amb la ",
+                {
+                  "m": "wnd"
+                },
+                ", la seva segona esposa."
+              ]
+            },
+            {
+              "q": "«Un port sempre és ple de gent a punt de marxar»."
+            }
+          ]
+        },
+        {
+          "title": "Un bagul familiar rumb a l’oest",
+          "blocks": [
+            {
+              "h": "La travessia del 1946"
+            },
+            {
+              "p": [
+                "El bagul va sortir de Glasgow amb en Donald després de la guerra. Contenia coses pràctiques per començar de nou i uns quants objectes petits que donaven un aire familiar a qualsevol habitació."
+              ]
+            },
+            {
+              "q": "«Podem comprar una altra cadira, però la vella foto de família és insubstituïble»."
+            },
+            {
+              "h": "Primers dies a Boston"
+            },
+            {
+              "p": [
+                "En Donald va trobar feina d’administratiu d’embarcament als molls. El soroll de les cordes i la càrrega va passar a formar part del seu dia a dia."
+              ]
+            },
+            {
+              "p": [
+                "El bagul va quedar buit, però la idea que duia a dins va perdurar. Es podia tornar a bastir una llar, objecte a objecte."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cat": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Isabel McLeod fue a la escuela en Glasgow y en 1940 empezó como aprendiz de modista. Murió allí en 1944, aún muy joven. La familia la recuerda entre los hijos de ",
+                {
+                  "m": "mc1"
+                },
+                " y ",
+                {
+                  "m": "ag1"
+                },
+                "."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Isabel McLeod va anar a escola a Glasgow i el 1940 va començar d’aprenenta de modista. Va morir allà el 1944, encara molt jove. La família la recorda entre els fills d’en ",
+                {
+                  "m": "mc1"
+                },
+                " i l’",
+                {
+                  "m": "ag1"
+                },
+                "."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ron": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Ronald McLeod navegó con la marina mercante durante la guerra y luego volvió a los muelles como capataz. En 1950 se casó con ",
+                {
+                  "m": "jea"
+                },
+                ". En 1955 se mudaron a Seattle, cambiando una ciudad portuaria por otra."
+              ]
+            },
+            {
+              "q": "«Siempre se nota el cambio de marea antes de verlo»."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Ronald McLeod va navegar amb la marina mercant durant la guerra i després va tornar als molls com a capatàs. El 1950 es va casar amb la ",
+                {
+                  "m": "jea"
+                },
+                ". El 1955 es van traslladar a Seattle i van canviar una ciutat portuària per una altra."
+              ]
+            },
+            {
+              "q": "«Sempre es nota el canvi de marea abans de veure’l»."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "vik": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Victor Frost sirvió en el ejército en la década de 1960 y se hizo ingeniero en una fábrica. En 1974 regresó a Augusta. Junto con ",
+                {
+                  "m": "ele"
+                },
+                " crio a su hija Irene."
+              ]
+            },
+            {
+              "p": [
+                "Tanto este texto como todos los miembros de la familia de la demo son ficticios."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Victor Frost va servir a l’exèrcit durant la dècada del 1960 i va esdevenir enginyer en una fàbrica. El 1974 va tornar a Augusta. Amb la ",
+                {
+                  "m": "ele"
+                },
+                " va criar la seva filla Irene."
+              ]
+            },
+            {
+              "p": [
+                "Tant aquest text com tots els membres de la família de la demo són ficticis."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "igr": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Igor Frost se formó como mecánico de maquinaria pesada y en 1968 aceptó un contrato en Alaska. Cuando terminó el contrato en 1990, se quedó en Anchorage, Alaska."
+              ]
+            },
+            {
+              "h": "Familia"
+            },
+            {
+              "p": [
+                "Él y ",
+                {
+                  "m": "nat"
+                },
+                " empezaron a criar a Lia y Roman en Anchorage, donde los dos pasaron sus primeros años."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Carta de Igor desde Alaska",
+          "blocks": [
+            {
+              "h": "Carta sobre el contrato, 1968"
+            },
+            {
+              "p": [
+                "Escrita desde Alaska cuando Igor tenía dieciocho años y aprendía a mantener en marcha la maquinaria pesada lejos de casa."
+              ]
+            },
+            {
+              "q": "«Queridos mamá y papá, los días son largos, pero voy conociendo las máquinas. Con el frío, cada reparación requiere paciencia. Volveré a escribiros cuando sepa dónde será el próximo trabajo»."
+            },
+            {
+              "h": "Al terminar el contrato"
+            },
+            {
+              "p": [
+                "En 1990, al terminar el contrato, Igor se quedó en Anchorage, Alaska."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "L’Igor Frost es va formar com a mecànic de maquinària pesant i el 1968 va acceptar un contracte a Alaska. Quan es va acabar el contracte el 1990, es va quedar a Anchorage, Alaska."
+              ]
+            },
+            {
+              "h": "Família"
+            },
+            {
+              "p": [
+                "Ell i la ",
+                {
+                  "m": "nat"
+                },
+                " van començar a criar la Lia i en Roman a Anchorage, on tots dos van passar els primers anys."
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Carta de l’Igor des d’Alaska",
+          "blocks": [
+            {
+              "h": "Carta sobre el contracte, 1968"
+            },
+            {
+              "p": [
+                "Escrita des d’Alaska quan l’Igor tenia divuit anys i aprenia a mantenir en marxa la maquinària pesant lluny de casa."
+              ]
+            },
+            {
+              "q": "«Estimats pare i mare, els dies són llargs, però vaig coneixent les màquines. Amb el fred, cada reparació demana paciència. Us tornaré a escriure quan sàpiga on serà la pròxima feina»."
+            },
+            {
+              "h": "En acabar el contracte"
+            },
+            {
+              "p": [
+                "El 1990, en acabar el contracte, l’Igor es va quedar a Anchorage, Alaska."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "val": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Valentina Frost aprendió mecanografía en Augusta y trabajó en New York de 1978 a 1985. En cada carta que mandaba a casa ponía la misma paciencia que exigía teclear sin errores."
+              ]
+            },
+            {
+              "h": "Vida laboral"
+            },
+            {
+              "p": [
+                "Tras aquellos años fuera, los documentos familiares no indican dónde vivió."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Valentina Frost va aprendre mecanografia a Augusta i va treballar a New York del 1978 al 1985. En cada carta que enviava a casa hi posava la mateixa paciència que demanava teclejar sense errors."
+              ]
+            },
+            {
+              "h": "Vida laboral"
+            },
+            {
+              "p": [
+                "Després d’aquells anys fora, els documents familiars no indiquen on va viure."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "lia": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Lia Frost terminó la secundaria en Anchorage y más tarde se hizo enfermera de hospital. Creció cerca de ",
+                {
+                  "m": "igr"
+                },
+                " y ",
+                {
+                  "m": "nat"
+                },
+                " y eligió una profesión dedicada al cuidado de los demás, muy acorde con su carácter tranquilo."
+              ]
+            },
+            {
+              "q": "«A menudo son las cosas pequeñas las que más ayudan»."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Lia Frost va acabar la secundària a Anchorage i més endavant es va fer infermera d’hospital. Va créixer a prop de l’",
+                {
+                  "m": "igr"
+                },
+                " i la ",
+                {
+                  "m": "nat"
+                },
+                " i va triar una professió dedicada a tenir cura dels altres, molt adient per al seu tarannà tranquil."
+              ]
+            },
+            {
+              "q": "«Sovint les coses petites són les que més ajuden»."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rom": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Roman Frost estudió en un centro de formación profesional de Anchorage antes de encontrar trabajo de dependiente. Sus padres, ",
+                {
+                  "m": "igr"
+                },
+                " y ",
+                {
+                  "m": "nat"
+                },
+                ", habían hecho de aquella ciudad del norte su hogar y él creció al ritmo de sus largas estaciones."
+              ]
+            },
+            {
+              "h": "Primeros trabajos"
+            },
+            {
+              "p": [
+                "En 2008 ya empezaba a labrarse una vida propia, con un empleo estable y rodeado de caras conocidas."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Roman Frost va estudiar en un centre de formació professional d’Anchorage abans de trobar feina de dependent. Els seus pares, l’",
+                {
+                  "m": "igr"
+                },
+                " i la ",
+                {
+                  "m": "nat"
+                },
+                ", havien fet d’aquella ciutat del nord la seva llar i ell va créixer al ritme de les seves llargues estacions."
+              ]
+            },
+            {
+              "h": "Primeres feines"
+            },
+            {
+              "p": [
+                "El 2008 ja començava a fer la seva vida, amb una feina estable i envoltat de cares conegudes."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "rob": {
+    "es": {
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Robert McLeod, a quien algunos parientes llamaban Bobby, creció en Boston y allí cursó la primaria. En 1986 ya trabajaba en los muelles, siguiendo los pasos de su padre, ",
+                {
+                  "m": "don"
+                },
+                ", en el puerto."
+              ]
+            },
+            {
+              "q": "«Se aprende mucho observando lo que llega y lo que se va»."
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "En Robert McLeod, a qui alguns parents deien Bobby, va créixer a Boston i hi va cursar la primària. El 1986 ja treballava als molls, seguint els passos del seu pare, en ",
+                {
+                  "m": "don"
+                },
+                ", al port."
+              ]
+            },
+            {
+              "q": "«S’aprèn molt observant el que arriba i el que se’n va»."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ele": {
+    "es": {
+      "note": "La cronología familiar recoge tanto su boda como su labor docente.",
+      "pages": [
+        {
+          "title": "Biografía",
+          "blocks": [
+            {
+              "p": [
+                "Helen Whitlock creció en Portland y se hizo maestra de primaria. En 1972 se casó con ",
+                {
+                  "m": "vik"
+                },
+                ". En 1974 la pareja se mudó a Augusta, donde criaron a Irene."
+              ]
+            },
+            {
+              "h": "En el aula"
+            },
+            {
+              "p": [
+                "Con paciencia y explicaciones claras, una maestra puede hacer que una materia nueva dé cada vez menos miedo."
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ca": {
+      "note": "La cronologia familiar recull tant el casament com la seva tasca docent.",
+      "pages": [
+        {
+          "title": "Biografia",
+          "blocks": [
+            {
+              "p": [
+                "La Helen Whitlock va créixer a Portland i es va fer mestra de primària. El 1972 es va casar amb en ",
+                {
+                  "m": "vik"
+                },
+                ". El 1974 la parella es va traslladar a Augusta, on van criar la Irene."
+              ]
+            },
+            {
+              "h": "A l’aula"
+            },
+            {
+              "p": [
+                "Amb paciència i explicacions clares, una mestra pot fer que una matèria nova faci cada cop menys por."
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

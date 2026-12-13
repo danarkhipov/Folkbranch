@@ -4,14 +4,14 @@ import { Plus } from 'lucide-react'
 import { type EdgePos, type Layout } from '@/lib/graph/layout'
 import type { TiePos } from '@/lib/graph/ties'
 import { tieDirectionWords } from '@/lib/genogram-ties'
-import { tieWords } from './genogram-ties'
+import { tieWords } from './tie-controls'
 import { avatarUrl, type QuickType } from '@/lib/client'
 import { endMarks } from '@/lib/legend-symbols'
 import { drawnAvatar } from '@/lib/avatar'
 import { colorOf, markerYears, MARKS_ON_CARD, type MarkerKind } from '@/lib/genogram'
 import { MarkerIcon } from './genogram-icons'
 import type { Sample } from '@/lib/marker-hover'
-import { markerWords } from './genogram'
+import { markerWords } from './use-marker-kinds'
 import { cn } from '@/lib/utils'
 import { translate } from '@/lib/i18n'
 import { DASH_NB, type DateStyle } from '@/lib/dates-format'
@@ -132,7 +132,7 @@ export function tieTitle({ tie, kind, stub }: TiePos, people: ReadonlyMap<string
 /** The life line, each date unbreakable, the pair breaking only after the dash. */
 const lifeLine = (parts: { text: string; whole: boolean }[]) => parts.map((x, i) => <Fragment key={i}>{i > 0 && DASH_NB}{x.whole ? <span className="d">{x.text}</span> : x.text}</Fragment>)
 
-export const PersonCard = memo(function PersonCard({ p, left, top, wait, className, selected, label, mine, folded, canEdit, rootsBelow, lang, dates, acts, marks, photo = true }: { p: Person; left: number; top: number; /** Steps from the person under the cursor: when this card's glow starts. */ wait?: number; className: string; selected: boolean; label?: string; mine?: string; folded?: number; canEdit: boolean; rootsBelow: boolean; lang: Lang; /** How dates are written on the card. */ dates: DateStyle; acts: Acts; /** Genogram markers to draw around the portrait. */ marks?: MarkerKind[]; /** Off: a drawn portrait instead of the photo. */ photo?: boolean }) {
+export const PersonCard = memo(function PersonCard({ p, left, top, wait, className, selected, label, mine, folded, canEdit, rootsBelow, lang, dates, acts, marks, overview = false, photo = true }: { p: Person; left: number; top: number; /** Steps from the person under the cursor: when this card's glow starts. */ wait?: number; className: string; selected: boolean; label?: string; mine?: string; folded?: number; canEdit: boolean; rootsBelow: boolean; lang: Lang; /** How dates are written on the card. */ dates: DateStyle; acts: Acts; /** Genogram markers to draw around the portrait. */ marks?: MarkerKind[]; overview?: boolean; /** Off: a drawn portrait instead of the photo. */ photo?: boolean }) {
   const t = (key: string) => translate(lang, key)
   const markNames = marks?.map((k) => markName(k, lang)) ?? []
   const open = () => acts.current.open(p.id)
@@ -157,17 +157,17 @@ export const PersonCard = memo(function PersonCard({ p, left, top, wait, classNa
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false) }}
     >
       <div className="card-main" role="button" tabIndex={0} aria-label={p.hidden ? t('Living relative') : [personName(p), lifeYears(p, '?', undefined, dates), label, mine, ...markNames].filter(Boolean).join(', ')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}>
-      <div className={cn('ava', canEdit && !p.hidden && 'link-start')} onPointerDown={canEdit && !p.hidden ? (e) => acts.current.drag(e, p.id) : undefined}><img src={photo ? avatarUrl(p) : drawnAvatar(p)} alt="" decoding="async" draggable={false} /></div>
+      <div className={cn('ava', canEdit && !p.hidden && 'link-start')} onPointerDown={canEdit && !p.hidden ? (e) => acts.current.drag(e, p.id) : undefined}>{!overview && <img src={photo ? avatarUrl(p) : drawnAvatar(p)} alt="" loading="lazy" decoding="async" draggable={false} />}</div>
       {/* Opaque, so a line coming from below stops at the text however tall it wraps. */}
-      <div className={cn('cap', canEdit && 'movable')} onPointerDown={canEdit ? (e) => acts.current.move(e, p.id) : undefined}>
+      {!overview && <div className={cn('cap', canEdit && 'movable')} onPointerDown={canEdit ? (e) => acts.current.move(e, p.id) : undefined}>
         <div className="nm" title={p.hidden ? undefined : personName(p) || undefined}>{p.hidden ? t('Living relative') : personName(p) || t('Untitled')}</div>
         {!p.hidden && <div className="yr">{lifeLine(lifeParts(p, '?', undefined, dates))}</div>}
         {label && <div className="rel kin" title={label}>{label}</div>}
         {mine && <div className="rel me" title={mine}>{mine}</div>}
-      </div>
+      </div>}
       </div>
       {/* Beside the card's own button, not inside it: one control never sits in another. */}
-      {marks && marks.length > 0 && !p.hidden && <CardMarks person={p} marks={marks} lang={lang} dates={dates} acts={acts} />}
+      {!overview && marks && marks.length > 0 && !p.hidden && <CardMarks person={p} marks={marks} lang={lang} dates={dates} acts={acts} />}
       {folded !== undefined && <button className="folded" onClick={(e) => { e.stopPropagation(); acts.current.unfold(p.id) }}>{t('Show descendants')}: {folded}</button>}
       {canEdit && !p.hidden && (hovered || focused || selected) && <CardTools id={p.id} rootsBelow={rootsBelow} lang={lang} acts={acts} />}
     </div>

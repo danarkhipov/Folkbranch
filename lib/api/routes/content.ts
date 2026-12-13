@@ -4,7 +4,7 @@ import * as media from '@/lib/ops/media'
 import * as pages from '@/lib/ops/pages'
 import { queuedAudio } from '@/lib/ops/proposals'
 import * as stories from '@/lib/ops/stories'
-import { searchPeople } from '@/lib/ops/people-search'
+import { searchRoute } from './shared-discovery'
 import { sharedAddress } from '@/lib/public-url'
 import { addStory } from '@/lib/ops/suggest'
 import * as requests from '@/lib/ops/story-requests'
@@ -14,7 +14,7 @@ import { OPS } from '@/lib/ops/registry'
 import { get, human, op, open, type Route } from '../router'
 
 export const contentRoutes: Route[] = [
-  open('search', 'People by anything written about them, with where it was found', ({ actor, query }) => searchPeople(actor, (query.get('q') ?? '').slice(0, 200))),
+  searchRoute,
   open('persons/:id/stories', 'Stories told about a person', ({ actor, params }) => stories.listStories(actor, params.id)),
   open('stories/:id/audio', 'The voice of a story, with seeking', ({ actor, params, req }) => audioResponse(stories.storyAudio(actor, params.id), req)),
   human('GET', 'stories/usage', 'Room taken by voices', ({ actor }) => stories.voiceUsage(actor)),
@@ -57,9 +57,10 @@ export const contentRoutes: Route[] = [
     const size = z.enum(['thumb', 'medium', 'orig']).catch('medium').parse(query.get('size'))
     // Permission first, and before any file is read: a copy kept from someone else's session opens only for those allowed to see it,
     // and a tag is confirmed only for the variant this person gets (a reader's original has no camera record).
-    const etag = `"${params.id}-${size}-${media.mediaVariant(actor, params.id, size)}"`
+    const file = media.prepareMediaFile(actor, params.id, size)
+    const etag = `"${params.id}-${size}-${file.variant}"`
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'private, no-cache' } })
-    const f = await media.readMediaFile(actor, params.id, size)
+    const f = await file.read()
     const headers: Record<string, string> = { 'Content-Type': f.mime, 'Cache-Control': 'private, no-cache', ETag: etag }
     if (f.download) headers['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`
     return new Response(new Uint8Array(f.data), { headers })

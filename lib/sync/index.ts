@@ -6,14 +6,15 @@
  * The rules are in lib/sync/engine.ts (the outbox), lib/sync/retry.ts (when to try again) and lib/sync/doc-provider.ts (pages).
  * docs/ARCHITECTURE-SYNC.md tells why.
  */
+import { activeApiTransport } from '../api-transport'
 import { createSyncEngine, type Mutation, type PushResult, type SyncEngine, type Transport } from './engine'
 import { announceRestored, bump, clientId, onRestored, reportDoc, session, type DocState, type ShownStatus } from './session'
 import { isRestarting, subscribeRestarting } from './restarting'
-import { retryAfterSeconds } from './retry'
+
 import { indexedStore } from './store'
 import { announceSchema, prepareOutbox } from './outbox-schema'
 import { reloadSafely, setUpdateState, subscribeUpdate, watchVersion, writesAllowed } from './version'
-
+import { errorOf } from '../http'
 let engine: SyncEngine | null = null
 /** Changes the server applied a moment ago: still shown on top until a graph read after them arrives. */
 let applied: { m: Mutation; at: number }[] = []
@@ -46,7 +47,7 @@ const transport: Transport = {
     })
     if (!res.ok) {
       const body = await res.json().catch(() => null)
-      throw Object.assign(new Error(body?.error ?? res.statusText), { status: res.status, code: body?.code, retryAfter: retryAfterSeconds(res.headers.get('retry-after')) })
+      throw Object.assign(await errorOf(res, body), { code: body?.code })
     }
     const body = await res.json()
     // The first answer tells this browser which archive it is talking to.
@@ -60,6 +61,8 @@ const kick = () => { engine?.flush(); docs.forEach((d) => d.retry()) }
 
 /** Starts the outbox of this account (and sends what an earlier visit left). Another account on the same device has its own. */
 export function startSync(userId: string) {
+  // The demo has a separate local database and must never send its outbox to the server.
+  if (activeApiTransport()) return
   if (engine && user === userId) return engine
   engine?.stop()
   user = userId
@@ -111,6 +114,19 @@ const WAIT_MS = 8000
  * slow, `queued`: the outbox goes on with it and the indicator says so.
  */
 async function mutate(entity: string, op: string, payload: Record<string, unknown>, opts: { key: string; tempId?: string; wait?: number; onKept?: (id: string) => void }): Promise<WriteAnswer> {
+  const local = activeApiTransport()
+  if (local) {
+    // The browser worker owns the database; no request or outbox reaches the host.
+    const id = crypto.randomUUID()
+    const answer: Promise<PushResult> = local('local-sync', { method: 'POST', json: { entity, op, payload } })
+      .then((value) => ({ id, status: 'applied' as const, ...(value as { result?: unknown; historyId?: string | null }) }))
+      .catch((error: unknown) => ({ id, status: 'rejected' as const, error: error instanceof Error ? error.message : String(error), httpStatus: (error as { status?: number } | null)?.status }))
+    answers.set(id, answer)
+    opts.onKept?.(id)
+    const result = await answer
+    if (result.status !== 'applied') return { status: 'refused', error: result.error, httpStatus: result.httpStatus }
+    return { status: 'applied', result: result.result, historyId: result.historyId }
+  }
   const e = engine
   if (!e) return { status: 'refused', error: 'not signed in' }
   const wait = online() ? opts.wait ?? WAIT_MS : 0

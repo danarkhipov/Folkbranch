@@ -3,11 +3,13 @@
 // changes the map at once, so it is plain what is shown and what is not: people, event marks, routes, which past moves
 // stay, and which kinds of event count at all (a place of birth, of marriage, of a move, of work, of death). Under it,
 // what the map's own marks mean is the legend in the corner (MapLegend). The button says by a dot when something is off.
-import { Check, Layers } from 'lucide-react'
+import { useState } from 'react'
+import { Layers } from 'lucide-react'
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import { useQuery } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SwitchRow } from '@/components/ui/switch'
+import { SHELL_ID } from '@/lib/app-box'
 import { api, useApp } from '@/lib/client'
 import type { ChronicleSwitches } from '@/lib/chronicle'
 import { GLYPH } from '@/lib/map-glyphs'
@@ -15,34 +17,42 @@ import { isChanged, KINDS, resetLayers, setLayers, useLayers } from '@/lib/map-l
 import type { EventKind } from '@/lib/map-timeline'
 import { useLegendOpen } from '@/lib/legend-open'
 import { LegendGroup, LegendPanel, LegendRow } from './legend-panel'
-import { DialogControl } from '@/components/ui/icon-button'
+import { CloseButton } from '@/components/ui/icon-button'
+import { Button } from '@/components/ui/button'
+import { CheckMark } from '@/components/ui/checkbox'
+import { qk } from '@/lib/query-keys'
 
 const KIND_TEXT: Record<EventKind, string> = {
   birth: 'Births', union: 'Marriages and unions', move: 'Moves and places of residence', work: 'Work, service, study', death: 'Deaths', other: 'Other',
 }
 
-export function MapLayers() {
+export function MapLayers({ phone }: { phone: boolean }) {
   const { t } = useApp()
   const layers = useLayers()
-  const switches = useQuery({ queryKey: ['chronicle', 'switches'], queryFn: () => api<ChronicleSwitches>('chronicle/switches') })
+  const switches = useQuery({ queryKey: qk.chronicleSwitches, queryFn: () => api<ChronicleSwitches>('chronicle/switches') })
   const changed = isChanged(layers)
   const shownKinds = KINDS.length - layers.hidden.length
   const toggleKind = (k: EventKind) => setLayers({ hidden: layers.hidden.includes(k) ? layers.hidden.filter((x) => x !== k) : [...layers.hidden, k] })
+  const [topPad, setTopPad] = useState(8)
+  const measureTop = () => {
+    const shell = document.getElementById(SHELL_ID)?.getBoundingClientRect()
+    setTopPad(Math.max(8, Math.ceil((shell?.top ?? 0) + 8)))
+  }
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => { if (open) measureTop() }}>
       <PopoverTrigger asChild>
-        <button type="button" className="bar-btn relative" aria-label={t('Map layers')} title={changed ? t('Map layers: something is turned off') : t('Map layers')}>
+        <Button type="button" variant="bar" className="relative" aria-label={t('Map layers')} title={changed ? t('Map layers: something is turned off') : t('Map layers')}>
           <Layers size={16} />
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
-        </button>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="end" collisionPadding={8} className="map-key max-h-[min(68dvh,calc(100dvh-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 pt-0 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="start" collisionPadding={{ top: topPad, bottom: 12, left: 8, right: 8 }} className="map-key max-h-[min(68dvh,var(--radix-popover-content-available-height),calc(100dvh-24px))] w-72 max-w-[min(calc(var(--app-w)-72px),calc(100vw-24px))] overflow-y-auto overscroll-contain p-3 pt-0 text-sm">
         {/* The title and the way out stay in view while the rows scroll: a phone has no click outside to close by. */}
         <div className="sticky top-0 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-popover px-3 pb-1 pt-2">
           <h3 className="font-serif text-base text-ink">{t('Map layers')}</h3>
           <div className="flex items-center gap-1">
-            {changed && <button type="button" className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={resetLayers}>{t('Reset')}</button>}
-            <PopoverPrimitive.Close asChild><DialogControl label={t('Close')} /></PopoverPrimitive.Close>
+            {changed && <Button type="button" variant="link" size="sm" onClick={resetLayers}>{t('Reset')}</Button>}
+            <PopoverPrimitive.Close asChild><CloseButton /></PopoverPrimitive.Close>
           </div>
         </div>
         <div className="flex flex-col divide-y divide-border">
@@ -60,11 +70,11 @@ export function MapLayers() {
             const last = on && shownKinds === 1
             return (
               <li key={k}>
-                <button type="button" role="checkbox" aria-checked={on} disabled={last} title={last ? t('At least one kind must stay on') : undefined} onClick={() => toggleKind(k)} className={`flex w-full items-center gap-2 py-1.5 text-left ${last ? 'opacity-60' : ''}`}>
-                  <span className={`flex size-5 flex-none items-center justify-center rounded border ${on ? 'border-ink bg-ink text-white' : 'border-input bg-white'}`} aria-hidden>{on && <Check size={13} strokeWidth={3} />}</span>
+                <Button variant="bare" type="button" role="checkbox" aria-checked={on} disabled={last} title={last ? t('At least one kind must stay on') : undefined} onClick={() => toggleKind(k)} className={`flex w-full items-center gap-2 py-1.5 text-left ${last ? 'opacity-60' : ''}`}>
+                  <CheckMark checked={on} />
                   <b className="map-key-glyph" aria-hidden>{GLYPH[k]}</b>
                   <span className={on ? 'text-ink' : 'text-ink-soft'}>{t(KIND_TEXT[k])}</span>
-                </button>
+                </Button>
               </li>
             )
           })}
@@ -84,7 +94,7 @@ export function MapLegend() {
   const open = useLegendOpen('map')
   const kinds = KINDS.filter((k) => !layers.hidden.includes(k))
   return (
-    <LegendPanel open={open} view="map" className="map-legend" summary={t('What the marks on the map mean')}>
+    <LegendPanel open={open} view="map" className="map-legend !z-[15]" summary={t('What the marks on the map mean')}>
       {layers.events && (
         <LegendGroup title={t('Places')}>
           {kinds.map((k) => <LegendRow key={k} mark={<b className="map-key-glyph" aria-hidden>{GLYPH[k]}</b>} label={t(KIND_TEXT[k])} />)}

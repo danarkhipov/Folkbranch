@@ -32,6 +32,18 @@ const RECORD = (ms) => {
 const br = await browser()
 for (const [name, size] of [['phone-375', { width: 375, height: 812 }], ['desktop-1440', { width: 1440, height: 900 }]]) {
   const { page, ctx, errors } = await open(br, size, { lang: 'en' })
+  // Keep the stream open after the last text arrives, as on a slow connection.
+  await ctx.addInitScript(() => {
+    const request = window.fetch.bind(window)
+    window.fetch = async (...args) => {
+      const response = await request(...args)
+      if (!response.url || new URL(response.url).pathname !== '/api/agent' || !response.body) return response
+      const body = response.body.pipeThrough(new TransformStream({
+        flush: () => new Promise(resolve => setTimeout(resolve, 300)),
+      }))
+      return new Response(body, response)
+    }
+  })
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await page.getByRole('button', { name: /^AI/ }).first().click()

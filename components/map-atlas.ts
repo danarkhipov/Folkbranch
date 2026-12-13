@@ -5,6 +5,7 @@ import type * as Leaflet from 'leaflet'
 import type { Taken } from '@/lib/map-layout'
 import { ATLAS_FILES, atlasDrawer, type AtlasColours, type Geometry } from './map-atlas-draw'
 import { canvasLayer, type View } from './map-canvas'
+import { activeApiTransport } from '@/lib/api-transport'
 
 const ATLAS = '/atlas'
 /** Rows of [name, lat, lon, rank, ISO code] for labels: a lower rank shows from further out; the code is a country's, to name it in any language. */
@@ -48,9 +49,16 @@ async function onPage(L: typeof Leaflet, colours: AtlasColours) {
  * to be drawn. Nothing, if this browser cannot draw off the page; a file that does not come is a failure as on the page.
  */
 async function inWorker(L: typeof Leaflet, colours: AtlasColours) {
+  // Next's worker bootstrap depends on hashed chunks that may not have been
+  // requested before connectivity was lost. The already-loaded drawer uses the same atlas.
+  if (!activeApiTransport() && !navigator.onLine) return null
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !('transferToImageBitmap' in OffscreenCanvas.prototype)) return null
   let worker: Worker
-  try { worker = new Worker(new URL('./map-atlas.worker.ts', import.meta.url), { type: 'module' }) } catch { return null }
+  try {
+    worker = activeApiTransport()
+      ? new Worker(process.env.NEXT_PUBLIC_DEMO_MAP_ATLAS_WORKER_JS ?? '/browser-demo/map-atlas.worker.js', { type: 'module' })
+      : new Worker(new URL('./map-atlas.worker.ts', import.meta.url), { type: 'module' })
+  } catch { return null }
   const waiting = new Map<number, (p: ImageBitmap | null) => void>()
   let next = 1
   const ready = new Promise<boolean>((resolve, reject) => {

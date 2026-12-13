@@ -85,9 +85,15 @@ describe('where the check goes', () => {
     expect(updateUrl('not a url')).toBe('')
     expect(updateUrl('javascript:alert(1)')).toBe('')
   })
-  it('links to the website pages, in Russian where the language is Russian', () => {
+  it('links to the website pages, using the available translations', () => {
     expect(siteLinks('https://folkbranch.com', 'en')).toEqual({ home: 'https://folkbranch.com/', changelog: 'https://folkbranch.com/changelog/', install: 'https://folkbranch.com/install/', privacy: 'https://folkbranch.com/privacy/' })
     expect(siteLinks('https://folkbranch.com/', 'ru').changelog).toBe('https://folkbranch.com/ru/changelog/')
+    expect(siteLinks('', 'es')).toEqual({
+      home: 'https://folkbranch.com/es/', changelog: 'https://folkbranch.com/es/changelog/',
+      install: 'https://folkbranch.com/es/install/', privacy: 'https://folkbranch.com/es/privacy/',
+    })
+    expect(siteLinks('', 'ca').home).toBe('https://folkbranch.com/ca/')
+    expect(siteLinks('', 'ca').install).toBe('https://folkbranch.com/install/')
     expect(siteLinks('https://folkbranch.com/', 'de').privacy).toBe('https://folkbranch.com/privacy/')
     expect(siteLinks('', 'en').home).toBe('https://folkbranch.com/')
   })

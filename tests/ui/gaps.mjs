@@ -6,7 +6,7 @@
 //   · the History panel's small buttons show their tooltip on hover and on focus, and its list is not squeezed;
 //   · the loader: the first opening of the map, and the import and restore steps.
 // Invented people only. Nothing is restored: the archive's own address is answered by the test.
-import { browser, finish, ok, open, openMap, O, shot, sleep, SIZES } from './lib.mjs'
+import { browser, finish, ok, open, openMap, O, revealChartActions, shot, sleep, SIZES } from './lib.mjs'
 import { api, box, sideScroll } from './geo.mjs'
 
 const W914 = { width: 914, height: 992 }
@@ -120,7 +120,7 @@ const byName = new Map(persons.map((p) => [p.id, p]))
   const add = page.locator('.map-chronicle-add')
   ok('add event: the owner has the button, named', (await add.getAttribute('aria-label')) === 'Add event')
   await add.click()
-  const ask = page.getByRole('dialog')
+  const ask = page.getByRole('alertdialog')
   await ask.waitFor({ timeout: 5000 })
   ok('add event: it offers to turn the chronicle on', /Turn on the chronicle to add an event\?/.test(await ask.innerText()) && (await ask.getByRole('button', { name: 'Turn on and add' }).isVisible()))
   await shot(page, 'gaps-add-event-offer')
@@ -128,7 +128,7 @@ const byName = new Map(persons.map((p) => [p.id, p]))
   await ask.waitFor({ state: 'detached', timeout: 5000 })
   ok('add event: Cancel leaves the chronicle off and opens no editor', (await on()) === false && (await page.getByRole('dialog').count()) === 0)
   await add.click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Turn on and add' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Turn on and add' }).click()
   await page.getByRole('dialog').filter({ hasNot: page.getByText('Turn on the chronicle') }).first().waitFor({ timeout: 15000 })
   ok('add event: accepted, the chronicle is on', (await on()) === true)
   ok('add event: and the editor for the new event is open', (await page.getByRole('dialog').count()) >= 1 && !/Turn on the chronicle to add/.test(await page.getByRole('dialog').first().innerText()))
@@ -182,6 +182,7 @@ for (const [name, size] of [['914', W914], ['390', SIZES['phone-390']]]) {
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(800)
+  await revealChartActions(page)
   await page.getByRole('button', { name: /^History/ }).click()
   const sheet = page.locator('aside[aria-label="History"]')
   await sheet.waitFor()
@@ -246,15 +247,14 @@ for (const [name, size] of [['914', W914], ['390', SIZES['phone-390']]]) {
 // ── 8. The loader in the browser ─────────────────────────────────────────────────────────────────────────────────
 // The first opening of the map (slowed, so the mark has time to show), and the import and restore steps.
 const waitFor = async (page, fn, ms = 8000) => { try { await page.waitForFunction(fn, undefined, { timeout: ms }); return true } catch { return false } }
-const loaderState = (page, scope) => page.evaluate((scope) => {
-  const root = document.querySelector(scope) ?? document
-  const el = root.querySelector('.fb-loader-inline, .fb-loader-screen')
-  if (!el) return null
+const loaderState = (page) => page.getByRole('dialog').locator('.fb-loader-inline:visible').evaluate((el) => {
   const svg = el.querySelector('.fb-loader')
   const turning = !!svg && svg.getAnimations().some((a) => a.animationName === 'fb-turn' && a.playState === 'running')
+  // The rotating bounding box changes with every frame. Measure layout size separately.
   const r = svg.getBoundingClientRect()
-  return { role: el.getAttribute('role'), busy: el.getAttribute('aria-busy'), label: el.getAttribute('aria-label') || el.innerText.trim(), opacity: +getComputedStyle(svg).opacity, turning, w: Math.round(r.width), text: el.innerText.trim() }
-}, scope)
+  const inside = r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
+  return { role: el.getAttribute('role'), busy: el.getAttribute('aria-busy'), label: el.getAttribute('aria-label') || el.innerText.trim(), opacity: +getComputedStyle(svg).opacity, turning, w: svg.offsetWidth, h: svg.offsetHeight, inside, text: el.innerText.trim() }
+})
 
 {
   // First opening of the map in a browser that has never opened the app: its mark, slowly loaded, shows and ends.
@@ -322,9 +322,9 @@ const openSettingsOn = async (page, button) => {
     const reading = page.getByRole('dialog').getByText('Reading the file…')
     await reading.waitFor({ timeout: 5000 })
     await sleep(700)
-    const st = await loaderState(page, 'body')
+    const st = await loaderState(page)
     ok('import loader: «Reading the file…» stands beside a turning mark', !!st && st.role === 'status' && st.busy === 'true' && st.opacity > 0.9 && st.turning && /Reading the file/.test(st.text), JSON.stringify(st))
-    ok('import loader: it is the 48 px mark (turning, so its box is up to 68), inside the window', st.w >= 44 && st.w <= 70 && !!(await box(page, '.fb-loader-inline')), JSON.stringify(st))
+    ok('import loader: the 34 px inline mark stays inside the window', st?.w === 34 && st.h === 34 && st.inside, JSON.stringify(st))
     await shot(page, 'gaps-loader-import')
     await page.getByRole('dialog').getByText('Reading the file…').waitFor({ state: 'detached', timeout: 20000 })
     ok('import loader: when the file is read the mark is gone', (await page.locator('[role=dialog] .fb-loader-inline').count()) === 0)
@@ -352,7 +352,7 @@ const openSettingsOn = async (page, button) => {
     await dialog.getByRole('button', { name: 'Restore from this file' }).click()
     ok('restore loader: the restart step appears', await waitFor(page, () => [...document.querySelectorAll('[role=dialog] .fb-loader-inline')].some((e) => /server is restarting/.test(e.textContent)), 15000))
     await sleep(700)
-    const wait = await loaderState(page, 'body')
+    const wait = await loaderState(page)
     ok('restore loader: the restart step has the mark too, with its words', !!wait && /The copy is fine\. The server is restarting/.test(wait.text) && wait.turning && wait.opacity > 0.9, JSON.stringify(wait))
     await shot(page, 'gaps-loader-restore-wait')
     ok('restore loader: the copy was sent once, to the test\'s own answer', sent === 1)

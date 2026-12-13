@@ -162,8 +162,10 @@ for (const [label, size] of [['914', { width: 914, height: 992 }], ['390', { wid
       const last = [...l.querySelectorAll('li, p, h4')].pop().getBoundingClientRect()
       const mb = document.querySelector('.main-bar')?.getBoundingClientRect()
       const hit = mb && mb.top < innerHeight / 2 && mb.right > pr.left && mb.left < pr.right ? mb.bottom : 0
-      return { last: last.bottom, list: lr.bottom, panelBottom: pr.bottom, panelTop: pr.top, vh: innerHeight, more: l.hasAttribute('data-more'), hit, padBottom: parseFloat(getComputedStyle(l).paddingBottom) }
+      const rail = document.querySelector('.view-tools').getBoundingClientRect()
+      return { railGap: pr.top - rail.bottom, last: last.bottom, list: lr.bottom, panelBottom: pr.bottom, panelTop: pr.top, vh: innerHeight, more: l.hasAttribute('data-more'), hit, padBottom: parseFloat(getComputedStyle(l).paddingBottom) }
     })
+    if (size.width <= 640) ok(`${label} ${tab}: the legend leaves a gap below the controls`, m.railGap >= 7, String(m.railGap))
     ok(`${label} ${tab}: the last line ends inside the panel, with room under it, and no fade`, m.last <= m.list - 4 && !m.more && m.padBottom >= 8, `last ${Math.round(m.last)}, list ${Math.round(m.list)}`)
     ok(`${label} ${tab}: the panel is inside the window and under the top bar`, m.panelBottom <= m.vh && m.panelTop >= Math.max(0, m.hit - 1), `top ${Math.round(m.panelTop)}, bar ${Math.round(m.hit)}`)
   }

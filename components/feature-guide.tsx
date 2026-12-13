@@ -1,6 +1,7 @@
 'use client'
 import { Baby, CalendarDays, Cloud, FileUp, GitMerge, History, Lightbulb, Link2, Map, Mic, MousePointer2, Printer, ScanFace, Share2, Smartphone, Sparkles, Terminal, UsersRound, type LucideIcon } from 'lucide-react'
 import { useApp } from '@/lib/client'
+import { Button } from '@/components/ui/button'
 
 export type GuideSection = 'speech' | 'faces' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data'
 
@@ -48,7 +49,7 @@ export function FeatureGuide({ onGo }: { onGo?: (section: GuideSection) => void 
             <li key={title} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-white p-3">
               <div className="flex items-center gap-2 font-medium"><Icon size={15} className="flex-none text-ink-soft" aria-hidden /> <span className="min-w-0 wrap-break-word">{t(title)}</span></div>
               <p className="text-ink-soft">{t(text)}</p>
-              {go && onGo && (!go.owner || owner) && <button type="button" className="pick mt-auto self-start text-xs underline underline-offset-2 hover:text-ink" onClick={() => onGo(go.section)}>{t(go.label)}</button>}
+              {go && onGo && (!go.owner || owner) && <Button type="button" variant="link" size="sm" className="mt-auto self-start" onClick={() => onGo(go.section)}>{t(go.label)}</Button>}
             </li>
           ))}
         </ul>

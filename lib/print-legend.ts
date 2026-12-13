@@ -203,7 +203,7 @@ export function planPicture(i: { layout: Layout; persons: Map<string, Person>; m
   const size = PICTURE_SIZE[i.legendSize]
   const bare: PicturePlan = { width: cw0, height: bh, chartAt: { x: slack, y: 0 }, legend: null, legendBox: null, placement: 'none' }
   if (!i.model || i.placement === 'none') return bare
-  const side: Side = i.placement === 'auto' || i.placement === 'corner' ? (bw >= bh * 1.3 ? 'bottom' : 'left') : i.placement
+  const side: Side = i.placement === 'auto' || i.placement === 'corner' ? (bw >= bh * 1.3 ? 'bottom' : 'right') : i.placement
   if (i.placement === 'corner') {
     const laid = packLegend(i.model, { size, fit: 'width', limit: cw0 * 0.42, measure: i.measure })
     if (laid) {
@@ -220,11 +220,11 @@ export function planPicture(i: { layout: Layout; persons: Map<string, Person>; m
   if (vertical) {
     const ch = Math.max(bh, laid.height), cw = cw0 + laid.width + PICTURE_GAP
     const chartX = real === 'left' ? laid.width + PICTURE_GAP + slack : slack
-    return { width: cw, height: ch, chartAt: { x: chartX, y: (ch - bh) / 2 }, legend: laid, legendBox: { x: real === 'left' ? 0 : cw0 + PICTURE_GAP, y: 0, w: laid.width, h: laid.height }, placement: real }
+    return { width: cw, height: ch, chartAt: { x: chartX, y: (ch - bh) / 2 }, legend: laid, legendBox: { x: real === 'left' ? 0 : cw0 + PICTURE_GAP, y: (ch - laid.height) / 2, w: laid.width, h: laid.height }, placement: real }
   }
   const cw = Math.max(cw0, laid.width), ch = bh + laid.height + PICTURE_GAP
   const chartY = real === 'top' ? laid.height + PICTURE_GAP : 0
-  return { width: cw, height: ch, chartAt: { x: (cw - bw) / 2, y: chartY }, legend: laid, legendBox: { x: 0, y: real === 'top' ? 0 : bh + PICTURE_GAP, w: laid.width, h: laid.height }, placement: real }
+  return { width: cw, height: ch, chartAt: { x: (cw - bw) / 2, y: chartY }, legend: laid, legendBox: { x: (cw - laid.width) / 2, y: real === 'top' ? 0 : bh + PICTURE_GAP, w: laid.width, h: laid.height }, placement: real }
 }
 
 /** Height kept at the top of the page for the title block, on the same steps as the margins. */

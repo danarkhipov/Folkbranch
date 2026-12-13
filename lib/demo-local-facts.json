@@ -1,0 +1,742 @@
+{
+  "Cooper's apprentice": {
+    "es": "Aprendiz de tonelero",
+    "ca": "Aprenent de boter"
+  },
+  "Local militia service": {
+    "es": "Servicio en la milicia local",
+    "ca": "Servei a la milícia local"
+  },
+  "Settled in Salem after the wedding": {
+    "es": "Se instaló en Salem tras la boda",
+    "ca": "Es va instal·lar a Salem després del casament"
+  },
+  "Dressmaker": {
+    "es": "Modista",
+    "ca": "Modista"
+  },
+  "Married and moved into the Whitlock house": {
+    "es": "Tras la boda se mudó a casa de los Whitlock",
+    "ca": "Després del casament va anar a viure a casa dels Whitlock"
+  },
+  "Furniture maker": {
+    "es": "Ebanista",
+    "ca": "Ebenista"
+  },
+  "Military service, two years": {
+    "es": "Dos años de servicio militar",
+    "ca": "Dos anys de servei militar"
+  },
+  "Lived in Salem": {
+    "es": "Vivió en Salem",
+    "ca": "Va viure a Salem"
+  },
+  "District school": {
+    "es": "Escuela del distrito",
+    "ca": "Escola del districte"
+  },
+  "Teacher at the district school": {
+    "es": "Docente en la escuela del distrito",
+    "ca": "Docent a l’escola del districte"
+  },
+  "Carpenter in Concord": {
+    "es": "Carpintero en Concord",
+    "ca": "Fuster a Concord"
+  },
+  "Military service": {
+    "es": "Servicio militar",
+    "ca": "Servei militar"
+  },
+  "Settled in Concord after marriage": {
+    "es": "Se instaló en Concord tras la boda",
+    "ca": "Es va instal·lar a Concord després del casament"
+  },
+  "Seamstress": {
+    "es": "Costurera",
+    "ca": "Cosidora"
+  },
+  "Clerk at the grain warehouse": {
+    "es": "Trabajo administrativo en el almacén de cereales",
+    "ca": "Feina administrativa al magatzem de cereals"
+  },
+  "Store clerk": {
+    "es": "Trabajo en una tienda",
+    "ca": "Feina en una botiga"
+  },
+  "Mill mechanic": {
+    "es": "Mecánico de la fábrica",
+    "ca": "Mecànic de la fàbrica"
+  },
+  "Settled in Salem after marriage": {
+    "es": "Se estableció en Salem tras casarse",
+    "ca": "Es va establir a Salem després de casar-se"
+  },
+  "Served in the First World War": {
+    "es": "Sirvió en la Primera Guerra Mundial",
+    "ca": "Va servir a la Primera Guerra Mundial"
+  },
+  "Railway clerk": {
+    "es": "Trabajo administrativo en el ferrocarril",
+    "ca": "Feina administrativa al ferrocarril"
+  },
+  "Army service": {
+    "es": "Servicio en el ejército",
+    "ca": "Servei a l’exèrcit"
+  },
+  "Milliner": {
+    "es": "Sombrerera",
+    "ca": "Barretera"
+  },
+  "Married and settled in Portland": {
+    "es": "Se casó y se instaló en Portland",
+    "ca": "Es va casar i es va instal·lar a Portland"
+  },
+  "Carpenter's apprentice": {
+    "es": "Aprendiz de carpintero",
+    "ca": "Aprenent de fuster"
+  },
+  "Master carpenter": {
+    "es": "Maestro carpintero",
+    "ca": "Mestre fuster"
+  },
+  "Settled in Portland after marriage": {
+    "es": "Se instaló en Portland tras la boda",
+    "ca": "Es va instal·lar a Portland després del casament"
+  },
+  "Riveter at the shipyard": {
+    "es": "Remachador en el astillero",
+    "ca": "Reblador a la drassana"
+  },
+  "Settled in Glasgow after marriage": {
+    "es": "Se instaló en Glasgow tras la boda",
+    "ca": "Es va instal·lar a Glasgow després del casament"
+  },
+  "Territorial Army in the First World War": {
+    "es": "Servicio en el Ejército Territorial durante la Primera Guerra Mundial",
+    "ca": "Servei a l’Exèrcit Territorial durant la Primera Guerra Mundial"
+  },
+  "Board school": {
+    "es": "Escuela pública",
+    "ca": "Escola pública"
+  },
+  "Married and settled in Salem": {
+    "es": "Se casó y se instaló en Salem",
+    "ca": "Es va casar i es va instal·lar a Salem"
+  },
+  "Factory typist": {
+    "es": "Mecanógrafa en una fábrica",
+    "ca": "Mecanògrafa en una fàbrica"
+  },
+  "Married and lived in Portland": {
+    "es": "Se casó y vivió en Portland",
+    "ca": "Es va casar i va viure a Portland"
+  },
+  "Accountant": {
+    "es": "Contable",
+    "ca": "Comptable"
+  },
+  "Apprentice mechanic": {
+    "es": "Aprendiz de mecánico",
+    "ca": "Aprenent de mecànic"
+  },
+  "Overseas service 1941 to 1945": {
+    "es": "Servicio en el extranjero de 1941 a 1945",
+    "ca": "Servei a l’estranger del 1941 al 1945"
+  },
+  "Settled in Augusta after the war": {
+    "es": "Se instaló en Augusta tras la guerra",
+    "ca": "Es va instal·lar a Augusta després de la guerra"
+  },
+  "Nurse": {
+    "es": "Enfermera",
+    "ca": "Infermera"
+  },
+  "Married and settled in Augusta": {
+    "es": "Se casó y se instaló en Augusta",
+    "ca": "Es va casar i es va instal·lar a Augusta"
+  },
+  "Cook at a fishing base": {
+    "es": "Cocina en una base pesquera",
+    "ca": "Cuina en una base pesquera"
+  },
+  "Married and settled in Anchorage": {
+    "es": "Se casó y se instaló en Anchorage",
+    "ca": "Es va casar i es va instal·lar a Anchorage"
+  },
+  "Textile worker": {
+    "es": "Trabajo en el sector textil",
+    "ca": "Feina al sector tèxtil"
+  },
+  "Set up house with Stephen in Bangor after the marriage": {
+    "es": "Se instaló con Stephen en Bangor tras la boda",
+    "ca": "Es va instal·lar amb Stephen a Bangor després del casament"
+  },
+  "Library assistant": {
+    "es": "Auxiliar de biblioteca",
+    "ca": "Auxiliar de biblioteca"
+  },
+  "Married Stephen and lived in Portland": {
+    "es": "Se casó con Stephen y vivió en Portland",
+    "ca": "Es va casar amb Stephen i va viure a Portland"
+  },
+  "Hairdresser": {
+    "es": "Peluquería",
+    "ca": "Perruqueria"
+  },
+  "Married Paul and lived in Portland": {
+    "es": "Se casó con Paul y vivió en Portland",
+    "ca": "Es va casar amb Paul i va viure a Portland"
+  },
+  "School": {
+    "es": "Escuela",
+    "ca": "Escola"
+  },
+  "Engineer": {
+    "es": "Ingeniería",
+    "ca": "Enginyeria"
+  },
+  "Elementary school": {
+    "es": "Escuela primaria",
+    "ca": "Escola primària"
+  },
+  "Foreman at a plant": {
+    "es": "Capataz en una fábrica",
+    "ca": "Encarregat en una fàbrica"
+  },
+  "Laboratory technician": {
+    "es": "Trabajo técnico de laboratorio",
+    "ca": "Feina tècnica de laboratori"
+  },
+  "Married Oleg and lives in Boston": {
+    "es": "Se casó con Oleg y vive en Boston",
+    "ca": "Es va casar amb Oleg i viu a Boston"
+  },
+  "Secretary": {
+    "es": "Secretaría",
+    "ca": "Secretaria"
+  },
+  "Married Donald and lives in Boston": {
+    "es": "Se casó con Donald y vive en Boston",
+    "ca": "Es va casar amb Donald i viu a Boston"
+  },
+  "Girls' school": {
+    "es": "Escuela de niñas",
+    "ca": "Escola de nenes"
+  },
+  "Moved to Boston on marriage": {
+    "es": "Se mudó a Boston al casarse",
+    "ca": "Es va traslladar a Boston en casar-se"
+  },
+  "Moved to Seattle with Ron": {
+    "es": "Se mudó a Seattle con Ron",
+    "ca": "Es va traslladar a Seattle amb Ron"
+  },
+  "Cooper": {
+    "es": "Tonelero",
+    "ca": "Boter"
+  },
+  "Teacher at a district school": {
+    "es": "Docente en una escuela del distrito",
+    "ca": "Docent en una escola del districte"
+  },
+  "Moved to Portland to teach": {
+    "es": "Se mudó a Portland para dar clases",
+    "ca": "Es va traslladar a Portland per fer classes"
+  },
+  "Joiner in a carpenters' crew at Ipswich": {
+    "es": "Ebanista en un equipo de carpinteros de Ipswich",
+    "ca": "Ebenista en una colla de fusters d’Ipswich"
+  },
+  "Sewing workshop": {
+    "es": "Taller de costura",
+    "ca": "Taller de costura"
+  },
+  "Carter": {
+    "es": "Carretero",
+    "ca": "Carreter"
+  },
+  "Joined the National Guard": {
+    "es": "Ingresó en la Guardia Nacional",
+    "ca": "Va entrar a la Guàrdia Nacional"
+  },
+  "Moved to Portland with her husband": {
+    "es": "Se mudó a Portland con su marido",
+    "ca": "Es va traslladar a Portland amb el seu marit"
+  },
+  "Served in the army": {
+    "es": "Sirvió en el ejército",
+    "ca": "Va servir a l’exèrcit"
+  },
+  "Moved to Portland": {
+    "es": "Se mudó a Portland",
+    "ca": "Es va traslladar a Portland"
+  },
+  "Telegraph clerk": {
+    "es": "Trabajo en la oficina de telégrafos",
+    "ca": "Feina a l’oficina de telègrafs"
+  },
+  "Town school": {
+    "es": "Escuela municipal",
+    "ca": "Escola municipal"
+  },
+  "Apprentice carpenter": {
+    "es": "Aprendiz de carpintería",
+    "ca": "Aprenent de fusteria"
+  },
+  "Called up into the Royal Engineers": {
+    "es": "Fue llamado a filas en el cuerpo de ingenieros británico",
+    "ca": "El van cridar a files al cos d’enginyers britànic"
+  },
+  "Shipping clerk at the docks": {
+    "es": "Tramitaba los envíos en los muelles",
+    "ca": "Tramitava els enviaments als molls"
+  },
+  "Moved to Boston after the war": {
+    "es": "Se mudó a Boston tras la guerra",
+    "ca": "Es va traslladar a Boston després de la guerra"
+  },
+  "Apprentice dressmaker": {
+    "es": "Aprendiz de modista",
+    "ca": "Aprenenta de modista"
+  },
+  "Merchant navy service": {
+    "es": "Servicio en la marina mercante",
+    "ca": "Servei a la marina mercant"
+  },
+  "Dock foreman": {
+    "es": "Capataz del muelle",
+    "ca": "Encarregat del moll"
+  },
+  "Moved to Seattle on the Pacific coast": {
+    "es": "Se mudó a Seattle, en la costa del Pacífico",
+    "ca": "Es va traslladar a Seattle, a la costa del Pacífic"
+  },
+  "Printer's apprentice": {
+    "es": "Aprendiz de imprenta",
+    "ca": "Aprenent d’impremta"
+  },
+  "Served in the First World War, killed in 1916": {
+    "es": "Murió en 1916 durante la Primera Guerra Mundial",
+    "ca": "Va morir el 1916 durant la Primera Guerra Mundial"
+  },
+  "Carpenter": {
+    "es": "Carpintero",
+    "ca": "Fuster"
+  },
+  "Foreman at the sawmill": {
+    "es": "Capataz del aserradero",
+    "ca": "Encarregat de la serradora"
+  },
+  "Textile mill worker": {
+    "es": "Trabajo en una fábrica textil",
+    "ca": "Feina en una fàbrica tèxtil"
+  },
+  "Shop clerk": {
+    "es": "Atención al público en una tienda",
+    "ca": "Atenció al públic en una botiga"
+  },
+  "Lived in Portland with her mother": {
+    "es": "Vivió con su madre en Portland",
+    "ca": "Va viure amb la seva mare a Portland"
+  },
+  "Lathe operator": {
+    "es": "Trabajo con torno",
+    "ca": "Feina amb torn"
+  },
+  "Called up in 1941, overseas until 1945": {
+    "es": "Fue llamado a filas en 1941 y sirvió en el extranjero hasta 1945",
+    "ca": "El van cridar a files el 1941 i va servir a l’estranger fins al 1945"
+  },
+  "Telephone operator": {
+    "es": "Telefonista",
+    "ca": "Telefonista"
+  },
+  "Lived in Portland": {
+    "es": "Vivió en Portland",
+    "ca": "Va viure a Portland"
+  },
+  "Factory engineer": {
+    "es": "Ingeniería industrial",
+    "ca": "Enginyeria industrial"
+  },
+  "Moved to Augusta": {
+    "es": "Se mudó a Augusta",
+    "ca": "Es va traslladar a Augusta"
+  },
+  "Heavy-equipment mechanic on a contract in Alaska": {
+    "es": "Contrato de mecánico de maquinaria pesada en Alaska",
+    "ca": "Contracte de mecànic de maquinària pesant a Alaska"
+  },
+  "Army service in Alaska": {
+    "es": "Servicio militar en Alaska",
+    "ca": "Servei militar a Alaska"
+  },
+  "Stayed on in Anchorage, Alaska, when the contract ended": {
+    "es": "Se quedó en Anchorage, Alaska, al terminar el contrato",
+    "ca": "Es va quedar a Anchorage, Alaska, en acabar el contracte"
+  },
+  "Typist": {
+    "es": "Mecanografía",
+    "ca": "Mecanografia"
+  },
+  "Worked in New York, 1978 to 1985": {
+    "es": "Trabajó en Nueva York de 1978 a 1985",
+    "ca": "Va treballar a Nova York del 1978 al 1985"
+  },
+  "Engineering college": {
+    "es": "Escuela de ingeniería",
+    "ca": "Escola d’enginyeria"
+  },
+  "Electrical engineer": {
+    "es": "Ingeniería eléctrica",
+    "ca": "Enginyeria elèctrica"
+  },
+  "Lives in Boston": {
+    "es": "Vive en Boston",
+    "ca": "Viu a Boston"
+  },
+  "Business college": {
+    "es": "Escuela de negocios",
+    "ca": "Escola de negocis"
+  },
+  "Bank clerk": {
+    "es": "Trabajo en un banco",
+    "ca": "Feina en un banc"
+  },
+  "Sales manager": {
+    "es": "Responsable de ventas",
+    "ca": "Responsable de vendes"
+  },
+  "Factory fitter": {
+    "es": "Montaje industrial",
+    "ca": "Muntatge industrial"
+  },
+  "Called up in 1941, killed in 1942": {
+    "es": "Fue llamado a filas en 1941 y murió en 1942",
+    "ca": "El van cridar a files el 1941 i va morir el 1942"
+  },
+  "Locksmith's apprentice": {
+    "es": "Aprendiz de cerrajero",
+    "ca": "Aprenent de serraller"
+  },
+  "Military service 1947 to 1949": {
+    "es": "Servicio militar de 1947 a 1949",
+    "ca": "Servei militar del 1947 al 1949"
+  },
+  "Studied naval architecture in Cambridge": {
+    "es": "Estudió arquitectura naval en Cambridge",
+    "ca": "Va estudiar arquitectura naval a Cambridge"
+  },
+  "Naval reserve service": {
+    "es": "Servicio en la reserva naval",
+    "ca": "Servei a la reserva naval"
+  },
+  "Shipyard engineer": {
+    "es": "Ingeniería en un astillero",
+    "ca": "Enginyeria en una drassana"
+  },
+  "Teacher training": {
+    "es": "Formación docente",
+    "ca": "Formació docent"
+  },
+  "Moved inland to her mother's house in Concord during the war": {
+    "es": "Durante la guerra se trasladó al interior, a casa de su madre en Concord",
+    "ca": "Durant la guerra es va traslladar a l’interior, a casa de la seva mare a Concord"
+  },
+  "Elementary school teacher": {
+    "es": "Docente de primaria",
+    "ca": "Docent de primària"
+  },
+  "Apprentice electrician": {
+    "es": "Aprendiz de electricista",
+    "ca": "Aprenent d’electricista"
+  },
+  "Went overseas; last letter spring 1943": {
+    "es": "Partió al extranjero. Última carta en primavera de 1943",
+    "ca": "Va marxar a l’estranger. Última carta a la primavera del 1943"
+  },
+  "Nurse's aide in a hospital": {
+    "es": "Auxiliar de enfermería en un hospital",
+    "ca": "Auxiliar d’infermeria en un hospital"
+  },
+  "Married and moved to Portland": {
+    "es": "Se casó y se mudó a Portland",
+    "ca": "Es va casar i es va traslladar a Portland"
+  },
+  "Bookkeeper": {
+    "es": "Responsable de contabilidad",
+    "ca": "Responsable de comptabilitat"
+  },
+  "Lived in Concord all her life": {
+    "es": "Vivió toda su vida en Concord",
+    "ca": "Va viure tota la vida a Concord"
+  },
+  "Clerk at the aircraft plant": {
+    "es": "Trabajo administrativo en la fábrica de aviones",
+    "ca": "Feina administrativa a la fàbrica d’avions"
+  },
+  "High school": {
+    "es": "Escuela secundaria",
+    "ca": "Escola secundària"
+  },
+  "Hospital nurse": {
+    "es": "Enfermería hospitalaria",
+    "ca": "Infermeria hospitalària"
+  },
+  "Vocational college": {
+    "es": "Centro de formación profesional",
+    "ca": "Centre de formació professional"
+  },
+  "Sales clerk": {
+    "es": "Venta al público",
+    "ca": "Venda al públic"
+  },
+  "Art school": {
+    "es": "Escuela de arte",
+    "ca": "Escola d’art"
+  },
+  "University degree": {
+    "es": "Título universitario",
+    "ca": "Títol universitari"
+  },
+  "Architect's assistant": {
+    "es": "Ayudante de arquitectura",
+    "ca": "Ajudant d’arquitectura"
+  },
+  "Married Alex and lives in Boston": {
+    "es": "Se casó con Alex y vive en Boston",
+    "ca": "Es va casar amb Alex i viu a Boston"
+  },
+  "Dock worker": {
+    "es": "Trabajo en los muelles",
+    "ca": "Feina als molls"
+  },
+  "Married Victor and lived in Portland": {
+    "es": "Se casó con Victor y vivió en Portland",
+    "ca": "Es va casar amb Victor i va viure a Portland"
+  },
+  "Moved with Victor": {
+    "es": "Se mudó con Victor",
+    "ca": "Es va traslladar amb Victor"
+  },
+  "Navy service in the Far East": {
+    "es": "Servicio naval en Extremo Oriente",
+    "ca": "Servei naval a l’Extrem Orient"
+  },
+  "Engineer at a shipyard on the Pacific coast": {
+    "es": "Ingeniero en un astillero de la costa del Pacífico",
+    "ca": "Enginyer en una drassana de la costa del Pacífic"
+  },
+  "Lived in Portland with Lucy": {
+    "es": "Vivió en Portland con Lucy",
+    "ca": "Va viure a Portland amb Lucy"
+  },
+  "Moved to Bangor": {
+    "es": "Se mudó a Bangor",
+    "ca": "Es va traslladar a Bangor"
+  },
+  "Factory worker": {
+    "es": "Trabajo en una fábrica",
+    "ca": "Feina en una fàbrica"
+  },
+  "Married Svetlana and lived in Portland": {
+    "es": "Se casó con Svetlana y vivió en Portland",
+    "ca": "Es va casar amb Svetlana i va viure a Portland"
+  },
+  "University in Boston": {
+    "es": "Universidad en Boston",
+    "ca": "Universitat a Boston"
+  },
+  "Technical college": {
+    "es": "Escuela técnica",
+    "ca": "Escola tècnica"
+  },
+  "Warehouse clerk": {
+    "es": "Trabajo administrativo en un almacén",
+    "ca": "Feina administrativa en un magatzem"
+  },
+  "Teachers' college": {
+    "es": "Escuela de magisterio",
+    "ca": "Escola de magisteri"
+  },
+  "Pharmacy assistant": {
+    "es": "Auxiliar de farmacia",
+    "ca": "Auxiliar de farmàcia"
+  },
+  "Electrician": {
+    "es": "Electricista",
+    "ca": "Electricista"
+  },
+  "Studied in Boston": {
+    "es": "Estudió en Boston",
+    "ca": "Va estudiar a Boston"
+  },
+  "Army service in Boston": {
+    "es": "Servicio militar en Boston",
+    "ca": "Servei militar a Boston"
+  },
+  "Port logistics abroad through 2001": {
+    "es": "Logística portuaria en el extranjero hasta 2001",
+    "ca": "Logística portuària a l’estranger fins al 2001"
+  },
+  "Returned before marriage": {
+    "es": "Volvió antes de casarse",
+    "ca": "Va tornar abans de casar-se"
+  },
+  "Vocational school": {
+    "es": "Escuela de formación profesional",
+    "ca": "Escola de formació professional"
+  },
+  "Mechanic": {
+    "es": "Mecánica",
+    "ca": "Mecànica"
+  },
+  "High school diploma": {
+    "es": "Diploma de secundaria",
+    "ca": "Diploma de secundària"
+  },
+  "Music school": {
+    "es": "Escuela de música",
+    "ca": "Escola de música"
+  },
+  "University": {
+    "es": "Universidad",
+    "ca": "Universitat"
+  },
+  "Moved to Glasgow for a master's degree": {
+    "es": "Se mudó a Glasgow para estudiar un máster",
+    "ca": "Es va traslladar a Glasgow per cursar un màster"
+  },
+  "Head of the Whitlock house; nothing was decided without him": {
+    "es": "Cabeza de los Whitlock. Nada se decidía sin él",
+    "ca": "Cap dels Whitlock. No es decidia res sense ell"
+  },
+  "Kept the family together after Basil died": {
+    "es": "Mantuvo unida a la familia tras la muerte de Basil",
+    "ca": "Va mantenir la família unida després de la mort de Basil"
+  },
+  "Nursed the grandchildren and the sick": {
+    "es": "Cuidó a los nietos y a los enfermos",
+    "ca": "Va cuidar els nets i els malalts"
+  },
+  "Killed in the First World War": {
+    "es": "Murió en la Primera Guerra Mundial",
+    "ca": "Va morir a la Primera Guerra Mundial"
+  },
+  "Served overseas the whole war": {
+    "es": "Sirvió en el extranjero durante toda la guerra",
+    "ca": "Va servir a l’estranger durant tota la guerra"
+  },
+  "": {
+    "es": "",
+    "ca": ""
+  },
+  "Royal Engineers": {
+    "es": "Cuerpo de Ingenieros Reales",
+    "ca": "Cos d’Enginyers Reials"
+  },
+  "Worked at the mill during the war": {
+    "es": "Trabajó en la fábrica durante la guerra",
+    "ca": "Va treballar a la fàbrica durant la guerra"
+  },
+  "Sent to the country with her school": {
+    "es": "La evacuaron al campo con su escuela",
+    "ca": "La van evacuar al camp amb l’escola"
+  },
+  "Asthma all her life": {
+    "es": "Tuvo asma toda la vida",
+    "ca": "Va tenir asma tota la vida"
+  },
+  "Died in the flu epidemic": {
+    "es": "Murió en la epidemia de gripe",
+    "ca": "Va morir durant l’epidèmia de grip"
+  },
+  "Engineering degree": {
+    "es": "Título de ingeniería",
+    "ca": "Títol d’enginyeria"
+  },
+  "Started a printing shop": {
+    "es": "Abrió una imprenta",
+    "ca": "Va obrir una impremta"
+  },
+  "Gathered the letters and photos this archive began with": {
+    "es": "Reunió las cartas y fotos que dieron origen a este archivo",
+    "ca": "Va aplegar les cartes i fotos que van donar origen a aquest arxiu"
+  },
+  "Twin of Dana": {
+    "es": "Gemelo de Dana",
+    "ca": "Bessó de Dana"
+  },
+  "Twin of Konstantin": {
+    "es": "Gemela de Konstantin",
+    "ca": "Bessona de Konstantin"
+  },
+  "Nicholas and Barbara marry in Salem": {
+    "es": "Boda de Nicholas y Barbara en Salem",
+    "ca": "Casament de Nicholas i Barbara a Salem"
+  },
+  "The Bell family in Concord in the hard Depression years": {
+    "es": "Los Bell en Concord durante los duros años de la Gran Depresión",
+    "ca": "Els Bell a Concord durant els anys difícils de la Gran Depressió"
+  },
+  "John and Anne marry in Concord": {
+    "es": "Boda de John y Anne en Concord",
+    "ca": "Casament de John i Anne a Concord"
+  },
+  "Mary and Gregory marry in Portland": {
+    "es": "Boda de Mary y Gregory en Portland",
+    "ca": "Casament de Mary i Gregory a Portland"
+  },
+  "Summer vacation at Casco Bay with the Harlan cousins": {
+    "es": "Vacaciones de verano en la bahía de Casco con los primos Harlan",
+    "ca": "Vacances d’estiu a la badia de Casco amb els cosins Harlan"
+  },
+  "Stephen, Lucy and Alex outside the family house": {
+    "es": "Stephen, Lucy y Alex frente a la casa familiar",
+    "ca": "Stephen, Lucy i Alex davant de la casa familiar"
+  },
+  "Alex leaves for port logistics work abroad": {
+    "es": "Alex se marcha al extranjero para trabajar en logística portuaria",
+    "ca": "Alex marxa a l’estranger per treballar en logística portuària"
+  },
+  "Alex and Kate marry in Boston": {
+    "es": "Boda de Alex y Kate en Boston",
+    "ca": "Casament d’Alex i Kate a Boston"
+  },
+  "Young cousins gather for a winter vacation": {
+    "es": "Los primos más jóvenes se reúnen en las vacaciones de invierno",
+    "ca": "Els cosins més joves es retroben durant les vacances d’hivern"
+  },
+  "Whitlock cousins reunite in Portland after the Far East years": {
+    "es": "Los primos Whitlock se reencuentran en Portland tras los años en Extremo Oriente",
+    "ca": "Els cosins Whitlock es retroben a Portland després dels anys a l’Extrem Orient"
+  },
+  "United States": {
+    "es": "Estados Unidos",
+    "ca": "Estats Units"
+  },
+  "United Kingdom": {
+    "es": "Reino Unido",
+    "ca": "Regne Unit"
+  },
+  "Scotland": {
+    "es": "Escocia",
+    "ca": "Escòcia"
+  },
+  "New York": {
+    "es": "Nueva York",
+    "ca": "Nova York"
+  },
+  "Kennebec County": {
+    "es": "Condado de Kennebec",
+    "ca": "Comtat de Kennebec"
+  },
+  "Front": {
+    "es": "Frente",
+    "ca": "Front"
+  },
+  "Service": {
+    "es": "Servicio militar",
+    "ca": "Servei militar"
+  }
+}

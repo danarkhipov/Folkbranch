@@ -10,7 +10,7 @@ import { GUARDED_WEIGHT, pageWeight } from '../page-text'
 import { rowsOf } from './page-root'
 import { Actor, Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
 import { getPersonRow, hiddenFor, hiddenPeople } from './people'
-import { say, tell } from './settings'
+import { say, tell } from './app-config'
 
 
 function assertPersonVisible(actor: Actor, personId: string) {
@@ -28,6 +28,13 @@ function row(id: string) {
   const r = getDb().select().from(schema.pages).where(eq(schema.pages.id, id)).get()
   if (!r) throw new OpError(404, 'not found')
   return r
+}
+
+// Cursor and text updates need the same access check, without fetching the page body.
+export function assertPageVisible(actor: Actor, id: string) {
+  const page = getDb().select({ personId: schema.pages.personId }).from(schema.pages).where(eq(schema.pages.id, id)).get()
+  if (!page) throw new OpError(404, 'not found')
+  assertPersonVisible(actor, page.personId)
 }
 
 export function getPage(actor: Actor, id: string): Page {
@@ -54,10 +61,20 @@ function scrubMentions(hidden: Set<string>, content: string) {
 }
 
 /** Every page this actor may read, for searching across them. */
-export function readablePages(actor: Actor): Page[] {
+export function* iterateReadablePages(actor: Actor): Generator<Page> {
   const hidden = hiddenPeople(actor)
-  const rows = getDb().select().from(schema.pages).all().filter((p) => !hidden.has(p.personId))
-  return rows.map((p) => ({ ...p, icon: normalizeIcon(p.icon), content: seesOnlyPublic(actor) ? scrubMentions(hidden, p.content) : p.content }))
+  const rows = getDb().$client.prepare(`
+    select id, person_id as personId, parent_page_id as parentPageId, title, icon, position, content, updated_at as updatedAt
+    from pages
+  `).iterate() as Iterable<Page>
+  for (const p of rows) {
+    if (hidden.has(p.personId)) continue
+    yield { ...p, icon: normalizeIcon(p.icon), content: seesOnlyPublic(actor) ? scrubMentions(hidden, p.content) : p.content }
+  }
+}
+
+export function readablePages(actor: Actor): Page[] {
+  return [...iterateReadablePages(actor)]
 }
 
 export function insertPage(c: Changes, input: { personId: string; title: string; content?: unknown; icon?: string; parentPageId?: string | null; position?: number }) {
@@ -102,7 +119,7 @@ export function updatePage(actor: Actor, id: string, input: { title?: string; ic
   if (patch.content !== undefined) {
     if (!Array.isArray(patch.content) || !patch.content.every((b) => b && typeof b === 'object' && !Array.isArray(b))) throw new OpError(422, 'the text of a page is a list of blocks')
     content = JSON.stringify(patch.content)
-    if (Buffer.byteLength(content) > MAX_PAGE_BYTES) throw new OpError(413, 'the page is too large to save')
+    if (new TextEncoder().encode(content).byteLength > MAX_PAGE_BYTES) throw new OpError(413, 'the page is too large to save')
   }
   const first = row(id)
   const person = getPersonRow(first.personId)

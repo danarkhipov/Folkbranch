@@ -4,23 +4,25 @@
 // the button says something is off. The legend lists only what the chart now shows: the markers of the people in
 // view, in the categories left on. What a reader may not see never reaches the page, so it never reaches the legend.
 import { useMemo } from 'react'
-import { Check, Layers } from 'lucide-react'
+import { Layers } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SwitchRow } from '@/components/ui/switch'
 import { useApp } from '@/lib/client'
 import { chartLayersChanged, resetChartLayers, setChartLayers, useChartLayers, useVisibleTieLegend } from '@/lib/chart-layers'
 import { chartMarks, colorOf, catalogueCategory, legendOf, MARKER_CATEGORIES, OWN_COLOR, type MarkerColor } from '@/lib/genogram'
 import { tieSwatch, TIE_SWATCH_W, TIE_SWATCH_H } from '@/lib/graph/ties'
-import { useTieWords } from './genogram-ties'
-import { cn } from '@/lib/utils'
+import { useTieWords } from './tie-controls'
+
 import { LegendGroup, LegendPanel, LegendRow, SymbolMark, type LegendTabDef } from './legend-panel'
 import { useLegendOpen, useLegendTab } from '@/lib/legend-open'
 import { SYMBOLS } from '@/lib/legend-symbols'
 import { peopleWords } from '@/lib/names'
 import { translate } from '@/lib/i18n'
 
-import { useMarkerKinds, useMarkerWords } from './genogram'
+import { useMarkerKinds, useMarkerWords } from './use-marker-kinds'
 import { MarkerBadge } from './marker-badge'
+import { Button } from '@/components/ui/button'
+import { CheckMark } from '@/components/ui/checkbox'
 
 /** The categories that the cards this person can see carry, in catalogue order, then the archive's own. */
 function useCategoriesInUse() {
@@ -34,7 +36,7 @@ function useCategoriesInUse() {
   }, [graph, byId])
 }
 
-export function ChartLayers() {
+export function ChartLayers({ phone }: { phone: boolean }) {
   const { t } = useApp()
   const layers = useChartLayers()
   const words = useMarkerWords()
@@ -44,15 +46,15 @@ export function ChartLayers() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="bar-btn relative" aria-label={t('Chart layers')} title={changed ? t('Chart layers: something is turned off') : t('Chart layers')} data-hint={t('The genogram, the legend, photos, years and kinship on the chart.')}>
+        <Button type="button" variant="bar" className="relative" aria-label={t('Chart layers')} title={changed ? t('Chart layers: something is turned off') : t('Chart layers')} data-hint={t('The genogram, the legend, photos, years and kinship on the chart.')}>
           <Layers size={16} />
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
-        </button>
+        </Button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="end" collisionPadding={8} className="chart-layers max-h-[calc(100dvh-16px)] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="end" collisionPadding={8} className="chart-layers max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <h3 className="font-serif text-base text-ink">{t('Chart layers')}</h3>
-          {changed && <button type="button" className="text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={resetChartLayers}>{t('Reset')}</button>}
+          {changed && <Button type="button" variant="link" size="sm" onClick={resetChartLayers}>{t('Reset')}</Button>}
         </div>
         <div className="flex flex-col divide-y divide-border">
           <SwitchRow title={t('Genogram')} description={t('Markers beside each portrait and the relationship lines between people')} checked={layers.markers} onChange={(on) => setChartLayers({ markers: on })} />
@@ -69,11 +71,11 @@ export function ChartLayers() {
                 const on = !layers.hidden.includes(c)
                 return (
                   <li key={c}>
-                    <button type="button" role="checkbox" aria-checked={on} disabled={!layers.markers} onClick={() => toggle(c)} className="flex w-full items-center gap-2 py-1.5 text-left disabled:opacity-50">
-                      <span className={cn('flex size-5 flex-none items-center justify-center rounded border', on ? 'border-ink bg-ink text-white' : 'border-input bg-white')} aria-hidden>{on && <Check size={13} strokeWidth={3} />}</span>
+                    <Button variant="bare" type="button" role="checkbox" aria-checked={on} disabled={!layers.markers} onClick={() => toggle(c)} className="flex w-full items-center gap-2 py-1.5 text-left disabled:opacity-50">
+                      <CheckMark checked={on} />
                       <span className="size-3 flex-none rounded-full border" style={{ background: colorOf(color).bg, borderColor: colorOf(color).fg }} aria-hidden />
                       <span className={on ? 'text-ink' : 'text-ink-soft'}>{words.category(c)}</span>
-                    </button>
+                    </Button>
                   </li>
                 )
               })}
@@ -130,14 +132,14 @@ export function GenogramLegend() {
               </svg>} />
           })}
         </LegendGroup>}
-        <div className="legend-tips mb-1 mt-2 border-t border-border pt-2 text-[12px] leading-snug text-ink-soft">
+        <div className="legend-tips mb-1 mt-2 border-t border-border pt-2 text-sm leading-snug text-ink-soft">
           <p>{t('Click a person to open their card.')}</p>
           <p className="mt-1">{t('The + next to a person adds a relative.')}</p>
           {fine && <p className="mt-1">{t('Drag the + to another person to link them.')}</p>}
           {fine && <p className="mt-1">{t('Drag a person\'s caption to move their card.')}</p>}
           {fine && <p className="mt-1">{t('To remove a link, click the line and press Delete.')}</p>}
           {fine && <>
-            <h4 className="mb-1 mt-2 text-[11px] font-medium uppercase tracking-wide">{t('From the keyboard')}</h4>
+            <h4 className="mb-1 mt-2 text-sm font-medium">{t('From the keyboard')}</h4>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               {KEYS.map(([k, what]) => <div key={k} className="contents"><dt><kbd>{keys(k)}</kbd></dt><dd>{t(what)}</dd></div>)}
             </dl>

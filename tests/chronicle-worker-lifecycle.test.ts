@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { onMorph, wantMorph } from '../components/map-chronicle-morph'
 import type { Stage } from '../lib/chronicle'
+import { activateApiTransport } from '../lib/api-transport'
 
 class FakeWorker {
   static last: FakeWorker
@@ -8,7 +9,7 @@ class FakeWorker {
   onmessage: ((event: { data: unknown }) => void) | null = null
   onerror: (() => void) | null = null
   terminate = vi.fn()
-  constructor() { FakeWorker.last = this }
+  constructor(public url: string | URL) { FakeWorker.last = this }
   postMessage(message: { type: string; id?: number }) { this.messages.push(message) }
   ready() { this.onmessage?.({ data: { type: 'ready' } }) }
 }
@@ -26,4 +27,18 @@ it('releases old moves while scrubbing and stops the worker when the map closes'
   expect(worker.messages).toContainEqual({ type: 'drop', id: first.id })
   off()
   expect(worker.terminate).toHaveBeenCalledOnce()
+})
+
+it('loads the built worker URL in the static browser demo', () => {
+  vi.stubGlobal('Worker', FakeWorker)
+  const release = activateApiTransport(async () => null)
+  const off = onMorph(() => {})
+  try {
+    const stage = (year: number): Stage => ({ at: String(year), year, outline: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } })
+    wantMorph(stage(1900), stage(1901), 1, [])
+    expect(FakeWorker.last.url).toBe('/browser-demo/map-chronicle.worker.js')
+  } finally {
+    off()
+    release()
+  }
 })

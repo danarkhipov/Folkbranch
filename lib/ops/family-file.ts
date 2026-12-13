@@ -13,6 +13,8 @@ import { readablePages } from './pages'
 import { getGraph } from './people'
 import { archiveLang, dateStyleNow, getSetting, sayDate } from './settings'
 import { listViews, MAIN_VIEW } from './views'
+import { escapeHtml as esc } from '../util/html'
+import { collator } from '../languages'
 
 /** Fits in a messenger and opens on an old phone. Past it photos get smaller, then stay out. */
 const PHOTO_BUDGET = 25 * 1024 * 1024
@@ -20,7 +22,6 @@ const PHOTOS_PER_PERSON = 8
 const PROJECT_URL = 'https://github.com/danarkhipov/Folkbranch'
 const AVATAR = 30
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const dataUri = (mime: string, data: Buffer) => `data:${mime};base64,${data.toString('base64')}`
 const webLink = (url: string) => (/^https?:\/\//i.test(url) ? url : '')
 
@@ -37,13 +38,28 @@ function lines(text: string, max = 14, most = 3) {
   return out.length > most ? [...out.slice(0, most - 1), `${out[most - 1].slice(0, max - 1)}…`] : out
 }
 
+// Omit even nested draft notes. An unfinished note stays private through the
+// end of this page. Text on either side is still HTML-escaped at rendering.
+function withoutNotes(md: string) {
+  const visible: string[] = []
+  let depth = 0
+  for (const part of md.split(/(<!--|--!?>)/)) {
+    if (part === '<!--') {
+      if (depth === 0) visible.push(' ')
+      depth++
+    } else if (depth > 0 && (part === '-->' || part === '--!>')) depth--
+    else if (depth === 0) visible.push(part)
+  }
+  return visible.join('')
+}
+
 /** A biography as plain paragraphs: pictures in the text are server addresses, and mean nothing in a file. */
 function pageHtml(content: string) {
   let md = ''
   try { md = blocksToMarkdown(JSON.parse(content)) } catch { return '' }
-  return md.split('\n').map((raw) => {
+  return withoutNotes(md).split('\n').map((raw) => {
     const line = raw.trim()
-      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^<!--.*-->$/, '').replace(/^---$/, '')
+      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^---$/, '')
       .replace(/\[@?([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/(^|\s)\*(\S)/g, '$1$2').replace(/(\S)\*(\s|$)/g, '$1$2')
     if (!line) return ''
     const heading = line.match(/^#+\s+(.*)/)
@@ -210,8 +226,7 @@ ${facts && `<h3>${esc(t('Events'))}</h3>${facts}`}${pages}${photos && `<h3>${esc
 ${sources && `<h3>${esc(t('Sources_plural'))}</h3><ul class="links">${sources}</ul>`}</div></article>`
   }).join('\n')
 
-  const collator = new Intl.Collator(lang)
-  const list = [...seen].sort((a, b) => collator.compare(`${a.surname} ${a.givenName}`, `${b.surname} ${b.givenName}`))
+  const list = [...seen].sort((a, b) => collator(lang).compare(`${a.surname} ${a.givenName}`, `${b.surname} ${b.givenName}`))
     .map((p) => `<li><a href="#p-${esc(p.id)}">${esc(nameOf(p))}</a>${lifeYears(p, '?', t('now')) ? `<span>${esc(lifeYears(p, '?', t('now')))}</span>` : ''}</li>`).join('')
   const hiddenCount = graph.persons.length - seen.length
   const photoCss = [...stored].map(([id, m]) => `.m-${id}{background-image:url(${m.uri})}`).join('\n')

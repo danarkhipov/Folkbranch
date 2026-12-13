@@ -5,9 +5,11 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp } from '@/lib/client'
 import { personName, type Person } from '@/lib/types'
 import type { Proposal } from '@/lib/ops/proposals'
-import { inputClass } from '@/components/ui/input'
-import { textareaClass } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { qk } from '@/lib/query-keys'
 
 const FIELDS: [keyof Person & string, string][] = [
   ['givenName', 'Given name'], ['patronymic', 'Patronymic'], ['surname', 'Surname'], ['maidenName', 'Maiden name'],
@@ -19,13 +21,12 @@ const STATUS: Record<string, string> = { pending: 'Waiting for review', applied:
 export function SuggestDialog({ person, onClose }: { person: Person; onClose: () => void }) {
   const { t, notify } = useApp()
   const qc = useQueryClient()
-  const { data: mine = [] } = useQuery({ queryKey: ['proposals', 'mine'], queryFn: () => api<Proposal[]>('proposals/mine') })
+  const { data: mine = [] } = useQuery({ queryKey: qk.myProposals, queryFn: () => api<Proposal[]>('proposals/mine') })
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS.map(([k]) => [k, String(person[k] ?? '')])))
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const input = inputClass
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
       <DialogContent className="max-w-lg max-h-[calc(100dvh-32px)] overflow-auto">
@@ -36,7 +37,7 @@ export function SuggestDialog({ person, onClose }: { person: Person; onClose: ()
           setError('')
           try {
             await api('proposals/suggest', { json: { personId: person.id, patch: values, text, note } })
-            await qc.invalidateQueries({ queryKey: ['proposals', 'mine'] })
+            await qc.invalidateQueries({ queryKey: qk.myProposals })
             notify(t('Suggestion sent. The archive owner will review it.'))
             onClose()
           } catch (x) {
@@ -47,17 +48,17 @@ export function SuggestDialog({ person, onClose }: { person: Person; onClose: ()
           <p className="text-sm text-ink-soft">{t('Change what is wrong. Nothing changes in the archive until the correction is accepted.')}</p>
           <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             {FIELDS.map(([k, label]) => (
-              <label key={k} className="flex flex-col gap-1 text-xs text-ink-soft">{t(label)}
-                <input className={input} maxLength={120} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
-              </label>
+              <Field key={k} label={t(label)}>
+                <Input maxLength={120} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
+              </Field>
             ))}
           </div>
-          <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Anything else to add')}
-            <textarea className={`${textareaClass} min-h-20`} maxLength={4000} spellCheck value={text} onChange={(e) => setText(e.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('How do you know')}
-            <input className={input} maxLength={300} placeholder={t('For example, from an aunt or a letter')} value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
+          <Field label={t('Anything else to add')}>
+            <Textarea className="min-h-20" maxLength={4000} prose value={text} onChange={(e) => setText(e.target.value)} />
+          </Field>
+          <Field label={t('How do you know')}>
+            <Input maxLength={300} placeholder={t('For example, from an aunt or a letter')} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button className="self-start" disabled={busy}>{t('Send')}</Button>
         </form>

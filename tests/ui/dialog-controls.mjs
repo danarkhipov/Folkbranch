@@ -1,7 +1,7 @@
 // The corner controls of every dialog, panel, popover and sheet (close, expand, collapse, full screen) are one kind:
 // the same size, radius, colour, icon and stroke at rest, the same hover change, a label that is also the tooltip, and a
 // finger-sized target on a phone. Opens a number of different windows, reads each control's computed style and compares.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { browser, revealChartActions, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const graph = await (await fetch(`${O}/api/v1/graph`, { headers: { cookie: COOKIE, origin: O } })).json()
 const pid = graph.persons.find((p) => p.givenName === 'Basil').id
@@ -65,9 +65,9 @@ for (const size of [{ width: 914, height: 992 }, { width: 390, height: 844 }]) {
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(1000)
-  const bar = (name) => page.locator('nav button, .bottom-row button').filter({ hasText: name }).or(page.getByRole('button', { name }))
   // Side panels: History, Review, the assistant.
   for (const [name, re] of [['History panel', /^History/], ['Review panel', /^Review/], ['AI assistant panel', /^AI assistant/]]) {
+    if (name !== 'AI assistant panel') await revealChartActions(page)
     const b = page.getByRole('button', { name: re }).first()
     if (!(await b.count())) { ok(`${L} ${name}: opener exists`, name === 'Review panel'); continue }
     await b.click(); await sleep(900)
@@ -81,6 +81,7 @@ for (const size of [{ width: 914, height: 992 }, { width: 390, height: 844 }]) {
   await take('settings dialog', 'settings')
   await esc()
   for (const [name, label] of [['print dialog', 'Print or picture'], ['overview dialog', 'Family overview']]) {
+    await revealChartActions(page)
     const b = page.getByRole('button', { name: label }).first()
     if (!(await b.count()) || !(await b.isVisible())) { ok(`${L} ${name}: opener shown`, false); continue }
     await b.click(); await sleep(900)

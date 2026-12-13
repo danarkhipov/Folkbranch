@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Map as LeafletMap } from 'leaflet'
-import 'leaflet/dist/leaflet.css'
 import { Map as MapIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/lib/client'
@@ -33,7 +32,8 @@ export function PlaceMap({ marks, path = false, onPerson, className = 'h-72' }: 
   useEffect(() => {
     if (!ok || !box.current || !marks.length) return
     let gone = false
-    void import('leaflet').then((L) => {
+    void import('leaflet').then((module) => {
+      const L = ('map' in module ? module : (module as unknown as { default: typeof import('leaflet') }).default)
       if (gone || !box.current) return
       const m = L.map(box.current, { scrollWheelZoom: false, attributionControl: true })
       map.current = m

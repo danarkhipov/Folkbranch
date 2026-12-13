@@ -4,11 +4,13 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp, useWrite, type QuickType } from '@/lib/client'
 import { childSurname, parseTypedName as parseName, splitPatronymic } from '@/lib/names'
 import { personName, type Person } from '@/lib/types'
-import { cn } from '@/lib/utils'
+
 import { PersonRow } from '@/components/ui/person-row'
 import { Select } from '@/components/ui/select'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { Segmented } from '@/components/ui/segmented'
 
 /** "1920 – 1985", "1920-", "~1876": birth and death as typed. */
 function parseYears(s: string) {
@@ -96,29 +98,23 @@ export function QuickAdd({ state, onClose, anchorForEdit }: { state: State; onCl
           {target && <span className="block font-sans font-normal text-xs text-ink-soft mt-0.5">{personName(target)}</span>}
         </DialogTitle>
         {choices && (
-          <div className="flex gap-1 rounded-lg bg-muted p-1" role="radiogroup">
-            {choices.map(([value, label]) => (
-              <button key={value} type="button" role="radio" aria-checked={type === value} className={cn('flex-1 h-9 rounded-md text-sm', type === value ? 'bg-background shadow-sm font-medium' : 'text-ink-soft')} onClick={() => setPicked(value)}>{t(label)}</button>
-            ))}
-          </div>
+          <Segmented fill label={t('Relationship')} value={type ?? choices[0][0]} onChange={setPicked} options={choices.map(([value, label]) => ({ value, label: t(label) }))} />
         )}
         <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex flex-col gap-2">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} aria-label={t('Full name')} className={inputClass} />
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} aria-label={t('Full name')} />
           {matches.length > 0 && (
             <div className="flex flex-col rounded-lg border border-border overflow-hidden">
               <span className="px-2 pt-1 text-xs text-ink-soft">{t('Already in the archive_exists')}</span>
               {matches.map((m) => (
-                <button type="button" key={m.id} className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted text-left" onClick={async () => { await linkExisting.mutateAsync(m.id); reset(m.id) }}>
-                  <PersonRow person={m} size={22} />
-                </button>
+                <PersonRow key={m.id} person={m} size={22} onClick={async () => { await linkExisting.mutateAsync(m.id); reset(m.id) }} />
               ))}
             </div>
           )}
-          <input value={years} onChange={(e) => setYears(e.target.value)} placeholder={t('e.g. 1920 – 1985')} aria-label={t('Years of life_years')} title={t('Years of life_years')} className={inputClass} />
+          <Input value={years} onChange={(e) => setYears(e.target.value)} placeholder={t('e.g. 1920 – 1985')} aria-label={t('Years of life_years')} title={t('Years of life_years')} />
           {isChild && spouses.length > 0 && (
-            <label className="flex items-center gap-2 text-xs text-ink-soft">{t('Other parent')}
+            <Field label={t('Other parent')} layout="inline">
               <Select className="flex-1" aria-label={t('Other parent')} value={otherParent ?? ''} onChange={(v) => setOther(v || null)} options={[...spouses.map((s) => ({ value: s, label: personName(byId.get(s)!) || t('Hidden_neuter') })), { value: '', label: '—' }]} />
-            </label>
+            </Field>
           )}
           {(create.error || linkExisting.error) && <p className="text-xs text-destructive">{t('Could not save')}: {String((create.error ?? linkExisting.error)?.message)}</p>}
           <Button size="lg" className="mt-1" disabled={!name.trim()} loading={create.isPending}>

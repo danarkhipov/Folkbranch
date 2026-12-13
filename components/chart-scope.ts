@@ -7,12 +7,13 @@ import type { ChartView } from '@/lib/ops/views'
 import type { Graph } from '@/lib/types'
 import { api } from '@/lib/client'
 import { sync } from '@/lib/sync'
+import { qk } from '@/lib/query-keys'
 
 const MAIN = 'main'
 
 /** One query for the chart and the share settings. Live events invalidate it, so it can stay fresh for a while. */
 export function useViews() {
-  return useQuery({ queryKey: ['views'], queryFn: () => api<ChartView[]>('views'), staleTime: 5 * 60_000 })
+  return useQuery({ queryKey: qk.views, queryFn: () => api<ChartView[]>('views'), staleTime: 5 * 60_000 })
 }
 
 /** Which part of the family is on the chart, and which cards stand where they were put by hand. */
@@ -59,7 +60,7 @@ export function useChartScope(graph: Graph | undefined, family: Family | undefin
     changed.current()
   }, [])
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ['views'] })
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.views })
 
   /** Shown at once and saved behind the scenes, so the card does not jump back while the reply is on its way. */
   const pin = useCallback(async (personId: string, x: number | null) => {

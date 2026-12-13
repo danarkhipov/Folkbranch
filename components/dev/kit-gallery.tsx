@@ -3,15 +3,30 @@
 // the route answers 404 in a production build unless KIT_GALLERY=1. tests/ui/kit-gallery.mjs measures what is drawn here.
 // `data-force-focus` draws the real focus ring on an element without moving focus, so the focused look sits next to the resting one.
 import { useState, type ReactNode } from 'react'
-import { Download, Plus, Trash2, Pencil, MoreHorizontal, History, Star } from 'lucide-react'
+import { Download, Plus, Trash2, Pencil, MoreHorizontal, History, Star, Search, List, Network } from 'lucide-react'
 import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/button'
 import { IconButton, DialogControl } from '@/components/ui/icon-button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Select } from '@/components/ui/select'
-import { SwitchRow } from '@/components/ui/switch'
+import { PickerButton, Select } from '@/components/ui/select'
+import { Switch, SwitchRow } from '@/components/ui/switch'
+import { CheckMark, CheckRow, Checkbox, Radio } from '@/components/ui/checkbox'
+import { DateInput } from '@/components/ui/date-input'
+import { Segmented } from '@/components/ui/segmented'
+import { ChoiceCard, ChoiceGroup } from '@/components/ui/choice-card'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Disclosure } from '@/components/ui/section'
+import { App, type AppCtx } from '@/lib/client'
 import { Field } from '@/components/ui/field'
+import { ACTION_NAMES, ACTIONS } from '@/components/ui/actions'
+import { ActionButton, ActionIcon } from '@/components/ui/action-button'
+import { CloseButton } from '@/components/ui/icon-button'
+import { Panel, PanelBody, PanelFooter, PanelHeader } from '@/components/ui/panel'
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
+import { ConfirmDialog } from '@/components/ui/alert-dialog'
+import { Kbd } from '@/components/ui/kbd'
 
 const VARIANTS: ButtonVariant[] = ['primary', 'secondary', 'ghost', 'danger', 'bar', 'pill', 'dashed', 'link']
 const SIZES: ButtonSize[] = ['xs', 'sm', 'md', 'lg']
@@ -39,6 +54,11 @@ export function KitGallery() {
   const [on, setOn] = useState(true)
   const [pick, setPick] = useState('x')
   const [sel, setSel] = useState(true)
+  const [seg, setSeg] = useState('a')
+  const [card, setCard] = useState('a')
+  const [panel, setPanel] = useState(true)
+  const [asking, setAsking] = useState(false)
+  const [answer, setAnswer] = useState('')
   return (
     <main data-kit-gallery className="mx-auto flex max-w-[56rem] flex-col gap-6 bg-background px-4 py-6 text-ink">
       <h1 className="font-serif text-2xl">Kit gallery</h1>
@@ -144,15 +164,48 @@ export function KitGallery() {
           <Field label="Maiden name" hint="Leave empty when unknown."><Input defaultValue="Smith" className="w-56" /></Field>
           <Field label="Фамилия при рождении"><Input defaultValue="Иванова" className="w-56" /></Field>
         </Row>
+        <Row label="Field: stacked with hint, error and required marker; inline; disabled">
+          <Field label="Given name" required hint="As on the birth record."><Input defaultValue="Anna" className="w-56" /></Field>
+          <Field label="Year of death" error="Not a real year"><Input defaultValue="19x4" className="w-56" /></Field>
+          <Field label="Other parent" layout="inline"><Select aria-label="Other parent" value={pick} onChange={setPick} className="w-40" options={[{ value: 'x', label: 'Helen' }, { value: 'y', label: 'Ivan' }]} /></Field>
+          <Field label="Locked"><Input defaultValue="Read only" disabled className="w-56" /></Field>
+        </Row>
+        <Row label="Input: sizes md 36 and sm 32, search icon, mono, focus ring">
+          <Input aria-label="Medium" defaultValue="md" className="w-32" />
+          <Input aria-label="Small" size="sm" defaultValue="sm" className="w-32" />
+          <Input aria-label="Search" type="search" leading={<Search />} placeholder="Search" className="w-44" />
+          <Input aria-label="Key" mono defaultValue="sk-0000-0000" className="w-44" />
+          <Input aria-label="Small, focused" size="sm" defaultValue="sm" className="w-32" {...FORCE} />
+        </Row>
+        <Row label="Input variant inline: the frameless text of a card, resting and focus ring">
+          <Input variant="inline" aria-label="Inline value" defaultValue="Tver" className="w-32" />
+          <Input variant="inline" aria-label="Inline value, focused" defaultValue="Tver" className="w-32" {...FORCE} />
+        </Row>
+        <Row label="Date input: empty, a date, a wrong date">
+          {/* The date box asks the app for its words and the person's date format: a stub with the English ones. */}
+          <App.Provider value={{ t: (s: string) => s, dates: { lang: 'en', format: 'auto' } } as unknown as AppCtx}>
+            <DateInput label="Born" value="" onChange={() => {}} />
+            <DateInput label="Died" value="1887-04-09" onChange={() => {}} />
+            <DateInput label="Wrong" value="1887-13-45" onChange={() => {}} />
+          </App.Provider>
+        </Row>
+        <Row label="Textarea: grows with its text; prose spell-checks">
+          <Textarea aria-label="Story" prose grow defaultValue="A longer text that the browser may spell-check." className="max-w-64" />
+        </Row>
         <Row label="Textarea (kit): resting, focus ring">
           <Textarea aria-label="Note" rows={2} defaultValue="A short note." className="max-w-64" />
           <Textarea aria-label="Note, focused" rows={2} defaultValue="A short note." className="max-w-64" {...FORCE} />
         </Row>
         <Row label="Select: field, small, quiet; focus ring">
           <div className="w-44"><Select aria-label="Role" value={pick} onChange={setPick} options={[{ value: 'x', label: 'Can edit' }, { value: 'y', label: 'Can read' }]} /></div>
-          <div className="w-36"><Select look="small" aria-label="Role, small" value={pick} onChange={setPick} options={[{ value: 'x', label: 'Can edit' }, { value: 'y', label: 'Can read' }]} /></div>
-          <Select look="quiet" aria-label="Role, quiet" value={pick} onChange={setPick} options={[{ value: 'x', label: 'Can edit' }, { value: 'y', label: 'Can read' }]} />
+          <div className="w-36"><Select size="sm" aria-label="Role, small" value={pick} onChange={setPick} options={[{ value: 'x', label: 'Can edit' }, { value: 'y', label: 'Can read' }]} /></div>
+          <Select size="quiet" aria-label="Role, quiet" value={pick} onChange={setPick} options={[{ value: 'x', label: 'Can edit' }, { value: 'y', label: 'Can read' }]} />
           <div className="w-44"><Select aria-label="Role, focused" value={pick} onChange={setPick} data-force-focus="" options={[{ value: 'x', label: 'Can edit' }, { value: 'y', label: 'Can read' }]} /></div>
+        </Row>
+        <Row label="Select: searchable, and the picker button of a person or a kind">
+          <div className="w-52"><Select searchable aria-label="Language" searchPlaceholder="Find a language" emptyText="Nothing found" value={pick} onChange={setPick} options={[{ value: 'x', label: 'English' }, { value: 'y', label: 'Русский' }, { value: 'z', label: 'Deutsch' }]} /></div>
+          <div className="w-52"><PickerButton aria-label="Person">Choose a person</PickerButton></div>
+          <div className="w-52"><PickerButton aria-label="Person, focused" {...FORCE}>Anna Woods</PickerButton></div>
         </Row>
         <Row label="Inline fields of the person card: frameless text, resting and focus ring">
           <div className="grow-text fit" data-value="Anna Woods"><textarea aria-label="Inline name" className="inline-input" rows={1} defaultValue="Anna Woods" spellCheck={false} /></div>
@@ -165,9 +218,125 @@ export function KitGallery() {
             <div className="grow-text mt-3" data-value="Grandpa's war letters"><textarea aria-label="Page title, focused" data-page-title="" className="inline-input font-serif text-2xl" rows={1} defaultValue="Grandpa's war letters" spellCheck={false} {...FORCE} /></div>
           </div>
         </Row>
+        <Row label="Checkbox and radio: native, one size; a row with its words; the drawn tick box">
+          {/* A bare native box is only used inside a row with its words (CheckRow), and the row is the 44 px target. */}
+          <span data-touch-exempt="" className="flex items-center gap-3">
+            <Checkbox aria-label="Checked" defaultChecked />
+            <Checkbox aria-label="Empty" />
+            <Checkbox aria-label="Disabled" disabled />
+            <Checkbox aria-label="Focused" {...FORCE} />
+            <Radio aria-label="Radio on" name="g" defaultChecked />
+            <Radio aria-label="Radio off" name="g" />
+          </span>
+          <CheckRow label="Hide living relatives" description="They are not in the file." defaultChecked className="w-64" />
+          <CheckRow kind="radio" name="g2" label="On one sheet" className="w-48" />
+          <span className="flex items-center gap-2"><CheckMark checked /><CheckMark checked={false} /><CheckMark checked muted /></span>
+        </Row>
+        <Row label="Bare switch: on, off, disabled (its touch area is drawn past its edge)">
+          <span data-touch-exempt="" className="flex items-center gap-3"><Switch aria-label="On" checked onChange={() => {}} />
+          <Switch aria-label="Off" checked={false} onChange={() => {}} />
+          <Switch aria-label="Disabled" checked disabled onChange={() => {}} /></span>
+        </Row>
         <Row label="Switch: on, off, disabled">
           <div className="w-72"><SwitchRow title="Show dates" description="On the cards." checked={on} onChange={setOn} /></div>
           <div className="w-72"><SwitchRow title="Show photos" checked={false} onChange={() => {}} disabled /></div>
+        </Row>
+      </Block>
+
+      <Block title="Segmented, Tabs and choice cards: pick one">
+        <Row label="Segmented: text, icon only, disabled option, a long label wrapping, focus ring">
+          <Segmented label="View" value={seg} onChange={setSeg} options={[{ value: 'a', label: 'Tree' }, { value: 'b', label: 'Map' }, { value: 'c', label: 'Chronicle' }]} />
+          <Segmented label="Layout" iconOnly value={seg} onChange={setSeg} options={[{ value: 'a', label: 'Tree', title: 'Tree', icon: <Network /> }, { value: 'b', label: 'List', title: 'List', icon: <List /> }]} />
+          <Segmented label="Sex" value="m" onChange={() => {}} options={[{ value: 'm', label: 'Man' }, { value: 'f', label: 'Woman' }, { value: 'x', label: 'Unknown', disabled: true }]} />
+          <div className="w-60"><Segmented wrap label="Way" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Looks after (the first one is the carer)' }, { value: 'b', label: 'Is looked after by' }]} /></div>
+        </Row>
+        <Row label="Tabs: one tab on; the same pill as Segmented">
+          <div className="w-80 max-w-full">
+            <Tabs value={seg} onValueChange={setSeg}>
+              <TabsList><TabsTrigger value="a">Details</TabsTrigger><TabsTrigger value="b">Family</TabsTrigger><TabsTrigger value="c">Photos</TabsTrigger></TabsList>
+              <TabsContent value="a" className="text-sm text-ink-soft">Details tab</TabsContent>
+            </Tabs>
+          </div>
+        </Row>
+        <Row label="Choice cards: one on, resting, danger, with extra line">
+          <div className="w-full max-w-xl"><ChoiceGroup label="Date format" value={card} onChange={setCard} columns={2}>
+            <ChoiceCard value="a" title="Automatic" description="By the language of the interface" />
+            <ChoiceCard value="b" title="23.08.1970" description="Day first, dots" />
+            <ChoiceCard value="c" title="Replace everything" description="The current tree is deleted" danger />
+            <ChoiceCard value="d" title="Written out" description="23 August 1970"><span className="text-xs text-ink-faint">Long form</span></ChoiceCard>
+          </ChoiceGroup></div>
+        </Row>
+        <Row label="Empty state: a plain line, a line with advice, centred with an icon and a button">
+          <EmptyState title="No places yet." />
+          <EmptyState title="No archives yet." description="Add the archive where a source is kept." />
+          <div className="w-72 rounded-lg border border-border"><EmptyState align="center" icon={<List />} title="Nobody found." action={<Button size="sm" variant="secondary">Clear the search</Button>} /></div>
+        </Row>
+        <Row label="Disclosure: closed, open, section level">
+          <div className="w-72"><Disclosure title="For experts: choose the model yourself"><p className="mt-1 text-xs text-ink-soft">Most people leave this alone.</p></Disclosure></div>
+          <div className="w-72"><Disclosure defaultOpen level="section" title="External agents"><p className="mt-1 text-xs text-ink-soft">Addresses for connecting.</p></Disclosure></div>
+        </Row>
+      </Block>
+
+      <Block title="Actions: one icon and one name per action (components/ui/actions.ts)">
+        <Row label="IconButton action=… : every action of the registry">
+          {ACTION_NAMES.map((a) => <IconButton key={a} action={a} data-gallery-action={a} />)}
+        </Row>
+        <Row label="ActionButton: the icon leads, the words follow; Save, Cancel and Done are words">
+          <ActionButton action="undo" />
+          <ActionButton action="redo" />
+          <ActionButton action="delete" variant="danger" size="sm">Delete the story</ActionButton>
+          <ActionButton action="add" variant="dashed" size="sm">Add a fact</ActionButton>
+          <ActionButton action="print" variant="secondary" size="sm" />
+          <ActionButton action="cancel" variant="secondary" size="sm" />
+          <ActionButton action="save" variant="primary" size="sm" />
+        </Row>
+        <Row label="ActionIcon inside other things; Kbd">
+          <span className="inline-flex items-center gap-1 text-sm"><ActionIcon action="history" size="sm" /> History</span>
+          <span className="inline-flex items-center gap-1 text-sm"><ActionIcon action="warning" size="sm" className="text-[#8a5412]" /> {ACTIONS.warning.label}</span>
+          <Kbd keys="mod+Z" /> <Kbd keys="mod+shift+Z" />
+        </Row>
+      </Block>
+
+      <Block title="Close: the one CloseButton">
+        <Row label="corner (dialog, panel, popover, banner, toast): close, dismiss, with context; focused">
+          <CloseButton />
+          <CloseButton action="dismiss" />
+          <CloseButton label="Close the legend" />
+          <CloseButton {...FORCE} label="Close (focused)" />
+        </Row>
+        <Row label="inline (chip, field): remove, clear">
+          <Chip onRemove={() => {}} removeLabel="Remove: Anna">Anna</Chip>
+          <span data-touch-exempt="an inline clear sits inside a 44 px field" className="inline-flex items-center gap-1 rounded-control border border-input px-2 text-sm">1931 <CloseButton size="inline" action="clear" label="Clear the date" /></span>
+        </Row>
+      </Block>
+
+      <Block title="Panel, Menu, ConfirmDialog">
+        <Row label="Panel (card variant): header with title, subtitle, actions and the X; Escape or the X closes it">
+          {panel ? (
+            <Panel variant="card" label="History" onClose={() => setPanel(false)} className="relative w-80 max-w-full" data-gallery-panel>
+              <PanelHeader title="History" subtitle="Today" actions={<><IconButton action="undo" /><IconButton action="redo" disabled /></>} onClose={() => setPanel(false)} />
+              <PanelBody className="text-sm">Anna Petrova: birth date changed.</PanelBody>
+              <PanelFooter><Button size="sm" variant="secondary">Close all</Button></PanelFooter>
+            </Panel>
+          ) : <Button size="sm" variant="secondary" data-gallery-reopen onClick={() => setPanel(true)}>Show the panel again</Button>}
+        </Row>
+        <Row label="Menu: items lead with the action's icon, shortcuts at the end, a destructive item is red">
+          <Menu>
+            <MenuTrigger asChild><IconButton action="more" data-gallery-menu /></MenuTrigger>
+            <MenuContent>
+              <MenuLabel>Anna Petrova</MenuLabel>
+              <MenuItem action="print">Print or save as PDF</MenuItem>
+              <MenuItem action="history">Change history</MenuItem>
+              <MenuItem action="undo" keys="mod+Z" />
+              <MenuSeparator />
+              <MenuItem action="delete">Delete person</MenuItem>
+            </MenuContent>
+          </Menu>
+        </Row>
+        <Row label="ConfirmDialog (AlertDialog): Cancel and Escape say no">
+          <Button size="sm" variant="secondary" data-gallery-confirm onClick={() => setAsking(true)}>Ask</Button>
+          <span className="text-xs text-ink-soft" data-gallery-answer>{answer}</span>
+          <ConfirmDialog open={asking} title="Delete this photo?" note="You can undo it in History." action="Delete" cancel="Cancel" onAnswer={(yes) => { setAsking(false); setAnswer(yes ? 'yes' : 'no') }} />
         </Row>
       </Block>
 

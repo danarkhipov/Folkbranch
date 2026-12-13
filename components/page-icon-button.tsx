@@ -1,4 +1,5 @@
 'use client'
+import { Button } from '@/components/ui/button'
 // The page's icon as a button that opens the choice (the picker of page-icon-picker.tsx); where nothing can be changed, only the icon.
 import { useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -16,7 +17,7 @@ export function PageIconButton({ icon, canEdit, onPick, className, size = 'row' 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button tabIndex={size === 'row' ? -1 : 0} data-page-icon="" className={cn(box, 'rounded hover:bg-border')} aria-label={t('Page icon')} title={t('Page icon')} onClick={(e) => e.stopPropagation()}>{face}</button>
+        <Button variant="bare" tabIndex={size === 'row' ? -1 : 0} data-page-icon="" className={cn(box, 'rounded hover:bg-border')} aria-label={t('Page icon')} title={t('Page icon')} onClick={(e) => e.stopPropagation()}>{face}</Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
         <PageIconPicker value={icon ?? ''} onPick={(i) => { setOpen(false); onPick(i) }} />

@@ -16,13 +16,13 @@ const ROUNDS = 4
 /** Two verticals on top of each other are far worse than a crossing. */
 const ON_TOP = 100
 
-const extent = (n: Net) => {
+const bounds = (n: Net) => {
   const xs = [...n.above, ...n.below]
   return [Math.min(...xs), Math.max(...xs)] as const
 }
 
 /** What it costs for a to run above b. */
-function cost(a: Net, b: Net) {
+function cost(a: Net, b: Net, extent: (n: Net) => readonly [number, number]) {
   const [alo, ahi] = extent(a), [blo, bhi] = extent(b)
   let c = 0
   // a's verticals go down through b's bar, b's come down through a's bar.
@@ -36,6 +36,8 @@ function cost(a: Net, b: Net) {
 
 /** Fills in `track` and says how many tracks the gap needs. */
 export function assignTracks(nets: Net[]) {
+  const spans = new Map(nets.map((n) => [n, bounds(n)]))
+  const extent = (n: Net) => spans.get(n)!
   const sorted = nets.toSorted((a, b) => extent(a)[0] - extent(b)[0] || extent(a)[1] - extent(b)[1])
   // Bars that share no stretch of width do not affect each other, so each cluster is solved alone.
   const clusters: Net[][] = []
@@ -53,10 +55,10 @@ export function assignTracks(nets: Net[]) {
       let moved = false
       for (const n of cluster) {
         const others = order.filter((x) => x !== n)
-        let here = others.reduce((sum, x) => sum + cost(n, x), 0)
+        let here = 0
         let bestAt = 0, bestCost = here
         others.forEach((x, i) => {
-          here += cost(x, n) - cost(n, x)
+          here += cost(x, n, extent) - cost(n, x, extent)
           if (here < bestCost) {
             bestCost = here
             bestAt = i + 1

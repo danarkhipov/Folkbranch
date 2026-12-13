@@ -20,7 +20,10 @@ import { CompareDialog, ConflictPanel, DraftOffer, SaveStatus, type CopyKind } f
 import { headingsOf, type Heading } from '@/lib/page-tree'
 import { pageLinksOf } from '@/lib/page-links'
 import { matchPages } from '@/lib/page-mentions'
+import { activeApiTransport } from '@/lib/api-transport'
+import { resolveDemoFileUrl } from '@/lib/browser-demo/media-url'
 import { decorateBlocks } from '@/lib/linkify'
+import { pageReferences } from '@/lib/page-decorations'
 import { compareNames, personName, shownTags, type Media, type Page, type PageMeta } from '@/lib/types'
 import { GrowText, ReadText } from './person-fields'
 import { LinkToPageDialog, PageLinkBlock, PageLinkContext } from './page-link-block'
@@ -32,11 +35,16 @@ import { PageMenu, type PageActions } from './page-menu'
 import { SubPages } from './page-subpages'
 import { MentionMenu, MentionMore, MentionQuery, type MentionItem } from './mention-menu'
 import { findByName } from '@/lib/name-match'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { DOC_FRAGMENT, DOC_TITLE, INLINE_CONFIGS } from '@/lib/page-schema'
 import { withCollaboration } from '@blocknote/core/yjs'
 import { openDoc, type DocHandle } from '@/lib/sync/doc-provider'
 import { Collaborators } from './collaborators'
+import { actionHint, actionLabel, useMacKeys } from '@/components/ui/actions'
+import { ActionIcon } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
+import { newId } from '@/lib/util/id'
 
 const Mention = createReactInlineContentSpec(
   INLINE_CONFIGS.mention,
@@ -87,10 +95,13 @@ interface EditorProps {
 
 export default function PageEditor({ pageId, ...props }: { pageId: string } & EditorProps) {
   const { canEdit, me } = useApp()
-  const { data: page, isError } = useQuery({ queryKey: ['page', pageId], queryFn: () => api<Page>(`pages/${pageId}`), staleTime: Infinity, gcTime: 0 })
+  const { data: page, isError } = useQuery({ queryKey: qk.page(pageId), queryFn: () => api<Page>(`pages/${pageId}`), staleTime: Infinity, gcTime: 0 })
   // Whether pages are edited together on this server (FOLKBRANCH_COLLAB); remembered, so a page opened offline knows it too.
-  const together = canEdit && !me.guest
-  const { data: config, isError: noConfig } = useQuery({ queryKey: ['sync-config'], queryFn: () => api<{ collab: boolean }>('sync/config').then((c) => { try { localStorage.setItem('fb-collab', c.collab ? '1' : '0') } catch {} return c }), initialData: () => { try { const v = localStorage.getItem('fb-collab'); return v === null ? undefined : { collab: v === '1' } } catch { return undefined } }, staleTime: Infinity, enabled: together })
+  // A pre-collaboration draft needs the version-checked save queue and its Restore /
+  // Compare choice. Keep that editor mounted through the save, then rejoin on next open.
+  const [legacyDraft] = useState(() => canEdit && !me.guest && !!loadDraft(pageId, me.id))
+  const together = canEdit && !me.guest && !legacyDraft && !activeApiTransport()
+  const { data: config, isError: noConfig } = useQuery({ queryKey: qk.syncConfig, queryFn: () => api<{ collab: boolean }>('sync/config').then((c) => { try { localStorage.setItem('fb-collab', c.collab ? '1' : '0') } catch {} return c }), initialData: () => { try { const v = localStorage.getItem('fb-collab'); return v === null ? undefined : { collab: v === '1' } } catch { return undefined } }, staleTime: Infinity, enabled: together })
   if (together && !config && !noConfig) return <div className="h-40" />
   if (together && config?.collab) {
     // Offline, the page's own copy on this device is the page: the server's reading is not needed to edit it.
@@ -168,7 +179,23 @@ function MarkToolbarButtons() {
   )
 }
 
-const SelectionToolbar = () => <FormattingToolbar>{[...getFormattingToolbarItems(), <MarkToolbarButtons key="paragraph-marks" />]}</FormattingToolbar>
+/**
+ * Undo and Redo of the typing, at the end of the bar over a selection (the block type stays where people know it): the editor's own history (the same as Ctrl+Z and Ctrl+Shift+Z
+ * inside the text, which take back only this person's typing, not the archive's changes).
+ */
+function UndoRedoToolbarButtons() {
+  const Button = useComponentsContext()!.FormattingToolbar.Button
+  const editor = useBlockNoteEditor()
+  const mac = useMacKeys()
+  return (
+    <>
+      <Button className="bn-button" data-action="undo" label={actionLabel('undo')} mainTooltip={actionHint('undo', undefined, mac)} icon={<ActionIcon action="undo" size={16} />} onClick={() => editor.undo()} />
+      <Button className="bn-button" data-action="redo" label={actionLabel('redo')} mainTooltip={actionHint('redo', undefined, mac)} icon={<ActionIcon action="redo" size={16} />} onClick={() => editor.redo()} />
+    </>
+  )
+}
+
+const SelectionToolbar = () => <FormattingToolbar>{[...getFormattingToolbarItems(), <MarkToolbarButtons key="paragraph-marks" />, <UndoRedoToolbarButtons key="undo-redo" />]}</FormattingToolbar>
 
 /** The menu behind a paragraph's drag handle: what BlockNote offers, and the marks. */
 function BlockMenu() {
@@ -231,13 +258,14 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
     schema,
     // BlockNote has no Catalan (or most other languages): their page editor reads in English.
     dictionary: (({ ru, en, es }) as Record<string, typeof en>)[lang] ?? en,
+    resolveFileUrl: activeApiTransport() ? resolveDemoFileUrl : undefined,
     uploadFile: async (file: File) => {
       const form = new FormData()
       form.set('file', file)
       form.set('personId', personId)
       try {
         const m = await api<Media>('media', { body: form })
-        qc.invalidateQueries({ queryKey: ['media', personId] })
+        qc.invalidateQueries({ queryKey: qk.mediaOf(personId) })
         return `/api/v1/media/${m.id}/file${m.kind === 'image' ? '?size=medium' : ''}`
       } catch (e) {
         // The block stays an empty "add" placeholder; nothing is saved pointing at a file that never arrived.
@@ -248,7 +276,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
   }
   // Edited together: the text is the shared document, cursors and names come from the others, and undo takes back only this person's own typing.
   const editor = useCreateBlockNote(collab
-    ? withCollaboration({ ...options, collaboration: { fragment: collab.doc.getXmlFragment(DOC_FRAGMENT), user: { name: me.name, color: colorOf(me.id) }, provider: { awareness: collab.awareness }, showCursorLabels: 'activity' } })
+    ? withCollaboration({ ...options, extensions: [pageReferences()], collaboration: { fragment: collab.doc.getXmlFragment(DOC_FRAGMENT), user: { name: me.name, color: colorOf(me.id) }, provider: { awareness: collab.awareness }, showCursorLabels: 'activity' } })
     : { ...options, initialContent: initial })
 
   const latestTitle = useRef(yTitle?.toString() ?? resumed?.title ?? page.title)
@@ -267,7 +295,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
     send: async (text, base, ctx) => {
       const body = saveBody(text, base)
       const { updatedAt } = await api<{ updatedAt: number }>(`pages/${page.id}`, { method: 'PATCH', json: body, signal: ctx.signal, keepalive: ctx.keepalive })
-      qc.invalidateQueries({ queryKey: ['history'] })
+      qc.invalidateQueries({ queryKey: qk.history })
       if (text.title !== savedTitle.current) { savedTitle.current = text.title; onChanged() }
       return updatedAt
     },
@@ -408,8 +436,8 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
       const mine = queue.peek()
       const parent = pages.find((p) => p.id === page.id)?.parentPageId ?? undefined
       const copy = await api<PageMeta>('pages', { json: { personId, title: `${mine.title || t('Untitled')} (${t('my version')})`, parentPageId: parent, content: mine.content } })
-      qc.invalidateQueries({ queryKey: ['pages', personId] })
-      qc.invalidateQueries({ queryKey: ['history'] })
+      qc.invalidateQueries({ queryKey: qk.pagesOf(personId) })
+      qc.invalidateQueries({ queryKey: qk.history })
       const latest = await api<Page>(`pages/${page.id}`)
       queue.discard()
       queue.setBase(latest.updatedAt, latest.content)
@@ -480,14 +508,14 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
   const addTag = (name: string) => {
     editor.insertInlineContent([{ type: 'tag', props: { name } }, ' '])
     if (!person || person.tags.includes(name)) return
-    api(`persons/${person.id}`, { method: 'PATCH', json: { tags: [...person.tags, name] } }).then(() => qc.invalidateQueries({ queryKey: ['graph'] })).catch(() => notify(t('Could not save')))
+    api(`persons/${person.id}`, { method: 'PATCH', json: { tags: [...person.tags, name] } }).then(() => qc.invalidateQueries({ queryKey: qk.graph })).catch(() => notify(t('Could not save')))
   }
   const createSource = async () => {
     const name = newSource.trim()
     if (!name || !person || !sourceFor) return
-    const id = Math.random().toString(36).slice(2, 10)
+    const id = newId()
     await api(`persons/${person.id}`, { method: 'PATCH', json: { sources: [...sources, { id, title: name, ref: '', page: '', url: '', reliability: 'copy' }] } })
-    qc.invalidateQueries({ queryKey: ['graph'] })
+    qc.invalidateQueries({ queryKey: qk.graph })
     setNewSource('')
     cite(sourceFor.id, id, name)
   }
@@ -506,8 +534,8 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
     try {
       const made = await api<PageMeta>('pages', { json: { personId, title: '', parentPageId: page.id } })
       qc.setQueryData<PageMeta[]>(['pages', personId], (old) => (old && !old.some((p) => p.id === made.id) ? [...old, made] : old))
-      qc.invalidateQueries({ queryKey: ['pages', personId] })
-      qc.invalidateQueries({ queryKey: ['history'] })
+      qc.invalidateQueries({ queryKey: qk.pagesOf(personId) })
+      qc.invalidateQueries({ queryKey: qk.history })
       putPageLink(made.id, at)
     } catch {
       notify(t('Could not save'))
@@ -550,11 +578,11 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
       }}
     >
       {offer && <DraftOffer at={offer.at} newer={offer.base < page.updatedAt && offer.baseHash !== hashText(page.content)} onRestore={restoreDraft} onDiscard={discardDraft} onCompare={compare} />}
-      <div data-page-head="" className={`flex items-start gap-1 pb-2 pt-4 font-serif text-[1.9rem] font-medium leading-[1.15] @lg/pages:text-[2.4rem] ${canEdit ? 'pl-12 pr-3 [@media(hover:none)]:px-3' : 'px-3'}`}>
+      <div data-page-head="" className={`flex items-start gap-1 pb-2 pt-4 font-serif text-[1.9rem] font-medium leading-[1.45] @lg/pages:text-[2.4rem] ${canEdit ? 'pl-12 pr-3 [@media(hover:none)]:px-3' : 'px-3'}`}>
         <PageIconButton size="title" icon={meta?.icon} canEdit={canEdit && !!meta} onPick={(icon) => meta && actions.icon(meta, icon)} />
         <div className="min-w-0 flex-1">
           {canEdit
-            ? <GrowText value={title} data-page-title="" autoFocus={focusTitle} aria-label={t('Title_name')} placeholder={t('Untitled')} readOnly={!!offer} onChange={(e) => { setTitle(e.target.value); latestTitle.current = e.target.value; if (collab) { typeTitle(e.target.value); onEdited?.() } else schedule() }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
+            ? <GrowText value={title} maxLength={1000} data-page-title="" autoFocus={focusTitle} aria-label={t('Title_name')} placeholder={t('Untitled')} readOnly={!!offer} onChange={(e) => { setTitle(e.target.value); latestTitle.current = e.target.value; if (collab) { typeTitle(e.target.value); onEdited?.() } else schedule() }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
             : <ReadText value={title} />}
         </div>
         {collab && <Collaborators awareness={collab.awareness} />}
@@ -622,12 +650,12 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
         <DialogContent className="max-w-sm gap-2 text-sm" onCloseAutoFocus={(e) => e.preventDefault()}>
           <DialogTitle className="text-base">{sourceFor?.edit ? t('Edit source…') : t('Add source…')}</DialogTitle>
           <div className="flex max-h-[min(320px,45dvh)] flex-col gap-1 overflow-auto">
-            {sources.filter((s) => s.id).map((s) => <button key={s.id} className="break-anywhere rounded px-2 py-1.5 text-left hover:bg-muted" onClick={() => sourceFor && cite(sourceFor.id, s.id!, s.title || t('Untitled'))}>{s.title || t('Untitled')}</button>)}
+            {sources.filter((s) => s.id).map((s) => <Button variant="bare" key={s.id} className="break-anywhere rounded px-2 py-1.5 text-left hover:bg-muted" onClick={() => sourceFor && cite(sourceFor.id, s.id!, s.title || t('Untitled'))}>{s.title || t('Untitled')}</Button>)}
             {!sources.some((s) => s.id) && <p className="px-2 py-1 text-xs text-ink-faint">{t('This person has no sources yet')}</p>}
           </div>
           <form className="flex gap-1 border-t border-border pt-2" onSubmit={(e) => { e.preventDefault(); createSource() }}>
-            <input value={newSource} onChange={(e) => setNewSource(e.target.value)} placeholder={t('New source')} aria-label={t('New source')} className={`${inputClass} flex-1`} />
-            <button className="bar-btn flex-none border border-border" disabled={!newSource.trim()}>{t('Add')}</button>
+            <div className="min-w-0 flex-1"><Input value={newSource} onChange={(e) => setNewSource(e.target.value)} placeholder={t('New source')} aria-label={t('New source')} /></div>
+            <Button type="submit" variant="secondary" className="flex-none" disabled={!newSource.trim()}>{t('Add')}</Button>
           </form>
         </DialogContent>
       </Dialog>

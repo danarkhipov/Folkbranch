@@ -7,6 +7,8 @@ import { DATE_PROBLEM_TEXT, dateProblem } from '@/lib/date-checks'
 import { yearOf, type Contacts, type Person } from '@/lib/types'
 import { GrowText } from './person-fields'
 import { usePlaces } from './places-tab'
+import { Button } from '@/components/ui/button'
+import { qk } from '@/lib/query-keys'
 
 /**
  * Under a place as written: what it belonged to and what it was also called, once someone has said so.
@@ -25,9 +27,9 @@ export function PlaceHint({ text, placeId, onPick }: { text: string; placeId?: s
       <span className="text-xs text-ink-soft break-anywhere">
         {t('several places have this name; which one?')}
         {choices.map((p) => (
-          <button key={p.id} type="button" disabled={!onPick} className="ml-1.5 underline underline-offset-2 hover:text-ink disabled:no-underline" onClick={() => onPick?.(p.id)}>
+          <Button key={p.id} type="button" disabled={!onPick} variant="link" className="ml-1.5 disabled:no-underline" onClick={() => onPick?.(p.id)}>
             {placeChain(p, places).map((x) => x.name).join(' → ')}
-          </button>
+          </Button>
         ))}
       </span>
     )
@@ -36,13 +38,13 @@ export function PlaceHint({ text, placeId, onPick }: { text: string; placeId?: s
     const add = async () => {
       try {
         await api('places', { method: 'POST', json: { name: text.split(',')[0].trim() } })
-        await qc.invalidateQueries({ queryKey: ['places'] })
+        await qc.invalidateQueries({ queryKey: qk.places })
       } catch { notify(t('Not saved. What you wrote is still on this screen. Check the connection and try again.'), [], true) }
     }
     return (
       <span className="text-xs text-ink-soft break-anywhere">
         {t(problem === 'unknown' ? 'not among the places' : 'place has no coordinates')} · {t('the event will not reach the map')}
-        {problem === 'unknown' && canEdit && onPick && <> · <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={add}>{t('add the place')}</button></>}
+        {problem === 'unknown' && canEdit && onPick && <> · <Button type="button" variant="link" onClick={add}>{t('add the place')}</Button></>}
       </span>
     )
   }
@@ -71,7 +73,7 @@ export function DateHint({ date, field, person, what, onFix }: { date: string; f
   return (
     <span role="status" className="text-xs text-rust break-anywhere">
       {t(DATE_PROBLEM_TEXT[problem.kind])}
-      {problem.fix && onFix && <> · <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => onFix(problem.fix!)}>{t('change to')} {d.date(problem.fix)}</button></>}
+      {problem.fix && onFix && <> · <Button type="button" variant="link" onClick={() => onFix(problem.fix!)}>{t('change to')} {d.date(problem.fix)}</Button></>}
     </span>
   )
 }
@@ -82,7 +84,7 @@ const FIELDS: [keyof Contacts, string, string][] = [['phone', 'Phone', '+7 …']
 export function ContactsBlock({ personId }: { personId: string }) {
   const { t, notify } = useApp()
   const qc = useQueryClient()
-  const key = ['contacts', personId]
+  const key = qk.contactsOf(personId)
   const { data } = useQuery({ queryKey: key, queryFn: () => api<Contacts>(`persons/${personId}/contacts`) })
   const [c, setC] = useState<Contacts | null>(null)
   useEffect(() => { if (data) setC(data) }, [data])

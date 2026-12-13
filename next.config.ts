@@ -1,4 +1,6 @@
 import type { NextConfig } from 'next'
+import { PHASE_PRODUCTION_SERVER } from 'next/constants'
+import { readFileSync } from 'node:fs'
 import { buildAbout } from './lib/about-build'
 import { updateUrl } from './lib/site-version'
 
@@ -29,7 +31,7 @@ const config: NextConfig = {
   output: 'standalone',
   devIndicators: false,
   // The server reads a language's file the first time it writes in it (lib/i18n.ts); the files must travel with the build.
-  outputFileTracingIncludes: { '/**': ['./locales/*.json'] },
+  outputFileTracingIncludes: { '/**': ['./locales/*.json', './scripts/demo-portraits/*.webp'] },
   serverExternalPackages: ['better-sqlite3', 'sharp'],
   transpilePackages: ['@blocknote/core', '@blocknote/react', '@blocknote/mantine'],
   async headers() {
@@ -47,4 +49,10 @@ const config: NextConfig = {
     ] }]
   },
 }
-export default config
+// next start reloads this file. Using a fresh timestamp there gives the same chunk two
+// different URLs in the server HTML and the client runtime. Standalone already embeds the config.
+export default function nextConfig(phase: string): NextConfig {
+  if (phase !== PHASE_PRODUCTION_SERVER) return config
+  const built = JSON.parse(readFileSync('.next/required-server-files.json', 'utf8')).config
+  return { ...config, deploymentId: built.deploymentId, env: built.env }
+}

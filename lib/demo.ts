@@ -1,11 +1,17 @@
 // A fictional family, so the app can be tried without real data.
-// The structure is lib/demo-family.ts, the drawn portraits and photos are lib/demo-art.ts, and the words are lib/demo-text.ts.
+// The structure is lib/demo-family.ts, portraits are in scripts/demo-portraits, group scenes in lib/demo-art.ts, and the words are lib/demo-text.ts.
+import { readFile } from 'node:fs/promises'
+import { PORTRAIT_YEARS } from './demo-portraits'
 import { count, sum } from 'drizzle-orm'
-import { groupJpeg, groupScene, portraitJpeg, type Look, type SceneKind } from './demo-art'
+import { groupJpeg, groupScene, type Look, type SceneKind } from './demo-art'
 import { getDb, schema } from './db'
 import { demoOn, demoPeople, demoStorageBytes } from './demo-mode'
 import { DEMO_FAMILY } from './demo-family'
 import type { DemoFamilyData, FactRow, Lang as FamilyLang, PersonRow, PhotoRow, UnionRow } from './demo-family-types'
+import localA from './demo-local-a.json'
+import localB from './demo-local-b.json'
+import localC from './demo-local-c.json'
+import factsTable from './demo-local-facts.json'
 import { TEXTS } from './demo-text'
 import type { Bi, Block, Inline, Texts } from './demo-text-types'
 import { Actor, mutate, newId } from './ops/core'
@@ -18,8 +24,11 @@ import { fullName, type Box, type Lang, type Reliability, type UnionEnd, type Un
 /** The visible words of a mention: the hand-written case form in Russian, else the nominative full name. The link is the person's id, never this label. */
 export const mentionLabel = (x: { as?: string }, lang: Lang, nominative: string): string => (lang === 'ru' && x.as ? x.as : nominative)
 
-/** The summary of the demo's history entry, in the family's two languages. */
-const SUMMARY: Record<FamilyLang, string> = { ru: 'Демо-семья', en: 'Demo family' }
+const SUMMARY = { ru: 'Демо-семья', en: 'Demo family', es: 'Familia de ejemplo', ca: 'Família d’exemple' }
+type LocalText = { note?: string; pages: { title: string; blocks: Block[] }[] }
+const localized: Record<string, Record<'es' | 'ca', LocalText>> = { ...localA, ...localB, ...localC }
+const terms: Record<string, Record<'es' | 'ca', string>> = factsTable
+
 
 /** The kinds the Places screen stores for each level of a place. */
 const PLACE_KIND: Record<'country' | 'region' | 'city', string> = { country: 'Страна', region: 'Область', city: 'Город' }
@@ -45,13 +54,11 @@ export const sceneOf = (photo: PhotoRow): SceneKind => {
   return SCENE_OF_OCCASION.find(([pattern]) => pattern.test(occasion))?.[1] ?? 'yard'
 }
 
-/** A life is drawn from the year the person was about thirty; a person who never got there, in the last year they lived. */
-const LAST_YEAR = 2024
-const AGE_IN_PORTRAIT = 30
 /** A birth year when the family wrote none and no child gives one: the year is a guess, and the portrait is drawn so. */
 const GUESSED_BIRTH = 1950
-/** Where a portrait's face sits in its 480 x 600 picture, as the fractions of the picture the avatar shows (x, y, w, h). */
-const AVATAR_CROP = { x: 0, y: 0.04, w: 1, h: 0.8 }
+const LAST_YEAR = 2024
+// Square portraits are already framed for the avatar.
+const AVATAR_CROP = { x: 0, y: 0, w: 1, h: 1 }
 
 /** How many pictures are drawn at once. */
 const DRAWING = 6
@@ -86,11 +93,6 @@ export function lifeOf(data: DemoFamilyData) {
     const last = Math.max(birth, yearOf(p.death) ?? LAST_YEAR)
     return [p.key, { birth, last }]
   }))
-}
-
-/** The year of a portrait: about thirty, never before the birth or after the death (or 2024 for the living). */
-export function portraitYear(birth: number, last: number) {
-  return Math.min(Math.max(birth + AGE_IN_PORTRAIT, birth), last)
 }
 
 /** Clamps a face box into the photo, so that every tag lies inside [0, 1]. */
@@ -201,13 +203,15 @@ export async function loadDemo(userId: string, name: string, lang: Lang): Promis
 
 async function buildDemo(userId: string, name: string, lang: Lang, stored: string[]): Promise<DemoIds> {
   const actor: Actor = { userId, name, role: 'owner', personId: null }
-  // Spanish and Catalan archives get the English family for now.
+  // The Whitlocks share the same names, photos, dates and places in three languages.
+  const locale = lang === 'es' || lang === 'ca' ? lang : null
+  const label = (value: string) => locale ? terms[value]?.[locale] ?? value : value
   const demo: FamilyLang = lang === 'ru' ? 'ru' : 'en'
   const data = DEMO_FAMILY
   const life = lifeOf(data)
   const personByKey = new Map(data.people.map((p) => [p.key, p]))
   const placeByKey = new Map(data.places.map((pl) => [pl.key, pl]))
-  const placeName = (key: string) => (key ? placeByKey.get(key)!.names[demo].name : '')
+  const placeName = (key: string) => (key ? label(placeByKey.get(key)!.names[demo].name) : '')
   // The full name the page's language writes: with the patronymic where that language has one.
   const personName = (key: string) => {
     const n = personByKey.get(key)!.names[demo]
@@ -218,8 +222,10 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
   // The rows are written in one change below.
   const portraitPictures = await inPool(data.people, DRAWING, async (p) => {
     const { birth, last } = life.get(p.key)!
-    const year = portraitYear(birth, last)
-    return { key: p.key, year, name: `${personName(p.key)}.jpg`, jpeg: await portraitJpeg({ key: p.key, sex: p.sex, age: year - birth, year }) }
+    const year = PORTRAIT_YEARS[p.key]
+    if (!Number.isInteger(year) || year < birth || year > last) throw new Error(`Invalid portrait year for ${p.key}`)
+    const bytes = await readFile(`scripts/demo-portraits/${p.key}.webp`)
+    return { key: p.key, year, name: `${personName(p.key)}.webp`, bytes }
   })
   const photoPictures = await inPool(data.photos ?? [], DRAWING, async (photo) => {
     const members = membersOf(photo, data, life)
@@ -228,10 +234,10 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
   })
   // The room is known now, before any picture is stored: the storage cap counts the stored bytes, and a picture kept
   // here is not in the archive yet, so the cap cannot see the pictures of this load one by one.
-  checkDemoBytesRoom([...portraitPictures, ...photoPictures].reduce((n, pic) => n + pic.jpeg.length, 0))
+  checkDemoBytesRoom(portraitPictures.reduce((n, pic) => n + pic.bytes.length, 0) + photoPictures.reduce((n, pic) => n + pic.jpeg.length, 0))
   const portraits = new Map<string, { media: StoredUpload; year: number }>()
-  for (const { key, year, name, jpeg } of portraitPictures) {
-    const media = await storeUpload(jpeg, name, userId)
+  for (const { key, year, name, bytes } of portraitPictures) {
+    const media = await storeUpload(bytes, name, userId)
     stored.push(media.id)
     portraits.set(key, { media, year })
   }
@@ -260,28 +266,28 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
     return { type: 'image', props: { url: `/api/v1/media/${mediaOfPhoto(b.img)}/file?size=medium`, caption: b.caption ?? '', previewWidth: 520 } }
   }
 
-  return mutate(actor, { summary: SUMMARY[demo] }, (c) => {
+  return mutate(actor, { summary: SUMMARY[locale ?? demo] }, (c) => {
     // Places the way the Places screen saves them, so the cards' words find their points on the map.
     const placeIds = new Map<string, string>()
     for (const pl of data.places) {
       const id = newId()
       const names = pl.names[demo]
-      c.insert('places', { id, name: names.name, kind: PLACE_KIND[pl.kind], parentId: pl.parent ? placeIds.get(pl.parent)! : null, otherNames: JSON.stringify(names.other ? [{ name: names.other.name, years: names.other.years }] : []), lat: names.lat, lon: names.lon, note: '', updatedAt: Date.now() })
+      c.insert('places', { id, name: label(names.name), kind: PLACE_KIND[pl.kind], parentId: pl.parent ? placeIds.get(pl.parent)! : null, otherNames: JSON.stringify(names.other ? [{ name: names.other.name, years: names.other.years }] : []), lat: names.lat, lon: names.lon, note: '', updatedAt: Date.now() })
       placeIds.set(pl.key, id)
     }
 
     const ids = new Map<string, string>()
     for (const p of data.people) {
       const n = p.names[demo]
-      const facts = data.facts.filter((f) => f.person === p.key).map((f) => ({ kind: translate(lang, f.kind), date: f.date, place: placeName(f.place), note: f.note[demo] }))
+      const facts = data.facts.filter((f) => f.person === p.key).map((f) => ({ kind: translate(lang, f.kind), date: f.date, place: placeName(f.place), note: label(f.note[demo]) }))
       // The nickname goes in the field the app shows as "nickname, baptismal name". The person's note is kept as a source of the record.
       const note = TEXTS[p.key]?.note
-      const sources = note ? [{ id: newId(), title: note[demo], ref: '', page: '', url: '', reliability: RELIABILITY[p.certainty] }] : []
+      const sources = note ? [{ id: newId(), title: locale ? localized[p.key][locale].note! : note[demo], ref: '', page: '', url: '', reliability: RELIABILITY[p.certainty] }] : []
       const id = insertPerson(c, {
         givenName: n.given, surname: n.surname, maidenName: n.maiden ?? '', patronymic: n.patronymic ?? '', otherNames: n.nick ?? '', sex: p.sex,
         birthDate: p.birth, birthPlace: placeName(p.birthPlace), deathDate: p.death, deathPlace: placeName(p.deathPlace), certainty: p.certainty, facts,
-        tags: tagsOf(p, data.facts, demo), sources,
-        markers: (data.markers ?? []).filter((m) => m.person === p.key).map((m) => ({ id: newId(), kind: m.kind, ...(m.from ? { from: m.from } : {}), ...(m.to ? { to: m.to } : {}), ...(m.note[demo] ? { note: m.note[demo] } : {}) })),
+        tags: tagsOf(p, data.facts, demo).map(label), sources,
+        markers: (data.markers ?? []).filter((m) => m.person === p.key).map((m) => ({ id: newId(), kind: m.kind, ...(m.from ? { from: m.from } : {}), ...(m.to ? { to: m.to } : {}), ...(m.note[demo] ? { note: label(m.note[demo]) } : {}) })),
       })
       ids.set(p.key, id)
     }
@@ -303,7 +309,7 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
     // Each photo with its caption, date and place, and a tag for each face the drawing found.
     for (const photo of data.photos ?? []) {
       const { media, faces } = photos.get(photo.id)!
-      c.insert('media', { ...media, caption: photo.caption[demo], date: photo.year, place: placeName(photo.place) })
+      c.insert('media', { ...media, caption: label(photo.caption[demo]), date: photo.year, place: placeName(photo.place) })
       for (const f of faces) c.insert('mediaTags', { id: newId(), mediaId: media.id, personId: ids.get(f.person)!, ...f.box })
     }
 
@@ -313,13 +319,14 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
       if (!personId) throw new Error(`the demo text names ${key}, who is not in the family`)
       const pageIds = new Map<string, string>()
       text.pages.forEach((page, i) => {
+        const translation = locale ? localized[key][locale].pages[i] : null
         const id = insertPage(c, {
           personId,
-          title: page.title[demo],
+          title: translation ? translation.title : page.title[demo],
           icon: page.icon,
           parentPageId: page.parent ? pageIds.get(page.parent)! : null,
           position: i + 1,
-          content: page.blocks[demo].map((b) => block(b, ids)),
+          content: (translation ? translation.blocks : page.blocks[demo]).map((b) => block(b, ids)),
         })
         pageIds.set(page.id, id)
       })

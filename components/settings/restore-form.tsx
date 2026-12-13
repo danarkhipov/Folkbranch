@@ -1,7 +1,10 @@
 'use client'
+import { FileInput } from '@/components/ui/file-input'
 import { useRef, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { Loader } from '../ui/loader'
+import { Button } from '@/components/ui/button'
+import { serverUp } from '@/lib/http'
 
 type Stage = { name: 'idle' } | { name: 'chosen'; file: File } | { name: 'sending'; percent: number } | { name: 'waiting'; login: string | null } | { name: 'ready'; login: string | null }
 
@@ -27,7 +30,7 @@ function send(file: File, code: string | undefined, onPercent: (n: number) => vo
 async function serverBack() {
   await new Promise((r) => setTimeout(r, 1500))
   for (let i = 0; i < 120; i++) {
-    if (await fetch('/api/health', { cache: 'no-store' }).then((r) => r.ok).catch(() => false)) return
+    if (await serverUp()) return
     await new Promise((r) => setTimeout(r, 1000))
   }
 }
@@ -52,16 +55,16 @@ export function RestoreForm({ t, warning, code }: { t: (key: string) => string; 
   return (
     <div className="flex flex-col gap-2">
       {stage.name === 'idle' && (
-        <button type="button" className="bar-btn self-start border border-border" onClick={() => input.current?.click()}><Upload size={14} /> {t('Choose a copy file')}</button>
+        <Button type="button" variant="secondary" className="self-start" onClick={() => input.current?.click()}><Upload size={14} /> {t('Choose a copy file')}</Button>
       )}
-      <input ref={input} hidden type="file" accept=".zip,application/zip" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) setStage({ name: 'chosen', file }) }} />
+      <FileInput ref={input} accept=".zip,application/zip" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) setStage({ name: 'chosen', file }) }} />
       {stage.name === 'chosen' && (
         <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive/40 p-3">
           <p className="text-sm">{stage.file.name}</p>
           <p className="text-sm">{warning}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="bar-btn on !bg-destructive" onClick={() => start(stage.file)}>{t('Restore from this file')}</button>
-            <button type="button" data-settings-cancel className="bar-btn border border-border" onClick={() => setStage({ name: 'idle' })}>{t('Cancel')}</button>
+            <Button type="button" variant="primary" tone="danger" onClick={() => start(stage.file)}>{t('Restore from this file')}</Button>
+            <Button type="button" data-settings-cancel variant="secondary" onClick={() => setStage({ name: 'idle' })}>{t('Cancel')}</Button>
           </div>
         </div>
       )}
@@ -71,7 +74,7 @@ export function RestoreForm({ t, warning, code }: { t: (key: string) => string; 
       {stage.name === 'ready' && (
         <div role="status" className="flex flex-col gap-2 text-sm">
           <p>{t('The archive is restored.')}</p>
-          {stage.login ? <a className="bar-btn on self-start" href={stage.login}>{t('Sign in to the archive')}</a> : <a className="bar-btn on self-start" href="/">{t('Open the archive')}</a>}
+          {stage.login ? <Button asChild variant="primary" className="self-start"><a href={stage.login}>{t('Sign in to the archive')}</a></Button> : <Button asChild variant="primary" className="self-start"><a href="/">{t('Open the archive')}</a></Button>}
         </div>
       )}
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}

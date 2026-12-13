@@ -4,10 +4,10 @@
 import { nanoid } from 'nanoid'
 import { z } from 'zod'
 import { can, OpError, requireRole, type Actor } from '@/lib/ops/core'
-import { getPage } from '@/lib/ops/pages'
+import { assertPageVisible } from '@/lib/ops/pages'
 import { push } from '@/lib/sync-server/push'
 import { archiveEpoch, Restored } from '@/lib/sync-server/epoch'
-import { applyAwareness, applyEdit, collabOn, EpochChanged, fromB64, join, leave, persist } from '@/lib/sync-server/doc-store'
+import { applyAwareness, applyEdit, collabOn, EpochChanged, fromB64, join, persist } from '@/lib/sync-server/doc-store'
 import { STREAM_HEADERS } from '@/lib/live'
 import { CLIENT_HEADER, parseClient } from '@/lib/sync/protocol'
 import { human, type Route } from '../router'
@@ -24,7 +24,7 @@ const MAX_BACKLOG = 200
 function mayEdit(actor: Actor, pageId: string) {
   if (!collabOn()) throw new OpError(404, 'shared editing is off')
   if (!can(actor, 'editor')) throw new OpError(403, 'readers read the page as text')
-  getPage(actor, pageId)
+  assertPageVisible(actor, pageId)
 }
 
 const edit = z.object({
@@ -54,6 +54,7 @@ export const syncRoutes: Route[] = [
     const encoder = new TextEncoder()
     const id = query.get('client')?.slice(0, 40) || nanoid(10)
     const sv = query.get('sv')
+    let disconnect: () => void
     let closed = false
     const stream = new ReadableStream({
       start(out) {
@@ -70,17 +71,18 @@ export const syncRoutes: Route[] = [
           out.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
         }
         try {
-          join(params.id, { id, userId: actor.userId, send, close }, sv ? fromB64(sv) : undefined)
+          disconnect = join(params.id, { id, userId: actor.userId, send, close }, sv ? fromB64(sv) : undefined)
         } catch (e) {
           send('error', { error: (e as Error).message })
           close()
           return
         }
-        timers.ping = setInterval(() => { try { send('ping', {}) } catch { leave(params.id, id) } }, PING_MS).unref()
-        timers.life = setTimeout(() => leave(params.id, id), MAX_LIFE_MS).unref()
-        req.signal.addEventListener('abort', () => leave(params.id, id), { once: true })
+        timers.ping = setInterval(() => { try { send('ping', {}) } catch { disconnect() } }, PING_MS).unref()
+        timers.life = setTimeout(disconnect, MAX_LIFE_MS).unref()
+        if (req.signal.aborted) disconnect()
+        else req.signal.addEventListener('abort', disconnect, { once: true })
       },
-      cancel() { leave(params.id, id) },
+      cancel() { disconnect?.() },
     })
     return new Response(stream, { headers: STREAM_HEADERS })
   }),

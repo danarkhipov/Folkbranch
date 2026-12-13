@@ -4,12 +4,12 @@ import { archiveLang } from './app-config'
 import { factWords } from '../fact-kinds'
 import MiniSearch from 'minisearch'
 import { z } from 'zod'
-import { dataStamp } from '../db'
+import { searchStamp } from '../db'
 import { blocksToMarkdown } from '../markdown'
 import { lifeYearsData, shownTags, type Person } from '../types'
 import { seesOnlyPublic, type Actor } from './core'
-import { listAllMedia } from './media'
-import { readablePages } from './pages'
+import { searchableMedia } from './media'
+import { getPage, iterateReadablePages } from './pages'
 import { getGraph } from './people'
 import { searchPeople } from './people-search'
 
@@ -22,23 +22,25 @@ const personText = (p: Person) => [
   p.claims.map((c) => `${c.value} ${c.reason}`).join(' '),
 ].join(' ')
 
-interface Doc { id: string; kind: 'person' | 'page' | 'photo'; refId: string; personId: string | null; title: string; text: string }
+interface Doc { id: string; kind: 'person' | 'page' | 'photo'; refId: string; personId: string | null; title: string; text: string; preview?: string }
 
 const shared = globalThis as unknown as { __folkbranchArchive?: { stamp: string; index: MiniSearch<Doc> } }
 
 /** Built once per change for those who see everything. Others see less, so theirs is built for them. */
 function archiveIndex(actor: Actor) {
-  const stamp = dataStamp()
+  const stamp = searchStamp()
   const reusable = !seesOnlyPublic(actor) && !actor.guest
   if (reusable && stamp && shared.__folkbranchArchive?.stamp === stamp) return shared.__folkbranchArchive.index
   const people = getGraph(actor).persons.filter((p) => !p.hidden)
-  const docs: Doc[] = [
-    ...people.map((p): Doc => ({ id: `person:${p.id}`, kind: 'person', refId: p.id, personId: p.id, title: fullName(p), text: personText(p) })),
-    ...readablePages(actor).map((p): Doc => ({ id: `page:${p.id}`, kind: 'page', refId: p.id, personId: p.personId, title: p.title, text: blocksToMarkdown(JSON.parse(p.content)) })),
-    ...listAllMedia(actor, 100_000).map((m): Doc => ({ id: `photo:${m.id}`, kind: 'photo', refId: m.id, personId: m.tags[0]?.personId ?? null, title: m.originalName, text: `${m.caption} ${m.date} ${m.place}` })),
-  ]
-  const index = new MiniSearch<Doc>({ fields: ['title', 'text'], storeFields: ['kind', 'refId', 'personId', 'title', 'text'], processTerm: (t) => normal(t) })
-  index.addAll(docs)
+  const index = new MiniSearch<Doc>({
+    fields: ['title', 'text'], storeFields: ['kind', 'refId', 'personId', 'title', 'preview'],
+    // Keep the terms but no second copy of every biography. Only returned hits need snippets.
+    extractField: (doc, field) => field === 'preview' ? (doc.kind === 'page' ? undefined : doc.text) : doc[field as keyof Doc],
+    processTerm: normal,
+  })
+  for (const p of people) index.add({ id: `person:${p.id}`, kind: 'person', refId: p.id, personId: p.id, title: fullName(p), text: personText(p) })
+  for (const p of iterateReadablePages(actor)) index.add({ id: `page:${p.id}`, kind: 'page', refId: p.id, personId: p.personId, title: p.title, text: blocksToMarkdown(JSON.parse(p.content)) })
+  for (const m of searchableMedia(actor)) index.add({ id: `photo:${m.id}`, kind: 'photo', refId: m.id, personId: m.personIds[0] ?? null, title: m.originalName, text: `${m.caption} ${m.date} ${m.place}` })
   if (reusable && stamp) shared.__folkbranchArchive = { stamp, index }
   return index
 }
@@ -50,7 +52,11 @@ export function searchArchive(actor: Actor, query: string, limit = 20) {
   // Every word if possible, any word otherwise.
   const every = index.search(query, { ...options, combineWith: 'AND' })
   const hits = every.length ? every : index.search(query, options)
-  return { total: hits.length, results: hits.slice(0, limit).map((h) => ({ kind: h.kind, id: h.refId, personId: h.personId, title: h.title, snippet: snippet(h.text, h.terms) })) }
+  const results = hits.slice(0, limit).map((h) => {
+    const text = h.kind === 'page' ? blocksToMarkdown(JSON.parse(getPage(actor, h.refId).content)) : h.preview
+    return { kind: h.kind, id: h.refId, personId: h.personId, title: h.title, snippet: snippet(text, h.terms) }
+  })
+  return { total: hits.length, results }
 }
 
 function snippet(text: string, terms: string[]) {

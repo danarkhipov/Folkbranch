@@ -9,11 +9,24 @@ import type { Graph, HistoryEntry, Lang, Me, Person } from './types'
 import { translate } from './i18n'
 import { useTable } from './i18n-load'
 import { drawnAvatar } from './avatar'
+import { activeApiTransport, type ApiInit } from './api-transport'
+import { demoAvatar } from './browser-demo/avatars'
+import { demoMediaUrl } from './browser-demo/media-url'
+
 import { flushSaves } from './save-queue'
 import { retryAfterSeconds } from './sync/retry'
 import { settledSync, sync } from './sync'
+import { qk } from '@/lib/query-keys'
+import { errorOf } from '@/lib/http'
 
-export async function api<T = any>(path: string, init?: { method?: string; json?: unknown; body?: BodyInit; signal?: AbortSignal; keepalive?: boolean }): Promise<T> {
+// Tie the validator to this exact response, never to another account or an optimistic copy.
+const graphTags = new WeakMap<object, string>()
+export const matchesGraph = (data: unknown, tag?: string) =>
+  !!tag && !!data && typeof data === 'object' && graphTags.get(data) === tag
+
+export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
+  const transport = activeApiTransport()
+  if (transport) return transport(path, init) as Promise<T>
   // An undo or a rollback reads the archive as it is: what the editor still holds goes first, so the undo takes back the page's latest edit and no later text is left behind it.
   if (/^history\/[^/]+\/(undo|rollback|undo-person)$/.test(path)) await Promise.all([flushSaves(), settledSync()])
   const res = await fetch(`/api/v1/${path}`, {
@@ -23,8 +36,11 @@ export async function api<T = any>(path: string, init?: { method?: string; json?
     signal: init?.signal,
     keepalive: init?.keepalive,
   })
-  if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => null))?.error ?? res.statusText), { status: res.status, retryAfter: retryAfterSeconds(res.headers.get('retry-after')) })
-  return res.json()
+  if (!res.ok) throw await errorOf(res)
+  const data = await res.json()
+  const tag = path === 'graph' && res.headers.get('etag')
+  if (tag && data && typeof data === 'object') graphTags.set(data, tag)
+  return data
 }
 
 export { retryAfterSeconds }
@@ -87,7 +103,7 @@ export const useTr = (lang: Lang) => {
 export const lastChangeId = async () => (await api<HistoryEntry[]>('history?limit=1'))[0]?.id
 
 /** The live channel refreshes these, so there is nothing to poll. */
-export const useProposals = (enabled: boolean) => useQuery({ queryKey: ['proposals'], queryFn: () => api<Proposal[]>('proposals'), enabled })
+export const useProposals = (enabled: boolean) => useQuery({ queryKey: qk.proposals, queryFn: () => api<Proposal[]>('proposals'), enabled })
 
 export function useWrite<V = void, R = unknown>(fn: (v: V) => Promise<R>, also: unknown[][] = [], onError?: (e: Error) => void, opts: { outbox?: boolean } = {}) {
   const qc = useQueryClient()
@@ -99,8 +115,8 @@ export function useWrite<V = void, R = unknown>(fn: (v: V) => Promise<R>, also: 
     // Nothing fails in silence: a person who sees no message believes it worked.
     onError: onError ?? (() => app?.notify(app.t('That did not work. Check the connection and try again.'), [], true)),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['graph'] })
-      qc.invalidateQueries({ queryKey: ['history'] })
+      qc.invalidateQueries({ queryKey: qk.graph })
+      qc.invalidateQueries({ queryKey: qk.history })
       also.forEach((queryKey) => qc.invalidateQueries({ queryKey }))
     },
   })
@@ -137,12 +153,17 @@ export const undoFailure = (e: unknown, t: (key: string) => string) =>
   (e as { status?: number }).status === 409 ? t('This was changed later. Undo the newer edit first') : `${t('Could not save')}: ${(e as Error).message}`
 
 /** The person's photo, or a drawn portrait when there is none. */
-export const avatarUrl = (p: Person) => (p.avatarMediaId ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : drawnAvatar(p))
-export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') => `/api/v1/media/${id}/file?size=${size}`
+export const avatarUrl = (p: Person) => {
+  if (!p.avatarMediaId) return drawnAvatar(p)
+  const local = demoAvatar(p.avatarMediaId)
+  return local === null ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : local ?? drawnAvatar(p)
+}
+export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') =>
+  activeApiTransport() ? demoMediaUrl(id, size) : `/api/v1/media/${id}/file?size=${size}`
 
 /** Where a link made now should lead: the outside address while ./folkbranch share is on, or this page's own. */
 export function useLinkOrigin() {
-  const { data } = useQuery({ queryKey: ['link-address'], queryFn: () => api<{ address: string | null }>('link-address') })
+  const { data } = useQuery({ queryKey: qk.linkAddress, queryFn: () => api<{ address: string | null }>('link-address') })
   return data?.address ?? (typeof location === 'undefined' ? '' : location.origin)
 }
 

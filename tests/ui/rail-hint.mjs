@@ -4,7 +4,6 @@
 import { browser, finish, ok, open, O, shot, sleep } from './lib.mjs'
 
 const HINT = 'Who lived where, year by year.'
-const PRESSED = 'rgb(239, 233, 220)'
 const br = await browser()
 
 // The card's close button used to lie over the map button once the card was expanded; the card's header has moved since,
@@ -36,8 +35,8 @@ async function vanishingTap(page, label, tap) {
   const hints = await page.locator('#hint-box').count()
   ok(`${label}: after the tap, no hint stays on the rail`, hints === 0, hints ? await page.locator('#hint-box').innerText() : '')
   const bg = await map.evaluate((el) => getComputedStyle(el).backgroundColor)
-  ok(`${label}: after the tap, the map button does not look pressed`, bg === before || bg !== PRESSED, `${bg} (before the tap ${before})`)
-  return { map, x, y }
+  ok(`${label}: after the tap, the map button does not look pressed`, bg === before, `${bg} (before the tap ${before})`)
+  return { map, x, y, before }
 }
 
 {
@@ -57,12 +56,13 @@ async function vanishingTap(page, label, tap) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   }
   ok('touch laptop: the window hovers with a fine pointer', await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches))
-  const { map, x, y } = await vanishingTap(page, 'touch laptop', finger)
+  const { map, x, y, before } = await vanishingTap(page, 'touch laptop', finger)
   // The same mouse a moment later is a mouse again: the hint comes, so it was the tap that kept it away.
   await page.mouse.move(x, y + 60)
   await sleep(200)
   await map.hover()
   await sleep(500)
+  ok('touch laptop: moving the mouse later highlights the map button', await map.evaluate((el) => getComputedStyle(el).backgroundColor) !== before)
   ok('touch laptop: a mouse that comes later still gets the hint', (await page.locator('#hint-box').count()) === 1)
   ok('no script error on a touch laptop', errors.length === 0, errors.join(' | '))
   await ctx.close()

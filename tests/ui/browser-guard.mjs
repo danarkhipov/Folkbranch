@@ -4,11 +4,14 @@
 import { chromium } from 'playwright-core'
 
 if (process.env.FG_CHANNEL === 'bundled') {
-  const launch = chromium.launch.bind(chromium)
-  chromium.launch = (options = {}, ...rest) => {
+  const bundled = (options = {}) => {
     const own = { ...options }
     delete own.channel
     delete own.executablePath
-    return launch({ ...own, args: [...(own.args ?? []), '--use-mock-keychain', '--password-store=basic'] }, ...rest)
+    return { ...own, headless: true, args: [...(own.args ?? []), '--use-mock-keychain', '--password-store=basic'] }
   }
+  const launch = chromium.launch.bind(chromium)
+  chromium.launch = (options) => launch(bundled(options))
+  const persistent = chromium.launchPersistentContext.bind(chromium)
+  chromium.launchPersistentContext = (dir, options) => persistent(dir, bundled(options))
 }

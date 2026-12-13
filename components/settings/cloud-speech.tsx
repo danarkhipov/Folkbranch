@@ -5,11 +5,16 @@ import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FlaskConical, KeyRound, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Section } from '@/components/ui/section'
+import { Section, Disclosure } from '@/components/ui/section'
 import { Select } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
 import { PayChoice, PlanLines, type Pay } from '../plan-badge'
 import { STT_PRESETS, sttPreset, type SttId, type SttPreset } from '@/lib/transcribe/presets'
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { CheckRow } from '@/components/ui/checkbox'
+import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
+import { qk } from '@/lib/query-keys'
 
 interface Status {
   presets: SttPreset[]
@@ -18,14 +23,13 @@ interface Status {
   usage: { month: string; minutes: number; dollars: number; requests: number; unpriced: number }
 }
 
-const input = 'h-9 w-full rounded-lg border border-input bg-white px-3 text-sm text-ink'
 const hour = (p: SttPreset['models'][number], t: (k: string) => string) => (p.perMinute === null ? null : p.perMinute === 0 ? t('free') : t('{price} an hour').replace('{price}', `$${(p.perMinute * 60).toFixed(2)}`))
 
 /** Where the owner connects one speech service for everyone and pays for it. Editors only use it. */
 export function CloudSpeech() {
   const { t, confirm: ask, lang } = useApp()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['stt'], queryFn: () => api<Status>('transcription') })
+  const { data } = useQuery({ queryKey: qk.stt, queryFn: () => api<Status>('transcription') })
   const [provider, setProvider] = useState<SttId | ''>('')
   const [model, setModel] = useState('')
   const [key, setKey] = useState('')
@@ -43,7 +47,7 @@ export function CloudSpeech() {
   if (!data) return null
   const preset = provider ? sttPreset(provider)! : null
   const locked = cur?.source === 'server'
-  const refresh = () => qc.invalidateQueries({ queryKey: ['stt'] }).then(() => qc.invalidateQueries({ queryKey: ['stt-info'] }))
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.stt }).then(() => qc.invalidateQueries({ queryKey: qk.sttInfo }))
   const run = async (what: string, fn: () => Promise<unknown>, done: string) => {
     setBusy(what); setMessage(null)
     try { await fn(); await refresh(); setKey(''); setMessage({ text: t(done), bad: false }) } catch (e) { setMessage({ text: (e as Error).message, bad: true }) } finally { setBusy('') }
@@ -70,50 +74,43 @@ export function CloudSpeech() {
           <>
             <h3 className="text-[15px] font-semibold">{cur ? t('Change the service') : t('Connect a cloud service')}</h3>
             <PayChoice value={pay} onChange={(v) => { setPay(v); if (v === 'free' && !preset?.free) { const first = STT_PRESETS.find((p) => p.free); if (first) { setProvider(first.id); setModel('') } } }} />
-            <div role="radiogroup" aria-label={t('Service')} className="grid gap-2 @md:grid-cols-2">
+            <ChoiceGroup label={t('Service')} value={provider} onChange={(id) => { setProvider(id as SttId); setModel(''); setSame(!!cur && cur.provider === id && cur.sameKey); setMessage(null) }}>
               {STT_PRESETS.filter((p) => pay !== 'free' || p.free).map((p) => (
-                <button key={p.id} role="radio" aria-checked={provider === p.id} type="button" onClick={() => { setProvider(p.id); setModel(''); setSame(!!cur && cur.provider === p.id && cur.sameKey); setMessage(null) }} className={`rounded-lg border p-2.5 text-left transition-colors ${provider === p.id ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>
-                  <b className="block font-medium">{t(p.label)}</b>
-                  <span className="block text-xs text-ink-soft">{t(p.pitch)}</span>
+                <ChoiceCard key={p.id} value={p.id} title={t(p.label)} description={t(p.pitch)}>
                   <PlanLines free={p.free} show={pay} />
-                </button>
+                </ChoiceCard>
               ))}
-            </div>
+            </ChoiceGroup>
             {!preset ? <p className="text-xs text-ink-soft">{t('Choose a service above to set its model and key.')}</p> : <>
             {preset.id === 'custom' ? (
-              <label className="flex flex-col gap-1 text-xs text-ink-soft">
-              {t('Model_model')}
-              {preset.id === 'custom' ? <input className={`${input} font-mono`} aria-label={t('Model_model')} value={model} placeholder="whisper-1" onChange={(e) => setModel(e.target.value)} /> : (
+              <Field label={t('Model_model')}>
+              {preset.id === 'custom' ? <Input mono aria-label={t('Model_model')} value={model} placeholder="whisper-1" onChange={(e) => setModel(e.target.value)} /> : (
                 <Select aria-label={t('Model_model')} value={model} onChange={setModel} options={[...(preset.id === 'custom' ? [] : [{ value: '', label: t('newest tested') }]), ...preset.models.map((m) => ({ value: m.id, label: `${t(m.label)}${hour(m, t) ? ` · ${hour(m, t)}` : ''}` }))]} />
               )}
               {preset.models.find((m) => m.id === model)?.note && <span>{t(preset.models.find((m) => m.id === model)!.note!)}</span>}
-            </label>
+              </Field>
             ) : (
-              <details>
-                <summary className="cursor-pointer text-xs text-ink-soft">{t('For experts: choose the model yourself_model')}</summary>
+              <Disclosure title={t('For experts: choose the model yourself_model')}>
                 <div className="mt-2 flex flex-col gap-1">
                   <p className="text-xs text-ink-soft">{t('If you do not choose, the tested model is used, and the app picks up a newer one of the same line by itself.')}</p>
-                  <label className="flex flex-col gap-1 text-xs text-ink-soft">
-              {t('Model_model')}
+                  <Field label={t('Model_model')}>
               <Select aria-label={t('Model_model')} value={model} onChange={setModel} options={[{ value: '', label: t('newest tested') }, ...preset.models.map((m) => ({ value: m.id, label: `${t(m.label)}${hour(m, t) ? ` · ${hour(m, t)}` : ''}` }))]} />
               {preset.models.find((m) => m.id === model)?.note && <span>{t(preset.models.find((m) => m.id === model)!.note!)}</span>}
-            </label>
+                  </Field>
                 </div>
-              </details>
+              </Disclosure>
             )}
-            {preset.id === 'custom' && <label className="flex flex-col gap-1 text-xs text-ink-soft">{t('Server address')}<input className={input} aria-label={t('Server address')} value={baseUrl} placeholder="http://192.168.1.10:8000/v1" onChange={(e) => setBaseUrl(e.target.value)} /></label>}
-            {canBorrow && <label className="flex items-center gap-2 text-xs"><input type="checkbox" className="accent-[var(--ink)]" checked={same} onChange={(e) => setSame(e.target.checked)} />{t('Use the assistant\'s key: the same service, nothing to paste')}</label>}
+            {preset.id === 'custom' && <Field label={t('Server address')}><Input aria-label={t('Server address')} value={baseUrl} placeholder="http://192.168.1.10:8000/v1" onChange={(e) => setBaseUrl(e.target.value)} /></Field>}
+            {canBorrow && <CheckRow className="text-xs text-ink-soft" checked={same} onChange={(e) => setSame(e.target.checked)} label={t('Use the assistant\'s key: the same service, nothing to paste')} />}
             {!same && (
-              <label className="flex flex-col gap-1 text-xs text-ink-soft">
-                {t('Service key')}
-                <input className={`${input} font-mono`} type="password" autoComplete="off" aria-label={t('Service key')} value={key} placeholder={cur && cur.provider === provider && cur.keyEnding ? `…${cur.keyEnding} (${t('leave empty to keep it')})` : t('Paste the key')} onChange={(e) => setKey(e.target.value)} />
+              <Field label={t('Service key')}>
+                <Input mono type="password" autoComplete="off" aria-label={t('Service key')} value={key} placeholder={cur && cur.provider === provider && cur.keyEnding ? `…${cur.keyEnding} (${t('leave empty to keep it')})` : t('Paste the key')} onChange={(e) => setKey(e.target.value)} />
                 {preset.keysUrl && <a className="underline" href={preset.keysUrl} target="_blank" rel="noreferrer">{t('Where to get a key')}</a>}
-              </label>
+              </Field>
             )}
-            <label className="flex flex-col gap-1 text-xs text-ink-soft">
-              {t('Monthly limit, minutes of recording (0 for none)')}
-              <input className={`${input} max-w-40`} inputMode="numeric" aria-label={t('Monthly limit')} value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} />
-            </label>
+            <Field label={t('Monthly limit, minutes of recording (0 for none)')}>
+              <Input className="max-w-40" inputMode="numeric" aria-label={t('Monthly limit')} value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ''))} />
+            </Field>
             <p className="text-xs text-ink-faint">{t('The recording goes to')}: {t(preset.where)}. {t('Service prices change: see their pages.')} {['openrouter', 'groq'].includes(preset.id) ? t('Tested.') : t('Not tested.')}</p>
             <DataTerms service={preset.id} open />
             <div className="flex flex-wrap gap-2">

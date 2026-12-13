@@ -1,5 +1,5 @@
 'use client'
-import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { select } from 'd3-selection'
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom'
 import { cardBox, CARD_H, type EdgePos, type Layout } from '@/lib/graph/layout'
@@ -24,6 +24,7 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
   const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null)
   /** Set once the person has panned or zoomed; from then on the view is theirs. */
   const moved = useRef(false)
+  const [overview, setOverview] = useState(false)
   const [clipped, setClipped] = useState(false)
   // Only what is in view is on the page; during an animated move, both where it starts and where it ends.
   const [views, setViews] = useState<Box[]>([])
@@ -64,7 +65,7 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
         dropOld.current = setTimeout(() => away(step + 1), DROP_GAP_MS)
       }
       dropOld.current = setTimeout(() => away(1), MOVE_MS)
-    } else startTransition(() => setViews([next]))
+    } else setViews([next])
   }
 
   const apply = (x: number, y: number, k: number) => {
@@ -77,7 +78,9 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
     // sizes, inherited) restyles and lays out each of them. Coming in from a view of the whole chart, the whole chart is
     // still on the page while the move lasts, so this waits for the move's end, when only the cards in view are left.
     const settle = () => {
-      w.classList.toggle('far', k < FAR_ZOOM)
+      const far = k < FAR_ZOOM
+      w.classList.toggle('far', far)
+      setOverview(far)
       // Labels stay readable when zoomed out. Stepped and inherited, so a pan never restyles the cards.
       const lbl = String(Math.round(Math.min(1.3, Math.max(1, 1 / k)) * 20) / 20)
       if (s.getPropertyValue('--lbl') !== lbl) s.setProperty('--lbl', lbl)
@@ -97,7 +100,7 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
     const z = d3zoom<HTMLDivElement, unknown>()
       .scaleExtent([MIN_ZOOM, 2.4])
       .clickDistance(4)
-      .filter((e) => e.type === 'wheel' || (!e.button && !e.target.closest?.('.tools, .link-start, .linkbar') && !(e.type === 'mousedown' && e.target.closest?.('.movable'))))
+      .filter((e) => e.type === 'wheel' || (e.type === 'touchstart' && e.touches.length > 1) || (!e.button && !e.target.closest?.('.tools, .link-start, .linkbar') && !(e.type === 'mousedown' && e.target.closest?.('.movable'))))
       .on('zoom', (e) => {
         if (e.sourceEvent) {
           world.current?.classList.remove('animate')
@@ -141,28 +144,22 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
       const r = document.querySelector(sel)?.getBoundingClientRect()
       return r && r.width > 0 && r.height > 0 ? r : null
     }
-    /** Charges a thing lying over the canvas to the edge it hugs: a tall one to a side, anything else to the top or bottom. */
-    const cover = (r: DOMRect, side?: 'right') => {
-      const gap = 8
-      // The tool rail rides at the right edge of the free area, beside the card's panel, so it is always the right's.
-      if (side) return void (out.right = Math.max(out.right, c.right - r.left + gap))
-      const midX = (r.left + r.right) / 2 - c.left, midY = (r.top + r.bottom) / 2 - c.top
-      // Only the card's panel is a side: the bars lie over the top or the bottom, even when they shrink to a small chip.
-      if (r.height > c.height * 0.6) {
-        if (midX > c.width / 2) out.right = Math.max(out.right, c.right - r.left + gap)
-        else out.left = Math.max(out.left, r.right - c.left + gap)
-      } else if (midY > c.height / 2) out.bottom = Math.max(out.bottom, c.bottom - r.top + gap)
+    const gap = 8
+    for (const sel of ['nav.main-bar', '.bottom-row']) {
+      const r = box(sel)
+      if (!r) continue
+      if ((r.top + r.bottom) / 2 > c.top + c.height / 2) out.bottom = Math.max(out.bottom, c.bottom - r.top + gap)
       else out.top = Math.max(out.top, r.bottom - c.top + gap)
     }
-    for (const sel of ['nav.main-bar', '.bottom-row']) { const r = box(sel); if (r) cover(r) }
     const rail = box('.view-tools:not(.folded)')
-    if (rail) cover(rail, 'right')
-    if (phone && !box('.bottom-row')) out.bottom = Math.max(out.bottom, 96)
+    // Phone controls occupy the top edge in both card states.
+    if (rail && phone) out.top = Math.max(out.top, rail.bottom - c.top + gap)
+    else if (rail) out.right = Math.max(out.right, c.right - rail.left + gap)
     if (panelOpen) {
       const panel = box('aside.panel')
-      if (panel) cover(panel)
-      else if (phone) out.bottom = Math.max(out.bottom, el.clientHeight * 0.62)
-      else out.right = Math.max(out.right, 492)
+      // A tall phone sheet still covers the bottom, even when it fills most of the canvas.
+      if (phone) out.bottom = Math.max(out.bottom, panel ? c.bottom - panel.top + gap : el.clientHeight * 0.62)
+      else out.right = Math.max(out.right, panel ? c.right - panel.left + gap : 492)
     }
     return out
   }
@@ -327,5 +324,5 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
     startAt.current = null
     fit()
   }
-  return { canvas, world, clipped, shown, center, zoomBy, refit, toChart, anchorForEdit, zoom: () => transform.current.k, isFar: () => !!world.current?.classList.contains('far') }
+  return { canvas, world, clipped, overview, shown, center, zoomBy, refit, toChart, anchorForEdit, zoom: () => transform.current.k, isFar: () => !!world.current?.classList.contains('far') }
 }

@@ -9,7 +9,7 @@ import { Actor, Changes, can, mutate, newId, OpError, requireRole, seesOnlyPubli
 import { say } from './app-config'
 import { reconcile } from './merge'
 import { subgraph } from '../graph/select'
-import { assertAgentKeepsVisibility, hiddenFor, hiddenIn, isPrivate, maskPerson } from './privacy'
+import { assertAgentKeepsVisibility, hiddenFor, isPrivate, maskPerson } from './privacy'
 import { renameChronicleMentions } from './chronicle-mentions'
 import { checkMarkers } from './marker-check'
 import { impossibleDate } from './date-range'
@@ -52,9 +52,9 @@ function isLikelyLiving(birthYear: number | null, deathDate: string, deathYear: 
 
 const PERSON_JSON = (r: any) => ({ ...r, tags: JSON.parse(r.tags ?? '[]') as string[], facts: JSON.parse(r.facts ?? '[]') as Fact[], sources: JSON.parse(r.sources ?? '[]') as Source[], claims: JSON.parse(r.claims ?? '[]'), markers: JSON.parse(r.markers ?? '[]') as Marker[] })
 
-const BOOT = Date.now().toString(36)
 interface GraphEntry { stamp: string; graph: Graph; json?: string; hidden?: Map<string, Graph['persons'][number]>; markerRules?: MarkerRules; tieRules?: TieRules }
-const shared = globalThis as unknown as { __folkbranch?: GraphEntry }
+const shared = globalThis as unknown as { __folkbranch?: GraphEntry; __graphBoot?: string }
+const BOOT = (shared.__graphBoot ??= Date.now().toString(36))
 
 /** Everyone and all links as they stand, parsed once per change. Shared by all callers: read it, never change it. */
 function wholeGraph() {
@@ -68,7 +68,7 @@ function wholeGraph() {
     ties: allTies(),
   } as unknown as Graph
   const entry: GraphEntry = { stamp: stamp ?? '', graph }
-  if (process.env.VITEST) deepFreeze(graph)
+  if (typeof process !== 'undefined' && process.env.VITEST) deepFreeze(graph)
   if (stamp) shared.__folkbranch = entry
   return entry
 }
@@ -122,7 +122,11 @@ export function getGraph(actor: Actor): Graph {
 }
 
 /** Everyone masked for this person. */
-export const hiddenPeople = (actor: Actor) => hiddenIn(actor, maskedGraph(actor))
+export function hiddenPeople(actor: Actor) {
+  const hidden = new Set<string>()
+  if (seesOnlyPublic(actor)) for (const p of wholeGraph().graph.persons) if (hiddenFor(actor, p)) hidden.add(p.id)
+  return hidden
+}
 
 /** Whether this person may know that someone has a card open. Asked often, so it builds no graph. */
 export function canSeePerson(actor: Actor, id: string) {
@@ -131,11 +135,16 @@ export function canSeePerson(actor: Actor, id: string) {
   return !maskedOf(entry).has(id) || id === actor.personId
 }
 
+// Also used by the live handshake. Reading the stamp does not build a graph.
+export function graphTag(actor: Actor) {
+  const stamp = dataStamp()
+  return stamp ? `"${BOOT}.${stamp}.${seesOnlyPublic(actor) ? `r${actor.personId}${actor.guest ? `.${actor.userId}.${actor.guest.only?.size}` : ''}` : 'all'}"` : null
+}
+
 /** The graph as sent to a page, with a tag that lets an unchanged one travel as a short "not modified". */
 export function graphForPage(actor: Actor): { etag: string | null; body: () => string } {
   const entry = wholeGraph()
-  const stamp = dataStamp()
-  const etag = stamp ? `"${BOOT}.${stamp}.${seesOnlyPublic(actor) ? `r${actor.personId}${actor.guest ? `.${actor.userId}.${actor.guest.only?.size}` : ''}` : 'all'}"` : null
+  const etag = graphTag(actor)
   return { etag, body: () => (seesOnlyPublic(actor) ? JSON.stringify(getGraph(actor)) : (entry.json ??= JSON.stringify(entry.graph))) }
 }
 

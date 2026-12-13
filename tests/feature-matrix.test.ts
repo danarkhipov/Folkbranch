@@ -5,12 +5,6 @@ import { describe, expect, it } from 'vitest'
 // A guard for the release stack: every feature the owner asked for has its code and its browser check in the tree, and every
 // browser check is registered to run. When a feature is lost in a rebase, a restack or a revert, this names it.
 const root = path.resolve(__dirname, '..')
-// The release stack is three levels and this file travels through all of them. The files that only the last level (the UI-kit
-// migration, its guardrails and the modularity work) brings are required only when any of them is in the tree: below that level
-// they do not exist yet, at that level every one of them must, so the top of the stack still checks everything.
-const LAST_LEVEL = ['docs/MODULES.md', 'docs/MODULARITY.md', 'tests/modularity.test.ts', 'tests/ui-inventory.test.ts', 'scripts/audit-modules.mjs']
-const has = (f: string) => existsSync(path.join(root, f))
-const lastLevel = LAST_LEVEL.some(has)
 const FEATURES: [string, string[]][] = [
   ['genogram: markers, ties, tab, legend, marker list', ['lib/genogram-catalogue.ts', 'components/genogram-ties.tsx', 'components/genogram.tsx', 'components/legend-panel.tsx', 'components/marker-list.tsx']],
   ['fit everyone, date format, link panel, one toast, card rows', ['lib/graph/fit.ts', 'lib/dates-format.ts', 'components/link-panel.tsx', 'components/ui/toast.tsx', 'components/ui/card-row.tsx']],
@@ -27,7 +21,7 @@ const FEATURES: [string, string[]][] = [
 describe('the owner\'s features are all in the tree', () => {
   for (const [name, files] of FEATURES) {
     it(name, () => {
-      const missing = files.filter((f) => !has(f) && (lastLevel || !LAST_LEVEL.includes(f)))
+      const missing = files.filter((f) => !existsSync(path.join(root, f)))
       expect(missing, `missing: ${missing.join(', ')}`).toEqual([])
     })
   }

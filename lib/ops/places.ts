@@ -9,7 +9,7 @@ import { coordinateIssue, findPlace, placeChain, placeMatches, placeProblem, pla
 import type { Fact, Place, Repository } from '../types'
 import { Actor, type Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
 import { getGraph } from './people'
-import { say } from './settings'
+import { say } from './app-config'
 
 const lat = z.number().min(-90, 'latitude must be between -90 and 90').max(90, 'latitude must be between -90 and 90').nullable()
 const lon = z.number().min(-180, 'longitude must be between -180 and 180').max(180, 'longitude must be between -180 and 180').nullable()

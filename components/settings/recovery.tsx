@@ -4,7 +4,7 @@
 // ever dropped by itself: the person can export it all as a file, send the waiting changes again, or remove what they no
 // longer want.
 import { useEffect, useState } from 'react'
-import { Download, FilePlus2, RotateCw, Trash2 } from 'lucide-react'
+import { Download, FilePlus2, RotateCw } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
@@ -14,6 +14,9 @@ import { sync } from '@/lib/sync'
 import { isMutation } from '@/lib/sync/engine'
 import { useSyncStatus } from '@/lib/sync/react'
 import { useDescribeChange } from '../sync-status'
+import { IconButton } from '@/components/ui/icon-button'
+import { qk } from '@/lib/query-keys'
+import { saveBlob } from '@/lib/util/download'
 
 type Kept = { key: string; value: { reason: string; value: unknown; at: number } }
 
@@ -34,12 +37,7 @@ export function Recovery() {
   const waiting = [...sync.pending(), ...sync.held()].sort((a, b) => a.at - b.at)
   const reason = (r: string) => ({ discarded: t('Discarded by you'), unreadable: t('Could not be read back'), page: t('A page’s copy from this device'), unmigratable: t('Could not be carried over to the new version'), restored: t('Not saved before the archive was restored') } as Record<string, string>)[r] ?? r
   const exportAll = async () => {
-    const blob = new Blob([JSON.stringify(await sync.exportAll(), null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `folkbranch-unsaved-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+    saveBlob(JSON.stringify(await sync.exportAll(), null, 2), `folkbranch-unsaved-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json', revokeMs: 10_000 })
   }
   return (
     <Section title={t('Recovery')} description={t('Changes on this device that the server does not have yet, and what was kept aside. Nothing here is removed unless you remove it.')}>
@@ -76,12 +74,12 @@ export function Recovery() {
                         const p = pagePart(k)!
                         await api('pages', { json: { personId: p.personId, title: p.newTitle(t('copy from this device')), content: p.blocks } })
                         await sync.clearRecovery(k.key)
-                        await qc.invalidateQueries({ queryKey: ['pages'] })
+                        await qc.invalidateQueries({ queryKey: qk.pages })
                         reload()
                       } catch (e) { setFailed((e as Error).message) }
                     }}>{t('Restore as a new page')}</Button>
                   )}
-                  <Button size="xs" variant="ghost" icon aria-label={t('Remove')} title={t('Remove')} onClick={async () => { await sync.clearRecovery(k.key); reload() }}><Trash2 /></Button>
+                  <IconButton action="delete" size="xs" aria-label={t('Remove')} onClick={async () => { await sync.clearRecovery(k.key); reload() }} />
                 </li>
               ))}
             </ul>

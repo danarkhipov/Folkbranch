@@ -21,7 +21,7 @@ describe('ChronicleText', () => {
     expect(html('[war](https://example.org/War_(1856))')).toBe('<p><a href="https://example.org/War_(1856)" target="_blank" rel="noreferrer noopener">war</a></p>')
   })
   it('turns a mention into a button only when it can go somewhere', () => {
-    expect(html('[@Ada Test](person:p1) left', { onPerson: () => {} })).toBe('<p><button type="button" class="chronicle-mention">Ada Test</button> left</p>')
+    expect(html('[@Ada Test](person:p1) left', { onPerson: () => {} })).toMatch(/^<p><button [^>]*class="chronicle-mention"[^>]*type="button"[^>]*>Ada Test<\/button> left<\/p>$/)
     expect(html('[@Ada Test](person:p1) left')).toBe('<p><span class="chronicle-mention">Ada Test</span> left</p>')
   })
   it('never makes a link of an unsafe address', () => {

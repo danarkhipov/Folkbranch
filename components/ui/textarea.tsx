@@ -1,17 +1,28 @@
-import * as React from "react"
-import { cn } from "@/lib/utils"
+'use client'
+import type { ComponentProps } from 'react'
+import { cn } from '@/lib/utils'
+import { useFieldProps } from './field'
 
-export const textareaClass = "w-full rounded-lg border border-input bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-faint"
+const BOXED = 'w-full min-w-0 rounded-lg border border-input bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-faint disabled:opacity-50 aria-invalid:border-destructive'
+export const textareaClass = BOXED
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+/**
+ * The one multi-line field: the same frame as Input. `prose` is long free text (a story, a message): the browser may check its
+ * spelling; everything else is a short note and is left alone. `grow` makes it as tall as its text. `variant="inline"` is the
+ * frameless text of the card (the same `.inline-input` as Input).
+ */
+function Textarea({ className, variant = 'boxed', invalid, prose, grow, ...props }: ComponentProps<'textarea'> & { variant?: 'boxed' | 'inline'; invalid?: boolean; prose?: boolean; grow?: boolean }) {
+  const a11y = useFieldProps({ 'aria-describedby': props['aria-describedby'], 'aria-invalid': invalid ? true : props['aria-invalid'] })
   return (
     <textarea
       data-slot="textarea"
-      className={cn(
-        "flex field-sizing-content min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm",
-        className
-      )}
+      data-kit="textarea"
+      data-prose={prose ? '' : undefined}
+      className={cn(variant === 'inline' ? 'inline-input' : cn(BOXED, 'min-h-16', grow && 'field-sizing-content resize-none'), className)}
+      autoCorrect={prose ? undefined : 'off'}
+      spellCheck={prose ? true : false}
       {...props}
+      {...a11y}
     />
   )
 }

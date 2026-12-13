@@ -6,9 +6,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, useApp } from '@/lib/client'
 import type { Candidate } from '@/lib/place-guess'
 import type { PointGuess } from '@/lib/ops/place-guesses'
+import { Button } from '@/components/ui/button'
+import { qk } from '@/lib/query-keys'
 
 export const usePointGuesses = (enabled: boolean) =>
-  useQuery({ queryKey: ['place-guesses'], queryFn: () => api<{ snapshot: string | null; guesses: PointGuess[] }>('place-guesses'), enabled, staleTime: 60_000 })
+  useQuery({ queryKey: qk.placeGuesses, queryFn: () => api<{ snapshot: string | null; guesses: PointGuess[] }>('place-guesses'), enabled, staleTime: 60_000 })
 
 /** The key a row of the places list finds its guess by: the record, or the place as written when it has none. */
 export const guessKey = (placeId: string | null, text: string) => (placeId ? placeId : `text:${text.split(',')[0].trim().toLowerCase().replace(/ё/g, 'е')}`)
@@ -37,8 +39,8 @@ function useApply() {
     setBusy(true)
     try {
       await api('place-guesses', { method: 'POST', json: { placeId: g.placeId, text: g.text, geonameId: c.id } })
-      await Promise.all([qc.invalidateQueries({ queryKey: ['places'] }), qc.invalidateQueries({ queryKey: ['place-guesses'] })])
-      qc.invalidateQueries({ queryKey: ['graph'] })
+      await Promise.all([qc.invalidateQueries({ queryKey: qk.places }), qc.invalidateQueries({ queryKey: qk.placeGuesses })])
+      qc.invalidateQueries({ queryKey: qk.graph })
     } catch (e) {
       notify(`${t('Not saved_failed')}: ${(e as Error).message}`)
     } finally {
@@ -64,7 +66,7 @@ export function PointCandidates({ guess }: { guess: PointGuess }) {
             <li key={c.id} className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-medium">{d.name}</span>
               <span className="text-ink-soft break-anywhere">{d.rest}</span>
-              <button type="button" disabled={busy} className="ml-auto underline underline-offset-2 hover:text-ink disabled:opacity-50" onClick={() => apply(guess, c)}>{t('Set the point')}</button>
+              <Button type="button" disabled={busy} variant="link" className="ml-auto disabled:opacity-50" onClick={() => apply(guess, c)}>{t('Set the point')}</Button>
             </li>
           )
         })}
@@ -87,7 +89,7 @@ export function PointGuessList({ data }: { data: { snapshot: string | null; gues
     <section className="rounded-md border border-border p-2 text-sm" aria-label={t('Places without a point on the map')}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <h4 className="font-medium">{t('Places without a point on the map')}: {data.guesses.length}</h4>
-        {withGuess.length > 0 && <button type="button" className="text-xs underline underline-offset-2 hover:text-ink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Hide') : `${t('Check the guesses')} (${withGuess.length})`}</button>}
+        {withGuess.length > 0 && <Button type="button" variant="link" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t('Hide') : `${t('Check the guesses')} (${withGuess.length})`}</Button>}
       </div>
       <p className="text-xs text-ink-soft">{t('Guesses from a list of towns and villages kept inside the app: place names are not sent anywhere. A point is set only when you confirm it.')}</p>
       {open && (
@@ -103,8 +105,8 @@ export function PointGuessList({ data }: { data: { snapshot: string | null; gues
                 <span className="break-anywhere">{d.name}<span className="text-xs text-ink-soft">, {d.rest}</span></span>
                 {g.candidates.length > 1 && <span className="text-xs text-ink-faint">{t('more options')}: {g.candidates.length - 1}</span>}
                 <span className="ml-auto flex gap-3 text-xs">
-                  <button type="button" disabled={busy} className="underline underline-offset-2 hover:text-ink disabled:opacity-50" onClick={() => apply(g, best)}>{t('Confirm')}</button>
-                  <button type="button" className="text-ink-soft hover:text-ink" onClick={() => setSkipped(new Set([...skipped, k]))}>{t('Skip')}</button>
+                  <Button type="button" disabled={busy} variant="link" className="disabled:opacity-50" onClick={() => apply(g, best)}>{t('Confirm')}</Button>
+                  <Button type="button" variant="link" onClick={() => setSkipped(new Set([...skipped, k]))}>{t('Skip')}</Button>
                 </span>
               </li>
             )

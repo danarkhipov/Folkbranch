@@ -69,7 +69,36 @@ export function indexedStore(name: string, idb: IDBFactory | null = typeof index
     }
   }))
   /** Records read from the disk once, at the first `all`, then kept in memory with every later write. */
-  const loaded = new Set<Kind>()
+  const loaded = new Map<Kind, Promise<void>>()
+  async function load(kind: Kind) {
+    const db = await open()
+    if (db) {
+      try {
+        const tx = db.transaction(kind, 'readonly')
+        const store = tx.objectStore(kind)
+        const [keys, values] = await Promise.all([request(store.getAllKeys()), request(store.getAll())])
+        for (let i = 0; i < keys.length; i++) {
+          const key = String(keys[i])
+          if (mem.data[kind].has(key)) continue
+          let value: unknown
+          try {
+            value = JSON.parse(values[i] as string)
+          } catch {
+            // Unreadable: kept as it was, apart, for the person to export. Never dropped.
+            value = { corrupt: true, raw: String(values[i]).slice(0, 5_000_000), from: kind }
+            if (kind !== 'recovery') {
+              await mem.put('recovery', `corrupt:${kind}:${key}`, value)
+              try { const t2 = db.transaction(['recovery', kind], 'readwrite'); t2.objectStore('recovery').put(JSON.stringify(value), `corrupt:${kind}:${key}`); t2.objectStore(kind).delete(key); await done(t2) } catch {}
+              continue
+            }
+          }
+          mem.data[kind].set(key, value)
+        }
+      } catch {
+        ok = false
+      }
+    } else ok = false
+  }
 
   return {
     async put(kind, key, value) {
@@ -100,36 +129,8 @@ export function indexedStore(name: string, idb: IDBFactory | null = typeof index
       }
     },
     async all<T>(kind: Kind) {
-      if (!loaded.has(kind)) {
-        loaded.add(kind)
-        const db = await open()
-        if (db) {
-          try {
-            const tx = db.transaction(kind, 'readonly')
-            const store = tx.objectStore(kind)
-            const [keys, values] = await Promise.all([request(store.getAllKeys()), request(store.getAll())])
-            for (let i = 0; i < keys.length; i++) {
-              const key = String(keys[i])
-              if (mem.data[kind].has(key)) continue
-              let value: unknown
-              try {
-                value = JSON.parse(values[i] as string)
-              } catch {
-                // Unreadable: kept as it was, apart, for the person to export. Never dropped.
-                value = { corrupt: true, raw: String(values[i]).slice(0, 5_000_000), from: kind }
-                if (kind !== 'recovery') {
-                  await mem.put('recovery', `corrupt:${kind}:${key}`, value)
-                  try { const t2 = db.transaction(['recovery', kind], 'readwrite'); t2.objectStore('recovery').put(JSON.stringify(value), `corrupt:${kind}:${key}`); t2.objectStore(kind).delete(key); await done(t2) } catch {}
-                  continue
-                }
-              }
-              mem.data[kind].set(key, value)
-            }
-          } catch {
-            ok = false
-          }
-        } else ok = false
-      }
+      if (!loaded.has(kind)) loaded.set(kind, load(kind))
+      await loaded.get(kind)
       return mem.all<T>(kind)
     },
     durable: () => ok,

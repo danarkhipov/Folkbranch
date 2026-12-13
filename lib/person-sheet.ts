@@ -4,11 +4,11 @@ import { factWords } from './fact-kinds'
 import { lifeEvents } from './family-dates'
 import { formatDate, formatMoment } from './dates-format'
 import { lifeYears, pageDateStyle, personName, type Graph, type Person, type Story } from './types'
+import { escapeHtml as esc } from './util/html'
 
 type Inline = { type?: string; text?: string; props?: Record<string, string>; content?: unknown }
 type Block = { type?: string; props?: Record<string, unknown>; content?: unknown; children?: Block[] }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 const inline = (content: unknown): string => (Array.isArray(content) ? (content as Inline[]).map((c) => (c.type === 'mention' ? c.props?.label ?? '' : c.type === 'link' ? inline(c.content) : c.text ?? '')).join('') : '')
 

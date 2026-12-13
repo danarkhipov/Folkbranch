@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { CircleX } from 'lucide-react'
+import { CloseButton } from '@/components/ui/icon-button'
 import { useApp } from '@/lib/client'
 import { parseStored, toStored } from '@/lib/dates-format'
 import { EMPTY, MAX_LENGTH, fromDraft, segmentOrder, step, toDraft, type Draft, type Part } from '@/lib/date-segments'
@@ -56,8 +56,8 @@ export function DateInput({ value, onChange, label, start = 1900, max, disabled,
   }
 
   return (
-    <div role="group" aria-label={label} className={cn('min-w-0', className)} onFocus={() => setInside(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(false) }}>
-      <div className={cn('inline-flex h-9 max-w-full items-center rounded-lg border bg-white px-1.5 text-sm focus-within:ring-2 focus-within:ring-ring/40 pointer-coarse:h-10', problem ? 'border-destructive' : 'border-input', disabled && 'opacity-50')}>
+    <div role="group" data-kit="date-input" aria-label={label} aria-invalid={problem || undefined} className={cn('min-w-0', className)} onFocus={() => setInside(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(false) }}>
+      <div className={cn('inline-flex h-(--h-md) max-w-full items-center rounded-lg border bg-white px-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus-color)', problem ? 'border-destructive' : 'border-input', disabled && 'opacity-50')}>
         {raw ? (
           <input
             className={cn(segClass, 'w-[8ch] text-left')}
@@ -103,9 +103,9 @@ export function DateInput({ value, onChange, label, start = 1900, max, disabled,
             />
           </span>
         ))}
-        {value && !disabled && <button type="button" className="ml-1 grid size-4 flex-none place-items-center rounded text-ink-soft hover:bg-muted hover:text-ink pointer-coarse:size-5" aria-label={t('Clear the date')} title={t('Clear the date')} onClick={clear}><CircleX size={13} aria-hidden /></button>}
+        {value && !disabled && <CloseButton size="inline" action="clear" className="ml-1 rounded text-ink-soft hover:bg-muted hover:text-ink pointer-coarse:size-9" label={t('Clear the date')} onClick={clear} />}
       </div>
-      {problem && <p role="alert" className="mt-1 text-xs text-destructive">{t('Not a real date, so it is not saved')}</p>}
+      {problem && <p role="alert" className="mt-1 text-xs leading-snug text-destructive">{t('Not a real date, so it is not saved')}</p>}
     </div>
   )
 }

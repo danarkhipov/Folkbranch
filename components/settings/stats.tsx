@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { SwitchRow } from '@/components/ui/switch'
 import { api, useApp, useDates } from '@/lib/client'
 import type { StatsStatus } from '@/lib/stats'
+import { qk } from '@/lib/query-keys'
 
 /** The owner's choice about anonymous install counting. Off until chosen; the payload shown is the one the next message holds. */
-const statsQuery = { queryKey: ['stats'], queryFn: () => api<StatsStatus>('stats'), staleTime: 60_000 }
+const statsQuery = { queryKey: qk.stats, queryFn: () => api<StatsStatus>('stats'), staleTime: 60_000 }
 // The public demo refuses this route; the banner is how a screen knows it is the demo (see update-notice.tsx).
 const inDemo = () => typeof document !== 'undefined' && !!document.querySelector('[data-demo-banner]')
 export const useStats = () => useQuery({ ...statsQuery, enabled: !inDemo() })
@@ -26,7 +27,7 @@ function Payload({ s }: { s: StatsStatus }) {
 function useChoice() {
   const qc = useQueryClient()
   const { notify } = useApp()
-  const put = (path: string, init: { method: string; json?: unknown }) => api<StatsStatus>(path, init).then((s) => qc.setQueryData(['stats'], s)).catch((e) => notify((e as Error).message))
+  const put = (path: string, init: { method: string; json?: unknown }) => api<StatsStatus>(path, init).then((s) => qc.setQueryData(qk.stats, s)).catch((e) => notify((e as Error).message))
   return {
     set: (on: boolean) => put('stats', { method: 'PUT', json: { on } }),
     dismiss: () => put('stats/dismiss', { method: 'POST' }),

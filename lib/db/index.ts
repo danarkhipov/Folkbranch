@@ -1,3 +1,4 @@
+import { databaseStamp } from './data-stamp'
 import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
@@ -48,7 +49,7 @@ export function openAt(dir: string, hooks?: MigrationHooks) {
 
 export type DB = ReturnType<typeof open>
 
-const g = globalThis as unknown as { __familyDb?: DB }
+const g = globalThis as unknown as { __familyDb?: DB; __familyJournalAppends?: number }
 
 /** Where opening the archive stands: not yet opened, migrating, open, or failed (the server answers 503 with Retry-After). */
 let state: 'starting' | 'migrating' | 'ready' | 'failed' = 'starting'
@@ -68,11 +69,17 @@ export function getDb(): DB {
 }
 
 /** Moves with every write by anyone, so what was read at one stamp is still true at the same stamp. Null inside a transaction, which can still be rolled back. */
-export function dataStamp() {
-  const sqlite = getDb().$client
-  if (sqlite.inTransaction) return null
-  return `${sqlite.pragma('data_version', { simple: true })}.${sqlite.prepare('select total_changes()').pluck().get()}`
+export function dataStamp() { return databaseStamp(getDb().$client) }
+
+// Only successful single-row journal inserts can be discounted. Persisting the JSON,
+// changing permissions and writes from other connections still invalidate both indexes.
+export function appendPageEdit(values: typeof schema.pageYupdates.$inferInsert) {
+  const row = getDb().insert(schema.pageYupdates).values(values).returning({ id: schema.pageYupdates.id }).get()
+  g.__familyJournalAppends = (g.__familyJournalAppends ?? 0) + 1
+  return row
 }
+
+export function searchStamp() { return databaseStamp(getDb().$client, g.__familyJournalAppends ?? 0) }
 
 /** Clears what has expired and lets SQLite refresh its plans. Cheap, and rare enough not to matter. */
 export function tidyDatabase() {

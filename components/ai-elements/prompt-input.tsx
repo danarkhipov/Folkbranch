@@ -1,4 +1,5 @@
 "use client";
+import { FileInput } from "@/components/ui/file-input";
 
 import {
   InputGroup,
@@ -578,15 +579,13 @@ export const PromptInput = ({
   // Render with or without local provider
   const inner = (
     <>
-      <input
+      <FileInput
         accept={accept}
         aria-label={t('Upload files')}
-        className="hidden"
         multiple={multiple}
         onChange={handleChange}
         ref={inputRef}
         title={t('Upload files')}
-        type="file"
       />
       <form
         className={cn("w-full", className)}

@@ -145,6 +145,15 @@ describe('the key is small and the chart keeps the room', () => {
       if (p.placement !== 'corner') expect(meet([c.x, c.y, c.x + c.w, c.y + c.h], [b.x, b.y, b.x + b.w, b.y + b.h])).toBe(false)
     }
   })
+  it('automatically places the key beneath wide trees and to the right of tall trees', () => {
+    for (const [w, h, side] of [[2000, 600, 'bottom'], [600, 2000, 'right']] as const) {
+      const result = planPicture({ layout: chart(w, h, 2, 2), persons: new Map(), model: MODELS.tiny, placement: 'auto', legendSize: 'small', measure })
+      expect(result.placement).toBe(side)
+      const box = result.legendBox!
+      if (side === 'bottom') expect(box.x + box.w / 2).toBeCloseTo(result.width / 2)
+      else expect(box.y + box.h / 2).toBeCloseTo(result.height / 2)
+    }
+  })
   it('packs a long key into columns before it gets taller than the room, and in a strip into rows', () => {
     const long = model(13, 8, 8)
     const tall = packLegend(long, { size: 7, fit: 'height', limit: 300, measure })!

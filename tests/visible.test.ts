@@ -52,6 +52,23 @@ describe('what stays on the page', () => {
     expect(out[2]).toBeGreaterThan(b[2])
   })
 
+  it('keeps the live screen covered through repeated wheel or pinch zoom-out', () => {
+    let k = 1, x = 0, y = 0, kept = view(x, y, k)!
+    const anchor = { x: 730, y: 260 }
+    for (const nextK of [0.8, 0.55, 0.3, 0.12, 0.03, 0.005]) {
+      // Zoom around the pointer/finger, as a wheel or pinch gesture does.
+      x = anchor.x - (anchor.x - x) * nextK / k
+      y = anchor.y - (anchor.y - y) * nextK / k
+      kept = view(x, y, nextK, kept) ?? kept
+      const screen: Box = [-x / nextK, -y / nextK, (1000 - x) / nextK, (800 - y) / nextK]
+      expect(kept[0]).toBeLessThanOrEqual(screen[0])
+      expect(kept[1]).toBeLessThanOrEqual(screen[1])
+      expect(kept[2]).toBeGreaterThanOrEqual(screen[2])
+      expect(kept[3]).toBeGreaterThanOrEqual(screen[3])
+      k = nextK
+    }
+  })
+
   it('touching includes the shared edge and nothing past it', () => {
     expect(touches([0, 0, 10, 10], [10, 10, 20, 20])).toBe(true)
     expect(touches([0, 0, 10, 10], [11, 0, 20, 10])).toBe(false)

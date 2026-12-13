@@ -212,7 +212,7 @@ for (const lang of ['es', 'ca', 'en']) {
   await sleep(300)
   const lb = await list.boundingBox()
   ok('marker badge: its list opens over it, not away from it', lb.x <= pb.x + 2 && lb.y <= pb.y + 2 && lb.x + lb.width >= pb.x + pb.width && lb.y + lb.height >= pb.y + pb.height, JSON.stringify({ lb, pb }))
-  ok('marker badge: one row per marker', (await list.locator('.geno-row').count()) === 5)
+  ok('marker badge: one row per marker', (await list.locator('[data-card-row-main]').count()) === 5)
   await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height - 6, { steps: 8 })
   await sleep(400)
   ok('marker badge: the mouse moves into the list and it stays', (await list.count()) === 1)

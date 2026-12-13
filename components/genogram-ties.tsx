@@ -3,16 +3,14 @@
 // tie (who with, which kind, which way, the details) and the list on a card. Catalogue kinds are phrases of the interface.
 // Writes go to /api/v1/ties and land in history, so every change has an undo. The editor is one for the whole app: the
 // card, the chart's bars and a drag all open it through openTieEditor, and TieEditorHost shows it.
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, EyeOff, Lock, Plus, Search, Trash2, X } from 'lucide-react'
+import { openTieEditor, TieSwatch, useTieEditorOpen, useTieKinds, useTieWords, useTieWrites, type TieEditorOpen } from './tie-controls'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { EyeOff, Lock, Search } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { inputClass } from '@/components/ui/input'
-import { api, avatarUrl, undoFailure, useApp } from '@/lib/client'
-import { sync, tempId } from '@/lib/sync'
-import { colorOf, OWN_CATEGORY } from '@/lib/genogram'
-import { TIE_CATEGORIES, tieCategory, tieKinds, tieOther, tieYears, type TieKind } from '@/lib/genogram-ties'
-import { fitWay, swatchOf, tieHiddenFromReaders, tiesOf, tieWays, wayAsStored, wayFrom, type TieWay } from '@/lib/tie-edit'
+import { Input } from '@/components/ui/input'
+import { avatarUrl, useApp } from '@/lib/client'
+import { TIE_CATEGORIES, tieCategory, tieOther, tieYears, type TieKind } from '@/lib/genogram-ties'
+import { fitWay, tieHiddenFromReaders, tiesOf, tieWays, wayAsStored, wayFrom, type TieWay } from '@/lib/tie-edit'
 import { cn } from '@/lib/utils'
 import { personName, yearOf, type Person, type Tie } from '@/lib/types'
 import { MarkerDetailFields, MarkerDetailList, rangeBlocks, type DetailValue } from './marker-detail-fields'
@@ -21,111 +19,17 @@ import { DialogControl } from '@/components/ui/icon-button'
 import { CardRow, CardRowMain, RowMeta } from '@/components/ui/card-row'
 import { focusTie, useRowChartFocus } from '@/lib/chart-focus'
 import { EmptyAdd, GenoHeading, yearsWithDoubt } from './genogram-parts'
-
-const CATALOGUE = tieKinds([])
-
-/** The tie kinds of this archive, the hidden ones marked; the catalogue until the server answers. */
-export function useTieKinds() {
-  const { data } = useQuery({ queryKey: ['tie-kinds'], queryFn: () => api<TieKind[]>('tie-kinds') })
-  return useMemo(() => {
-    const kinds = data ?? CATALOGUE
-    return { kinds, byId: new Map(kinds.map((k) => [k.id, k])) }
-  }, [data])
-}
-
-/** A kind's name, description and category in words: the catalogue's translated, the archive's own as typed. */
-export const tieWords = (t: (phrase: string) => string) => ({
-  label: (k: TieKind) => (k.builtin ? t(k.label) : k.label),
-  description: (k: TieKind) => (k.builtin ? t(k.description) : k.description),
-  category: (id: string) => { const c = tieCategory(id); return c ? t(c.label) : id === OWN_CATEGORY ? t('Own markers') : id },
-})
-export function useTieWords() {
-  const { t } = useApp()
-  return useMemo(() => tieWords(t), [t])
-}
-
-/** A short straight sample of the line a kind draws, in its category's colour; arrowheads follow `way`. */
-export function TieSwatch({ kind, way = 'forward', width = 28, height = 10, className }: { kind: TieKind | undefined; way?: TieWay; width?: number; height?: number; className?: string }) {
-  if (!kind) return <span aria-hidden className={cn('inline-block flex-none border-t border-dashed border-ink-faint', className)} style={{ width }} />
-  const s = swatchOf(kind.line, way, width, height)
-  return (
-    <svg aria-hidden width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={cn('tie-swatch flex-none overflow-visible', className)} style={{ color: colorOf(kind.color).fg }}>
-      {s.strokes.map((x, i) => <path key={i} d={x.d} fill="none" stroke="currentColor" strokeWidth={x.width} strokeDasharray={x.dash} strokeLinecap={x.dash ? 'round' : 'butt'} strokeLinejoin="round" />)}
-      {s.outlines.map((d, i) => <path key={`o${i}`} d={d} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />)}
-      {s.fills.map((d, i) => <path key={`f${i}`} d={d} fill="currentColor" />)}
-    </svg>
-  )
-}
-
-/** What opens the editor: an existing tie seen from `a`, or a new one from `a`, with the other person and kind when known. */
-export interface TieEditorOpen { tie?: Tie; a: string; b?: string; kind?: string }
-
-let opened: (TieEditorOpen & { serial: number }) | null = null
-let serial = 0
-const listeners = new Set<() => void>()
-const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
-
-/** Opens the relationship editor over whatever is on screen, or closes it with null. */
-export function openTieEditor(next: TieEditorOpen | null) {
-  opened = next && { ...next, serial: ++serial }
-  for (const fn of listeners) fn()
-}
-
-/** Whether the editor is open for something `is` true of; a button that opens it shows itself pressed meanwhile. */
-export function useTieEditorOpen(is: (o: TieEditorOpen) => boolean) {
-  return useSyncExternalStore(subscribe, () => !!opened && is(opened), () => false)
-}
-
-/** The one place the relationship editor is shown: mounted once in the app. */
-export function TieEditorHost() {
-  const open = useSyncExternalStore(subscribe, () => opened, () => null)
-  if (!open) return null
-  const { serial: key, ...rest } = open
-  return <TieEditor key={key} {...rest} onClose={() => openTieEditor(null)} />
-}
+import { Button } from '@/components/ui/button'
+import { PickerButton } from '@/components/ui/select'
+import { Segmented } from '@/components/ui/segmented'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ActionButton } from '@/components/ui/action-button'
 
 /** The fields a tie's details are sent as. */
 const DETAILS = ['from', 'to', 'note', 'source', 'certainty', 'visibility'] as const
 const detailsOf = (tie?: Tie): DetailValue => Object.fromEntries(DETAILS.flatMap((f) => (tie?.[f] ? [[f, tie[f]]] : [])))
 /** What is filled in; with `keepEmpty`, a field cleared is sent empty so a change clears it. */
 const detailBody = (d: DetailValue, keepEmpty: boolean) => Object.fromEntries(DETAILS.flatMap((f) => { const v = (d[f] ?? '').trim(); return v || keepEmpty ? [[f, v]] : [] }))
-
-/**
- * Adding, changing and removing ties, through the outbox (lib/sync): kept on this device first, shown at once, sent when the
- * network allows. The graph and history refresh, and an added or removed one can be taken back.
- */
-export function useTieWrites() {
-  const app = useApp()
-  const { t } = app
-  const qc = useQueryClient()
-  const run = async (op: 'add' | 'update' | 'remove', payload: Record<string, unknown>, key: string, said?: string, temp?: string) => {
-    // The notice comes with the change itself, not after the server's answer (the line is already shown added or gone), and its
-    // Undo takes back exactly this change: before it is sent it is simply dropped, after through its own history entry.
-    // Said in the same moment the screen shows it (before the change is even kept), so no older notice's Undo stands in its place.
-    let kept: (id: string) => void = () => {}
-    const id = new Promise<string>((r) => { kept = r })
-    if (said) app.notify(said, [{ label: t('Undo'), run: async () => {
-      try {
-        await sync.undo(await id, (historyId) => api(`history/${historyId}/undo`, { json: {} }))
-        await qc.invalidateQueries()
-      } catch (e) { app.notify(undoFailure(e, t)) }
-    } }])
-    const answer = await sync.mutate('tie', op, payload, { key, tempId: temp, onKept: kept })
-    if (answer.status === 'refused') {
-      app.notify(`${t('Could not save')}: ${answer.error ?? ''}`)
-      return false
-    }
-    await qc.invalidateQueries({ queryKey: ['graph'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
-    return true
-  }
-  return {
-    add: (body: Record<string, string>) => { const temp = tempId(); return run('add', body, `tie:${temp}`, t('Relationship added'), temp) },
-    update: (id: string, body: Record<string, string>) => run('update', { ...body, id }, `tie:${id}`),
-    // The line as this screen shows it goes along: one changed meanwhile is not removed blindly (docs/UPDATE-SAFETY.md).
-    remove: (id: string) => { const tie = app.graph.ties?.find((x) => x.id === id); return run('remove', { id, ...(tie ? { seen: { tie } } : {}) }, `tie:${id}`, t('Relationship removed')) },
-  }
-}
 
 /** A person's name as short as it can be while still telling the two apart. */
 function useShortName() {
@@ -156,12 +60,9 @@ export function TieKindPicker({ value, anyLiving, onPick }: { value: string; any
   useEffect(measure, [groups.length, query])
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative">
-        <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint" aria-hidden />
-        <input className={cn(inputClass, 'pl-8')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a kind of relationship')} aria-label={t('Find a kind of relationship')} />
-      </div>
+      <Input leading={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a kind of relationship')} aria-label={t('Find a kind of relationship')} />
       <div ref={box} onScroll={measure} style={more ? { maskImage: 'linear-gradient(to bottom, #000 calc(100% - 36px), transparent)' } : undefined} className="max-h-[min(320px,40dvh)] overflow-y-auto rounded-lg border border-border" role="group" aria-label={t('Kind of relationship')}>
-        {!groups.length && <p className="px-3 py-4 text-center text-sm text-ink-soft">{t('Nothing fits: choose Other relationship and say what it was in the note.')}</p>}
+        {!groups.length && <EmptyState align="center" className="py-4" title={t('Nothing fits: choose Other relationship and say what it was in the note.')} />}
         {groups.map(([category, list]) => (
           <section key={category}>
             <h4 className="sticky top-0 z-[1] bg-background px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-ink-soft">{words.category(category)}</h4>
@@ -263,10 +164,9 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
                 <span aria-hidden className="text-ink-faint">—</span>
                 {tie ? <span className="min-w-0 break-anywhere font-medium">{nameOf(other)}</span> : (
                   <PersonPopover exclude={[a]} onPick={setOther}>
-                    <button type="button" className={cn('inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-lg border border-input bg-white px-2.5 text-left', !other && 'text-ink-soft')} aria-label={other ? `${t('With whom')}: ${nameOf(other)}` : t('Choose a person')}>
-                      <span className="min-w-0 break-anywhere">{other ? nameOf(other) : t('Choose a person')}</span>
-                      <ChevronDown size={14} className="flex-none text-ink-soft" aria-hidden />
-                    </button>
+                    <PickerButton className={cn(!other && 'text-ink-soft')} aria-label={other ? `${t('With whom')}: ${nameOf(other)}` : t('Choose a person')}>
+                      <span className="min-w-0">{other ? nameOf(other) : t('Choose a person')}</span>
+                    </PickerButton>
                   </PersonPopover>
                 )}
               </div>
@@ -275,12 +175,12 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
               <h3 className="text-xs font-medium text-ink-soft">{t('Kind of relationship')}</h3>
               {choosing || !kind ? <TieKindPicker value={kindId} anyLiving={anyLiving} onPick={pickKind} /> : (
                 <>
-                  <button type="button" className="flex min-h-10 items-center gap-2.5 rounded-lg border border-input bg-white px-2.5 text-left hover:bg-muted" onClick={() => setChoosing(true)} aria-label={`${t('Kind of relationship')}: ${words.label(kind)}. ${t('Change')}`}>
+                  <Button variant="secondary" className="h-auto min-h-10 justify-start gap-2.5 whitespace-normal px-2.5 text-left font-normal" onClick={() => setChoosing(true)} aria-label={`${t('Kind of relationship')}: ${words.label(kind)}. ${t('Change')}`}>
                     <TieSwatch kind={kind} way={way} />
                     <span className="min-w-0 flex-1 break-anywhere text-sm">{words.label(kind)}</span>
                     {byDefault && <Lock size={12} className="flex-none text-ink-soft" aria-hidden />}
                     <span className="flex-none text-xs text-ink-soft underline underline-offset-2">{t('Change')}</span>
-                  </button>
+                  </Button>
                   {words.description(kind) && <p className="line-clamp-2 text-xs leading-snug text-ink-soft max-sm:line-clamp-1" title={words.description(kind)}>{words.description(kind)}</p>}
                 </>
               )}
@@ -288,13 +188,7 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
             {kind && ways.length > 0 && (
               <section className="flex flex-col gap-1">
                 <h3 className="text-xs font-medium text-ink-soft" id="tie-way">{t('Direction')}</h3>
-                <div role="radiogroup" aria-labelledby="tie-way" className="flex max-w-full flex-wrap gap-0.5 self-start rounded-lg border border-border p-0.5">
-                  {ways.map((w) => (
-                    <button key={w} type="button" role="radio" aria-checked={way === w} onClick={() => setWay(w)} className={cn('min-h-8 min-w-0 rounded-md px-2 text-[13px] sm:px-2.5 sm:text-sm', way === w ? 'bg-ink text-white' : 'text-ink-soft hover:bg-muted hover:text-ink')}>
-                      <span className="break-anywhere">{wayLabel(w)}</span>
-                    </button>
-                  ))}
-                </div>
+                <Segmented wrap className="self-start" label={t('Direction')} value={way} onChange={setWay} options={ways.map((w) => ({ value: w, label: <span className="break-anywhere">{wayLabel(w)}</span> }))} />
               </section>
             )}
             {kind && (
@@ -307,10 +201,10 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
         )}
         <div className="flex flex-col gap-2 border-t border-border pt-3">
           <div className="flex flex-wrap items-center gap-2">
-            {canEdit && tie && <button type="button" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 text-sm text-destructive hover:bg-muted" disabled={busy} onClick={() => void remove()}><Trash2 size={14} aria-hidden /> {t('Delete the relationship')}</button>}
+            {canEdit && tie && <ActionButton action="delete" variant="ghost" className="px-1.5 text-destructive hover:bg-muted hover:text-destructive" disabled={busy} onClick={() => void remove()}>{t('Delete the relationship')}</ActionButton>}
             <div className="ml-auto flex gap-2">
-              <button type="button" className="bar-btn" onClick={onClose}><X size={14} aria-hidden /> {canEdit ? t('Cancel') : t('Close')}</button>
-              {canEdit && <button type="button" className="bar-btn on font-medium" disabled={!ready || busy} aria-describedby={rangeBad ? hintId : undefined} onClick={() => void save()}>{tie ? t('Save') : t('Add')}</button>}
+              <Button type="button" variant="secondary" onClick={onClose}>{canEdit ? t('Cancel') : t('Close')}</Button>
+              {canEdit && <Button type="button" variant="primary" className="font-medium" disabled={!ready || busy} aria-describedby={rangeBad ? hintId : undefined} onClick={() => void save()}>{tie ? t('Save') : t('Add')}</Button>}
             </div>
           </div>
           {/* A button that does nothing says why, instead of only looking pale. */}
@@ -336,7 +230,7 @@ export function TieList({ person }: { person: Person }) {
   return (
     <section aria-labelledby={`ties-${person.id}`} className="tie-list">
       <GenoHeading id={`ties-${person.id}`} title={t('Relationships')}>
-        {canEdit && list.length > 0 && <DialogControl icon={Plus} label={t('Add relationship')} aria-haspopup="dialog" aria-expanded={adding} onClick={add} />}
+        {canEdit && list.length > 0 && <DialogControl action="add" label={t('Add relationship')} aria-haspopup="dialog" aria-expanded={adding} onClick={add} />}
       </GenoHeading>
       {list.length ? (
         <ul className="flex flex-col">
@@ -368,9 +262,9 @@ function TieRow({ tie, person }: { tie: Tie; person: Person }) {
   // Pointing at the row (or focusing it, or pressing it with a finger) lights this line and its two people on the chart.
   const point = useRowChartFocus(() => focusTie(tie.id, [tie.aId, tie.bId]))
   return (
-    <CardRow data-tie={tie.id} actions={canEdit && <DialogControl icon={Trash2} label={`${t('Remove the relationship')}: ${label}`} className="hover:!text-destructive" onClick={() => void writes.remove(tie.id)} />} {...point}>
+    <CardRow data-tie={tie.id} actions={canEdit && <DialogControl action="delete" label={`${t('Remove the relationship')}: ${label}`} className="hover:!text-destructive" onClick={() => void writes.remove(tie.id)} />} {...point}>
       {seen
-        ? <button type="button" className="tie-face crow-lead-btn" aria-label={`${t('Open the card')}: ${name}`} onClick={() => focus(otherId, { center: true })}>{face}</button>
+        ? <Button variant="bare" type="button" className="tie-face crow-lead-btn" aria-label={`${t('Open the card')}: ${name}`} onClick={() => focus(otherId, { center: true })}>{face}</Button>
         : <span className="crow-lead-btn" aria-hidden>{face}</span>}
       <CardRowMain
         className="geno-tie"

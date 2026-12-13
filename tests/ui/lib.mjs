@@ -75,3 +75,11 @@ export function faults(page, { method = 'PATCH', match = /\/api\/v1\/pages\/[^/?
 }
 /** The plain text of a document (BlockNote blocks). */
 export const textOf = (blocks) => (blocks ?? []).map((b) => [...(Array.isArray(b.content) ? b.content : []).map((c) => c.text ?? ''), textOf(b.children)].join('')).join('\n')
+
+// History, Review and the chart actions move into More on compact screens.
+export async function revealChartActions(page) {
+  const { width, height } = page.viewportSize()
+  if (width > 640 && (width >= 1000 || height > 500)) return
+  await page.locator('nav.main-bar').getByRole('button', { name: 'More', exact: true }).click()
+  await page.locator('.mobile-actions').waitFor()
+}

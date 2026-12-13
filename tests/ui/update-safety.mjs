@@ -16,7 +16,6 @@ const WIDE = { width: 914, height: 900 }, PHONE = { width: 390, height: 844 }
 let n = 0
 const person = async (extra = {}) => api('persons', { person: { givenName: `Update${++n}`, surname: 'Testing', sex: 'M', living: false, birthDate: '1900', deathDate: '1970', ...extra } })
 const row = async (id) => (await api('graph')).persons.find((p) => p.id === id)
-const toast = (page) => page.locator('[data-kit="toast"], [role="status"], [role="alert"]').filter({ hasText: /version|Folkbranch|rolled back/ })
 /** A screenshot once the opening mark has gone (it finishes its turn before fading). */
 const snap = async (page, name) => { await until(async () => (await page.locator('.fb-loader').count()) === 0, 8000); await sleep(300); await shot(page, name) }
 const status = (page) => page.locator('[data-sync-status]').first().getAttribute('data-sync-status').catch(() => null)
@@ -145,8 +144,8 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   await openCard(page, p)
   await ctx.setOffline(true)
   await page.getByRole('button', { name: 'More' }).first().click()
-  await page.getByRole('button', { name: 'Delete person' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Delete person' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
   ok('F: offline, the card is gone from the chart at once', await until(async () => (await page.locator(`[data-person="${p.id}"], [data-id="${p.id}"]`).count()) === 0, 5000))
   ok('F: and kept to be sent', await until(async () => (await status(page)) === 'offline', 5000), String(await status(page)))
   await fakeServer(page, { build: 'after-update' })
@@ -162,8 +161,8 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   await openCard(page, q)
   await ctx.setOffline(true)
   await page.getByRole('button', { name: 'More' }).first().click()
-  await page.getByRole('button', { name: 'Delete person' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Delete person' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await sleep(300)
   await api(`persons/${q.id}`, { otherNames: 'Changed by someone else' }, 'PATCH')
   await ctx.setOffline(false)

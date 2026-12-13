@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 // An entry's words as the chronicle prints them: paragraphs split by a blank line, **bold**, *italic*, links to
 // https addresses and mentions of relatives. Built as React nodes from the text, never as HTML: what an agent wrote
 // can only ever be words, a link the reader chooses to follow, or a button to a person.
@@ -20,7 +21,7 @@ function inline(s: string, onPerson: ((id: string) => void) | undefined, at: str
     const key = `${at}.${n++}`
     if (m[2] !== undefined) {
       out.push(onPerson
-        ? <button key={key} type="button" className="chronicle-mention" onClick={() => onPerson(m[2])}>{m[1]}</button>
+        ? <Button variant="bare" key={key} type="button" className="chronicle-mention" onClick={() => onPerson(m[2])}>{m[1]}</Button>
         : <span key={key} className="chronicle-mention">{m[1]}</span>)
     } else if (m[4] !== undefined) {
       // Any other address (javascript:, data:, a page of this site) is not a link: its words stay, as words.

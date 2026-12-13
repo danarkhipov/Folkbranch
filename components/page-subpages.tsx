@@ -2,7 +2,10 @@
 // Under a page's title: the pages inside it, as one quiet line that folds. The ones the text does not mention stand first (this is
 // the only place they show), then the ones that are in the text, marked so. Nothing of the kind is drawn below the text.
 import { useState } from 'react'
-import { ChevronRight, CornerDownRight, Plus } from 'lucide-react'
+import { ChevronRight, CornerDownRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Chip } from '@/components/ui/chip'
+import { IconButton } from '@/components/ui/icon-button'
 import { useApp } from '@/lib/client'
 import { childrenOf } from '@/lib/page-tree'
 import { cn } from '@/lib/utils'
@@ -32,25 +35,24 @@ export function SubPages({ pages, page, placed, onOpen, onAdd, className }: { pa
   }
   const chip = (k: PageMeta, mark: boolean) => (
     <li key={k.id}>
-      <button onClick={() => onOpen(k.id)} title={k.title || undefined} data-subpage={k.id} className="flex h-7 max-w-56 items-center gap-1.5 rounded-md border border-border px-2 text-sm text-ink hover:bg-muted [@media(pointer:coarse)]:h-9">
-        <PageIcon icon={k.icon} />
+      <Chip onClick={() => onOpen(k.id)} size="sm" title={k.title || undefined} data-subpage={k.id} className="max-w-56 text-sm text-ink" leading={<PageIcon icon={k.icon} />}>
         <span className={cn('min-w-0 truncate', !k.title && 'text-ink-faint')}>{k.title || t('Untitled')}</span>
         {mark && <CornerDownRight size={12} aria-label={t('In the text')} className="flex-none text-ink-faint" />}
-      </button>
+      </Chip>
     </li>
   )
   const add = canEdit && (
     <li>
-      <button onClick={() => onAdd(page.id)} title={t('Add a page inside')} aria-label={t('Add a page inside')} className="grid size-7 place-items-center rounded-md border border-dashed border-border text-ink-faint hover:bg-muted hover:text-ink [@media(pointer:coarse)]:size-9"><Plus size={14} /></button>
+      <IconButton action="add" size="xs" aria-label={t('Add a page inside')} onClick={() => onAdd(page.id)} />
     </li>
   )
   return (
     <section aria-label={t('Pages inside this one')} data-subpages="" className={cn('flex flex-col gap-1 pb-2', className)}>
       {kids.length > 0 && (
-        <button onClick={toggle} aria-expanded={open} className="flex h-7 w-fit items-center gap-1 rounded-md pe-2 text-xs font-medium text-ink-faint hover:text-ink">
+        <Button variant="ghost" size="xs" onClick={toggle} aria-expanded={open} className="w-fit font-medium text-ink-faint">
           <ChevronRight size={14} className={cn('transition-transform duration-150 motion-reduce:transition-none', open ? 'rotate-90' : 'rtl:-scale-x-100')} />
           {t('Pages inside this one')} · {kids.length}
-        </button>
+        </Button>
       )}
       {(open || !kids.length) && (
         <ul className="flex flex-wrap items-center gap-1.5">

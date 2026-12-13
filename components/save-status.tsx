@@ -2,6 +2,7 @@
 // What the page editor says about saving, in the kit's own parts: a calm line while it saves, a quiet "Saved", and when something
 // is wrong, what happened to the text and what can be done: retry, copy the text out, sign in again, or choose between two versions.
 // One live region carries the status for screen readers.
+import { copyText } from '@/lib/util/clipboard'
 import { useEffect, useMemo, useState } from 'react'
 import { Check, CloudOff, Copy, GitCompareArrows, KeyRound, LoaderCircle, RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,28 +15,6 @@ import { Field } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 
 export type CopyKind = 'text' | 'markdown' | 'json'
-
-/** Puts text on the clipboard; false when the browser refuses (the caller then shows the text itself). */
-export async function copyOut(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    try {
-      const area = document.createElement('textarea')
-      area.value = text
-      area.setAttribute('readonly', '')
-      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
-      document.body.appendChild(area)
-      area.select()
-      const done = document.execCommand('copy')
-      area.remove()
-      return done
-    } catch {
-      return false
-    }
-  }
-}
 
 /** One notice for every state: a message with its icon on top, what can be done under it. */
 function Notice({ kind, role, icon, tone = 'alert', className, children, actions }: { kind: string; role: 'status' | 'alert'; icon: React.ReactNode; tone?: 'alert' | 'calm'; className?: string; children: React.ReactNode; actions: React.ReactNode }) {
@@ -76,7 +55,7 @@ export function SaveStatus({ state, onRetry, onSignIn, textFor, children }: Stat
 
   const copy = async (kind: CopyKind) => {
     const text = await textFor(kind)
-    if (await copyOut(text)) { setCopied(kind); setTimeout(() => setCopied(null), 2500); setShown(null) }
+    if (await copyText(text)) { setCopied(kind); setTimeout(() => setCopied(null), 2500); setShown(null) }
     else setShown(text)
   }
   const copyButtons = (

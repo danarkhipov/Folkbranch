@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { Section } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { DATE_FORMATS, FORMAT_PATTERN, formatDate, SAMPLE, type DateFormat } from '@/lib/dates-format'
+import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
 
 type Choice = DateFormat | 'archive'
 
@@ -34,15 +35,9 @@ export function DateFormatChoice({ own = false }: { own?: boolean }) {
   const title = own ? t('My date format') : t('Date format')
   return (
     <Section title={title} description={own ? t('How you read dates. Only your screen changes; the archive and its files keep YYYY-MM-DD.') : t('How dates are shown to everyone who has not chosen their own. What is stored does not change: files, exports and agents keep YYYY-MM-DD.')}>
-      <div role="radiogroup" aria-label={title} data-date-format={own ? 'mine' : 'archive'} className="grid gap-2 @md:grid-cols-2">
-        {choices.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={current === c} data-choice={c} onClick={() => void pick(c)}
-            className={`flex min-h-11 flex-col rounded-lg border p-2.5 text-left transition-colors ${current === c ? 'border-ink bg-white' : 'border-border hover:border-ink-faint'}`}>
-            <b className="font-medium">{name(c)}</b>
-            <span className="text-xs tabular-nums text-ink-soft" data-sample>{preview(c)}</span>
-          </button>
-        ))}
-      </div>
+      <ChoiceGroup label={title} data-date-format={own ? 'mine' : 'archive'} value={current} onChange={(c) => void pick(c as Choice)}>
+        {choices.map((c) => <ChoiceCard key={c} value={c} data-choice={c} title={name(c)} description={<span className="tabular-nums" data-sample>{preview(c)}</span>} />)}
+      </ChoiceGroup>
       {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}</p>}
     </Section>
   )
