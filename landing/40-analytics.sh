@@ -11,7 +11,8 @@ if ! printf '%s' "$POSTHOG_PROJECT_TOKEN" | grep -Eq '^phc_[a-zA-Z0-9_-]+$' || [
   echo 'PostHog disabled: expected a public project token' >&2
   exit 0
 fi
-tag="<script defer data-ph-project=\"$POSTHOG_PROJECT_TOKEN\" src=\"/analytics.js\"></script>"
+revision=$(sha256sum analytics.js | cut -c1-16)
+tag="<script defer data-ph-project=\"$POSTHOG_PROJECT_TOKEN\" src=\"/analytics.js?v=$revision\"></script>"
 find . -type f -name '*.html' | while IFS= read -r page; do
   printf 's|</body>|%s</body>|\n' "$tag" | sed -i -f - "$page"
 done
