@@ -64,13 +64,18 @@ export function OpenAddress({ value }: { value: string }) {
 
 /** A button that opens a short list, for adding something: an action, not a field holding a value. */
 export function AddMenu({ label, items, onPick }: { label: string; items: [string, string][]; onPick: (value: string) => void }) {
+  const picked = useRef(false)
   return (
     <Menu>
       <MenuTrigger asChild>
         <ActionButton action="add" variant="dashed" className="add-btn self-start">{label}</ActionButton>
       </MenuTrigger>
-      <MenuContent align="start" className="w-56 max-h-72">
-        {items.map(([value, text]) => <MenuItem key={value} onSelect={() => onPick(value)}>{text}</MenuItem>)}
+      <MenuContent align="start" className="w-56 max-h-72" onCloseAutoFocus={(event) => {
+        // A new row focuses its first empty field. Escape still returns to the trigger.
+        if (picked.current) event.preventDefault()
+        picked.current = false
+      }}>
+        {items.map(([value, text]) => <MenuItem key={value} onSelect={() => { picked.current = true; onPick(value) }}>{text}</MenuItem>)}
       </MenuContent>
     </Menu>
   )
