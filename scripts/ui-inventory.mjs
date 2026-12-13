@@ -79,7 +79,7 @@ const attrNumber = (a) => {
 const JOBS = [
   ['dialog-control', (c) => /\bdlg-ctl\b/.test(c) || /dialogControlClass/.test(c)],
   ['bar-btn', (c) => /(^|\s)bar-btn(\s|$)/.test(c)],
-  ['pick (touch-target class on a text/link button)', (c, t, r) => /(^|\s)pick(\s|$)/.test(c) && t !== 'select'],
+  ['pick (touch-target class on a text/link button)', (c, t) => /(^|\s)pick(\s|$)/.test(c) && t !== 'select'],
   ['menu item', (c, t, r) => r === 'menuitem' || /(^|\s)menu-item(\s|$)/.test(c)],
   ['tab', (c, t, r) => r === 'tab' || /(^|\s)(panel-tab|chronicle-tab|tab)(\s|$)/.test(c)],
   ['switch / checkbox / radio', (c, t, r, type) => ['switch', 'checkbox', 'radio'].includes(r) || ['checkbox', 'radio'].includes(type)],
@@ -106,7 +106,6 @@ const heightOf = (cls) => cls.match(/(?:^|\s)(?:min-)?h-\d+(?:\.\d)?(?=\s|$)|(?:
 const textSizeOf = (cls) => cls.match(/(?:^|\s)text-(?:xs|sm|base|lg|xl|2xl|\[\d+px\])(?=\s|$)/g)?.map((s) => s.trim()) ?? []
 
 // ---- scan ----
-const perFile = {}
 const jobs = {} // job -> { count, sigs: Map, radii: Map, heights: Map, texts: Map, files: Set, examples: [] }
 const kitUse = {} // component -> { files: Map(file->count) }
 const raw = { button: [], select: [], input: [], textarea: [], details: [], summary: [], dialog: [], form: [], label: [] }
@@ -131,7 +130,6 @@ const FLAVOURS = [
   ['bare text button (hover colour only)', (c) => /^[\w\s:\-\[\]\/()@.%!]*hover:text-/.test(c)],
   ['no classes at all', (c) => c === ''],
 ]
-const rawCss = [] // inline style colors / radii counters
 const fileInfo = {}
 
 function bump(map, key, n = 1) { map.set(key, (map.get(key) ?? 0) + n) }
@@ -253,10 +251,9 @@ const tokenSummary = Object.fromEntries(Object.entries(tokenUse).map(([k, m]) =>
 
 // ---- which css families are used in tsx ----
 const allText = all.map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n')
-const esc = (c) => c.replace(/[-]/g, '\\-')
 // Built at run time (`tag-${n}`, `panel-edge-${edge}`, `map-band-${...}`)? Then it is used, only not by its literal name.
 const dynamic = (c) => { const parts = c.split('-'); for (let i = parts.length - 1; i >= 1; i--) if (allText.includes(parts.slice(0, i).join('-') + '-${')) return true; return false }
-const used = (c) => new RegExp(`(?<![\\w-])${esc(c)}(?![\\w-])`).test(allText) || dynamic(c)
+const used = (c) => new RegExp(`(?<![\\w-])${RegExp.escape(c)}(?![\\w-])`).test(allText) || dynamic(c)
 const families = {}
 for (const [name, v] of cssClasses) {
   const fam = name.split('-')[0]
