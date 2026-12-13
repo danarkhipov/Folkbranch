@@ -21,6 +21,7 @@ import { headingsOf, type Heading } from '@/lib/page-tree'
 import { pageLinksOf } from '@/lib/page-links'
 import { matchPages } from '@/lib/page-mentions'
 import { decorateBlocks } from '@/lib/linkify'
+import { pageReferences } from '@/lib/page-decorations'
 import { compareNames, personName, shownTags, type Media, type Page, type PageMeta } from '@/lib/types'
 import { GrowText, ReadText } from './person-fields'
 import { LinkToPageDialog, PageLinkBlock, PageLinkContext } from './page-link-block'
@@ -94,7 +95,10 @@ export default function PageEditor({ pageId, ...props }: { pageId: string } & Ed
   const { canEdit, me } = useApp()
   const { data: page, isError } = useQuery({ queryKey: qk.page(pageId), queryFn: () => api<Page>(`pages/${pageId}`), staleTime: Infinity, gcTime: 0 })
   // Whether pages are edited together on this server (FOLKBRANCH_COLLAB); remembered, so a page opened offline knows it too.
-  const together = canEdit && !me.guest
+  // A pre-collaboration draft needs the version-checked save queue and its Restore /
+  // Compare choice. Keep that editor mounted through the save, then rejoin on next open.
+  const [legacyDraft] = useState(() => canEdit && !me.guest && !!loadDraft(pageId, me.id))
+  const together = canEdit && !me.guest && !legacyDraft
   const { data: config, isError: noConfig } = useQuery({ queryKey: qk.syncConfig, queryFn: () => api<{ collab: boolean }>('sync/config').then((c) => { try { localStorage.setItem('fb-collab', c.collab ? '1' : '0') } catch {} return c }), initialData: () => { try { const v = localStorage.getItem('fb-collab'); return v === null ? undefined : { collab: v === '1' } } catch { return undefined } }, staleTime: Infinity, enabled: together })
   if (together && !config && !noConfig) return <div className="h-40" />
   if (together && config?.collab) {
@@ -269,7 +273,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
   }
   // Edited together: the text is the shared document, cursors and names come from the others, and undo takes back only this person's own typing.
   const editor = useCreateBlockNote(collab
-    ? withCollaboration({ ...options, collaboration: { fragment: collab.doc.getXmlFragment(DOC_FRAGMENT), user: { name: me.name, color: colorOf(me.id) }, provider: { awareness: collab.awareness }, showCursorLabels: 'activity' } })
+    ? withCollaboration({ ...options, extensions: [pageReferences()], collaboration: { fragment: collab.doc.getXmlFragment(DOC_FRAGMENT), user: { name: me.name, color: colorOf(me.id) }, provider: { awareness: collab.awareness }, showCursorLabels: 'activity' } })
     : { ...options, initialContent: initial })
 
   const latestTitle = useRef(yTitle?.toString() ?? resumed?.title ?? page.title)
