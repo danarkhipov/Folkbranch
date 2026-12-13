@@ -22,6 +22,7 @@ node scripts/gen-landing-changelog.mjs
 node scripts/gen-landing-changelog.mjs --check
 node landing/i18n/check-home.mjs
 node landing/i18n/check-story-audio.mjs
+node landing/i18n/check-consent.mjs
 ```
 
 Without `--write`, the guide builder only creates review copies in `landing/i18n/build/`. Add Spanish translations of each Russian release heading and paragraph to `landing/i18n/guides-visible.json`.

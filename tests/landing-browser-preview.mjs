@@ -53,7 +53,8 @@ async function clickPreview(page, landingPath, linkName, language, archiveLangua
   assert.equal(new URL(page.url()).origin, origin, 'the landing CTA must enter the preview on the same origin')
   const headers = await page.evaluate(() => ({ isolated: crossOriginIsolated, sharedArrayBuffer: typeof SharedArrayBuffer !== 'undefined' }))
   assert.ok(headers.isolated && headers.sharedArrayBuffer, 'COOP/COEP must make the static preview cross-origin isolated')
-  const treeLabel = language === 'ru' ? 'Схема' : 'Tree'
+  const treeLabel = { en: 'Tree', ru: 'Схема', es: 'Árbol', ca: 'Arbre' }[language]
+  assert.ok(treeLabel, 'missing localized tree label')
   await page.getByRole('radio', { name: treeLabel }).waitFor()
   return page
 }
@@ -65,7 +66,7 @@ try {
   const englishContext = await browser.newContext({ locale: 'en-US' })
   await guardNetwork(englishContext)
   const englishPage = await englishContext.newPage()
-  await clickPreview(englishPage, '/', 'Try the live demo', 'en', 'en')
+  await clickPreview(englishPage, '/', 'Open Folkbranch demo', 'en', 'en')
   await englishPage.locator('.pcard', { hasText: 'Stephen Whitlock' }).first().waitFor({ timeout: 10000 })
   const wasmHeaders = await englishPage.evaluate(async () => {
     const response = await fetch('/browser-demo/sqlite3.wasm', { method: 'HEAD' })
@@ -94,15 +95,22 @@ try {
   await givenName.fill('PreservedLocalPreviewPerson')
   await givenName.press('Enter')
   await englishPage.locator('.pcard', { hasText: 'PreservedLocalPreviewPerson' }).first().waitFor()
-  await clickPreview(englishPage, '/ru/', 'Попробовать демо', 'ru', 'en')
+  await clickPreview(englishPage, '/ru/', 'Открыть демо Folkbranch', 'ru', 'en')
   await englishPage.locator('.pcard', { hasText: 'PreservedLocalPreviewPerson' }).first().waitFor()
   await englishPage.locator('.pcard', { hasText: 'Stephen Whitlock' }).first().waitFor()
 
   const russianContext = await browser.newContext({ locale: 'en-US' })
   await guardNetwork(russianContext)
   const russianPage = await russianContext.newPage()
-  await clickPreview(russianPage, '/ru/', 'Попробовать демо', 'ru', 'ru')
+  await clickPreview(russianPage, '/ru/', 'Открыть демо Folkbranch', 'ru', 'ru')
   await russianPage.locator('.pcard', { hasText: 'Сергей' }).first().waitFor({ timeout: 10000 })
+
+  for (const [lang, label] of [['es', 'Abrir la demo de Folkbranch'], ['ca', 'Obre la demo de Folkbranch']]) {
+    const context = await browser.newContext({ locale: 'en-US' })
+    await guardNetwork(context)
+    await clickPreview(await context.newPage(), `/${lang}/`, label, lang, lang)
+    await context.close()
+  }
 
   const fallbackContext = await browser.newContext({ locale: 'ru-RU' })
   await guardNetwork(fallbackContext)
@@ -114,7 +122,7 @@ try {
   assert.deepEqual(apiRequests, [], 'the landing-to-preview journey must never call the server API')
   assert.deepEqual(externalRequests, [], 'the landing-to-preview journey must not load another origin')
   assert.deepEqual(unexpected, [], 'all preview assets and seeds must be present in the generated landing output')
-  console.log('PASS: EN/RU landing CTAs open same-origin browser previews with isolated seeds and language fallback')
+  console.log('PASS: EN/ES/RU/CA landing CTAs open same-origin browser previews with isolated seeds and language fallback')
 } catch (error) {
   const details = await activePage?.evaluate(() => ({ url: location.href, lang: document.documentElement.lang, archiveLang: document.documentElement.dataset.archiveLang, text: document.body.innerText.slice(0, 400) })).catch(() => null)
   console.error(`Landing preview smoke failed; page=${JSON.stringify(details)}; API=${JSON.stringify(apiRequests)}; external=${JSON.stringify(externalRequests)}; unexpected=${JSON.stringify(unexpected)}`)

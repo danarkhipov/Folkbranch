@@ -41,22 +41,16 @@ try {
   run('scripts/browser-demo-ui.mjs', browserDemo)
   await cp('public/atlas', path.join(temporary, 'atlas'), { recursive: true })
 
-  const english = path.join(temporary, 'index.html')
-  const russian = path.join(temporary, 'ru', 'index.html')
-  let englishHtml = await readFile(english, 'utf8')
-  let russianHtml = await readFile(russian, 'utf8')
-  const englishCtas = (englishHtml.match(/href="https:\/\/demo\.folkbranch\.com\/"/g) ?? []).length
-  const russianCtas = (russianHtml.match(/href="https:\/\/demo\.folkbranch\.com\/\?lang=ru"/g) ?? []).length
-  assert.ok(englishCtas >= 1, 'English landing CTA to the server demo was not found')
-  assert.ok(russianCtas >= 1, 'Russian landing CTA to the server demo was not found')
-  englishHtml = englishHtml.replaceAll('href="https://demo.folkbranch.com/"', 'href="/browser-demo/?lang=en"')
-  russianHtml = russianHtml.replaceAll('href="https://demo.folkbranch.com/?lang=ru"', 'href="/browser-demo/?lang=ru"')
-  await writeFile(english, englishHtml)
-  await writeFile(russian, russianHtml)
-
-  const seeds = {
-    en: await verifySeed(path.join(browserDemo, 'seed', 'en')),
-    ru: await verifySeed(path.join(browserDemo, 'seed', 'ru')),
+  const seeds = {}
+  for (const lang of ['en', 'es', 'ru', 'ca']) {
+    const file = path.join(temporary, lang === 'en' ? '' : lang, 'index.html')
+    const html = await readFile(file, 'utf8')
+    const link = `href="https://demo.folkbranch.com/?lang=${lang}"`
+    assert.ok(html.includes(link), `${lang} landing CTA to the demo was not found`)
+    const preview = html.replaceAll(link, `href="/browser-demo/?lang=${lang}"`)
+    assert.ok(!preview.includes('href="https://demo.folkbranch.com/'), `Unconverted demo link in ${lang}`)
+    await writeFile(file, preview)
+    seeds[lang] = await verifySeed(path.join(browserDemo, 'seed', lang))
   }
   const files = await collectPreviewFiles(temporary)
   const totalBytes = Object.values(files).reduce((sum, file) => sum + file.bytes, 0)
