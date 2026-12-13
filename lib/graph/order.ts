@@ -1,3 +1,5 @@
+import { binary } from './crossings-wasm'
+
 // Who stands next to whom in each row, chosen to cross as few lines as possible. The layered method
 // (Sugiyama et al., 1981): sweep the rows by barycentre, keep the best order seen, then move single
 // groups to their best place (sifting). A couple is one unit, so partners always stay side by side.
@@ -26,9 +28,28 @@ const PATIENCE = 6
 const SIFT_ROUNDS = 3
 const mean = (xs: number[]) => xs.reduce((a, c) => a + c, 0) / xs.length
 
+// The binary is small enough to load synchronously. Instantiate only for wide generations.
+// Coordinates of lower endpoints are integer slot numbers. A restricted browser can always use JS.
+function crossingCounter() {
+  try {
+    const bytes = Uint8Array.from(atob(binary), (c) => c.charCodeAt(0))
+    const { memory, VALUES, inversions } = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
+    const input = new Uint32Array((memory as WebAssembly.Memory).buffer, (VALUES as WebAssembly.Global).value, 16384)
+    return (values: number[]) => {
+      input.set(values)
+      return (inversions as (n: number) => number)(values.length)
+    }
+  } catch { return null }
+}
+let counter: ReturnType<typeof crossingCounter> | undefined
+
 /** Pairs out of order; equal values do not cross, since those lines start or end at one point. */
-function inversions(pairs: [number, number][]) {
+export function inversions(pairs: [number, number][]) {
   const lower = pairs.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]).map((p) => p[1])
+  if (lower.length >= 64 && lower.length <= 16384) {
+    if (counter === undefined) counter = crossingCounter()
+    if (counter) return counter(lower)
+  }
   const merge = (xs: number[]): [number[], number] => {
     if (xs.length < 2) return [xs, 0]
     const mid = xs.length >> 1
@@ -134,24 +155,21 @@ export function orderRows(rows: OrderNode[][], edges: OrderEdge[], pull = 0) {
 
   /** Moves one node to the place in its row where it crosses least, staying put unless that is strictly better. */
   const sift = (row: OrderNode[], n: OrderNode) => {
-    const from = row.indexOf(n)
-    const others = row.filter((x) => x !== n)
     if (!entering.has(n) && !leaving.has(n)) return
-    // Standing at the far left, then stepping over each neighbour in turn.
-    let here = others.reduce((sum, x) => sum + cost(n, x), 0)
-    let bestAt = 0, bestCost = here
-    let atFrom = from === 0 ? here : Infinity
-    others.forEach((x, i) => {
+    // Only differences matter. Moving across x changes the cost by cost(x,n) - cost(n,x).
+    // Keep the earliest minimum, but do not move on a tie with the current position.
+    let from = 0, atFrom = 0, here = 0, bestAt = 0, bestCost = 0, at = 0
+    for (let i = 0; i < row.length; i++) {
+      const x = row[i]
+      if (x === n) { from = i; atFrom = here; continue }
       here += cost(x, n) - cost(n, x)
-      if (i + 1 === from) atFrom = here
-      if (here < bestCost) {
-        bestCost = here
-        bestAt = i + 1
-      }
-    })
+      at++
+      if (here < bestCost) { bestCost = here; bestAt = at }
+    }
     if (bestCost < atFrom) {
-      others.splice(bestAt, 0, n)
-      row.splice(0, row.length, ...others)
+      row.splice(from, 1)
+      row.splice(bestAt, 0, n)
+      number(row)
     }
   }
 
@@ -190,7 +208,6 @@ export function orderRows(rows: OrderNode[][], edges: OrderEdge[], pull = 0) {
       measure(row)
       for (const n of [...row].sort((a, b) => (entering.get(b)?.length ?? 0) + (leaving.get(b)?.length ?? 0) - (entering.get(a)?.length ?? 0) - (leaving.get(a)?.length ?? 0))) {
         sift(row, n)
-        number(row)
         turn(n, row)
       }
     }

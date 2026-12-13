@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileInput } from '@/components/ui/file-input'
 import { api, mediaUrl, useApp, useWrite } from '@/lib/client'
@@ -9,26 +9,35 @@ import { type Media, type Person } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { qk } from '@/lib/query-keys'
 
-function PhotoThumbnail({ media }: { media: Media }) {
-  const demo = activeApiTransport()
-  const [localUrl, setLocalUrl] = useState('')
-  useEffect(() => {
-    if (!demo) return
-    let current = true
-    void resolveDemoFileUrl(`/api/v1/media/${media.id}/file?size=thumb`).then((url) => {
-      if (current && url) setLocalUrl(url)
-    }).catch(() => { if (current) setLocalUrl('') })
-    return () => { current = false }
-  }, [demo, media.id])
-  return <img src={demo && localUrl ? localUrl : mediaUrl(media.id, 'thumb')} alt={media.caption || media.originalName} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" />
-}
-
 export function PhotosTab({ person }: { person: Person }) {
   const { t, canEdit: canWrite, openPhoto, notify } = useApp()
   const queryClient = useQueryClient()
   const canEdit = canWrite
   const { data: photos = [] } = useQuery({ queryKey: qk.mediaOf(person.id), queryFn: () => api<Media[]>(`persons/${person.id}/media`) })
   const input = useRef<HTMLInputElement>(null)
+  const grid = useRef<HTMLDivElement>(null)
+  // Browser lazy loading alone can fetch most of a long album inside a small scrolling panel.
+  useEffect(() => {
+    if (!grid.current) return
+    const pending = grid.current.querySelectorAll<HTMLImageElement>('img[data-thumb]:not([src])')
+    if (!pending.length) return
+    const show = (img: HTMLImageElement) => {
+      const src = img.dataset.thumb!
+      if (!activeApiTransport()) { img.src = src; return }
+      void resolveDemoFileUrl(src).then((url) => {
+        if (img.isConnected && img.dataset.thumb === src) img.src = url || mediaUrl(img.dataset.id!, 'thumb')
+      }).catch(() => { if (img.isConnected) img.src = mediaUrl(img.dataset.id!, 'thumb') })
+    }
+    if (typeof IntersectionObserver === 'undefined') { pending.forEach(show); return }
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) if (isIntersecting) {
+        observer.unobserve(target)
+        show(target as HTMLImageElement)
+      }
+    }, { root: grid.current.closest('[role="tabpanel"]'), rootMargin: '200px 0px' })
+    pending.forEach((img) => observer.observe(img))
+    return () => observer.disconnect()
+  }, [photos])
   const upload = useWrite(async (files: File[]) => {
     const demo = !!activeApiTransport()
     let last: Media | null = null
@@ -76,13 +85,17 @@ export function PhotosTab({ person }: { person: Person }) {
         </>
       )}
       {!images.length && <p className="text-ink-faint text-sm">{t('Add the first photo: pictures help you recognise a person')}</p>}
-      <div className="grid grid-cols-3 gap-2">
-        {images.map((m) => (
-          <Button variant="bare" key={m.id} className="min-w-0 text-left hover:opacity-90 transition" onClick={() => openPhoto(m.id, images.map((i) => i.id))}>
-            <PhotoThumbnail media={m} />
+      <div ref={grid} className="grid grid-cols-3 gap-2">
+        {images.map((m, index) => {
+          const label = m.caption || m.originalName || `${t('photo')} ${index + 1}`
+          return <Button variant="bare" key={m.id}
+            aria-label={label}
+            title={m.caption ? undefined : label}
+            className="min-w-0 text-left hover:opacity-90 transition" onClick={() => openPhoto(m.id, images.map((i) => i.id))}>
+            <img data-id={m.id} data-thumb={`/api/v1/media/${m.id}/file?size=thumb`} alt={label} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" decoding="async" />
             {m.caption && <span className="mt-0.5 block text-xs text-ink-soft line-clamp-2 break-anywhere" title={m.caption}>{m.caption}</span>}
           </Button>
-        ))}
+        })}
       </div>
     </div>
   )

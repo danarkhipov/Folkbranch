@@ -11,7 +11,7 @@ import { useApp } from '@/lib/client'
 import { chartLayersChanged, resetChartLayers, setChartLayers, useChartLayers, useVisibleTieLegend } from '@/lib/chart-layers'
 import { chartMarks, colorOf, catalogueCategory, legendOf, MARKER_CATEGORIES, OWN_COLOR, type MarkerColor } from '@/lib/genogram'
 import { tieSwatch, TIE_SWATCH_W, TIE_SWATCH_H } from '@/lib/graph/ties'
-import { useTieWords } from './genogram-ties'
+import { useTieWords } from './tie-controls'
 
 import { LegendGroup, LegendPanel, LegendRow, SymbolMark, type LegendTabDef } from './legend-panel'
 import { useLegendOpen, useLegendTab } from '@/lib/legend-open'

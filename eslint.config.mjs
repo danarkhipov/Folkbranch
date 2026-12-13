@@ -48,5 +48,5 @@ export default defineConfig([
   { files: ['components/dev/**/*.{ts,tsx}'], rules: { [BOUNDARY]: ['error', { patterns: [NO_APP, NO_SERVER_IN_CLIENT] }] } },
   { files: ['app/**/*.{ts,tsx}'], ignores: ['app/dev/**'], rules: { [BOUNDARY]: ['error', { paths: [ACTION_ICONS] }] } },
   { files: ['components/ui/**/*.{ts,tsx}'], rules: { [BOUNDARY]: ['error', { patterns: [NO_APP, NO_SERVER_IN_CLIENT, NO_FEATURE_IN_KIT] }] } },
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'dist*/**', 'data/**', 'promo/**', 'public/**', 'landing/.generated-browser-preview*/**', 'landing/.browser-preview-build-*/**', 'next-env.d.ts', 'npm/**', 'plugins/**', 'skills/**']),
+  globalIgnores(['.next/**', '.local/**', 'out/**', 'build/**', 'dist*/**', 'data/**', 'promo/**', 'public/**', 'landing/.generated-browser-preview*/**', 'landing/.browser-preview-build-*/**', 'next-env.d.ts', 'npm/**', 'plugins/**', 'skills/**']),
 ])

@@ -57,7 +57,7 @@ export const familyRoutes: Route[] = [
   op('DELETE', 'persons/:id', 'delete_person', ({ params }) => ({ id: params.id })),
   open('persons/:id/avatar', 'Avatar image', async ({ actor, params, req }) => {
     const p = people.getPersonRow(params.id)
-    if (people.hiddenFor(actor, p) || !p.avatarMediaId) throw new OpError(404, 'no avatar')
+    if (people.hiddenFor(actor, p) || !p.avatarMediaId || !media.canSeeMedia(actor, p.avatarMediaId)) throw new OpError(404, 'no avatar')
     // Asked about each time, like photos: see media/:id/file.
     const etag = `"${p.avatarMediaId}-${p.updatedAt}"`
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'private, no-cache' } })

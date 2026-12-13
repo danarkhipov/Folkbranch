@@ -57,9 +57,10 @@ export const contentRoutes: Route[] = [
     const size = z.enum(['thumb', 'medium', 'orig']).catch('medium').parse(query.get('size'))
     // Permission first, and before any file is read: a copy kept from someone else's session opens only for those allowed to see it,
     // and a tag is confirmed only for the variant this person gets (a reader's original has no camera record).
-    const etag = `"${params.id}-${size}-${media.mediaVariant(actor, params.id, size)}"`
+    const file = media.prepareMediaFile(actor, params.id, size)
+    const etag = `"${params.id}-${size}-${file.variant}"`
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'private, no-cache' } })
-    const f = await media.readMediaFile(actor, params.id, size)
+    const f = await file.read()
     const headers: Record<string, string> = { 'Content-Type': f.mime, 'Cache-Control': 'private, no-cache', ETag: etag }
     if (f.download) headers['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(f.name)}`
     return new Response(new Uint8Array(f.data), { headers })

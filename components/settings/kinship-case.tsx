@@ -60,7 +60,6 @@ export function KinshipCase() {
   }
   return (
     <Section title={t('Add a research case')} description={t('A folder of family research made with ex-ussr-kinship-research. Possible relatives stay separate cards, and unproved relations stay notes, off the chart.')}>
-      {/* @ts-expect-error the browser's folder picker has no type in React */}
       <FileInput ref={input} webkitdirectory="" multiple aria-label={t('Choose the case folder')} onChange={(e) => { const list = Array.from(e.target.files ?? []); e.target.value = ''; void pick(list) }} />
       <Button variant="secondary" className="self-start" onClick={() => input.current?.click()}><FolderOpen /> {t('Choose the case folder')}</Button>
       {preview && (

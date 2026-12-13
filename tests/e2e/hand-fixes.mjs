@@ -60,7 +60,7 @@ let opened = 0
 for (const c of portraits) {
   await home()
   await park()
-  await page.mouse.click(c.x, c.y); await page.waitForTimeout(600)
+  await page.mouse.click(c.x, c.y); await page.locator('aside.panel').waitFor({ timeout: 4000 }).catch(() => {})
   if (await page.locator('aside.panel').count()) opened++
 }
 ok('a click on any portrait opens the card', opened === portraits.length, { opened, of: portraits.length })
@@ -112,7 +112,7 @@ ok('a click anywhere along a line selects it', clicks >= 9 && answered === click
 await home()
 await page.locator('button[aria-label="Настройки"]:visible, button[title="Настройки"]:visible').first().click({ timeout: 4000 }).catch(() => {})
 await page.waitForTimeout(500)
-const sections = page.locator('[role=dialog] nav button, [role=dialog] [role=tab]')
+const sections = page.locator('[role=dialog] nav .settings-item:visible')
 const sizes = []
 for (let i = 0, n = await sections.count(); i < n; i++) {
   await sections.nth(i).click(); await page.waitForTimeout(350)

@@ -26,6 +26,7 @@ const LIST = [
   { file: 'tests/ui/toast.mjs', port: 3752 },
   { file: 'tests/ui/toast-placement.mjs', port: 3753 },
   { file: 'tests/ui/loader.mjs', port: 3690 },
+  { file: 'tests/ui/loader-local-proof.mjs', port: 3759 },
   { file: 'tests/ui/loader-smooth.mjs', port: 3741 },
   { file: 'tests/ui/loader-smooth.mjs', port: 3742, people: 1500, variant: '1500' },
   { file: 'tests/ui/map-layers.mjs', port: 3591 },

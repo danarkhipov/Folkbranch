@@ -83,7 +83,7 @@ await dialog.getByRole('button', { name: 'С чего начать', exact: true
 await steps.getByRole('button', { name: 'ИИ-ассистент', exact: true }).click(); await sleep(300)
 await steps.getByRole('button', { name: 'Открыть настройки ассистента', exact: true }).click(); await sleep(400)
 // OpenRouter, Anthropic, OpenAI, Yandex and DeepSeek have a logo; Cloud.ru has none, and Google and Kimi are hidden until asked for.
-ok('the assistant step lists the providers, each with a logo where there is one', await dialog.locator('fieldset label svg').count() === 5)
+ok('the assistant step lists the providers, each with a logo where there is one', await dialog.locator('[data-kit=choice-card] b svg').count() === 5)
 await scan('assistant open')
 await dialog.getByRole('button', { name: 'С чего начать', exact: true }).click(); await sleep(300)
 await steps.getByRole('button', { name: 'Способы входа', exact: true }).click(); await sleep(200)

@@ -24,6 +24,11 @@ try {
  await page.waitForTimeout(2200)
  assert(await page.locator('#demo-warning').evaluate(el=>el.contains(document.elementFromPoint(20,10))))
  assert((await page.innerText('body')).includes(lang==='ru'?'Соколова':'Whitlock'))
+ await page.locator('.pcard .ava img[src^="blob:"]').first().waitFor()
+ assert(await page.locator('.pcard .ava img[src^="blob:"]').first().evaluate(async img => {
+   await img.decode()
+   return img.naturalWidth > 0 && img.naturalWidth <= 144
+ }), 'the tree uses the compact portrait, not the full gallery photo')
  await page.screenshot({path:'.local/verified-'+lang+'.png'})
  }
  const counts=await page.evaluate(async()=>{
@@ -39,6 +44,15 @@ try {
        await ask({type:'open',seed:'ru',temporary:true})
        if(edit) await ask({type:'api',method:'POST',path:'persons',json:{person:{givenName:'BrowserUnique',surname:'Test'}}})
        const graph=await ask({type:'graph'})
+       const avatar = graph.persons.find(person => person.avatarMediaId)?.avatarMediaId
+       if (!avatar) throw new Error('Missing demo portrait')
+       const bytes = await ask({type:'media.read',filename:avatar+'.thumb.webp'})
+       const thumbnail = await createImageBitmap(new Blob([bytes], {type:'image/webp'}))
+       const source = await fetch('/browser-demo/seed/ru/photos/'+avatar+'.thumb.webp')
+       const original = new Uint8Array(await source.arrayBuffer())
+       if (!source.ok || !thumbnail.width || bytes.length !== original.length || !bytes.every((b,i) => b === original[i]))
+         throw new Error('The gallery must retain the original thumbnail')
+       thumbnail.close()
        return [graph.persons.length,graph.ties.length,graph.unions.length,graph.parentChild.length]
      } finally {worker.terminate()}
    }

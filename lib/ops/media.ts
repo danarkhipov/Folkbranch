@@ -16,7 +16,7 @@ import { checkDemoUpload, refuseInDemo } from '../demo-mode'
 import { canSeeMedia } from './media-read'
 import { commitMediaUpload } from './media-metadata'
 
-export { canSeeMedia, getMedia, listAllMedia, listPersonMedia } from './media-read'
+export { canSeeMedia, getMedia, listAllMedia, listPersonMedia, searchableMedia } from './media-read'
 
 const MAX_SIZE = 40 * 1024 * 1024
 /** About three hours of speech as a browser records it. */
@@ -200,20 +200,23 @@ export function isPrivateAddress(ip: string) {
  * Which bytes this person would get, as a short tag, after the same permission check as the file itself. A cached copy
  * is confirmed only for the variant it holds: an editor's original keeps the camera's record, a reader's does not.
  */
-export function mediaVariant(actor: Actor, id: string, size: MediaSize) {
+export function prepareMediaFile(actor: Actor, id: string, size: MediaSize) {
   if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
   const r = row(id)
-  return r.kind === 'image' && size === 'orig' && seesOnlyPublic(actor) ? 'public' : 'full'
+  const variant = r.kind === 'image' && size === 'orig' && seesOnlyPublic(actor) ? 'public' : 'full'
+  return { variant, read: () => readFileVariant(r, size, variant === 'public') }
 }
 
 export async function readMediaFile(actor: Actor, id: string, size: MediaSize) {
-  if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
-  const r = row(id)
-  const file = r.kind === 'image' && size !== 'orig' ? `${id}.${size}.webp` : r.filename
+  return prepareMediaFile(actor, id, size).read()
+}
+
+async function readFileVariant(r: typeof schema.media.$inferSelect, size: MediaSize, stripMetadata: boolean) {
+  const file = r.kind === 'image' && size !== 'orig' ? `${r.id}.${size}.webp` : r.filename
   return {
     // The camera's record of where a picture was taken stays with those who may edit the archive.
-    data: await fs.readFile(mediaFile(file)).then((b) => (r.kind === 'image' && file === r.filename && seesOnlyPublic(actor) ? sharp(b, { failOn: 'none' }).rotate().jpeg({ quality: 92 }).toBuffer() : b)).catch(() => { throw new OpError(404, 'the file is missing') }),
-    mime: file.endsWith('.webp') ? 'image/webp' : r.kind === 'image' && seesOnlyPublic(actor) ? 'image/jpeg' : r.mime,
+    data: await fs.readFile(mediaFile(file)).then((b) => (stripMetadata ? sharp(b, { failOn: 'none' }).rotate().jpeg({ quality: 92 }).toBuffer() : b)).catch(() => { throw new OpError(404, 'the file is missing') }),
+    mime: stripMetadata ? 'image/jpeg' : file.endsWith('.webp') ? 'image/webp' : r.mime,
     name: r.originalName,
     download: r.kind !== 'image',
   }

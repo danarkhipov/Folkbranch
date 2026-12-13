@@ -2,6 +2,7 @@
 // installed app. The temporary data directory can never point at a real archive.
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import sharp from 'sharp'
 import { createHash } from 'node:crypto'
 
 const lang = process.argv[2]
@@ -32,13 +33,22 @@ try {
   await getDb().$client.backup(path.join(destination, 'family.sqlite3'))
   const source = path.join(temporary, 'media')
   const all = (await readdir(source)).sort()
-  const names = process.env.PUBLIC_DEMO ? all.filter(name => name.endsWith('.thumb.webp')) : all
+  // Only the public, temporary demo has an origin for gallery files. Offline archives keep every original.
+  let names = all
   if (process.env.PUBLIC_DEMO) {
+    const avatars = getDb().$client.prepare('SELECT DISTINCT avatar_media_id FROM persons WHERE avatar_media_id IS NOT NULL').pluck().all()
+    names = avatars.map(id => `${id}.avatar.webp`).sort()
     await mkdir(path.join(destination, 'photos'), { recursive: true })
-    for (const name of all) if (!names.includes(name))
-      await writeFile(path.join(destination, 'photos', name), await readFile(path.join(source, name)))
+    for (const name of all) await writeFile(path.join(destination, 'photos', name), await readFile(path.join(source, name)))
   }
-  const files = await Promise.all(names.map((name) => readFile(path.join(source, name))))
+  const files = await Promise.all(names.map(async name => {
+    if (!process.env.PUBLIC_DEMO) return readFile(path.join(source, name))
+    // Preserve the aspect ratio and the stored face crop. The gallery still gets its full-size thumbnail.
+    const thumb = path.join(source, name.replace('.avatar.webp', '.thumb.webp'))
+    const image = sharp(thumb)
+    if ((await image.metadata()).width <= 144) return readFile(thumb)
+    return image.resize({ width: 144 }).webp({ quality: 80 }).toBuffer()
+  }))
   let offset = 0
   const index = Object.fromEntries(names.map((name, index) => {
     const entry = { offset, size: files[index].length }

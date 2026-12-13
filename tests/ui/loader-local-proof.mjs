@@ -1,16 +1,10 @@
-// Run against a disposable `pnpm dev:local --prod --port 18775 --lang ru` archive.
-// The browser profile stays under this checkout and is removed afterwards.
+// The opening animation must finish a turn on both the first visit and a reload.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright-core'
-import {mkdtempSync, rmSync} from 'node:fs'
-import path from 'node:path'
+import { browser, open, O } from './lib.mjs'
 
-const profile=mkdtempSync(path.resolve('.local/loader-proof-'))
-const context=await chromium.launchPersistentContext(profile,{
-  headless:true,args:['--use-mock-keychain','--password-store=basic'],viewport:{width:1440,height:900}
-})
+const br = await browser()
 try {
-  const page=context.pages()[0]
+  const { page, ctx: context } = await open(br, { width: 1440, height: 900 })
   await context.addInitScript(()=>{
     const result=window.__loaderProof={}
     const watch=()=>{
@@ -28,7 +22,7 @@ try {
     requestAnimationFrame(watch)
   })
   for(const visit of ['first','repeat']){
-    if(visit==='first') await page.goto('http://127.0.0.1:18775/',{waitUntil:'commit'})
+    if(visit==='first') await page.goto(O,{waitUntil:'commit'})
     else await page.reload({waitUntil:'commit'})
     await page.locator('.pcard').first().waitFor({timeout:60000})
     await page.waitForFunction(()=>window.__loaderProof?.gone,{timeout:10000})
@@ -39,4 +33,4 @@ try {
     assert(result.gone-result.seen>=1400,`${visit}: loader disappeared too early: ${JSON.stringify(result)}`)
     console.log(`${visit}: full turn visible; loader ${result.width}px; max ${Math.round(result.maxTime)}ms`)
   }
-} finally {await context.close();rmSync(profile,{recursive:true,force:true})}
+} finally { await br.close() }

@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import './vendor-styles'
+import { loadTable } from '../lib/i18n-load'
 import { FamilyApp } from '../components/family-app'
 import { Providers } from '../components/providers'
 import { activateApiTransport } from '../lib/api-transport'
@@ -16,14 +17,18 @@ async function start() {
   const requestedLang = new URLSearchParams(location.search).get('lang')
   const lang = (['en', 'ru', 'ca', 'es'] as const).find((supported) => supported === requestedLang)
     ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en')
+  const temporary = document.documentElement.hasAttribute('data-temporary')
   const client = new BrowserDemoClient(new Worker(process.env.NEXT_PUBLIC_DEMO_WORKER_JS ?? '/browser-demo/worker.js', { type: 'module' }))
   try {
-    const opened = await client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang, temporary: document.documentElement.hasAttribute('data-temporary') })
+    const [opened] = await Promise.all([
+      client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang, temporary }),
+      loadTable(lang),
+    ])
     const graph = await client.request<Graph>({ type: 'graph' })
-    await prepareDemoAvatars(client, graph)
+    await prepareDemoAvatars(client, graph, temporary)
     activateDemoMedia(client)
     activateApiTransport(browserDemoTransport(client))
-    if (document.documentElement.hasAttribute('data-temporary')) {
+    if (temporary) {
       const close = document.getElementById('demo-message')
       if (close) close.hidden = true
       document.getElementById('demo-warning')?.removeAttribute('hidden')

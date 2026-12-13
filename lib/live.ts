@@ -67,7 +67,7 @@ export function closeAll() {
   for (const c of [...hub.clients]) { try { c.close() } catch {} }
 }
 
-export function join(client: LiveClient) {
+export function join(client: LiveClient, graphTag?: string | null) {
   // Past the account's share, the oldest of its lines is told and closed; that page comes back later, not at once (lib/use-live.ts).
   const own = [...hub.clients].filter((c) => c.userId === client.userId)
   for (const old of own.slice(0, Math.max(0, own.length - MAX_PER_ACCOUNT + 1))) {
@@ -76,7 +76,7 @@ export function join(client: LiveClient) {
   }
   hub.clients.add(client)
   hub.ping ??= setInterval(() => sendAll(() => message('ping', {})), PING_MS).unref()
-  client.send(message('hello', { id: client.id }))
+  client.send(message('hello', { id: client.id, graphTag }))
   sendPresence()
 }
 
@@ -95,6 +95,14 @@ export function setFocus(userId: string, clientId: string, focusId: string | nul
     c.focusId = focusId
     sendPresence()
   }
+}
+
+const revoked = new Set<(userId: string) => void>()
+export function onAccessRevoked(fn: (userId: string) => void) { revoked.add(fn); return () => { revoked.delete(fn) } }
+/** A fresh connection will go through the new role check. */
+export function revokeLiveAccess(userId: string) {
+  for (const fn of revoked) fn(userId)
+  for (const c of hub.clients) if (c.userId === userId) leave(c)
 }
 
 const writers = new Set<() => void>()

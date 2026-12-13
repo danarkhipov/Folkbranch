@@ -9,4 +9,5 @@ export function getDb(): DB {
   return current
 }
 export function dataStamp() { return databaseStamp(getDb().$client) }
+export const searchStamp = dataStamp
 export { schema }

@@ -48,14 +48,15 @@ await scenario('sse', async () => {
   const after = stats('fg-stab')
   ok('sockets released when they vanish', after.fds <= before.fds + 5, `fds ${before.fds} → ${during.fds} → ${after.fds}`)
 
-  // More pages than allowed.
+  // The 300-client global limit is covered across users in live-cap.test.ts.
+  // Here all 320 tabs belong to one account, so the server retires all but the latest six.
   const many = Array.from({ length: 320 }, () => listen(B, cookie)); await sleep(3000)
   const health = await fetch(B + '/api/health').then((x) => x.ok)
   ok('server answers with 320 pages at once', health)
   const peak = stats('fg-stab')
   many.forEach((l) => l.stop()); const res = await Promise.all(many.map((l) => l.done))
-  const refused = res.filter((x) => x.status === 503).length
-  ok('pages over the limit get 503', refused === 20, `${refused} refused`)
+  const retired = res.filter((x) => x.status === 200 && x.bytes > 0).length
+  ok('one account keeps only six live pages', retired === many.length - 6 && res.filter(x => x.status === 0).length === 6, `${retired} retired`)
   // A burst of all of them coming back at once.
   const t = Date.now(); const storm = Array.from({ length: 300 }, () => listen(B, cookie)); await sleep(1500)
   const w = Date.now(); const ping = await fetch(`${B}/api/v1/persons/${g.persons[0].id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ birthPlace: 'после бури' }) }); const lag = Date.now() - w
@@ -65,7 +66,7 @@ await scenario('sse', async () => {
 })
 
 await scenario('disk', async () => {
-  const { B, cookie } = await boot('fg-stab', P, img, { people: 50, volume: false, args: '--tmpfs /data:size=12m,uid=1000,gid=1000 -e ALLOW_NO_VOLUME=1' })
+  const { B, cookie } = await boot('fg-stab', P, img, { people: 50, volume: false, args: '--tmpfs /data:size=32m,uid=1000,gid=1000 -e ALLOW_NO_VOLUME=1' })
   const h = { cookie, origin: B, 'content-type': 'application/json' }
   const jpg = fs.readFileSync(new URL('../fixtures/photo.jpg', import.meta.url))
   // Fill the disk.
@@ -81,6 +82,7 @@ await scenario('disk', async () => {
   let big = 0; const pad = 'я'.repeat(40000); const st = {}
   for (let i = 0; i < 400; i++) { const r = await fetch(B + '/api/v1/persons', { method: 'POST', headers: h, body: JSON.stringify({ person: { givenName: 'Диск', surname: 'Полон', notes: pad, birthPlace: pad.slice(0, 180) } }) }).catch(() => null); st[r?.status ?? 'net'] = (st[r?.status ?? 'net'] ?? 0) + 1; if (r?.status >= 500) { big++; if (big > 3) break } }
   console.log('   writes', JSON.stringify(st))
+  ok('the disk actually filled', big > 0 && Number(sh('docker exec fg-stab df -k /data | tail -1').split(/\s+/)[3]) < 1024)
   ok('with a full disk the server stays up', (await fetch(B + '/api/health').catch(() => null))?.status !== undefined)
   const g = await fetch(B + '/api/v1/graph', { headers: { cookie } }); ok('reading still works with a full disk', g.ok, 'graph ' + g.status)
   const fail = await fetch(B + '/api/v1/persons', { method: 'POST', headers: h, body: JSON.stringify({ person: { givenName: 'Ещё', surname: 'Один' } }) })

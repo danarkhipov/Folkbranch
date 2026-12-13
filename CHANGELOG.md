@@ -11,6 +11,7 @@ This release makes Folkbranch feel like one product. Every button, field, menu, 
 ### Highlights
 
 - **Try the demo in your browser.** Explore a sample family without signing in. Changes disappear when you reload or close the tab. The assistant starts switched off.
+- **Smaller initial download.** The browser demo opens with compact portraits and loads larger thumbnails when you browse the gallery. The relationship editor loads when you open it.
 - **More room on phones.** Swipe through profile tabs in one row. The close button stays within reach above the bottom navigation.
 
 - **One button, one chip, one focus ring.** The same parts everywhere, in the same sizes, with the same keyboard focus.

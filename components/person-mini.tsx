@@ -6,7 +6,7 @@ import type { Person } from '@/lib/types'
 export function Mini({ person, size = 24 }: { person: Person; size?: number }) {
   return (
     <span className="rounded-full overflow-hidden bg-[#e7dfcd] flex-none block" style={{ width: size, height: size }}>
-      <img src={avatarUrl(person)} alt="" className="w-full h-full object-cover" />
+      <img src={avatarUrl(person)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
     </span>
   )
 }

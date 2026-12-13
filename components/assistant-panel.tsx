@@ -184,7 +184,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
                       // A picture would be fetched by itself and a link can be clicked: either address could carry family data out.
                       return <MessageResponse key={i} isAnimating={!finished} skipHtml disallowedElements={['img', 'a']} unwrapDisallowed>{p.text}</MessageResponse>
                     }
-                    if (p.type === 'file') return p.mediaType.startsWith('image/') ? <img key={i} src={p.url} alt={p.filename ?? ''} className="max-h-40 rounded-md" /> : <a key={i} href={p.url} className="flex items-center gap-1 text-xs underline"><FileText size={13} /> {p.filename}</a>
+                    if (p.type === 'file') return p.mediaType.startsWith('image/') ? <img key={i} loading="lazy" decoding="async" src={p.url} alt={p.filename ?? ''} className="max-h-40 rounded-md" /> : <a key={i} href={p.url} className="flex items-center gap-1 text-xs underline"><FileText size={13} /> {p.filename}</a>
                     if (!isToolUIPart(p)) return null
                     const name = getToolName(p)
                     if (name === 'set_plan') return m.parts.findLast((x) => isToolUIPart(x) && getToolName(x) === 'set_plan') === p ? <Plan key={p.toolCallId} part={p as ToolUIPart} /> : null

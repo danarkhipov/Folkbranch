@@ -23,6 +23,7 @@ import { matchPages } from '@/lib/page-mentions'
 import { activeApiTransport } from '@/lib/api-transport'
 import { resolveDemoFileUrl } from '@/lib/browser-demo/media-url'
 import { decorateBlocks } from '@/lib/linkify'
+import { pageReferences } from '@/lib/page-decorations'
 import { compareNames, personName, shownTags, type Media, type Page, type PageMeta } from '@/lib/types'
 import { GrowText, ReadText } from './person-fields'
 import { LinkToPageDialog, PageLinkBlock, PageLinkContext } from './page-link-block'
@@ -96,7 +97,10 @@ export default function PageEditor({ pageId, ...props }: { pageId: string } & Ed
   const { canEdit, me } = useApp()
   const { data: page, isError } = useQuery({ queryKey: qk.page(pageId), queryFn: () => api<Page>(`pages/${pageId}`), staleTime: Infinity, gcTime: 0 })
   // Whether pages are edited together on this server (FOLKBRANCH_COLLAB); remembered, so a page opened offline knows it too.
-  const together = canEdit && !me.guest && !activeApiTransport()
+  // A pre-collaboration draft needs the version-checked save queue and its Restore /
+  // Compare choice. Keep that editor mounted through the save, then rejoin on next open.
+  const [legacyDraft] = useState(() => canEdit && !me.guest && !!loadDraft(pageId, me.id))
+  const together = canEdit && !me.guest && !legacyDraft && !activeApiTransport()
   const { data: config, isError: noConfig } = useQuery({ queryKey: qk.syncConfig, queryFn: () => api<{ collab: boolean }>('sync/config').then((c) => { try { localStorage.setItem('fb-collab', c.collab ? '1' : '0') } catch {} return c }), initialData: () => { try { const v = localStorage.getItem('fb-collab'); return v === null ? undefined : { collab: v === '1' } } catch { return undefined } }, staleTime: Infinity, enabled: together })
   if (together && !config && !noConfig) return <div className="h-40" />
   if (together && config?.collab) {
@@ -272,7 +276,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
   }
   // Edited together: the text is the shared document, cursors and names come from the others, and undo takes back only this person's own typing.
   const editor = useCreateBlockNote(collab
-    ? withCollaboration({ ...options, collaboration: { fragment: collab.doc.getXmlFragment(DOC_FRAGMENT), user: { name: me.name, color: colorOf(me.id) }, provider: { awareness: collab.awareness }, showCursorLabels: 'activity' } })
+    ? withCollaboration({ ...options, extensions: [pageReferences()], collaboration: { fragment: collab.doc.getXmlFragment(DOC_FRAGMENT), user: { name: me.name, color: colorOf(me.id) }, provider: { awareness: collab.awareness }, showCursorLabels: 'activity' } })
     : { ...options, initialContent: initial })
 
   const latestTitle = useRef(yTitle?.toString() ?? resumed?.title ?? page.title)
@@ -578,7 +582,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
         <PageIconButton size="title" icon={meta?.icon} canEdit={canEdit && !!meta} onPick={(icon) => meta && actions.icon(meta, icon)} />
         <div className="min-w-0 flex-1">
           {canEdit
-            ? <GrowText value={title} data-page-title="" autoFocus={focusTitle} aria-label={t('Title_name')} placeholder={t('Untitled')} readOnly={!!offer} onChange={(e) => { setTitle(e.target.value); latestTitle.current = e.target.value; if (collab) { typeTitle(e.target.value); onEdited?.() } else schedule() }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
+            ? <GrowText value={title} maxLength={1000} data-page-title="" autoFocus={focusTitle} aria-label={t('Title_name')} placeholder={t('Untitled')} readOnly={!!offer} onChange={(e) => { setTitle(e.target.value); latestTitle.current = e.target.value; if (collab) { typeTitle(e.target.value); onEdited?.() } else schedule() }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
             : <ReadText value={title} />}
         </div>
         {collab && <Collaborators awareness={collab.awareness} />}

@@ -8,7 +8,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 q('docker rm -fv fg-dev'); q(`docker run -d --name fg-dev -p 127.0.0.1:${PORT}:3000 -e BETTER_AUTH_URL=${B} -e BETTER_AUTH_SECRET=${'d'.repeat(64)} ${process.env.FG_IMAGE ?? 'folkbranch:check'}`)
 for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/api/health')).ok) break } catch {} await sleep(500) }
 await sleep(1000)
-const ok = (n, c, x = '') => console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x && !c ? '  ' + x : ''}`)
+const ok = (n, c, x = '') => { if (!c) process.exitCode = 1; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x && !c ? '  ' + x : ''}`) }
 const info = () => {}
 const br = await chromium.launch({ channel: 'chrome', headless: true })
 const mk = () => br.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } })
@@ -78,7 +78,8 @@ const ea = await bio(pa), eb = await bio(pb)
 await ea.click(); await pa.keyboard.press('End'); await pa.keyboard.type(' Текст с телефона.'); await pa.waitForTimeout(400)
 await eb.click(); await pb.keyboard.press('End'); await pb.keyboard.type(' Текст с ноутбука.'); await pb.waitForTimeout(3000)
 const pages = await j(await A.request.get(`${B}/api/v1/persons/${P.id}/pages`))
-const ptxt = JSON.stringify(pages)
+// The list has only headings. Verify the actual saved page after the collaborative flush.
+const ptxt = JSON.stringify(await Promise.all(pages.map(async ({ id }) => j(await A.request.get(`${B}/api/v1/pages/${id}`)))))
 const conflictShown = (await pb.getByText(/изменил|другом устройстве|новее|Кто-то/).count()) + (await pa.getByText(/изменил|другом устройстве|новее|Кто-то/).count())
 info('biography on server has phone:', ptxt.includes('с телефона'), 'laptop:', ptxt.includes('с ноутбука'), 'conflict shown:', conflictShown)
 ok('biography: nothing silently lost', (ptxt.includes('с телефона') && ptxt.includes('с ноутбука')) || conflictShown > 0)
@@ -106,6 +107,7 @@ const media = await j(up); info('photo of the living uploaded', up.status(), med
 const avatar = `/api/v1/media/${media.id ?? media.media?.id}/file?size=medium`
 info('photo loads for the owner', await pc.evaluate((u) => fetch(u).then((r) => r.status), avatar))
 // a draft that could not be sent: the server is unreachable for page saves
+await pc.route('**/api/v1/sync/doc/**', (r) => r.request().method() === 'POST' ? r.abort() : r.continue())
 await pc.route('**/api/v1/pages/**', (r) => (r.request().method() === 'GET' ? r.continue() : r.abort()))
 await pc.goto(`${B}/?p=${P.id}`); await pc.locator('.pcard').first().waitFor(); await pc.waitForTimeout(1200)
 await pc.getByRole('tab', { name: 'Биография' }).click(); await pc.waitForTimeout(600)
@@ -124,7 +126,11 @@ await pc.getByRole('button', { name: /Мой аккаунт/ }).or(pc.getByRole(
 await pc.getByRole('button', { name: 'Выйти с этого устройства' }).click(); await pc.waitForTimeout(600)
 const warned = await pc.getByText(/ещё не дошёл до сервера/).count()
 ok('signing out with unsent text asks first', warned > 0)
-if (warned) await pc.getByRole('alertdialog').or(pc.getByRole('dialog')).getByRole('button', { name: 'Выйти' }).click()
+await pc.keyboard.press('Escape')
+await pc.getByRole('button', { name: 'Выйти с этого устройства' }).waitFor()
+ok('cancelling keeps the unsent edit', await pc.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith(':dirty'))))
+await pc.getByRole('button', { name: 'Выйти с этого устройства' }).click()
+await pc.getByRole('alertdialog').getByRole('button', { name: 'Выйти', exact: true }).click()
 // Someone who came in by an invitation and linked no other way is asked once more before the way back is closed.
 await pc.getByRole('alertdialog').or(pc.getByRole('dialog')).getByRole('button', { name: 'Всё равно выйти' }).click({ timeout: 3000 }).catch(() => {})
 await pc.waitForURL(/login/, { timeout: 8000 }).catch(() => {})
@@ -136,6 +142,8 @@ const after = await pc.evaluate(async (u) => {
   return { url: location.pathname, ls: Object.keys(localStorage), draft, idb: (await indexedDB.databases?.())?.map((d) => d.name) ?? [], caches: await caches.keys(), photo }
 }, avatar)
 info('after sign-out', JSON.stringify(after))
+ok('this account had a local biography', before.idb.some((name) => name.startsWith(`fb-page:${owner.id}:`)))
+ok('sign-out removes the cached biography and its markers', ![...after.idb, ...after.ls].some((name) => name.startsWith(`fb-page:${owner.id}:`)))
 ok('sign-out leads to the sign-in page', after.url.startsWith('/login'), after.url)
 ok('no unsent family text left in the browser', !after.draft.some((d) => d?.includes('Тайная')), after.draft.join('|').slice(0, 200))
 ok('a living relative\'s photo is not left in the browser cache', after.photo !== 200, String(after.photo))

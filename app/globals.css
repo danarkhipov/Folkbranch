@@ -510,6 +510,7 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 .mention-at { color: var(--ink-faint); margin-right: 1px; font-weight: 400; }
 .bn-editor a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--ink-faint); cursor: pointer; transition: color .1s, border-color .1s; }
 .bn-editor a:hover { color: var(--accent); border-color: var(--accent); }
+.bn-editor:not(:focus-within) a.page-url { display: inline-block; max-width: min(100%, 38ch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .tag-chip { display: inline-block; border-radius: 4px; padding: 0 6px; font-size: .88em; line-height: 1.45; white-space: nowrap; }
 .tag-0 { background: #f1e9df; color: #6e5240; }
 .tag-1 { background: #f6e4d3; color: #8a4b1f; }

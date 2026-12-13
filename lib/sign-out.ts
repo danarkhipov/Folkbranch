@@ -1,21 +1,38 @@
 'use client'
 import { draftsLeft } from './autosave'
 
-/**
- * Leaves nothing of the family on this device. The server's answer tells the browser to empty its cache
- * of photos; typed text that was never sent and the face prints go here. Downloaded models and the
- * layout of the screen stay: they say nothing about anyone.
- */
-export async function signOut() {
-  await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-  for (const k of draftsLeft()) try { localStorage.removeItem(k) } catch {}
-  await new Promise((done) => {
+const pagePrefix = (userId: string) => `fb-page:${userId}:`
+
+function pageKeys(userId: string) {
+  try { return Object.keys(localStorage).filter((k) => k.startsWith(pagePrefix(userId))) } catch { return [] }
+}
+
+export function hasUnsentText(userId: string) {
+  return draftsLeft().length > 0 || pageKeys(userId).some((k) => k.endsWith(':dirty'))
+}
+
+function forget(name: string) {
+  return new Promise<void>((done) => {
     try {
-      const q = indexedDB.deleteDatabase('folkbranch-face-prints')
-      q.onsuccess = q.onerror = q.onblocked = done
-    } catch {
-      done(null)
-    }
+      const q = indexedDB.deleteDatabase(name)
+      // Other tabs may hold the database. The queued delete runs when they close.
+      q.onsuccess = q.onerror = q.onblocked = () => done()
+    } catch { done() }
   })
+}
+
+/** Called only after the user has confirmed discarding unsent text. Keep recovery
+ * entries and the mutation outbox separate from the cached page documents. */
+export async function signOut(userId: string) {
+  const res = await fetch('/api/auth/sign-out', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+  if (!res.ok) throw new Error('Sign out failed')
+  const keys = pageKeys(userId)
+  const names = new Set(['folkbranch-face-prints'])
+  for (const key of keys) names.add(key.replace(/:(epoch|dirty)$/, ''))
+  try {
+    for (const { name } of await indexedDB.databases()) if (name?.startsWith(pagePrefix(userId))) names.add(name)
+  } catch { /* Older browsers: the epoch keys above identify the cached pages. */ }
+  for (const k of [...draftsLeft(), ...keys]) try { localStorage.removeItem(k) } catch {}
+  await Promise.all(Array.from(names, forget))
   location.href = '/login'
 }

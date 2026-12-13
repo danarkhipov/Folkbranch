@@ -49,6 +49,8 @@ function dirtyMark(user: string, page: string, value?: boolean) {
 
 export function openDoc(pageId: string, user: { id: string; name: string; color: string }, onReset: () => void, opts: { quiet?: boolean } = {}): DocHandle {
   const doc = new Y.Doc()
+  // A closing editor may still be sending its last edits when this tab reopens the same page.
+  const connectionId = `${clientId}-${doc.clientID}`
   const awareness = new Awareness(doc)
   const listeners = new Set<() => void>()
   const tell = () => listeners.forEach((l) => l())
@@ -60,6 +62,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   let sending = false
   let attempt = 0
   let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let delayedWrite: ReturnType<typeof setTimeout> | undefined
   let sendTimer: ReturnType<typeof setTimeout> | undefined
   let awarenessTimer: ReturnType<typeof setTimeout> | undefined
   let changedClients = new Set<number>()
@@ -67,11 +70,22 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   /** The editor is gone, but what was typed is not saved yet: this goes on alone until it is. */
   let detached = false
   let error: string | undefined
+  // A journal acknowledgement cannot clear a failed page write. Only the server can.
+  let persistenceFailed = false
   let localReady = false
 
   const pending = () => waiting.length > 0 || sending
   const report = () => {
-    reportDoc(pageId, { pending: pending() || (dirtyMark(user.id, pageId) && !connected), offline: !connected, error, retry: () => { attempt = 0; if (!connected) connect(); else void send() } })
+    reportDoc(pageId, {
+      pending: pending() || (dirtyMark(user.id, pageId) && !connected), offline: !connected,
+      error: error ?? (persistenceFailed ? 'persistence' : undefined),
+      retry: () => {
+        attempt = 0
+        if (!connected) connect()
+        else if (persistenceFailed && !pending()) void post({ flush: true }).catch(() => {})
+        else void send()
+      },
+    })
     tell()
   }
   const setPhase = (p: DocPhase) => { if (phase !== p) { phase = p; tell() } }
@@ -105,13 +119,13 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   })
 
   async function post(body: Record<string, unknown>, keepalive = false) {
-    const res = await fetch(`/api/v1/sync/doc/${encodeURIComponent(pageId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: clientId, epoch, ...body }), keepalive })
+    const res = await fetch(`/api/v1/sync/doc/${encodeURIComponent(pageId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: connectionId, epoch, ...body }), keepalive })
     if (!res.ok) throw await errorOf(res)
     return res.json()
   }
 
   async function send(): Promise<void> {
-    if (sending || !connected || !epoch || !waiting.length || destroyed) return
+    if (sending || delayedWrite !== undefined || !connected || !epoch || !waiting.length || destroyed) return
     // This page and the server may not write to each other now (an update or a rollback): what is typed waits, here and in IndexedDB.
     if (!writesAllowed()) { report(); return }
     sending = true
@@ -135,10 +149,14 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
       if ((e as { status?: number }).status === 409) { reconnect(); return }
       // Refused for the version: kept; sent when the versions agree (subscribeUpdate below), or by the reloaded page.
       if (why === 'upgrade') return
-      if (why === 'rejected') error = (e as Error).message
+      if (why !== 'transient') { error = (e as Error).message; return }
       attempt++
-      clearTimeout(retryTimer)
-      retryTimer = setTimeout(() => void send(), retryDelay(attempt, { retryAfter: (e as { retryAfter?: number }).retryAfter }))
+      // More typing and reconnects must not bypass the server's Retry-After.
+      delayedWrite = setTimeout(() => {
+        delayedWrite = undefined
+        void send()
+      }, retryDelay(attempt, { retryAfter: (e as { retryAfter?: number }).retryAfter }))
+      return
     } finally {
       report()
     }
@@ -175,9 +193,9 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   function connect() {
     if (destroyed || source) return
     const sv = b64(Y.encodeStateVector(doc))
-    source = new EventSource(`/api/v1/sync/doc/${encodeURIComponent(pageId)}?client=${encodeURIComponent(clientId)}&sv=${encodeURIComponent(sv)}`)
+    source = new EventSource(`/api/v1/sync/doc/${encodeURIComponent(pageId)}?client=${encodeURIComponent(connectionId)}&sv=${encodeURIComponent(sv)}`)
     source.addEventListener('init', (e) => {
-      const data = JSON.parse((e as MessageEvent).data) as { epoch: string; update: string; stateVector: string; awareness?: string; server?: { build: string; protocol: number; min: number; max: number } }
+      const data = JSON.parse((e as MessageEvent).data) as { epoch: string; update: string; stateVector: string; failed?: boolean; awareness?: string; server?: { build: string; protocol: number; min: number; max: number } }
       sawServer(data.server ?? null)
       if (epoch && epoch !== data.epoch && (doc.getXmlFragment(DOC_FRAGMENT).length || dirtyMark(user.id, pageId))) {
         // The server's state was made anew (a restore, a replacing import, a rebuilt cache): this copy would not merge. If it differs from
@@ -193,6 +211,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
       setEpoch(user.id, pageId, epoch)
       Y.applyUpdate(doc, fromB64(data.update), 'server')
       if (data.awareness) applyAwarenessUpdate(awareness, fromB64(data.awareness), 'server')
+      persistenceFailed = !!data.failed
       connected = true
       attempt = 0
       error = undefined
@@ -205,6 +224,10 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
       if (awareness.getLocalState()) { changedClients.add(doc.clientID); void sendAwareness() }
       report()
       void send()
+    })
+    source.addEventListener('persistence', (e) => {
+      persistenceFailed = JSON.parse((e as MessageEvent).data).failed
+      report()
     })
     source.addEventListener('update', (e) => { Y.applyUpdate(doc, fromB64(JSON.parse((e as MessageEvent).data).update), 'server') })
     source.addEventListener('awareness', (e) => { applyAwarenessUpdate(awareness, fromB64(JSON.parse((e as MessageEvent).data).update), 'server') })
@@ -232,7 +255,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   function destroy() {
     if (destroyed) return
     destroyed = true
-    clearTimeout(retryTimer); clearTimeout(sendTimer); clearTimeout(awarenessTimer)
+    clearTimeout(retryTimer); clearTimeout(delayedWrite); clearTimeout(sendTimer); clearTimeout(awarenessTimer)
     offVersion()
     // The others stop seeing this cursor at once, not after the half-minute timeout.
     if (connected && epoch) { removeAwarenessStates(awareness, [doc.clientID], 'local'); void post({ awareness: b64(encodeAwarenessUpdate(awareness, [doc.clientID])) }, true).catch(() => {}) }

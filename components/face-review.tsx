@@ -133,7 +133,7 @@ export function FaceReview() {
         return (
           <div key={s.key} className="flex items-center gap-2 border-t border-border pt-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={s.thumb} alt="" className="size-12 flex-none rounded-md object-cover" />
+            <img loading="lazy" decoding="async" src={s.thumb} alt="" className="size-12 flex-none rounded-md object-cover" />
             <div className="min-w-0 flex-1">
               <div className="text-xs text-ink-soft">{t('This looks like')}</div>
               <div className="break-anywhere">{personName(p)}</div>

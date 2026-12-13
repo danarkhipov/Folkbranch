@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { activateApiTransport } from '../lib/api-transport'
-import { api } from '../lib/client'
+import { api, matchesGraph } from '../lib/client'
 import { browserDemoTransport } from '../lib/browser-demo/api-transport'
 import type { BrowserDemoClient } from '../lib/browser-demo/client'
 
@@ -20,12 +20,16 @@ describe('browser demo API boundary', () => {
   })
 
   it('uses the server again after the demo transport is released', async () => {
-    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) })
+    const fetch = vi.fn().mockResolvedValue(Response.json({ ok: true }, { headers: { ETag: '"rev1"' } }))
     vi.stubGlobal('fetch', fetch)
     const release = activateApiTransport(async () => ({ local: true }))
     await expect(api('graph')).resolves.toEqual({ local: true })
     release()
-    await expect(api('graph')).resolves.toEqual({ ok: true })
+    const graph = await api('graph')
+    expect(graph).toEqual({ ok: true })
+    expect(matchesGraph(graph, '"rev1"')).toBe(true)
+    expect(matchesGraph(graph, '"rev2"')).toBe(false)
+    expect(matchesGraph({ ...graph }, '"rev1"')).toBe(false)
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 

@@ -9,12 +9,13 @@ import * as Y from 'yjs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { syncRoutes } from '../lib/api/routes/sync'
 import { getDb, schema } from '../lib/db'
+import { searchArchive } from '../lib/ops/search'
 import { writeOut } from '../lib/live'
 import { type Actor, undo } from '../lib/ops/core'
 import * as pages from '../lib/ops/pages'
 import * as people from '../lib/ops/people'
-import { listHistory } from '../lib/ops/settings'
-import { applyEdit, EpochChanged, fromB64, inspect, join, leave, persist, resetDocs, type DocClient } from '../lib/sync-server/doc-store'
+import { listHistory, setUserRole } from '../lib/ops/settings'
+import { applyEdit, EpochChanged, fromB64, inspect, join, persist, resetDocs, type DocClient } from '../lib/sync-server/doc-store'
 import { applyJson, jsonFromDoc } from '../lib/sync-server/page-doc'
 import { pageText } from '../lib/page-text'
 
@@ -48,19 +49,34 @@ function browser(pageId: string, name = `b${++n}`) {
     },
     close: () => {},
   }
-  join(pageId, client, Y.encodeStateVector(doc))
+  const leave = join(pageId, client, Y.encodeStateVector(doc))
   /** Types: the change is made in this copy and sent, as the editor does. */
   const write = (actor: Actor, blocks: unknown[], title = 'Жизнь') => {
     const before = Y.encodeStateVector(doc)
     applyJson(doc, blocks, title, 'local')
     return applyEdit(actor, pageId, epoch, Y.encodeStateAsUpdate(doc, before), name)
   }
-  return { doc, heard, client, write, epoch: () => epoch, blocks: () => jsonFromDoc(doc), leave: () => leave(pageId, name) }
+  return { doc, heard, client, write, epoch: () => epoch, blocks: () => jsonFromDoc(doc), leave }
 }
 
 afterEach(() => resetDocs())
 
 describe('pages edited together, on the server', () => {
+  it('keeps search warm across journal appends and refreshes snippets on persist', () => {
+    const id = fresh([para('barberry')])
+    const b = browser(id)
+    const index = () => Reflect.get(globalThis, '__folkbranchArchive')?.index
+    expect(searchArchive(owner, 'barberry').results[0]).toMatchObject({ id, snippet: 'barberry' })
+    const first = index()
+    expect(first).toBeDefined()
+    b.write(anna, [para('blueberry')])
+    expect(searchArchive(owner, 'blueberry').total).toBe(0)
+    expect(index()).toBe(first)
+    persist(id)
+    expect(searchArchive(owner, 'blueberry').results[0]).toMatchObject({ id, snippet: 'blueberry' })
+    expect(searchArchive(owner, 'barberry').total).toBe(0)
+  })
+
   it('a page opened and left unchanged is not written: same text, same version, no history', () => {
     const id = fresh()
     const before = stored(id)
@@ -169,10 +185,14 @@ describe('pages edited together, on the server', () => {
     expect(stored(id).content).toBe(before.content)
     expect(inspect(id)?.failed).toBeTruthy()
     expect(getDb().select().from(schema.pageYupdates).where(eq(schema.pageYupdates.pageId, id)).all().length).toBeGreaterThan(0)
+    expect(b.heard.at(-1)).toEqual({ event: 'persistence', data: { failed: true } })
+    const second = browser(id)
+    expect(second.heard[0].data).toMatchObject({ failed: true })
     // Fixed by the next edit: everything is written.
     b.write(anna, [para('Новый абзац.')], 'Жизнь')
     expect(persist(id).written).toBe(true)
     expect(textOf(id)).toContain('Новый абзац.')
+    for (const tab of [b, second]) expect(tab.heard.at(-1)).toEqual({ event: 'persistence', data: { failed: false } })
   })
 
   it('a broken stored state is made again from the page, under a new epoch; an old copy is told so, not merged', () => {
@@ -219,4 +239,23 @@ describe('pages edited together, on the server', () => {
     expect(res.headers.get('content-type')).toBe('text/event-stream')
     await res.body?.cancel()
   })
+})
+
+it('stops sharing page updates immediately when an editor becomes a reader', () => {
+  const id = fresh()
+  getDb().insert(schema.user).values({ id: anna.userId, name: anna.name, email: 'a@example.test', role: 'editor', createdAt: new Date(), updatedAt: new Date() }).run()
+  const a = browser(id, anna.userId), b = browser(id, boris.userId)
+  setUserRole(owner, anna.userId, 'reader')
+  b.write(boris, [para('New private notes')])
+  expect(a.heard.map((e) => e.event)).not.toContain('update')
+  expect(inspect(id)?.clients).toBe(1)
+})
+
+it('an old connection closing late cannot disconnect its replacement', () => {
+  const id = fresh()
+  const stale = browser(id, 'same')
+  const current = browser(id, 'same')
+  stale.leave()
+  browser(id, 'writer').write(boris, [para('Another edit')])
+  expect(current.heard.map((e) => e.event)).toContain('update')
 })

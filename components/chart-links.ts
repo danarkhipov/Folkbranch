@@ -5,8 +5,9 @@ import { AVATAR_CY, type EdgePos, type Layout, type UnionPos } from '@/lib/graph
 import { api, lastChangeId, useApp } from '@/lib/client'
 import { personName } from '@/lib/types'
 import { dropOnCouple, relationFor as rules, type LinkSource, type LinkVerdict } from '@/lib/graph/link-rules'
-import { openTieEditor } from './genogram-ties'
-import { openLinkPanel, type GuessedLink } from './link-panel'
+import { openTieEditor } from './tie-controls'
+import { openLinkPanel } from './relationship-hosts'
+import type { GuessedLink } from './link-panel'
 import { qk } from '@/lib/query-keys'
 
 type Source = LinkSource

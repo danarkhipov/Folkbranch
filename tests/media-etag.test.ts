@@ -3,12 +3,16 @@ import sharp from 'sharp'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { contentRoutes } from '../lib/api/routes/content'
 import type { Actor } from '../lib/ops/core'
-import { uploadMedia } from '../lib/ops/media'
+import { familyRoutes } from '../lib/api/routes/family'
+import { getGraph, setAvatar } from '../lib/ops/people'
+import { addTag, uploadMedia } from '../lib/ops/media'
 import { editor, loadFamily, owner, reader } from './fixture-family'
 
-let id: string, living: string
+let id: string, living: string, ivanId: string, livingId: string
 beforeAll(async () => {
   const f = await loadFamily()
+  ivanId = f.ivan.id
+  livingId = f.living.id
   const jpeg = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#a33' } }).jpeg().withExif({ IFD0: { Copyright: 'GPS-secret' } }).toBuffer()
   id = (await uploadMedia(owner, jpeg, 'камера.jpg', f.ivan.id)).id
   living = (await uploadMedia(owner, jpeg, 'живая.jpg', f.living.id)).id
@@ -38,4 +42,28 @@ describe('GET media/:id/file', () => {
     const ok = await get(owner, living)
     await expect(get(reader, living, { 'if-none-match': ok.headers.get('etag')! })).rejects.toMatchObject({ status: 404 })
   })
+})
+
+it('does not expose untagged photos through a branch link even when everyone is visible', async () => {
+  const only = new Set(getGraph(owner).persons.map((p) => p.id))
+  const guest = { ...reader, personId: livingId, guest: { viewId: 'branch', only } }
+  const jpeg = await sharp({ create: { width: 20, height: 20, channels: 3, background: '#333' } }).jpeg().toBuffer()
+  const loose = await uploadMedia(owner, jpeg, 'loose.jpg', null)
+  await expect(get(guest, loose.id, {}, 'thumb')).rejects.toMatchObject({ status: 404 })
+})
+
+it('rechecks the people in an avatar before reusing a cached photo', async () => {
+  const route = familyRoutes.find((r) => r.method === 'GET' && r.path === 'persons/:id/avatar')!
+  const avatar = (actor: Actor, headers: Record<string, string> = {}) => route.handler({
+    actor, params: { id: ivanId }, query: new URLSearchParams(), req: new Request('http://x/', { headers }), body: async () => ({}),
+  }) as Promise<Response>
+  const jpeg = await sharp({ create: { width: 20, height: 20, channels: 3, background: '#333' } }).jpeg().toBuffer()
+  const photo = await uploadMedia(owner, jpeg, 'family.jpg', ivanId)
+  setAvatar(owner, ivanId, photo.id, null)
+  const first = await avatar(reader)
+  expect(first.status).toBe(200)
+  addTag(owner, photo.id, { personId: livingId }, null)
+  await expect(avatar(reader, { 'if-none-match': first.headers.get('etag')! })).rejects.toMatchObject({ status: 404 })
+  await expect(avatar({ ...reader, guest: { viewId: 'branch', only: new Set([ivanId]) } })).rejects.toMatchObject({ status: 404 })
+  expect((await avatar(editor)).status).toBe(200)
 })

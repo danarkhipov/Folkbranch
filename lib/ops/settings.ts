@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { and, desc, eq, isNull, ne } from 'drizzle-orm'
+import { revokeLiveAccess } from '../live'
 import { getDb, schema } from '../db'
 import { setDateStyle, setOpenEnd, type Role } from '../types'
 import { Actor, newId, OpError, requireRole } from './core'
@@ -91,6 +92,7 @@ export function setUserRole(actor: Actor, id: string, role: Role) {
     // A reader's agent cannot keep writing: the person's editing tokens go with the right to edit.
     if (role === 'reader') db.update(schema.apiTokens).set({ revokedAt: Date.now() }).where(and(eq(schema.apiTokens.createdBy, id), eq(schema.apiTokens.role, 'editor'), isNull(schema.apiTokens.revokedAt))).run()
   })
+  if (role === 'reader') revokeLiveAccess(id)
 }
 
 /** Two owners removing each other at once would leave nobody to run the archive: the last owner stays. */
@@ -110,6 +112,7 @@ export function removeUser(actor: Actor, id: string) {
     db.delete(schema.invites).where(eq(schema.invites.userId, id)).run()
     db.delete(schema.user).where(eq(schema.user.id, id)).run()
   })
+  revokeLiveAccess(id)
 }
 
 export function setMyPerson(actor: Actor, personId: string | null) {

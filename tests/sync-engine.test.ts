@@ -229,7 +229,9 @@ describe('the store on IndexedDB', () => {
     const a = indexedStore('t1', idb)
     expect(await a.put('outbox', 'k', { id: 'k', v: 'я' })).toBe(true)
     const b = indexedStore('t1', idb)
-    expect(await b.all('outbox')).toEqual([{ key: 'k', value: { id: 'k', v: 'я' } }])
+    // Two consumers may start together while IndexedDB is still opening.
+    const expected = [{ key: 'k', value: { id: 'k', v: 'я' } }]
+    expect(await Promise.all([b.all('outbox'), b.all('outbox')])).toEqual([expected, expected])
     expect(b.durable()).toBe(true)
   })
 

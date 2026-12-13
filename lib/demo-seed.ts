@@ -4,6 +4,7 @@ import { getAuth } from './auth'
 import { loadDemo } from './demo'
 import { setSetting } from './ops/app-config'
 import { hasUsers } from './ops/settings'
+import { archiveEpoch } from './sync-server/epoch'
 import { DEMO_NAMES } from './demo-names'
 
 /** The language of the family a copy starts with: DEMO_LANG, English unless it says ru. */
@@ -21,4 +22,6 @@ export async function seedDemo() {
   setSetting('language', lang)
   setSetting('assistantEnabled', '1')
   await loadDemo(owner.id, w.owner, lang)
+  // Create the sync epoch before the first visitor races the graph request and live handshake.
+  archiveEpoch()
 }

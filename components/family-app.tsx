@@ -17,13 +17,12 @@ import { setLegendOpen, useLegendOpen } from '@/lib/legend-open'
 import { ConnectionNotice, MainBar, AssistantEntry, BottomRow, PendingWrites, ViewBar, ViewTools, type Side } from './chart-bars'
 import { useChartScope } from './chart-scope'
 import { CardHost, loadPanel } from './card-host'
-import { SettingsDialog, loadSettings } from './settings/settings-host'
+import { SettingsDialog } from './settings/settings-host'
 import { selectPerson } from '@/lib/selection'
 import type { GuideSection } from './feature-guide'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/alert-dialog'
-import { TieEditorHost } from './genogram-ties'
-import { LinkPanelHost } from './link-panel'
+import { TieEditorHost, LinkPanelHost } from './relationship-hosts'
 import type { SearchHit } from './person-pickers'
 import type { AssistantState } from '@/lib/types'
 import { useLive } from '@/lib/use-live'
@@ -207,11 +206,18 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   const [importing, setImporting] = useState(false)
   const [printing, setPrinting] = useState(false)
   const [dropped, setDropped] = useState<File[] | null>(null)
-  // The windows a person is likely to open next are fetched while they look at the chart, so one replaces another with no empty moment between.
+  // Wait for interest in a card. A visitor looking at the chart need not download the editor.
   useEffect(() => {
-    const warm = () => { performance.mark('folkbranch-warm'); void import('./import-dialog'); void import('./quick-add'); void loadSettings(); void import('./text-dialog'); void loadPanel(); void import('./person-pickers') }
-    const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(warm, { timeout: 2500 }) : (setTimeout(warm, 800) as unknown as number)
-    return () => { if (typeof cancelIdleCallback === 'function') cancelIdleCallback(id); else clearTimeout(id) }
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return
+    const controller = new AbortController()
+    const warm = (event: Event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.pcard')) return
+      controller.abort()
+      void loadPanel()
+    }
+    for (const type of ['pointerover', 'focusin']) document.addEventListener(type, warm, { signal: controller.signal })
+    return () => controller.abort()
   }, [])
   useFileDrop(me.role !== 'reader', (files) => { setDropped(files); setImporting(true) })
   const [rootsBelow, setRootsBelow] = useState(true)
@@ -465,7 +471,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     <>
     <App.Provider value={ctx}>
       <Presence.Provider value={present}>
-    {aiOn && !assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup browserDemo={browserDemo} state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
+    {aiOn && assistantUsed && !assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup browserDemo={browserDemo} state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
     {aiOn && (assistant.ready || (browserDemo && browserAssistant)) && assistantUsed && <AssistantPanel browserAssistant={browserDemo ? browserAssistant : undefined} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
       <div id={SHELL_ID} className="app-shell">
       {!browserDemo && <ConnectionNotice t={t} />}

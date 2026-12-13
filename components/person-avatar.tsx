@@ -1,27 +1,31 @@
 'use client'
 import { FileInput, Range } from '@/components/ui/file-input'
-import { useRef, useState } from 'react'
-import Cropper from 'react-easy-crop'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import 'react-easy-crop/react-easy-crop.css'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, avatarUrl, useApp, useWrite } from '@/lib/client'
 import { type Media, type Person } from '@/lib/types'
 import { Button } from '@/components/ui/button'
+
+const Cropper = lazy(() => import('react-easy-crop'))
 
 export function AvatarButton({ person }: { person: Person }) {
   const { canEdit, t } = useApp()
   const input = useRef<HTMLInputElement>(null)
   const [src, setSrc] = useState<File | null>(null)
   const [srcUrl, setSrcUrl] = useState('')
+  useEffect(() => () => { if (srcUrl) URL.revokeObjectURL(srcUrl) }, [srcUrl])
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
-  const area = useRef({ x: 0, y: 0, width: 100, height: 100 })
+  const [area, setArea] = useState<import('react-easy-crop').Area | null>(null)
+  const close = () => { setSrc(null); setSrcUrl(''); setArea(null) }
 
   const save = useWrite(async () => {
     const form = new FormData()
     form.set('file', src!)
     form.set('personId', person.id)
     const m = await api<Media>('media', { body: form })
-    const a = area.current
+    const a = area!
     await api(`persons/${person.id}/avatar`, { method: 'PUT', json: { mediaId: m.id, crop: { x: a.x / 100, y: a.y / 100, w: a.width / 100, h: a.height / 100 } } })
   }, [['media', person.id]])
 
@@ -35,16 +39,18 @@ export function AvatarButton({ person }: { person: Person }) {
         if (f) { setSrc(f); setSrcUrl(URL.createObjectURL(f)); setZoom(1); setCrop({ x: 0, y: 0 }) }
         e.target.value = ''
       }} />
-      <Dialog open={!!src} onOpenChange={(o) => !o && setSrc(null)}>
+      <Dialog open={!!src} onOpenChange={(o) => { if (!o) close() }}>
         <DialogContent className="max-w-md">
           <DialogTitle className="font-serif font-medium">{t('Crop avatar')}</DialogTitle>
           <div className="relative h-80 rounded-lg overflow-hidden bg-ink">
-            <Cropper image={srcUrl} crop={crop} zoom={zoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={(a) => (area.current = a)} />
+            <Suspense fallback={null}>
+              <Cropper image={srcUrl} crop={crop} zoom={zoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={setArea} />
+            </Suspense>
           </div>
           <Range min={1} max={4} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} />
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setSrc(null)}>{t('Cancel')}</Button>
-            <Button variant="primary" disabled={save.isPending} aria-busy={save.isPending} onClick={async () => { await save.mutateAsync(); setSrc(null) }}>{t('Save')}</Button>
+            <Button variant="secondary" onClick={close}>{t('Cancel')}</Button>
+            <Button variant="primary" disabled={!area || save.isPending} aria-busy={save.isPending} onClick={async () => { await save.mutateAsync(); close() }}>{t('Save')}</Button>
           </div>
         </DialogContent>
       </Dialog>

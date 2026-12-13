@@ -1,0 +1,50 @@
+# Folkbranch 1.11 performance checks
+
+Local synthetic data, Russian interface, 13 December 2026. No production server or family archive participated. These timings measure a visible card. They do not measure the first successful interaction.
+
+## Cold loads
+
+Five runs per configuration, medians. Baseline was release commit `59626cd0`. The initial comparison alternated order. The numbers below use the final remeasurements at `e875c998` after compacting portraits and deferring the relationship dialogs, with five new runs of each optimized demo. Other tests were running on the machine. Treat small differences as noise.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Public static demo, first card | 5,512 ms | 4,935 ms |
+| Static demo, bytes scheduled by first card | 1,936,424 | 1,721,624 |
+| Static demo, requests by first card | 84 | 85 |
+| Server demo, entrance click to first card | 1,645 ms | 1,660 ms |
+| Server demo, completed response bytes | 1,371,724 | 1,153,196 |
+| Server demo, script bytes | 823,503 | 612,347 |
+| Server demo, app resource entries | 136 | 124 |
+
+The static demo sends compact avatars in its seed, retains the original thumbnails for the gallery and loads the selected language alongside SQLite. Offline copies keep their original media. On the server demo, fewer bytes did not produce a measurable improvement in first-card time. The startup animation has a minimum duration.
+
+Run from each checkout after installing the locked dependencies. The tests use Playwright's bundled Chromium. Keep the router port and the following port free.
+
+```sh
+pnpm build:demo-website
+node tests/browser-demo-website.mjs
+node tests/browser-demo-speed.mjs .local/browser-demo-website 5
+pnpm build
+node tests/demo-first-tree.mjs . 43861 ru
+FG_DELAY_HELLO=1 node tests/demo-first-tree.mjs . 43861 ru
+FOLKBRANCH_SCALE=1 pnpm exec vitest run tests/archive-scale.test.ts --reporter=verbose
+```
+
+The static test uses 390 × 844, 100 ms latency, gzip and a shared 500 kB/s response queue including the worker. The server test uses a warm demo slot, fresh 1280 × 860 browser, 45 ms latency and 1.5 MB/s down. Its CDP counters include the entrance page and run until 3.2 seconds after the first card. The request count is from the app resource timeline. The delayed handshake reproduced two graph transfers before the fix and one afterwards. A changed or missing validator still triggers refresh.
+
+## Large archives
+
+On the integrated branch, 1,000 people took 443 ms to lay out. Listing 100 page headings took 1 ms, listing 100 photos took 7 ms and checking access to 100 photos took 8 ms. The fixture contains 100,000 media records and 100,000 short pages of about 1,600 characters each. Real image decoding, upload bandwidth and book-length pages will cost more.
+
+A separate browser exercise with 1,001 people rendered 66 cards and requested 66 avatars. The gallery requested zero thumbnails before opening, 18 at first view and 34 in total after jumping to the last photo in a set of 100.
+
+The cold full-text index remains expensive. A selective query took 5,228 ms to build and search it. The repeated query took less than 1 ms. Journal appends keep the index warm until page content is committed. Public and restricted searches still rebuild to respect visibility.
+
+## Verification and outstanding limits
+
+- The final application passed the build, type check, lint (warnings remain), translation checks, dependency audit and cycle checks. Vitest reported 3,403 passing, two expected failures and two skips. The opt-in scale case passed separately.
+- All 15 upgrade rehearsals passed on the integrated 1.11 branch. The static demo passed language, isolation, mobile, worker and compatibility checks. A synthetic 32 MiB volume returned 507 on exhaustion, kept reads working, resumed writes after freeing space and passed SQLite integrity checks.
+- The 73-scenario browser run used an earlier build. 70 passed immediately, two on retry and the assistant loading assertion failed. It was updated to check loading on demand and passed on the combined build. The two retries, the additional loader check and the affected chart and relationship scenarios passed on focused runs. One standalone run missed the relationship line toolbar. The repeat passed, so the intermittent behavior remains unconfirmed.
+- The full Docker suite remains red. After targeted fixes and reruns, the renderer, screen inventory and card inventory still report issues. The renderer measured 561 KiB before idle against a 380 KiB budget, up from 556 KiB on control `f9c860c7`. Idle JS fell from 211 to 0 KiB. The combined window fell from 767 to 561 KiB. This separate Docker test uses a 1,000-person chart and a different cutoff from the demo tests.
+- Seven of 17 screen inventory rules passed, up from six on the control. Review the remaining type sizes, spacing, text clipping, tooltips, contrast and target heights. All 21 card operations passed with zero script errors. The geometry inventory scored 2,855 of 3,060. It includes 125 cases treating intentionally scrollable tab rows as clipped, along with 80 other findings. Thresholds were kept in place.
+- The full suites ran in stages with targeted retests after changes. The combined results do not represent a single green run on the final commit.

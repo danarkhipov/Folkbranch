@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import { nanoid } from 'nanoid'
 import { getActor, hasBearer } from '@/lib/api-auth'
 import { isFull, join, leave, STREAM_HEADERS, type LiveClient } from '@/lib/live'
-import { canSeePerson } from '@/lib/ops/people'
+import { canSeePerson, graphTag } from '@/lib/ops/people'
 import { SERVER } from '@/lib/sync/protocol'
 
 export const dynamic = 'force-dynamic'
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
           }
         },
       }
-      join(client)
+      join(client, graphTag(actor))
       // Which app answers: a page that hears another build or protocol after a reconnect knows the server was updated (or rolled back).
       client.send(`event: version\ndata: ${JSON.stringify(SERVER)}\n\n`)
       life = setTimeout(() => leave(client!), MAX_LIFE_MS).unref()

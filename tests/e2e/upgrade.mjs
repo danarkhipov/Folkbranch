@@ -45,8 +45,9 @@ await p.evaluate(async () => {
 // text typed while the connection was gone
 await p.getByRole('tab', { name: 'Биография' }).click(); await p.waitForTimeout(600)
 if (!(await p.locator('[contenteditable="true"]').count())) { await p.getByRole('button', { name: /Новая страница|Написать|Начать/ }).first().click({ timeout: 5000 }); await p.waitForTimeout(1200) }
+await p.route('**/api/v1/sync/doc/**', (r) => (r.request().method() === 'POST' ? r.abort() : r.continue()))
 await p.route('**/api/v1/pages/**', (r) => (r.request().method() === 'PATCH' ? r.abort() : r.continue()))
-await p.locator('[contenteditable="true"]').first().click(); await p.keyboard.type('Черновик без связи.'); await p.waitForTimeout(2000)
+await p.locator('.bn-editor[contenteditable=true]').first().click(); await p.keyboard.insertText('Черновик без связи.'); await p.waitForTimeout(2000)
 const before = await p.evaluate(async () => ({ ls: Object.fromEntries(Object.entries(localStorage)), caches: await caches.keys(), sw: (await navigator.serviceWorker?.getRegistration())?.active?.scriptURL }))
 info('old: browser keeps', JSON.stringify({ ls: Object.keys(before.ls), caches: before.caches, sw: !!before.sw }))
 const people1 = g1.persons.length
@@ -69,7 +70,17 @@ info('new: browser keeps', JSON.stringify({ ls: Object.keys(after.ls), caches: a
 ok('screen settings survive', after.ls['bars-hidden'] === '1' && after.ls['chart-direction'] === 'down')
 ok('downloaded models survive', after.caches.includes('folkbranch-models') && after.caches.includes('transformers-cache'), after.caches.join(','))
 await p.getByRole('tab', { name: 'Биография' }).click().catch(() => {}); await p.waitForTimeout(1500)
-ok('text typed offline in the old version comes back', (await p.getByText('Черновик без связи').count()) > 0)
+if (Object.keys(before.ls).some((k) => k.startsWith('page-draft:'))) {
+  // A legacy JSON draft is offered for review. Never replace a newer shared page silently.
+  await p.getByRole('button', { name: /^Вернуть несохранённый текст/ }).click({ timeout: 15000 })
+  await p.waitForFunction(() => !Object.keys(localStorage).some((k) => k.startsWith('page-draft:')))
+}
+const restored = () => p.locator('.bn-editor').filter({ hasText: 'Черновик без связи' }).first().waitFor({ timeout: 15000 })
+await restored()
+await p.reload()
+await p.getByRole('tab', { name: 'Биография' }).click()
+await restored()
+ok('text typed offline in the old version comes back', true)
 ok('no page errors', errs.length === 0, errs.join(' | ').slice(0, 300))
 await ctx.close()
 q('docker rm -fv fg-up'); q('docker volume rm fg-up-data'); fs.rmSync(PROFILE, { recursive: true, force: true })

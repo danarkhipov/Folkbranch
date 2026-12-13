@@ -86,6 +86,7 @@ ok('the demo family is in English', (await page.locator('body').innerText()).inc
 await check(page, 'chart')
 
 // A person's card and every tab in it.
+const stephen = await card.evaluate((el) => el.closest('[data-person]').dataset.person)
 await card.click()
 const panel = page.locator('.panel').filter({ has: page.getByRole('tab') }).first()
 await panel.waitFor()
@@ -96,7 +97,7 @@ const names = await panel.getByRole('tab').allTextContents()
 const openTab = async (name) => {
   // A dialog that loads on demand can arrive after the Escape meant for it.
   for (let i = 0; i < 3 && await page.locator('[role=dialog]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(200) }
-  if (!(await panel.getByRole('tab', { name }).isVisible().catch(() => false))) { await card.click(); await panel.getByRole('tab', { name }).waitFor() }
+  if (!(await panel.getByRole('tab', { name }).isVisible().catch(() => false))) { await page.goto(`${B}/?p=${stephen}`); await panel.getByRole('tab', { name }).waitFor() }
   await panel.getByRole('tab', { name }).click()
   await page.waitForTimeout(300)
 }

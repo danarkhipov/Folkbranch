@@ -1,6 +1,6 @@
 // What the search looks through for each person, seen as this person is allowed to see it.
 import { factWords } from '../fact-kinds'
-import { dataStamp, getDb, schema } from '../db'
+import { searchStamp, getDb, schema } from '../db'
 import { blocksToMarkdown } from '../markdown'
 import { buildIndex, search, type SearchDoc, type SearchField, type SearchIndex, type SearchResult } from '../search/engine'
 import { normal } from '../search/words'
@@ -9,8 +9,8 @@ import { personName, shownTags, type Person, type Place, type Sex } from '../typ
 import { listPlaces } from './places'
 import { archiveLang, tell, viewerLangNow } from './app-config'
 import { seesOnlyPublic, type Actor } from './core'
-import { listAllMedia } from './media-read'
-import { readablePages } from './pages'
+import { searchableMedia } from './media-read'
+import { iterateReadablePages } from './pages'
 import { getGraph } from './people'
 import { listStories } from './story-content'
 
@@ -47,17 +47,17 @@ function buildDocs(actor: Actor): SearchDoc[] {
   const people = getGraph(actor).persons.filter((p) => !p.hidden)
   const places = listPlaces(actor)
   const docs = new Map(people.map((p): [string, SearchDoc] => [p.id, { id: p.id, fields: personFields(p, places) }]))
-  for (const page of readablePages(actor)) {
+  for (const page of iterateReadablePages(actor)) {
     const doc = docs.get(page.personId)
     if (!doc) continue
     if (page.title) doc.fields.push({ key: 'pageTitle', label: tell('Biography'), text: page.title, tab: 'pages', weight: 0.6, refId: page.id })
     const text = plain(blocksToMarkdown(JSON.parse(page.content)))
     if (text) doc.fields.push({ key: 'page', label: tell('Biography'), text, tab: 'pages', weight: 0.5, refId: page.id })
   }
-  for (const m of listAllMedia(actor, 100_000)) {
+  for (const m of searchableMedia(actor)) {
     const text = noLinks([m.caption, m.date, m.place].filter(Boolean).join(', '))
     if (!text) continue
-    for (const t of m.tags) docs.get(t.personId ?? '')?.fields.push({ key: 'photo', label: tell('Photos_short'), text, tab: 'photos', weight: 0.5, refId: m.id })
+    for (const personId of m.personIds) docs.get(personId ?? '')?.fields.push({ key: 'photo', label: tell('Photos_short'), text, tab: 'photos', weight: 0.5, refId: m.id })
   }
   // Someone's own words stay among people, as they do in the card.
   if (!actor.tokenId && !actor.assistant) {
@@ -81,7 +81,7 @@ const NAME_KEYS = new Set(['givenName', 'surname', 'patronymic', 'maidenName', '
 
 /** Readers and links see less, so only the full view is kept between searches. */
 function indexFor(actor: Actor): Indexes {
-  const stamp = dataStamp()
+  const stamp = searchStamp()
   const full = !seesOnlyPublic(actor) && !actor.guest && !actor.tokenId && !actor.assistant
   // The field labels read in the viewer's language, so a kept index belongs to one language too.
   const key = stamp && `${stamp}:${viewerLangNow()}`

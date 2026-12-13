@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Layout } from '@/lib/graph/layout'
 import { api, lastChangeId, useApp } from '@/lib/client'
-import { useTieWrites } from './genogram-ties'
+import { useTieWrites } from './tie-controls'
 import { qk } from '@/lib/query-keys'
 
 /** Open the relationship editor from a line. A shared bar selects all siblings from it; a tie selects that one tie. */

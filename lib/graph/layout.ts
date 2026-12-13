@@ -6,7 +6,7 @@
 import dagre from '@dagrejs/dagre'
 import type { Graph, ParentLink, Person, Union } from '../types'
 import { AVATAR_CY, AVATAR_R, CARD_H, CARD_W, cardHeight, PITCH, PRINT_GAP, PRINT_PITCH, UNDER_CAPTION } from './metrics'
-import { orderRows, type OrderEdge, type OrderNode } from './order'
+import { inversions, orderRows, type OrderEdge, type OrderNode } from './order'
 import { assignTracks, type Net } from './tracks'
 import { boxOf, type Box } from './visible'
 
@@ -143,7 +143,7 @@ export function orthogonal(points: [number, number][]) {
 
 const mean = (xs: number[]) => xs.reduce((a, c) => a + c, 0) / xs.length
 
-interface Family { key: string; parents: string[]; children: string[]; links: ParentLink[] }
+interface Family { key: string; parents: string[]; children: string[] }
 
 /** Dagre and the search for the best order take most of the time on a large family, and depend only on its shape, so editing a name reuses their answer. */
 let lastOrder: { key: string; rows: { key: string; slots: string[]; rank: number; x: number; width: number; birth: number }[][]; edges: OrderEdge[] } | null = null
@@ -171,7 +171,8 @@ function arrangeRows(g: Graph, members: Map<string, Set<string>>, blockOf: Map<s
   }
   dagre.layout(d)
   const ys = [...new Set([...members.keys()].map((k) => (d.node(k) as { y: number }).y))].sort((a, b) => a - b)
-  const rankOfBlock = generations(g, members, blockOf, byId, (k) => ys.indexOf((d.node(k) as { y: number }).y), hints)
+  const rankByY = new Map(ys.map((y, i) => [y, i]))
+  const rankOfBlock = generations(g, members, blockOf, byId, (k) => rankByY.get((d.node(k) as { y: number }).y)!, hints)
   const rowCount = Math.max(0, ...rankOfBlock.values()) + 1
 
   const birth = (ids: string[]) => Math.min(9999, ...ids.filter((m) => parentsOf.has(m)).map((m) => byId.get(m)?.birthYear ?? 9999))
@@ -314,7 +315,8 @@ function generationsByTime(g: Graph, members: Map<string, Set<string>>, blockOf:
   }
   // Rows nobody stands in are taken out.
   const used = [...new Set(rank.values())].sort((a, b) => a - b)
-  for (const [k, r] of rank) rank.set(k, used.indexOf(r))
+  const compact = new Map(used.map((r, i) => [r, i]))
+  for (const [k, r] of rank) rank.set(k, compact.get(r)!)
   return rank
 }
 
@@ -330,8 +332,7 @@ function untidiness(g: Graph, rows: { slots: string[] }[][], edges: OrderEdge[])
   rows.forEach((row, r) => { let i = 0; for (const b of row) for (const s of b.slots) at.set(s, [r, i++]) })
   let cross = 0
   for (const list of Map.groupBy(edges, (e) => e.rank).values()) {
-    const pairs = list.map((e) => [mean(e.up.map((s) => at.get(s)![1])), at.get(e.down)![1]])
-    for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) if ((pairs[i][0] - pairs[j][0]) * (pairs[i][1] - pairs[j][1]) < 0) cross++
+    cross += inversions(list.map((e) => [mean(e.up.map((s) => at.get(s)![1])), at.get(e.down)![1]]))
   }
   const kids = new Map<string, string[]>(), mates = new Map<string, string[]>()
   for (const l of g.parentChild) kids.set(l.parentId, [...(kids.get(l.parentId) ?? []), l.childId])
@@ -418,9 +419,8 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
   for (const [child, parents] of parentsOf) {
     if (!byId.has(child)) continue
     const key = [...parents].sort().join('|')
-    const fam = byFamily.get(key) ?? { key, parents, children: [], links: [] }
+    const fam = byFamily.get(key) ?? { key, parents, children: [] }
     fam.children.push(child)
-    fam.links.push(...(linksOf.get(child) ?? []))
     byFamily.set(key, fam)
   }
 
@@ -615,7 +615,7 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
     const box = boxOf([...path, [x, barY], [lo, barY], [hi, barY], ...kids.flatMap((c): [number, number][] => [[cards.get(c)!.x, entryY(cards.get(c)!)], [cards.get(c)!.x, hitEndY(cards.get(c)!)]])])
     for (const child of kids) {
       const t = cards.get(child)!
-      const links = f.links.filter((l) => l.childId === child)
+      const links = linksOf.get(child) ?? []
       edges.push({
         id: `${child}:${f.parents.join('+')}`,
         childId: child,
