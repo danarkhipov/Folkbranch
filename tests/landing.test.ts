@@ -1,9 +1,11 @@
 // The public site in landing/site: plain HTML, no build step. These checks keep the pages searchable and consistent:
 // one title, one canonical and a reciprocal hreflang set per page, every page in the sitemap, JSON-LD that parses and
 // carries the current version, and no link or image that points at a file that is not there.
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { MARKERS, MARKER_CATEGORIES } from '../lib/genogram-catalogue'
 
 const ROOT = path.resolve(__dirname, '../landing/site')
 const ORIGIN = 'https://folkbranch.com'
@@ -380,4 +382,20 @@ describe('demo links', () => {
     }
     expect(seen).toBeGreaterThan(0)
   })
+})
+
+describe('genogram markers on the home pages', () => {
+  it('lists every group and marker of the app catalogue, in its order, and states how many there are', () => {
+    for (const file of homeFiles) {
+      const html = fs.readFileSync(path.join(ROOT, file), 'utf8')
+      expect([...html.matchAll(/data-group="([^"]+)"/g)].map((m) => m[1]), file).toEqual(MARKER_CATEGORIES.map((c) => c.id))
+      expect([...html.matchAll(/data-kind="([^"]+)"><i style=/g)].map((m) => m[1]), file).toEqual(MARKER_CATEGORIES.flatMap((c) => MARKERS.filter((m) => m.category === c.id).map((m) => m.id)))
+      for (const tag of [/<h3 data-marker-counts>([^<]*)/, /class="catalog"[^>]*>([^<]*)/]) expect(html.match(tag)?.[1], file).toMatch(new RegExp(`\\b${MARKERS.length}\\b`))
+    }
+  })
+
+  // Names, icons, colours and translations as well: the generator writes them, so a page it would change is stale.
+  it('is what the generator writes from the catalogue, icons and locales', () => {
+    execFileSync('node', ['landing/i18n/build-markers.mjs', '--check'], { cwd: path.resolve(__dirname, '..'), stdio: 'pipe' })
+  }, 60_000)
 })

@@ -21,6 +21,7 @@ python3 landing/i18n/build-guides.py --write alternatives gedcom genogram instal
 node scripts/gen-landing-changelog.mjs
 node scripts/gen-landing-changelog.mjs --check
 node scripts/site-menu.mjs
+node landing/i18n/build-markers.mjs --check
 node landing/i18n/check-labels.mjs
 node landing/i18n/check-badge-masonry.mjs
 node landing/i18n/check-home.mjs
@@ -39,6 +40,10 @@ Add a distinct language-neutral paper illustration for that version and a matchi
 Describe one concrete change, include essential upgrade caveats and keep technical notes in the GitHub release.
 Run `node scripts/gen-landing-changelog.mjs` from the repository root, then run it with `--check`.
 Existing version anchors such as `#v1-10-0` continue to work.
+
+## Genogram markers
+
+The marker panel of the four home pages and the count above it are written by `landing/i18n/build-markers.mjs` (run by `build-home.py`) from `lib/genogram-catalogue.ts`, the app's marker icons and `locales/`. Do not edit them in the pages. `tests/landing.test.ts` fails when a page is behind the catalogue. `site/assets/badge-pack.js` packs the opened cards into columns with level bottoms; `check-badge-masonry.mjs` checks that in a browser (`BROWSER=webkit` for Safari's engine, `SHOTS=<folder>` for pictures).
 
 ## Arrows and button labels
 

@@ -120,6 +120,9 @@ def main():
         russian.write_text(source,encoding='utf-8')
     russian.write_text(with_faq(source), encoding='utf-8')
     source = FAQ_LD.sub('', source)
+    # The markers panel and its count come from the app's catalogue and locales (build-markers.mjs), not from here.
+    source = re.sub(r'<section class="badgePanel deferArt">.*?</section>', '<!--markers-->', source, flags=re.S)
+    source = re.sub(r'(<h3 data-marker-counts>)[^<]*', r'\1', source)
     source = re.sub(r'<details class="locale">.*?</details>', '', source, flags=re.S)
     for key,value in json.loads((ROOT/'ca.json').read_text()).items():
         CATALOG.setdefault(key, {})['ca'] = value
@@ -188,6 +191,7 @@ def main():
         print(f'{lang}: localized home built')
 
 
+    subprocess.run(['node', ROOT / 'build-markers.mjs'], check=True)
     subprocess.run(['node', ROOT.parents[1] / 'scripts/site-menu.mjs'], check=True)
 
 if __name__ == '__main__':
