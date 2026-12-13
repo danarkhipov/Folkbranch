@@ -7,9 +7,11 @@ scenes, scripts, artwork and audio have their own localization and checks.
 """
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
 spec = importlib.util.spec_from_file_location('landing_text_audit', ROOT / 'check-cyrillic.py')
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)

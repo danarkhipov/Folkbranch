@@ -1080,608 +1080,592 @@
     "es": "Nombres históricos de lugares"
   },
   "Запишите оба названия города, и по запросу «Царицын» найдётся Волгоград.": {
-    "en": "",
-    "es": ""
+    "en": "Save both names of a city: searching for “Tsaritsyn” will also find Volgograd.",
+    "es": "Guarda ambos nombres de una ciudad: al buscar «Tsaritsyn» también aparecerá Volgogrado."
   },
   "Путь между людьми": {
-    "en": "",
-    "es": ""
+    "en": "Path between people",
+    "es": "Camino entre personas"
   },
   "Выберите двоих, и древо покажет всю цепочку родства между ними.": {
-    "en": "",
-    "es": ""
+    "en": "Choose two people and the tree will show how they are related.",
+    "es": "Elige dos personas y el árbol mostrará toda la cadena de parentesco entre ellas."
   },
   "Приёмные дети и опека": {
-    "en": "",
-    "es": ""
+    "en": "Adoption and guardianship",
+    "es": "Adopción y tutela"
   },
   "По разным линиям видно, кто родился в семье, кого усыновили и кого взяли под опеку.": {
-    "en": "",
-    "es": ""
+    "en": "Different lines show birth, adoption and guardianship.",
+    "es": "Distintas líneas muestran nacimiento, adopción y tutela."
   },
   "Периоды жизни": {
-    "en": "",
-    "es": ""
+    "en": "Periods of life",
+    "es": "Etapas de la vida"
   },
   "Отметьте, когда родные жили вместе или перестали общаться.": {
-    "en": "",
-    "es": ""
+    "en": "Mark when relatives lived together or stopped speaking.",
+    "es": "Señala cuándo vivieron juntos tus familiares o dejaron de hablarse."
   },
   "Восстановление текста": {
-    "en": "",
-    "es": ""
+    "en": "Recover text",
+    "es": "Recuperar texto"
   },
   "Найдите черновик биографии, если не успели сохранить текст.": {
-    "en": "",
-    "es": ""
+    "en": "Find a biography draft if you did not manage to save it.",
+    "es": "Encuentra un borrador de biografía si no llegaste a guardarlo."
   },
   "Связь одним движением": {
-    "en": "",
-    "es": ""
+    "en": "Connect in one gesture",
+    "es": "Conecta con un gesto"
   },
   "Потяните «+» от одной карточки к другой и укажите, кем они приходятся друг другу.": {
-    "en": "",
-    "es": ""
+    "en": "Drag “+” from one profile to another and specify their relationship.",
+    "es": "Arrastra «+» de una ficha a otra e indica su parentesco."
   },
   "Обзор семьи": {
     "en": "Family overview",
     "es": "Resumen de la familia"
   },
   "Посмотрите, где жили родные и какие семейные даты ждут вас в ближайшие месяцы.": {
-    "en": "",
-    "es": ""
+    "en": "See where your relatives lived and which family dates are coming up.",
+    "es": "Consulta dónde vivían tus familiares y qué fechas familiares se aproximan."
   },
   "У кого ключ от архива?": {
-    "en": "",
-    "es": ""
+    "en": "Who holds the key to your archive?",
+    "es": "¿Quién tiene la llave de tu archivo?"
   },
   "У вас.": {
-    "en": "",
-    "es": ""
+    "en": "You do.",
+    "es": "Tú."
   },
   "Архив хранится на вашем компьютере или сервере. Вы решаете, кто увидит фотографии и кто сможет менять записи.": {
-    "en": "",
-    "es": ""
+    "en": "The archive is stored on your computer or server. You decide who can see photos and edit records.",
+    "es": "El archivo se guarda en tu ordenador o servidor. Tú decides quién puede ver las fotos y modificar los registros."
   },
   "Права доступа": {
-    "en": "",
-    "es": ""
+    "en": "Access permissions",
+    "es": "Permisos de acceso"
   },
   "Архив можно забрать целиком": {
-    "en": "",
-    "es": ""
+    "en": "Take your entire archive with you",
+    "es": "Llévate el archivo completo"
   },
   "Полная копия": {
-    "en": "",
-    "es": ""
+    "en": "Complete backup",
+    "es": "Copia completa"
   },
   "Сохраните древо, фотографии, страницы и записи голосов в одном архиве на другом диске.": {
-    "en": "",
-    "es": ""
+    "en": "Save the tree, photos, pages and voice recordings together in one archive on another drive.",
+    "es": "Guarda el árbol, las fotos, las páginas y las grabaciones de voz en un solo archivo en otra unidad."
   },
   "Обмен данными": {
-    "en": "",
-    "es": ""
+    "en": "Move your data",
+    "es": "Intercambiar datos"
   },
   "Перенесите имена, даты и родственные связи в другое приложение.": {
-    "en": "",
-    "es": ""
+    "en": "Move names, dates and family relationships to another application.",
+    "es": "Traslada nombres, fechas y parentescos a otra aplicación."
   },
   "Как работает GEDCOM": {
-    "en": "",
-    "es": ""
+    "en": "How GEDCOM works",
+    "es": "Cómo funciona GEDCOM"
   },
   "Файл для родных": {
     "en": "A file for relatives",
     "es": "Un fichero para familiares"
   },
   "Древо с фото откроется без интернета в браузере. Записи голосов и генограмма останутся в архиве.": {
-    "en": "",
-    "es": ""
+    "en": "The tree with photos opens offline in a browser. Voice recordings and the genogram remain in the archive.",
+    "es": "El árbol con fotos se abre sin Internet en el navegador. Las grabaciones y el genograma permanecen en el archivo."
   },
   "Размер приложения": {
-    "en": "",
-    "es": ""
+    "en": "Application size",
+    "es": "Tamaño de la aplicación"
   },
   "Установите Folkbranch один раз. Родные смогут открыть архив в браузере на телефоне, планшете или компьютере.": {
-    "en": "",
-    "es": ""
+    "en": "Install Folkbranch once. Your relatives can open the archive in a browser on a phone, tablet or computer.",
+    "es": "Instala Folkbranch una vez. Tus familiares podrán abrir el archivo en el navegador de un teléfono, tableta u ordenador."
   },
   "Загрузка": {
     "en": "Loading",
     "es": "Cargando"
   },
   "23 МБ": {
-    "en": "",
-    "es": ""
+    "en": "23 MB",
+    "es": "23 MB"
   },
   "На диске": {
-    "en": "",
-    "es": ""
+    "en": "On disk",
+    "es": "En disco"
   },
   "≈90 МБ": {
-    "en": "",
-    "es": ""
+    "en": "≈90 MB",
+    "es": "≈90 MB"
   },
   "Загрузка с Node.js в комплекте": {
-    "en": "",
-    "es": ""
+    "en": "Download including Node.js",
+    "es": "Descarga con Node.js incluido"
   },
   "≈48 МБ": {
-    "en": "",
-    "es": ""
+    "en": "≈48 MB",
+    "es": "≈48 MB"
   },
   "23 МБ и 90 МБ — при установленном Node.js 24 или новее. Место для семейного архива считайте отдельно.": {
-    "en": "",
-    "es": ""
+    "en": "23 MB and 90 MB with Node.js 24 or newer installed. Allow additional space for your family archive.",
+    "es": "23 MB y 90 MB con Node.js 24 o posterior instalado. Reserva espacio adicional para tu archivo familiar."
   },
   "Установить Folkbranch": {
-    "en": "",
-    "es": ""
+    "en": "Install Folkbranch",
+    "es": "Instalar Folkbranch"
   },
   "Отправьте промпт агенту, который может выполнять команды на вашем компьютере. Он установит Folkbranch. Родным понадобится только браузер.": {
-    "en": "",
-    "es": ""
+    "en": "Send the prompt to an agent that can run commands on your computer. It will install Folkbranch. Your relatives only need a browser.",
+    "es": "Envía el prompt a un agente que pueda ejecutar comandos en tu ordenador. Instalará Folkbranch. Tus familiares solo necesitarán un navegador."
   },
   "Скопировать промпт": {
-    "en": "",
-    "es": ""
+    "en": "Copy prompt",
+    "es": "Copiar prompt"
   },
   "Показать текст": {
-    "en": "",
-    "es": ""
+    "en": "Show text",
+    "es": "Mostrar texto"
   },
   "Установи Folkbranch на этом компьютере по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": {
-    "en": "",
-    "es": ""
+    "en": "Install Folkbranch on this computer following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+    "es": "Instala Folkbranch en este ordenador siguiendo https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md"
   },
   "Установить самостоятельно": {
-    "en": "",
-    "es": ""
+    "en": "Install it yourself",
+    "es": "Instalar por tu cuenta"
   },
   "Команда для терминала на Mac и Linux": {
-    "en": "",
-    "es": ""
+    "en": "Terminal command for Mac and Linux",
+    "es": "Comando de terminal para Mac y Linux"
   },
   "Все способы установки ↗": {
-    "en": "",
-    "es": ""
+    "en": "All installation options ↗",
+    "es": "Todas las opciones de instalación ↗"
   },
-  "Разместить архив в интернете на Railway": {
-    "en": "",
-    "es": ""
-  },
-  "Разместите Folkbranch на Railway, чтобы родные могли открывать архив в браузере, даже когда ваш компьютер выключен. Понадобится аккаунт Railway.": {
-    "en": "",
-    "es": ""
-  },
-  "Folkbranch бесплатен. Railway может взимать плату за тариф и ресурсы сервера и хранилища; проверьте условия тарифа перед запуском.": {
-    "en": "",
-    "es": ""
-  },
-  "Шаблон подключает постоянный том для архива. Дополнительно скачивайте резервные копии на другое устройство. Для первого входа найдите приватный код настройки в логах Railway и используйте его для создания аккаунта владельца. Никому не отправляйте этот код.": {
-    "en": "",
-    "es": ""
-  },
-  "Открыть шаблон Railway": {
-    "en": "",
-    "es": ""
+  "Архив в интернете с постоянным хранилищем. Railway может быть платным.": {
+    "en": "Your archive online with persistent storage. Railway may charge for hosting.",
+    "es": "Tu archivo en Internet con almacenamiento persistente. Railway puede ser de pago."
   },
   "Где хранить семейное древо": {
-    "en": "",
-    "es": ""
+    "en": "Where to keep your family tree",
+    "es": "Dónde guardar tu árbol familiar"
   },
   "Листайте вбок. Зелёным отмечено преимущество.": {
-    "en": "",
-    "es": ""
+    "en": "Swipe sideways. Green marks an advantage.",
+    "es": "Desliza hacia un lado. El verde indica una ventaja."
   },
   "Лучше у Folkbranch": {
-    "en": "",
-    "es": ""
+    "en": "Better in Folkbranch",
+    "es": "Ventaja de Folkbranch"
   },
   "Лучше у другого сервиса": {
-    "en": "",
-    "es": ""
+    "en": "Better in another service",
+    "es": "Ventaja de otro servicio"
   },
   "При равных возможностях значка нет": {
-    "en": "",
-    "es": ""
+    "en": "No mark means the features are equivalent",
+    "es": "Sin marca significa que las funciones son equivalentes"
   },
   "Выберите сервис для сравнения": {
-    "en": "",
-    "es": ""
+    "en": "Choose a service to compare",
+    "es": "Elige un servicio para comparar"
   },
   "Функция": {
-    "en": "",
-    "es": ""
+    "en": "Feature",
+    "es": "Función"
   },
   "Хранение на своём сервере": {
-    "en": "",
-    "es": ""
+    "en": "Host on your own server",
+    "es": "Alojamiento en tu servidor"
   },
   "Да": {
     "en": "Yes",
     "es": "Sí"
   },
   "Наравне": {
-    "en": "",
-    "es": ""
+    "en": "Equal",
+    "es": "Igual"
   },
   "Семейный сайт в облаке": {
-    "en": "",
-    "es": ""
+    "en": "Family site in the cloud",
+    "es": "Sitio familiar en la nube"
   },
   "Открытый код": {
-    "en": "",
-    "es": ""
+    "en": "Open source",
+    "es": "Código abierto"
   },
   "Да, AGPL": {
-    "en": "",
-    "es": ""
+    "en": "Yes, AGPL",
+    "es": "Sí, AGPL"
   },
   "Да, GPL": {
-    "en": "",
-    "es": ""
+    "en": "Yes, GPL",
+    "es": "Sí, GPL"
   },
   "Нет": {
     "en": "No",
     "es": "No"
   },
   "Древо без подписки": {
-    "en": "",
-    "es": ""
+    "en": "Tree without a subscription",
+    "es": "Árbol sin suscripción"
   },
   "Без лимита по тарифу": {
-    "en": "",
-    "es": ""
+    "en": "No plan limit",
+    "es": "Sin límite por plan"
   },
   "Бесплатно у себя": {
-    "en": "",
-    "es": ""
+    "en": "Free to self-host",
+    "es": "Gratis en tu servidor"
   },
   "До 250 человек в Basic": {
-    "en": "",
-    "es": ""
+    "en": "Up to 250 people on Basic",
+    "es": "Hasta 250 personas en Basic"
   },
   "Бесплатный аккаунт": {
-    "en": "",
-    "es": ""
+    "en": "Free account",
+    "es": "Cuenta gratuita"
   },
   "Бесплатно": {
     "en": "Free",
     "es": "Gratis"
   },
   "Запуск у себя": {
-    "en": "",
-    "es": ""
+    "en": "Run it yourself",
+    "es": "Ejecutar en tu servidor"
   },
   "Одна команда на Mac и Linux": {
-    "en": "",
-    "es": ""
+    "en": "One command on Mac and Linux",
+    "es": "Un comando en Mac y Linux"
   },
   "Веб-сервер, PHP и база данных": {
-    "en": "",
-    "es": ""
+    "en": "Web server, PHP and database",
+    "es": "Servidor web, PHP y base de datos"
   },
   "Сайт на серверах сервиса": {
-    "en": "",
-    "es": ""
+    "en": "Site on the provider’s servers",
+    "es": "Sitio en los servidores del proveedor"
   },
   "Неприменимо": {
-    "en": "",
-    "es": ""
+    "en": "Not applicable",
+    "es": "No aplicable"
   },
   "Облачный сервис": {
-    "en": "",
-    "es": ""
+    "en": "Cloud service",
+    "es": "Servicio en la nube"
   },
   "Просмотр без аккаунта": {
-    "en": "",
-    "es": ""
+    "en": "View without an account",
+    "es": "Ver sin cuenta"
   },
   "Ссылка с паролем и сроком по желанию": {
-    "en": "",
-    "es": ""
+    "en": "Link with optional password and expiry",
+    "es": "Enlace con contraseña y caducidad opcionales"
   },
   "Нужен аккаунт": {
-    "en": "",
-    "es": ""
+    "en": "Account required",
+    "es": "Se necesita una cuenta"
   },
   "Публичные страницы": {
-    "en": "",
-    "es": ""
+    "en": "Public pages",
+    "es": "Páginas públicas"
   },
   "Открытая часть сайта без живущих": {
-    "en": "",
-    "es": ""
+    "en": "Public part of the site excluding living people",
+    "es": "Parte pública del sitio sin personas vivas"
   },
   "По приглашению в личное древо": {
-    "en": "",
-    "es": ""
+    "en": "By invitation to a private tree",
+    "es": "Por invitación a un árbol privado"
   },
   "Нет данных": {
-    "en": "",
-    "es": ""
+    "en": "No data",
+    "es": "Sin datos"
   },
   "Рассказ голосом": {
-    "en": "",
-    "es": ""
+    "en": "Voice story",
+    "es": "Relato de voz"
   },
   "Запись по ссылке без входа": {
-    "en": "",
-    "es": ""
+    "en": "Record by link without signing in",
+    "es": "Grabar mediante enlace sin iniciar sesión"
   },
   "Загрузка готовой записи": {
-    "en": "",
-    "es": ""
+    "en": "Upload an existing recording",
+    "es": "Subir una grabación existente"
   },
   "В браузере через MyStories": {
-    "en": "",
-    "es": ""
+    "en": "In the browser through MyStories",
+    "es": "En el navegador mediante MyStories"
   },
   "В приложении": {
-    "en": "",
-    "es": ""
+    "en": "In the app",
+    "es": "En la aplicación"
   },
   "В браузере до 5 минут": {
-    "en": "",
-    "es": ""
+    "en": "Up to 5 minutes in the browser",
+    "es": "Hasta 5 minutos en el navegador"
   },
   "Свой ИИ-агент через MCP": {
-    "en": "",
-    "es": ""
+    "en": "Your own AI agent through MCP",
+    "es": "Tu propio agente de IA mediante MCP"
   },
   "Встроено": {
-    "en": "",
-    "es": ""
+    "en": "Built in",
+    "es": "Integrado"
   },
   "Сторонний сервер": {
-    "en": "",
-    "es": ""
+    "en": "Third-party server",
+    "es": "Servidor de terceros"
   },
   "Сторонний модуль": {
-    "en": "",
-    "es": ""
+    "en": "Third-party module",
+    "es": "Módulo de terceros"
   },
   "Копия с фото одним файлом": {
-    "en": "",
-    "es": ""
+    "en": "Backup with photos in one file",
+    "es": "Copia con fotos en un archivo"
   },
   "ZIP с древом и файлами": {
-    "en": "",
-    "es": ""
+    "en": "ZIP with tree and files",
+    "es": "ZIP con el árbol y los archivos"
   },
   "Медиа отдельно": {
-    "en": "",
-    "es": ""
+    "en": "Media separately",
+    "es": "Archivos multimedia por separado"
   },
   "В GEDCOM только ссылки на фото": {
-    "en": "",
-    "es": ""
+    "en": "GEDCOM contains photo links only",
+    "es": "GEDCOM contiene solo enlaces a fotos"
   },
   "В GEDCOM без фото": {
-    "en": "",
-    "es": ""
+    "en": "GEDCOM without photos",
+    "es": "GEDCOM sin fotos"
   },
   "Обмен GEDCOM": {
-    "en": "",
-    "es": ""
+    "en": "GEDCOM exchange",
+    "es": "Intercambio GEDCOM"
   },
   "Импорт и экспорт без фото": {
-    "en": "",
-    "es": ""
+    "en": "Import and export without photos",
+    "es": "Importación y exportación sin fotos"
   },
   "Импорт и экспорт": {
-    "en": "",
-    "es": ""
+    "en": "Import and export",
+    "es": "Importación y exportación"
   },
   "Из общего древа до 8 поколений предков": {
-    "en": "",
-    "es": ""
+    "en": "Up to 8 generations of ancestors from the shared tree",
+    "es": "Hasta 8 generaciones de antepasados del árbol compartido"
   },
   "Поиск в архивах": {
-    "en": "",
-    "es": ""
+    "en": "Search historical records",
+    "es": "Buscar en archivos históricos"
   },
   "Нет своих коллекций": {
-    "en": "",
-    "es": ""
+    "en": "No collections of its own",
+    "es": "Sin colecciones propias"
   },
   "Часть записей по подписке": {
-    "en": "",
-    "es": ""
+    "en": "Some records require a subscription",
+    "es": "Algunos registros requieren suscripción"
   },
   "Лучше у MyHeritage": {
-    "en": "",
-    "es": ""
+    "en": "Better in MyHeritage",
+    "es": "Ventaja de MyHeritage"
   },
   "Лучше у Ancestry": {
-    "en": "",
-    "es": ""
+    "en": "Better in Ancestry",
+    "es": "Ventaja de Ancestry"
   },
   "Лучше у FamilySearch": {
-    "en": "",
-    "es": ""
+    "en": "Better in FamilySearch",
+    "es": "Ventaja de FamilySearch"
   },
   "Сравниваем веб-версии. Аренда сервера оплачивается отдельно.": {
-    "en": "",
-    "es": ""
+    "en": "Web versions compared. Server hosting is paid separately.",
+    "es": "Se comparan las versiones web. El alojamiento del servidor se paga aparte."
   },
   "Подробное сравнение": {
-    "en": "",
-    "es": ""
+    "en": "Detailed comparison",
+    "es": "Comparación detallada"
   },
   "Источники · 12.12.2026": {
-    "en": "",
-    "es": ""
+    "en": "Sources · 12 Dec 2026",
+    "es": "Fuentes · 12 dic 2026"
   },
   "Документация": {
-    "en": "",
-    "es": ""
+    "en": "Documentation",
+    "es": "Documentación"
   },
   "Хостинг": {
-    "en": "",
-    "es": ""
+    "en": "Hosting",
+    "es": "Alojamiento"
   },
   "Тариф Basic": {
-    "en": "",
-    "es": ""
+    "en": "Basic plan",
+    "es": "Plan Basic"
   },
   "Доступ": {
-    "en": "",
-    "es": ""
+    "en": "Access",
+    "es": "Acceso"
   },
   "Приглашения": {
-    "en": "",
-    "es": ""
+    "en": "Invitations",
+    "es": "Invitaciones"
   },
   "Экспорт": {
-    "en": "",
-    "es": ""
+    "en": "Export",
+    "es": "Exportación"
   },
   "Типы деревьев": {
-    "en": "",
-    "es": ""
+    "en": "Tree types",
+    "es": "Tipos de árbol"
   },
   "Кто делает Folkbranch": {
-    "en": "",
-    "es": ""
+    "en": "Who makes Folkbranch",
+    "es": "Quién crea Folkbranch"
   },
   "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": {
-    "en": "",
-    "es": ""
+    "en": "Folkbranch began as a personal family archive. Today it is an open-source project made together by people from different countries. They translate the interface, find bugs and help add features.",
+    "es": "Folkbranch comenzó como un archivo familiar personal. Hoy es un proyecto de código abierto creado por personas de distintos países. Traducen la interfaz, detectan errores y ayudan a añadir funciones."
   },
   "Участники проекта": {
-    "en": "",
-    "es": ""
+    "en": "Project contributors",
+    "es": "Colaboradores del proyecto"
   },
   "Автор Folkbranch": {
-    "en": "",
-    "es": ""
+    "en": "Folkbranch creator",
+    "es": "Creador de Folkbranch"
   },
   "«Я хотел, чтобы за каждым именем в древе можно было увидеть лицо и услышать знакомый голос. Иногда родные по-разному вспоминают одно и то же событие. Мне было важно сохранить обе версии и записать, кто какую рассказал.": {
-    "en": "",
-    "es": ""
+    "en": "“I wanted every name in the tree to have a face and a familiar voice. Relatives sometimes remember the same event differently. I wanted to preserve both versions and record who told each one.",
+    "es": "«Quería que detrás de cada nombre del árbol hubiera un rostro y una voz familiar. A veces los familiares recuerdan un mismo acontecimiento de formas distintas. Quería conservar ambas versiones y anotar quién contó cada una."
   },
   "Я перепробовал с десяток программ. В одной мне нравилось, как устроена генограмма, в другой было удобно разбирать старые фотографии. А мне хотелось открыть снимок, узнать, кто на нём, и тут же прочитать, что этот человек рассказывал о своей семье. Так я и начал делать Folkbranch».": {
-    "en": "",
-    "es": ""
+    "en": "I tried about a dozen programs. I liked the genogram in one and the way another organised old photographs. I wanted to open a picture, see who was in it and immediately read what that person had said about their family. That is how I started making Folkbranch.”",
+    "es": "Probé una decena de programas. En uno me gustaba el genograma y en otro era cómodo organizar fotografías antiguas. Yo quería abrir una foto, saber quién aparecía y leer enseguida lo que esa persona había contado sobre su familia. Así empecé a crear Folkbranch»."
   },
   "Вопросы и ответы": {
-    "en": "",
-    "es": ""
+    "en": "Questions and answers",
+    "es": "Preguntas y respuestas"
   },
   "Установка, доступ и хранение данных": {
-    "en": "",
-    "es": ""
+    "en": "Installation, access and data storage",
+    "es": "Instalación, acceso y almacenamiento de datos"
   },
   "Нужно ли родным устанавливать приложение?": {
-    "en": "",
-    "es": ""
+    "en": "Do my relatives need to install the app?",
+    "es": "¿Deben instalar la aplicación mis familiares?"
   },
   "Нет. Достаточно, чтобы один человек установил Folkbranch и настроил доступ через интернет. Остальные открывают ссылку в браузере. Чтобы посмотреть древо или записать рассказ, регистрироваться не нужно.": {
-    "en": "",
-    "es": ""
+    "en": "No. One person installs Folkbranch and sets up internet access. Everyone else opens a link in their browser. Viewing the tree or recording a story does not require registration.",
+    "es": "No. Basta con que una persona instale Folkbranch y configure el acceso por Internet. Los demás abren un enlace en el navegador. No hace falta registrarse para ver el árbol o grabar un relato."
   },
   "Как создать семейное древо бесплатно?": {
-    "en": "",
-    "es": ""
+    "en": "How can I create a family tree for free?",
+    "es": "¿Cómo puedo crear un árbol familiar gratis?"
   },
   "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные ИИ-сервисы необязательны.": {
-    "en": "",
-    "es": ""
+    "en": "Install Folkbranch on your computer. No subscription is required. Renting a server and using paid AI services are optional.",
+    "es": "Instala Folkbranch en tu ordenador. No necesitas una suscripción. Alquilar un servidor y usar servicios de IA de pago es opcional."
   },
   "Как составить родословную, если я знаю только имена?": {
-    "en": "",
-    "es": ""
+    "en": "How do I start if I only know names?",
+    "es": "¿Cómo empiezo si solo conozco nombres?"
   },
   "Начните с себя. Добавьте родителей, братьев и сестёр. Даты и места можно вписать позже. Покажите родным старое фото и спросите, кого они узнают.": {
-    "en": "",
-    "es": ""
+    "en": "Start with yourself. Add your parents and siblings. You can enter dates and places later. Show relatives an old photo and ask whom they recognise.",
+    "es": "Empieza por ti. Añade a tus padres y hermanos. Puedes introducir fechas y lugares más adelante. Enseña una foto antigua a tus familiares y pregunta a quién reconocen."
   },
   "Можно ли вести семейное древо онлайн с домашнего компьютера?": {
-    "en": "",
-    "es": ""
+    "en": "Can I share my tree online from my home computer?",
+    "es": "¿Puedo compartir el árbol en línea desde mi ordenador de casa?"
   },
   "Да. На Mac и Linux после установки без Docker можно включить временный доступ через интернет. Оставьте компьютер включённым. Если нужен постоянный адрес, установите Folkbranch на сервер.": {
-    "en": "",
-    "es": ""
+    "en": "Yes. On Mac and Linux, after installation without Docker, you can enable temporary internet access. Keep your computer on. For a permanent address, install Folkbranch on a server.",
+    "es": "Sí. En Mac y Linux, tras instalarlo sin Docker, puedes activar el acceso temporal por Internet. Deja el ordenador encendido. Si necesitas una dirección permanente, instala Folkbranch en un servidor."
   },
   "Что проверить перед отправкой ссылки?": {
-    "en": "",
-    "es": ""
+    "en": "What should I check before sharing a link?",
+    "es": "¿Qué debo revisar antes de enviar un enlace?"
   },
   "Посмотрите на архив глазами гостя. Даже если карточка человека скрыта, его имя может остаться в биографии родственника или в подписи к снимку.": {
-    "en": "",
-    "es": ""
+    "en": "View the archive as a guest. Even when a person’s profile is hidden, their name may remain in a relative’s biography or a photo caption.",
+    "es": "Revisa el archivo como invitado. Aunque la ficha de una persona esté oculta, su nombre puede aparecer en la biografía de un familiar o en el pie de una foto."
   },
   "Как восстановить семейный архив, если сломался компьютер?": {
-    "en": "",
-    "es": ""
+    "en": "How can I restore the archive if my computer breaks?",
+    "es": "¿Cómo recupero el archivo si se estropea mi ordenador?"
   },
   "Установите Folkbranch на другой компьютер и восстановите архив из полной копии ZIP. Заранее сохраните её на отдельном диске. Данные на диске не зашифрованы, поэтому ограничьте доступ к архиву и копиям.": {
-    "en": "",
-    "es": ""
+    "en": "Install Folkbranch on another computer and restore the archive from a complete ZIP backup. Save a copy on a separate drive beforehand. Data on disk is not encrypted, so restrict access to the archive and backups.",
+    "es": "Instala Folkbranch en otro ordenador y restaura el archivo desde una copia ZIP completa. Guarda antes una copia en otra unidad. Los datos del disco no están cifrados, así que limita el acceso al archivo y a las copias."
   },
   "Что будет, если проект закроется?": {
-    "en": "",
-    "es": ""
+    "en": "What happens if the project closes?",
+    "es": "¿Qué pasa si el proyecto cierra?"
   },
   "Установленное приложение продолжит работать на вашем компьютере или сервере. Код открыт.": {
-    "en": "",
-    "es": ""
+    "en": "The installed app will keep running on your computer or server. Its source code is open.",
+    "es": "La aplicación instalada seguirá funcionando en tu ordenador o servidor. El código es abierto."
   },
   "Подойдёт ли Folkbranch как бесплатный аналог MyHeritage?": {
-    "en": "",
-    "es": ""
+    "en": "Is Folkbranch a free alternative to MyHeritage?",
+    "es": "¿Es Folkbranch una alternativa gratuita a MyHeritage?"
   },
   "Да, если вы хотите продолжить работу с уже собранным древом. Если у вас сохранился файл GEDCOM, начните с него. Для поиска новых сведений в исторических коллекциях понадобится другой сервис.": {
-    "en": "",
-    "es": ""
+    "en": "Yes, if you want to continue working on an existing tree. Start with a GEDCOM file if you have one. You will need another service to search historical collections.",
+    "es": "Sí, si quieres seguir trabajando en un árbol existente. Si tienes un archivo GEDCOM, empieza por él. Necesitarás otro servicio para buscar datos en colecciones históricas."
   },
   "Как распечатать генеалогическое древо?": {
-    "en": "",
-    "es": ""
+    "en": "How do I print my family tree?",
+    "es": "¿Cómo imprimo mi árbol genealógico?"
   },
   "Выберите формат бумаги и поля, добавьте заголовок и пояснения к обозначениям. Сохраните схему в PDF и распечатайте её.": {
-    "en": "",
-    "es": ""
+    "en": "Choose a paper size and margins, add a title and a legend. Save the chart as a PDF and print it.",
+    "es": "Elige el tamaño del papel y los márgenes, y añade un título y una leyenda. Guarda el esquema en PDF e imprímelo."
   },
   "Можно ли пользоваться Folkbranch без ИИ-ассистента?": {
-    "en": "",
-    "es": ""
+    "en": "Can I use Folkbranch without the AI assistant?",
+    "es": "¿Puedo usar Folkbranch sin el asistente de IA?"
   },
   "Да. Ассистент по умолчанию выключен. Можно вести древо, добавлять фотографии и записывать рассказы без него.": {
-    "en": "",
-    "es": ""
+    "en": "Yes. The assistant is off by default. You can build your tree, add photos and record stories without it.",
+    "es": "Sí. El asistente está desactivado por defecto. Puedes crear el árbol, añadir fotos y grabar relatos sin él."
   },
   "Какие данные передаются через интернет?": {
-    "en": "",
-    "es": ""
+    "en": "What data is sent over the internet?",
+    "es": "¿Qué datos se envían por Internet?"
   },
   "Внешний ИИ-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
-    "en": "",
-    "es": ""
+    "en": "An external AI service receives the information read by the assistant. Cloud transcription sends audio to the service; cloud face recognition sends photos. On-device recognition requires downloading models first. The app periodically checks for updates; you can disable this. Installation counting is off by default and does not include archive data.",
+    "es": "Un servicio externo de IA recibe la información que lee el asistente. La transcripción en la nube envía audio al servicio y el reconocimiento facial en la nube envía fotos. Para reconocer en el dispositivo, primero hay que descargar los modelos. La aplicación comprueba periódicamente si hay actualizaciones; puedes desactivar esta comprobación. El recuento de instalaciones está desactivado por defecto y no incluye datos del archivo."
   },
   "Хватит ли небольшого сервера для семейного архива?": {
-    "en": "",
-    "es": ""
+    "en": "Is a small server enough for a family archive?",
+    "es": "¿Basta un servidor pequeño para un archivo familiar?"
   },
   "Установку проверяли на сервере с 512 МБ оперативной памяти. Для загрузки большого количества фотографий лучше взять сервер с 1 ГБ памяти.": {
-    "en": "",
-    "es": ""
+    "en": "Installation was tested on a server with 512 MB of RAM. For uploading many photos, a server with 1 GB is preferable.",
+    "es": "La instalación se probó en un servidor con 512 MB de RAM. Para subir muchas fotos, es preferible un servidor con 1 GB de memoria."
   },
   "Создайте семейный архив у себя": {
-    "en": "",
-    "es": ""
+    "en": "Create your own family archive",
+    "es": "Crea tu propio archivo familiar"
   },
   "Добавьте себя и родителей или загрузите готовое древо из файла.": {
-    "en": "",
-    "es": ""
+    "en": "Add yourself and your parents, or import an existing tree from a file.",
+    "es": "Añádete a ti y a tus padres o importa un árbol existente desde un archivo."
   },
   "Бесплатное приложение с открытым кодом · AGPL-3.0": {
-    "en": "",
-    "es": ""
+    "en": "Free and open-source software · AGPL-3.0",
+    "es": "Programa gratuito y de código abierto · AGPL-3.0"
   },
   "Рассказы": {
     "en": "Stories",
@@ -1692,7 +1676,7 @@
     "es": "Mapa"
   },
   "Изменения": {
-    "en": "",
-    "es": ""
+    "en": "Changelog",
+    "es": "Cambios"
   }
 }
