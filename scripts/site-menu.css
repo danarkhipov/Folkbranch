@@ -1,0 +1,175 @@
+/* GitHub и выбор языка всегда доступны вне каталога страниц. */
+header.top,header.n1{position:relative;z-index:12}
+
+header.top a.install-direct{flex:none;white-space:nowrap}
+header.top a.install-direct:hover,.canvas header.n1 a.install-direct:hover{background:var(--fb-light);color:var(--fb-night);text-decoration:none}
+.canvas header.n1 a.install-direct{border-radius:var(--fb-control)}
+header.top .nav a[href$="/install/"],header.top .nav a[href$="install/index.html"],header.top .nav a[href="#install"]{display:none}
+header.top>.brand{flex:none}
+
+header .directory{margin:0;padding:0;border:0;font:500 16px/1.4 'Golos Text',system-ui,sans-serif;text-align:left}
+header .directory summary{display:flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;min-width:44px;min-height:var(--fb-hit);margin:0;padding:0 10px;border-radius:var(--fb-control);color:var(--fb-cream);font:inherit;cursor:pointer;list-style:none;white-space:nowrap;user-select:none}
+header .directory summary::-webkit-details-marker{display:none}
+.canvas header.n1 .directory summary:after{display:none}
+header .directory summary:hover,header .directory[open] summary{background:var(--fb-raised);color:var(--fb-light)}
+header .directory summary:focus-visible,header .directory .directory-panel a:focus-visible,header a.install-direct:focus-visible{outline:2px solid var(--fb-light);outline-offset:2px}
+header .directory summary svg{flex:none;margin:0;stroke:currentColor}
+header .directory summary .t-narrow,header .directory summary .i-menu,header .directory summary .i-close,header .directory[open] summary .i-down{display:none}
+header .directory[open] summary .i-close{display:inline}
+
+/* Панель */
+header .directory-panel{position:absolute;top:calc(100% + 8px);right:var(--edge);width:min(660px,calc(100% - 32px));box-sizing:border-box;padding:18px 14px 12px;background:var(--fb-panel);color:var(--fb-cream);border:1px solid var(--fb-edge);border-radius:var(--fb-card);box-shadow:0 20px 44px #0d090566;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;overscroll-behavior:contain;z-index:5}
+header .directory-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px 16px}
+header .directory-links>div{min-width:0}
+header .directory-links b{display:block;margin:0 10px 6px;padding-bottom:8px;border-bottom:1px solid #4a3d32;font:600 12px/1.35 'Golos Text',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#d9ad7c}
+header .directory .directory-panel a{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;min-height:var(--fb-hit);margin:0;padding:4px 10px;border:0;border-radius:var(--fb-control);background:none;color:var(--fb-cream);font:500 16px/1.3 'Golos Text',system-ui,sans-serif;text-decoration:none}
+header .directory .directory-panel a:hover{background:var(--fb-raised);color:var(--fb-light);text-decoration:none}
+header .directory .directory-panel a[aria-current]{background:var(--fb-raised);color:var(--fb-light)}
+
+/* guides-only */
+header.top{--edge:max(16px,calc((100% - 1160px)/2))}
+header.top .topright{gap:6px}
+header.top .nav{white-space:nowrap}
+@media(min-width:900px) and (max-width:1099px){
+  header.top{padding-inline:20px;gap:8px}
+  header.top .nav a{padding:0 6px;font-size:16px}
+  header.top .brand{font-size:20px}
+  header.top a.install-direct{padding:0 14px}
+  header.top .topright{gap:2px}
+}
+@media(max-width:899px){
+  header.top .nav{display:none}
+  header.top .topright .directory{order:1}
+  header.top .directory summary .t-wide,header.top .directory summary .i-down{display:none}
+  header.top .directory summary .t-narrow{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  header.top .directory:not([open]) summary .i-menu{display:inline}
+}
+@media(max-width:620px){
+  header.top a.install-direct,header.top .directory-links b{display:none}
+  header.top{gap:6px;padding-inline:14px}
+  header.top .brand{gap:7px;font-size:19px}
+  header.top .brand img{width:26px;height:26px}
+  header.top .topright{gap:2px}
+  header.top a.install-direct{padding:0 14px;font-size:14px}
+  header.top .directory-panel{inset:100% 0 auto;width:auto;padding:14px 8px 12px;border-width:1px 0;border-radius:0 0 var(--fb-card) var(--fb-card);max-height:calc(100dvh - 76px)}
+  header.top .directory-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px}
+  header.top .directory-links>div,header.top .directory-links>div:last-child{display:contents}
+  header.top .directory-links>div:last-child b{grid-column:1/-1}
+}
+@media(max-width:359px){header.top .brand img{display:none}}
+
+/* end-guides */
+
+/* Главная: ширины считаются от контейнера, как у остальной вёрстки */
+header.n1{--edge:max(6%,50% - 620px)}
+.canvas header.n1>.burger{display:none}
+.canvas header.n1>strong{flex:none;white-space:nowrap}
+@container view (min-width:900px){
+  .canvas header.n1{flex-wrap:nowrap;gap:10px}
+  .canvas header.n1>strong{order:0}
+  .canvas header.n1>nav{order:1;flex-wrap:nowrap;justify-content:center;padding-left:0;gap:clamp(16px,2.4cqw,36px)}
+  .canvas header.n1>.directory{order:2}
+  .canvas header.n1>a.install-direct{display:none}
+}
+@container view (min-width:900px) and (max-width:1099px){
+  .canvas header.n1{padding-inline:18px;gap:6px}
+  .canvas header.n1>strong{font-size:20px}
+  .canvas header.n1>strong .mark{width:28px;height:32px;margin-right:6px}
+  .canvas header.n1>nav{gap:14px}
+}
+@container view (max-width:899px){
+  .canvas header.n1>nav{display:none}
+  .canvas header.n1{flex-wrap:nowrap;column-gap:4px}
+  .canvas header.n1>strong{order:0;margin-right:auto}
+  .canvas header.n1>a.install-direct{order:1;padding:0 14px;font-size:14px}
+  .canvas header.n1>.directory{order:3}
+  .canvas header.n1 .directory summary .t-wide,.canvas header.n1 .directory summary .i-down{display:none}
+  .canvas header.n1 .directory summary .t-narrow{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .canvas header.n1 .directory:not([open]) summary .i-menu{display:inline}
+  header.n1 .directory .directory-panel{inset:100% 0 auto;width:auto;padding:12px 8px;border-width:1px 0;border-radius:0 0 var(--fb-card) var(--fb-card);max-height:calc(100dvh - 130px)}
+  header.n1 .directory-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px}
+  header.n1 .directory-links>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
+  header.n1 .directory-links>div:last-child b{grid-column:1/-1}
+}
+@container view (max-width:899px){
+  .canvas header.n1>strong{font-size:20px}
+  .canvas header.n1>strong .mark{width:28px;height:32px;margin-right:6px}
+}
+@container view (max-width:379px){
+  .canvas header.n1{padding-inline:14px}
+  .canvas header.n1>strong{font-size:19px}
+  .canvas header.n1>strong .mark{display:none}
+}
+
+header .directory:not([open]) .directory-panel{display:none}
+@container view (max-width:359px){
+  .canvas header.n1{padding-inline:5px;column-gap:1px}
+  .canvas header.n1>a.install-direct{padding-inline:7px}
+}
+@media(max-width:359px){
+  header.top{padding-inline:6px;gap:2px}
+  header.top a.install-direct{padding-inline:6px}
+}
+
+
+header details.locale{position:relative;border:0;order:3;flex:none}
+header .locale summary,header .git-direct,.canvas header.n1 a.git-direct{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;
+ cursor:pointer;color:inherit;list-style:none;text-decoration:none;font:500 15px "Golos Text",system-ui,sans-serif;padding:0
+}
+header .locale summary::-webkit-details-marker{display:none}
+header .locale summary:after,.canvas header.n1 details.locale summary:after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+header .locale>div{position:absolute;top:100%;right:0;padding:5px;width:154px;border-radius:var(--fb-group);background:var(--fb-panel);border:1px solid var(--fb-edge);box-shadow:0 8px 25px #100c0933}
+header .locale>div a,.canvas header.n1 .locale>div a{display:flex;align-items:center;gap:10px;padding:0 10px;min-height:var(--fb-hit);font:500 15px "Golos Text",system-ui,sans-serif;text-decoration:none;color:var(--fb-cream);border-radius:var(--fb-control)}
+header .locale a:is([aria-current],:hover),.canvas header.n1 .locale a:is([aria-current],:hover){background:var(--fb-raised);color:var(--fb-light)}
+header .git-direct{order:2;flex:none}
+header .git-direct svg,.canvas header.n1 .git-direct svg{width:22px;height:22px;fill:currentColor;stroke:none;margin:0}
+@media(max-width:1099px){header.top .git-direct span{display:none}}
+@media(max-width:899px){header.top .topright .directory{order:4}}
+@container view (max-width:899px){
+ .canvas header.n1{padding-inline:4%;gap:2px}
+ .canvas header.n1>strong{font-size:clamp(19px,5.8cqw,23px)}
+ .canvas header.n1>strong .mark{display:inline-block}
+ .canvas header.n1>.directory{order:4}
+ header.n1 .directory-links b{display:none}
+ header.n1 .directory-links{display:grid;grid-template-columns:1fr 1fr;gap:0 4px}
+ header.n1 .directory-links>div,header.n1 .directory-links>div:last-child{display:contents}
+ header.n1 .directory .directory-links a[aria-current]{display:none}
+}
+@container view (max-width:419px){header.n1 .git-direct span{display:none}}
+@container view (min-width:900px){
+ .canvas header.n1>nav a[href="#install"]{display:none}
+}
+
+header .locale summary,.canvas header.n1 .locale summary{font:500 14px/1 var(--fb-sans);color:var(--fb-cream);opacity:.83}
+header .locale summary:hover,header .locale[open] summary{opacity:1}
+@media(min-width:900px){
+ header.top .topright{display:contents}
+ header.top .nav{margin-left:auto}
+ header.top .directory{order:1}
+ header.top .install-direct{order:2;margin-left:auto}
+ header.top .git-direct{order:3}
+ header.top .locale{order:4}
+}
+@container view (min-width:900px){
+ .canvas header.n1>nav{flex:0 1 auto;margin-left:auto}
+ .canvas header.n1>.directory{order:2;margin-left:clamp(4px,1cqw,14px)}
+ .canvas header.n1>.git-direct{order:3;margin-left:auto}
+ .canvas header.n1>.locale{order:4}
+}
+@media(min-width:900px){
+ header.top .directory summary{font-size:16px;padding-inline:6px}
+ header.top .directory summary:hover,header.top .directory[open] summary{background:none;color:var(--fb-light)}
+ header.top .directory[open] summary .i-close{display:none}
+}
+@container view (min-width:900px){
+ .canvas header.n1 .directory summary{padding-inline:0;font-size:16px}
+ .canvas header.n1 .directory summary:hover,.canvas header.n1 .directory[open] summary{background:none;color:var(--fb-light)}
+ .canvas header.n1 .directory[open] summary .i-close{display:none}
+}
+@media(min-width:900px){
+ header.top .directory[open] summary .i-down{display:inline;transform:rotate(180deg);transform-origin:center}
+}
+@container view (min-width:900px){
+ .canvas header.n1 .directory[open] summary .i-down{display:inline;transform:rotate(180deg);transform-origin:center}
+}

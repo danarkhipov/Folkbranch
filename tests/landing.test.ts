@@ -44,11 +44,11 @@ const jsonLd = (html: string) =>
 const byUrl = new Map(pages.map((p) => [p.url, p]))
 
 describe('site pages', () => {
-  it('has the home pages and the four guides in both languages', () => {
+  it('has the home pages, release notes and eight guides in both languages', () => {
     const urls = pages.map((p) => p.url)
     for (const base of ['', 'ru/']) {
       expect(urls).toContain(`${ORIGIN}/${base}`)
-      for (const g of ['alternatives', 'gedcom', 'install', 'privacy']) expect(urls).toContain(`${ORIGIN}/${base}${g}/`)
+      for (const g of ['alternatives', 'gedcom', 'install', 'privacy', 'stories', 'map', 'genogram', 'mcp', 'changelog']) expect(urls).toContain(`${ORIGIN}/${base}${g}/`)
     }
   })
 
@@ -217,6 +217,31 @@ describe('links and images', () => {
     }
   })
 
+  it('loads one UI kit per document and keeps flags out of language controls', () => {
+    for (const {html, rel} of pages) {
+      const embedded = html.match(/--fb-control:5px/g) ?? []
+      const external = html.match(/href="\/assets\/ui-kit\.css\?v=[a-f0-9]+"/g) ?? []
+      expect(embedded.length + external.length, rel).toBe(1)
+      const picker = html.match(/<details class="locale">([\s\S]*?)<\/details>/)?.[1]
+      expect(picker, rel).toContain('Русский')
+      expect(picker, rel).toContain('English')
+      expect(picker, rel).not.toContain('<svg')
+    }
+  })
+
+  it('makes every page in each locale reachable from the shared menu', () => {
+    for (const p of byUrl.values()) {
+      const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : '/'
+      const menu = p.html.match(/<details class="directory"[\s\S]*?<\/details>/)?.[0]
+      expect(menu, p.rel).toBeTruthy()
+      const hrefs = tags(menu!, 'a').map(a => attr(a, 'href'))
+      for (const url of sitemapUrls) {
+        const route = new URL(url).pathname
+        if (route.startsWith('/ru/') === (prefix === '/ru/')) expect(hrefs, p.rel).toContain(route)
+      }
+    }
+  })
+
   it('links the four guides from every page footer', () => {
     for (const p of pages) {
       const prefix = p.url.includes('/ru/') || p.url === `${ORIGIN}/ru/` ? '/ru' : ''
@@ -249,13 +274,44 @@ describe('home pages', () => {
     }
   })
 
-  it('has six questions, the first three open and the rest closed', () => {
-    for (const p of homes) {
-      const faq = p.html.match(/<div class="faq">[\s\S]*?<\/div>/)![0]
-      const items = faq.match(/<details[^>]*>/g) ?? []
-      expect(items.length, p.rel).toBe(6)
-      expect(items.map((t) => t.includes('open')), p.rel).toEqual([true, true, true, false, false, false])
+  it('keeps the repository and both localized page links outside the directory', () => {
+    for (const p of byUrl.values()) {
+      const header = p.html.match(/<header[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? ''
+      const direct = header.replace(/<details class="directory"[\s\S]*?<\/details>/, '')
+      const links = tags(direct, 'a')
+      expect(links.map(a => attr(a, 'href')), p.rel).toContain('https://github.com/danarkhipov/folkbranch')
+      const page = new URL(p.url).pathname.replace(/^\/ru\//, '/')
+      for (const lang of ['ru', 'en']) {
+        const choice = links.find(a => attr(a, 'hreflang') === lang)
+        expect(choice && attr(choice, 'href'), p.rel).toBe((lang === 'ru' ? '/ru' : '') + page)
+      }
     }
+  })
+
+  it('serves responsive Russian home images without shipping the design picker', () => {
+    const html = byUrl.get(ORIGIN + '/ru/')!.html
+    expect(html).not.toMatch(/id="(?:modes|moduleData|selector)"|data:image\//)
+    const images = tags(html, 'img')
+    const priority = images.filter((tag) => attr(tag, 'fetchpriority') === 'high')
+    expect(priority).toHaveLength(1)
+    expect(attr(priority[0], 'loading')).not.toBe('lazy')
+    const responsive = images.filter((tag) => Number(attr(tag, 'width')) > 300)
+    expect(responsive).toContain(priority[0])
+    for (const tag of responsive) {
+      expect(attr(tag, 'sizes')).toBeTruthy()
+      expect(attr(tag, 'srcset').split(',').length).toBeGreaterThanOrEqual(3)
+      const inHero = html.indexOf(tag) < html.indexOf('id="how"')
+      if (!inHero) expect(attr(tag, 'loading')).toBe('lazy')
+    }
+  })
+
+  it('keeps three English answers open and the twelve Russian questions collapsed', () => {
+    const en = byUrl.get(ORIGIN + '/')!.html.match(/<div class="faq">[\s\S]*?<\/div>/)![0]
+    const ru = byUrl.get(ORIGIN + '/ru/')!.html.match(/<section id="m13"[^>]*>[\s\S]*?<\/section>/)![0]
+    const expanded = (html: string) => (html.match(/<details[^>]*>/g) ?? []).map((tag) => tag.includes('open'))
+    expect(expanded(en)).toEqual([true, true, true, false, false, false])
+    expect(expanded(ru)).toEqual(Array(12).fill(false))
+    expect(ru.match(/<summary>/g)).toHaveLength(12)
   })
 
   it('keeps the old decoration and the claims we cannot stand behind off the page', () => {

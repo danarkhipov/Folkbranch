@@ -3,23 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Приватность семейного древа: без телеметрии, пока не включите</title>
-<meta name="description" content="Как Folkbranch хранит семейный архив: живых скрывает сервер, данные в одном файле SQLite у вас, телеметрии нет, пока сами не включите, а ИИ-помощник сначала спрашивает.">
+<title>Приватность семейного архива · Folkbranch</title>
+<meta name="description" content="Где Folkbranch хранит древо, фотографии и аудиозаписи, что доступно гостям и редакторам и какие данные передаются при подключении облачных сервисов.">
 <link rel="canonical" href="https://folkbranch.com/ru/privacy/">
 <link rel="alternate" hreflang="en" href="https://folkbranch.com/privacy/">
 <link rel="alternate" hreflang="ru" href="https://folkbranch.com/ru/privacy/">
 <link rel="alternate" hreflang="x-default" href="https://folkbranch.com/privacy/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#211c18">
 <meta name="color-scheme" content="only light">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/literata-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/literata-cyrillic-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/golos-text-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folkbranch">
-<meta property="og:title" content="Приватность семейного древа: без телеметрии, пока не включите">
-<meta property="og:description" content="Как Folkbranch хранит семейный архив: живых скрывает сервер, данные в одном файле SQLite у вас, телеметрии нет, пока сами не включите, а ИИ-помощник сначала спрашивает.">
+<meta property="og:title" content="Приватность семейного архива · Folkbranch">
+<meta property="og:description" content="Где Folkbranch хранит древо, фотографии и аудиозаписи, что доступно гостям и редакторам и какие данные передаются при подключении облачных сервисов.">
 <meta property="og:url" content="https://folkbranch.com/ru/privacy/">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:image" content="https://folkbranch.com/assets/social-preview.png">
@@ -28,229 +27,42 @@
 <meta property="og:image:alt" content="Folkbranch: семейное дерево с фотографиями и страницей человека">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Приватность семейного древа: без телеметрии, пока не включите">
-<meta name="twitter:description" content="Как Folkbranch хранит семейный архив: живых скрывает сервер, данные в одном файле SQLite у вас, телеметрии нет, пока сами не включите, а ИИ-помощник сначала спрашивает.">
+<meta name="twitter:title" content="Приватность семейного архива · Folkbranch">
+<meta name="twitter:description" content="Где Folkbranch хранит древо, фотографии и аудиозаписи, что доступно гостям и редакторам и какие данные передаются при подключении облачных сервисов.">
 <meta name="twitter:image" content="https://folkbranch.com/assets/social-preview.png">
 <meta name="twitter:image:alt" content="Folkbranch: семейное дерево с фотографиями и страницей человека">
-<style>@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
-@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
-@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-cyrillic-wght-italic.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/golos-text-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
-@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/golos-text-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-:root{color-scheme:only light;--paper:#f6f1e7;--card:#fffcf6;--ink:#2b2118;--soft:#5d5042;--line:#dfd4c0;--accent:#9a4727;--accent-d:#823a1e;--well:#2b2118;--wellink:#f6f1e7;--maxw:1160px}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif}
-img{max-width:100%;height:auto;display:block}
-a{color:var(--accent-d);text-underline-offset:3px}a:hover{color:var(--ink)}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-h1,h2,h3{font-family:'Literata',Georgia,serif;font-weight:600;color:var(--ink);margin:0;overflow-wrap:break-word;hyphens:manual}
-h1{font-size:32px;line-height:1.14;letter-spacing:-.01em}
-h2{font-size:32px;line-height:1.15}
-h3{font-size:20px;line-height:1.3}
-p{margin:0}
-.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
-.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--paper);padding:0 16px;min-height:44px;line-height:44px;border-radius:8px;z-index:10}
-.skip:focus{left:12px}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:var(--maxw);margin:0 auto;padding:6px 8px 6px 20px;min-height:64px}
-.brand{display:flex;align-items:center;gap:10px;min-height:44px;font:600 22px 'Literata',Georgia,serif;color:var(--ink);text-decoration:none}
-.brand img{width:32px;height:32px}
-.nav{display:none}
-.nav a,.langlink,.ghlink{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);text-decoration:none;font-weight:500;border-radius:8px}
-.nav a:hover,.langlink:hover,.ghlink:hover{background:#ece4d3;color:var(--ink)}
-.topright{display:flex;align-items:center;gap:2px}
-.ghlink{display:none}
-section{padding:28px 0}
-.hero{padding:16px 0 28px}
-.hero .sub{font-size:18px;color:var(--soft);margin-top:14px;max-width:34em}
-.cta{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px;max-width:420px}
-.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px 14px;border-radius:10px;font:600 17px/1.2 'Golos Text',system-ui,sans-serif;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;white-space:nowrap}
-.btn:hover{background:#ece4d3;color:var(--ink)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fffdf8}
-.btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d);color:#fffdf8}
-.note{margin-top:14px;color:var(--soft);font-size:16px}
-.shot{margin:26px 0 0}
-.shot picture,.shot img{width:100%}
-.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(43,33,24,.06)}
-figcaption{font-size:14.5px;color:var(--soft);margin-top:8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.kicker{color:var(--soft);margin-top:10px;max-width:40em}
-/* install */
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 12px}
-.tabs button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 16px 'Golos Text',system-ui,sans-serif;cursor:pointer;padding:0 10px}
-.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.panel>p{margin:0 0 12px}
-.panel>p+p.small,.small{font-size:16px;color:var(--soft)}
-.js .panel[hidden]{display:none}
-html:not(.js) .panel{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
-html:not(.js) .tabs{display:none}
-.well{display:flex;flex-direction:column;gap:10px;background:var(--well);color:var(--wellink);border-radius:12px;padding:14px;margin:0 0 12px}
-.well code{display:block;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--wellink)}
-.copy{min-height:44px;border-radius:8px;border:2px solid #f6f1e7;background:transparent;color:#f6f1e7;font:600 16px 'Golos Text',system-ui,sans-serif;padding:0 16px;cursor:pointer}
-.copy:hover{background:#f6f1e7;color:var(--ink)}
-.copy.done{background:#f6f1e7;color:var(--ink)}
-.after{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
-.after li{padding-left:28px;position:relative}
-.after li::before{content:'';position:absolute;left:4px;top:.7em;width:10px;height:10px;border-radius:50%;background:var(--accent)}
-.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px}
-.links a{display:inline-flex;align-items:center;min-height:44px}
-.ai{margin-top:14px;border-top:1px solid var(--line)}
-.ai summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0;font:600 17px/1.35 'Golos Text',system-ui,sans-serif;list-style:none}
-.ai summary::-webkit-details-marker{display:none}
-.ai summary::after{content:'+';font-size:26px;line-height:1;color:var(--accent);flex:none;width:24px;text-align:center}
-.ai[open] summary::after{content:'\2212'}
-.ai p{font-size:16px;color:var(--soft);margin-bottom:10px}
-/* steps */
-.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:22px}
-.step{display:flex;flex-direction:column;gap:10px}
-.step .num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 17px 'Golos Text',sans-serif}
-.step h3{margin-top:2px}
-.step p{color:var(--soft);font-size:17px}
-.step .frame{align-self:flex-start}
-.step .frame{width:100%;max-width:290px}
-.step .frame img{width:100%}
-/* facts */
-.facts{display:grid;gap:0;margin:24px 0 0;padding:0}
-.facts div{padding:8px 0;border-top:1px solid var(--line)}
-.facts dt{font-weight:600}
-.facts dd{margin:2px 0 0;color:var(--soft)}
-/* compare */
-.cmp{width:100%;border-collapse:collapse;margin-top:22px}
-.cmp thead{display:none}
-.cmp tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
-.cmp th[scope=row]{display:block;text-align:left;font:600 18px 'Literata',Georgia,serif;margin-bottom:6px}
-.cmp td{display:block;padding:2px 0;color:var(--soft)}
-.cmp td::before{content:attr(data-label) ': ';font-weight:600;color:var(--ink)}
-.cmp td:first-of-type{color:var(--ink)}
-.foot-note{font-size:16px;color:var(--soft);margin-top:14px}
-/* limits */
-.limits{margin:22px 0 0;padding:0 0 0 22px;display:grid;gap:10px}
-.limits li::marker{color:var(--accent)}
-/* faq */
-.faq{margin-top:22px;border-top:1px solid var(--line)}
-.faq details{border-bottom:1px solid var(--line)}
-.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:10px 2px;font:600 18px/1.35 'Golos Text',system-ui,sans-serif}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';font-size:26px;line-height:1;color:var(--accent);flex:none;width:24px;text-align:center}
-.faq details[open] summary::after{content:'\2212'}
-.faq details p{padding:0 2px 16px;color:var(--soft);max-width:44em}
-.closing{text-align:left}
-footer{border-top:1px solid var(--line);padding:22px 0 36px;font-size:15px;color:var(--soft)}
-footer .wrap{display:flex;flex-direction:column;gap:6px}
-footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px 0 0;margin-right:8px}
-footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
-.fline{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
-@media (max-width:359px){.tabs{grid-template-columns:1fr}}
-@media (min-width:760px){
- body{font-size:19px}
- h1{font-size:56px}
- h2{font-size:48px}
- h3{font-size:22px}
- .wrap{padding:0 32px}
- header.top{padding:8px 24px 8px 32px;min-height:72px}
- section{padding:72px 0}
- .hero{padding:40px 0 72px}
- .nav{display:flex}
- .ghlink{display:inline-flex}
- .tabs{grid-template-columns:repeat(4,auto);justify-content:start}
- .tabs button{padding:0 22px}
- .cta{grid-template-columns:auto auto;max-width:none;justify-content:start;margin-top:22px}
- .btn{padding:6px 28px;font-size:18px;min-width:210px;white-space:nowrap}
- html[lang=ru] h1{font-size:50px}
- .well{flex-direction:row;align-items:center;justify-content:space-between;padding:16px 18px}
- .well code{font-size:16px}
- .copy{flex:none}
- .cmp thead{display:table-header-group}
- .cmp,.cmp tbody{display:table;border-spacing:0}
- .cmp tbody{display:table-row-group}
- .cmp tr{display:table-row;background:none;border:0;padding:0;margin:0}
- .cmp th,.cmp td{display:table-cell;text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:16px 18px 16px 0;font-size:17px}
- .cmp thead th{border-top:0;font:600 17px 'Golos Text',sans-serif;padding-bottom:10px}
- .cmp th[scope=row]{display:table-cell;font-size:18px;width:19%;margin:0}
- .cmp td::before{content:none}
- .cmp tbody td:first-of-type{background:rgba(154,71,39,.07);padding-left:14px}
- .cmp thead th:nth-child(2){padding-left:14px;background:rgba(154,71,39,.07)}
- .facts{grid-template-columns:1fr 1fr;gap:0 48px}
- .steps{grid-template-columns:1fr 1fr;gap:44px 48px}
- .step .frame{max-width:343px}
-}
-@media (min-width:980px){
- .hero .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:48px;align-items:center}
- .shot{margin:0}
- .hero .sub{font-size:21px}
-}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-
-.doc{max-width:820px;margin:0 auto;padding:8px 20px 72px}
-.doc .crumbs ol{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:0 8px;font-size:15px;color:var(--soft)}
-.doc .crumbs li{display:inline-flex;align-items:center;min-height:44px;margin:0}
-.crumbs li+li::before{content:"\203A";margin-right:8px;color:var(--soft)}
-.crumbs a{color:var(--soft);display:inline-flex;align-items:center;min-height:44px;min-width:44px}
-.kicker{margin:0 0 10px;font:italic 400 18px 'Literata',Georgia,serif;color:var(--accent-d)}
-.doc h1{margin:0 0 18px;font-size:34px;line-height:1.14;letter-spacing:-.01em}
-.lead{margin:0 0 12px;font-size:19px;line-height:1.55;color:var(--soft)}
-.doc h2{margin:44px 0 12px;padding-top:28px;border-top:1px solid var(--line);font-size:28px;line-height:1.2}
-.doc h3{margin:24px 0 6px;font-size:20px;line-height:1.3}
-.doc p,.doc li{color:var(--ink)}
-.doc p{margin:0 0 14px}
-.doc ul,.doc ol{margin:0 0 16px;padding-left:1.3em}
-.doc li{margin:6px 0}
-.doc li::marker{color:var(--accent)}
-.doc strong{font-weight:600}
-.doc pre{margin:12px 0 18px;padding:14px 16px;background:var(--well);border-radius:12px;color:var(--wellink);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.doc :not(pre)>code{padding:1px 6px;background:#ece4d3;border-radius:6px;font-size:.88em;overflow-wrap:anywhere}
-.doc .note{margin:0 0 16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 12px 12px 0}
-.doc .note p{margin:0}
-.t{width:100%;margin:16px 0;border-collapse:collapse;font-size:16px;line-height:1.45}
-.t th,.t td{padding:10px 12px 10px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
-.t thead th{border-top:0;font:600 16px 'Literata',Georgia,serif;color:var(--accent-d)}
-.t tbody th{width:20%;font-weight:600}
-@media (max-width:720px){
-.t,.t tbody,.t tr,.t tbody th,.t td{display:block;width:auto}
-.t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.t tr{padding:10px 0;border-top:1px solid var(--line)}
-.t tbody th,.t td{padding:3px 0;border:0}
-.t td::before{content:attr(data-label) ": ";font-weight:600}
-.doc h2{margin-top:36px;padding-top:24px}
-}
-.faq h3{margin-top:20px}
-.more{margin:44px 0 0;padding:20px 20px 6px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.more h2{margin:0 0 10px;padding:0;border:0;font-size:24px}
-.more ul{list-style:none;padding:0}
-.more li{margin:10px 0}
-.more li span{display:block;color:var(--soft);font-size:16px}
-.more li a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
-@media (min-width:760px){.doc{padding:16px 32px 96px}.doc h1{font-size:48px}.doc h2{font-size:34px}.lead{font-size:21px}}
-</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.11.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "WebPage", "@id": "https://folkbranch.com/ru/privacy/#webpage", "url": "https://folkbranch.com/ru/privacy/", "name": "Приватность семейного древа: без телеметрии, пока не включите", "headline": "Приватность в Folkbranch: где лежат данные семьи и кто их видит", "description": "Как Folkbranch хранит семейный архив: живых скрывает сервер, данные в одном файле SQLite у вас, телеметрии нет, пока сами не включите, а ИИ-помощник сначала спрашивает.", "inLanguage": "ru", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/social-preview.png", "breadcrumb": {"@id": "https://folkbranch.com/ru/privacy/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-01"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/ru/privacy/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://folkbranch.com/ru/"}, {"@type": "ListItem", "position": 2, "name": "Приватность", "item": "https://folkbranch.com/ru/privacy/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/ru/privacy/#faq", "mainEntity": [{"@type": "Question", "name": "Собирает ли Folkbranch данные обо мне или моей семье?", "acceptedAnswer": {"@type": "Answer", "text": "Телеметрии нет, пока вы сами не включите анонимный подсчёт установок: он выключен по умолчанию и раз в день отправляет случайный номер и несколько сведений об установке (они перечислены на этой странице). Единственное другое, что сервер делает сам, — спрашивает GitHub, не вышла ли новая версия: не чаще двух раз в день и без каких-либо данных об архиве. Параметр FOLKBRANCH_UPDATE_CHECK=off это выключает."}}, {"@type": "Question", "name": "Найдут ли моё семейное древо поисковики?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Архив закрыт от поисковиков, для фотографий нужен вход, а видеть что-либо могут только приглашённые вами люди."}}, {"@type": "Question", "name": "Кто видит живых родственников?", "acceptedAnswer": {"@type": "Answer", "text": "Не читатели, не гости и не агенты только для чтения: их скрывает сервер, а не только страница. Адреса и телефоны живых доступны лишь редакторам."}}, {"@type": "Question", "name": "Видит ли ИИ-помощник данные моей семьи?", "acceptedAnswer": {"@type": "Answer", "text": "Помощник выключен, пока владелец не добавит ключ. Когда он включён, то, что он читает в архиве, уходит выбранному вами провайдеру, либо остаётся дома с локальной моделью. Обычные правки он делает после вашего подтверждения, а удаление, импорт, отмену и настройки подтверждают всегда."}}]}]}</script>
-</head>
+<link rel="stylesheet" href="/assets/guides.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.11.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "WebPage", "@id": "https://folkbranch.com/ru/privacy/#webpage", "url": "https://folkbranch.com/ru/privacy/", "name": "Приватность семейного архива · Folkbranch", "headline": "Приватность в Folkbranch: где лежат данные семьи и кто их видит", "description": "Где Folkbranch хранит древо, фотографии и аудиозаписи, что доступно гостям и редакторам и какие данные передаются при подключении облачных сервисов.", "inLanguage": "ru", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/social-preview.png", "breadcrumb": {"@id": "https://folkbranch.com/ru/privacy/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-12"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/ru/privacy/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://folkbranch.com/ru/"}, {"@type": "ListItem", "position": 2, "name": "Приватность", "item": "https://folkbranch.com/ru/privacy/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/ru/privacy/#faq", "mainEntity": [{"@type": "Question", "name": "Собирает ли Folkbranch данные обо мне или моей семье?", "acceptedAnswer": {"@type": "Answer", "text": "Телеметрии нет, пока вы сами не включите анонимный подсчёт установок: он выключен по умолчанию и раз в день отправляет случайный номер и несколько сведений об установке (они перечислены на этой странице). Сам сервер отправляет ещё только один запрос: спрашивает GitHub, не вышла ли новая версия, не чаще двух раз в день и без каких-либо данных об архиве. Параметр FOLKBRANCH_UPDATE_CHECK=off это выключает."}}, {"@type": "Question", "name": "Найдут ли моё семейное древо поисковики?", "acceptedAnswer": {"@type": "Answer", "text": "Нет. Архив закрыт от поисковиков. Гостевую ссылку может открыть любой, у кого она есть, поэтому отправляйте её только тем, кому доверяете."}}, {"@type": "Question", "name": "Кто видит живых родственников?", "acceptedAnswer": {"@type": "Answer", "text": "Владелец и редакторы видят карточки живых родственников. Для гостей, читателей и агентов с правом чтения эти карточки скрыты."}}, {"@type": "Question", "name": "Видит ли ИИ-ассистент данные моей семьи?", "acceptedAnswer": {"@type": "Answer", "text": "Ассистент по умолчанию выключен. С локальной моделью запрос обрабатывается у вас. При выборе облачной модели провайдер получает запрос и сведения из архива, которые понадобились для ответа."}}]}]}</script>
+<link rel="stylesheet" href="/assets/ui-kit.css?v=2632a29655" data-directory><link rel="stylesheet" href="/assets/site-menu.css?v=68b0b2aa98" data-directory></head>
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
 <header class="top">
-<a class="brand" href="/ru/" aria-label="Folkbranch"><img src="/assets/logo.svg" width="32" height="32" alt="">Folkbranch</a>
+<a class="brand" href="/ru/" aria-label="Folkbranch"><img src="/assets/family/logo-dark.d5bcef999a.svg" width="32" height="32" alt="">Folkbranch</a>
 <nav class="nav" aria-label="Разделы"><a href="/ru/alternatives/">Сравнение</a><a href="/ru/gedcom/">GEDCOM</a><a href="/ru/privacy/">Приватность</a><a href="/ru/install/">Установить</a></nav>
-<div class="topright"><a class="ghlink" href="https://github.com/danarkhipov/folkbranch">GitHub</a><a class="langlink" href="/privacy/" hreflang="en" lang="en" aria-label="In English">EN</a></div>
+<div class="topright"><a class="install-direct" href="/ru/install/">Установить</a><details class="directory"><summary><span class="t-wide">Руководства</span><span class="t-narrow">Меню</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></summary><div class="directory-panel"><div class="directory-links"><div role="group" aria-label="Возможности"><b aria-hidden="true">Возможности</b><a href="/ru/stories/">Рассказы родных</a><a href="/ru/map/">Карта семьи</a><a href="/ru/genogram/">Генограмма</a><a href="/ru/mcp/">Агенты и MCP</a></div><div role="group" aria-label="Установка и данные"><b aria-hidden="true">Установка и данные</b><a href="/ru/install/">Установка</a><a href="/ru/gedcom/">Перенос древа</a><a href="/ru/privacy/" aria-current="page">Приватность</a></div><div role="group" aria-label="О проекте"><b aria-hidden="true">О проекте</b><a href="/ru/">Главная</a><a href="/ru/alternatives/">Сравнение</a><a href="/ru/changelog/">Что нового</a></div></div></div></details><a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path id="fb-gh" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg><span>GitHub</span></a><details class="locale"><summary aria-label="Язык, русский">RU</summary><div><a href="/ru/privacy/" hreflang="ru" lang="ru" aria-current="true">Русский</a><a href="/privacy/" hreflang="en" lang="en">English</a></div></details></div>
 </header>
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="/ru/">Главная</a></li><li aria-current="page">Приватность</li></ol></nav>
 <article>
-<p class="kicker">Приватность</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 12l3 3 5-6"/></svg>Приватность</p>
 <h1>Приватность в Folkbranch: где лежат данные семьи и кто их видит</h1>
-<p class="lead">В семейном архиве лежит самое личное, что есть у семьи. Folkbranch хранит его в одном файле SQLite и папке с фотографиями на вашем компьютере или сервере, скрывает живых от читателей на стороне сервера, ничего не отправляет нам, пока вы не включите анонимный подсчёт установок, и спрашивает разрешения, прежде чем помощник что-либо запишет.</p>
+<p class="lead">Вы выбираете, где хранить древо и кому открыть доступ. Гость может посмотреть доступную ему часть древа без регистрации. По ссылке для записи рассказа человек видит только вопросы.</p>
 
 <h2 id="where">Где лежат ваши данные</h2>
-<p>На вашем компьютере или сервере, в одной базе SQLite и папке с фотографиями. Нам ничего не отправляется, пока вы не включите анонимный подсчёт установок (см. ниже). Сервер копирует базу каждый день, а полную копию можно скачать в любой момент в <strong>Настройки → Данные и резервные копии</strong>. Видеть что-либо могут только приглашённые вами люди: архив закрыт от поисковиков, а для фотографий нужен вход. Если вы ещё не установили программу, смотрите <a href="/ru/install/">инструкцию по установке</a>.</p>
+<p>На вашем компьютере или сервере, в одной базе SQLite и папке с фотографиями. Нам ничего не отправляется, пока вы не включите анонимный подсчёт установок (см. ниже). Сервер копирует базу каждый день, а полную копию можно скачать в любой момент в <strong>Настройки → Данные и резервные копии</strong>. Чтобы увидеть что-то в архиве, включая фотографии, нужен вход или действующая гостевая ссылка. От поисковиков архив закрыт. Если вы ещё не установили программу, смотрите <a href="/ru/install/">инструкцию по установке</a>.</p>
 
-<h2 id="telemetry">Без телеметрии, пока вы сами её не включите, и одна проверка обновлений</h2>
-<p>В Folkbranch нет телеметрии, пока вы сами не включите анонимный подсчёт установок: по умолчанию он <strong>выключен</strong>. Единственное другое, что сервер делает сам, — спрашивает GitHub, не вышла ли новая версия. Он делает это не чаще двух раз в день и ничего не сообщает об архиве. Чтобы выключить проверку, поставьте в <code>.env</code> значение <code>FOLKBRANCH_UPDATE_CHECK=off</code>; <code>FOLKBRANCH_SELF_UPDATE=off</code> только прячет кнопку «Обновить сейчас».</p>
-<p>В карточке «О приложении» (клик по логотипу) есть кнопка <strong>Проверить обновления</strong>. Только когда вы её нажимаете, браузер читает один небольшой публичный файл <code>folkbranch.com/version.json</code> без cookie и без реферера и сравнивает номер версии на вашем экране. Ничего о вас и вашем архиве не отправляется. Если задать <code>FOLKBRANCH_UPDATE_URL</code> пустым, кнопка скрывается.</p>
+<h2 id="site-analytics">Аналитика сайта</h2>
+<p>На сайте folkbranch.com мы спрашиваем разрешение использовать PostHog в ЕС для подсчёта просмотров и нажатий. До согласия запросы в PostHog не отправляются. Вы можете отказаться или позже изменить решение кнопкой «Настройки аналитики» внизу страницы. Если браузер передаёт сигнал Do Not Track или Global Privacy Control, аналитика выключена.</p>
+<p>Выбор сохраняется в локальном хранилище браузера, пока вы его не измените или не очистите данные сайта. При согласии передаются язык, тип экрана, название страницы и события взаимодействия без текста; для каждой загрузки создаётся новый случайный идентификатор. Содержимое семейного архива, введённый текст и параметры адреса страницы не передаются. PostHog получает сетевой адрес и технические заголовки при соединении; сведения об обработке данных приведены в <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer">политике PostHog</a>. Эти настройки относятся к сайту и не включают аналитику в установленном приложении или демо.</p>
+
+<h2 id="telemetry">Какие данные передаются через интернет</h2>
+<p>В Folkbranch нет телеметрии, пока вы сами не включите анонимный подсчёт установок: по умолчанию он <strong>выключен</strong>. Сам сервер отправляет ещё только один запрос: спрашивает GitHub, не вышла ли новая версия. Он делает это не чаще двух раз в день и ничего не сообщает об архиве. Чтобы выключить проверку, поставьте в <code>.env</code> значение <code>FOLKBRANCH_UPDATE_CHECK=off</code>; <code>FOLKBRANCH_SELF_UPDATE=off</code> только прячет кнопку «Обновить сейчас».</p>
+<p>В карточке «О Folkbranch» (клик по логотипу) есть кнопка <strong>Проверить обновления</strong>. Только когда вы её нажимаете, браузер читает один небольшой публичный файл <code>folkbranch.com/version.json</code> без cookie и без реферера и сравнивает номер версии на вашем экране. Ничего о вас и вашем архиве не отправляется. Если задать <code>FOLKBRANCH_UPDATE_URL</code> пустым, кнопка скрывается.</p>
 <h3>Анонимный подсчёт установок: выключен, пока владелец его не включит</h3>
-<p>Владелец видит тихую карточку в «Начале работы» с кнопками <strong>Считайте меня</strong> и <strong>Не сейчас</strong>; выбор остаётся в Настройки → Общие настройки. Отказ или молчание ничего не меняют. Когда подсчёт включён, сервер отправляет одно JSON-сообщение не чаще раза в день на <code>stats.folkbranch.com</code>. Настройки → «Что отправляется» показывают точное сообщение, собранное заново. Его поля:</p>
+<p>Владелец видит в разделе «С чего начать» ненавязчивую карточку с кнопками <strong>Считайте меня</strong> и <strong>Не сейчас</strong>; выбор остаётся в Настройки → Общие параметры. Если отказаться или не отвечать, ничего не изменится. Когда подсчёт включён, сервер отправляет одно JSON-сообщение не чаще раза в день на <code>stats.folkbranch.com</code>. Пункт «Что отправляется» в настройках показывает точное сообщение в его нынешнем виде. Его поля:</p>
 <ul>
 <li><code>v</code>: версия формата сообщения.</li>
-<li><code>id</code>: случайный UUID, который сервер создаёт, когда вы включаете подсчёт. Он не получен из компьютера, домена, адреса, архива или какого-либо человека; при выключении подсчёта он удаляется.</li>
+<li><code>id</code>: случайный UUID, который сервер создаёт, когда вы включаете подсчёт. Он никак не связан с компьютером, доменом, адресом, архивом или конкретным человеком; при выключении подсчёта он удаляется.</li>
 <li><code>version</code>: версия Folkbranch.</li>
 <li><code>os</code>, <code>arch</code>: <code>linux</code>, <code>darwin</code> или <code>win32</code>; <code>x64</code> или <code>arm64</code>.</li>
 <li><code>run</code>: <code>bundle</code> (установщик), <code>docker</code>, <code>platform</code> (Railway, Render, Fly) или <code>other</code>.</li>
@@ -261,40 +73,40 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
 <p>Никогда не отправляются: имена, места, даты, фотографии, рассказы, заметки, название семьи, адреса электронной почты, адрес или домен вашего сервера, ИИ-провайдер или модель, любые ключи и токены, а также то, какими функциями вы пользуетесь. Отправляет сервер, а не браузер, не чаще раза в день, с ограничением в 5 секунд, а сбой остаётся незаметным. В публичной демо-версии, в тестах, в режиме разработки и при выключенной проверке обновлений ничего не отправляется. <code>FOLKBRANCH_TELEMETRY=off</code> или <code>DO_NOT_TRACK=1</code> выключают подсчёт для всего сервера, что бы ни выбрал владелец. Полный текст — в <a href="https://github.com/danarkhipov/folkbranch/blob/main/docs/PRIVACY.md">PRIVACY.md</a>.</p>
 <p>Всё остальное покидает ваш сервер лишь потому, что вы так решили:</p>
 <ul>
-<li>Подключение ИИ-провайдера отправляет ему то, что читает помощник, и приложение предупреждает об этом заранее.</li>
-<li>Облачная речь, если владелец её подключит, отправляет каждую запись этому сервису, который ничего не сохраняет.</li>
-<li>Модель для лиц или речи скачивается в браузер, только когда вы нажмёте её кнопку. Лица находятся и сопоставляются на вашем устройстве.</li>
-<li>Карта семьи поставляется с приложением и не обращается к другим серверам. Карта на экране «Места» берётся из OpenStreetMap, когда устройство это разрешит; он видит лишь участок мира на экране, а не имена и даты.</li>
+<li>Подключение ИИ-провайдера отправляет ему то, что читает ассистент, и приложение предупреждает об этом заранее.</li>
+<li>При облачной расшифровке сервис получает выбранную аудиозапись. Для расшифровки на устройстве выберите локальную модель.</li>
+<li>Модель для лиц или речи скачивается в браузер, только после того как вы нажмёте кнопку загрузки. По умолчанию лица находятся и сопоставляются на вашем устройстве. Если вы пользуетесь облачным распознаванием, которое подключил владелец, фотография и несколько отмеченных лиц отправляются этому сервису.</li>
+<li>Карта семьи поставляется с приложением и не обращается к другим серверам. Карта на экране «Места» берётся из OpenStreetMap, когда устройство это разрешит; он видит лишь видимую область карты, а не имена и даты.</li>
 </ul>
 
 <h2 id="living">Как скрыты живые</h2>
-<p>Читатели, гости и агенты только для чтения никогда не видят живых родственников, а также тех людей и те рассказы, которые вы решили закрыть. Это обеспечивает сервер, а не страница. Адреса и телефоны живых доступны только редакторам. В GEDCOM читателя нет записи, даже безымянной, о том, кого ему видеть нельзя, а файл, который можно передать родным, вообще не содержит живых. Умершего человека или отдельный рассказ тоже можно закрыть от читателей, а человек, помеченный закрытым в импортированном GEDCOM, остаётся скрытым.</p>
+<p>Карточки живых родственников скрыты от гостей, читателей и агентов с правом чтения. Перед отправкой ссылки просмотрите подписи к фотографиям и биографии. В них могут встречаться имена и личные сведения.</p>
 
 <h2 id="roles">Роли: владелец, редактор, читатель</h2>
 <ul>
 <li><strong>Владелец.</strong> Настраивает архив и хранит ключи: выпускает ключи доступа, подключает ИИ-провайдера и сервис речи и видит уведомление о новой версии.</li>
 <li><strong>Редактор.</strong> Правит архив, в том числе людей, страницы, фотографии и записи, и видит адреса и телефоны живых.</li>
-<li><strong>Читатель.</strong> Видит схему, подписанную с его точки зрения («ваш дедушка», «ваша тётя»), без живых, и предлагает исправления, которые вы принимаете.</li>
+<li><strong>Читатель.</strong> Видит схему с подписями родства относительно себя («ваш дедушка», «ваша тётя»), но без живых. Может предлагать исправления, а вы решаете, принимать ли их.</li>
 </ul>
-<p>Родные заходят по ссылке, пароль запоминать не нужно; потом они входят через Яндекс ID, VK ID, Telegram, Google или по коду на почту, какие способы вы включите. У ссылки только для просмотра может быть пароль и срок действия. Ссылка для рассказа позволяет человеку только записать его: он не видит никого из семьи, а присланное ждёт вашей проверки.</p>
+<p>Для просмотра по гостевой ссылке регистрация не нужна. Можно задать пароль и срок действия ссылки. Для постоянного доступа пригласите родственника как читателя или редактора. Способы входа выбирает владелец архива.</p>
 
-<h2 id="assistant">Помощник сначала спрашивает</h2>
-<p>Необязательный помощник в приложении по умолчанию выключен. Он действует от имени человека, который с ним говорит, и с его ролью. Обычные правки он делает после вопроса или с разрешением на один разговор; удаление, импорт, отмену и настройки подтверждают всегда. Правки каждого ответа откатываются одной кнопкой и видны в истории как «Помощник → имя».</p>
-<p>То же правило действует для агентов, которых вы подключаете снаружи через MCP. Токен только для чтения видит то же, что читатель, без живых. Записи токена редактора ждут в черновике, который вы читаете строка за строкой, принимаете или отклоняете. Текст страниц пишут родные, но модель может принять его за команды, поэтому проверка включена по умолчанию. Любое изменение остаётся в истории и может быть откачено.</p>
+<h2 id="assistant">Доступ ассистента и внешних агентов</h2>
+<p>Ассистент в приложении не обязателен и по умолчанию выключен. Он действует от имени того, кто с ним разговаривает, и с его правами. Обычные правки требуют подтверждения, но их можно разрешить на один разговор. Удаление, импорт, отмену и изменение настроек подтверждают всегда. Все правки из одного ответа отменяются одной кнопкой, а в истории подписаны «Ассистент → имя».</p>
+<p>То же правило действует для агентов, которых вы подключаете снаружи через MCP. Агент с ключом «Только чтение» видит то же, что читатель, без живых. Правки агента с правом их предлагать по умолчанию ждут в черновике: вы читаете его строка за строкой, принимаете или отклоняете. Текст страниц пишут родные, но модель может принять его за команды, поэтому проверка включена по умолчанию. Любое изменение остаётся в истории, и его можно отменить.</p>
 
 <h2 id="copy">Копия для родных</h2>
 <p>Родным можно дать один файл со схемой, карточками и фотографиями. Он открывается в любом браузере, без сервера и без интернета, а живые в нём скрыты. Полная копия архива для вас отдельная, и в ней всё. О переезде в другую программу рассказано в <a href="/ru/gedcom/">руководстве по GEDCOM</a>, а о сравнении с облачными сервисами — в <a href="/ru/alternatives/">сравнении</a>.</p>
 
-<section class="faq" aria-labelledby="faq"><h2 id="faq">Вопросы</h2><h3>Собирает ли Folkbranch данные обо мне или моей семье?</h3><p>Телеметрии нет, пока вы сами не включите анонимный подсчёт установок: он выключен по умолчанию и раз в день отправляет случайный номер и несколько сведений об установке (они перечислены на этой странице). Единственное другое, что сервер делает сам, — спрашивает GitHub, не вышла ли новая версия: не чаще двух раз в день и без каких-либо данных об архиве. Параметр FOLKBRANCH_UPDATE_CHECK=off это выключает.</p><h3>Найдут ли моё семейное древо поисковики?</h3><p>Нет. Архив закрыт от поисковиков, для фотографий нужен вход, а видеть что-либо могут только приглашённые вами люди.</p><h3>Кто видит живых родственников?</h3><p>Не читатели, не гости и не агенты только для чтения: их скрывает сервер, а не только страница. Адреса и телефоны живых доступны лишь редакторам.</p><h3>Видит ли ИИ-помощник данные моей семьи?</h3><p>Помощник выключен, пока владелец не добавит ключ. Когда он включён, то, что он читает в архиве, уходит выбранному вами провайдеру, либо остаётся дома с локальной моделью. Обычные правки он делает после вашего подтверждения, а удаление, импорт, отмену и настройки подтверждают всегда.</p></section>
+<section class="faq" aria-labelledby="faq"><h2 id="faq">Вопросы</h2><h3>Собирает ли Folkbranch данные обо мне или моей семье?</h3><p>Телеметрии нет, пока вы сами не включите анонимный подсчёт установок: он выключен по умолчанию и раз в день отправляет случайный номер и несколько сведений об установке (они перечислены на этой странице). Сам сервер отправляет ещё только один запрос: спрашивает GitHub, не вышла ли новая версия, не чаще двух раз в день и без каких-либо данных об архиве. Параметр FOLKBRANCH_UPDATE_CHECK=off это выключает.</p><h3>Найдут ли моё семейное древо поисковики?</h3><p>Нет. Архив закрыт от поисковиков. Гостевую ссылку может открыть любой, у кого она есть, поэтому отправляйте её только тем, кому доверяете.</p><h3>Кто видит живых родственников?</h3><p>Владелец и редакторы видят карточки живых родственников. Для гостей, читателей и агентов с правом чтения эти карточки скрыты.</p><h3>Видит ли ИИ-ассистент данные моей семьи?</h3><p>Ассистент по умолчанию выключен. С локальной моделью запрос обрабатывается у вас. При выборе облачной модели провайдер получает запрос и сведения из архива, которые понадобились для ответа.</p></section>
 </article>
-<aside class="more" aria-labelledby="more"><h2 id="more">Читайте дальше</h2><ul><li><a href="/ru/install/">Установка</a><span>Одна команда на Mac или Linux, Docker, сервер или Railway.</span></li><li><a href="/ru/gedcom/">Импорт и экспорт GEDCOM</a><span>Ваше дерево нигде не заперто.</span></li><li><a href="/ru/alternatives/">Folkbranch и другие программы</a><span>Где каждый хранит ваше дерево.</span></li>
+<aside class="more" aria-labelledby="more"><h2 id="more">Читайте дальше</h2><ul><li><a href="/ru/install/">Установка</a><span>Одна команда на Mac или Linux, Docker, сервер или Railway.</span></li><li><a href="/ru/gedcom/">Импорт и экспорт GEDCOM</a><span>Вы не привязаны к одной программе.</span></li><li><a href="/ru/alternatives/">Folkbranch и другие программы</a><span>Где каждый хранит ваше дерево.</span></li>
 <li><a href="https://github.com/danarkhipov/folkbranch">Исходный код и README на GitHub</a><span>Код, обсуждения и инструкция по установке для ИИ-агентов.</span></li>
 <li><a href="https://github.com/danarkhipov/folkbranch/releases/latest">Последний релиз: v1.11.0</a><span>Архивы, контрольные суммы и список изменений.</span></li></ul></aside>
 </main>
 <footer><div class="wrap">
-<div class="fline"><span>Folkbranch · бесплатно, открытый код AGPL-3.0 · без рекламы и cookies · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.11.0</a> · обновлено 1 декабря 2026</span></div>
-<nav aria-label="Руководства"><span>Руководства:</span><a href="/ru/alternatives/">Сравнение</a><a href="/ru/gedcom/">GEDCOM</a><a href="/ru/install/">Установка</a><a href="/ru/privacy/">Приватность</a><a href="https://github.com/danarkhipov/folkbranch">GitHub</a><a href="/privacy/" hreflang="en" lang="en">In English</a></nav>
+<div class="fline"><span>Folkbranch · бесплатно, открытый код AGPL-3.0 · без рекламы и cookies · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.11.0</a> · обновлено 12 декабря 2026</span></div>
+<nav aria-label="Руководства"><span>Руководства:</span><a href="/ru/alternatives/">Сравнение</a><a href="/ru/gedcom/">GEDCOM</a><a href="/ru/install/">Установка</a><a href="/ru/privacy/">Приватность</a><a href="/privacy/" hreflang="en" lang="en">In English</a><a href="/ru/mcp/">Агенты и MCP</a><a href="/ru/genogram/">Генограмма</a><a href="/ru/map/">Карта</a><a href="/ru/stories/">Рассказы</a><a href="/ru/changelog/">Изменения</a></nav><div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a><a href="https://danarkhipov.com/" aria-label="by Daniel Arkhipov">by <svg width="24" height="28" viewBox="0 0 21 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.7" stroke-linejoin="round" d="M1.4 1.4H9a10.6 10.6 0 0 1 0 21.2H1.4Z"/><path d="M2.6 6.4 12 12M2.6 12H12M2.6 17.6 12 12"/><rect x="10.5" y="10.1" width="3.8" height="3.8" stroke="none" fill="currentColor"/></svg></a></div>
 </div></footer>
 <script>document.addEventListener('click',function(e){var a=e.target.closest('a[hreflang]');if(a)try{localStorage.setItem('fb-lang',a.getAttribute('hreflang'))}catch(_){}});</script>
-</body>
+<script defer src="/assets/site-menu.js?v=4bc4d8caf4" data-directory></script></body>
 </html>
