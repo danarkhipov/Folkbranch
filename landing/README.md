@@ -2,7 +2,7 @@
 
 Read [the module, page and release checklist](EDITORIAL.md) before changing the site. Regenerate shared navigation with `node scripts/site-menu.mjs` from the repository root.
 
-The public site: English and Russian home pages, eight guides and a release feed in each language, a 404 page, `sitemap.xml`, `robots.txt` and `llms.txt`. It is plain HTML behind nginx, with no build step.
+The public site: English, Russian, Spanish and Catalan home pages, eight guides and a release feed in English and Russian, a 404 page, `sitemap.xml`, `robots.txt` and `llms.txt`. It is plain HTML behind nginx, with no build step.
 
 - Edit the files in `site/`. Keep each page's `<title>`, description, canonical, `hreflang`, Open Graph and JSON-LD in step with its text, and update `softwareVersion`, `dateModified`, the visible "updated" date in the footer, `sitemap.xml` lastmod and `llms.txt` with every release.
 - `nginx.conf` holds the host redirect (`www` to the bare domain), the cache headers and the 404 page.
@@ -28,8 +28,14 @@ Open [UI-Kit.html](UI-Kit.html) locally. It lives outside the public root. Expan
 
 ### Landing analytics
 
-Set POSTHOG_PROJECT_TOKEN (public phc_ project token only) and POSTHOG_REGION (eu or us) on the landing container. Recreate the container after changing settings. Missing or invalid settings leave analytics disabled. Only / and /ru/ load the script. Static exports, guides, the app and demo are outside its scope.
+Set `POSTHOG_PROJECT_TOKEN` (the public `phc_` project token) and `POSTHOG_REGION=eu` in the Railway service environment. The container entrypoint supports the same variables. Missing or invalid settings leave analytics disabled. The script is limited to the known landing and guide routes, never the app or demo.
 
 In PostHog Insights, count events by language and layout. Use a funnel from $pageview through landing_scroll (percent 25, 50, 75, 90, 100). The percentage measures the bottom of the viewport against document height. Break down landing_section by section to see which modules entered view. These are impressions, not reading times. Break down landing_action by action and section to locate demo, GitHub, installation, prompt and map interactions. A click does not confirm an install.
 
-Each load gets a new random ID. Counts represent page loads, not unique people across visits. Requests go directly to the selected PostHog Cloud region (network address visible to the receiver), without cookies, replay, query strings, form contents or person profiles. DNT and GPC opt out. Check site privacy disclosures and applicable consent requirements before enabling in production.
+No measurement request is made before an explicit Allow choice. Decline and withdrawal stop subsequent requests; a persistent footer control reopens the choice. The choice is stored in localStorage. DNT and GPC keep analytics off even when permission was previously saved. Each load gets a new random ID, so counts are page loads rather than unique people. Requests go directly to the EU PostHog endpoint (the receiver can see the network address), without cookies, replay, query strings, form contents or person profiles. Only fixed page names, module identifiers, generic control numbers and known action names are sent. The project must be configured to discard IPs; verify its actual settings and the privacy disclosures before enabling production collection.
+
+Run `node landing/i18n/check-analytics.mjs` to exercise consent, withdrawal, privacy signals and payload exclusions against a mocked endpoint. A mock test does not prove that the live PostHog project receives events.
+
+## Home page translations
+
+Run `python3 landing/i18n/build-home.py` from the repository root after changing the Russian page or the translation catalogs. Run `node landing/i18n/check-home.mjs` and `node landing/i18n/check-analytics.mjs` before deployment. The Spanish and Catalan pages link to English guides where translated pages are unavailable.

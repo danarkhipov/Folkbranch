@@ -55,7 +55,7 @@ function footerLinks(footer) {
 }
 export function addMenu(html, route, offline=false) {
   html=html.replace(/<meta name="theme-color" content="#[a-f0-9]+"/i,'<meta name="theme-color" content="#211c18"')
-  const ru=route.startsWith('ru/'), lang=ru?0:1, home=route==='ru/'
+  const ru=route.startsWith('ru/'), lang=ru?0:1, home=['ru/','','es/','ca/'].includes(route)
   const prefix=ru?'ru/':''
   const origin=offline?'https://folkbranch.com':''
   const items=groups.map(group=>`<div role="group" aria-label="${group[lang]}"><b aria-hidden="true">${group[lang]}</b>${group[2].map(item=>{
@@ -63,12 +63,16 @@ export function addMenu(html, route, offline=false) {
     const current=dest===route?' aria-current="page"':''
     return `<a href="${origin}/${dest}"${current}>${item[lang+1]}</a>`
   }).join('')}</div>`).join('')
-  const page=route==='404.html'?'':route.slice(prefix.length)
+  const page=home||route==='404.html'?'':route.slice(prefix.length)
   const options=[['ru','Русский','/ru/'],['en','English','/']]
-  const languages=`<details class="locale"><summary aria-label="${ru?'Язык, русский':'Language, English'}">${options[lang][0].toUpperCase()}</summary><div>${options.map(([code,name,base],i)=>`<a href="${origin+base+page}" hreflang="${code}" lang="${code}"${i===lang?' aria-current="true"':''}>${name}</a>`).join('')}</div></details>`
+  if(home) options.push(['es','Español','/es/'], ['ca','Català','/ca/'])
+  const active=home?options.findIndex(([, ,base])=>base==='/'+route):lang
+  const label=['Язык, русский','Language, English','Idioma, español','Idioma, català'][active]
+  const languages=`<details class="locale"><summary aria-label="${label}">${options[active][0].toUpperCase()}</summary><div>${options.map(([code,name,base],i)=>`<a href="${origin+base+page}" hreflang="${code}" lang="${code}"${i===active?' aria-current="true"':''}>${name}</a>`).join('')}</div></details>`
   const repo=`<a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub">${github}<span>GitHub</span></a>`
   const icon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>'
-  const menu=`<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
+  // Localized homes already carry the translated directory from the source DOM.
+  const menu=active>=2 ? html.match(/<details class="directory">.*?<\/details>/s)[0] : `<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
   html=html.replace(/<details class="locale">.*?<\/details>/gs,'').replace(/<a class="(?:git-direct|langlink|ghlink)"[^>]*>.*?<\/a>/gs,'')
     .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
     .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/gs,'').replace(/<script[^>]*data-directory[^>]*>.*?<\/script>/s,'')
@@ -95,6 +99,10 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   writeFileSync(new URL('assets/site-menu.js',site),script)
   for(const base of ['','ru/'])for(const [,,links] of groups)for(const [slug] of links){
     const route=base+(slug?slug+'/':'')
+    const file=new URL(route+'index.html',site)
+    writeFileSync(file,addMenu(readFileSync(file,'utf8'),route))
+  }
+  for(const route of ['es/','ca/']){
     const file=new URL(route+'index.html',site)
     writeFileSync(file,addMenu(readFileSync(file,'utf8'),route))
   }
