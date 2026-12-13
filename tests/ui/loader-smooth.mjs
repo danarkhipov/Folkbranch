@@ -101,9 +101,10 @@ const unwrapped = seen.map((f, i) => {
   if (i) { const d = f.angle - seen[i - 1].angle; if (d < -180) turns++; else if (d > 180) turns-- }
   return { t: f.t, a: f.angle + 360 * turns }
 })
-// The ease slows the mark to a stop at the end and start of each turn: a wait that begins there is the ease, not a stall.
+// fb-turn holds at 180° and 360° for 12% of 1540 ms each. Keep the
+// in-motion budgets separate from the hold and its eased entry and exit.
 const zero = unwrapped[0]?.a ?? 0
-const midTurn = (a) => { const m = (((a - zero) % 360) + 360) % 360; return m > 15 && m < 345 }
+const midTurn = (a) => { const m = (((a - zero) % 180) + 180) % 180; return m > 15 && m < 165 }
 const inside = (w) => unwrapped.filter((f) => f.t >= w.from && f.t <= w.to)
 const report = windows.map((w) => {
   const fs = inside(w)
@@ -125,8 +126,14 @@ console.log(`blocked ${all.ms} ms: ${all.frames} distinct frames of ~${expected}
 // The whole life of the mark, from its first frame to the moment it began to go.
 {
   const life = unwrapped.filter((f) => f.t <= (smooth?.leavingAt ?? Infinity))
-  let gap = 0, last = life[0], at = 0
-  for (const f of life) if (Math.abs(f.a - last.a) >= 0.4) { if (midTurn(last.a) && f.t - last.t > gap) { gap = f.t - last.t; at = last.t - t0 }; last = f }
+  let gap = 0, last = life[0], at = 0, hold = 0
+  for (const f of life) {
+    if (!midTurn(last.a)) hold = Math.max(hold, f.t - last.t)
+    if (Math.abs(f.a - last.a) < 0.4) continue
+    if (midTurn(last.a) && f.t - last.t > gap) { gap = f.t - last.t; at = last.t - t0 }
+    last = f
+  }
+  all.hold = Math.round(hold)
   all.lifeGap = Math.round(gap); all.lifeGapAt = Math.round(at); all.lifeFrames = life.length; all.lifeMs = Math.round((smooth?.leavingAt ?? life.at(-1).t) - life[0].t)
   all.lifeExpected = Math.round((all.lifeMs / 1000) * 60)
   console.log(`whole life of the mark: ${all.lifeMs} ms, ${all.lifeFrames} distinct frames of ~${all.lifeExpected}; longest wait between updates ${all.lifeGap} ms (at ${all.lifeGapAt} ms)`)
@@ -170,7 +177,8 @@ ok('the mark was still on screen through the blocked time', stillThere === 1)
 ok('the main thread was really blocked', report.every((r) => r.ms >= BLOCK - 20))
 ok('while the thread is blocked the browser keeps drawing new frames of the mark', all.frames >= expected * 0.5, `${all.frames} of ~${expected}`)
 ok('no wait of more than 80 ms between visible updates of the angle', all.gap <= 80, `${all.gap} ms`)
-ok('over its whole life the mark never waits more than 100 ms for its next update', all.lifeGap <= 100, `${all.lifeGap} ms at ${all.lifeGapAt}`)
+ok('each half-turn pause stays within 185 ms plus easing and frame sampling', all.hold <= 300, `${all.hold} ms`)
+ok('during motion the mark never waits more than 100 ms for its next update', all.lifeGap <= 100, `${all.lifeGap} ms at ${all.lifeGapAt}`)
 ok('it turns one way, never back or jumping', all.back === 0 && all.step < 60, `back ${all.back}, biggest step ${all.step}°`)
 ok('no script error', errors.length === 0, errors.join(' | '))
 await ctx.close()
