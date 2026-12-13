@@ -144,28 +144,23 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
       const r = document.querySelector(sel)?.getBoundingClientRect()
       return r && r.width > 0 && r.height > 0 ? r : null
     }
-    /** Charges a thing lying over the canvas to the edge it hugs: a tall one to a side, anything else to the top or bottom. */
-    const cover = (r: DOMRect, side?: 'right') => {
-      const gap = 8
-      // The tool rail rides at the right edge of the free area, beside the card's panel, so it is always the right's.
-      if (side) return void (out.right = Math.max(out.right, c.right - r.left + gap))
-      const midX = (r.left + r.right) / 2 - c.left, midY = (r.top + r.bottom) / 2 - c.top
-      // Only the card's panel is a side: the bars lie over the top or the bottom, even when they shrink to a small chip.
-      if (r.height > c.height * 0.6) {
-        if (midX > c.width / 2) out.right = Math.max(out.right, c.right - r.left + gap)
-        else out.left = Math.max(out.left, r.right - c.left + gap)
-      } else if (midY > c.height / 2) out.bottom = Math.max(out.bottom, c.bottom - r.top + gap)
+    const gap = 8
+    for (const sel of ['nav.main-bar', '.bottom-row']) {
+      const r = box(sel)
+      if (!r) continue
+      if ((r.top + r.bottom) / 2 > c.top + c.height / 2) out.bottom = Math.max(out.bottom, c.bottom - r.top + gap)
       else out.top = Math.max(out.top, r.bottom - c.top + gap)
     }
-    for (const sel of ['nav.main-bar', '.bottom-row']) { const r = box(sel); if (r) cover(r) }
     const rail = box('.view-tools:not(.folded)')
-    if (rail) cover(rail, 'right')
+    // With a phone sheet open the vertical rail becomes a horizontal toolbar.
+    if (rail && phone && panelOpen) out.top = Math.max(out.top, rail.bottom - c.top + gap)
+    else if (rail) out.right = Math.max(out.right, c.right - rail.left + gap)
     if (phone && !box('.bottom-row')) out.bottom = Math.max(out.bottom, 96)
     if (panelOpen) {
       const panel = box('aside.panel')
-      if (panel) cover(panel)
-      else if (phone) out.bottom = Math.max(out.bottom, el.clientHeight * 0.62)
-      else out.right = Math.max(out.right, 492)
+      // A tall phone sheet still covers the bottom, even when it fills most of the canvas.
+      if (phone) out.bottom = Math.max(out.bottom, panel ? c.bottom - panel.top + gap : el.clientHeight * 0.62)
+      else out.right = Math.max(out.right, panel ? c.right - panel.left + gap : 492)
     }
     return out
   }

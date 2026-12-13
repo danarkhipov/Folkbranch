@@ -16,12 +16,12 @@ const free = (page) => page.evaluate(() => {
   const nav = r('nav.main-bar'), row = r('.bottom-row'), panel = r('aside.panel'), rail = r('.view-tools:not(.folded)')
   const phone = W <= 640
   // The bars hug the top on a laptop and the bottom on a phone; the rail is a strip in a corner.
-  const topBar = nav && nav.top < H / 2 ? nav.bottom : 0
+  const topBar = Math.max(nav && nav.top < H / 2 ? nav.bottom : 0, rail && rail.width > rail.height ? rail.bottom : 0)
   const bottomBar = Math.min(row ? row.top : H, nav && nav.top >= H / 2 ? nav.top : H)
   return {
     W, H,
     left: 0, top: topBar, bottom: bottomBar,
-    right: Math.min(panel && !phone ? panel.left : W, rail && rail.left > (panel && !phone ? panel.left : W) / 2 ? rail.left : W),
+    right: Math.min(panel && !phone ? panel.left : W, rail && rail.height >= rail.width && rail.left > (panel && !phone ? panel.left : W) / 2 ? rail.left : W),
     panelTop: panel && phone ? panel.top : null,
   }
 })
@@ -55,7 +55,12 @@ async function showEveryone(page) {
     await page.keyboard.press('Escape')
   }
   if (opened) await item.click()
-  else await page.keyboard.press('0') // the same fit, from the keyboard
+  else {
+    // Keyboard activation moves focus into the panel, where chart shortcuts are disabled.
+    const panel = page.locator('aside.panel:focus')
+    if (await panel.count()) await panel.blur()
+    await page.keyboard.press('0')
+  }
   await sleep(900)
 }
 
@@ -66,11 +71,7 @@ async function check(page, name) {
   const m = 1.5
   const toast = await page.getByText('too large to fit even at the smallest zoom').count()
   const inside = u[0] >= f.left - m && u[2] <= f.right + m && u[1] >= f.top - m && u[3] <= (f.panelTop ?? f.bottom) + m && u[3] <= f.bottom + m
-  if (toast) {
-    // A chart too large for the floor says so, and still sits at the smallest zoom; nothing else is asked of it.
-    ok(`${name}: too large even at the floor: it says so`, true, `chart ${u.map(Math.round)}`)
-    return u
-  }
+  ok(`${name}: the fixture fits without a zoom warning`, toast === 0)
   ok(`${name}: every person is drawn (${bs.length} of ${people})`, bs.length === people)
   ok(`${name}: the whole chart is in the free area`, inside, `chart ${u.map(Math.round)} free l${f.left} t${Math.round(f.top)} r${Math.round(f.right)} b${Math.round(f.panelTop ?? f.bottom)}`)
   const bottom = Math.min(f.bottom, f.panelTop ?? f.bottom)
@@ -113,7 +114,11 @@ for (const size of SIZES) {
   await check(page, `${label}: after zooming far out`)
 
   // With a card open.
-  await page.locator('.pcard .card-main').first().click({ force: true })
+  // Overview markers can be smaller than a CSS pixel, with no reliable click point.
+  const card = page.locator('.pcard .card-main').first()
+  const bounds = await card.boundingBox()
+  if (bounds && Math.min(bounds.width, bounds.height) < 2) await card.press('Enter')
+  else await card.click({ timeout: 5000 })
   await page.locator('aside.panel').waitFor({ timeout: 10000 })
   await sleep(800)
   await showEveryone(page)
