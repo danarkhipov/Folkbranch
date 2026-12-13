@@ -43,11 +43,11 @@ function lines(text: string, max = 14, most = 3) {
 function withoutNotes(md: string) {
   const visible: string[] = []
   let depth = 0
-  for (const part of md.split(/(<!--|-->)/)) {
+  for (const part of md.split(/(<!--|--!?>)/)) {
     if (part === '<!--') {
       if (depth === 0) visible.push(' ')
       depth++
-    } else if (part === '-->' && depth > 0) depth--
+    } else if (depth > 0 && (part === '-->' || part === '--!>')) depth--
     else if (depth === 0) visible.push(part)
   }
   return visible.join('')
