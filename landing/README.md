@@ -2,7 +2,7 @@
 
 Read [the module, page and release checklist](EDITORIAL.md) before changing the site. Regenerate shared navigation with `node scripts/site-menu.mjs` from the repository root.
 
-The public site: English, Russian, Spanish and Catalan home pages, eight guides and a release feed in English and Russian, a 404 page, `sitemap.xml`, `robots.txt` and `llms.txt`. It is plain HTML behind nginx, with no build step.
+The public site: English, Russian, Spanish and Catalan home pages, eight guides and a release feed in English, Spanish and Russian, a 404 page, `sitemap.xml`, `robots.txt` and `llms.txt`. It is plain HTML behind nginx, with no build step.
 
 - Edit the files in `site/`. Keep each page's `<title>`, description, canonical, `hreflang`, Open Graph and JSON-LD in step with its text, and update `softwareVersion`, `dateModified`, the visible "updated" date in the footer, `sitemap.xml` lastmod and `llms.txt` with every release.
 - `nginx.conf` holds the host redirect (`www` to the bare domain), the cache headers and the 404 page.
@@ -10,6 +10,21 @@ The public site: English, Russian, Spanish and Catalan home pages, eight guides 
 - Check locally: `docker build -t folkbranch-landing landing && docker run --rm -p 8081:8080 folkbranch-landing`.
 - Deploy (public): `railway up --project 5153e471-ba06-4523-a79f-005db5ba52a4 --environment production --service landing --ci` from this folder, then compare the live HTML with `site/`.
 - Keep the same demo family across home-page scenes and related guides. Older generations appear below their children.
+
+### Rebuild translations
+
+From the repository root, edit the Russian pages and the matching catalogs in `landing/i18n/`. Rebuild in this order so localized navigation, release dates and links stay in sync.
+
+```sh
+python3 landing/i18n/build-home.py
+python3 landing/i18n/build-guides.py --write alternatives gedcom genogram install map mcp privacy stories
+node scripts/gen-landing-changelog.mjs
+node scripts/gen-landing-changelog.mjs --check
+node landing/i18n/check-home.mjs
+node landing/i18n/check-story-audio.mjs
+```
+
+Without `--write`, the guide builder only creates review copies in `landing/i18n/build/`. Add Spanish translations of each Russian release heading and paragraph to `landing/i18n/guides-visible.json`.
 
 ### Release highlights
 

@@ -55,8 +55,8 @@ function footerLinks(footer) {
 }
 export function addMenu(html, route, offline=false) {
   html=html.replace(/<meta name="theme-color" content="#[a-f0-9]+"/i,'<meta name="theme-color" content="#211c18"')
-  const ru=route.startsWith('ru/'), lang=ru?0:1, home=['ru/','','es/','ca/'].includes(route)
-  const prefix=ru?'ru/':''
+  const ru=route.startsWith('ru/'), es=route.startsWith('es/'), lang=ru?0:1, home=['ru/','','es/','ca/'].includes(route)
+  const prefix=ru?'ru/':es?'es/':''
   const origin=offline?'https://folkbranch.com':''
   const items=groups.map(group=>`<div role="group" aria-label="${group[lang]}"><b aria-hidden="true">${group[lang]}</b>${group[2].map(item=>{
     const dest=prefix+(item[0]?item[0]+'/':'')
@@ -64,15 +64,15 @@ export function addMenu(html, route, offline=false) {
     return `<a href="${origin}/${dest}"${current}>${item[lang+1]}</a>`
   }).join('')}</div>`).join('')
   const page=home||route==='404.html'?'':route.slice(prefix.length)
-  const options=[['ru','Русский','/ru/'],['en','English','/']]
-  if(home) options.push(['es','Español','/es/'], ['ca','Català','/ca/'])
-  const active=home?options.findIndex(([, ,base])=>base==='/'+route):lang
-  const label=['Язык, русский','Language, English','Idioma, español','Idioma, català'][active]
+  const options=[['en','English','/'],['es','Español','/es/'],['ru',ru?'Русский':es?'Ruso':'Russian','/ru/']]
+  if(home) options.push(['ca','Català','/ca/'])
+  const active=options.findIndex(([, ,base])=>base==='/'+(home?route:prefix))
+  const label=['Language, English','Idioma, español','Язык, русский','Idioma, català'][active]
   const languages=`<details class="locale"><summary aria-label="${label}">${options[active][0].toUpperCase()}</summary><div>${options.map(([code,name,base],i)=>`<a href="${origin+base+page}" hreflang="${code}" lang="${code}"${i===active?' aria-current="true"':''}>${name}</a>`).join('')}</div></details>`
   const repo=`<a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub">${github}<span>GitHub</span></a>`
   const icon='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg>'
   // Localized homes already carry the translated directory from the source DOM.
-  const menu=active>=2 ? html.match(/<details class="directory">.*?<\/details>/s)[0] : `<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
+  const menu=es||route==='ca/' ? html.match(/<details class="directory">.*?<\/details>/s)[0] : `<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
   html=html.replace(/<details class="locale">.*?<\/details>/gs,'').replace(/<a class="(?:git-direct|langlink|ghlink)"[^>]*>.*?<\/a>/gs,'')
     .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
     .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/gs,'')
@@ -80,7 +80,7 @@ export function addMenu(html, route, offline=false) {
     .replace(/<script defer src="\/assets\/site-menu\.js(?:\?v=[a-f0-9]+)?" data-directory><\/script>/g,'')
   // The main page links to its install section and other pages link to the guide.
   const dest=prefix+'install/'
-  const install=`<a class="install-direct" href="${home?'#install':`${origin}/${dest}`}"${dest===route?' aria-current="page"':''}>${ru?'Установить':'Install'}</a>`
+  const install=`<a class="install-direct" href="${home?'#install':`${origin}/${dest}`}"${dest===route?' aria-current="page"':''}>${ru?'Установить':es?'Instalar':'Install'}</a>`
   if(home){
     const brand=/<header class="nav n1[^"]*"><strong>.*?<\/strong>/s
     if(!brand.test(html)||!html.includes('</header>'))throw Error('Missing header on '+route)

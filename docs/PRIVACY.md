@@ -6,7 +6,7 @@ Folkbranch keeps your archive on your own server. This page lists everything the
 
 | Call | When | What it carries | Turn it off |
 | --- | --- | --- | --- |
-| Update check, to GitHub | when the owner opens Settings, cached for 12 hours, so at most about twice a day | nothing about you or your archive: a plain request for the latest release | `FOLKBRANCH_UPDATE_CHECK=off` |
+| Update check, to GitHub | when the owner opens the app, with a 12-hour cache for successful checks and a one-hour cache for failures | nothing about you or your archive: a plain request for the latest release | `FOLKBRANCH_UPDATE_CHECK=off` |
 | Install counting, to `stats.folkbranch.com` | at most once a day, **only if the owner switched it on** | the eight fields below | leave it off, switch it off in **Settings → General settings**, or `FOLKBRANCH_TELEMETRY=off` |
 
 Everything else (an AI provider, cloud speech or faces, the OpenStreetMap map) happens only when you connect or choose it, and is described in the [README](../README.md#privacy).

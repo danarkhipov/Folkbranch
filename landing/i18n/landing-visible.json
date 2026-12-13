@@ -1698,5 +1698,9 @@
   "Шаблон подключает постоянный том для архива. Дополнительно скачивайте резервные копии на другое устройство. Для первого входа найдите приватный код настройки в логах Railway и используйте его для создания аккаунта владельца. Никому не отправляйте этот код.": {
     "en": "The template includes a persistent volume for your archive. Keep backups on another device as well. To sign in for the first time, find the private setup code in your Railway logs and use it to create the owner account. Keep this code to yourself.",
     "es": "La plantilla incluye un volumen persistente para tu archivo. Guarda también copias de seguridad en otro dispositivo. Para acceder por primera vez, busca el código privado de configuración en los registros de Railway y úsalo para crear la cuenta del propietario. No compartas ese código."
+  },
+  "Бабушка Елена вспоминает свою маму Анну · голос создан компьютером": {
+    "en": "Grandma Elena remembers her mother Anna · computer-generated voice",
+    "es": "La abuela Elena recuerda a su madre Anna · voz generada por ordenador"
   }
 }

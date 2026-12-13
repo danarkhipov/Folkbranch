@@ -42,3 +42,14 @@ Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/
 - Map: https://folkbranch.com/map/ · https://folkbranch.com/ru/map/
 
 - Stories: https://folkbranch.com/stories/ · https://folkbranch.com/ru/stories/
+
+## Guías en español
+- [alternatives](https://folkbranch.com/es/alternatives/)
+- [changelog](https://folkbranch.com/es/changelog/)
+- [gedcom](https://folkbranch.com/es/gedcom/)
+- [genogram](https://folkbranch.com/es/genogram/)
+- [install](https://folkbranch.com/es/install/)
+- [map](https://folkbranch.com/es/map/)
+- [mcp](https://folkbranch.com/es/mcp/)
+- [privacy](https://folkbranch.com/es/privacy/)
+- [stories](https://folkbranch.com/es/stories/)

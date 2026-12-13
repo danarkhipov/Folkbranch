@@ -22,7 +22,7 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
   it('publishes one localized highlight and a matching GitHub release link per version', () => {
     const releases = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'))
     const pictures = new Map<string, string>()
-    for (const lang of ['', 'ru/']) {
+    for (const lang of ['', 'ru/', 'es/']) {
       const html = readFileSync(`landing/site/${lang}changelog/index.html`, 'utf8')
       const cards = [...html.matchAll(/<section class="release"[^>]*>([\s\S]*?)<\/section>/g)]
       expect(cards.length).toBe(releases.length)
@@ -38,7 +38,7 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
         const version = releases[i].version
         if (lang === '') pictures.set(version, drawing!)
         else expect(drawing, version).toBe(pictures.get(version))
-        expect(card).toMatch(lang ? /<h2>[^<]*[а-я]/ : /<h2>[A-Z][^<]+<\/h2>/)
+        expect(card).toMatch(lang === 'ru/' ? /<h2>[^<]*[а-я]/ : /<h2>[A-ZÁÉÍÓÚÑ¿¡][^<]+<\/h2>/)
         expect(card).toMatch(/<p>[^<]{20,}<\/p>/)
       })
     }

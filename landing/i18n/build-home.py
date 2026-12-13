@@ -103,7 +103,12 @@ def main():
         prefix = '/' if lang == 'en' else '/' + lang + '/'
         output = output.replace('href="/ru/" aria-current="page"', f'href="{prefix}" aria-current="page"')
         output = output.replace('href="/ru/', 'href="/').replace('?lang=ru','?lang='+lang)
+        if lang == 'es':
+            output = re.sub(r'href="/(alternatives|changelog|gedcom|genogram|install|map|mcp|privacy|stories)/',
+                            r'href="/es/\1/', output)
         output = output.replace('lang="en" href="/">English</a></div><div class="fb-credits"', 'lang="ru" href="/ru/">Русский</a></div><div class="fb-credits"')
+        if lang in ('en', 'es'):
+            output = output.replace('>Русский</a>', '>' + ('Russian' if lang == 'en' else 'Ruso') + '</a>')
         for tag in ['rel="canonical" href', 'property="og:url" content']:
             output = output.replace(tag+'="https://folkbranch.com/ru/"',tag+'="https://folkbranch.com'+prefix+'"')
         # Google uses the domain root for the site name across all languages.
@@ -116,6 +121,9 @@ def main():
             output = output.replace('</head>',
                 f'<script type="application/ld+json">{json.dumps(website)}</script>\n</head>', 1)
         output = output.replace('ru_RU', {'en':'en_GB','es':'es_ES','ca':'ca_ES'}[lang])
+        output = output.replace('/assets/stories/ru.m4a', '/assets/stories/' + ('es' if lang == 'ca' else lang) + '.m4a')
+        if lang == 'en':
+            output = output.replace(' 0:06</span>Mum smiled', ' 0:05</span>Mum smiled', 1)
         # The Russian first-screen subset does not contain all Latin accents.
         output = re.sub(r'/assets/family/font-b66efadfa3\.[a-f0-9]+\.woff2','/assets/fonts/literata-latin-wght-normal.woff2',output)
         output = re.sub(r'/assets/family/font-3d236c43e4\.[a-f0-9]+\.woff2','/assets/fonts/golos-text-latin-wght-normal.woff2',output)

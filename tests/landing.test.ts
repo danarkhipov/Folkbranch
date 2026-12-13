@@ -46,9 +46,9 @@ const jsonLd = (html: string) =>
 const byUrl = new Map(pages.map((p) => [p.url, p]))
 
 describe('site pages', () => {
-  it('has the home pages, release notes and eight guides in both languages', () => {
+  it('has the home pages, release notes and guides in all three languages', () => {
     const urls = pages.map((p) => p.url)
-    for (const base of ['', 'ru/']) {
+    for (const base of ['', 'ru/', 'es/']) {
       expect(urls).toContain(`${ORIGIN}/${base}`)
       for (const g of ['alternatives', 'gedcom', 'install', 'privacy', 'stories', 'map', 'genogram', 'mcp', 'changelog']) expect(urls).toContain(`${ORIGIN}/${base}${g}/`)
     }
@@ -89,12 +89,20 @@ describe('site pages', () => {
     }
   })
 
+  it('keeps English and Spanish pages free of untranslated Cyrillic and cookie claims', () => {
+    for (const p of pages.filter((page) => ['en', 'es'].includes(page.html.match(/<html lang="([^"]+)"/)?.[1] ?? ''))) {
+      const text = visibleText(p.html)
+      expect(text, p.rel).not.toMatch(/[А-Яа-яЁё]/)
+      expect(text, p.rel).not.toMatch(/no ads, no cookies|sin anuncios ni cookies/i)
+    }
+  })
+
   it('has a reciprocal hreflang set: each page it names exists and names it back', () => {
     for (const p of pages) {
       const lang = p.html.match(/<html lang="([^"]+)"/)![1]
       const alt = alternates(p.html)
       expect(alt[lang], `${p.rel} names itself`).toBe(p.url)
-      expect(Object.keys(alt).sort(), p.rel).toEqual(homeFiles.includes(p.rel) ? ['ca', 'en', 'es', 'ru', 'x-default'] : ['en', 'ru', 'x-default'])
+      expect(Object.keys(alt).sort(), p.rel).toEqual(homeFiles.includes(p.rel) ? ['ca', 'en', 'es', 'ru', 'x-default'] : ['en', 'es', 'ru', 'x-default'])
       expect(alt['x-default'], p.rel).toBe(alt.en)
       for (const [code, href] of Object.entries(alt)) {
         const target = byUrl.get(href)
@@ -149,7 +157,7 @@ describe('structured data', () => {
         const crumbs = nodes.find((n) => n['@type'] === 'BreadcrumbList')
         expect(crumbs.itemListElement.at(-1).item, p.rel).toBe(p.url)
         // the visible breadcrumb says the same
-        expect(p.html, p.rel).toMatch(/<nav class="crumbs"[^>]*><ol><li><a href="\/(ru\/)?">/)
+        expect(p.html, p.rel).toMatch(/<nav class="crumbs"[^>]*><ol><li><a href="\/(ru\/|es\/)?">/)
       }
     }
   })
@@ -226,7 +234,7 @@ describe('links and images', () => {
       const external = html.match(/href="\/assets\/ui-kit\.css\?v=[a-f0-9]+"/g) ?? []
       expect(embedded.length + external.length, rel).toBe(1)
       const picker = html.match(/<details class="locale">([\s\S]*?)<\/details>/)?.[1]
-      expect(picker, rel).toContain('Русский')
+      expect(picker, rel).toMatch(/Русский|Russian|Ruso/)
       expect(picker, rel).toContain('English')
       expect(picker, rel).not.toContain('<svg')
     }
@@ -234,21 +242,22 @@ describe('links and images', () => {
 
   it('makes every page in each locale reachable from the shared menu', () => {
     for (const p of byUrl.values()) {
-      const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : '/'
+      const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : p.url.startsWith(ORIGIN + '/es/') ? '/es/' : '/'
       const menu = p.html.match(/<details class="directory"[\s\S]*?<\/details>/)?.[0]
       expect(menu, p.rel).toBeTruthy()
       const hrefs = tags(menu!, 'a').map(a => attr(a, 'href'))
       for (const url of sitemapUrls) {
         const route = new URL(url).pathname
-        if (route === '/ca/' || route === '/es/') continue // Localized homes live in the language picker.
-        if (route.startsWith('/ru/') === (prefix === '/ru/')) expect(hrefs, p.rel).toContain(route === '/' && homeFiles.includes(p.rel) ? new URL(p.url).pathname : route)
+        if (route === '/ca/') continue // The Catalan home has no translated guides yet.
+        const locale = route.startsWith('/ru/') ? '/ru/' : route.startsWith('/es/') ? '/es/' : '/'
+        if (locale === prefix) expect(hrefs, p.rel).toContain(route === '/' && homeFiles.includes(p.rel) ? new URL(p.url).pathname : route)
       }
     }
   })
 
   it('links the four guides from every page footer', () => {
     for (const p of pages) {
-      const prefix = p.url.includes('/ru/') || p.url === `${ORIGIN}/ru/` ? '/ru' : ''
+      const prefix = p.url.includes('/ru/') ? '/ru' : p.url.includes('/es/') ? '/es' : ''
       const footer = p.html.match(/<footer[\s\S]*?<\/footer>/)![0]
       for (const g of ['alternatives', 'gedcom', 'install', 'privacy']) expect(footer, p.rel).toContain(`href="${prefix}/${g}/"`)
     }

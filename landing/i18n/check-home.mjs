@@ -1,18 +1,22 @@
 import {chromium} from 'playwright-core'
 import fs from 'node:fs'
+import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 const root=fileURLToPath(new URL('../site',import.meta.url))
 const out=fileURLToPath(new URL('build',import.meta.url))
 fs.mkdirSync(out,{recursive:true})
-const b=await chromium.launch({headless:true,args:['--use-mock-keychain','--password-store=basic']})
-const paths=['/ru/','/','/es/','/ca/']
+fs.mkdirSync('.local',{recursive:true})
+const profile=fs.mkdtempSync(path.resolve('.local','landing-home-'))
+const b=await chromium.launchPersistentContext(profile,{headless:true,args:['--use-mock-keychain','--password-store=basic']})
+const paths=['/','/es/','/ru/','/ca/']
 const errors=[]
 let reference
 try {
 for(const path of paths){
  const lang=path.split('/')[1]||'en'
- const page=await b.newPage({viewport:{width:390,height:844}})
+ const page=await b.newPage()
+ await page.setViewportSize({width:390,height:844})
  page.on('pageerror',e=>errors.push([lang,e.message]))
  await page.route('**/*',r=>{
   let u=new URL(r.request().url())
@@ -52,7 +56,7 @@ for(const path of paths){
  await page.locator('.journey').screenshot({path:out+'/'+lang+'-map.jpg'})
  await page.locator('.mapToggle').click()
  await page.waitForSelector('.journey.running',{timeout:4000})
- if(lang!=='ru')assert.deepEqual(await page.locator('main').evaluate(e=>e.innerText.match(/[а-яё]+/gi)||[]),['Русский'])
+ if(lang==='en'||lang==='es')assert.deepEqual(await page.locator('main').evaluate(e=>e.innerText.match(/[а-яё]+/gi)||[]),[])
  await page.locator('.notes').evaluate(e=>e.scrollIntoView({block:'center'}))
  await page.waitForFunction(()=>document.querySelector('.notes').style.getPropertyValue('--spread')==='1',null,{timeout:5000})
  await page.locator('.send').evaluate(e=>e.scrollIntoView({block:'center'}))
@@ -66,4 +70,4 @@ for(const path of paths){
 }
 console.log(JSON.stringify(errors).slice(0,1400))
 assert.equal(errors.length,0)
-}finally{await b.close()}
+}finally{await b.close();fs.rmSync(profile,{recursive:true,force:true})}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo instalar Folkbranch: Mac, Linux, Windows y servidor</title>
+<meta name="description" content="Instala Folkbranch con un comando en Mac o Linux, con Docker en Windows, en un servidor con HTTPS automático o en Railway. Copias y actualizaciones.">
+<link rel="canonical" href="https://folkbranch.com/es/install/">
+<link rel="alternate" hreflang="en" href="https://folkbranch.com/install/">
+<link rel="alternate" hreflang="ru" href="https://folkbranch.com/ru/install/">
+<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/install/">
+<link rel="alternate" hreflang="x-default" href="https://folkbranch.com/install/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#211c18">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Folkbranch">
+<meta property="og:title" content="Cómo instalar Folkbranch: Mac, Linux, Windows y servidor">
+<meta property="og:description" content="Instala Folkbranch con un comando en Mac o Linux, con Docker en Windows, en un servidor con HTTPS automático o en Railway. Copias y actualizaciones.">
+<meta property="og:url" content="https://folkbranch.com/es/install/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:image" content="https://folkbranch.com/assets/family/es-cover.326f842607.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Folkbranch: árbol familiar con fotos y fichas personales">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cómo instalar Folkbranch: Mac, Linux, Windows y servidor">
+<meta name="twitter:description" content="Instala Folkbranch con un comando en Mac o Linux, con Docker en Windows, en un servidor con HTTPS automático o en Railway. Copias y actualizaciones.">
+<meta name="twitter:image" content="https://folkbranch.com/assets/family/es-cover.326f842607.jpg">
+<meta name="twitter:image:alt" content="Folkbranch: árbol familiar con fotos y fichas personales">
+<link rel="stylesheet" href="/assets/guides.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.11.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "TechArticle", "@id": "https://folkbranch.com/es/install/#webpage", "url": "https://folkbranch.com/es/install/", "name": "Cómo instalar Folkbranch: Mac, Linux, Windows y servidor", "headline": "Cómo instalar Folkbranch", "description": "Instala Folkbranch con un comando en Mac o Linux, con Docker en Windows, en un servidor con HTTPS automático o en Railway. Copias y actualizaciones.", "inLanguage": "es", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/family/es-cover.326f842607.jpg", "breadcrumb": {"@id": "https://folkbranch.com/es/install/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-12"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/es/install/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://folkbranch.com/es/"}, {"@type": "ListItem", "position": 2, "name": "Instalación", "item": "https://folkbranch.com/es/install/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/es/install/#faq", "mainEntity": [{"@type": "Question", "name": "¿Funciona Folkbranch en Windows?", "acceptedAnswer": {"@type": "Answer", "text": "En Windows, la opción comprobada es Docker. El instalador de PowerShell, install.ps1, se compila y ejecuta en un servidor Windows con cada versión, pero aún no se ha probado en un ordenador Windows real. La instalación con un comando se ha probado en Mac y Linux."}}, {"@type": "Question", "name": "¿Necesito un servidor?", "acceptedAnswer": {"@type": "Answer", "text": "No. En tu ordenador se inicia con un comando y se abre en el navegador. Solo necesitas un servidor si tus familiares deben acceder al archivo desde cualquier lugar. Sin él, el comando ./folkbranch share da a la aplicación una dirección temporal en Internet."}}, {"@type": "Question", "name": "¿Cuánta memoria necesita?", "acceptedAnswer": {"@type": "Answer", "text": "Unos 70 MB. En una prueba con una familia de 1000 personas y 20 visitantes simultáneos, la aplicación utilizó unos 130 MB. Basta un servidor Linux con 512 MB de memoria."}}, {"@type": "Question", "name": "¿Cómo actualizo Folkbranch?", "acceptedAnswer": {"@type": "Answer", "text": "Ejecuta de nuevo el comando de instalación. Los ajustes y datos se conservan y la base se actualiza al iniciar. Haz primero una copia de seguridad."}}]}]}</script>
+<link rel="stylesheet" href="/assets/ui-kit.css?v=2632a29655" data-directory><link rel="stylesheet" href="/assets/site-menu.css?v=d0c9fbb1bd" data-directory></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top">
+<a class="brand" href="/es/" aria-label="Folkbranch"><img src="/assets/family/logo-dark.d5bcef999a.svg" width="32" height="32" alt="">Folkbranch</a>
+<nav class="nav" aria-label="Secciones"><a href="/es/alternatives/">Comparación</a><a href="/es/gedcom/">GEDCOM</a><a href="/es/privacy/">Privacidad</a><a href="/es/install/">Instalar</a></nav>
+<div class="topright"><a class="install-direct" href="/es/install/" aria-current="page">Instalar</a><details class="directory"><summary><span class="t-wide">Guías</span><span class="t-narrow">Menú</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></summary><div class="directory-panel"><div class="directory-links"><div role="group" aria-label="Funciones"><b aria-hidden="true">Funciones</b><a href="/es/stories/">Relatos familiares</a><a href="/es/map/">Mapa de la familia</a><a href="/es/genogram/">Genograma</a><a href="/es/mcp/">Agentes y MCP</a></div><div role="group" aria-label="Instalación y datos"><b aria-hidden="true">Instalación y datos</b><a href="/es/install/" aria-current="page">Instalación</a><a href="/es/gedcom/">Trasladar el árbol</a><a href="/es/privacy/">Privacidad</a></div><div role="group" aria-label="Acerca del proyecto"><b aria-hidden="true">Acerca del proyecto</b><a href="/es/">Inicio</a><a href="/es/alternatives/">Comparación</a><a href="/es/changelog/">Novedades</a></div></div></div></details><a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path id="fb-gh" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg><span>GitHub</span></a><details class="locale"><summary aria-label="Idioma de la página">ES</summary><div><a href="/install/" hreflang="en" lang="en">English</a><a href="/es/install/" hreflang="es" lang="es" aria-current="true">Español</a><a href="/ru/install/" hreflang="ru" lang="ru">Ruso</a></div></details></div>
+</header>
+<main id="main" tabindex="-1" class="doc">
+<nav class="crumbs" aria-label="Ruta de navegación"><ol><li><a href="/es/">Inicio</a></li><li aria-current="page">Instalación</li></ol></nav>
+<article>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Guía de instalación</p>
+<h1>Cómo instalar Folkbranch</h1>
+<p class="lead">Instala Folkbranch una vez en tu ordenador o servidor. Tus familiares solo necesitan un enlace y un navegador para ver el árbol. La instalación mediante <a href="#ai">un agente de IA</a> es adecuada si puede ejecutar comandos en tu dispositivo.</p>
+
+<h2 id="before">Antes de empezar</h2>
+<p>Para un archivo doméstico, elige <a href="#mac">Mac o Linux</a> o <a href="#windows">Windows</a>. Si tus familiares necesitan acceso cuando el ordenador está apagado, elige <a href="#server">un servidor</a>.</p>
+
+<h2 id="mac">Mac o Linux: un comando</h2>
+<pre>curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh</pre>
+<p>Abre la terminal, pega el comando y pulsa Enter. Si tu ordenador no tiene Node.js 24 o posterior, el instalador lo descargará. Abre la dirección indicada en la terminal y pon nombre a la familia. Empieza con un árbol vacío o elige una familia ficticia para conocer la aplicación.</p>
+<ul>
+<li>Todo se guarda en <code>~/folkbranch</code> (para otra carpeta usa <code>--dir</code>): la aplicación, tu archivo en <code>data</code>, los ajustes en <code>.env</code> y el registro.</li>
+<li>Para otro puerto: <code>... | sh -s -- --port 8080</code>. La aplicación solo es accesible desde este ordenador.</li>
+<li>Sin Docker, la aplicación no se inicia automáticamente tras reiniciar. Para volver a iniciarla, ejecuta <code>cd ~/folkbranch &amp;&amp; ./folkbranch open</code>.</li>
+<li>Si ya tienes Node, hace lo mismo <code>npx folkbranch</code>; ejecútalo de nuevo para abrir la aplicación.</li>
+<li>Para desinstalar, ejecuta <code>./folkbranch stop</code> y elimina la carpeta. El archivo también se eliminará, así que descarga primero una copia.</li>
+</ul>
+
+<p id="share"><strong>Cómo enviar un enlace a familiares de otra ciudad.</strong> En la carpeta de instalación, ejecuta <code>./folkbranch share</code>. El tráfico pasa por Cloudflare. Después crea en la aplicación un enlace de invitado para ver el árbol o un enlace independiente para grabar un relato. La dirección temporal cambia en cada inicio y deja de funcionar cuando el ordenador entra en reposo o ejecutas <code>./folkbranch share stop</code>.</p>
+<h2 id="windows">Windows: mediante Docker</h2>
+<p>En Windows, la opción comprobada es Docker Desktop. El archivo <code>docker-compose.yml</code> del repositorio inicia la imagen publicada con un volumen en <code>/data</code>:</p>
+<ol>
+<li>Instala Docker con el complemento Compose.</li>
+<li>Copia del repositorio <code>docker-compose.yml</code> y <code>.env.example</code>, y después <code>.env.example</code> en <code>.env</code>.</li>
+<li>En <code>.env</code> indica en <code>BETTER_AUTH_URL</code> la dirección desde la que se abrirá el archivo y en <code>BETTER_AUTH_SECRET</code> un valor largo y aleatorio.</li>
+<li>Ejecuta <code>docker compose up -d</code>.</li>
+<li>Abre la aplicación y utiliza el enlace de primer acceso de <code>docker compose logs folkbranch</code>.</li>
+</ol>
+<p>El volumen <code>folkbranch-data</code> guarda el archivo: <code>docker compose down</code> lo conserva, mientras que <code>docker compose down -v</code> lo elimina. También hay un instalador de PowerShell, <code>irm https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.ps1 | iex</code>, pero aún no se ha probado en un ordenador Windows real. También puedes <a href="#ai">pedir a la IA que</a> configure Docker por ti.</p>
+
+<h2 id="server">Servidor Linux</h2>
+<p>Cualquier servidor Linux con systemd y 512 MB de memoria: Ubuntu 22.04 o posterior, Debian 12 o posterior, AlmaLinux, Rocky o Red Hat 9, Fedora o Amazon Linux 2023. No necesitas Docker ni dominio:</p>
+<pre>curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server</pre>
+<p>El comando muestra un enlace para poner nombre a la familia, por ejemplo <code>https://203.0.113.5/setup?code=...</code>. Abre los puertos 80 y 443 en el panel del proveedor si tiene su propio cortafuegos. La aplicación y Caddy funcionan como servicios, se inician con el servidor y HTTPS se configura automáticamente: el certificado de Let’s Encrypt se renueva solo.</p>
+<p><strong>Tu propio dominio.</strong> Apunta su DNS al servidor y ejecuta el mismo comando con <code>--domain family.example.com</code>, ahora o más adelante. El archivo permanecerá, pero los enlaces anteriores dejarán de funcionar cuando cambie la dirección.</p>
+<p><strong>¿Ya tienes nginx u otro servidor web?</strong> Añade <code>--no-caddy</code> junto con el dominio y dirige ese dominio a <code>127.0.0.1:3000</code>. Si el servidor ya tiene Docker, <code>--domain family.example.com</code> sin <code>--server</code> iniciará la imagen junto con Caddy.</p>
+
+<h2 id="railway">Railway</h2>
+<p>Railway es una forma sencilla de alojar Folkbranch en Internet para que tus familiares puedan abrir el archivo aunque tu ordenador esté apagado. Necesitas una cuenta de Railway.</p>
+<p><a href="https://railway.com/deploy/folkbranch-private-family-tree" target="_blank" rel="noopener noreferrer">Abrir la plantilla de Folkbranch en Railway ↗</a></p>
+<p>La plantilla crea un servicio con un volumen persistente en <code>/data</code> y una dirección HTTPS. Tras el despliegue, abre la dirección del servicio. Para el primer acceso, busca el enlace o código privado de configuración en los registros del despliegue de Railway y crea la cuenta propietaria. No compartas el código.</p>
+<p>El volumen guarda la base de datos y las fotos. No lo elimines al actualizar y utiliza una sola réplica. Descarga también una copia completa en otro dispositivo: si eliminas el volumen, se perderán sus datos.</p>
+<p>Folkbranch es gratis; Railway puede cobrar por el plan, el servicio en ejecución y el almacenamiento. Un servicio gratuito puede suspenderse sin solicitudes y tiene límites. Consulta las <a href="https://railway.com/pricing" target="_blank" rel="noopener noreferrer">condiciones y precios de Railway</a> antes de empezar.</p>
+<p>Render, Fly.io, VPS con Docker Compose y paneles como Coolify se describen en <a href="https://github.com/danarkhipov/folkbranch/blob/main/docs/DEPLOY.md">DEPLOY.md</a> (en inglés).</p>
+
+<h2 id="ai">Instalación mediante un agente de IA</h2>
+<p>Pega esta línea en Claude Code, Codex o Cursor:</p>
+<pre>Instala Folkbranch siguiendo https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md</pre>
+<p>Indica dónde debe guardarse el archivo. Por ejemplo: «Instálalo en este ordenador y abre el árbol familiar en el navegador». Si el agente no tiene acceso a la terminal, utiliza las instrucciones de tu sistema indicadas arriba.</p>
+
+<h2 id="backups">Copias de seguridad y actualizaciones</h2>
+<ul>
+<li><strong>Copia diaria.</strong> Por defecto, el servidor guarda una copia diaria de la base de datos en el mismo disco, sin fotos. Si queda poco espacio, omite la copia diaria. Antes de modificar la estructura de la base de datos, crea una copia aparte.</li>
+<li><strong>Una copia en otro lugar.</strong> Descarga una copia completa en <strong>Ajustes → Datos y copias de seguridad</strong> o ejecuta <code>./folkbranch backup</code> y traslada la carpeta resultante a otro disco u ordenador. Con Docker Compose: <code>docker compose exec folkbranch node folkbranch.mjs backup</code>, después <code>docker compose cp folkbranch:/data/backups ./backups</code>.</li>
+<li><strong>Actualización.</strong> Ejecuta de nuevo el comando de instalación, sea cual sea el tipo de instalación; con Docker Compose usa <code>docker compose pull &amp;&amp; docker compose up -d</code>. Los ajustes y los datos se conservan. Cuando sale una versión nueva, el propietario recibe un aviso y, en una instalación normal en su ordenador, también ve el botón <strong>Actualizar ahora</strong>, que primero guarda una copia verificada de la base de datos.</li>
+</ul>
+<p>Todos los detalles están en <a href="https://github.com/danarkhipov/folkbranch/blob/main/docs/SELF_HOSTING.md">la guía de alojamiento propio</a> (en inglés). ¿Vienes de otro programa? Lee <a href="/es/gedcom/">cómo importar GEDCOM</a>; si te preocupa quién puede ver qué, consulta <a href="/es/privacy/">la privacidad</a>.</p>
+
+<section class="faq" aria-labelledby="faq"><h2 id="faq">Preguntas</h2><h3>¿Funciona Folkbranch en Windows?</h3><p>En Windows, la opción comprobada es Docker. El instalador de PowerShell, install.ps1, se compila y ejecuta en un servidor Windows con cada versión, pero aún no se ha probado en un ordenador Windows real. La instalación con un comando se ha probado en Mac y Linux.</p><h3>¿Necesito un servidor?</h3><p>No. En tu ordenador se inicia con un comando y se abre en el navegador. Solo necesitas un servidor si tus familiares deben acceder al archivo desde cualquier lugar. Sin él, el comando ./folkbranch share da a la aplicación una dirección temporal en Internet.</p><h3>¿Cuánta memoria necesita?</h3><p>Unos 70 MB. En una prueba con una familia de 1000 personas y 20 visitantes simultáneos, la aplicación utilizó unos 130 MB. Basta un servidor Linux con 512 MB de memoria.</p><h3>¿Cómo actualizo Folkbranch?</h3><p>Ejecuta de nuevo el comando de instalación. Los ajustes y datos se conservan y la base se actualiza al iniciar. Haz primero una copia de seguridad.</p></section>
+</article>
+<aside class="more" aria-labelledby="more"><h2 id="more">Sigue leyendo</h2><ul><li><a href="/es/gedcom/">Importar y exportar GEDCOM</a><span>Traslada un árbol desde otro programa.</span></li><li><a href="/es/privacy/">Privacidad</a><span>Dónde están los datos y quién puede ver a las personas vivas.</span></li><li><a href="/es/alternatives/">Folkbranch y otros programas</a><span>Ancestry, MyHeritage, Gramps Web y webtrees.</span></li>
+<li><a href="https://github.com/danarkhipov/folkbranch">Código fuente y README en GitHub</a><span>Código, debates e instrucciones de instalación para agentes de IA.</span></li>
+<li><a href="https://github.com/danarkhipov/folkbranch/releases/latest">Última versión: v1.11.0</a><span>Descargas, sumas de verificación y lista de cambios.</span></li></ul></aside>
+</main>
+<footer><div class="wrap">
+<div class="fline"><span>Folkbranch · gratuito y de código abierto, AGPL-3.0 · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.11.0</a> · actualizado el 12 de diciembre de 2026</span></div>
+<nav aria-label="Guías"><span>Guías:</span><a href="/es/alternatives/">Comparación</a><a href="/es/gedcom/">GEDCOM</a><a href="/es/install/">Instalación</a><a href="/es/privacy/">Privacidad</a><a href="/es/mcp/">Agentes y MCP</a><a href="/es/genogram/">Genograma</a><a href="/es/map/">Mapa</a><a href="/es/stories/">Relatos</a><a href="/es/changelog/">Cambios</a></nav><div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a><a href="https://danarkhipov.com/" aria-label="by Daniel Arkhipov">by <svg width="24" height="28" viewBox="0 0 21 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.7" stroke-linejoin="round" d="M1.4 1.4H9a10.6 10.6 0 0 1 0 21.2H1.4Z"/><path d="M2.6 6.4 12 12M2.6 12H12M2.6 17.6 12 12"/><rect x="10.5" y="10.1" width="3.8" height="3.8" stroke="none" fill="currentColor"/></svg></a></div>
+</div></footer>
+<script>document.addEventListener('click',function(e){var a=e.target.closest('a[hreflang]');if(a)try{localStorage.setItem('fb-lang',a.getAttribute('hreflang'))}catch(_){}});</script>
+<script defer src="/assets/site-menu.js?v=4bc4d8caf4" data-directory></script></body>
+</html>

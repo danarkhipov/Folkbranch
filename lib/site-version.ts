@@ -76,9 +76,9 @@ export async function checkForUpdate(url: string, current: string, deps: { fetch
   }
 }
 
-/** The pages of the website the About card links to; Russian has its own, any other language reads the English ones. */
+/** The pages of the website the About card links to; Catalan has a translated home page only. */
 export function siteLinks(homepage: string, lang: string) {
   const base = (homepage || 'https://folkbranch.com').replace(/\/+$/, '')
-  const at = (path: string) => `${base}${lang === 'ru' ? '/ru' : ''}${path}`
-  return { home: lang === 'ru' ? `${base}/ru/` : `${base}/`, changelog: at('/changelog/'), install: at('/install/'), privacy: at('/privacy/') }
+  const at = (path: string) => `${base}${lang === 'ru' || lang === 'es' ? `/${lang}` : ''}${path}`
+  return { home: lang === 'ca' ? `${base}/ca/` : at('/'), changelog: at('/changelog/'), install: at('/install/'), privacy: at('/privacy/') }
 }
