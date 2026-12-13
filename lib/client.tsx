@@ -15,6 +15,11 @@ import { settledSync, sync } from './sync'
 import { qk } from '@/lib/query-keys'
 import { errorOf } from '@/lib/http'
 
+// Tie the validator to this exact response, never to another account or an optimistic copy.
+const graphTags = new WeakMap<object, string>()
+export const matchesGraph = (data: unknown, tag?: string) =>
+  !!tag && !!data && typeof data === 'object' && graphTags.get(data) === tag
+
 export async function api<T = any>(path: string, init?: { method?: string; json?: unknown; body?: BodyInit; signal?: AbortSignal; keepalive?: boolean }): Promise<T> {
   // An undo or a rollback reads the archive as it is: what the editor still holds goes first, so the undo takes back the page's latest edit and no later text is left behind it.
   if (/^history\/[^/]+\/(undo|rollback|undo-person)$/.test(path)) await Promise.all([flushSaves(), settledSync()])
@@ -26,7 +31,10 @@ export async function api<T = any>(path: string, init?: { method?: string; json?
     keepalive: init?.keepalive,
   })
   if (!res.ok) throw await errorOf(res)
-  return res.json()
+  const data = await res.json()
+  const tag = path === 'graph' && res.headers.get('etag')
+  if (tag && data && typeof data === 'object') graphTags.set(data, tag)
+  return data
 }
 
 export { retryAfterSeconds }

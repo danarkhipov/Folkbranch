@@ -67,7 +67,7 @@ export function closeAll() {
   for (const c of [...hub.clients]) { try { c.close() } catch {} }
 }
 
-export function join(client: LiveClient) {
+export function join(client: LiveClient, graphTag?: string | null) {
   // Past the account's share, the oldest of its lines is told and closed; that page comes back later, not at once (lib/use-live.ts).
   const own = [...hub.clients].filter((c) => c.userId === client.userId)
   for (const old of own.slice(0, Math.max(0, own.length - MAX_PER_ACCOUNT + 1))) {
@@ -76,7 +76,7 @@ export function join(client: LiveClient) {
   }
   hub.clients.add(client)
   hub.ping ??= setInterval(() => sendAll(() => message('ping', {})), PING_MS).unref()
-  client.send(message('hello', { id: client.id }))
+  client.send(message('hello', { id: client.id, graphTag }))
   sendPresence()
 }
 

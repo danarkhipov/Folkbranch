@@ -35,6 +35,13 @@ try {
   }
   browser = await chromium.launch({ headless: true, args: ['--use-mock-keychain', '--password-store=basic'] })
   const page = await browser.newPage({ locale: 'en-GB', viewport: { width: 1280, height: 860 } })
+  // Regression mode makes the live handshake arrive after the initial response.
+  if (process.env.FG_DELAY_HELLO === '1') {
+    await page.route('**/api/events', async route => {
+      await delay(800)
+      await route.continue()
+    })
+  }
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Network.enable')
   const paths = new Map()
