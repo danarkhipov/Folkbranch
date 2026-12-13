@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 /** The bare switch: on or off, takes effect at once. Name it with `aria-label` (or put it in a SwitchRow). */
 export function Switch({ checked, onChange, disabled, className, 'aria-label': ariaLabel, title }: { checked: boolean; onChange: (on: boolean) => void; disabled?: boolean; className?: string; 'aria-label'?: string; title?: string }) {
   return (
-    <Primitive.Root data-kit="switch" aria-label={ariaLabel} title={title ?? ariaLabel} checked={checked} disabled={disabled} onCheckedChange={onChange} className={cn('relative h-5 w-9 flex-none rounded-full bg-input transition-colors disabled:cursor-default after:absolute after:-inset-y-3 after:inset-x-0 after:content-[""] pointer-fine:after:hidden data-[state=checked]:bg-ink', className)}>
+    <Primitive.Root data-kit="switch" aria-label={ariaLabel} title={title ?? ariaLabel} checked={checked} disabled={disabled} onCheckedChange={onChange} className={cn('relative h-6 w-9 flex-none rounded-full border-y-2 border-transparent bg-input bg-clip-padding transition-colors disabled:cursor-default pointer-coarse:h-11 pointer-coarse:border-y-[12px] data-[state=checked]:bg-ink', className)}>
       <Primitive.Thumb className="block size-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:translate-x-[18px]" />
     </Primitive.Root>
   )

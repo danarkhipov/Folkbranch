@@ -79,7 +79,12 @@ const scan = (rootSel) => {
   const scroller = (e) => { let p = e.parentElement; while (p && p !== root.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX)) return p; p = p.parentElement } return null }
   const mobile = innerWidth < 640
   const tabs = root.querySelector('[role=tablist]')
-  if (tabs && innerWidth >= 375 && tabs.scrollWidth > tabs.clientWidth + 1) out.tabsCut.push(`${tabs.scrollWidth}>${tabs.clientWidth}`)
+  if (tabs) {
+    const strip = tabs.getBoundingClientRect()
+    const active = tabs.querySelector('[role=tab][aria-selected=true]')?.getBoundingClientRect()
+    if (!active?.width || active.left < strip.left - 1 || active.right > strip.right + 1) out.tabsCut.push('selected tab outside the strip')
+    if (tabs.scrollWidth > tabs.clientWidth + 1 && !/^(auto|scroll)$/.test(getComputedStyle(tabs).overflowX)) out.tabsCut.push('cannot scroll to other tabs')
+  }
   if (tabs && Math.max(...[...tabs.children].map((t) => t.getBoundingClientRect().height)) > tabs.getBoundingClientRect().height) out.tabsCut.push('tab taller than its row')
   // However long the name, there is room left to read what the tab holds.
   const content = root.querySelector('[role=tabpanel]:not([hidden])')
@@ -91,7 +96,9 @@ const scan = (rootSel) => {
     if (e.matches('input:not([type=radio]):not([type=checkbox]):not([type=file])')) { if (e.value && e.scrollWidth > e.clientWidth + 1) out.cutInput.push(label(e)) }
     else if (e.matches('textarea')) { if (e.value && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)) out.cutInput.push(label(e)) }
     else if (e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
-      if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !/(auto|scroll)/.test(s.overflowX) && !e.title) out.cutText.push(label(e))
+      // Page chips and family rows put the complete label on the enclosing control.
+      const fullLabel = e.closest('[title]')?.title.includes(e.textContent.trim())
+      if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !/(auto|scroll)/.test(s.overflowX) && !fullLabel) out.cutText.push(label(e))
       if (s.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && !e.title) out.cutText.push(label(e))
       if (parseFloat(s.fontSize) < 11) out.tiny.push(`${label(e)} ${s.fontSize}`)
     }
@@ -178,12 +185,14 @@ for (const role of ['owner', 'reader']) {
         // The value versions: the popover that opens from a field.
         if (tab === 'Сведения' && name === 'heavy' && role === 'owner') {
           const v = page.locator('aside.panel button', { has: page.locator('svg.lucide-triangle-alert') }).first()
-          if (await v.count()) {
-            await v.click(); await sleep(250)
-            note(`${key}/версии`, await page.evaluate(scan, '[data-slot=popover-content]'))
-            if (SHOTS.has(W.name)) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-версии.png`) })
-            await page.keyboard.press('Escape'); await sleep(150)
-          }
+          await v.click(); await sleep(250)
+          note(`${key}/версии`, await page.evaluate(scan, '[data-slot=popover-content]'))
+          if (SHOTS.has(W.name)) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-версии.png`) })
+          // The archive-wide chooser also lists the source belonging only to the unbroken-name fixture.
+          await page.locator('[data-slot=popover-content] form [role=combobox]').click()
+          await page.getByRole('option', { name: WORD, exact: true }).waitFor({ timeout: 5000 })
+          await page.keyboard.press('Escape')
+          await page.keyboard.press('Escape'); await sleep(150)
         }
         // Scrolled half way: what sits on top of the text.
         if (tab === 'Биография' && name === 'heavy' && SHOTS.has(W.name)) {

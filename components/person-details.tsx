@@ -240,6 +240,16 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
   const [value, setValue] = useState('')
   const [rejecting, setRejecting] = useState<string | null>(null)
   const [pending, setPending] = useState<string | null>(null)
+  // Only the open chooser needs the archive-wide list. Typing a new claim reuses it.
+  const known = useMemo(() => {
+    if (!open || !canEdit) return []
+    const sources = new Map<string, Source>()
+    for (const source of person.sources) if (source.id) sources.set(source.id, source)
+    for (const p of graph.persons) {
+      for (const source of p.sources) if (source.id) sources.set(source.id, source)
+    }
+    return [...sources.values()]
+  }, [open, canEdit, person.sources, graph.persons])
   const list = versions(person, field)
   if (!list.length && (!canEdit || !(person as unknown as Record<string, unknown>)[field])) return <span />
   // A reader can do nothing about a missing source: no question without an answer.
@@ -248,15 +258,13 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
   const mainSource = main && sourceOf(person, main)
   const conflict = hasConflict(person, field)
   const others = list.filter((c) => c.status === 'possible').length
-  // Sources from every card, so one document serves everyone it names.
-  const known = [...new Map([...person.sources, ...graph.persons.flatMap((p) => p.sources)].filter((s) => s.id).map((s) => [s.id!, s])).values()]
   const pick = (id: string, then: (sourceId: string | null) => void) => {
     const s = known.find((x) => x.id === id)
     if (s) attach(s)
     then(id || null)
   }
   const sourceSelect = (selected: string | null, onPick: (id: string | null) => void) => (
-    <Select size="quiet" aria-label={t('Source')} value={selected ?? ''} onChange={(v) => pick(v, onPick)} options={[{ value: '', label: t('add a source') }, ...known.map((s) => ({ value: s.id ?? '', label: s.title || t('Untitled') }))]} />
+    <Select size="quiet" className="[&>span:first-child]:whitespace-normal [&>span:first-child]:break-anywhere" aria-label={t('Source')} value={selected ?? ''} onChange={(v) => pick(v, onPick)} options={[{ value: '', label: t('add a source') }, ...known.map((s) => ({ value: s.id ?? '', label: s.title || t('Untitled') }))]} />
   )
   const unclaimedName = NAME_FIELDS.includes(field) && !person.claims.some((c) => c.field === field)
   const sourceWord = '+ source'

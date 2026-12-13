@@ -132,14 +132,14 @@ export function GenogramLegend() {
               </svg>} />
           })}
         </LegendGroup>}
-        <div className="legend-tips mb-1 mt-2 border-t border-border pt-2 text-[12px] leading-snug text-ink-soft">
+        <div className="legend-tips mb-1 mt-2 border-t border-border pt-2 text-sm leading-snug text-ink-soft">
           <p>{t('Click a person to open their card.')}</p>
           <p className="mt-1">{t('The + next to a person adds a relative.')}</p>
           {fine && <p className="mt-1">{t('Drag the + to another person to link them.')}</p>}
           {fine && <p className="mt-1">{t('Drag a person\'s caption to move their card.')}</p>}
           {fine && <p className="mt-1">{t('To remove a link, click the line and press Delete.')}</p>}
           {fine && <>
-            <h4 className="mb-1 mt-2 text-[11px] font-medium uppercase tracking-wide">{t('From the keyboard')}</h4>
+            <h4 className="mb-1 mt-2 text-sm font-medium">{t('From the keyboard')}</h4>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
               {KEYS.map(([k, what]) => <div key={k} className="contents"><dt><kbd>{keys(k)}</kbd></dt><dd>{t(what)}</dd></div>)}
             </dl>

@@ -578,7 +578,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
       }}
     >
       {offer && <DraftOffer at={offer.at} newer={offer.base < page.updatedAt && offer.baseHash !== hashText(page.content)} onRestore={restoreDraft} onDiscard={discardDraft} onCompare={compare} />}
-      <div data-page-head="" className={`flex items-start gap-1 pb-2 pt-4 font-serif text-[1.9rem] font-medium leading-[1.15] @lg/pages:text-[2.4rem] ${canEdit ? 'pl-12 pr-3 [@media(hover:none)]:px-3' : 'px-3'}`}>
+      <div data-page-head="" className={`flex items-start gap-1 pb-2 pt-4 font-serif text-[1.9rem] font-medium leading-[1.45] @lg/pages:text-[2.4rem] ${canEdit ? 'pl-12 pr-3 [@media(hover:none)]:px-3' : 'px-3'}`}>
         <PageIconButton size="title" icon={meta?.icon} canEdit={canEdit && !!meta} onPick={(icon) => meta && actions.icon(meta, icon)} />
         <div className="min-w-0 flex-1">
           {canEdit

@@ -52,14 +52,14 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
             <BookMarked size={16} className="flex-none text-ink-soft" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block font-serif text-[15px] font-medium leading-tight">{t('Legend_panel')}</span>
-              {summary && <span className="legend-summary block text-[11px] leading-snug text-ink-soft">{summary}</span>}
+              {summary && <span className="legend-summary block text-sm leading-snug text-ink-soft">{summary}</span>}
             </span>
           </div>
           {tabs && tabs.length > 1 && (
             <Tabs value={shown?.id} onValueChange={(id) => setLegendTab(view, id as LegendTab)} className="gap-0">
               <TabsList aria-label={t('Legend_panel')} className="mx-3 mt-2 flex">
                 {tabs.map((x) => (
-                  <TabsTrigger key={x.id} value={x.id} id={`legend-tab-${view}-${x.id}`} aria-controls={`legend-tabpanel-${view}`} className="legend-tab h-auto min-h-(--h-xs) min-w-0 flex-1 basis-0 px-2 py-1 text-xs leading-tight font-normal whitespace-normal [overflow-wrap:anywhere]">{x.label}</TabsTrigger>
+                  <TabsTrigger key={x.id} value={x.id} id={`legend-tab-${view}-${x.id}`} aria-controls={`legend-tabpanel-${view}`} className="legend-tab h-auto min-h-(--h-xs) min-w-0 flex-1 basis-0 px-2 py-1 text-sm leading-snug font-normal whitespace-normal [overflow-wrap:anywhere]">{x.label}</TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
@@ -100,7 +100,7 @@ function LegendList({ open, tabbed, view, tabId, children }: { open: boolean; ta
 export function LegendGroup({ title, color, children }: { title: string; color?: string; children: ReactNode }) {
   return (
     <div className="mb-2 last:mb-0">
-      <h4 className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-soft">
+      <h4 className="mb-0.5 flex items-center gap-1.5 text-sm font-medium text-ink-soft">
         {color && <span className="size-2 flex-none rounded-full" style={{ background: color }} aria-hidden />}
         <span className="truncate">{title}</span>
       </h4>
@@ -117,8 +117,8 @@ export function LegendRow({ mark, label, count, title, countTitle, wideMark = fa
   return (
     <li className="flex min-h-7 items-center gap-2" title={title ?? label}>
       <span className={cn('flex flex-none justify-center', wideMark ? 'w-7' : 'w-5')}>{mark}</span>
-      <span className="min-w-0 flex-1 py-0.5 text-[13px] leading-snug text-ink [overflow-wrap:anywhere]">{label}</span>
-      {count !== undefined && <span className="min-w-5 text-right text-xs text-ink-soft tabular-nums" title={countTitle}>{count}</span>}
+      <span className="min-w-0 flex-1 py-0.5 text-sm leading-snug text-ink [overflow-wrap:anywhere]">{label}</span>
+      {count !== undefined && <span className="min-w-5 text-right text-sm text-ink-soft tabular-nums" title={countTitle}>{count}</span>}
     </li>
   )
 }

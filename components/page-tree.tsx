@@ -282,11 +282,11 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
             {Array.from({ length: depth }, (_, d) => <span key={d} aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-border" style={{ insetInlineStart: pad(d) + 10 }} />)}
             {children
               ? (
-                <IconButton size="xs" tabIndex={-1} aria-label={open ? t('Collapse') : t('Expand')} className="size-5 min-h-0 min-w-0 flex-none rounded hover:bg-border" onClick={(e) => { e.stopPropagation(); toggle(p.id) }}>
+                <IconButton size="xs" tabIndex={-1} aria-label={open ? t('Collapse') : t('Expand')} className="size-6 pointer-coarse:size-8 flex-none rounded hover:bg-border" onClick={(e) => { e.stopPropagation(); toggle(p.id) }}>
                   <ChevronRight size={14} className={cn('transition-transform duration-150 motion-reduce:transition-none', open ? 'rotate-90' : 'rtl:-scale-x-100')} />
                 </IconButton>
               )
-              : <span className="size-5 flex-none" />}
+              : <span className="size-6 pointer-coarse:size-8 flex-none" />}
             <PageIconButton icon={p.icon} canEdit={mayEdit} onPick={(icon) => actions.icon(p, icon)} />
             {renaming === p.id
               ? <RenameInput page={p} onDone={(title) => { setRenaming(null); if (title !== null && title !== p.title) actions.rename(p, title); focusRow(p.id) }} />
