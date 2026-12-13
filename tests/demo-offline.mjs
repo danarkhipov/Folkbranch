@@ -3,6 +3,8 @@ import { chromium } from 'playwright-core'
 import { createStaticPreviewServer } from './static-preview-server.mjs'
 
 const host = createStaticPreviewServer(process.argv[2] || '.local/browser-demo-website')
+const requests = []
+host.server.on('request', req => requests.push(req.url))
 const origin = await host.listen()
 const browser = await chromium.launch({ headless: true, args: ['--use-mock-keychain', '--password-store=basic'] })
 try {
@@ -12,8 +14,13 @@ try {
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(origin + '/?lang=ru')
   await page.locator('.pcard').first().waitFor()
-  await page.getByRole('button', { name: 'Скачать демо для работы без сети' }).click()
-  await page.getByRole('button', { name: 'Демо доступно без сети' }).waitFor({ timeout: 120000 })
+  assert.equal(await page.locator('#demo-warning button').count(), 0)
+  await page.waitForFunction(() => document.documentElement.dataset.offlineReady === 'ru', null, { timeout: 120000 })
+  const background = requests.slice(requests.indexOf('/demo-sw.js'))
+  assert(background.some(url => url.endsWith('.bin')))
+  assert(background.length < 100, 'Background preparation must batch small files')
+  assert(!requests.some(url => /\/seed\/(en|es|ca)\//.test(url)))
+  console.log('Background requests including service worker:', background.length)
   const paths = await page.evaluate(async () => {
     const cache = await caches.open((await caches.keys()).find(k => k.startsWith('folkbranch-static-demo-')))
     return (await cache.keys()).map(r => new URL(r.url).pathname)

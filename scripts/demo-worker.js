@@ -41,33 +41,57 @@ self.addEventListener('fetch', event => {
   })())
 })
 
-async function download(lang, port) {
+async function download(lang) {
   const cache = await caches.open(name)
   const paths = Object.keys(assets).filter(path => {
     if (path.includes('/seed/')) return path.startsWith('/browser-demo/seed/' + lang + '/')
     const locale = /^\/browser-demo\/([a-z]{2}(?:-[A-Z]{2})?)-[A-Z0-9]{8}\.js$/.exec(path)
     return !locale || locale[1] === lang || locale[1] === 'en'
   })
-  const total = paths.length
-  let done = 0
-  async function next() {
-    while (paths.length) {
-      const path = paths.pop()
-      if (!(await cache.match(path))) {
-        let response = await fetch(path, { credentials: 'omit', cache: 'no-cache' })
-        for (let i = 0; response.status === 429 && i < 4; i++) {
-          await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)))
-          response = await fetch(path, { credentials: 'omit' })
+  const remaining = new Set(paths)
+  for (const key of await cache.keys()) remaining.delete(new URL(key.url).pathname)
+  const jobs = []
+  if (typeof DecompressionStream !== 'undefined') {
+    for (const [url, entries] of Object.entries(packs)) {
+      if (!entries.some(([path]) => remaining.has(path))) continue
+      const wanted = new Set(entries.filter(([path]) => remaining.delete(path)).map(([path]) => path))
+      jobs.push(async () => {
+        const response = await get(url)
+        const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
+        const data = await new Response(stream).arrayBuffer()
+        let offset = 0
+        for (const [path, length] of entries) {
+          if (wanted.has(path)) {
+            const type = types[path.split('.').pop()]
+            await save(cache, path, new Response(data.slice(offset, offset + length), { headers: { 'Content-Type': type } }))
+          }
+          offset += length
         }
-        await save(cache, path, response)
-      }
-      if (++done % 20 === 0) port.postMessage(Math.floor(100 * done / total))
+      })
     }
   }
-  try { await Promise.all([next(), next(), next()]) } finally { paths.length = 0 }
+  for (const path of remaining) jobs.push(async () => save(cache, path, await get(path)))
+  async function next() {
+    while (jobs.length) await jobs.pop()()
+  }
+  try { await Promise.all([next(), next()]) } finally { jobs.length = 0 }
 }
+
+const packs = /*PACKS*/{}
+const types = { js: 'text/javascript', css: 'text/css', json: 'application/json', woff: 'font/woff',
+  woff2: 'font/woff2', jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png' }
+
+async function get(path) {
+  const response = await fetch(path, { credentials: 'omit', priority: 'low' })
+  if (response.status !== 200 || response.redirected) throw Error('Unavailable asset')
+  return response
+}
+
+// Several tabs can share one download for the same language.
+const pending = new Map()
 self.addEventListener('message', event => {
-  const port = event.ports[0]
-  if (!port || !['ru', 'en', 'ca', 'es'].includes(event.data)) return
-  event.waitUntil(download(event.data, port).then(() => port.postMessage('ready'), () => port.postMessage('retry')))
+  const port = event.ports[0], lang = event.data
+  if (!port || !['ru', 'en', 'ca', 'es'].includes(lang)) return
+  if (!pending.has(lang)) pending.set(lang, download(lang).finally(() => pending.delete(lang)))
+  event.waitUntil(pending.get(lang).then(() => port.postMessage('ready'), () => port.postMessage('retry')))
 })

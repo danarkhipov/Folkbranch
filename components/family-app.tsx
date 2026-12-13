@@ -367,15 +367,13 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   }, [graph, lookups, me, lang, archiveLang, dates, dateFormats, familyName, aiOn, setAssistantShown, focusId, focus, rootsBelow, viewGraph, inView, viewLabel, scope.showAll]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [drawn, setDrawn] = useState(false)
-  // A touch device may lose reception mid-session. Warm the card and map after first paint,
-  // leaving the heavy document editor for explicit download or first use.
+  // Prepare authenticated tabs after the first paint, on desktop and touch devices.
   useEffect(() => {
-    if (!drawn || browserDemo || me.guest || !matchMedia('(pointer: coarse)').matches || !navigator.serviceWorker) return
+    if (!drawn || browserDemo || me.guest || !navigator.serviceWorker) return
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return
     const warm = () => {
       if (navigator.onLine && navigator.serviceWorker.controller)
-        void import('./offline-session').then(m => m.prepareSession(lang)).catch(() => {})
+        void import('./offline-session').then(m => m.prepareSession(lang, !connection?.saveData && !connection?.effectiveType?.endsWith('2g'))).catch(() => {})
     }
     const timer = setTimeout(warm, 3000)
     window.addEventListener('online', warm)

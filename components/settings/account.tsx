@@ -14,7 +14,6 @@ import type { SignInMethods } from '@/lib/sign-in-methods'
 import { MailCode, OAuthButtons, TelegramButton, authPost } from '../sign-in-buttons'
 import { PersonPopover } from '../person-pickers'
 import { DateFormatChoice } from './date-format'
-import { OfflineTools } from './offline-tools'
 import { AssistantShownChoice } from './assistant-shown'
 import { roleHelp, roleName } from './roles'
 import { ActionButton } from '@/components/ui/action-button'
@@ -59,7 +58,6 @@ export function Account({ providers }: { providers: SignInMethods }) {
       </Section>
       {!me.guest && <DateFormatChoice own />}
       {!me.guest && <AssistantShownChoice />}
-      {!me.guest && <OfflineTools />}
       {me.role !== 'reader' && (
         <Section title={t('My card on the chart')} description={t('The chart will then show how each person is related to you. Only a living person can be chosen.')}>
           <div className="flex flex-wrap items-center gap-2">

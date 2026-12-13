@@ -59,7 +59,6 @@ if (process.env.PUBLIC_DEMO) {
     #demo-message p{font:17px/1.55 system-ui;max-width:29em;margin:12px auto}
     #demo-message p:last-child{color:#685649;font-size:15px}
     #demo-warning{background:#2d241e;color:#fff7ea;padding:6px 14px;font:13px/1.35 system-ui;text-align:center}
-    #demo-warning:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 10px}
     html[data-temporary] [data-slot="dialog-overlay"]{top:var(--notice-height,0px)}
     html[data-temporary] [data-slot="dialog-content"]{top:calc(50% + var(--notice-height,0px)/2);max-height:calc(100dvh - var(--notice-height,0px) - 16px)}
     html[data-temporary] body{display:flex;flex-direction:column;height:100dvh}
@@ -72,6 +71,6 @@ if (process.env.PUBLIC_DEMO) {
      const lines=words[document.documentElement.lang]
      document.querySelectorAll('#demo-message h1,#demo-message p').forEach((el,i)=>el.textContent=lines[i])
      document.getElementById('demo-warning').textContent=lines[2]
-    }</script><script>${await readFile('scripts/demo-download.js', 'utf8')}</script><div id="app">`)
+    }</script><script>${await readFile('scripts/demo-prepare.js', 'utf8')}</script><div id="app">`)
 }
 await writeFile(`${outdir}/index.html`,html)

@@ -48,7 +48,7 @@ try {
     }
     await pinch(width / 2, height * 0.44)
     assert(await page.locator('.pcard').count())
-    assert.equal(await page.locator('aside.panel:visible, [role=dialog]:visible').count(), 0)
+    assert.equal(await page.locator('aside.panel:visible, [role="dialog"]:visible').count(), 0)
     await page.locator('.view-tools [role=radio]').last().tap()
     await page.locator('.leaflet-atlas-pane canvas').waitFor()
     await page.waitForTimeout(1200)
