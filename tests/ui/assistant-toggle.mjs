@@ -22,7 +22,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(1000)
-  const loadedOn = scripts.size
+  const startup = new Set(scripts)
   const entry = page.locator('.bottom-row .assistant-entry')
   const panel = page.locator('aside.assistant')
   const dock = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dock-w').trim())
@@ -30,6 +30,8 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
 
   // Open the chat, to count the code it brings and to turn the switch off with it open.
   await entry.click(); await panel.waitFor({ timeout: 20000 }); await sleep(800)
+  const onOpen = [...scripts].filter((url) => !startup.has(url))
+  ok(`${L} opening the chat loads its deferred scripts`, onOpen.length > 0, String(onOpen.length))
   const docked = (await dock()) !== '0px' && (await dock()) !== ''
   if (size.width >= 1000) ok(`${L} the chat is docked: the app has stepped aside`, docked, await dock())
   await shot(page, `assistant-toggle-on-${L}`)
@@ -80,7 +82,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(1500)
   ok(`${L} after a reload it is still off, and nothing of it is asked`, (await page.locator('.assistant-entry').count()) === 0 && asked.length === afterOff, asked.slice(afterOff).join(','))
-  ok(`${L} the code of the assistant is not loaded: fewer scripts than with it on`, scripts.size < loadedOn, `${scripts.size} against ${loadedOn}`)
+  ok(`${L} the hidden assistant loads none of the chat scripts`, onOpen.every((url) => !scripts.has(url)), onOpen.filter((url) => scripts.has(url)).join(', '))
   await page.getByRole('button', { name: /^Settings/ }).first().click()
   await dialog.waitFor()
   await goTo(dialog, /^AI$/)

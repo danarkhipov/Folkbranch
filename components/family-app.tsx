@@ -4,7 +4,6 @@ import { UndoKeys } from './undo-keys'
 import { SaveTrouble } from './save-trouble'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import dynamic from 'next/dynamic'
-import { preload } from 'react-dom'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, UserPlus, type LucideIcon } from 'lucide-react'
@@ -78,8 +77,6 @@ const NARROW = 960
 /** Long enough to read and to reach the button in it from the keyboard; it stays while in use. */
 
 export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, providers, assistant, assistantShown: assistantPref = true }: Props) {
-  // Start the authenticated graph request while scripts and translations are still arriving.
-  preload('/api/v1/graph', { as: 'fetch', crossOrigin: 'anonymous' })
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
