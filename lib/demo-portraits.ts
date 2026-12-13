@@ -1,4 +1,4 @@
-// Fictional year of capture, shared by all languages. See docs/DEMO-FAMILY.md.
+// Fictional year of capture, shared by all languages. See docs/DEMO-FAMILY.ru.md.
 export const PORTRAIT_YEARS: Readonly<Record<string, number>> = {
   bas: 1917, ana: 1932, gav: 1906, xen: 1905, nik: 1959, var: 1957, fed: 1936, olg: 1931,
   gri: 1946, mar: 1950, iva: 1964, ann: 1960, tam: 1965, pav: 1984, ser: 1981, lud: 1978,

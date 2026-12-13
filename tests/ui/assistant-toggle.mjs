@@ -23,7 +23,8 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(1000)
   const startup = new Set(scripts)
-  const entry = page.locator('.bottom-row .assistant-entry')
+  const phone = size.width <= 640
+  const entry = page.locator(phone ? '.main-bar .assistant-entry' : '.bottom-row .assistant-entry')
   const panel = page.locator('aside.assistant')
   const dock = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--dock-w').trim())
   ok(`${L} by default the AI button is there`, (await entry.count()) === 1)
@@ -36,6 +37,11 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   if (size.width >= 1000) ok(`${L} the chat is docked: the app has stepped aside`, docked, await dock())
   await shot(page, `assistant-toggle-on-${L}`)
 
+  // The full-screen phone chat covers Settings until it is dismissed.
+  if (phone) {
+    await panel.locator('header [data-kit=close-button]').click()
+    await panel.waitFor({ state: 'hidden' })
+  }
   await page.getByRole('button', { name: /^Settings/ }).first().click()
   const dialog = page.getByRole('dialog'); await dialog.waitFor()
   await goTo(dialog, 'My account')
@@ -48,7 +54,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await sw.click()
   await page.waitForFunction(() => !document.querySelector('.assistant-entry'), null, { timeout: 10000 })
   await sleep(600)
-  ok(`${L} off with the chat open: the button, the panel and the dock are gone`, (await entry.count()) === 0 && (await panel.count()) === 0 && ['0px', ''].includes(await dock()), await dock())
+  ok(`${L} after switching off: the button, the panel and the dock are gone`, (await entry.count()) === 0 && (await panel.count()) === 0 && ['0px', ''].includes(await dock()), await dock())
   ok(`${L} the switch stays reachable and says off`, (await sw.getAttribute('aria-checked')) === 'false' && await sw.isVisible())
   ok(`${L} focus stays on the switch`, await sw.evaluate((el) => document.activeElement === el))
   ok(`${L} turning it off made no call to the assistant`, asked.length === sent, asked.slice(sent).join(','))
@@ -57,7 +63,9 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await dialog.getByRole('button', { name: /^Close/ }).first().click()
   await sleep(500)
   ok(`${L} the same page, no reload`, (await page.evaluate(() => window.__same)) === 1)
-  ok(`${L} the bottom row has no AI button and no gap: the view bar stands at its left edge`, await page.evaluate(() => {
+  if (phone) {
+    ok(`${L} the main bar keeps More without a second row`, await page.locator('.main-bar .more-trigger').isVisible() && await page.locator('.bottom-row').count() === 0)
+  } else ok(`${L} the bottom row has no AI button and no gap: the view bar stands at its left edge`, await page.evaluate(() => {
     const row = document.querySelector('.bottom-row'), first = row?.firstElementChild
     return !!first && first.classList.contains('view-bar') && Math.abs(first.getBoundingClientRect().left - row.getBoundingClientRect().left) < 1
   }))
@@ -94,7 +102,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await goTo(dialog, 'My account')
   await page.evaluate(() => { window.__same = 2 })
   await dialog.getByRole('switch', { name: 'AI assistant' }).click()
-  await page.locator('.bottom-row .assistant-entry').waitFor()
+  await entry.waitFor()
   ok(`${L} on again: the button is back without a reload`, (await page.evaluate(() => window.__same)) === 2)
   await dialog.getByRole('button', { name: /^Close/ }).first().click()
   await sleep(400)

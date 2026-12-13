@@ -36,4 +36,4 @@ for (const depth of new Set(family.people.map(generation).sort())) {
     lines.push(`| <a id="${p.key}"></a>${p.key} | ${[ru.given, ru.patronymic, ru.surname].filter(Boolean).join(' ')} | ${en.given} ${en.surname} | ${p.birth}–${p.death} | ${rel}${p.parentKind === 'adopted' ? ' (приёмные)' : ''} | [${years[p.key]}](../scripts/demo-portraits/${p.key}.webp) |`)
   }
 }
-writeFileSync('docs/DEMO-FAMILY.md', lines.join('\n') + '\n')
+writeFileSync('docs/DEMO-FAMILY.ru.md', lines.join('\n') + '\n')
