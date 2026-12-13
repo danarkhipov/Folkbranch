@@ -194,7 +194,7 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
       <header className={cn('flex flex-none items-start gap-3 pl-4 pr-2 pt-3 pb-2 max-h-[38%] overflow-y-auto max-[360px]:flex-wrap', longName && 'flex-wrap', midName && 'max-sm:flex-wrap')}>
         <div className="flex-none"><AvatarButton person={person} /></div>
         <div className={cn('min-w-0 flex-1 max-[360px]:order-last max-[360px]:basis-full', longName && 'order-last basis-full', midName && 'max-sm:order-last max-sm:basis-full')}>
-          <div className="flex flex-wrap items-baseline gap-x-1.5 font-serif text-lg font-medium leading-snug min-w-0 max-sm:text-[17px]">
+          <div className="flex flex-wrap items-baseline gap-x-1.5 font-serif text-lg font-medium leading-snug min-w-0">
             <Field fit readOnly={ro} value={person.givenName} placeholder={t('Given name')} onSave={saveName('givenName')} />
             {(person.patronymic || addPatronymic) && <Field id="f-patronymic" fit readOnly={ro} value={person.patronymic} placeholder={t('Patronymic')} onSave={saveName('patronymic')} />}
             <Field fit readOnly={ro} value={person.surname} placeholder={t('Surname')} onSave={saveName('surname')} />

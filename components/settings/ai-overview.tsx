@@ -307,7 +307,7 @@ function Usage({ icon, label, value, unit, sub, used, limitLabel }: { icon: Reac
   const share = used && used[1] > 0 ? Math.min(1, used[0] / used[1]) : null
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-white p-3.5">
-      <div className="flex min-w-0 items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 flex-none place-items-center rounded-md bg-[#f4ede0] text-[#a4502e]">{icon}</span><span className="min-w-0 leading-tight wrap-break-word">{label}</span></div>
+      <div className="flex min-w-0 items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 flex-none place-items-center rounded-md bg-[#f4ede0] text-[#a4502e]">{icon}</span><span className="min-w-0 leading-snug wrap-break-word">{label}</span></div>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="wrap-break-word font-serif text-[24px] leading-none tabular-nums">{value}</span>{unit && <span className="wrap-break-word text-xs text-ink-faint">{unit}</span>}</div>
       {share !== null && (
         <div>

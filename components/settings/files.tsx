@@ -107,7 +107,7 @@ function WhereDataLives() {
   ]
   return (
     <Section title={t('Where everything is kept')}>
-      <dl className="flex flex-col gap-2 text-xs">
+      <dl className="flex max-w-[40em] flex-col gap-2 text-xs">
         {items.map(([k, v]) => <div key={k}><dt className="font-medium text-ink">{t(k)}</dt><dd className="text-ink-soft">{t(v)}</dd></div>)}
       </dl>
     </Section>

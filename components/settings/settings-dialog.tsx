@@ -114,11 +114,11 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
                 setInside(false)
                 requestAnimationFrame(() => content.current?.querySelector<HTMLButtonElement>('nav [aria-current="page"]')?.focus())
               }}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('Settings')}</Button>
-              <h2 className="min-w-0 flex-1 font-serif text-lg font-medium leading-tight wrap-break-word @[35rem]/dialog:text-xl">{t(title)}</h2>
+              <h2 className="min-w-0 flex-1 font-serif text-lg font-medium leading-tight wrap-break-word">{t(title)}</h2>
               {closeButton}
             </header>
             {/* Controls inside size their grids by the width of this scroll area. */}
-            <div key={section} data-settings-scroll className="@container min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 after:block after:h-3 has-[[data-marker-actions]]:scroll-pb-14 @[35rem]/dialog:px-5 @[35rem]/dialog:pt-4 @[35rem]/dialog:after:h-4 @[45rem]/dialog:px-6">
+            <div key={section} data-settings-scroll className="@container [&_p]:max-w-[40em] min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 after:block after:h-3 has-[[data-marker-actions]]:scroll-pb-14 @[35rem]/dialog:px-5 @[35rem]/dialog:pt-4 @[35rem]/dialog:after:h-4 @[45rem]/dialog:px-6">
               {underAi && <Button variant="link" tone="accent" className="-ml-1 mb-1 gap-0.5 no-underline" onClick={() => setSectionNow('ai')}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('AI')}</Button>}
               <DialogDescription className="mb-4 text-sm text-ink-soft @[35rem]/dialog:mb-5">{t(description)}</DialogDescription>
               {filled && <>
