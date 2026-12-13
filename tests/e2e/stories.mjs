@@ -30,7 +30,7 @@ const session = async (name, browser = br) => {
   return p
 }
 const openCard = async (p, person) => {
-  await p.locator('.pcard .nm', { hasText: person.givenName }).first().click()
+  await p.goto(`${O}/?p=${person.id}`)
   await p.locator('.panel').waitFor(); await sleep(250)
   await p.getByRole('tab', { name: 'Рассказы' }).click(); await sleep(250)
 }
@@ -62,7 +62,7 @@ await owner.context().addCookies(cookie.split('; ').map((x) => ({ name: x.split(
 await owner.goto(O + '/'); await owner.locator('.pcard').first().waitFor({ timeout: 20000 }); await sleep(600)
 await openCard(owner, subject)
 await record(owner, 4)
-await owner.screenshot({ path: '/tmp/family-stories-dialog.png' })
+await owner.screenshot({ path: '.local/e2e/family-stories-dialog.png' })
 ok('the owner can listen before saving', await owner.locator('[role=dialog] audio').count() === 1)
 await owner.getByLabel('Название').fill('Как он вернулся')
 await owner.getByRole('button', { name: 'Выбрать человека' }).click()
@@ -76,7 +76,7 @@ const said = await owner.locator('.panel article').first().innerText()
 ok('the story stands with its words and who told it', said.includes('Как он вернулся') && said.includes('Вернулся весной') && said.includes(tellerCard.givenName), said.slice(0, 80).replace(/\n/g, ' '))
 const played = await measure(owner)
 ok('it plays, knows its length and can be jumped through', played.duration > 2 && played.duration < 60 && played.seeked > 0 && played.moved && !played.error, JSON.stringify(played))
-await owner.screenshot({ path: '/tmp/family-stories-card.png' })
+await owner.screenshot({ path: '.local/e2e/family-stories-card.png' })
 
 const [story] = await (await call('GET', `persons/${subject.id}/stories`)).json()
 const audio = `stories/${story.id}/audio`
@@ -157,7 +157,7 @@ await owner.getByText('Тётя Зина', { exact: true }).waitFor({ timeout: 8
 ok('the owner can listen before accepting', await owner.locator('.side-sheet:not([hidden]) audio').count() === 1)
 const queued = await owner.locator('.side-sheet:not([hidden]) audio').evaluate(async (a) => { a.preload = 'metadata'; a.load(); await new Promise((r) => { a.addEventListener('loadedmetadata', r, { once: true }); a.addEventListener('error', r, { once: true }); setTimeout(r, 4000) }); return { error: a.error?.message ?? null, ready: a.readyState } })
 ok('and it loads', !queued.error && queued.ready > 0, JSON.stringify(queued))
-await owner.screenshot({ path: '/tmp/family-stories-review.png' })
+await owner.screenshot({ path: '.local/e2e/family-stories-review.png' })
 await owner.getByRole('button', { name: 'Принять' }).click(); await sleep(800)
 ok('accepted, it stands under the reader\'s name', (await (await call('GET', `persons/${subject.id}/stories`)).json()).find((s) => s.title === 'Со слов тёти')?.createdBy === 'Тётя Зина')
 

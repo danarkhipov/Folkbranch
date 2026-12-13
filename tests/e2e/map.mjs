@@ -164,7 +164,7 @@ ok('the person followed is marked', (await A.locator('.map-face-in.focused').cou
   const [face, panel] = await A.evaluate(() => ['.map-face-in.focused img', 'aside.panel'].map((s) => document.querySelector(s)?.getBoundingClientRect().toJSON()))
   ok('the person followed is not left under their card', !!face && !!panel && face.right <= panel.left, `${right.label}: picked at x ${Math.round(right.x)}, now ${Math.round(face?.left)}–${Math.round(face?.right)}, card from ${Math.round(panel?.left)}`)
 }
-await A.screenshot({ path: '/tmp/family-map-route.png' })
+await A.screenshot({ path: '.local/e2e/family-map-route.png' })
 
 ok('nothing was asked of another server', outside.length === 0, outside.slice(0, 3).join(' '))
 
@@ -175,7 +175,7 @@ await openMap(P)
 const [bar, menu] = await P.evaluate(() => ['.map-bar', '.main-bar'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()))
 ok('on a phone the year bar is clear of the main bar', bar.bottom <= menu.top || menu.bottom <= bar.top, `bar ${Math.round(bar.top)}–${Math.round(bar.bottom)}, menu ${Math.round(menu.top)}–${Math.round(menu.bottom)}`)
 ok('and of the screen\'s edges', bar.left >= 0 && bar.right <= 390 && (await P.evaluate(() => document.documentElement.scrollWidth)) <= 390)
-await P.screenshot({ path: '/tmp/family-map-phone.png' })
+await P.screenshot({ path: '.local/e2e/family-map-phone.png' })
 
 // A line of descent: from an ancestor down to "you". The owner says which card is theirs.
 const byId = new Map(graph.persons.map((p) => [p.id, p]))
@@ -219,7 +219,7 @@ if (handover > 0) {
   await A.getByRole('button', { name: 'Previous event' }).click(); await sleep(450)
   ok('and previous steps back over it', (await now(A)) === steps[handover - 1][0], `${steps[handover][0]} → ${await now(A)}`)
 }
-await A.screenshot({ path: '/tmp/family-map-line.png' })
+await A.screenshot({ path: '.local/e2e/family-map-line.png' })
 
 // A reader sees the map with the living left out, as on the chart.
 const token = (await A.evaluate(async () => (await fetch('/api/v1/invites', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Cousin', role: 'reader' }) })).json())).token

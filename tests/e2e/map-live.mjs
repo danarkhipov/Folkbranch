@@ -7,8 +7,8 @@ import { chromium } from 'playwright-core'
 const O = process.env.FG_URL ?? 'http://localhost:3528'
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' · ' + x : ''}`); if (!c) process.exitCode = 1 }
 const br = await chromium.launch({ channel: 'chrome', headless: true })
-const viewer = await (await br.newContext({ viewport: { width: 1280, height: 800 } })).newPage()
-const writer = await (await br.newContext()).newPage()
+const viewer = await (await br.newContext({ locale: 'en-GB', viewport: { width: 1280, height: 800 } })).newPage()
+const writer = await (await br.newContext({ locale: 'en-GB' })).newPage()
 const errs = []
 viewer.on('pageerror', (e) => errs.push(e.message.slice(0, 160)))
 await writer.goto(O + '/')
@@ -26,7 +26,7 @@ ok('the writer adds two people', !!a?.id && !!b?.id, `${a?.id} ${b?.id}`)
 
 await viewer.goto(O + '/')
 await viewer.getByRole('radio', { name: 'Map', exact: true }).click()
-await viewer.waitForSelector('.atlas-country', { timeout: 60000 })
+await viewer.waitForSelector('.family-map canvas', { state: 'attached', timeout: 60000 })
 // Follow Ada: her card opens and the map follows her life.
 await viewer.goto(`${O}/?view=map&p=${a.id}&y=1900`)
 await viewer.waitForSelector('.map-canvas', { timeout: 60000 })
@@ -47,7 +47,6 @@ ok('an edit does not rebuild the other faces', (await nodeId('Bea')) === beaNode
 const del = await api(`persons/${a.id}`, 'DELETE')
 ok('the writer deletes the followed person', del.status < 300, String(del.status))
 await viewer.waitForTimeout(3000)
-console.log('DEBUG', JSON.stringify(await viewer.evaluate(() => [...document.querySelectorAll('.leaflet-marker-icon, .leaflet-marker-pane *')].filter((e) => e.children.length === 0 && e.textContent?.includes('Ada')).map((e) => [e.className, e.closest('.leaflet-marker-icon')?.className, e.textContent.slice(0, 50)]))), await viewer.evaluate(() => location.search), await viewer.evaluate(() => !!document.querySelector('aside.panel')))
 ok('the deleted person leaves the map', !(await viewer.evaluate(() => [...document.querySelectorAll('.leaflet-marker-icon')].some((e) => e.textContent?.includes('Ada')))))
 // Everyone who ends the family's years goes: the clock comes back inside what is left.
 for (const p of [b, c]) await api(`persons/${p.id}`, 'DELETE')
