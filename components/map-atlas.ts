@@ -53,7 +53,7 @@ async function inWorker(L: typeof Leaflet, colours: AtlasColours) {
   let worker: Worker
   try {
     worker = activeApiTransport()
-      ? new Worker('/browser-demo/map-atlas.worker.js', { type: 'module' })
+      ? new Worker(process.env.NEXT_PUBLIC_DEMO_MAP_ATLAS_WORKER_JS ?? '/browser-demo/map-atlas.worker.js', { type: 'module' })
       : new Worker(new URL('./map-atlas.worker.ts', import.meta.url), { type: 'module' })
   } catch { return null }
   const waiting = new Map<number, (p: ImageBitmap | null) => void>()

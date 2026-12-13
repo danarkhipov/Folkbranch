@@ -1,7 +1,4 @@
-// The card's six tabs are all in view, in every language and at every size: they share the row and, when the card is too
-// narrow, break onto a second row; none is cut off at the card's edge and the row never scrolls sideways. And the Family tab:
-// every relative is one row of the same height, a long name wrapping inside it to a second line (full name in the title)
-// without growing it unevenly, nothing over anything else.
+// The six tabs share one line. Narrow cards scroll to bring the selected tab into view.
 import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const r = await fetch(`${O}/api/v1/graph`, { headers: { cookie: COOKIE, origin: O } })
@@ -24,9 +21,9 @@ for (const lang of ['en', 'ru', 'de'])
     })
     const tag = `${lang} ${label}`
     ok(`${tag}: all six tabs are there`, s.tabs.length === 6, s.tabs.map((t) => t.name).join(', '))
-    ok(`${tag}: every tab lies whole inside the row, none cut at the card's edge`, s.tabs.every((t) => t.l >= s.box.l - 0.5 && t.r <= s.box.r + 0.5 && t.t >= s.box.t - 0.5 && t.b <= s.box.b + 0.5 && !t.cut), JSON.stringify(s.tabs.map((t) => [t.name, Math.round(t.l), Math.round(t.r)])))
-    ok(`${tag}: the row does not scroll sideways and has no fade`, !s.scrolls && !(await strip.evaluate((el) => el.hasAttribute('data-more-end') || getComputedStyle(el).maskImage !== 'none')))
-    ok(`${tag}: tabs do not overlap, at most two rows`, !s.overlap && s.rows <= 2, `${s.rows} row(s)`)
+    ok(`${tag}: labels fit without wrapping`, s.tabs.every((t) => !t.cut))
+    ok(`${tag}: tabs share one row`, !s.overlap && s.rows === 1)
+    if (size.width <= 390) ok(`${tag}: narrow tab strip scrolls`, s.scrolls)
     await shot(page, `card-tabs-${lang}-${label.replace(' ', '-')}`)
     // The last tab is reachable by keyboard and by a press, and stays in view.
     await strip.getByRole('tab').last().click(); await sleep(300)

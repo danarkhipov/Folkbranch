@@ -1,6 +1,7 @@
 // The same migration files and hashes used by the installed server, packaged
 // for a browser worker that cannot read the server's filesystem.
-import { copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { build } from 'esbuild'
@@ -15,7 +16,10 @@ const sqliteWasm = require.resolve('@sqlite.org/sqlite-wasm/sqlite3.wasm')
 await copyFile(sqliteWasm, path.join(outdir, 'sqlite3.wasm'))
 // SQLite probes its OPFS VFS implementations while initializing, even when
 // this demo ultimately opens the SAH pool. Keep its companion worker nearby.
-await copyFile(path.join(path.dirname(sqliteWasm), 'sqlite3-opfs-async-proxy.js'), path.join(outdir, 'sqlite3-opfs-async-proxy.js'))
+const proxy = 'sqlite3-opfs-async-proxy.js'
+const bytes = await readFile(path.join(path.dirname(sqliteWasm), proxy))
+const proxyName = proxy.replace('.js', '.' + createHash('sha256').update(bytes).digest('hex').slice(0,12) + '.js')
+await writeFile(path.join(outdir, proxyName), bytes)
 
 // The same operations are bundled with worker-only implementations of their
 // platform boundaries; the normal server build keeps its existing imports.
@@ -38,3 +42,9 @@ await build({
     })
   } }],
 })
+
+// SQLite constructs this URL itself, outside esbuild's import graph.
+const bundle = path.join(outdir, 'worker.js')
+const code = await readFile(bundle, 'utf8')
+if (!code.includes(proxy)) throw new Error('SQLite companion worker URL changed')
+await writeFile(bundle, code.replaceAll(proxy, proxyName))

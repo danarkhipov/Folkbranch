@@ -16,7 +16,7 @@ async function start() {
   const requestedLang = new URLSearchParams(location.search).get('lang')
   const lang = (['en', 'ru', 'ca', 'es'] as const).find((supported) => supported === requestedLang)
     ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en')
-  const client = new BrowserDemoClient(new Worker('/browser-demo/worker.js', { type: 'module' }))
+  const client = new BrowserDemoClient(new Worker(process.env.NEXT_PUBLIC_DEMO_WORKER_JS ?? '/browser-demo/worker.js', { type: 'module' }))
   try {
     const opened = await client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang, temporary: document.documentElement.hasAttribute('data-temporary') })
     const graph = await client.request<Graph>({ type: 'graph' })
@@ -28,7 +28,7 @@ async function start() {
       if (close) close.hidden = true
       document.getElementById('demo-warning')?.removeAttribute('hidden')
     }
-    createRoot(element).render(<Providers browserDemo><FamilyApp browserDemo
+    createRoot(element).render(<Providers browserDemo><FamilyApp browserDemo assistantShown={false}
       me={{ id: 'demo', name: 'Demo', role: 'owner', personId: null }}
       lang={lang} archiveLang={opened.archiveLang} dateFormats={{ archive: 'auto', mine: null }} familyName={opened.familyName}
       providers={{ google: false, yandex: false, vk: false, telegram: null, email: false }}

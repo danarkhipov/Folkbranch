@@ -79,7 +79,7 @@ function start(): Worker | false {
   if (typeof Worker === 'undefined') return (worker = false)
   try {
     worker = activeApiTransport()
-      ? new Worker('/browser-demo/map-chronicle.worker.js', { type: 'module' })
+      ? new Worker(process.env.NEXT_PUBLIC_DEMO_MAP_CHRONICLE_WORKER_JS ?? '/browser-demo/map-chronicle.worker.js', { type: 'module' })
       : new Worker(new URL('./map-chronicle.worker.ts', import.meta.url), { type: 'module' })
   } catch { return (worker = false) }
   worker.onmessage = ({ data }) => {
