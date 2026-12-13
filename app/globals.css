@@ -314,11 +314,18 @@
 .map-legend { bottom: calc(var(--map-timeline-clearance, 120px) + 4px); }
 .map-legend .legend-list { max-height: min(60dvh, 460px, calc(100dvh - var(--map-timeline-clearance, 120px) - 120px)); }
 @media (max-width: 640px) {
-  .legend-panel { right: 8px; left: 8px; width: auto; max-width: none; bottom: 130px; transform: translateY(10px); }
-  .legend-panel .legend-list { max-height: min(50dvh, 420px, calc(100dvh - 130px - 224px - 84px)); }
-  .map-legend { bottom: calc(var(--map-timeline-clearance, 150px) + 4px); }
-  /* On a phone the rail is at the top, up to about 190 px tall: the panel (its header is about 84 px) must stay under it. */
-  .map-legend .legend-list { max-height: min(50dvh, 420px, calc(100dvh - var(--map-timeline-clearance, 150px) - var(--rail-below, 204px) - 84px)); }
+  /* Bound the entire sheet to the shell. Wrapped headings and tabs take their own height before the list scrolls. */
+  .legend-panel {
+    --legend-bottom: 130px;
+    --legend-top: calc(var(--view-tools-h, 195px) + 8px);
+    right: 8px; left: 8px; width: auto; max-width: none; bottom: var(--legend-bottom); transform: translateY(10px);
+    max-height: calc(100% - var(--legend-bottom) - var(--legend-top));
+  }
+  .map-legend { --legend-bottom: calc(var(--map-timeline-clearance, 150px) + 4px); --legend-top: var(--rail-below, 204px); }
+  .legend-panel .legend-body { min-height: 0; }
+  .legend-body > div { display: flex; flex-direction: column; }
+  .legend-body > div > :not(.legend-list) { flex-shrink: 0; }
+  .legend-panel .legend-list { min-height: 0; max-height: min(50dvh, 420px); }
 }
 @media (prefers-reduced-motion: reduce) { .legend-panel, .legend-panel .legend-body { transition: none; } }
 /* A phone held sideways: the panel stays under the top bar (the bar is wider than the space left of the panel). */

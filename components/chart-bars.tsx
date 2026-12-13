@@ -210,8 +210,8 @@ export function ViewTools({ map, onChange, onZoom, folded, card }: { map: boolea
   useLayoutEffect(() => {
     const el = box.current!
     const set = () => {
-      const shown = !folded && getComputedStyle(el).position === 'fixed' && !matchMedia('(max-width: 640px)').matches
-      setRootVar('--view-tools-w', shown ? `${el.offsetWidth + 8}px` : '0px')
+      const shown = !folded && getComputedStyle(el).position === 'fixed'
+      setRootVar('--view-tools-w', shown && !matchMedia('(max-width: 640px)').matches ? `${el.offsetWidth + 8}px` : '0px')
       setRootVar('--view-tools-h', shown ? `${el.offsetHeight + 8}px` : '0px')
     }
     set()
