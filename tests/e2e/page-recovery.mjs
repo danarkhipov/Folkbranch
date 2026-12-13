@@ -12,9 +12,7 @@ const proxy = http.createServer((q, s) => {
 const B = `http://localhost:${PUB}`
 const { cookie } = await boot('fg-cl', INNER, img, { pub: B, people: 1000 })
 const h = { cookie, origin: B, 'content-type': 'application/json' }
-const g = await (await fetch(B + '/api/v1/graph', { headers: { cookie } })).json()
 const br = await chromium.launch({ channel: 'chrome', headless: true }); const ctx = await br.newContext({ viewport: { width: 1440, height: 900 } })
-const [n, v] = cookie.split('=').length ? [cookie.split('=')[0], cookie.slice(cookie.indexOf('=') + 1)] : []
 await ctx.addCookies(cookie.split('; ').map((c) => ({ name: c.split('=')[0], value: c.slice(c.indexOf('=') + 1), domain: 'localhost', path: '/', httpOnly: true })))
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 150)))
 await p.goto(B + '/'); await p.waitForSelector('.pcard'); await sleep(800)

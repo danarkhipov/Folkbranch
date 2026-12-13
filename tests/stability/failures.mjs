@@ -58,7 +58,7 @@ await scenario('sse', async () => {
   const retired = res.filter((x) => x.status === 200 && x.bytes > 0).length
   ok('one account keeps only six live pages', retired === many.length - 6 && res.filter(x => x.status === 0).length === 6, `${retired} retired`)
   // A burst of all of them coming back at once.
-  const t = Date.now(); const storm = Array.from({ length: 300 }, () => listen(B, cookie)); await sleep(1500)
+  const storm = Array.from({ length: 300 }, () => listen(B, cookie)); await sleep(1500)
   const w = Date.now(); const ping = await fetch(`${B}/api/v1/persons/${g.persons[0].id}`, { method: 'PATCH', headers: h, body: JSON.stringify({ birthPlace: 'после бури' }) }); const lag = Date.now() - w
   ok('a write gets through right after 300 reconnects', ping.ok && lag < 1000, `${lag} ms, memory ${peak.anonMB} MB, cpu ${stats('fg-stab').cpuS - before.cpuS}s so far`)
   storm.forEach((l) => l.stop()); await Promise.all(storm.map((l) => l.done)); await sleep(8000)
@@ -70,12 +70,12 @@ await scenario('disk', async () => {
   const h = { cookie, origin: B, 'content-type': 'application/json' }
   const jpg = fs.readFileSync(new URL('../fixtures/photo.jpg', import.meta.url))
   // Fill the disk.
-  const seen = {}; let lastGood = null
+  const seen = {}
   for (let i = 0; i < 200; i++) {
     const f = new FormData(); f.set('file', new Blob([jpg]), `${i}.jpg`)
     const r = await fetch(B + '/api/v1/media', { method: 'POST', headers: { cookie, origin: B }, body: f }).catch(() => null)
     seen[r?.status ?? 'net'] = (seen[r?.status ?? 'net'] ?? 0) + 1
-    if (r?.ok) lastGood = (await r.json()).id
+    if (r?.ok) await r.json()
     else if (r && r.status >= 500 && seen[r.status] > 3) break
   }
   console.log('   uploads', JSON.stringify(seen), sh(`docker exec fg-stab df -m /data | tail -1`).replace(/\s+/g, ' '))
@@ -99,7 +99,6 @@ await scenario('disk', async () => {
 
 await scenario('memory', async () => {
   const { B, cookie } = await boot('fg-stab', P, img, { people: 1000, args: '-m 256m --memory-swap 256m' })
-  const h = { cookie, origin: B, 'content-type': 'application/json' }
   const jpg = fs.readFileSync(new URL('../fixtures/photo.jpg', import.meta.url))
   const res = await Promise.all(Array.from({ length: 8 }, async (_, i) => { const f = new FormData(); f.set('file', new Blob([jpg]), `${i}.jpg`); const r = await fetch(B + '/api/v1/media', { method: 'POST', headers: { cookie, origin: B }, body: f }).catch(() => null); return r?.status ?? 'net' }))
   const views = await Promise.all(Array.from({ length: 40 }, () => fetch(B + '/api/v1/graph', { headers: { cookie } }).then((r) => r.text().then(() => r.status)).catch(() => 'net')))

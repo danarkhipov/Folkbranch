@@ -1,9 +1,14 @@
 // Throwaway containers with an invented family, shared by the browser and stability scenarios.
 import { fileURLToPath } from 'node:url'
-import { execSync } from 'node:child_process'
+import { execSync, execFileSync } from 'node:child_process'
 export const sh = (c) => execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+export const docker = (...args) => execFileSync('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] })
+export function imageRef(value) {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/@-]*$/.test(value)) throw new Error('Invalid Docker image reference')
+  return value
+}
 /** The image under test: `docker build -t folkbranch:check .` */
-export const IMAGE = process.env.FG_IMAGE ?? 'folkbranch:check'
+export const IMAGE = imageRef(process.env.FG_IMAGE ?? 'folkbranch:check')
 export const cookiesOf = (cookie) => cookie.split('; ').map((c) => ({ name: c.split('=')[0], value: c.slice(c.indexOf('=') + 1), domain: 'localhost', path: '/', httpOnly: true }))
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 /** A throwaway container with the fictional family. Returns its address and a signed-in owner's cookie. */
@@ -11,7 +16,8 @@ export async function boot(name, port, img, { args = '', people = 1000, volume =
   try { sh(`docker rm -fv ${name}`) } catch {}
   try { sh(`docker volume rm ${name}-data`) } catch {}
   const B = pub ?? `http://localhost:${port}`
-  sh(`docker run -d --name ${name} -p 127.0.0.1:${port}:3000 ${volume ? `-v ${name}-data:/data` : ''} -e BETTER_AUTH_URL=${B} -e SETUP_TOKEN=audit ${args} ${img}`)
+  docker('run', '-d', '--name', name, '-p', `127.0.0.1:${port}:3000`, ...(volume ? ['-v', `${name}-data:/data`] : []),
+    '-e', `BETTER_AUTH_URL=${B}`, '-e', 'SETUP_TOKEN=audit', ...args.split(/\s+/).filter(Boolean), imageRef(img))
   await waitUp(B)
   const r = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Аудит', language: 'ru', demo: false, code: 'audit' }) })
   const cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')

@@ -114,6 +114,7 @@ export async function runCheck(c, { shots, log, quiet = false, env: extraEnv = {
   let out = null
   if (log) { mkdirSync(path.dirname(log), { recursive: true }); out = createWriteStream(log) }
   const say = (t) => { out?.write(t); if (!quiet) process.stdout.write(t) }
+  let stage = 'starting the app'
   let stub = null, release = null, app = null, stubPort = null
   try {
     // A check that talks to the assistant gets a model that costs nothing: the "local model" provider pointed at a stub.
@@ -131,8 +132,10 @@ export async function runCheck(c, { shots, log, quiet = false, env: extraEnv = {
     app = await startApp({ port: c.port + Number(process.env.UI_PORT_SHIFT ?? 0), demo: c.demo, people: c.people ?? 0, chronicle: !!c.chronicle, devLogin: !!c.devLogin, env })
     say(`   app ${app.B}\n`)
     // The check must look at the build in .next, not at one a server kept in memory.
+    stage = 'checking the running build'
     const fresh = await staleBuildCheck(app.B)
     if (fresh.ok === false) throw new Error(fresh.message)
+    stage = 'running the browser test'
     // Asynchronous: the model stub of a check runs in this process and must keep answering.
     const code = await new Promise((done) => {
       // Its own process group: the check and the browser it starts go with this process if it is stopped.
@@ -147,7 +150,8 @@ export async function runCheck(c, { shots, log, quiet = false, env: extraEnv = {
     })
     return { ok: code === 0, code, ms: Date.now() - started, log }
   } catch (e) {
-    say(`FAIL could not run the check: ${e.message}\n`)
+    say('FAIL while ' + stage + '\n')
+    if (!quiet) console.error(e.message)
     return { ok: false, code: -1, ms: Date.now() - started, log, error: e.message }
   } finally {
     await app?.stop()

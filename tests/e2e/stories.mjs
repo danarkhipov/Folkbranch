@@ -1,5 +1,5 @@
 // A voice recorded in a real browser with a fake microphone, played back, jumped through, and kept from who should not hear it.
-import { execSync } from 'node:child_process'
+import yauzl from 'yauzl'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -183,11 +183,12 @@ ok('a story cannot be told about someone hidden, through the API', (await fetch(
 
 // In the copy, and on the settings page.
 await owner.locator('.side-sheet:not([hidden]) button[aria-label="Закрыть"]').first().click().catch(() => {})
-const copy = path.join(work, 'archive.zip')
 const zipped = await call('GET', '../archive')
-fs.writeFileSync(copy, Buffer.from(await zipped.arrayBuffer()))
-const names = execSync(`unzip -l "${copy}"`, { maxBuffer: 1e8 }).toString()
-ok('the voices are in the downloaded copy', /\.voice\.webm/.test(names) && /\.voice\.wav/.test(names))
+if (!zipped.ok) throw new Error('Archive download failed')
+const zip = await yauzl.fromBufferPromise(Buffer.from(await zipped.arrayBuffer()), { lazyEntries: true })
+const names = []
+for await (const entry of zip.eachEntry()) names.push(entry.fileName)
+ok('the voices are in the downloaded copy', names.some((n) => n.endsWith('.voice.webm')) && names.some((n) => n.endsWith('.voice.wav')))
 const usage = await (await call('GET', 'stories/usage')).json()
 ok('the owner can see the room they take', usage.used > 0 && usage.limit > usage.used, JSON.stringify(usage))
 ok('no page errors', errs.length === 0, errs.join(' | '))

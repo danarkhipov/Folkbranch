@@ -1,10 +1,11 @@
+import { docker, IMAGE } from './lib.mjs'
 import { chromium } from 'playwright-core'
 import { execSync as sh } from 'node:child_process'
 const PORT = 3499, O = `http://127.0.0.1:${PORT}`
 const q = (c) => { try { return sh(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim() } catch (e) { return 'ERR ' + e.stderr } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const ok = (n, c, x = '') => { if (!c) process.exitCode = 1; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  ' + x : ''}`) }
-q('docker rm -fv fgb'); q(`docker run -d --name fgb -p 127.0.0.1:${PORT}:3000 -e BETTER_AUTH_URL=${O} -e BETTER_AUTH_SECRET=${'c'.repeat(64)} ${process.env.FG_IMAGE ?? 'folkbranch:check'}`)
+q('docker rm -fv fgb'); docker('run', '-d', '--name', 'fgb', '-p', `127.0.0.1:${PORT}:3000`, '-e', `BETTER_AUTH_URL=${O}`, '-e', `BETTER_AUTH_SECRET=${'c'.repeat(64)}`, IMAGE)
 for (let i = 0; i < 60; i++) { try { if ((await fetch(O + '/api/health')).ok) break } catch {} await sleep(500) }
 await sleep(1000); const code = q('docker logs fgb').match(/setup\?code=(\S+)/)[1]
 const br = await chromium.launch({ channel: 'chrome', headless: true })

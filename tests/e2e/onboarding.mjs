@@ -20,7 +20,7 @@ const br = await chromium.launch({ channel: 'chrome', headless: true })
 {
   const p = await br.newPage({ locale: 'ru-RU' })
   await p.goto('http://localhost:3452/setup?code=x')
-  ok('opened on the wrong address, setup says so before anything is typed', (await p.locator('main').innerText()).includes('https://family.example.org'))
+  ok('opened on the wrong address, setup says so before anything is typed', (await p.locator('main [role="alert"] b').innerText()).trim() === 'https://family.example.org')
   await p.close()
   sh('docker rm -fv fg-onb')
 }
@@ -29,8 +29,8 @@ const br = await chromium.launch({ channel: 'chrome', headless: true })
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'folkbranch-install-'))
 for (const f of ['docker-compose.yml', 'Caddyfile', 'folkbranch']) fs.copyFileSync(path.join(repo, f), path.join(dir, f))
 const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'family-bin-'))
-const seen = path.join(dir, 'agents.log')
-for (const a of ['claude', 'codex']) fs.writeFileSync(path.join(bin, a), `#!/bin/sh\necho "${a} $*" >> "${seen}"\n`, { mode: 0o755 })
+// Capture fake agent arguments on a private pipe, separate from CLI diagnostics.
+for (const a of ['claude', 'codex']) fs.writeFileSync(path.join(bin, a), `#!/bin/sh\necho "${a} $*" >&3\n`, { mode: 0o755 })
 const env = { ...process.env, FOLKBRANCH_IMAGE: IMAGE, COMPOSE_PROJECT_NAME: 'fg-install', PATH: `${bin}:${process.env.PATH}` }
 const run = (cmd, cwd = dir) => spawnSync('sh', ['-c', cmd], { cwd, env, encoding: 'utf8', timeout: 240000 })
 // Piped, as in the README: a command that reads stdin would swallow the rest of the script.
@@ -64,7 +64,7 @@ const steps = dialog.locator('section')
 for (const step of ['Адрес и хранилище', 'Ваша семья', 'Подключить внешнюю программу', 'ИИ-ассистент', 'Позвать родственников', 'Способы входа', 'Сделать копию']) ok(`step: ${step}`, await steps.getByRole('button', { name: step, exact: true }).count() === 1)
 ok('steps show the services by their logos', await dialog.locator('svg[aria-hidden=true][viewBox="0 0 24 24"] path').count() > 10)
 if (SHOTS) await p.screenshot({ path: `${SHOTS}/onboarding.png` })
-const scan = async (label) => { if (!scanFile) return; const code = fs.readFileSync(scanFile, 'utf8').replace(/^\/\/.*$/gm, '').trim(); const r = await p.evaluate(`${code}("[role=dialog]")`); const { smallTarget, ...rest } = r; ok(`nothing cut or on top of something: ${label}`, Object.keys(rest).length === 0, JSON.stringify(rest).slice(0, 260)) }
+const scan = async (label) => { if (!scanFile) return; const code = fs.readFileSync(scanFile, 'utf8').replace(/^\/\/.*$/gm, '').trim(); const r = await p.evaluate(`${code}("[role=dialog]")`); const rest = { ...r }; delete rest.smallTarget; ok(`nothing cut or on top of something: ${label}`, Object.keys(rest).length === 0, JSON.stringify(rest).slice(0, 260)) }
 await scan('steps closed')
 
 // Each step opens its own section of the settings from a button in the step.
@@ -94,11 +94,12 @@ await p.reload(); await sleep(800)
 ok('nothing opens by itself on the next visit', await p.getByRole('dialog').count() === 0)
 
 // One command connects the agent programs on this computer.
-const conn = run('./folkbranch connect')
-const log = fs.readFileSync(seen, 'utf8')
-ok('./folkbranch connect finds Claude Code and Codex', conn.status === 0 && conn.stdout.includes('Claude Code Codex') && /claude mcp add --scope user --transport http folkbranch http:\/\/localhost:3493\/api\/mcp --header Authorization: Bearer fb_/.test(log) && log.includes('codex mcp add folkbranch --url'), conn.stdout.slice(-120))
-const token = log.match(/Bearer (fb_\S+)/)?.[1]
-const mcp = await fetch(`${B}/api/mcp`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })
+const conn = spawnSync('sh', ['./folkbranch', 'connect'], { cwd: dir, env, encoding: 'utf8', timeout: 240000, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] })
+const log = conn.output[3] ?? ''
+ok('./folkbranch connect finds Claude Code and Codex', conn.status === 0 && conn.stdout.includes('Claude Code Codex') && /claude mcp add --scope user --transport http folkbranch http:\/\/localhost:3493\/api\/mcp --header Authorization: Bearer fb_/.test(log) && log.includes('codex mcp add folkbranch --url'))
+const token = log.match(/Bearer (fb_[A-Za-z0-9_-]{43})(?=\s|$)/)?.[1]
+if (!token) throw new Error('Missing test MCP token')
+const mcp = await fetch(`${B}/api/mcp`, { method: 'POST', redirect: 'error', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })
 const tools = await mcp.text()
 ok('and that key really opens MCP', mcp.ok && tools.includes('get_overview'), `${mcp.status} ${tools.slice(0, 80)}`)
 ok('a person who is not the owner gets no setup status', (await fetch(`${B}/api/v1/setup/status`)).status === 401)
