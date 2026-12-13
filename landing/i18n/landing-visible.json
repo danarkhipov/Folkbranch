@@ -364,8 +364,8 @@
     "es": "Cartas a Iván"
   },
   "В первый класс меня мама повела. До школы мы шли через весь город. У ворот я вдруг испугалась и вцепилась в её руку. Мама улыбнулась и велела заглянуть в карман. А там наша фотография. Я её до сих пор храню!": {
-    "en": "",
-    "es": ""
+    "en": "Mum took me to my first day of school. We walked across town. At the gate I suddenly got scared and clung to her hand. Mum smiled and told me to look in my pocket. Our photograph was there. I still keep it!",
+    "es": "Mamá me llevó mi primer día de escuela. Cruzamos toda la ciudad. Al llegar a la puerta me asusté y me aferré a su mano. Mamá sonrió y me dijo que mirara en el bolsillo. Allí estaba nuestra foto. ¡Todavía la conservo!"
   },
   "Рассказала": {
     "en": "Told by",
@@ -520,64 +520,64 @@
     "es": "Konstantín"
   },
   "Где работает модель?": {
-    "en": "",
-    "es": ""
+    "en": "Where does the model run?",
+    "es": "¿Dónde funciona el modelo?"
   },
   "На компьютере": {
-    "en": "",
-    "es": ""
+    "en": "On your computer",
+    "es": "En tu ordenador"
   },
   "Подключите модель через Ollama или LM Studio. Лица и речь можно распознавать бесплатно на устройстве. Для расшифровки записей доступны GigaAM и Whisper.": {
-    "en": "",
-    "es": ""
+    "en": "Connect a model using Ollama or LM Studio. Face and speech recognition can run on your device for free. GigaAM and Whisper are available for transcription.",
+    "es": "Conecta un modelo mediante Ollama o LM Studio. El reconocimiento de rostros y voz puede funcionar gratis en tu dispositivo. GigaAM y Whisper están disponibles para transcribir grabaciones."
   },
   "В облаке": {
-    "en": "",
-    "es": ""
+    "en": "In the cloud",
+    "es": "En la nube"
   },
   "Выберите одного из популярных облачных провайдеров. Он получит данные запроса и может взимать плату по своему тарифу.": {
-    "en": "",
-    "es": ""
+    "en": "Choose a cloud provider. It will receive the request data and may charge according to its pricing.",
+    "es": "Elige un proveedor en la nube. Recibirá los datos de la solicitud y podrá cobrar según sus tarifas."
   },
   "Свой агент через MCP": {
-    "en": "",
-    "es": ""
+    "en": "Your own agent through MCP",
+    "es": "Tu propio agente mediante MCP"
   },
   "Подключите агента к уже установленному Folkbranch. Он сможет искать людей в вашем древе и предлагать дополнения к биографиям.": {
-    "en": "",
-    "es": ""
+    "en": "Connect an agent to your installed Folkbranch. It can find people in your tree and suggest additions to their biographies.",
+    "es": "Conecta un agente a tu instalación de Folkbranch. Podrá buscar personas en tu árbol y sugerir añadidos a sus biografías."
   },
   "«Кого бабушка упоминает в письме? Найди этих людей в древе и выпиши новые сведения о каждом».": {
-    "en": "",
-    "es": ""
+    "en": "“Who does Grandma mention in the letter? Find them in the tree and list any new information about each person.”",
+    "es": "«¿A quién menciona la abuela en la carta? Busca a esas personas en el árbol y anota los nuevos datos de cada una»."
   },
   "Как подключить агента": {
-    "en": "",
-    "es": ""
+    "en": "How to connect an agent",
+    "es": "Cómo conectar un agente"
   },
   "Генограмма семьи": {
-    "en": "",
-    "es": ""
+    "en": "Family genogram",
+    "es": "Genograma familiar"
   },
   "На древе видно, кто кому приходится родственником. Генограмма помогает понять, как складывались отношения в семье. Отметьте, как Николай заботился о Варваре и насколько близки были Иван и Анна.": {
-    "en": "",
-    "es": ""
+    "en": "A tree shows how people are related. A genogram helps you understand their relationships. Mark how Nikolai cared for Varvara and how close Ivan and Anna were.",
+    "es": "El árbol muestra los parentescos. Un genograma ayuda a entender las relaciones familiares. Señala cómo Nikolái cuidaba de Varvara y la cercanía entre Iván y Anna."
   },
   "Три поколения семьи с портретами, значками и линиями отношений": {
-    "en": "",
-    "es": ""
+    "en": "Three generations with portraits, symbols and relationship lines",
+    "es": "Tres generaciones con retratos, símbolos y líneas de relaciones"
   },
   "Как читать генограмму": {
-    "en": "",
-    "es": ""
+    "en": "How to read a genogram",
+    "es": "Cómo leer un genograma"
   },
   "Близость": {
     "en": "Closeness",
     "es": "Cercanía"
   },
   "Забота": {
-    "en": "",
-    "es": ""
+    "en": "Care",
+    "es": "Cuidado"
   },
   "Конфликт": {
     "en": "Conflict",
@@ -588,40 +588,40 @@
     "es": "Amistad"
   },
   "Отдалённость": {
-    "en": "",
-    "es": ""
+    "en": "Distance",
+    "es": "Distanciamiento"
   },
   "Общее дело": {
-    "en": "",
-    "es": ""
+    "en": "Shared project",
+    "es": "Proyecto compartido"
   },
   "Слияние": {
     "en": "Fused, enmeshed",
     "es": "Fusionados, enredados"
   },
   "40 видов линий и 80 значков": {
-    "en": "",
-    "es": ""
+    "en": "40 line types and 80 symbols",
+    "es": "40 tipos de líneas y 80 símbolos"
   },
   "Покажите на древе отношения и события в жизни человека. Добавьте свой значок, дату и источник.": {
-    "en": "",
-    "es": ""
+    "en": "Show relationships and life events on the tree. Add your own symbol, date and source.",
+    "es": "Muestra relaciones y acontecimientos en el árbol. Añade tu propio símbolo, fecha y fuente."
   },
   "Вы решаете, кто это увидит": {
-    "en": "",
-    "es": ""
+    "en": "You decide who can see it",
+    "es": "Tú decides quién puede verlo"
   },
   "По умолчанию личные отметки и связи скрыты от гостей и читателей. Для каждой связи можно выбрать, кому её показывать.": {
-    "en": "",
-    "es": ""
+    "en": "Personal marks and relationships are hidden from guests and readers by default. Choose who can see each relationship.",
+    "es": "Las marcas y relaciones personales están ocultas a invitados y lectores por defecto. Elige quién puede ver cada relación."
   },
   "Значки генограммы": {
     "en": "Genogram markers",
     "es": "Marcadores del genograma"
   },
   "Темы значков": {
-    "en": "",
-    "es": ""
+    "en": "Symbol themes",
+    "es": "Temas de los símbolos"
   },
   "Роли в семье": {
     "en": "Family roles",
@@ -984,100 +984,100 @@
     "es": "Privación de libertad"
   },
   "Показать все 80 значков ↓": {
-    "en": "",
-    "es": ""
+    "en": "Show all 80 symbols ↓",
+    "es": "Mostrar los 80 símbolos ↓"
   },
   "Семья Соколовых в пяти поколениях": {
-    "en": "",
-    "es": ""
+    "en": "Five generations of the Sokolov family",
+    "es": "Cinco generaciones de la familia Sokolov"
   },
   "Печать": {
-    "en": "",
-    "es": ""
+    "en": "Print",
+    "es": "Imprimir"
   },
   "Сохранить картинку": {
-    "en": "",
-    "es": ""
+    "en": "Save image",
+    "es": "Guardar imagen"
   },
   "Всё древо": {
-    "en": "",
-    "es": ""
+    "en": "Whole tree",
+    "es": "Árbol completo"
   },
   "Легенда снизу": {
-    "en": "",
-    "es": ""
+    "en": "Legend below",
+    "es": "Leyenda abajo"
   },
   "Фотографии и значки": {
-    "en": "",
-    "es": ""
+    "en": "Photos and symbols",
+    "es": "Fotos y símbolos"
   },
   "Сгенерировать PNG": {
-    "en": "",
-    "es": ""
+    "en": "Generate PNG",
+    "es": "Generar PNG"
   },
   "Генограмма семьи Соколовых, 22 человека и легенда значков": {
-    "en": "",
-    "es": ""
+    "en": "Sokolov family genogram with 22 people and a symbol legend",
+    "es": "Genograma de la familia Sokolov con 22 personas y leyenda de símbolos"
   },
   "Семейное древо для печати": {
-    "en": "",
-    "es": ""
+    "en": "A family tree to print",
+    "es": "Un árbol familiar para imprimir"
   },
   "Сохраните всю схему или одну ветку с фотографиями и подписями. Картинку PNG можно отправить в семейный чат. Для печати выберите размер бумаги и скачайте PDF на одном или нескольких листах.": {
-    "en": "",
-    "es": ""
+    "en": "Save the whole tree or one branch with photos and labels. Share the PNG in your family chat. To print, choose a paper size and download a PDF on one or several pages.",
+    "es": "Guarda el árbol completo o una rama con fotos y nombres. Comparte el PNG en el chat familiar. Para imprimir, elige el tamaño de papel y descarga un PDF de una o varias páginas."
   },
   "Что ещё умеет Folkbranch": {
-    "en": "",
-    "es": ""
+    "en": "More you can do with Folkbranch",
+    "es": "Más cosas que puedes hacer con Folkbranch"
   },
   "Как узнать родство": {
-    "en": "",
-    "es": ""
+    "en": "Find your relationship",
+    "es": "Descubre el parentesco"
   },
   "Выберите себя на древе. Под портретами появятся подсказки «ваш дедушка», «ваша тётя».": {
-    "en": "",
-    "es": ""
+    "en": "Select yourself in the tree. Labels such as “your grandfather” and “your aunt” appear under portraits.",
+    "es": "Selecciónate en el árbol. Debajo de los retratos aparecerán etiquetas como «tu abuelo» o «tu tía»."
   },
   "10 языков интерфейса": {
-    "en": "",
-    "es": ""
+    "en": "Interface in 10 languages",
+    "es": "Interfaz en 10 idiomas"
   },
   "Русский, английский, испанский, каталанский и ещё шесть языков": {
-    "en": "",
-    "es": ""
+    "en": "Russian, English, Spanish, Catalan and six more",
+    "es": "Ruso, inglés, español, catalán y seis idiomas más"
   },
   "В бета-версии — украинский, польский, немецкий, французский, итальянский и бразильский португальский.": {
-    "en": "",
-    "es": ""
+    "en": "Ukrainian, Polish, German, French, Italian and Brazilian Portuguese are in beta.",
+    "es": "Ucraniano, polaco, alemán, francés, italiano y portugués de Brasil están en versión beta."
   },
   "Семейный календарь": {
-    "en": "",
-    "es": ""
+    "en": "Family calendar",
+    "es": "Calendario familiar"
   },
   "Добавьте дни рождения и годовщины в календарь телефона.": {
-    "en": "",
-    "es": ""
+    "en": "Add birthdays and anniversaries to your phone calendar.",
+    "es": "Añade cumpleaños y aniversarios al calendario de tu teléfono."
   },
   "Поиск по родству": {
-    "en": "",
-    "es": ""
+    "en": "Search by relationship",
+    "es": "Buscar por parentesco"
   },
   "Если не помните имя, попробуйте «жена Фёдора». По имени «Маша» можно найти Марию.": {
-    "en": "",
-    "es": ""
+    "en": "If you cannot remember a name, try “Fyodor’s wife”. You can also find Maria by searching for “Masha”.",
+    "es": "Si no recuerdas un nombre, prueba «esposa de Fiódor». También puedes encontrar a María buscando «Masha»."
   },
   "История изменений": {
     "en": "Change history",
     "es": "Historial de cambios"
   },
   "Узнайте, кто исправил дату. Можно вернуть прежние сведения об одном человеке.": {
-    "en": "",
-    "es": ""
+    "en": "See who changed a date and restore earlier information about a person.",
+    "es": "Consulta quién cambió una fecha y recupera los datos anteriores de una persona."
   },
   "Старые названия мест": {
-    "en": "",
-    "es": ""
+    "en": "Historical place names",
+    "es": "Nombres históricos de lugares"
   },
   "Запишите оба названия города, и по запросу «Царицын» найдётся Волгоград.": {
     "en": "",
