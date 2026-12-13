@@ -106,6 +106,15 @@ def main():
         output = output.replace('lang="en" href="/">English</a></div><div class="fb-credits"', 'lang="ru" href="/ru/">Русский</a></div><div class="fb-credits"')
         for tag in ['rel="canonical" href', 'property="og:url" content']:
             output = output.replace(tag+'="https://folkbranch.com/ru/"',tag+'="https://folkbranch.com'+prefix+'"')
+        # Google uses the domain root for the site name across all languages.
+        if lang == 'en':
+            website = {
+                '@context': 'https://schema.org', '@type': 'WebSite',
+                '@id': 'https://folkbranch.com/#website',
+                'url': 'https://folkbranch.com/', 'name': 'Folkbranch',
+            }
+            output = output.replace('</head>',
+                f'<script type="application/ld+json">{json.dumps(website)}</script>\n</head>', 1)
         output = output.replace('ru_RU', {'en':'en_GB','es':'es_ES','ca':'ca_ES'}[lang])
         # The Russian first-screen subset does not contain all Latin accents.
         output = re.sub(r'/assets/family/font-b66efadfa3\.[a-f0-9]+\.woff2','/assets/fonts/literata-latin-wght-normal.woff2',output)

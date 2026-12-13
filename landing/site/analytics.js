@@ -1,5 +1,5 @@
 // Landing-only analytics. No archive data, form values, query strings or referrers.
-// No request is made until the visitor explicitly allows measurement.
+// No analytics event is sent until the visitor explicitly allows measurement.
 (() => {
   const project = document.currentScript?.dataset.phProject
   if (!/^phc_[a-zA-Z0-9_-]+$/.test(project || '')) return
@@ -11,10 +11,10 @@
   const page = pieces[0] || 'home'
   const lang = ['en','es','ru','ca'].includes(document.documentElement.lang) ? document.documentElement.lang : locale
   const words = {
-    en: {description:'May we use PostHog in the EU to measure page views, clicks and scroll depth? We do not send archive contents or form text. You can change your choice at any time.', signal:'Your browser requests privacy, so analytics is off.', allow:'Allow analytics', reject:'Decline', choices:'Analytics choices', privacy:'Privacy'},
-    ca: {description:'Ens permets fer servir PostHog a la UE per mesurar les visites, els clics i el desplaçament per la pàgina? No enviem el contingut de l’arxiu ni el text dels formularis. Pots canviar d’opinió quan vulguis.', signal:'El navegador demana privadesa. L’analítica està desactivada.', allow:'Permet l’analítica', reject:'Rebutja', choices:'Opcions d’analítica', privacy:'Privadesa'},
-    es: {description:'¿Nos permites usar PostHog en la UE para medir visitas, clics y desplazamientos por la página? No enviamos contenido del archivo ni texto de formularios. Puedes cambiar tu elección cuando quieras.', signal:'Tu navegador solicita privacidad, por lo que la analítica está desactivada.', allow:'Permitir analítica', reject:'Rechazar', choices:'Opciones de analítica', privacy:'Privacidad'},
-    ru: {description:'Разрешить PostHog в ЕС измерять посещения, нажатия и глубину прокрутки? Мы не отправляем содержимое архива и текст форм. Вы можете изменить выбор в любой момент.', signal:'Ваш браузер запросил приватность, поэтому аналитика выключена.', allow:'Разрешить аналитику', reject:'Отклонить', choices:'Настройки аналитики', privacy:'Приватность'}
+    en: {description:'May we collect data on visits, clicks and scrolling?', signal:'Your browser requests privacy, so analytics is off.', allow:'Allow', reject:'Decline', choices:'Analytics choices', privacy:'Privacy'},
+    ca: {description:'Podem recollir dades sobre visites, clics i desplaçaments?', signal:'El navegador demana privadesa. L’analítica està desactivada.', allow:'Permet', reject:'Rebutja', choices:'Opcions d’analítica', privacy:'Privadesa'},
+    es: {description:'¿Podemos recoger datos sobre visitas, clics y desplazamientos?', signal:'Tu navegador solicita privacidad, por lo que la analítica está desactivada.', allow:'Permitir', reject:'Rechazar', choices:'Opciones de analítica', privacy:'Privacidad'},
+    ru: {description:'Разрешить сбор данных о посещениях, кликах и прокрутке?', signal:'Ваш браузер запросил приватность, поэтому аналитика выключена.', allow:'Разрешить', reject:'Отклонить', choices:'Настройки аналитики', privacy:'Приватность'}
   }[lang]
   const key = 'folkbranch-analytics-choice-v1'
   let choice = ''
@@ -89,7 +89,7 @@
     })
   }
   const style=document.createElement('style')
-  style.textContent='[data-fb-consent]{font:15px/1.45 system-ui,sans-serif;box-sizing:border-box}[data-fb-consent] *{box-sizing:border-box}[data-fb-consent] button{font:inherit;cursor:pointer;border:1px solid #6d5747;border-radius:8px;padding:.65rem 1rem;min-height:44px;background:#fffaf2;color:#30241d}[data-fb-consent] a{color:inherit;text-decoration:underline}#fb-consent-panel{position:fixed;z-index:2147483000;inset:auto 1rem 1rem auto;width:min(32rem,calc(100vw - 2rem));padding:1rem;border:1px solid #9c8773;border-radius:14px;background:#fffaf2;color:#30241d;box-shadow:0 8px 32px #0003}#fb-consent-panel p{margin:0 0 .8rem}#fb-consent-panel div{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}#fb-consent-choice{display:block;margin:1rem auto;background:transparent;color:inherit;border-color:currentColor}'
+  style.textContent='[data-fb-consent]{font:15px/1.45 system-ui,sans-serif;box-sizing:border-box}[data-fb-consent] *{box-sizing:border-box}[data-fb-consent] button{font:inherit;cursor:pointer;border:1px solid #6d5747;border-radius:8px;padding:.45rem .65rem;min-height:44px;background:#fffaf2;color:#30241d}[data-fb-consent] a{color:inherit;text-decoration:underline}#fb-consent-panel{position:fixed;z-index:2147483000;inset:auto 1rem 1rem auto;width:min(26rem,calc(100vw - 2rem));padding:12px;border:1px solid #9c8773;border-radius:14px;background:#fffaf2;color:#30241d;box-shadow:0 8px 32px #0003}#fb-consent-panel p{margin:0 0 .4rem}#fb-consent-panel div{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;justify-content:space-between;font-size:14px}#fb-consent-choice{display:block;margin:1rem auto;background:transparent;color:inherit;border-color:currentColor}'
   document.head.append(style)
   const panel=document.createElement('aside')
   panel.id='fb-consent-panel';panel.dataset.fbConsent='';panel.setAttribute('aria-label',words.choices);panel.hidden=true
@@ -107,5 +107,10 @@
   settings.addEventListener('click',()=>{panel.hidden=false;reject.focus()})
   if (privacySignal) { allow.disabled=true; enabled=false }
   else if (choice==='allow') begin()
-  if (!choice && !privacySignal) panel.hidden=false
+  if (!choice && !privacySignal) {
+    fetch('/analytics-policy', {credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer'})
+      .then(response => response.ok ? response.text() : '')
+      .then(policy => { if (!choice && policy === 'prompt') panel.hidden=false })
+      .catch(() => {}) // Manual opt-in remains available in the footer.
+  }
 })()
