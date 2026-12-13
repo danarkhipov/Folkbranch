@@ -101,14 +101,19 @@ def main():
             '<a href="/ru/" hreflang="ru" lang="ru">' + ('Russian' if lang == 'en' else 'Ruso') + '</a></div></details>', output, count=1, flags=re.S)
         output = re.sub(r'(<link rel="canonical" href=")https://folkbranch\.com/ru/',
                         r'\g<1>https://folkbranch.com' + prefix, output)
-        output = output.replace('<link rel="alternate" hreflang="x-default"',
-                                '<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/">\n<link rel="alternate" hreflang="x-default"', 1)
+        if 'hreflang="es"' not in output.split('</head>',1)[0]:
+            output = output.replace('<link rel="alternate" hreflang="x-default"',
+                                    '<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/">\n<link rel="alternate" hreflang="x-default"', 1)
         output = output.replace('content="https://folkbranch.com/ru/"', 'content="https://folkbranch.com' + prefix + '"')
+        output = output.replace('https://folkbranch.com/assets/family/cover.b5623e5d50.jpg',
+                                'https://folkbranch.com/assets/localized/' + lang + '/cover.jpg')
         output = re.sub(r'src="/assets/family/app\.[^"]+\.js"', 'src="scenes.js"', output, count=1)
         output = re.sub(r'<link\s+rel="preload"\s+as="image"[^>]*app-laptop-ancestors[^>]*>',
                         '<link rel="preload" as="image" href="art/laptop.webp" type="image/webp" fetchpriority="high">', output, count=1)
         directory = ROOT / 'build' / lang
         directory.mkdir(parents=True, exist_ok=True)
+        (directory / 'art').mkdir(exist_ok=True)
+        shutil.copyfile(ROOT / 'artwork' / lang / 'cover.jpg', directory / 'art' / 'cover.jpg')
         artwork = {'app-laptop-ancestors':'laptop', 'app-phone-map':'phone',
                    'classic':'classic', 'geno':'geno', 'legend':'legend'}
         def localize_picture(match):

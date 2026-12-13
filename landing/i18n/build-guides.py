@@ -67,9 +67,16 @@ for page in pages:
         output = re.sub(r'<a href="/[^"]+" hreflang="en" lang="en">In English</a>', '', output)
         output = re.sub(r'(<link rel="canonical" href=")https://folkbranch\.com/ru/',
                         r'\g<1>https://folkbranch.com' + prefix, output)
-        output = output.replace('<link rel="alternate" hreflang="x-default"',
-                                '<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/' + page + '/">\n<link rel="alternate" hreflang="x-default"', 1)
+        if 'hreflang="es"' not in output.split('</head>',1)[0]:
+            output = output.replace('<link rel="alternate" hreflang="x-default"',
+                                    '<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/' + page + '/">\n<link rel="alternate" hreflang="x-default"', 1)
         output = output.replace('content="https://folkbranch.com/ru/' + page + '/"', 'content="https://folkbranch.com' + prefix + page + '/"')
+        output = output.replace('https://folkbranch.com/assets/social-preview.png',
+                                'https://folkbranch.com/assets/localized/' + lang + '/cover.jpg')
+        output = output.replace('https://folkbranch.com/assets/family/cover.b5623e5d50.jpg',
+                                'https://folkbranch.com/assets/localized/' + lang + '/cover.jpg')
+        output = output.replace('property="og:image:width" content="1280"', 'property="og:image:width" content="1200"')
+        output = output.replace('property="og:image:height" content="640"', 'property="og:image:height" content="630"')
         directory = ROOT / 'build' / lang / page
         directory.mkdir(parents=True, exist_ok=True)
         (directory / 'index.html').write_text(output, encoding='utf-8')
