@@ -1059,9 +1059,9 @@
     "es": "Importar y exportar GEDCOM",
     "en_reviewed": true
   },
-  "Импорт и экспорт GEDCOM 5.5.1 и 7.0 · Folkbranch": {
-    "en": "Import and export GEDCOM 5.5.1 and 7.0 · Folkbranch",
-    "es": "Importar y exportar GEDCOM 5.5.1 y 7.0 · Folkbranch",
+  "Импорт GEDCOM 5.5.1 и 7.0, экспорт 5.5.1 · Folkbranch": {
+    "en": "Import GEDCOM 5.5.1 and 7.0, export 5.5.1 · Folkbranch",
+    "es": "Importar GEDCOM 5.5.1 y 7.0, exportar 5.5.1 · Folkbranch",
     "en_reviewed": true
   },
   "Импорт и экспорт GEDCOM: как перенести семейное древо": {
@@ -2517,6 +2517,11 @@
   "— когда нужно искать по мировым базам записей. В Folkbranch нет ни баз записей, ни ДНК.": {
     "en": "when you need to search the world’s records. Folkbranch has no record collections and no DNA.",
     "es": "— cuando necesitas buscar en bases de registros de todo el mundo. Folkbranch no tiene bases de registros ni ADN.",
+    "en_reviewed": true
+  },
+  "Кроме того, Cloudflare, через который работает сайт, считает посещения своим счётчиком Web Analytics: без cookie и только общими цифрами. Он работает независимо от вашего выбора выше.": {
+    "en": "Cloudflare, which serves the site, also counts visits with its own Web Analytics counter: no cookies, totals only. It runs whatever you choose above.",
+    "es": "Además, Cloudflare, que sirve el sitio, cuenta las visitas con su propio contador Web Analytics: sin cookies y solo con cifras totales. Funciona con independencia de lo que elija arriba.",
     "en_reviewed": true
   }
 }

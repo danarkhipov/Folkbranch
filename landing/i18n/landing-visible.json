@@ -1,5 +1,5 @@
 {
-  "Folkbranch — семейное древо и архив на своём сервере": {
+  "Folkbranch — бесплатное семейное древо и архив": {
     "en": "Folkbranch — Free Self-Hosted Family Tree & Archive",
     "es": "Folkbranch — Árbol genealógico y archivo familiar gratis"
   },
@@ -95,9 +95,9 @@
     "en": "and archive",
     "es": "y archivo"
   },
-  "Бесплатно составьте родословную. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": {
-    "en": "Build your family tree for free. Keep photos, documents and family stories on your computer or server. Your relatives can view the tree through a link without signing up.",
-    "es": "Crea tu árbol genealógico gratis. Guarda fotos, documentos y relatos familiares en tu ordenador o servidor. Tus familiares pueden verlo mediante un enlace sin registrarse."
+  "Folkbranch — бесплатная программа для родословной с открытым кодом. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": {
+    "en": "Folkbranch is free, open-source family tree software that you run on your own computer or server. Keep photos, documents and family stories in one archive. Your relatives can view the tree through a link without signing up.",
+    "es": "Folkbranch es un programa de árbol genealógico gratuito y de código abierto que funciona en tu ordenador o servidor. Guarda fotos, documentos y relatos familiares en un solo archivo. Tus familiares pueden ver el árbol mediante un enlace sin registrarse."
   },
   "Открыть демо Folkbranch": {
     "en": "Open Folkbranch demo",
@@ -1188,8 +1188,8 @@
     "es": "Instala Folkbranch una vez. Tus familiares podrán abrir el archivo en el navegador de un teléfono, tableta u ordenador."
   },
   "Загрузка": {
-    "en": "Loading",
-    "es": "Cargando"
+    "en": "Download",
+    "es": "Descarga"
   },
   "23 МБ": {
     "en": "23 MB",
