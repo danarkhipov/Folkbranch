@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parent
 SITE = ROOT.parent / 'site'
 CATALOG = json.loads((ROOT / 'landing-visible.json').read_text())
 CYRILLIC = re.compile(r'[А-Яа-яЁё]')
+# The message box placeholder lives in CSS, which the text translator skips.
+MESSAGE_CSS = r'content:"\421\43e\43e\431\449\435\43d\438\435"'
+MESSAGE = {'en': 'Message', 'es': 'Mensaje', 'ca': 'Missatge'}
+FAQ_LD = re.compile(r'<script type="application/ld\+json" id="faq-ld">.*?</script>\n?', re.S)
 ATTRIBUTES = {'data-who', 'alt', 'aria-label', 'placeholder', 'title', 'content'}
 
 
@@ -80,6 +84,20 @@ class Localize(HTMLParser):
             self.parts.append(html.escape(self.translate(data), quote=False))
 
 
+def with_faq(page):
+    """FAQPage markup made from the questions the page shows, so the two cannot differ."""
+    page = FAQ_LD.sub('', page)
+    plain = lambda part: ' '.join(html.unescape(re.sub(r'<[^>]+>', '', part)).split())
+    pairs = re.findall(r'<span class="fbfaq-q">(.*?)</span>.*?<div class="fbfaq-answer">(.*?)</div></details>', page, re.S)
+    if not pairs:
+        raise SystemExit('no FAQ questions found')
+    data = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': plain(q), 'acceptedAnswer': {'@type': 'Answer', 'text': plain(re.sub(r'</p>|<br>', ' ', a))}}
+        for q, a in pairs]}
+    block = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
+    return page.replace('</head>', f'<script type="application/ld+json" id="faq-ld">{block}</script>\n</head>', 1)
+
+
 def main():
     russian = SITE / 'ru/index.html'
     source = russian.read_text(encoding='utf-8')
@@ -89,6 +107,8 @@ def main():
             '<link rel="alternate" hreflang="ca" href="https://folkbranch.com/ca/">\n'
             '<link rel="alternate" hreflang="x-default"',1)
         russian.write_text(source,encoding='utf-8')
+    russian.write_text(with_faq(source), encoding='utf-8')
+    source = FAQ_LD.sub('', source)
     source = re.sub(r'<details class="locale">.*?</details>', '', source, flags=re.S)
     languages = ['en','es','ca']
     for key,value in json.loads((ROOT/'ca.json').read_text()).items():
@@ -99,7 +119,7 @@ def main():
         parser.feed(source)
         if parser.missing:
             raise SystemExit(f'{lang}: untranslated HTML strings: ' + repr(sorted(parser.missing)))
-        output = ''.join(parser.parts)
+        output = ''.join(parser.parts).replace(MESSAGE_CSS, 'content:"' + MESSAGE[lang] + '"')
         prefix = '/' if lang == 'en' else '/' + lang + '/'
         output = output.replace('href="/ru/" aria-current="page"', f'href="{prefix}" aria-current="page"')
         output = output.replace('href="/ru/', 'href="/').replace('?lang=ru','?lang='+lang)
@@ -163,7 +183,7 @@ def main():
             return '<picture>' + tag + '</picture>'
         output = re.sub(r'<picture\b[^>]*>.*?</picture>', localize_picture, output, flags=re.S)
         output = output.replace('art/laptop.webp', asset(ROOT / 'artwork' / lang / 'laptop.webp'))
-        (directory / 'index.html').write_text(output, encoding='utf-8')
+        (directory / 'index.html').write_text(with_faq(output), encoding='utf-8')
         print(f'{lang}: localized home built')
 
 

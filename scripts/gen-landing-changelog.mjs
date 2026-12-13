@@ -123,6 +123,7 @@ ${fonts}
 <meta property="og:description" content="${esc(L.description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${cover}">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${style}
 <link rel="stylesheet" href="/assets/releases.css">
