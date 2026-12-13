@@ -90,7 +90,7 @@ function page(lang, sections) {
 <h2>${esc(heading)}</h2>
 ${illustration(s.version)}
 <p>${esc(summary)}</p>
-<a class="release-link" href="https://github.com/danarkhipov/folkbranch/releases/tag/v${s.version}">${lang === 'ru' ? 'Версия' : lang === 'es' ? 'Versión' : 'Release'} ${s.version} ${lang === 'ru' ? 'на GitHub' : lang === 'es' ? 'en GitHub' : 'on GitHub'} <span aria-hidden="true">↗</span></a>
+<a class="release-link" href="https://github.com/danarkhipov/folkbranch/releases/tag/v${s.version}">${lang === 'ru' ? 'Версия' : lang === 'es' ? 'Versión' : 'Release'} ${s.version} ${lang === 'ru' ? 'на GitHub' : lang === 'es' ? 'en GitHub' : 'on GitHub'} <span aria-hidden="true">↗︎</span></a>
 </section>`
   }).join('\n')
   const latest = sections[0]

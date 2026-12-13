@@ -112,3 +112,10 @@ footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:4
 @container view (width >= 900px){
  .canvas :is(.m6,.genogram,.railway-install) a.guideLink{margin-inline:auto}
 }
+
+/* Keep expanded marker categories together without empty grid rows. */
+.canvas .badgePanel #badges.expanded{display:block;column-count:2;column-gap:16px;overflow:visible}
+.canvas .badgePanel #badges.expanded .badgeTopic{display:inline-block;width:100%;break-inside:avoid;margin:0 0 16px;vertical-align:top}
+@container view (min-width:900px){.canvas .badgePanel #badges.expanded{column-count:3}}
+@container view (max-width:599px){.canvas .badgePanel #badges.expanded{column-count:1}}
+.railway-install a strong{white-space:nowrap;word-break:normal;overflow-wrap:normal}
