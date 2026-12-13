@@ -15,7 +15,7 @@ try {
   const page=context.pages()[0], events=[]
   await page.route('**/*',async route=>{
     const request=route.request(), url=new URL(request.url())
-    if(url.hostname==='landing.invalid') return route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="en"><head><script defer data-ph-project="phc_test" src="/analytics.js"></script></head><body><header></header><main><section id="how"><a href="https://example.com/?token=private-marker">Example</a><button id="test">Test</button><input value="private-marker"></section></main><footer></footer></body></html>`})
+    if(url.hostname==='landing.invalid') return route.fulfill({contentType:'text/html',body:`<!doctype html><html lang="en"><head><script defer data-ph-project="phc_test" src="/analytics.js"></script></head><body><header></header><main><section id="how"><a href="https://example.com/?token=private-marker">Example</a><button id="test">Test</button><input value="private-marker"><audio id="listen"></audio></section></main><footer></footer></body></html>`})
     if(url.hostname==='eu.i.posthog.com') {
       if(request.method()==='OPTIONS')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST, OPTIONS','access-control-allow-headers':'content-type'}})
       assert.equal(request.method(),'POST')
@@ -38,6 +38,9 @@ try {
   await page.locator('#test').click()
   await page.waitForTimeout(200)
   assert(events.some(e=>e.event==='landing_action' && e.properties.action==='button'))
+  await page.locator('#listen').dispatchEvent('play')
+  await page.waitForTimeout(100)
+  assert(events.some(e=>e.event==='landing_action' && e.properties.action==='story_play'))
   await page.reload()
   await page.waitForTimeout(200)
   assert.equal(events.filter(e=>e.event==='$pageview').length,2,'Consent persists across reloads')

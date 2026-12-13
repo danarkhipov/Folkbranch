@@ -78,6 +78,11 @@
       }
       capture('landing_action',{section:moduleName(el),action,control:number})
     },true)
+    document.addEventListener('play',event=>{
+      const el=event.target
+      if (!(el instanceof HTMLAudioElement) || el.id !== 'listen') return
+      capture('landing_action',{section:moduleName(el),action:'story_play'})
+    },true)
     document.addEventListener('change',event=>{
       const el=event.target
       if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement) || el.closest('[data-fb-consent]')) return
