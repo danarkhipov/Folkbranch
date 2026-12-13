@@ -51,7 +51,18 @@ export function Hints() {
         setShown({ text: title, more: el.dataset.hint ?? '', left: r.left + r.width / 2, top: r.top, bottom: r.bottom })
       }, !el.matches('button') && el.closest('[data-card-row]') ? ROW_DELAY : DELAY)
     }
-    const touch = (e: PointerEvent) => { if (e.pointerType === 'touch') tapped.current = e.timeStamp }
+    // CSS :hover can persist after the synthetic mouse event. Resume on real movement, not a timer.
+    const resumeHover = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.timeStamp - tapped.current < AFTER_TAP) return
+      document.documentElement.removeAttribute('data-after-tap')
+      document.removeEventListener('pointermove', resumeHover, true)
+    }
+    const touch = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') return
+      tapped.current = e.timeStamp
+      document.documentElement.setAttribute('data-after-tap', '')
+      document.addEventListener('pointermove', resumeHover, true)
+    }
     const over = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return
       if (e.pointerType === 'mouse' && e.timeStamp - tapped.current < AFTER_TAP) return
@@ -72,6 +83,8 @@ export function Hints() {
     window.addEventListener('blur', hide)
     return () => {
       hide()
+      document.removeEventListener('pointermove', resumeHover, true)
+      document.documentElement.removeAttribute('data-after-tap')
       document.removeEventListener('pointerover', over)
       document.removeEventListener('pointerout', out)
       document.removeEventListener('pointerdown', touch, true)

@@ -403,7 +403,7 @@
 /* The size of a bar button is in a layer so the kit's size props (components/ui/button.tsx) win; the colours and states stay here. */
 @layer components { .bar-btn { height: var(--h-md); min-width: var(--h-md); padding: 0 9px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; cursor: pointer; white-space: nowrap; } }
 .bar-btn { color: var(--ink-soft); }
-@media (hover: hover) { .bar-btn:hover { background: #efe9dc; color: var(--ink); } }
+@media (hover: hover) { :where(html:not([data-after-tap])) .bar-btn:hover { background: #efe9dc; color: var(--ink); } }
 .menu-item { display: flex; width: 100%; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; text-align: left; color: var(--ink); cursor: pointer; }
 .menu-item:hover, .menu-item:focus-visible { background: #efe9dc; outline: none; }
 .bar-btn.on { background: var(--ink); color: #fffdf8; }
@@ -438,7 +438,7 @@ button:not(.bar-btn):is([aria-haspopup]:not([aria-haspopup="false"]), [role="com
   background: linear-gradient(var(--ink), var(--ink)) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box; box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent); }
 .assistant-entry::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-130%); background: linear-gradient(105deg, transparent 38%, rgb(255 226 190 / .34) 50%, transparent 62%); animation: ai-sheen 7s ease-in-out 1.5s infinite; }
 @keyframes ai-sheen { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
-@media (hover: hover) { .bar-btn.assistant-entry:hover { color: #fffdf8; background: linear-gradient(color-mix(in srgb, var(--ink) 80%, var(--accent)), color-mix(in srgb, var(--ink) 80%, var(--accent))) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box; box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 6px 20px color-mix(in srgb, var(--accent) 38%, transparent); } }
+@media (hover: hover) { :where(html:not([data-after-tap])) .bar-btn.assistant-entry:hover { color: #fffdf8; background: linear-gradient(color-mix(in srgb, var(--ink) 80%, var(--accent)), color-mix(in srgb, var(--ink) 80%, var(--accent))) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box; box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 6px 20px color-mix(in srgb, var(--accent) 38%, transparent); } }
 .bar-btn.assistant-entry:active { transform: scale(.97); }
 .bar-btn.assistant-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* Open: pressed in and filled with the accent, ringed like every filled button; the sheen rests. */
