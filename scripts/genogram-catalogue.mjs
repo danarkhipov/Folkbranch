@@ -19,6 +19,8 @@ const tiesFile = tiesAt < 0 ? null : args[tiesAt + 1]
 const file = args.filter((_, i) => tiesAt < 0 || (i !== tiesAt && i !== tiesAt + 1))[0]
 if (!file || (tiesAt >= 0 && !tiesFile)) { console.error('usage: node scripts/genogram-catalogue.mjs <catalogue.json> [--ties <relationships.json>]'); process.exit(1) }
 const categories = JSON.parse(readFileSync(file, 'utf8'))
+// iPadOS may draw these two arrows as colour emoji; U+FE0E asks for the text form.
+const textGlyph = (g) => q(g).replace(/[↗↔]/u, '$&\\uFE0E')
 
 // The app's words for who sees what: "readers" and "view links", not "guests".
 const appTerms = (s, lang) => (lang === 'ru'
@@ -164,7 +166,7 @@ if (tiesFile) {
       sayTie(t.labelEn, t.labelRu)
       sayTie(desc, appTerms(t.descriptionRu, 'ru'))
       const flags = [t.sensitive && 'sensitive: true', t.sensitiveWhileLiving && 'sensitiveWhileLiving: true'].filter(Boolean)
-      ties.push(`  { id: ${q(t.id)}, category: ${q(c.id)}, direction: ${q(t.direction)}, glyph: ${q(t.glyph)}${flags.length ? `, ${flags.join(', ')}` : ''}, line: ${lit(t.line)}, label: ${q(t.labelEn)}, description: ${q(desc)} },`)
+      ties.push(`  { id: ${q(t.id)}, category: ${q(c.id)}, direction: ${q(t.direction)}, glyph: ${textGlyph(t.glyph)}${flags.length ? `, ${flags.join(', ')}` : ''}, line: ${lit(t.line)}, label: ${q(t.labelEn)}, description: ${q(desc)} },`)
     }
   }
   if (clashes.length) { console.error(clashes.join('\n')); process.exit(1) }

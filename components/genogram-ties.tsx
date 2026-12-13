@@ -150,7 +150,7 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
           <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 text-sm">
             <div className="flex items-center gap-2.5">
               <TieSwatch kind={kind} way={way} width={36} height={12} />
-              <span className="min-w-0 break-anywhere">{way === 'mutual' ? `${nameOf(a)} ↔ ${nameOf(other)}` : way === 'forward' ? `${nameOf(a)} → ${nameOf(other)}` : `${nameOf(other)} → ${nameOf(a)}`}</span>
+              <span className="min-w-0 break-anywhere">{way === 'mutual' ? `${nameOf(a)} ↔\uFE0E ${nameOf(other)}` : way === 'forward' ? `${nameOf(a)} → ${nameOf(other)}` : `${nameOf(other)} → ${nameOf(a)}`}</span>
             </div>
             {kind && words.description(kind) && <p className="mt-2 text-xs leading-snug text-ink-soft">{words.description(kind)}</p>}
             <MarkerDetailList value={details} />

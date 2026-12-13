@@ -283,7 +283,7 @@
 .pcard .yr { font-size: calc(14px * var(--lbl, 1)); line-height: 1.3; color: #5c564a; margin-top: 2px; font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere; }
 /* An ISO date (1976-03-14) never breaks inside; the pair breaks only at the dash, which the .d spans keep apart. Any other date text wraps as before. */
 .pcard .yr .d { white-space: nowrap; }
-.pcard .rel { font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; margin-top: 3px; padding: 0 7px; border-radius: 10px; width: max-content; max-width: 166px; padding: 0 6px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pcard .rel { font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; margin-top: 3px; padding: 0 7px; border-radius: 10px; width: max-content; max-width: 166px; padding: 0 6px; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .pcard .rel.me { color: var(--accent); background: #fffdf8; }
 /* The rare label longer than three lines shows whole while the card is under the cursor or in focus, above its neighbours. */
 .pcard:hover .rel, .pcard:focus-within .rel { -webkit-line-clamp: unset; position: relative; z-index: 1; }

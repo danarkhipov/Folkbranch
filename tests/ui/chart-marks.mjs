@@ -122,7 +122,7 @@ for (const lang of ['es', 'ca', 'en']) {
   ok('relationship line: Close bond uses two rails', await line.locator('.tie-stroke').count() === 2)
   const at = await hit.evaluate((el) => { const p = el.getPointAtLength(el.getTotalLength() / 2).matrixTransform(el.getScreenCTM()); return { x: p.x, y: p.y } })
   await page.mouse.move(at.x, at.y)
-  await page.getByRole('tooltip').filter({ hasText: /Marktest.*↔.*Marktest.*Close bond/ }).waitFor()
+  await page.getByRole('tooltip').filter({ hasText: /Marktest.*↔\uFE0E?.*Marktest.*Close bond/ }).waitFor()
   await page.mouse.click(at.x, at.y)
   // On the page at one size, whatever the zoom: beside the line, clear of both portraits and names.
   const bar = page.locator('.tie-bar')

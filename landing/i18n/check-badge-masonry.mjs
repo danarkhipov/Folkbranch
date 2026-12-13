@@ -22,15 +22,8 @@ try {
     assert(result.expanded && result.cards.length > 1, `${path} ${viewport.width}: not expanded`)
     assert(result.cards.every(c=>c.left>=result.root.left-1 && c.right<=result.root.right+1), `${path} ${viewport.width}: card outside catalogue`)
     assert(result.gaps.every(g=>g>=-1 && g<=20), `${path} ${viewport.width}: vertical gaps ${result.gaps}`)
-    const railway = await page.locator('.railway-install a').evaluate(el=>{const t=el.querySelector('strong'),r=t.getBoundingClientRect();return {width:r.width,scroll:t.scrollWidth,lines:r.height/parseFloat(getComputedStyle(t).lineHeight),arrow:!!el.querySelector('svg:last-child')}})
+    const railway = await page.locator('.railway-install a').evaluate(el=>{const t=el.querySelector('strong'),r=t.getBoundingClientRect();return {width:r.width,scroll:t.scrollWidth,lines:r.height/parseFloat(getComputedStyle(t).lineHeight),arrow:!!el.querySelector(':scope > .fb-ext:last-child')}})
     assert(railway.width >= railway.scroll-1 && railway.lines < 1.5 && railway.arrow, `${path} ${viewport.width}: ${JSON.stringify(railway)}`)
-    const emojiArrows = await page.evaluate(() => {
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-      let n, count=0
-      while ((n=walker.nextNode())) if (!n.parentElement?.closest('script,style') && /↗(?!\uFE0E)/u.test(n.nodeValue ?? '')) count++
-      return count
-    })
-    assert.equal(emojiArrows, 0, `${path}: arrows need text presentation`)
     console.log(path, viewport.width, `columns=${result.columns}`)
     await context.close()
   }

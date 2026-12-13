@@ -264,6 +264,30 @@ describe('links and images', () => {
   })
 })
 
+describe('marks in page text', () => {
+  // Characters with an emoji form whose default is text: iPadOS may still draw them in colour, the arrow of external
+  // links did. A drawn icon (.fb-ext) takes their place; where only text will do, U+FE0E follows the character.
+  const risky = /(?!\p{Emoji_Presentation})(?![0-9#*©®])(?:\p{Extended_Pictographic}|[\u2194-\u2199\u21a9\u21aa])(?!\ufe0e)/gu
+  const textFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name)
+    return e.isDirectory() ? textFiles(p) : /\.(html|js|css|txt|xml|json|svg)$/.test(e.name) ? [p] : []
+  })
+
+  it('has no character that may turn into an emoji anywhere on the site', () => {
+    const found = textFiles(ROOT).flatMap((f) => [...decode(fs.readFileSync(f, 'utf8')).matchAll(risky)].map((m) => `${rel(f)}: ${m[0]}`))
+    expect(found).toEqual([])
+  })
+
+  it('draws the external-link icon for the eye only', () => {
+    let seen = 0
+    for (const p of pages) for (const t of tags(p.html, 'span').filter((x) => attr(x, 'class') === 'fb-ext')) {
+      seen++
+      expect(attr(t, 'aria-hidden'), p.rel).toBe('true')
+    }
+    expect(seen).toBeGreaterThan(0)
+  })
+})
+
 describe('404 page', () => {
   it('is kept out of search results', () => {
     const html = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8')

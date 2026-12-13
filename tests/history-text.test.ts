@@ -62,7 +62,7 @@ describe('a relationship line in the details', () => {
     expect(d).toEqual([{ label: 'Направление', before: null, after: 'В обе стороны' }, { label: 'Годы', before: null, after: expect.stringContaining('1917') }, { label: 'Заметка', before: null, after: 'Спорили о наследстве мастерской' }])
     const forward = changeDetails([tie(null, { aId: 'a', bId: 'b', kind: 'conflict', direction: 'forward' })], names)
     expect(forward).toEqual([{ label: 'Направление', before: null, after: 'От: Анна, к: Борис' }])
-    expect(JSON.stringify([d, forward])).not.toMatch(/[→↔]/)
+    expect(JSON.stringify([d, forward])).not.toMatch(/[→↔]/u)
   })
 
   it('shows a changed line as the field before and after', () => {

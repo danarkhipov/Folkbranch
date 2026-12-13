@@ -10,6 +10,7 @@
  --fb-control:11px;--fb-group:16px;--fb-card:20px;--fb-round:50%;--fb-hit:44px;
  --fb-lift:0 4px 12px #55341d12;--fb-float:0 12px 32px #100c0938;
  --fb-surface:var(--fb-paper);--fb-text:var(--fb-ink);--fb-border:var(--fb-rule);
+ --fb-ext:url(/assets/external.svg);
  --fb-action:var(--fb-clay);--fb-over:var(--fb-clay-hover);--fb-on:var(--fb-leaf)
 }
 body{--paper:var(--fb-paper);--ink:var(--fb-ink);--line:var(--fb-rule);--soft:var(--fb-muted);--accent:var(--fb-clay);--accent-d:var(--fb-clay-hover);--card:var(--fb-leaf)}
@@ -119,3 +120,28 @@ footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:4
 @container view (min-width:900px){.canvas .badgePanel #badges.expanded{column-count:3}}
 @container view (max-width:599px){.canvas .badgePanel #badges.expanded{column-count:1}}
 .railway-install a strong{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+
+/* The mark for a link that leaves the page. It is drawn, not typed: iPadOS shows the arrow character as a colour emoji. */
+/* To the line breaker it is text (a word joiner), so it never leaves the last word of its label. The drawing sits on an
+   out-of-flow box of its own: Safari leaves stray bars round a mask put straight on an inline box. */
+.fb-ext{position:relative;padding-inline-start:1.2em;white-space:nowrap}
+.fb-ext::before{content:"\2060"}
+.fb-ext::after{content:"";position:absolute;inset-inline-end:0;top:50%;width:.9em;height:.9em;margin-top:-.45em;background:currentColor;-webkit-mask:var(--fb-ext) center/contain no-repeat;mask:var(--fb-ext) center/contain no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* Buttons that end in the mark lay their label out as text: as flex items the mark would stand beside a two-line label. */
+.release .release-link,.canvas #install .manual>a{display:inline-block;line-height:24px}
+@media(forced-colors:active){.fb-ext::after{background:LinkText}}
+
+/* Buttons and links never split a word. A label longer than its box wraps between words, in even lines. */
+:where(a,button,summary){hyphens:none;overflow-wrap:normal;word-break:normal}
+.fb-button,.btn,.canvas a.guideLink,.canvas .badgePanel .catalog,.canvas .m12 .founder .contributors,.release .release-link,.canvas .manual>a{text-wrap:balance}
+header a,footer a,.install-direct{white-space:nowrap}
+/* With larger text the guide header takes a second row instead of pushing the language switch off the screen. */
+header.top{flex-wrap:wrap}
+.fbfaq-v3 .fbfaq-num{white-space:nowrap}
+.fbfaq-v3 .fbfaq-list summary{grid-template-columns:minmax(24px,max-content) minmax(0,1fr) 24px}
+.fbfaq-v3 .fbfaq-q{overflow-wrap:break-word}
+/* Two footer columns as wide as their longest link, so "Agents and MCP" keeps to one line. */
+footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-content,1fr))}
+@media(max-width:389px){
+ .canvas a.guideLink,.canvas .badgePanel .catalog,.release .release-link{gap:6px;padding-inline:10px}
+}

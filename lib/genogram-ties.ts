@@ -164,8 +164,8 @@ export function uniteTies(keep: Tie[], add: Tie[]): Tie[] {
 export const tieYears = markerYears
 
 /** The arrow to write beside the other person's name on `fromPersonId`'s card: → when the tie runs from them, ← when it runs to them, ↔ when mutual. */
-export function tieDirectionWords(t: Pick<Tie, 'aId' | 'bId' | 'direction'>, fromPersonId: string): '→' | '←' | '↔' {
-  if (t.direction === 'mutual') return '↔'
+export function tieDirectionWords(t: Pick<Tie, 'aId' | 'bId' | 'direction'>, fromPersonId: string): '→' | '←' | '↔\uFE0E' {
+  if (t.direction === 'mutual') return '↔\uFE0E'
   return t.bId === fromPersonId && t.aId !== fromPersonId ? '←' : '→'
 }
 
