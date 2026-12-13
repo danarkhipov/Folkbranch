@@ -97,6 +97,14 @@ export function setFocus(userId: string, clientId: string, focusId: string | nul
   }
 }
 
+const revoked = new Set<(userId: string) => void>()
+export function onAccessRevoked(fn: (userId: string) => void) { revoked.add(fn); return () => { revoked.delete(fn) } }
+/** A fresh connection will go through the new role check. */
+export function revokeLiveAccess(userId: string) {
+  for (const fn of revoked) fn(userId)
+  for (const c of hub.clients) if (c.userId === userId) leave(c)
+}
+
 const writers = new Set<() => void>()
 /** Work kept in memory that belongs in the archive (pages edited together) registers here, to be written before a copy is made or the server stops. */
 export function onWriteOut(fn: () => void) { writers.add(fn); return () => { writers.delete(fn) } }

@@ -575,7 +575,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
         <PageIconButton size="title" icon={meta?.icon} canEdit={canEdit && !!meta} onPick={(icon) => meta && actions.icon(meta, icon)} />
         <div className="min-w-0 flex-1">
           {canEdit
-            ? <GrowText value={title} data-page-title="" autoFocus={focusTitle} aria-label={t('Title_name')} placeholder={t('Untitled')} readOnly={!!offer} onChange={(e) => { setTitle(e.target.value); latestTitle.current = e.target.value; if (collab) { typeTitle(e.target.value); onEdited?.() } else schedule() }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
+            ? <GrowText value={title} maxLength={1000} data-page-title="" autoFocus={focusTitle} aria-label={t('Title_name')} placeholder={t('Untitled')} readOnly={!!offer} onChange={(e) => { setTitle(e.target.value); latestTitle.current = e.target.value; if (collab) { typeTitle(e.target.value); onEdited?.() } else schedule() }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} />
             : <ReadText value={title} />}
         </div>
         {collab && <Collaborators awareness={collab.awareness} />}

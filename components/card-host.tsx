@@ -6,7 +6,7 @@ import { useSelectedId } from '@/lib/selection'
 import type { SearchHit } from './person-pickers'
 
 const PersonPanelLazy = dynamic(() => import('./person-panel').then((m) => m.PersonPanel), { ssr: false })
-/** The card itself once its code has come (it is fetched while the chart is looked at): a lazy component still takes a render to resolve, and the card's first frame waits for it. */
+/** The card itself once its code has come (it is fetched when a card is hovered or focused): a lazy component still takes a render to resolve, and the card's first frame waits for it. */
 let loadedPanel: typeof PersonPanelLazy | null = null
 export const loadPanel = () => import('./person-panel').then((m) => { loadedPanel = m.PersonPanel })
 

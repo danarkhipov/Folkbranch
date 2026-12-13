@@ -9,8 +9,8 @@ import { personName, shownTags, type Person, type Place, type Sex } from '../typ
 import { listPlaces } from './places'
 import { archiveLang, tell, viewerLangNow } from './app-config'
 import { seesOnlyPublic, type Actor } from './core'
-import { listAllMedia } from './media'
-import { readablePages } from './pages'
+import { searchableMedia } from './media'
+import { iterateReadablePages } from './pages'
 import { getGraph } from './people'
 import { listStories } from './stories'
 
@@ -47,17 +47,17 @@ function buildDocs(actor: Actor): SearchDoc[] {
   const people = getGraph(actor).persons.filter((p) => !p.hidden)
   const places = listPlaces(actor)
   const docs = new Map(people.map((p): [string, SearchDoc] => [p.id, { id: p.id, fields: personFields(p, places) }]))
-  for (const page of readablePages(actor)) {
+  for (const page of iterateReadablePages(actor)) {
     const doc = docs.get(page.personId)
     if (!doc) continue
     if (page.title) doc.fields.push({ key: 'pageTitle', label: tell('Biography'), text: page.title, tab: 'pages', weight: 0.6, refId: page.id })
     const text = plain(blocksToMarkdown(JSON.parse(page.content)))
     if (text) doc.fields.push({ key: 'page', label: tell('Biography'), text, tab: 'pages', weight: 0.5, refId: page.id })
   }
-  for (const m of listAllMedia(actor, 100_000)) {
+  for (const m of searchableMedia(actor)) {
     const text = noLinks([m.caption, m.date, m.place].filter(Boolean).join(', '))
     if (!text) continue
-    for (const t of m.tags) docs.get(t.personId ?? '')?.fields.push({ key: 'photo', label: tell('Photos_short'), text, tab: 'photos', weight: 0.5, refId: m.id })
+    for (const personId of m.personIds) docs.get(personId ?? '')?.fields.push({ key: 'photo', label: tell('Photos_short'), text, tab: 'photos', weight: 0.5, refId: m.id })
   }
   // Someone's own words stay among people, as they do in the card.
   if (!actor.tokenId && !actor.assistant) {

@@ -49,6 +49,8 @@ function dirtyMark(user: string, page: string, value?: boolean) {
 
 export function openDoc(pageId: string, user: { id: string; name: string; color: string }, onReset: () => void, opts: { quiet?: boolean } = {}): DocHandle {
   const doc = new Y.Doc()
+  // A closing editor may still be sending its last edits when this tab reopens the same page.
+  const connectionId = `${clientId}-${doc.clientID}`
   const awareness = new Awareness(doc)
   const listeners = new Set<() => void>()
   const tell = () => listeners.forEach((l) => l())
@@ -60,6 +62,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   let sending = false
   let attempt = 0
   let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let delayedWrite: ReturnType<typeof setTimeout> | undefined
   let sendTimer: ReturnType<typeof setTimeout> | undefined
   let awarenessTimer: ReturnType<typeof setTimeout> | undefined
   let changedClients = new Set<number>()
@@ -105,13 +108,13 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   })
 
   async function post(body: Record<string, unknown>, keepalive = false) {
-    const res = await fetch(`/api/v1/sync/doc/${encodeURIComponent(pageId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: clientId, epoch, ...body }), keepalive })
+    const res = await fetch(`/api/v1/sync/doc/${encodeURIComponent(pageId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client: connectionId, epoch, ...body }), keepalive })
     if (!res.ok) throw await errorOf(res)
     return res.json()
   }
 
   async function send(): Promise<void> {
-    if (sending || !connected || !epoch || !waiting.length || destroyed) return
+    if (sending || delayedWrite !== undefined || !connected || !epoch || !waiting.length || destroyed) return
     // This page and the server may not write to each other now (an update or a rollback): what is typed waits, here and in IndexedDB.
     if (!writesAllowed()) { report(); return }
     sending = true
@@ -135,10 +138,14 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
       if ((e as { status?: number }).status === 409) { reconnect(); return }
       // Refused for the version: kept; sent when the versions agree (subscribeUpdate below), or by the reloaded page.
       if (why === 'upgrade') return
-      if (why === 'rejected') error = (e as Error).message
+      if (why !== 'transient') { error = (e as Error).message; return }
       attempt++
-      clearTimeout(retryTimer)
-      retryTimer = setTimeout(() => void send(), retryDelay(attempt, { retryAfter: (e as { retryAfter?: number }).retryAfter }))
+      // More typing and reconnects must not bypass the server's Retry-After.
+      delayedWrite = setTimeout(() => {
+        delayedWrite = undefined
+        void send()
+      }, retryDelay(attempt, { retryAfter: (e as { retryAfter?: number }).retryAfter }))
+      return
     } finally {
       report()
     }
@@ -175,7 +182,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   function connect() {
     if (destroyed || source) return
     const sv = b64(Y.encodeStateVector(doc))
-    source = new EventSource(`/api/v1/sync/doc/${encodeURIComponent(pageId)}?client=${encodeURIComponent(clientId)}&sv=${encodeURIComponent(sv)}`)
+    source = new EventSource(`/api/v1/sync/doc/${encodeURIComponent(pageId)}?client=${encodeURIComponent(connectionId)}&sv=${encodeURIComponent(sv)}`)
     source.addEventListener('init', (e) => {
       const data = JSON.parse((e as MessageEvent).data) as { epoch: string; update: string; stateVector: string; awareness?: string; server?: { build: string; protocol: number; min: number; max: number } }
       sawServer(data.server ?? null)
@@ -232,7 +239,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   function destroy() {
     if (destroyed) return
     destroyed = true
-    clearTimeout(retryTimer); clearTimeout(sendTimer); clearTimeout(awarenessTimer)
+    clearTimeout(retryTimer); clearTimeout(delayedWrite); clearTimeout(sendTimer); clearTimeout(awarenessTimer)
     offVersion()
     // The others stop seeing this cursor at once, not after the half-minute timeout.
     if (connected && epoch) { removeAwarenessStates(awareness, [doc.clientID], 'local'); void post({ awareness: b64(encodeAwarenessUpdate(awareness, [doc.clientID])) }, true).catch(() => {}) }

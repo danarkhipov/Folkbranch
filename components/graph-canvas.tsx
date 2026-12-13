@@ -68,6 +68,9 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     const tieWords = useTieWords()
     const marks = useMemo(() => chartMarks(drawn.persons, kindById, layers), [drawn, kindById, layers])
     const { canvas, world, clipped, shown, center } = view
+    // Keep keyboard order stable across pans. Hover and selection reuse the current window.
+    const order = useMemo(() => new Map(graph.persons.map((p, i) => [p.id, i])), [graph.persons])
+    const cardIds = useMemo(() => [...shown.cards].sort((a, b) => order.get(a)! - order.get(b)!), [shown.cards, order])
     const light = useChartLight(layout, pathIds, groupIds, view.isFar)
     const { kin, near: hoverKin, wave, fromMe, active: lit, hotPairs, lightMode, childNote, hoverSoon, setHoverFamily } = light
     // While a move takes the view to a person, much of a large chart is still on the page; the glow of their family waits for the
@@ -239,9 +242,10 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
             <TieLines ties={visibleTies} hotPairs={litPairs} hoverId={hoveredPerson} selected={selectedTieId ?? null} people={byId} />
             <HitTails edges={shown.edges} acts={acts} />
           </svg>
-          {graph.persons.map((p) => {
-            const c = layout.cards.get(p.id)
-            if (!c || !shown.cards.has(p.id)) return null
+          {cardIds.map((id) => {
+            const p = byId.get(id)
+            const c = layout.cards.get(id)
+            if (!p || !c) return null
             const k = kin?.get(p.id)
             const tieEnd = litEnds.has(p.id)
             const isActive = active?.has(p.id) || tieEnd

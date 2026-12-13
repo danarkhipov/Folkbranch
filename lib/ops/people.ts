@@ -9,7 +9,7 @@ import { Actor, Changes, can, mutate, newId, OpError, requireRole, seesOnlyPubli
 import { say } from './app-config'
 import { reconcile } from './merge'
 import { subgraph } from '../graph/select'
-import { assertAgentKeepsVisibility, hiddenFor, hiddenIn, isPrivate, maskPerson } from './privacy'
+import { assertAgentKeepsVisibility, hiddenFor, isPrivate, maskPerson } from './privacy'
 import { renameChronicleMentions } from './chronicle-mentions'
 import { checkMarkers } from './marker-check'
 import { impossibleDate } from './date-range'
@@ -122,7 +122,11 @@ export function getGraph(actor: Actor): Graph {
 }
 
 /** Everyone masked for this person. */
-export const hiddenPeople = (actor: Actor) => hiddenIn(actor, maskedGraph(actor))
+export function hiddenPeople(actor: Actor) {
+  const hidden = new Set<string>()
+  if (seesOnlyPublic(actor)) for (const p of wholeGraph().graph.persons) if (hiddenFor(actor, p)) hidden.add(p.id)
+  return hidden
+}
 
 /** Whether this person may know that someone has a card open. Asked often, so it builds no graph. */
 export function canSeePerson(actor: Actor, id: string) {

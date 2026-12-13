@@ -30,6 +30,13 @@ function row(id: string) {
   return r
 }
 
+// Cursor and text updates need the same access check, without fetching the page body.
+export function assertPageVisible(actor: Actor, id: string) {
+  const page = getDb().select({ personId: schema.pages.personId }).from(schema.pages).where(eq(schema.pages.id, id)).get()
+  if (!page) throw new OpError(404, 'not found')
+  assertPersonVisible(actor, page.personId)
+}
+
 export function getPage(actor: Actor, id: string): Page {
   const page = row(id)
   assertPersonVisible(actor, page.personId)
@@ -54,10 +61,20 @@ function scrubMentions(hidden: Set<string>, content: string) {
 }
 
 /** Every page this actor may read, for searching across them. */
-export function readablePages(actor: Actor): Page[] {
+export function* iterateReadablePages(actor: Actor): Generator<Page> {
   const hidden = hiddenPeople(actor)
-  const rows = getDb().select().from(schema.pages).all().filter((p) => !hidden.has(p.personId))
-  return rows.map((p) => ({ ...p, icon: normalizeIcon(p.icon), content: seesOnlyPublic(actor) ? scrubMentions(hidden, p.content) : p.content }))
+  const rows = getDb().$client.prepare(`
+    select id, person_id as personId, parent_page_id as parentPageId, title, icon, position, content, updated_at as updatedAt
+    from pages
+  `).iterate() as Iterable<Page>
+  for (const p of rows) {
+    if (hidden.has(p.personId)) continue
+    yield { ...p, icon: normalizeIcon(p.icon), content: seesOnlyPublic(actor) ? scrubMentions(hidden, p.content) : p.content }
+  }
+}
+
+export function readablePages(actor: Actor): Page[] {
+  return [...iterateReadablePages(actor)]
 }
 
 export function insertPage(c: Changes, input: { personId: string; title: string; content?: unknown; icon?: string; parentPageId?: string | null; position?: number }) {

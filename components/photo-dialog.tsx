@@ -244,10 +244,10 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
         open={full}
         close={() => setFull(false)}
         plugins={[Zoom]}
-        slides={(list ?? [id]).map((x) => ({ src: mediaUrl(x) }))}
+        slides={full ? (list ?? [id]).map((x) => ({ src: mediaUrl(x) })) : []}
         index={list ? index : 0}
         on={{ view: ({ index: i }) => list && setIndex(i) }}
-        carousel={{ finite: !list || list.length < 2 }}
+        carousel={{ preload: 1, finite: !list || list.length < 2 }}
       />
     </div>
   )

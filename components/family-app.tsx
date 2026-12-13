@@ -4,6 +4,7 @@ import { UndoKeys } from './undo-keys'
 import { SaveTrouble } from './save-trouble'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import dynamic from 'next/dynamic'
+import { preload } from 'react-dom'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, UserPlus, type LucideIcon } from 'lucide-react'
@@ -17,7 +18,7 @@ import { setLegendOpen, useLegendOpen } from '@/lib/legend-open'
 import { ConnectionNotice, MainBar, AssistantEntry, BottomRow, PendingWrites, ViewBar, ViewTools, type Side } from './chart-bars'
 import { useChartScope } from './chart-scope'
 import { CardHost, loadPanel } from './card-host'
-import { SettingsDialog, loadSettings } from './settings/settings-host'
+import { SettingsDialog } from './settings/settings-host'
 import { selectPerson } from '@/lib/selection'
 import type { GuideSection } from './feature-guide'
 import { Button } from '@/components/ui/button'
@@ -77,6 +78,8 @@ const NARROW = 960
 /** Long enough to read and to reach the button in it from the keyboard; it stays while in use. */
 
 export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, providers, assistant, assistantShown: assistantPref = true }: Props) {
+  // Start the authenticated graph request while scripts and translations are still arriving.
+  preload('/api/v1/graph', { as: 'fetch', crossOrigin: 'anonymous' })
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
@@ -202,11 +205,18 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   const [importing, setImporting] = useState(false)
   const [printing, setPrinting] = useState(false)
   const [dropped, setDropped] = useState<File[] | null>(null)
-  // The windows a person is likely to open next are fetched while they look at the chart, so one replaces another with no empty moment between.
+  // Wait for interest in a card. A visitor looking at the chart need not download the editor.
   useEffect(() => {
-    const warm = () => { performance.mark('folkbranch-warm'); void import('./import-dialog'); void import('./quick-add'); void loadSettings(); void import('./text-dialog'); void loadPanel(); void import('./person-pickers') }
-    const id = typeof requestIdleCallback === 'function' ? requestIdleCallback(warm, { timeout: 2500 }) : (setTimeout(warm, 800) as unknown as number)
-    return () => { if (typeof cancelIdleCallback === 'function') cancelIdleCallback(id); else clearTimeout(id) }
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return
+    const controller = new AbortController()
+    const warm = (event: Event) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.pcard')) return
+      controller.abort()
+      void loadPanel()
+    }
+    for (const type of ['pointerover', 'focusin']) document.addEventListener(type, warm, { signal: controller.signal })
+    return () => controller.abort()
   }, [])
   useFileDrop(me.role !== 'reader', (files) => { setDropped(files); setImporting(true) })
   const [rootsBelow, setRootsBelow] = useState(true)
@@ -460,7 +470,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     <>
     <App.Provider value={ctx}>
       <Presence.Provider value={present}>
-    {aiOn && !assistant.ready && <AssistantSetup state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
+    {aiOn && !assistant.ready && assistantUsed && <AssistantSetup state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
     {aiOn && assistant.ready && assistantUsed && <AssistantPanel open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
       <div id={SHELL_ID} className="app-shell">
       <ConnectionNotice t={t} />

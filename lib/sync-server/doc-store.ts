@@ -15,12 +15,12 @@
  *    epoch keeps its own copy aside (the recovery list) instead of merging two unrelated states.
  */
 import { createHash } from 'node:crypto'
-import { and, eq, inArray, lte } from 'drizzle-orm'
+import { and, eq, inArray, lte, ne } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 import * as Y from 'yjs'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import { getDb, schema } from '@/lib/db'
-import { onAnnounce, onPagesReplaced, onWriteOut } from '@/lib/live'
+import { onAccessRevoked, onAnnounce, onPagesReplaced, onWriteOut } from '@/lib/live'
 import { SERVER } from '@/lib/sync/protocol'
 import type { Actor } from '@/lib/ops/core'
 import { updatePage } from '@/lib/ops/pages'
@@ -68,8 +68,8 @@ const hash = (s: string) => createHash('sha256').update(s).digest('base64url')
 const b64 = (u: Uint8Array) => Buffer.from(u).toString('base64')
 export const fromB64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64'))
 
-function pageRow(pageId: string) {
-  return getDb().select({ content: schema.pages.content, title: schema.pages.title, updatedAt: schema.pages.updatedAt }).from(schema.pages).where(eq(schema.pages.id, pageId)).get()
+function pageRow(pageId: string, changedSince?: number) {
+  return getDb().select({ content: schema.pages.content, title: schema.pages.title, updatedAt: schema.pages.updatedAt }).from(schema.pages).where(and(eq(schema.pages.id, pageId), changedSince === undefined ? undefined : ne(schema.pages.updatedAt, changedSince))).get()
 }
 
 /** The stored state that matches the JSON on disk, made from the JSON when missing or unreadable; the JSON's own change applied if it moved. */
@@ -150,8 +150,8 @@ function broadcast(live: LiveDoc, update: Uint8Array, except?: string) {
 
 /** The page's JSON was written by something else (an undo, an agent, an older page): the change is merged into the live state. */
 function reconcile(live: LiveDoc) {
-  const page = pageRow(live.pageId)
-  if (!page || page.updatedAt === live.pageUpdatedAt) return
+  const page = pageRow(live.pageId, live.pageUpdatedAt)
+  if (!page) return
   live.pageUpdatedAt = page.updatedAt
   const row = getDb().select().from(schema.pageYdocs).where(eq(schema.pageYdocs.pageId, live.pageId)).get()
   if (row && row.jsonHash === hash(page.content) && row.epoch === live.epoch) return
@@ -239,16 +239,29 @@ function drop(live: LiveDoc) {
 export function join(pageId: string, client: DocClient, stateVector?: Uint8Array) {
   const live = load(pageId)
   clearTimeout(live.unload)
-  live.clients.set(client.id, { ...client, awarenessIds: new Set() })
+  const previous = live.clients.get(client.id)
+  const connection = { ...client, awarenessIds: new Set<number>() }
+  live.clients.set(client.id, connection)
+  if (previous) {
+    try { previous.close() } catch {}
+    awarenessProtocol.removeAwarenessStates(live.awareness, [...previous.awarenessIds], 'server')
+  }
   const states = [...live.awareness.getStates().keys()]
-  client.send('init', {
-    server: SERVER,
-    epoch: live.epoch,
-    update: b64(Y.encodeStateAsUpdate(live.doc, stateVector)),
-    stateVector: b64(Y.encodeStateVector(live.doc)),
-    ...(states.length ? { awareness: b64(awarenessProtocol.encodeAwarenessUpdate(live.awareness, states)) } : {}),
-  })
+  try {
+    client.send('init', {
+      server: SERVER,
+      epoch: live.epoch,
+      update: b64(Y.encodeStateAsUpdate(live.doc, stateVector)),
+      stateVector: b64(Y.encodeStateVector(live.doc)),
+      ...(states.length ? { awareness: b64(awarenessProtocol.encodeAwarenessUpdate(live.awareness, states)) } : {}),
+    })
+  } catch (e) { leave(pageId, client.id); throw e }
+  return () => { if (live.clients.get(client.id) === connection && hub.get(pageId) === live) leave(pageId, client.id) }
 }
+
+onAccessRevoked((userId) => {
+  for (const live of hub.values()) for (const c of live.clients.values()) if (c.userId === userId) leave(live.pageId, c.id)
+})
 
 export function leave(pageId: string, clientId: string) {
   const live = hub.get(pageId)

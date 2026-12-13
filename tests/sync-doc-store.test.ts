@@ -13,8 +13,8 @@ import { writeOut } from '../lib/live'
 import { type Actor, undo } from '../lib/ops/core'
 import * as pages from '../lib/ops/pages'
 import * as people from '../lib/ops/people'
-import { listHistory } from '../lib/ops/settings'
-import { applyEdit, EpochChanged, fromB64, inspect, join, leave, persist, resetDocs, type DocClient } from '../lib/sync-server/doc-store'
+import { listHistory, setUserRole } from '../lib/ops/settings'
+import { applyEdit, EpochChanged, fromB64, inspect, join, persist, resetDocs, type DocClient } from '../lib/sync-server/doc-store'
 import { applyJson, jsonFromDoc } from '../lib/sync-server/page-doc'
 import { pageText } from '../lib/page-text'
 
@@ -48,14 +48,14 @@ function browser(pageId: string, name = `b${++n}`) {
     },
     close: () => {},
   }
-  join(pageId, client, Y.encodeStateVector(doc))
+  const leave = join(pageId, client, Y.encodeStateVector(doc))
   /** Types: the change is made in this copy and sent, as the editor does. */
   const write = (actor: Actor, blocks: unknown[], title = 'Жизнь') => {
     const before = Y.encodeStateVector(doc)
     applyJson(doc, blocks, title, 'local')
     return applyEdit(actor, pageId, epoch, Y.encodeStateAsUpdate(doc, before), name)
   }
-  return { doc, heard, client, write, epoch: () => epoch, blocks: () => jsonFromDoc(doc), leave: () => leave(pageId, name) }
+  return { doc, heard, client, write, epoch: () => epoch, blocks: () => jsonFromDoc(doc), leave }
 }
 
 afterEach(() => resetDocs())
@@ -219,4 +219,23 @@ describe('pages edited together, on the server', () => {
     expect(res.headers.get('content-type')).toBe('text/event-stream')
     await res.body?.cancel()
   })
+})
+
+it('stops sharing page updates immediately when an editor becomes a reader', () => {
+  const id = fresh()
+  getDb().insert(schema.user).values({ id: anna.userId, name: anna.name, email: 'a@example.test', role: 'editor', createdAt: new Date(), updatedAt: new Date() }).run()
+  const a = browser(id, anna.userId), b = browser(id, boris.userId)
+  setUserRole(owner, anna.userId, 'reader')
+  b.write(boris, [para('New private notes')])
+  expect(a.heard.map((e) => e.event)).not.toContain('update')
+  expect(inspect(id)?.clients).toBe(1)
+})
+
+it('an old connection closing late cannot disconnect its replacement', () => {
+  const id = fresh()
+  const stale = browser(id, 'same')
+  const current = browser(id, 'same')
+  stale.leave()
+  browser(id, 'writer').write(boris, [para('Another edit')])
+  expect(current.heard.map((e) => e.event)).toContain('update')
 })

@@ -8,8 +8,8 @@ import { dataStamp } from '../db'
 import { blocksToMarkdown } from '../markdown'
 import { lifeYearsData, shownTags, type Person } from '../types'
 import { seesOnlyPublic, type Actor } from './core'
-import { listAllMedia } from './media'
-import { readablePages } from './pages'
+import { searchableMedia } from './media'
+import { iterateReadablePages } from './pages'
 import { getGraph } from './people'
 import { searchPeople } from './people-search'
 
@@ -32,13 +32,10 @@ function archiveIndex(actor: Actor) {
   const reusable = !seesOnlyPublic(actor) && !actor.guest
   if (reusable && stamp && shared.__folkbranchArchive?.stamp === stamp) return shared.__folkbranchArchive.index
   const people = getGraph(actor).persons.filter((p) => !p.hidden)
-  const docs: Doc[] = [
-    ...people.map((p): Doc => ({ id: `person:${p.id}`, kind: 'person', refId: p.id, personId: p.id, title: fullName(p), text: personText(p) })),
-    ...readablePages(actor).map((p): Doc => ({ id: `page:${p.id}`, kind: 'page', refId: p.id, personId: p.personId, title: p.title, text: blocksToMarkdown(JSON.parse(p.content)) })),
-    ...listAllMedia(actor, 100_000).map((m): Doc => ({ id: `photo:${m.id}`, kind: 'photo', refId: m.id, personId: m.tags[0]?.personId ?? null, title: m.originalName, text: `${m.caption} ${m.date} ${m.place}` })),
-  ]
   const index = new MiniSearch<Doc>({ fields: ['title', 'text'], storeFields: ['kind', 'refId', 'personId', 'title', 'text'], processTerm: (t) => normal(t) })
-  index.addAll(docs)
+  for (const p of people) index.add({ id: `person:${p.id}`, kind: 'person', refId: p.id, personId: p.id, title: fullName(p), text: personText(p) })
+  for (const p of iterateReadablePages(actor)) index.add({ id: `page:${p.id}`, kind: 'page', refId: p.id, personId: p.personId, title: p.title, text: blocksToMarkdown(JSON.parse(p.content)) })
+  for (const m of searchableMedia(actor)) index.add({ id: `photo:${m.id}`, kind: 'photo', refId: m.id, personId: m.personIds[0] ?? null, title: m.originalName, text: `${m.caption} ${m.date} ${m.place}` })
   if (reusable && stamp) shared.__folkbranchArchive = { stamp, index }
   return index
 }
