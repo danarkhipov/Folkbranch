@@ -195,10 +195,6 @@
     "en": "Example story recording",
     "es": "Ejemplo de relato grabado"
   },
-  "Бабушка Елена вспоминает свою маму Анну": {
-    "en": "Grandma Elena remembers her mother Anna",
-    "es": "La abuela Elena recuerda a su madre Anna"
-  },
   "Как записать рассказ": {
     "en": "How to record a story",
     "es": "Cómo grabar un relato"
@@ -1678,5 +1674,9 @@
   "Изменения": {
     "en": "Changelog",
     "es": "Cambios"
+  },
+  "Бабушка Елена вспоминает свою маму Анну · голос создан компьютером": {
+    "en": "Grandma Elena remembers her mother Anna · computer-generated voice",
+    "es": "La abuela Elena recuerda a su madre Anna · voz generada por ordenador"
   }
 }

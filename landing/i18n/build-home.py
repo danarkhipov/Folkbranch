@@ -107,6 +107,9 @@ def main():
         output = output.replace('content="https://folkbranch.com/ru/"', 'content="https://folkbranch.com' + prefix + '"')
         output = output.replace('https://folkbranch.com/assets/family/cover.b5623e5d50.jpg',
                                 'https://folkbranch.com/assets/localized/' + lang + '/cover.jpg')
+        output = output.replace('/assets/stories/ru.m4a', '/assets/stories/' + lang + '.m4a')
+        if lang == 'en':
+            output = output.replace(' 0:06</span>Mum smiled', ' 0:05</span>Mum smiled', 1)
         output = re.sub(r'src="/assets/family/app\.[^"]+\.js"', 'src="scenes.js"', output, count=1)
         output = re.sub(r'<link\s+rel="preload"\s+as="image"[^>]*app-laptop-ancestors[^>]*>',
                         '<link rel="preload" as="image" href="art/laptop.webp" type="image/webp" fetchpriority="high">', output, count=1)
