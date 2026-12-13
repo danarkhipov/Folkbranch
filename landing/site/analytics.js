@@ -41,7 +41,7 @@
   }
   function begin() {
     enabled = true
-    if (started) return
+    if (started) { capture('$pageview'); return }
     started = true
     capture('$pageview')
     const steps = [25,50,75,90,100]
@@ -54,6 +54,7 @@
     addEventListener('scroll',scrollDepth,{passive:true})
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) {
+        if (!enabled) continue
         capture('landing_section',{section:moduleName(entry.target)})
         observer.unobserve(entry.target)
       }
@@ -87,7 +88,7 @@
     })
   }
   const style=document.createElement('style')
-  style.textContent='[data-fb-consent]{font:15px/1.45 system-ui,sans-serif;box-sizing:border-box}[data-fb-consent] *{box-sizing:border-box}[data-fb-consent] button{font:inherit;cursor:pointer;border:1px solid #6d5747;border-radius:8px;padding:.65rem 1rem;min-height:44px;background:#fffaf2;color:#30241d}[data-fb-consent] button:first-of-type{background:#30241d;color:#fffaf2}[data-fb-consent] a{color:inherit;text-decoration:underline}#fb-consent-panel{position:fixed;z-index:2147483000;inset:auto 1rem 1rem auto;width:min(32rem,calc(100vw - 2rem));padding:1rem;border:1px solid #9c8773;border-radius:14px;background:#fffaf2;color:#30241d;box-shadow:0 8px 32px #0003}#fb-consent-panel p{margin:0 0 .8rem}#fb-consent-panel div{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}#fb-consent-choice{display:block;margin:1rem auto;background:transparent;color:inherit;border-color:currentColor}'
+  style.textContent='[data-fb-consent]{font:15px/1.45 system-ui,sans-serif;box-sizing:border-box}[data-fb-consent] *{box-sizing:border-box}[data-fb-consent] button{font:inherit;cursor:pointer;border:1px solid #6d5747;border-radius:8px;padding:.65rem 1rem;min-height:44px;background:#fffaf2;color:#30241d}[data-fb-consent] a{color:inherit;text-decoration:underline}#fb-consent-panel{position:fixed;z-index:2147483000;inset:auto 1rem 1rem auto;width:min(32rem,calc(100vw - 2rem));padding:1rem;border:1px solid #9c8773;border-radius:14px;background:#fffaf2;color:#30241d;box-shadow:0 8px 32px #0003}#fb-consent-panel p{margin:0 0 .8rem}#fb-consent-panel div{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}#fb-consent-choice{display:block;margin:1rem auto;background:transparent;color:inherit;border-color:currentColor}'
   document.head.append(style)
   const panel=document.createElement('aside')
   panel.id='fb-consent-panel';panel.dataset.fbConsent='';panel.setAttribute('aria-label',words.choices);panel.hidden=true

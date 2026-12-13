@@ -43,7 +43,7 @@ try {
   assert.equal(events.filter(e=>e.event==='$pageview').length,2,'Consent persists across reloads')
   await page.getByRole('button',{name:'Analytics choices'}).click()
   await page.getByRole('button',{name:'Decline'}).click()
-  const count=events.length
+  let count=events.length
   await page.locator('#test').click()
   await page.reload()
   await page.waitForTimeout(300)
@@ -55,6 +55,13 @@ try {
   await page.locator('#test').click()
   await page.waitForTimeout(200)
   assert.equal(events.length,count,'Declining initially must not send events')
+  await page.getByRole('button',{name:'Analytics choices'}).click()
+  await page.getByRole('button',{name:'Allow analytics'}).click()
+  await page.waitForTimeout(200)
+  assert.equal(events.filter(e=>e.event==='$pageview').length,3,'Allowing after rejection starts collection')
+  await page.getByRole('button',{name:'Analytics choices'}).click()
+  await page.getByRole('button',{name:'Decline'}).click()
+  count=events.length
   await page.evaluate(()=>localStorage.setItem('folkbranch-analytics-choice-v1','allow'))
   await page.addInitScript(()=>Object.defineProperty(navigator,'globalPrivacyControl',{value:true}))
   await page.reload()
