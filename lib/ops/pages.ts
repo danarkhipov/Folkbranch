@@ -10,7 +10,7 @@ import { GUARDED_WEIGHT, pageWeight } from '../page-text'
 import { rowsOf } from './page-root'
 import { Actor, Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
 import { getPersonRow, hiddenFor, hiddenPeople } from './people'
-import { say, tell } from './settings'
+import { say, tell } from './app-config'
 
 
 function assertPersonVisible(actor: Actor, personId: string) {
@@ -102,7 +102,7 @@ export function updatePage(actor: Actor, id: string, input: { title?: string; ic
   if (patch.content !== undefined) {
     if (!Array.isArray(patch.content) || !patch.content.every((b) => b && typeof b === 'object' && !Array.isArray(b))) throw new OpError(422, 'the text of a page is a list of blocks')
     content = JSON.stringify(patch.content)
-    if (Buffer.byteLength(content) > MAX_PAGE_BYTES) throw new OpError(413, 'the page is too large to save')
+    if (new TextEncoder().encode(content).byteLength > MAX_PAGE_BYTES) throw new OpError(413, 'the page is too large to save')
   }
   const first = row(id)
   const person = getPersonRow(first.personId)

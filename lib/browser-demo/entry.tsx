@@ -1,0 +1,38 @@
+import { createRoot } from 'react-dom/client'
+import '../../app/vendor-styles'
+import { FamilyApp } from '../../components/family-app'
+import { Providers } from '../../components/providers'
+import { activateApiTransport } from '../api-transport'
+import { browserDemoTransport } from './api-transport'
+import { BrowserDemoClient } from './client'
+import { prepareDemoAvatars } from './avatars'
+import { activateDemoMedia } from './media-url'
+import { storageUnavailableMessage } from './open-error'
+import type { Graph, Lang } from '../types'
+
+async function start() {
+  const element = document.getElementById('app')
+  if (!element) throw new Error('Missing demo root')
+  const requestedLang = new URLSearchParams(location.search).get('lang')
+  const lang = (['en', 'ru'] as const).find((supported) => supported === requestedLang)
+    ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en')
+  const client = new BrowserDemoClient(new Worker('/browser-demo/worker.js', { type: 'module' }))
+  try {
+    const opened = await client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang })
+    const graph = await client.request<Graph>({ type: 'graph' })
+    await prepareDemoAvatars(client, graph)
+    activateDemoMedia(client)
+    activateApiTransport(browserDemoTransport(client))
+    createRoot(element).render(<Providers browserDemo><FamilyApp browserDemo
+      me={{ id: 'demo', name: 'Demo', role: 'owner', personId: null }}
+      lang={lang} archiveLang={opened.archiveLang} dateFormats={{ archive: 'auto', mine: null }} familyName={opened.familyName}
+      providers={{ google: false, yandex: false, vk: false, telegram: null, email: false }}
+      assistant={{ ready: false, reason: 'off', canFix: false }}
+    /></Providers>)
+  } catch (error) {
+    client.close()
+    element.textContent = (error as { status?: number } | null)?.status === 503 ? storageUnavailableMessage(lang) : error instanceof Error ? error.message : String(error)
+  }
+}
+
+void start()

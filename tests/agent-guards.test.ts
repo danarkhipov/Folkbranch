@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import { readUIMessageStream, type ModelMessage, type UIMessage, type UIMessageChunk } from 'ai'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { eq } from 'drizzle-orm'
 import { activeToolNames, assistantActor, buildAgent, lean, mustFinish, trimHistory } from '../lib/agent/agent'
 import { saveAttachment } from '../lib/agent/attachments'
 import { assistantResponse } from '../lib/agent/respond'
@@ -172,10 +173,14 @@ describe('the shape of the family stays sound', () => {
   })
   it('a link is changed only in ways that make sense', async () => {
     const link = getDb().select().from(schema.parentChild).all()[0]
+    const before = getDb().select().from(schema.parentChild).where(eq(schema.parentChild.id, link.id)).get()
     await expect(run('update_relation', { type: 'parent', id: link.id, kind: 'дракон' })).rejects.toThrow(/not a kind/)
     await expect(run('update_relation', { type: 'parent', id: link.id, place: 'Тула' })).rejects.toThrow(/union/)
+    await expect(run('update_relation', { type: 'parent', id: link.id, kind: 'adopted', place: 'Тула' })).rejects.toThrow(/union/)
     await expect(run('update_relation', { type: 'parent', id: link.id })).rejects.toThrow(/nothing/)
     await expect(run('update_relation', { type: 'parent', id: 'nope', kind: 'birth' })).rejects.toThrow(/not found/)
+    expect(getDb().select().from(schema.parentChild).where(eq(schema.parentChild.id, link.id)).get()).toEqual(before)
+    await expect(run('remove_relation', { type: 'parent', id: 'nope' })).rejects.toThrow(/not found/)
   })
   it('a link to someone who does not exist is a plain refusal', async () => {
     await expect(run('create_person', { person: { givenName: 'Х', surname: 'Y', deathDate: '1950' }, relation: { type: 'son', to: 'nobody' } })).rejects.toThrow(/not found/)

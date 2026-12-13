@@ -2945,5 +2945,10 @@
   "Waiting for the update: {count} changes are kept on this device_many": "Esperant l’actualització: {count} canvis estan guardats en aquest dispositiu",
   "Waiting for the update: {count} changes are kept on this device_other": "Esperant l’actualització: {count} canvis estan guardats en aquest dispositiu",
   "The server is updating or restarting. Your changes are saved on this device and will be sent when it is back.": "El servidor s’està actualitzant o reiniciant. Els teus canvis estan guardats en aquest dispositiu i s’enviaran quan torni.",
-  "Server restarting": "Servidor reiniciant"
+  "Server restarting": "Servidor reiniciant",
+  "Audio playback is unavailable in the browser demo.": "L’àudio no està disponible a la demo del navegador.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "S'han desat algunes fotos, però no s'han pogut pujar un o més fitxers seleccionats.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "És possible que la foto s’hagi desat, però no s’ha pogut confirmar. Comprova la galeria abans de tornar-ho a provar.",
+  "Send this message to a cloud AI service?": "Vols enviar aquest missatge a un servei d’IA al núvol?",
+  "The AI assistant is not available in this browser preview.": "L’assistent d’IA no està disponible en aquesta vista prèvia del navegador."
 }

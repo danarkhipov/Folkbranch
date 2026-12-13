@@ -6,7 +6,7 @@ import { getDb, schema } from '../db'
 import { parseFamilyText, planFamilyText, type PlannedOp } from '../textformat'
 import * as claims from '../claims'
 import { personName, type Certainty, type ParentKind, type UnionEnd, type UnionKind } from '../types'
-import { newId, OpError, rollbackTo, undo, undoPart, type Actor } from './core'
+import { newId, OpError, rollbackTo, undoPart, type Actor } from './core'
 import { importGedcom } from './gedcom'
 import { caseFiles, importCase } from './kinship-case'
 import * as media from './media'
@@ -25,7 +25,11 @@ import * as ties from './ties'
 import { CHART_OPS } from './registry-chart'
 import { PLACE_KINDS } from '../places'
 import { archiveLang, say, sayDate, sayRange, tell } from './settings'
-import { certainty, personInput, claimField, sourceInput, relationType, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, pageContent, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { certainty, personInput, claimField, sourceInput, agentCreate, agentPatch, relationInput, box, blocks, markdown, type Def, def, personFor, isAgent, isTemp, assertLink, assertPlanSound, assertSpouses, checkNewPerson, checkPatch, withVersions, assertVersion, FIELD, REL, nameOfReal, pageName } from './op-defs'
+import { chronicleDeleteInput, chroniclePutInput } from './chronicle-contract'
+import { undoOperation } from './undo-operation'
+import { createPageWrite, createPersonWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from './person-page-writes'
+import { addRelationWrite, removeRelationWrite, setParentsWrite } from './relation-write'
 
 /** What a place change says to the person accepting it. */
 const placeDetails = (p: { kind?: string; otherNames?: { name: string; years?: string }[]; lat?: number | null; lon?: number | null; note?: string }) => [
@@ -151,7 +155,7 @@ export const OPS: Record<string, Def> = {
   chronicle_put: def({
     risk: 'write',
     description: 'Create or replace a dated chronicle entry.',
-    input: z.object({ key: z.string().max(80).regex(chronicle.KEY), entry: chronicle.entryInput, seen: z.number().nullable().optional() }),
+    input: chroniclePutInput,
     agentInput: z.object({ key: z.string().describe('Lowercase words joined by hyphens'), seen: z.number().optional().describe('Existing entry updatedAt; required to replace it'), entry: z.record(z.string(), z.unknown()).describe('Entry: from date and title by language; optional to, body, link, namesPeople, lead, people and shape. See chronicle API docs.') }),
     prepare: chronicleVersion,
     apply: (a, x) => chronicle.putEntry(a, x.key, x.entry, x.seen),
@@ -160,7 +164,7 @@ export const OPS: Record<string, Def> = {
   chronicle_delete: def({
     risk: 'danger',
     description: 'Delete a chronicle entry.',
-    input: z.object({ key: z.string().max(80).regex(chronicle.KEY), seen: z.number().nullable().optional() }),
+    input: chronicleDeleteInput,
     prepare: chronicleVersion,
     apply: (a, x) => chronicle.deleteEntry(a, x.key, x.seen),
     describe: (x) => {
@@ -171,7 +175,7 @@ export const OPS: Record<string, Def> = {
   create_person: def({
     risk: 'write',
     description: 'Create a person, optionally linked to someone at once.',
-    input: z.object({ person: personInput, relation: relationInput.optional(), notDuplicate: z.boolean().optional() }),
+    ...createPersonWrite,
     agentInput: z.object({ person: agentCreate, relation: relationInput.optional(), notDuplicate: z.boolean().optional().describe('Only after the person said this is someone new') }),
     creates: true,
     prepare: (a, x) => { noAgentPrivacy(a, x.person); return checkNewPerson(a, x) },
@@ -185,7 +189,7 @@ export const OPS: Record<string, Def> = {
     risk: 'write',
     description: 'Change fields of a person. Only the given fields change. Add a fact with add_fact: facts replaces the list.',
     // `seen`: each field as the editor last saw it, so a relative's edit made meanwhile is not lost.
-    input: z.object({ id: z.string(), patch: personInput, seen: z.record(z.string(), z.unknown()).optional() }),
+    ...updatePersonWrite,
     agentInput: z.object({ id: z.string(), patch: agentPatch }),
     refs: { id: 'persons' },
     prepare: (a, x) => { noAgentPrivacy(a, x.patch); checkPatch(a, x.id, x.patch); return x },
@@ -466,19 +470,14 @@ export const OPS: Record<string, Def> = {
   delete_person: def({
     risk: 'danger',
     description: 'Delete a person with their relations, pages and photo tags. Can be undone.',
-    input: z.object({ id: z.string() }),
+    ...deletePersonWrite,
     refs: { id: 'persons' },
-    apply: (a, x) => people.deletePerson(a, x.id),
     describe: (x, c) => ({ text: `${tell('Delete person')}: ${c.name(x.id)}` }),
   }),
   add_relation: def({
     risk: 'write',
     description: 'Link two existing people: `other` becomes the father, mother, son, daughter or spouse of `to`.',
-    input: z.object({
-      type: relationType, to: z.string(), other: z.string(), otherParentId: z.string().nullish(),
-      kind: z.enum(['birth', 'adopted', 'foster', 'step']).optional(), certainty: certainty.optional(),
-      unionKind: z.enum(['marriage', 'civil']).optional(), startDate: z.string().optional(), endDate: z.string().optional(), endKind: z.enum(['divorced', 'separated', 'widowed']).optional(),
-    }),
+    ...addRelationWrite,
     refs: { to: 'persons', other: 'persons' },
     prepare: (a, x) => {
       if (!isAgent(a) || isTemp(x.to) || isTemp(x.other)) return x
@@ -523,16 +522,14 @@ export const OPS: Record<string, Def> = {
   set_parents: def({
     risk: 'write',
     description: 'Make one or two people the parents of a child, as one change: missing links are added and any other parent link is removed, whatever its kind. [a] makes the child a child of that parent only; [a, b] of both. Links that stay keep their kind. One undo takes it all back.',
-    input: z.object({ childId: z.string(), parentIds: z.array(z.string()).min(1).max(2) }),
+    ...setParentsWrite,
     refs: { childId: 'persons', parentIds: 'persons' },
-    apply: (a, x) => people.setParents(a, x.childId, x.parentIds),
     describe: (x, c) => ({ text: `${c.name(x.childId)} ← ${x.parentIds.map((i: string) => c.name(i)).join(', ')}` }),
   }),
   remove_relation: def({
     risk: 'danger',
     description: 'Remove a link. Link ids come from get_person.',
-    input: z.object({ type: z.enum(['parent', 'union']), id: z.string() }),
-    apply: (a, x) => people.removeRelation(a, x.type, x.id),
+    ...removeRelationWrite,
     describe: (x) => {
       const db = getDb()
       const r = x.type === 'parent' ? db.select().from(schema.parentChild).where(eq(schema.parentChild.id, x.id)).get() : db.select().from(schema.unions).where(eq(schema.unions.id, x.id)).get()
@@ -550,20 +547,18 @@ export const OPS: Record<string, Def> = {
   create_page: def({
     risk: 'write',
     description: 'Create a page about a person (without parentPageId it goes inside their main page). Give the text as `markdown` (preferred) or BlockNote `content`.',
+    ...createPageWrite,
     input: z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional().describe('A Lucide icon name such as scroll-text; an emoji is turned into the nearest Lucide icon'), markdown: markdown.optional(), content: blocks.optional() }),
     refs: { personId: 'persons', parentPageId: 'pages' },
     creates: true,
-    prepare: pageContent,
-    apply: (a, x) => pages.createPage(a, { personId: x.personId, title: x.title, parentPageId: x.parentPageId, icon: x.icon, content: x.content }),
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${tell('New page')} «${x.title ?? ''}»` }),
   }),
   update_page: def({
     risk: 'write',
     description: 'Change the title, icon or text of a page. New text replaces the old one entirely. Pass baseUpdatedAt from get_page to be refused if somebody changed the page meanwhile.',
+    ...updatePageWrite,
     input: z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional().describe('A Lucide icon name such as scroll-text; an emoji is turned into the nearest Lucide icon'), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional(), intentional: z.boolean().optional(), separate: z.boolean().optional() }),
     refs: { id: 'pages' },
-    prepare: pageContent,
-    apply: (a, { id, ...patch }) => pages.updatePage(a, id, patch),
     describe: (x, c) => ({ text: `${tell('Page')}: ${pageName(x.id, c)}`, details: [x.title !== undefined && `${tell('Title_name')}: ${x.title}`, x.content && `${x.content.length} ${tell('blocks')}`].filter(Boolean) as string[] }),
   }),
   move_page: def({
@@ -831,12 +826,7 @@ The answer lists each new person's id.`,
     description: 'Roll back a change from the history. A token can undo only its own changes.',
     input: z.object({ historyId: z.string() }),
     direct: true,
-    apply: (a, x) => {
-      const was = getDb().select({ summary: schema.history.summary }).from(schema.history).where(eq(schema.history.id, x.historyId)).get()?.summary
-      undo(a, x.historyId, say('Undone'))
-      // Said back, so a model (or a person) knows what is gone.
-      return { ok: true, ...(was ? { undone: was } : {}) }
-    },
+    apply: (a, x) => undoOperation(a, x.historyId),
     describe: () => ({ text: tell('Undone') }),
   }),
   rollback_to: def({

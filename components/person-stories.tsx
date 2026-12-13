@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { EyeOff, Link2, Mic, Pencil, ScrollText, Trash2 } from 'lucide-react'
 import { api, useApp, useDates } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
 import { personName, type Person, type Story } from '@/lib/types'
 import { ReadText } from './person-fields'
 import { AskDialog, PersonRequests } from './story-ask'
@@ -32,6 +33,7 @@ function Voice({ id }: { id: string }) {
 export function StoriesTab({ person }: { person: Person }) {
   const { t, canEdit, me, byId, confirm, notify } = useApp()
   const fmt = useDates()
+  const demo = !!activeApiTransport()
   const qc = useQueryClient()
   const key = ['stories', person.id]
   const { data: stories = [] } = useQuery({ queryKey: key, queryFn: () => api<Story[]>(`persons/${person.id}/stories`) })
@@ -58,11 +60,11 @@ export function StoriesTab({ person }: { person: Person }) {
     <div className="px-4 py-4 flex flex-col gap-3">
       {!me.guest && (
         <div className="flex flex-wrap gap-2">
-          <button className="add-btn" aria-haspopup="dialog" aria-expanded={editing === 'new'} onClick={() => setEditing('new')}><Mic size={14} /> {t('Add a story')}</button>
-          {canEdit && <button className="add-btn" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</button>}
+          <button className="add-btn" aria-haspopup="dialog" aria-expanded={editing === 'new'} onClick={() => setEditing('new')}>{demo ? <ScrollText size={14} /> : <Mic size={14} />} {t('Add a story')}</button>
+          {canEdit && !demo && <button className="add-btn" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</button>}
         </div>
       )}
-      {canEdit && <PersonRequests person={person} />}
+      {canEdit && !demo && <PersonRequests person={person} />}
       {<p className="text-xs text-ink-soft">{t('Stories are kept apart from the record: they are someone\'s words, not checked facts.')}</p>}
       {!stories.length && <p className="text-sm text-ink-faint">{t('No stories yet')}</p>}
       {stories.map((s) => {
@@ -73,7 +75,8 @@ export function StoriesTab({ person }: { person: Person }) {
             {s.title && <h4 className="font-serif text-base font-medium leading-snug break-anywhere">{s.title}</h4>}
             {line && <p className="text-xs text-ink-soft break-anywhere">{line}</p>}
             {s.keepPrivate && <p className="flex items-center gap-1 text-xs text-ink-soft"><EyeOff size={12} /> {t('Editors only')}</p>}
-            {s.hasAudio && <Voice id={s.id} />}
+            {!demo && s.hasAudio && <Voice id={s.id} />}
+            {demo && s.hasAudio && <p className="mt-1.5 text-xs text-ink-faint">{t('Audio playback is unavailable in the browser demo.')}</p>}
             {s.body && <p className="mt-1.5 text-sm leading-relaxed"><ReadText value={s.body} /></p>}
             {canEdit && (
               <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-ink-soft">
@@ -86,8 +89,8 @@ export function StoriesTab({ person }: { person: Person }) {
           </article>
         )
       })}
-      {editing && <StoryDialog person={person} story={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onAsk={canEdit && editing === 'new' ? () => { setEditing(null); setAsking(true) } : undefined} />}
-      {asking && <AskDialog person={person} onClose={() => setAsking(false)} />}
+      {editing && <StoryDialog person={person} story={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onAsk={canEdit && !demo && editing === 'new' ? () => { setEditing(null); setAsking(true) } : undefined} />}
+      {asking && !demo && <AskDialog person={person} onClose={() => setAsking(false)} />}
       {fact && <StoryFactDialog story={fact} teller={teller(fact)} person={person} onClose={() => setFact(null)} />}
     </div>
   )

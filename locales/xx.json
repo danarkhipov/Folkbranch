@@ -2936,5 +2936,8 @@
   "Offline: {count} changes will be saved when you reconnect_one": "⟦Ôfflíñé: {count} çháñgé wíll bé sávéd whéñ ýöú réçöññéçt···················⟧",
   "Offline: {count} changes will be saved when you reconnect_other": "⟦Ôfflíñé: {count} çháñgés wíll bé sávéd whéñ ýöú réçöññéçt···················⟧",
   "Waiting for the update: {count} changes are kept on this device_one": "⟦Wáítíñg för thé úpdáté: {count} çháñgé ís képt öñ thís dévíçé·····················⟧",
-  "Waiting for the update: {count} changes are kept on this device_other": "⟦Wáítíñg för thé úpdáté: {count} çháñgés áré képt öñ thís dévíçé·····················⟧"
+  "Waiting for the update: {count} changes are kept on this device_other": "⟦Wáítíñg för thé úpdáté: {count} çháñgés áré képt öñ thís dévíçé·····················⟧",
+  "Audio playback is unavailable in the browser demo.": "⟦Áúdíö pláýbáçk ís úñáváíláblé íñ thé bröwsér démö.··············⟧",
+  "Send this message to a cloud AI service?": "[Šénd thís mésságé tó á clóúd ÁÍ sérvícé?]",
+  "The AI assistant is not available in this browser preview.": "[Thé ÁÍ ássístánt ís nót áváíláblé ín thís brówsér prévíéw.]"
 }

@@ -12,7 +12,7 @@ import { getPersonRow } from './people'
 import { rowsOf, settleRoot } from './page-root'
 import { moveTies } from './ties'
 import { mapChronicleStrings, replaceDefaultMention } from './chronicle-mentions'
-import { getSetting, say, tell, setSetting } from './settings'
+import { getSetting, say, tell, setSetting } from './app-config'
 
 export const MERGE_FIELDS = ['givenName', 'patronymic', 'surname', 'maidenName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'sex', 'otherNames'] as const
 export type MergeField = (typeof MERGE_FIELDS)[number]

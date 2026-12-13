@@ -2945,5 +2945,10 @@
   "Waiting for the update: {count} changes are kept on this device_many": "Aguardando a atualização: {count} alterações estão guardadas neste dispositivo",
   "Waiting for the update: {count} changes are kept on this device_other": "Aguardando a atualização: {count} alterações estão guardadas neste dispositivo",
   "The server is updating or restarting. Your changes are saved on this device and will be sent when it is back.": "O servidor está atualizando ou reiniciando. Suas alterações estão guardadas neste dispositivo e serão enviadas quando ele voltar.",
-  "Server restarting": "Servidor reiniciando"
+  "Server restarting": "Servidor reiniciando",
+  "Audio playback is unavailable in the browser demo.": "O áudio não está disponível na demonstração no navegador.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Algumas fotos foram salvas, mas não foi possível enviar um ou mais arquivos selecionados.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "A foto pode ter sido salva, mas não foi possível confirmar. Confira a galeria antes de tentar novamente.",
+  "Send this message to a cloud AI service?": "Enviar esta mensagem a um serviço de IA na nuvem?",
+  "The AI assistant is not available in this browser preview.": "O assistente de IA não está disponível nesta prévia do navegador."
 }

@@ -5,6 +5,7 @@ import { Circle, Square, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp, useDates } from '@/lib/client'
 import { localToday } from '@/lib/dates-format'
+import { activeApiTransport } from '@/lib/api-transport'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { personName, type Person, type Story } from '@/lib/types'
 import { PersonPopover } from './person-pickers'
@@ -24,6 +25,7 @@ const NO_MIC = { insecure: 'Voice recording works only on a secure address (http
 export function StoryDialog({ person, story, onClose, onAsk }: { person: Person; story: Story | null; onClose: () => void; onAsk?: () => void }) {
   const { t, me, canEdit, byId, notify } = useApp()
   const fmt = useDates()
+  const demo = !!activeApiTransport()
   const qc = useQueryClient()
   const rec = useRecorder()
   const [file, setFile] = useState<File | null>(null)
@@ -47,13 +49,14 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
     try {
       if (story) {
         await api(`stories/${story.id}`, { method: 'PATCH', json: { ...fields, baseUpdatedAt: story.updatedAt } })
+      } else if (demo) {
+        await api('stories', { json: fields })
       } else {
         const form = new FormData()
         const voice = rec.clip?.blob ?? file
         form.set('story', JSON.stringify({ ...fields, ...(rec.clip ? { durationSec: rec.clip.seconds } : {}) }))
         if (voice) form.set('audio', voice, file?.name ?? 'voice')
-        const r = await fetch('/api/v1/stories', { method: 'POST', body: form })
-        if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => null))?.error ?? r.statusText), { status: r.status })
+        await api('stories', { method: 'POST', body: form })
         if (!canEdit) notify(t('Story sent. The archive owner will review it.'))
       }
       await qc.invalidateQueries({ queryKey: ['stories'] })
@@ -79,8 +82,8 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
       <DialogContent className="max-w-lg max-h-[calc(100dvh-32px)] overflow-auto">
         <DialogTitle className="font-serif text-lg font-medium">{t(story ? 'Edit the story' : 'Add a story')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save() }}>
-          {!story && onAsk && <button type="button" className="self-start text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={onAsk}>{t('Or ask someone to tell it by a link')}</button>}
-          {!story && (
+          {!story && onAsk && !demo && <button type="button" className="self-start text-xs text-ink-soft underline underline-offset-2 hover:text-ink" onClick={onAsk}>{t('Or ask someone to tell it by a link')}</button>}
+          {!story && !demo && (
             <div className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
               {!rec.recording && !preview && (
                 <div className="flex flex-wrap items-center gap-3">
@@ -138,7 +141,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
           <label className={label}>{t('Text or transcript')}
             <textarea className={`${textareaClass} min-h-24`} maxLength={20000} spellCheck value={body} onChange={(e) => setBody(e.target.value)} />
           </label>
-          {(preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
+          {!demo && (preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <button className={primary} disabled={busy || rec.recording || (!story && !preview && !body.trim())}>{t('Save')}</button>
         </form>

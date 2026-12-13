@@ -3,11 +3,12 @@ import { DATE_FORMATS } from '@/lib/dates-format'
 import { setFocus } from '@/lib/live'
 import { OpError } from '@/lib/ops/core'
 import * as media from '@/lib/ops/media'
-import { dismissDuplicate, duplicateCandidates, mergePeople, previewMerge } from '@/lib/ops/merge-people'
+import { mergePeople, previewMerge } from '@/lib/ops/merge-people'
+import { duplicateRoutes } from './shared-discovery'
 import * as pages from '@/lib/ops/pages'
 import * as people from '@/lib/ops/people'
 import * as settings from '@/lib/ops/settings'
-import * as views from '@/lib/ops/views'
+import { viewRoutes } from './shared-views'
 import * as places from '@/lib/ops/places'
 import * as genogram from '@/lib/ops/genogram'
 import * as ties from '@/lib/ops/ties'
@@ -39,11 +40,7 @@ export const familyRoutes: Route[] = [
   human('DELETE', 'repositories/:id', 'Delete an archive', ({ actor, params }) => places.deleteRepository(actor, params.id)),
   human('GET', 'persons/:id/contacts', 'How to reach a living relative: editors only', ({ actor, params }) => getContacts(actor, params.id)),
   human('PUT', 'persons/:id/contacts', 'Change how to reach a living relative', async ({ actor, params, body }) => saveContacts(actor, params.id, await body())),
-  open('views', 'Saved ways to look at the family', ({ actor }) => views.listViews(actor)),
-  human('POST', 'views', 'Save a view', async ({ actor, body }) => views.createView(actor, await body())),
-  human('DELETE', 'views/:id', 'Delete a view', ({ actor, params }) => views.deleteView(actor, params.id)),
-  human('PUT', 'views/:id/pin', 'Place a card by hand, or let it go', async ({ actor, params, body }) => views.setPin(actor, params.id, await body())),
-  human('DELETE', 'views/:id/pins', 'Let every card go', ({ actor, params }) => views.clearPins(actor, params.id)),
+  ...viewRoutes,
   open('me', 'Who is calling', ({ actor }) => ({ id: actor.userId, name: actor.name, role: actor.role, personId: actor.personId })),
   human('PATCH', 'me', 'Link my account to a card', async ({ actor, body }) => settings.setMyPerson(actor, z.object({ personId: z.string().nullable() }).parse(await body()).personId)),
   human('PUT', 'me/date-format', 'Choose how I read dates (null follows the archive)', async ({ actor, body }) => { settings.setPersonalDateFormat(actor.userId, z.object({ format: z.enum(DATE_FORMATS).nullable() }).parse(await body()).format) }),
@@ -60,8 +57,7 @@ export const familyRoutes: Route[] = [
     return { ok: true }
   }),
 
-  human('GET', 'duplicates', 'People who may be the same person', ({ actor }) => duplicateCandidates(actor)),
-  human('POST', 'duplicates/dismiss', 'These are two different people', async ({ actor, body }) => { const b = z.object({ a: z.string(), b: z.string() }).parse(await body()); dismissDuplicate(actor, b.a, b.b) }),
+  ...duplicateRoutes,
   human('GET', 'merge/preview', 'What merging two cards would do', ({ actor, query }) => previewMerge(actor, query.get('keep') ?? '', query.get('drop') ?? '')),
   human('POST', 'merge', 'Merge two cards into one', async ({ actor, body }) => mergePeople(actor, await body())),
 
