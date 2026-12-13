@@ -24,6 +24,7 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
   const zoomRef = useRef<ZoomBehavior<HTMLDivElement, unknown>>(null)
   /** Set once the person has panned or zoomed; from then on the view is theirs. */
   const moved = useRef(false)
+  const [overview, setOverview] = useState(false)
   const [clipped, setClipped] = useState(false)
   // Only what is in view is on the page; during an animated move, both where it starts and where it ends.
   const [views, setViews] = useState<Box[]>([])
@@ -77,7 +78,9 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
     // sizes, inherited) restyles and lays out each of them. Coming in from a view of the whole chart, the whole chart is
     // still on the page while the move lasts, so this waits for the move's end, when only the cards in view are left.
     const settle = () => {
-      w.classList.toggle('far', k < FAR_ZOOM)
+      const far = k < FAR_ZOOM
+      w.classList.toggle('far', far)
+      setOverview(far)
       // Labels stay readable when zoomed out. Stepped and inherited, so a pan never restyles the cards.
       const lbl = String(Math.round(Math.min(1.3, Math.max(1, 1 / k)) * 20) / 20)
       if (s.getPropertyValue('--lbl') !== lbl) s.setProperty('--lbl', lbl)
@@ -327,5 +330,5 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
     startAt.current = null
     fit()
   }
-  return { canvas, world, clipped, shown, center, zoomBy, refit, toChart, anchorForEdit, zoom: () => transform.current.k, isFar: () => !!world.current?.classList.contains('far') }
+  return { canvas, world, clipped, overview, shown, center, zoomBy, refit, toChart, anchorForEdit, zoom: () => transform.current.k, isFar: () => !!world.current?.classList.contains('far') }
 }

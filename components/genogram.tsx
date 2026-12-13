@@ -3,14 +3,14 @@
 // editor, and the picker that adds them. Words: catalogue kinds are phrases of the interface, the archive's own kinds
 // are shown as their editor typed them. Writes go through the card's own save, so they merge and land in history.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Check, CircleHelp, EyeOff, Lock, Pencil, Search, Spline } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { api, useApp } from '@/lib/client'
-import { catalogueCategory, colorOf, hiddenByDefault, MARKER_CATEGORIES, markerKinds, markerYears, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind, type MarkerKindRow } from '@/lib/genogram'
+import { catalogueCategory, colorOf, hiddenByDefault, MARKER_CATEGORIES, markerYears, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
 import { listWriter } from '@/lib/list-writes'
 import { cn } from '@/lib/utils'
 import { MARKER_TIE_HINT } from '@/lib/tie-edit'
@@ -31,28 +31,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton, ActionIcon } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
 import { newId } from '@/lib/util/id'
-
-/** The kinds this archive uses, as this person may know them, and whether the owner offers identity markers. */
-export function useMarkerKinds() {
-  const { data: rows } = useQuery({ queryKey: qk.markerKinds, queryFn: () => api<MarkerKindRow[]>('marker-kinds') })
-  const { data: setting } = useQuery({ queryKey: qk.genogram, queryFn: () => api<{ identity: boolean }>('genogram') })
-  return useMemo(() => {
-    const kinds = markerKinds(rows ?? [])
-    return { kinds, byId: new Map(kinds.map((k) => [k.id, k])), identity: !!setting?.identity, rows: rows ?? [], ready: !!rows }
-  }, [rows, setting])
-}
-
-/** A kind's name, description and category in words: the catalogue's translated, the archive's own as typed. */
-export const markerWords = (t: (phrase: string) => string) => ({
-  label: (k: MarkerKind) => (k.builtin ? t(k.label) : k.label),
-  description: (k: MarkerKind) => (k.builtin ? t(k.description) : k.description),
-  category: (id: string) => { const c = catalogueCategory(id); return c ? t(c.label) : id === OWN_CATEGORY ? t('Own markers') : id },
-})
-export function useMarkerWords() {
-  const { t } = useApp()
-  return useMemo(() => markerWords(t), [t])
-}
-
+import { useMarkerKinds, useMarkerWords } from './use-marker-kinds'
 
 /** Who a marker is shown to, in a word for the card: what editors chose, or what the kind says. */
 function readersSee(m: Marker, kind: MarkerKind | undefined, living: boolean) {

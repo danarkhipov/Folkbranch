@@ -19,7 +19,7 @@ import { SYMBOLS } from '@/lib/legend-symbols'
 import { peopleWords } from '@/lib/names'
 import { translate } from '@/lib/i18n'
 
-import { useMarkerKinds, useMarkerWords } from './genogram'
+import { useMarkerKinds, useMarkerWords } from './use-marker-kinds'
 import { MarkerBadge } from './marker-badge'
 import { Button } from '@/components/ui/button'
 import { CheckMark } from '@/components/ui/checkbox'

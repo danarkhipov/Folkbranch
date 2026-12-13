@@ -21,8 +21,8 @@ describe('lifeParts', () => {
   it('is nothing for a person with no dates', () => { expect(lifeParts(person({}), '?', 'now', style)).toEqual([]) })
 })
 
-const card = (over: Partial<Person>, dates: DateStyle = { format: 'dmy-dot', lang: 'ru' }) => renderToStaticMarkup(createElement(PersonCard, {
-  p: person(over), left: 0, top: 0, className: 'pcard', selected: false, canEdit: false, rootsBelow: false, lang: 'en', dates,
+const card = (over: Partial<Person>, dates: DateStyle = { format: 'dmy-dot', lang: 'ru' }, overview = false) => renderToStaticMarkup(createElement(PersonCard, {
+  p: person(over), overview, left: 0, top: 0, className: 'pcard', selected: false, canEdit: false, rootsBelow: false, lang: 'en', dates,
   acts: { current: {} } as never,
 }))
 const yearsOf = (html: string) => html.match(/<div class="yr">(.*?)<\/div>/)![1]
@@ -51,4 +51,13 @@ describe('the years line on a card', () => {
   it('keeps only the real date of a mixed pair whole', () => {
     expect(yearsOf(card({ birthDate: 'ca. 1876', deathDate: '1950-03-14' }))).toBe('ca. 1876 – <span class="d">14.03.1950</span>')
   })
+})
+
+it('keeps a named keyboard target without images or hidden captions at overview scale', () => {
+  const data = { birthDate: '1876', deathDate: '1950' }
+  const overview = card(data, undefined, true)
+  expect(overview).toContain('role="button" tabindex="0"')
+  expect(overview).toMatch(/aria-label="Anna Reed, 1876.*1950"/)
+  expect(overview).not.toMatch(/<img|class="cap|class="yr"/)
+  expect(card(data)).toContain('/api/v1/persons/p1/avatar')
 })

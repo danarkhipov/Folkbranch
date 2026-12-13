@@ -62,3 +62,11 @@ The Docker screen inventory on 21adc586 passed 13/17 rules. Font sizes went from
 The renderer on the first typography pass still transferred 561 KiB of initial JavaScript against a 380 KiB budget. It recorded zero idle KiB and no page errors. The final two typography adjustments were checked in the screen inventory only. The separate large-archive test on the release base covered 1,000 people with 100 photos and 100 pages each. Cold search took 5.33 s locally.
 
 The Node 24 check passed with 3,404 passing tests, two expected failures and two skips. On Node 26 the cancellation test in agent-e2e-stub timed out and ten subsequent cases failed. All 37 cases passed in isolation on Node 24. The landing preview exercised English, Spanish, Russian and Catalan with fictional archives and blocked external and server API requests. The consent check intercepts PostHog requests locally and cannot establish ingestion by the live project.
+
+## Overview and marker catalogue on top of 38f48497
+
+The local renderer used 1,000 synthetic people, bundled Chromium and an isolated container. The earlier typography run had 12,507 DOM elements at full zoom-out. Below 25% scale the chart now keeps a named keyboard target per person and skips portrait images, captions and marker controls. The overview-only run had 6,507 elements and still loaded 561 KiB of JavaScript.
+
+Separating the marker data hooks from the editor and icon picker reduced first-screen JavaScript from 561 to 525 KiB. Idle JavaScript stayed at zero. The 380 KiB budget still fails. This test measures encoded script bodies before the warm mark, separately from the demo cold-load measurements above.
+
+The combined run had 6,508 elements, 1,000 cards and no portrait or caption elements at full zoom-out. After zooming back towards a person, all 61 mounted cards had portraits and captions again. Both print modes completed without page errors. The fixture uses generated portraits, so these element counts do not establish network savings for photos.

@@ -25,7 +25,7 @@ import { chartMarks } from '@/lib/genogram'
 import { formatDate } from '@/lib/dates-format'
 import { tieKinds, tieYears } from '@/lib/genogram-ties'
 import { layoutTies, tieLegendOf, type TiePos } from '@/lib/graph/ties'
-import { useMarkerKinds } from './genogram'
+import { useMarkerKinds } from './use-marker-kinds'
 import { useTieWords } from './tie-controls'
 import { MarkerList } from './marker-list'
 import { useMarkerList } from './use-marker-list'
@@ -236,7 +236,7 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
         if (Date.now() - barPress.current < 600) return
         if (e.target === canvas.current || e.target === world.current) { app.focus(null); setSel(null) }
       }}>
-        <div ref={world} className={cn('world', (active || litTie) && 'focused', draft && 'linking', !layers.dates && 'no-dates', !layers.kinship && 'no-kin')}>
+        <div ref={world} className={cn('world', view.overview && 'far', (active || litTie) && 'focused', draft && 'linking', !layers.dates && 'no-dates', !layers.kinship && 'no-kin')}>
           <svg className="links" width="1" height="1">
             <Lines families={shown.families} unions={shown.unions} active={active} hotPairs={hotPairs} lightMode={lightMode} selIds={selIds} hoverIds={hoverIds} wave={wave} />
             <TieLines ties={visibleTies} hotPairs={litPairs} hoverId={hoveredPerson} selected={selectedTieId ?? null} people={byId} />
@@ -270,6 +270,7 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
                 dates={app.dates}
                 acts={acts}
                 marks={marks.get(p.id)}
+                overview={view.overview}
                 photo={layers.photos}
               />
             )
