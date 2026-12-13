@@ -13,7 +13,7 @@
   "components/family-overview.tsx": 2,
   "components/feature-guide.tsx": 4,
   "components/genogram-chart.tsx": 2,
-  "components/genogram-ties.tsx": 3,
+  "components/tie-controls.tsx": 3,
   "components/genogram.tsx": 4,
   "components/graph-canvas.tsx": 1,
   "components/graph-parts.tsx": 4,

@@ -4,7 +4,7 @@
 // chart. It is not an error: a pair that is already related is the usual case for a line of relationship. Opened by
 // openLinkPanel (components/chart-links.ts), shown once by LinkPanelHost; every write goes through the same calls as the
 // person's card and the tie editor, so every change lands in history with its undo.
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { appLeft, appRight, appWidth, inApp } from '@/lib/app-box'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp } from 'lucide-react'
@@ -16,7 +16,8 @@ import { lifeYears, personName, unionEnd, type Certainty, type ParentKind, type 
 import { CloseButton, DialogControl } from '@/components/ui/icon-button'
 import { MarkerDetailFields, rangeBlocks, type DetailValue } from './marker-detail-fields'
 import { Mini } from './person-mini'
-import { openTieEditor, TieKindPicker, TieSwatch, useTieKinds, useTieWords, useTieWrites } from './genogram-ties'
+import { openTieEditor, TieSwatch, useTieKinds, useTieWords, useTieWrites } from './tie-controls'
+import { TieKindPicker } from './genogram-ties'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { qk } from '@/lib/query-keys'
@@ -37,25 +38,6 @@ export interface LinkPanelOpen {
   guess?: GuessedLink | null
 }
 export type GuessedLink = 'parent' | 'child' | 'spouse'
-
-let opened: (LinkPanelOpen & { serial: number }) | null = null
-let serial = 0
-const listeners = new Set<() => void>()
-const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
-
-/** Opens the card over the chart, or closes it with null. */
-export function openLinkPanel(next: LinkPanelOpen | null) {
-  opened = next && { ...next, serial: ++serial }
-  for (const fn of listeners) fn()
-}
-
-/** The one place the card is shown: mounted once in the app. */
-export function LinkPanelHost() {
-  const open = useSyncExternalStore(subscribe, () => opened, () => null)
-  if (!open) return null
-  const { serial: key, ...rest } = open
-  return <LinkPanel key={key} {...rest} onClose={() => openLinkPanel(null)} />
-}
 
 /** The kinds shown as chips before "More": the ones people reach for most; the rest are one press away. */
 export const QUICK_TIES = ['close', 'love', 'distant', 'cut-off', 'conflict', 'rivalry', 'emotional-support', 'care']

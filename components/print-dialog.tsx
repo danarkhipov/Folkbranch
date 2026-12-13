@@ -25,7 +25,7 @@ import { TIE_STUB_TEXT, type PrintMark, type PrintMarks, type PrintTie, type Pri
 import { tieKinds, tieRules, tieShownToReaders } from '@/lib/genogram-ties'
 import { layoutTies, tieLegendOf, tieSwatch } from '@/lib/graph/ties'
 import { useMarkerKinds, useMarkerWords } from './genogram'
-import { useTieWords } from './genogram-ties'
+import { useTieWords } from './tie-controls'
 import { MARKER_ICONS, markerIcon } from './genogram-icons'
 import { isImageIcon } from '@/lib/marker-image'
 import { Button } from '@/components/ui/button'
