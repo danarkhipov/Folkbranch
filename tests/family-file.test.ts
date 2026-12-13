@@ -30,6 +30,7 @@ beforeAll(async () => {
     { type: 'paragraph', content: [{ type: 'text', text: 'Рассказ о жизни, дочь ', styles: {} }, { type: 'mention', props: { personId: living.id, label: 'Живущая Секретная' } }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'До комментария\n<!-- редактор\nскрытая пометка -->\nПосле комментария', styles: {} }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'Начало<!-- черновик <!-- уточнить --> личная заметка -->конец <ScRiPt src=x>', styles: {} }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'До поездки<!-- уточнить дату --!>после поездки', styles: {} }] },
     { type: 'image', props: { url: '/api/v1/media/abc/file', caption: 'внутренняя картинка' } },
   ] })
 
@@ -61,6 +62,11 @@ describe('the file for relatives', () => {
   it('keeps nested notes private and treats markup outside them as text', () => {
     expect(html).not.toContain('личная заметка')
     expect(html).toContain('Начало конец &lt;ScRiPt src=x&gt;')
+  })
+
+  it('resumes the biography after an alternate HTML comment ending', () => {
+    expect(html).not.toContain('уточнить дату')
+    expect(html).toContain('До поездки после поездки')
   })
 
   it('carries nothing of the living', () => {
