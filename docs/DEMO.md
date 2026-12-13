@@ -33,12 +33,12 @@ visitor ─▶ router (demo/router.mjs, one port)
 The family is one table, `lib/demo-family.ts`, written once for both languages. Every key, date, place link, union and fact is shared; only the words differ. The English copy has English names, the Russian copy Russian names with patronymics. `lib/demo-family-types.ts` says what a row holds, and `lib/demo-family-check.ts` checks the table: kinship, spouses, birth spacing, adoption ages and both languages' names. `tests/demo-family.test.ts` runs that check in the normal test suite, and `scripts/check-demo-family.ts` prints the same problems on the command line.
 
 - **82 invented people over six generations**, counted from the top ancestors down (28, 25, 14, 4, 6 and 5 people), with their marriages and partnerships. The root is Stephen Whitlock in the English copy and Sergei Sokolov in the Russian one. The first 27 people keep the keys and given names of the earlier demo.
-- **A portrait for every person**, drawn from code (`lib/demo-art.ts`), so no photo is borrowed.
+- **A portrait for every person**, shared by the installed example and the browser demo. Use the [family reference](DEMO-FAMILY.md) and [portrait generation rules](../scripts/demo-portraits/README.md) for all landing pages and app examples. Early portraits are monochrome or sepia with softer detail. Recent portraits use clear, natural colour.
 - **A biography page for every person**: 82 pages, 96 in all with the other written pages.
-- **10 group photos**, each with its caption and the people in it.
+- **10 illustrated group scenes**, each with its caption and the people in it.
 - **Places with coordinates**, in both languages, so the map and the Places screen have something to show.
 
-A copy holds 82 people against the 300 of `DEMO_PEOPLE`, and 3.3 MiB of pictures on disk against the 50 MB of `DEMO_STORAGE_MB`: 92 images, three files each. Its database is about 0.75 MiB. The people cap leaves room for 218 more people.
+A copy holds 82 people against the default limit of 300, leaving room for 218 more people. The 92 images include a portrait for each person and the group scenes.
 
 ## Settings
 

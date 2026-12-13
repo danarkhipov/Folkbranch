@@ -1,8 +1,9 @@
 // A fictional family, so the app can be tried without real data.
-// The structure is lib/demo-family.ts, the drawn portraits and photos are lib/demo-art.ts, and the words are lib/demo-text.ts.
-import { existsSync, readFileSync } from 'node:fs'
+// The structure is lib/demo-family.ts, portraits are in scripts/demo-portraits, group scenes in lib/demo-art.ts, and the words are lib/demo-text.ts.
+import { readFile } from 'node:fs/promises'
+import { PORTRAIT_YEARS } from './demo-portraits'
 import { count, sum } from 'drizzle-orm'
-import { groupJpeg, groupScene, portraitJpeg, type Look, type SceneKind } from './demo-art'
+import { groupJpeg, groupScene, type Look, type SceneKind } from './demo-art'
 import { getDb, schema } from './db'
 import { demoOn, demoPeople, demoStorageBytes } from './demo-mode'
 import { DEMO_FAMILY } from './demo-family'
@@ -53,13 +54,11 @@ export const sceneOf = (photo: PhotoRow): SceneKind => {
   return SCENE_OF_OCCASION.find(([pattern]) => pattern.test(occasion))?.[1] ?? 'yard'
 }
 
-/** A life is drawn from the year the person was about thirty; a person who never got there, in the last year they lived. */
-const LAST_YEAR = 2024
-const AGE_IN_PORTRAIT = 30
 /** A birth year when the family wrote none and no child gives one: the year is a guess, and the portrait is drawn so. */
 const GUESSED_BIRTH = 1950
-/** Where a portrait's face sits in its 480 x 600 picture, as the fractions of the picture the avatar shows (x, y, w, h). */
-const AVATAR_CROP = { x: 0, y: 0.04, w: 1, h: 0.8 }
+const LAST_YEAR = 2024
+// Square portraits are already framed for the avatar.
+const AVATAR_CROP = { x: 0, y: 0, w: 1, h: 1 }
 
 /** How many pictures are drawn at once. */
 const DRAWING = 6
@@ -94,11 +93,6 @@ export function lifeOf(data: DemoFamilyData) {
     const last = Math.max(birth, yearOf(p.death) ?? LAST_YEAR)
     return [p.key, { birth, last }]
   }))
-}
-
-/** The year of a portrait: about thirty, never before the birth or after the death (or 2024 for the living). */
-export function portraitYear(birth: number, last: number) {
-  return Math.min(Math.max(birth + AGE_IN_PORTRAIT, birth), last)
 }
 
 /** Clamps a face box into the photo, so that every tag lies inside [0, 1]. */
@@ -228,10 +222,10 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
   // The rows are written in one change below.
   const portraitPictures = await inPool(data.people, DRAWING, async (p) => {
     const { birth, last } = life.get(p.key)!
-    const year = portraitYear(birth, last)
-    const file = `scripts/demo-portraits/${p.key}.webp`
-    if (process.env.PUBLIC_DEMO && existsSync(file)) return { key: p.key, year, name: `${personName(p.key)}.webp`, jpeg: readFileSync(file) }
-    return { key: p.key, year, name: `${personName(p.key)}.jpg`, jpeg: await portraitJpeg({ key: p.key, sex: p.sex, age: year - birth, year }) }
+    const year = PORTRAIT_YEARS[p.key]
+    if (!Number.isInteger(year) || year < birth || year > last) throw new Error(`Invalid portrait year for ${p.key}`)
+    const bytes = await readFile(`scripts/demo-portraits/${p.key}.webp`)
+    return { key: p.key, year, name: `${personName(p.key)}.webp`, bytes }
   })
   const photoPictures = await inPool(data.photos ?? [], DRAWING, async (photo) => {
     const members = membersOf(photo, data, life)
@@ -240,10 +234,10 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
   })
   // The room is known now, before any picture is stored: the storage cap counts the stored bytes, and a picture kept
   // here is not in the archive yet, so the cap cannot see the pictures of this load one by one.
-  checkDemoBytesRoom([...portraitPictures, ...photoPictures].reduce((n, pic) => n + pic.jpeg.length, 0))
+  checkDemoBytesRoom(portraitPictures.reduce((n, pic) => n + pic.bytes.length, 0) + photoPictures.reduce((n, pic) => n + pic.jpeg.length, 0))
   const portraits = new Map<string, { media: StoredUpload; year: number }>()
-  for (const { key, year, name, jpeg } of portraitPictures) {
-    const media = await storeUpload(jpeg, name, userId)
+  for (const { key, year, name, bytes } of portraitPictures) {
+    const media = await storeUpload(bytes, name, userId)
     stored.push(media.id)
     portraits.set(key, { media, year })
   }

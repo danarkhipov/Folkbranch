@@ -44,6 +44,8 @@ try {
        await ask({type:'open',seed:'ru',temporary:true})
        if(edit) await ask({type:'api',method:'POST',path:'persons',json:{person:{givenName:'BrowserUnique',surname:'Test'}}})
        const graph=await ask({type:'graph'})
+       if (!edit && (graph.persons.length !== 82 || graph.persons.some(p => !p.avatarMediaId) ||
+         new Set(graph.persons.map(p => p.avatarMediaId)).size !== 82)) throw new Error('Expected 82 unique demo portraits')
        const avatar = graph.persons.find(person => person.avatarMediaId)?.avatarMediaId
        if (!avatar) throw new Error('Missing demo portrait')
        const bytes = await ask({type:'media.read',filename:avatar+'.thumb.webp'})

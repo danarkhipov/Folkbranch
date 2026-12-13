@@ -24,7 +24,7 @@ try {
   const { people } = await loadDemo('demo', 'Demo', lang)
   const actor = { userId: 'demo', name: 'Demo', role: 'owner' as const, personId: null }
   for (const [kind, a, b] of [
-    ['close','iva','ann'], ['care','nik','var'], ['conflict','fed','olg'], ['close','bas','ana'],
+    ['close','iva','ann'], ['care','nik','var'], ['conflict','fed','olg'], ['close','bas','ana'], ['close','gav','xen'],
     ['friendship','ann','olg'], ['distant','iva','fed'], ['partnership','nik','iva'], ['fused','ele','ann'],
   ]) addTie(actor, { kind, aId: people.get(a), bId: people.get(b), direction: kind === 'care' ? 'forward' : 'mutual' })
   const destination = path.join(outputRoot, 'seed', lang)
