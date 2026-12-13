@@ -411,7 +411,9 @@ function visiblyWorking(m: UIMessage | undefined, status: string) {
   if (status === 'submitted' || !m || m.role !== 'assistant') return false
   const last = m.parts.at(-1)
   if (!last) return false
-  if (last.type === 'text') return last.state === 'streaming' && last.text.length > 0
+  // The last text can be complete while the response stream is still closing.
+  // Keep its place instead of showing a second thinking line beneath it.
+  if (last.type === 'text') return last.text.length > 0
   return isToolUIPart(last) && (RUNNING.includes(last.state) || preliminary(last) || last.state === 'approval-requested')
 }
 
