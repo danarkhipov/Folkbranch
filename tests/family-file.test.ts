@@ -29,6 +29,7 @@ beforeAll(async () => {
   pages.createPage(owner, { personId: grandma.id, title: 'Биография', content: [
     { type: 'paragraph', content: [{ type: 'text', text: 'Рассказ о жизни, дочь ', styles: {} }, { type: 'mention', props: { personId: living.id, label: 'Живущая Секретная' } }] },
     { type: 'paragraph', content: [{ type: 'text', text: 'До комментария\n<!-- редактор\nскрытая пометка -->\nПосле комментария', styles: {} }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'Начало<!-- черновик <!-- уточнить --> личная заметка -->конец <ScRiPt src=x>', styles: {} }] },
     { type: 'image', props: { url: '/api/v1/media/abc/file', caption: 'внутренняя картинка' } },
   ] })
 
@@ -57,6 +58,11 @@ describe('the file for relatives', () => {
     expect(html).toContain('После комментария')
   })
 
+  it('keeps nested notes private and treats markup outside them as text', () => {
+    expect(html).not.toContain('личная заметка')
+    expect(html).toContain('Начало конец &lt;ScRiPt src=x&gt;')
+  })
+
   it('carries nothing of the living', () => {
     for (const secret of ['Живущая', 'Секретная', 'Девичьятайна', 'Секретград', '1975', 'Тайноград', 'тайная заметка', 'Дневник живой', 'личный дневник']) expect(html, secret).not.toContain(secret)
   })
@@ -69,7 +75,7 @@ describe('the file for relatives', () => {
   it('cannot be broken by what is in a name', () => {
     expect(html).not.toContain('<img src=x')
     expect(html).toContain('&lt;/script&gt;')
-    expect(html.match(/<script>/g)?.length).toBe(1)
+    expect(html.match(/<script\b/gi)?.length).toBe(1)
     expect(html).not.toContain('javascript:alert')
   })
 
