@@ -1,3 +1,4 @@
+import { databaseStamp } from './data-stamp'
 import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
@@ -68,13 +69,7 @@ export function getDb(): DB {
 }
 
 /** Moves with every write by anyone, so what was read at one stamp is still true at the same stamp. Null inside a transaction, which can still be rolled back. */
-export function dataStamp() { return stamp(0) }
-
-function stamp(discount: number) {
-  const sqlite = getDb().$client
-  if (sqlite.inTransaction) return null
-  return `${sqlite.pragma('data_version', { simple: true })}.${Number(sqlite.prepare('select total_changes()').pluck().get()) - discount}`
-}
+export function dataStamp() { return databaseStamp(getDb().$client) }
 
 // Only successful single-row journal inserts can be discounted. Persisting the JSON,
 // changing permissions and writes from other connections still invalidate both indexes.
@@ -84,7 +79,7 @@ export function appendPageEdit(values: typeof schema.pageYupdates.$inferInsert) 
   return row
 }
 
-export function searchStamp() { return stamp(g.__familyJournalAppends ?? 0) }
+export function searchStamp() { return databaseStamp(getDb().$client, g.__familyJournalAppends ?? 0) }
 
 /** Clears what has expired and lets SQLite refresh its plans. Cheap, and rare enough not to matter. */
 export function tidyDatabase() {

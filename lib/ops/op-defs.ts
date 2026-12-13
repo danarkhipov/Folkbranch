@@ -8,7 +8,7 @@ import { lifeYears, personName, yearOf, type ClaimField, type Person } from '../
 import { Actor, newId, OpError } from './core'
 import { markerInput } from './genogram'
 import * as people from './people'
-import { tell } from './settings'
+import { tell } from './app-config'
 import { assertAgentKeepsVisibility } from './privacy'
 
 export const certainty = z.enum(['documented', 'family', 'assumed'])
@@ -64,12 +64,17 @@ export const agentCreate = personInput.omit(notForAgents).extend({ facts: agentF
 export const agentPatch = personInput.omit(notForAgents).extend({ facts: agentFacts.describe('Replaces the whole list: include the facts to keep. To add one fact, use add_fact.') }).strict()
 
 export const relationInput = z.object({ type: relationType.describe('New person is to `to`'), to: z.string(), otherParentId: z.string().nullish(), unionKind: z.enum(['marriage', 'civil']).optional().describe('For a spouse'), startDate: z.string().max(60).optional().describe('Spouse: union began'), endDate: z.string().max(60).optional().describe('Spouse: union ended'), endKind: z.enum(['divorced', 'separated', 'widowed']).optional() })
+export const createPersonInput = z.object({ person: personInput, relation: relationInput.optional(), notDuplicate: z.boolean().optional() })
+export const updatePersonInput = z.object({ id: z.string(), patch: personInput, seen: z.record(z.string(), z.unknown()).optional() })
 
 export const box = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().min(0).max(1), h: z.number().min(0).max(1) })
 
 export const blocks = z.array(z.record(z.string(), z.unknown()))
 
 export const markdown = z.string().describe('Page text in Markdown. Mention a person as [@Name](person:ID), a photo as ![caption](/api/v1/media/ID/file?size=medium). End a paragraph with [not verified](unverified:) to mark it unverified, or cite a source of the person as [label](source:SOURCE_ID).')
+export const createPageInput = z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional() })
+export const updatePageInput = z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional() })
+export const movePageInput = z.object({ id: z.string(), parentPageId: z.string().nullable().optional(), position: z.number().optional() })
 
 type Table = 'persons' | 'pages' | 'media' | 'mediaTags' | 'history'
 

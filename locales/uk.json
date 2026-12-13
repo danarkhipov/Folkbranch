@@ -2973,5 +2973,10 @@
   "Drag to move": "Перетягніть, щоб перемістити",
   "Fit to screen": "Вписати в екран",
   "Previous": "Попередній",
-  "Next": "Наступний"
+  "Next": "Наступний",
+  "Audio playback is unavailable in the browser demo.": "Відтворення аудіо недоступне в демо у браузері.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Деякі фотографії збережено, але один або кілька вибраних файлів не вдалося завантажити.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "Можливо, фотографію збережено, але підтвердити це не вдалося. Перевірте галерею, перш ніж повторювати завантаження.",
+  "Send this message to a cloud AI service?": "Надіслати це повідомлення хмарному сервісу ШІ?",
+  "The AI assistant is not available in this browser preview.": "ШІ-помічник недоступний у цьому перегляді в браузері."
 }

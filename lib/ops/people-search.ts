@@ -9,10 +9,10 @@ import { personName, shownTags, type Person, type Place, type Sex } from '../typ
 import { listPlaces } from './places'
 import { archiveLang, tell, viewerLangNow } from './app-config'
 import { seesOnlyPublic, type Actor } from './core'
-import { searchableMedia } from './media'
+import { searchableMedia } from './media-read'
 import { iterateReadablePages } from './pages'
 import { getGraph } from './people'
-import { listStories } from './stories'
+import { listStories } from './story-content'
 
 /** A web address is full of letters and numbers nobody means: "1" would find every page with a link. */
 const noLinks = (text: string) => text.replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\s+/g, ' ').trim()

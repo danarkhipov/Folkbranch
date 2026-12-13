@@ -190,4 +190,3 @@ Left out: 0 ().
 ### Pages (tree, editor, menu, crumbs, subpages)
 
 9 named controls, 0 raw. page-editor.tsx:170 edit Button Link2; page-editor.tsx:171 remove Button Unlink; page-editor.tsx:651 add Button; page-link-block.tsx:36 remove IconButton X; page-menu.tsx:65 more IconButton Ellipsis; page-subpages.tsx:46 add IconButton Plus; page-subpages.tsx:52 next Button ChevronRight; page-tree.tsx:285 collapse IconButton ChevronRight; page-tree.tsx:303 add IconButton Plus
-

@@ -9,13 +9,19 @@ import type { Graph, HistoryEntry, Lang, Me, Person } from './types'
 import { translate } from './i18n'
 import { useTable } from './i18n-load'
 import { drawnAvatar } from './avatar'
+import { activeApiTransport, type ApiInit } from './api-transport'
+import { demoAvatar } from './browser-demo/avatars'
+import { demoMediaUrl } from './browser-demo/media-url'
+
 import { flushSaves } from './save-queue'
 import { retryAfterSeconds } from './sync/retry'
 import { settledSync, sync } from './sync'
 import { qk } from '@/lib/query-keys'
 import { errorOf } from '@/lib/http'
 
-export async function api<T = any>(path: string, init?: { method?: string; json?: unknown; body?: BodyInit; signal?: AbortSignal; keepalive?: boolean }): Promise<T> {
+export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
+  const transport = activeApiTransport()
+  if (transport) return transport(path, init) as Promise<T>
   // An undo or a rollback reads the archive as it is: what the editor still holds goes first, so the undo takes back the page's latest edit and no later text is left behind it.
   if (/^history\/[^/]+\/(undo|rollback|undo-person)$/.test(path)) await Promise.all([flushSaves(), settledSync()])
   const res = await fetch(`/api/v1/${path}`, {
@@ -139,8 +145,13 @@ export const undoFailure = (e: unknown, t: (key: string) => string) =>
   (e as { status?: number }).status === 409 ? t('This was changed later. Undo the newer edit first') : `${t('Could not save')}: ${(e as Error).message}`
 
 /** The person's photo, or a drawn portrait when there is none. */
-export const avatarUrl = (p: Person) => (p.avatarMediaId ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : drawnAvatar(p))
-export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') => `/api/v1/media/${id}/file?size=${size}`
+export const avatarUrl = (p: Person) => {
+  if (!p.avatarMediaId) return drawnAvatar(p)
+  const local = demoAvatar(p.avatarMediaId)
+  return local === null ? `/api/v1/persons/${p.id}/avatar?v=${p.updatedAt}` : local ?? drawnAvatar(p)
+}
+export const mediaUrl = (id: string, size: 'thumb' | 'medium' | 'orig' = 'medium') =>
+  activeApiTransport() ? demoMediaUrl(id, size) : `/api/v1/media/${id}/file?size=${size}`
 
 /** Where a link made now should lead: the outside address while ./folkbranch share is on, or this page's own. */
 export function useLinkOrigin() {

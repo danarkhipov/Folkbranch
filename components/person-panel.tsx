@@ -95,6 +95,7 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   const present = useContext(Presence)
   const hereToo = present.filter((o) => o.focusId === person.id).map((o) => o.name)
   const [full, setFull] = useState(false)
+  const tabsViewport = useRef<HTMLDivElement>(null)
   useEsc(onClose)
   const qc = useQueryClient()
   const patch = usePersonSave(person, (e) => {
@@ -118,6 +119,19 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   const changedByOther = last && last.userId !== me.id && Date.now() - last.at < RECENT ? last : null
   const [tab, setTab] = useState<string | null>(hit?.matches.find((m) => !HEADER_KEYS.has(m.key))?.tab ?? (hit ? 'details' : pendingCardTab(person.id)))
   const activeTab = tab ?? (pageList && !pageList.length ? (!canEdit ? 'family' : person.birthDate || person.deathDate ? 'details' : 'pages') : 'pages')
+  // Keep the selected tab visible when a narrow card's tab row is scrolled.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const viewport = tabsViewport.current
+      const selected = viewport?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
+      if (!viewport || !selected) return
+      const left = selected.offsetLeft
+      const right = left + selected.offsetWidth
+      if (left < viewport.scrollLeft) viewport.scrollTo({ left, behavior: 'auto' })
+      else if (right > viewport.scrollLeft + viewport.clientWidth) viewport.scrollTo({ left: right - viewport.clientWidth, behavior: 'auto' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [activeTab])
   // The card's frame (name, buttons, tabs) is drawn first, and a tab's content in the render right after it: on opening and on every change of tab.
   const settledTab = useDeferredValue(activeTab, '')
   // A marker on the chart opens the card on its Genogram tab, at that marker.
@@ -230,7 +244,7 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
         </div>
       )}
       <Tabs value={activeTab} onValueChange={setTab} className="flex-1 min-h-0 flex flex-col gap-0">
-        <TabsList className="panel-tabs mx-3 w-fit max-w-[calc(100%-1.5rem)] justify-start bg-muted">
+        <TabsList ref={tabsViewport} className="panel-tabs mx-3 w-fit max-w-[calc(100%-1.5rem)] justify-start bg-muted">
           <TabsTrigger value="details" className="text-sm">{t('Details_info')}</TabsTrigger>
           <TabsTrigger value="pages" className="text-sm">{t('Biography')}</TabsTrigger>
           <TabsTrigger value="family" className="text-sm">{t('Family')}</TabsTrigger>

@@ -5,7 +5,7 @@ import { Hints } from '@/components/ui/hints'
 import { ToastHost } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, browserDemo = false }: { children: React.ReactNode; browserDemo?: boolean }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false } } }))
   // A trackpad pinch arrives as ctrl+wheel. Over the canvas it zooms the chart; anywhere else, or at
   // the chart's zoom limit, the browser would magnify the whole page and push the interface off screen.
@@ -27,7 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [])
   // Not while developing: a kept copy of a file that keeps changing only confuses.
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
-  }, [])
+    if (!browserDemo && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+  }, [browserDemo])
   return <QueryClientProvider client={client}><TooltipProvider>{children}<Hints /><ToastHost /></TooltipProvider></QueryClientProvider>
 }

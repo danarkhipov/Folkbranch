@@ -4,7 +4,7 @@ import type { Person } from '../types'
 import type { Actor } from './core'
 import { getGraph } from './people'
 import { collator } from '../languages'
-import { archiveLang } from './settings'
+import { archiveLang } from './app-config'
 
 export const GAP_FIELDS = ['birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'parents', 'unsourced', 'conflicts'] as const
 

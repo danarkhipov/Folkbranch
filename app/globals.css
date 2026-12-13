@@ -482,7 +482,7 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 
 /* Phones: the editor becomes a sheet whose top can be dragged up, and the chart centres above it. */
 @media (max-width: 640px) {
-  .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(var(--panel-h, 70dvh), calc(100dvh - 16px)); }
+  .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(var(--panel-h, 70%), calc(100% - 76px)); }
   .panel.full { top: 8px; left: 8px; right: 8px; bottom: 8px; width: auto; height: auto; }
 }
 @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
@@ -639,10 +639,10 @@ aside.panel:focus { outline: none; }
   .panel button[role=switch], [role=dialog] button[role=switch] { min-height: 0; min-width: 0; }
 }
 
-/* Six tabs, in any language, are all in view: they share the row and, when the card is too narrow for them, break onto a
-   second row (no sideways scrolling, so none is ever cut off at the card's edge). Each row's tabs share its width. */
-.panel-tabs { min-height: 36px; height: auto; padding: 4px; flex: none; flex-wrap: wrap; }
-.panel-tabs [role=tab] { flex: 1 1 auto; }
+/* Let long translations scroll inside the card without growing a second row. */
+.panel-tabs { min-height: 36px; height: auto; padding: 4px; flex: none; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.panel-tabs [role=tab] { flex: 1 0 auto; white-space: nowrap; }
+@media (pointer: coarse) { .panel-tabs { scrollbar-width: none; } }
 .legend-ring.assumed { outline: 1.5px dashed var(--ink-faint); outline-offset: 2px; }
 .presence { display: inline-flex; padding-inline: 4px; }
 .presence > span { width: 24px; height: 24px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--paper); background: var(--ink); color: #fffdf8; display: grid; place-items: center; font-size: 11px; font-weight: 500; }
@@ -664,9 +664,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .panel { container-type: inline-size; }
 @container (max-width: 520px) {
   .panel-tabs { padding: 2px; align-self: stretch; width: auto; }
-  .panel-tabs [role=tab] { padding-inline: 4px; font-size: 14px; }
+  .panel-tabs [role=tab] { padding-inline: 12px; font-size: 14px; }
 }
-@container (max-width: 320px) { .panel-tabs [role=tab] { padding-inline: 2px; } }
+
 @media (hover: none) { .panel .bn-editor { padding-left: 16px; padding-right: 16px; } }
 .inline-input:placeholder-shown:not([data-page-title]) { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 4%, transparent); }
 .inline-input[data-page-title]:placeholder-shown { border-bottom: 1px dashed var(--ink-faint); }
@@ -710,7 +710,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
   .view-tools > span[aria-hidden] { margin: 1px 6px; }
 }
 @media (max-width: 360px) {
-  .panel-tabs [role=tab] { font-size: 12.5px; }
+
 }
 
 /* The map: what a mark says when pressed, and the numbers of one life's stops. */
@@ -721,7 +721,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 /* A face: centred on its spot, moved within a stack or ring by --dx/--dy, its name beside it on the side that was free. */
 .map-face { overflow: visible; }
 .map-face-in { position: absolute; left: 12px; top: 12px; width: 0; height: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
-.map-face-in img { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px var(--paper); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); cursor: pointer; }
+.family-map .map-face-in img { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px var(--paper); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); cursor: pointer; }
 /* On the way: the one accent on the map, a ring in the app's rust. */
 .map-face-in.moving img { box-shadow: 0 0 0 2px var(--accent), 0 0 0 3.5px var(--paper); filter: grayscale(.35) sepia(.25); }
 .map-face-in.hidden-face { display: none; }

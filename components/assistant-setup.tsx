@@ -143,7 +143,7 @@ export function ProviderForm({ onDone }: { onDone?: () => void }) {
 }
 
 /** In place of the chat while the assistant cannot answer: why, and what to do about it. */
-export default function AssistantSetup({ state, open, onClose, width, dock, onWidth }: { state: Extract<AssistantState, { ready: false }>; open: boolean; onClose: () => void; width: number; dock: number; onWidth: (w: number) => void }) {
+export default function AssistantSetup({ state, open, onClose, width, dock, onWidth, browserDemo = false }: { state: Extract<AssistantState, { ready: false }>; open: boolean; onClose: () => void; width: number; dock: number; onWidth: (w: number) => void; browserDemo?: boolean }) {
   const { t } = useApp()
   const router = useRouter()
   const { reason } = state
@@ -159,16 +159,17 @@ export default function AssistantSetup({ state, open, onClose, width, dock, onWi
         <CloseButton onClick={onClose} />
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
-        {reason === 'no-key' && !state.canFix && <p>{t('The assistant is not connected yet. The owner of the archive can connect it.')}</p>}
-        {reason === 'readers' && <p>{t('The owner has not allowed the assistant for readers yet.')}</p>}
-        {reason === 'off' && !state.canFix && <p>{t('The owner has turned the assistant off.')}</p>}
-        {reason === 'off' && state.canFix && (
+        {browserDemo && <p>{t('The AI assistant is not available in this browser preview.')}</p>}
+        {!browserDemo && reason === 'no-key' && !state.canFix && <p>{t('The assistant is not connected yet. The owner of the archive can connect it.')}</p>}
+        {!browserDemo && reason === 'readers' && <p>{t('The owner has not allowed the assistant for readers yet.')}</p>}
+        {!browserDemo && reason === 'off' && !state.canFix && <p>{t('The owner has turned the assistant off.')}</p>}
+        {!browserDemo && reason === 'off' && state.canFix && (
           <>
             <p>{t('The assistant is off. The provider key is already set.')}</p>
             <Button onClick={enable}>{t('Turn on the assistant')}</Button>
           </>
         )}
-        {reason === 'no-key' && state.canFix && (
+        {!browserDemo && reason === 'no-key' && state.canFix && (
           <>
             <div>
               <h3 className="text-base font-medium mb-1">{t('Connect the assistant')}</h3>

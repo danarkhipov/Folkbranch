@@ -96,5 +96,10 @@
   "More pages: keep typing": "More pages: keep typing",
   "{count} people are editing this page_one": "{count} person is editing this page",
   "Offline: {count} changes will be saved when you reconnect_one": "Offline: {count} change will be saved when you reconnect",
-  "Waiting for the update: {count} changes are kept on this device_one": "Waiting for the update: {count} change is kept on this device"
+  "Waiting for the update: {count} changes are kept on this device_one": "Waiting for the update: {count} change is kept on this device",
+  "Audio playback is unavailable in the browser demo.": "Audio playback is unavailable in the browser demo.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Some photos were saved, but one or more selected files could not be uploaded.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "A photo may have been saved, but confirmation failed. Check the gallery before trying again.",
+  "Send this message to a cloud AI service?": "Send this message to a cloud AI service?",
+  "The AI assistant is not available in this browser preview.": "The AI assistant is not available in this browser preview."
 }

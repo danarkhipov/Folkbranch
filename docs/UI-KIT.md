@@ -501,4 +501,3 @@ The rows that still had their own CSS went onto the kit. Numbers (`node scripts/
 - Marker list (`geno-row`): `Row` + `RowMain` + `RowBadge` (whose size may now be a CSS length, so the badge scales with the chart's zoom), the type tokens of the list follow its own scaled size. Five rules of `.geno-row*` went; the opening animation reads `.crow-badge` and `.crow-text`. Visible changes: rows are 1 to 2 px tighter, the category line is the kit's meta line.
 - Icon grids and colour swatches (marker editor, page icon picker): `IconGrid`, `IconGridItem`, `ColorSwatch` in `components/ui/icon-grid.tsx`, built on `IconButton`. Icon cells are 44 px (were 40 and 36), swatches 36 px (were 32 desktop, 40 phone). One implementation instead of three copies.
 - Stays: the histogram bins and month cells of the family overview are chart bars, not rows or chips (their height is data); they stay `Button variant="bare"`.
-

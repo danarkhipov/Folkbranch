@@ -2963,5 +2963,10 @@
   "Drag to move": "Arraste para mover",
   "Fit to screen": "Ajustar à tela",
   "Previous": "Anterior",
-  "Next": "Próximo"
+  "Next": "Próximo",
+  "Audio playback is unavailable in the browser demo.": "O áudio não está disponível na demonstração no navegador.",
+  "Some photos were saved, but one or more selected files could not be uploaded.": "Algumas fotos foram salvas, mas não foi possível enviar um ou mais arquivos selecionados.",
+  "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "A foto pode ter sido salva, mas não foi possível confirmar. Confira a galeria antes de tentar novamente.",
+  "Send this message to a cloud AI service?": "Enviar esta mensagem a um serviço de IA na nuvem?",
+  "The AI assistant is not available in this browser preview.": "O assistente de IA não está disponível nesta prévia do navegador."
 }

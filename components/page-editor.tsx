@@ -20,6 +20,8 @@ import { CompareDialog, ConflictPanel, DraftOffer, SaveStatus, type CopyKind } f
 import { headingsOf, type Heading } from '@/lib/page-tree'
 import { pageLinksOf } from '@/lib/page-links'
 import { matchPages } from '@/lib/page-mentions'
+import { activeApiTransport } from '@/lib/api-transport'
+import { resolveDemoFileUrl } from '@/lib/browser-demo/media-url'
 import { decorateBlocks } from '@/lib/linkify'
 import { pageReferences } from '@/lib/page-decorations'
 import { compareNames, personName, shownTags, type Media, type Page, type PageMeta } from '@/lib/types'
@@ -98,7 +100,7 @@ export default function PageEditor({ pageId, ...props }: { pageId: string } & Ed
   // A pre-collaboration draft needs the version-checked save queue and its Restore /
   // Compare choice. Keep that editor mounted through the save, then rejoin on next open.
   const [legacyDraft] = useState(() => canEdit && !me.guest && !!loadDraft(pageId, me.id))
-  const together = canEdit && !me.guest && !legacyDraft
+  const together = canEdit && !me.guest && !legacyDraft && !activeApiTransport()
   const { data: config, isError: noConfig } = useQuery({ queryKey: qk.syncConfig, queryFn: () => api<{ collab: boolean }>('sync/config').then((c) => { try { localStorage.setItem('fb-collab', c.collab ? '1' : '0') } catch {} return c }), initialData: () => { try { const v = localStorage.getItem('fb-collab'); return v === null ? undefined : { collab: v === '1' } } catch { return undefined } }, staleTime: Infinity, enabled: together })
   if (together && !config && !noConfig) return <div className="h-40" />
   if (together && config?.collab) {
@@ -256,6 +258,7 @@ function Editor({ server, collab, personId, onChanged, onHeadings, focusTitle, o
     schema,
     // BlockNote has no Catalan (or most other languages): their page editor reads in English.
     dictionary: (({ ru, en, es }) as Record<string, typeof en>)[lang] ?? en,
+    resolveFileUrl: activeApiTransport() ? resolveDemoFileUrl : undefined,
     uploadFile: async (file: File) => {
       const form = new FormData()
       form.set('file', file)

@@ -50,17 +50,16 @@ const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }
 /** The pages that open from the AI screen. */
 const AI_PAGES: Section[] = ['assistant', 'speech', 'faces', 'agents', 'smart']
 
-export function SettingsDialog({ open, onOpenChange, familyName, providers, onText, initial }: { open: boolean; onOpenChange: (v: boolean) => void; familyName: string; providers: Methods; onText: () => void; initial?: Section }) {
+export function SettingsDialog({ open, onOpenChange, familyName, providers, onText, initial, browserDemo = false }: { open: boolean; onOpenChange: (v: boolean) => void; familyName: string; providers: Methods; onText: () => void; initial?: Section; browserDemo?: boolean }) {
   const { t, me, archiveLang, canEdit } = useApp()
-  // The dialog's frame is drawn first, and the section in the render right after it.
   const filled = useDeferredValue(true, false)
   const isOwner = me.role === 'owner'
-  const [section, setSectionNow] = useState<Section>(initial ?? (isOwner ? 'setup' : 'account'))
+  const [section, setSectionNow] = useState<Section>(browserDemo ? 'map' : initial ?? (isOwner ? 'setup' : 'account'))
   // On a phone the list and a section take turns on the screen; a row of tabs there hid most of the sections.
   const [inside, setInside] = useState(!!initial)
   const content = useRef<HTMLDivElement>(null)
-  const setSection = (next: Section) => { setSectionNow(next); setInside(true) }
-  const groups: [string, Section[]][] = isOwner
+  const setSection = (next: Section) => { if (browserDemo && next !== 'map') return; setSectionNow(next); setInside(true) }
+  const groups: [string, Section[]][] = browserDemo ? [['', ['map']]] : isOwner
     ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', 'map', 'genogram', 'data', 'ai']]]
     : [['', ['account', 'tips', 'smart', ...(canEdit ? ['genogram' as const] : []), 'data']]]
   const [title, description] = SECTIONS[section]

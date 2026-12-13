@@ -35,7 +35,12 @@ import { showToast, hideToast, type ToastAction, type ToastVariant } from '@/com
 import { startSync, sync } from '@/lib/sync'
 import { UpdateBanner } from './update-banner'
 import { useGraphWithPending } from '@/lib/sync/react'
+import type { BrowserDemoAssistant } from '@/lib/browser-demo/chat-transport'
+
 interface Props {
+  /** This archive lives in the visitor's browser and has no server event stream. */
+  browserDemo?: boolean
+  browserAssistant?: BrowserDemoAssistant
   me: Me
   /** The language this person reads the interface in. */
   lang: Lang
@@ -76,7 +81,7 @@ const TextDialog = dynamic(() => import('./text-dialog').then((m) => m.TextDialo
 const NARROW = 960
 /** Long enough to read and to reach the button in it from the keyboard; it stays while in use. */
 
-export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, providers, assistant, assistantShown: assistantPref = true }: Props) {
+export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, providers, assistant, assistantShown: assistantPref = true, browserDemo = false, browserAssistant }: Props) {
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
@@ -90,7 +95,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     selectPerson(id)
     return id
   })
-  const present = useLive(focusId, !me.guest)
+  const present = useLive(focusId, !me.guest && !browserDemo)
   const [search, setSearch] = useState(false)
   const [overview, setOverview] = useState(false)
   // Nothing of the bars is drawn before the data comes, so reading this here cannot differ from the server's page.
@@ -157,7 +162,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   }, [lang, archiveLang])
   useEffect(() => { if (focusId && window.innerWidth < NARROW) setSide((s) => (s === 'assistant' ? null : s)) }, [focusId])
   const [textOpen, setTextOpen] = useState(false)
-  const { data: drafts = [] } = useProposals(me.role !== 'reader')
+  const { data: drafts = [] } = useProposals(me.role !== 'reader' && !browserDemo)
   const draftOps = drafts.reduce((n, d) => n + d.ops.length, 0)
   const [settings, setSettings] = useState(false)
   const [settingsAt, setSettingsAt] = useState<GuideSection | 'genogram' | undefined>(undefined)
@@ -467,14 +472,14 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     <>
     <App.Provider value={ctx}>
       <Presence.Provider value={present}>
-    {aiOn && !assistant.ready && assistantUsed && <AssistantSetup state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
-    {aiOn && assistant.ready && assistantUsed && <AssistantPanel open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
+    {aiOn && assistantUsed && !assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup browserDemo={browserDemo} state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
+    {aiOn && (assistant.ready || (browserDemo && browserAssistant)) && assistantUsed && <AssistantPanel browserAssistant={browserDemo ? browserAssistant : undefined} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
       <div id={SHELL_ID} className="app-shell">
-      <ConnectionNotice t={t} />
+      {!browserDemo && <ConnectionNotice t={t} />}
       <PendingWrites t={t} />
       <UndoKeys />
       <SaveTrouble />
-      <UpdateBanner />
+      {!browserDemo && <UpdateBanner />}
       <a href="#chart" className="skip-link bar-btn float" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('.card-main')?.focus() }}>{t('Skip to the chart')}</a>
       <MainBar folded={barsHidden} onHide={() => hideBars(true)} onShow={() => hideBars(false)} guest={!!me.guest} familyName={familyName} present={present} mode={barMode} navRef={nav} side={side} draftOps={draftOps} searchOpen={search} settingsOpen={settings} onSearch={() => setSearch(true)} onSide={(next) => { setSide(next); setPath(null) }} onSettings={() => openSettings()} />
       <main id="chart" aria-label={t('Family chart')}>
@@ -524,7 +529,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       {/* Relationship lines (genogram ties): the one editor the card, the chart's bars and an Alt-drag open. */}
       <TieEditorHost />
       <LinkPanelHost />
-      {settings && <SettingsDialog open initial={settingsAt} onOpenChange={setSettings} familyName={familyName} providers={providers} onText={() => setTextOpen(true)} />}
+      {settings && <SettingsDialog open initial={settingsAt} browserDemo={browserDemo} onOpenChange={setSettings} familyName={familyName} providers={providers} onText={() => setTextOpen(true)} />}
       </div>
       </Presence.Provider>
     </App.Provider>

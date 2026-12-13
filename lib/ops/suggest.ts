@@ -5,7 +5,7 @@ import { personFor, personInput } from './op-defs'
 import * as media from './media'
 import { enqueue, pendingOps, pendingVoices } from './proposals'
 import { say, tell } from './settings'
-import { createStory, newStory } from './stories'
+import { createStory, validateStorySubmission } from './story-content'
 
 /** A reader's voices wait on the volume until someone looks at them. */
 const MAX_PENDING_VOICES = 5
@@ -40,11 +40,7 @@ export function suggest(actor: Actor, raw: unknown) {
 
 /** From the page: an editor's story goes in, a reader's waits. Whatever fails after the file is stored takes the file with it. */
 export async function addStory(actor: Actor, raw: unknown, file: { buf: Buffer; name: string } | null) {
-  if (actor.tokenId || actor.assistant || actor.guest) throw new OpError(403, 'forbidden')
-  const x = newStory.parse(raw)
-  // A reader cannot put anyone hidden from them into a story, as its subject or as its teller.
-  for (const id of [...x.about, ...(x.tellerId ? [x.tellerId] : [])]) personFor(actor, id)
-  if (!x.body && !file) throw new OpError(400, tell('A voice recording or text is needed'))
+  const x = validateStorySubmission(actor, raw, !!file)
   const reader = actor.role === 'reader'
   if (reader && pendingOps(actor) >= MAX_PENDING) throw new OpError(429, tell('Too many suggestions are waiting for review. Please wait until they are read.'))
   if (reader && file && pendingVoices(actor) >= MAX_PENDING_VOICES) throw new OpError(429, tell('Too many recordings are waiting for review. Please wait until they are heard.'))

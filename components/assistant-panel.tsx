@@ -27,6 +27,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { Scope } from '@/lib/graph/select'
 import { CloseButton, DialogControl } from '@/components/ui/icon-button'
 import { CardRow, CardRowMain } from '@/components/ui/card-row'
+import { createBrowserDemoChatTransport, type BrowserDemoAssistant } from '@/lib/browser-demo/chat-transport'
+import { createPersonProposalSchema } from '@/lib/browser-demo/ai-response'
 import { Button } from '@/components/ui/button'
 import { ActionButton, ActionIcon } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
@@ -47,8 +49,8 @@ function plainError(e: Error, t: (k: string) => string) {
 const preliminary = (p: UIMessage['parts'][number]) => !!(p as { preliminary?: boolean }).preliminary
 const historyIds = (m: UIMessage) => [...new Set(m.parts.flatMap((p) => (isToolUIPart(p) && p.state === 'output-available' && (p.output as { historyId?: string } | null)?.historyId ? [(p.output as { historyId: string }).historyId] : [])))]
 
-export default function AssistantPanel({ open, width, dock, onWidth, onClose, onPath, onDirection, onBranch }: { open: boolean; width: number; dock: number; onWidth: (w: number) => void; onClose: () => void; onPath: (path: string[]) => void; onDirection: (rootsBelow: boolean) => void; onBranch: (id: string, scope: Scope) => void }) {
-  const { t, focusId, focus, notify, me } = useApp()
+export default function AssistantPanel({ open, width, dock, onWidth, onClose, onPath, onDirection, onBranch, browserAssistant }: { open: boolean; width: number; dock: number; onWidth: (w: number) => void; onClose: () => void; onPath: (path: string[]) => void; onDirection: (rootsBelow: boolean) => void; onBranch: (id: string, scope: Scope) => void; browserAssistant?: BrowserDemoAssistant }) {
+  const { t, focusId, focus, notify, me, confirm } = useApp()
   const qc = useQueryClient()
   const router = useRouter()
   const trust = useRef(false)
@@ -59,7 +61,9 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
   const [pick, setPick] = useState(() => (me.role === 'owner' ? readPick(me.id) : null))
   const picked = useRef(pick)
   useEffect(() => { picked.current = pick }, [pick])
-  const [transport] = useState(() => new DefaultChatTransport({ api: '/api/agent', body: () => ({ trustWrites: trust.current, focusId: focused.current, ...(picked.current ? { choice: picked.current } : {}) }) }))
+  const [transport] = useState(() => browserAssistant
+    ? createBrowserDemoChatTransport({ ...browserAssistant, requestCloudConsent: (question) => confirm(t('Send this message to a cloud AI service?'), t('Send'), question) })
+    : new DefaultChatTransport({ api: '/api/agent', body: () => ({ trustWrites: trust.current, focusId: focused.current, ...(picked.current ? { choice: picked.current } : {}) }) }))
   // The conversation survives a reload: the last one opens again, and earlier ones are under History.
   const [last] = useState(() => loadChats(me.id)[0] ?? null)
   const [chatId, setChatId] = useState(() => last?.id ?? crypto.randomUUID())
@@ -123,6 +127,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
   /** Files go to the server first, so a conversation carries only their addresses. */
   const submit = async ({ text, files }: PromptInputMessage) => {
     if (!text.trim() && !files.length) return
+    if (browserAssistant && files.length) throw new Error('The preview assistant accepts text only.')
     try {
       const uploaded = await Promise.all(files.map(async (f) => {
         const form = new FormData()
@@ -183,7 +188,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
                     if (!isToolUIPart(p)) return null
                     const name = getToolName(p)
                     if (name === 'set_plan') return m.parts.findLast((x) => isToolUIPart(x) && getToolName(x) === 'set_plan') === p ? <Plan key={p.toolCallId} part={p as ToolUIPart} /> : null
-                    return <ToolCall key={p.toolCallId} part={p as ToolUIPart} onAnswer={(approved) => addToolApprovalResponse({ id: p.approval!.id, approved })} onAllowEdits={isOrdinaryEdit(name) && !trusted ? allowEdits : undefined} />
+                    return <ToolCall key={p.toolCallId} part={p as ToolUIPart} preview={!!browserAssistant} onAnswer={(approved) => addToolApprovalResponse({ id: p.approval!.id, approved })} onAllowEdits={!browserAssistant && isOrdinaryEdit(name) && !trusted ? allowEdits : undefined} />
                   })}
                   {m.role === 'assistant' && finished && <Stamped meta={m.metadata} />}
                   {ids.length > 0 && finished && !pending.length && !undone.includes(m.id) && (
@@ -218,12 +223,12 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
       )}
       {demo && left && <p className="px-3 pt-1 text-xs text-ink-soft" data-demo-left>{t('Assistant messages left in this demo: {count}').replace('{count}', () => String(left.left))}</p>}
       <PromptInput className="composer px-2 pb-2 pt-1" multiple maxFileSize={40 * 1024 * 1024} onError={(e) => notify(e.message)} onSubmit={submit}>
-        <AttachedFiles />
+        {!browserAssistant && <AttachedFiles />}
         <PromptInputBody>
           <PromptInputTextarea spellCheck aria-label={t('Message to the assistant')} placeholder={capped ? capText : t(pending.length ? 'Answer the question above first' : 'Ask, or ask for a change…')} disabled={pending.length > 0 || capped} />
         </PromptInputBody>
         <PromptInputFooter>
-          <PromptInputTools><AttachButton /><DictateButton /><ModelPick userId={me.id} pick={pick} onPick={setPick} /></PromptInputTools>
+          {!browserAssistant && <PromptInputTools><AttachButton /><DictateButton /><ModelPick userId={me.id} pick={pick} onPick={setPick} /></PromptInputTools>}
           <PromptInputSubmit labels={{ send: t('Send'), stop: t('Stop') }} status={status} onStop={stop} disabled={pending.length > 0 || capped} className="size-7 rounded-full">{busy ? undefined : <ArrowUp className="size-4" />}</PromptInputSubmit>
         </PromptInputFooter>
       </PromptInput>
@@ -303,11 +308,12 @@ function AttachedFiles() {
   )
 }
 
-function ToolCall({ part, onAnswer, onAllowEdits }: { part: ToolUIPart; onAnswer: (approved: boolean) => void; onAllowEdits?: () => void }) {
+function ToolCall({ part, onAnswer, onAllowEdits, preview = false }: { part: ToolUIPart; onAnswer: (approved: boolean) => void; onAllowEdits?: () => void; preview?: boolean }) {
   const { t, lang } = useApp()
   const name = getToolName(part)
   const label = toolLabel(name, lang)
-  const reason = (part.approval as { requestReason?: string } | undefined)?.requestReason
+  const proposal = preview && name === 'create_person' ? createPersonProposalSchema.safeParse(part.input) : null
+  const reason = proposal?.success ? `${t('Add a person')}:\n${proposal.data.firstName}\n${proposal.data.lastName}` : (part.approval as { requestReason?: string } | undefined)?.requestReason
   if (part.state === 'approval-requested') {
     return (
       <Confirmation approval={part.approval as never} state={part.state} className="flex flex-col gap-2">
