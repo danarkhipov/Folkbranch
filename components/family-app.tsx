@@ -393,10 +393,9 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   // Prepare authenticated tabs after the first paint, on desktop and touch devices.
   useEffect(() => {
     if (!drawn || browserDemo || me.guest || !navigator.serviceWorker) return
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     const warm = () => {
       if (navigator.onLine && navigator.serviceWorker.controller)
-        void import('./offline-session').then(m => m.prepareSession(lang, !connection?.saveData && !connection?.effectiveType?.endsWith('2g'))).catch(() => {})
+        void import('./offline-session').then(m => m.prepareSession(lang)).catch(() => {})
     }
     const timer = setTimeout(warm, 3000)
     window.addEventListener('online', warm)

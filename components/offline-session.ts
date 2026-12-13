@@ -2,10 +2,10 @@ import { loadMap } from './load-map'
 import { loadPanel } from './card-host'
 
 const prepared = new Map<string, Promise<void>>()
-export async function prepareSession(lang: string, includeEditor: boolean) {
+export async function prepareSession(lang: string) {
   if (!prepared.has(lang)) prepared.set(lang, warm(lang).catch(error => { prepared.delete(lang); throw error }))
   await prepared.get(lang)
-  if (includeEditor) await import('./page-editor')
+  await import('./page-editor')
 }
 
 // Keep private data in the authenticated tab. Only code and public geography go into Cache Storage.
