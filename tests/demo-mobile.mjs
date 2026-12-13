@@ -35,6 +35,18 @@ try {
    console.log(width,data)
    if(data.top<data.warning||data.rows!==1||data.ai||data.overflow)issues.push(width)
    if(!issues.length){
+     if(width<=640){
+       const legend=page.locator('.view-tools .legend-toggle')
+       assert(await legend.isVisible(), 'Legend hidden with a person open at '+width)
+       assert(await page.locator('.view-tools').evaluate(el=>{
+         const rail=el.getBoundingClientRect()
+         return rail.bottom<=document.querySelector('aside.panel').getBoundingClientRect().top &&
+           [...el.querySelectorAll('button')].filter(b=>b.offsetWidth).every(b=>{
+             const r=b.getBoundingClientRect()
+             return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+           })
+       }), 'Toolbar obstructed at '+width)
+     }
      const strip=card.locator('.panel-tabs')
      await strip.getByRole('tab').last().tap()
      await page.waitForTimeout(350)

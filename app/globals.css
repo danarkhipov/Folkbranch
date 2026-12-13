@@ -621,7 +621,12 @@ aside.panel:focus { outline: none; }
   .bottom-row > * { pointer-events: auto; }
   .bottom-row > .view-bar { flex: 1 1 296px; justify-content: space-around; }
   /* A phone is zoomed with fingers; tree or map waits top right, clear of the bars at the bottom, as on map apps. */
-  #app-shell:has(aside.panel) .view-tools { visibility: hidden; }
+  /* Keep the legend and view switch above the sheet in a single row. */
+  #app-shell:has(aside.panel.full) .view-tools { visibility: hidden; }
+  #app-shell:has(aside.panel) .view-tools,
+  #app-shell:has(aside.panel) .view-tools [role=radiogroup] { flex-direction: row; align-items: center; }
+  #app-shell:has(aside.panel) .view-tools > span[aria-hidden] { width: 1px; height: 28px; }
+  #app-shell:has(.view-tools:not(.folded)) aside.panel:not(.full) { max-height: calc(100% - 136px); }
   .view-tools { top: 8px; bottom: auto; right: 8px !important; }
   .view-tools .view-zoom { display: none; }
   .view-tools.folded { transform: translateY(-24px); }
