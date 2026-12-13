@@ -115,7 +115,10 @@ ${alt('x-default', `${SITE}/changelog/`)}
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f6f1e7">
 <meta name="color-scheme" content="only light">
-<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-120.png" type="image/png" sizes="120x120">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${fonts}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folkbranch">
