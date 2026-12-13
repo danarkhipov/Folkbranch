@@ -39,4 +39,20 @@ try {
    }
  }
  assert.deepEqual(issues,[])
+ await page.setViewportSize({width:360,height:632})
+ await page.locator('.view-tools [role=radio]').last().tap()
+ const track=page.locator('.map-track')
+ await track.waitFor({timeout:20000})
+ for (const [width,height] of [[320,568],[390,844],[844,390],[360,632]]) {
+   await page.setViewportSize({width,height})
+   await page.waitForTimeout(600)
+   const clear=await track.evaluate(el=>{
+     const r=el.getBoundingClientRect()
+     return [.05,.5,.95].every(f=>el.contains(document.elementFromPoint(r.left+r.width*f,r.top+r.height/2)))
+   })
+   assert(clear,`Timeline obstructed at ${width}`)
+   assert.equal(await page.locator('.assistant-entry').count(),0)
+   await track.tap()
+ }
+ console.log('Map track reachable after rotation')
 }finally{await browser.close();if(!process.argv[2])await host.close()}

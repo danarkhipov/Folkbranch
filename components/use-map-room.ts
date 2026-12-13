@@ -10,8 +10,8 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
     if (!el || !map) return
     const root = document.documentElement.style
     const measure = () => {
-      const r = el.getBoundingClientRect()
-      const top = Math.ceil(map.getBoundingClientRect().bottom - r.top + 6)
+      const r = el.getBoundingClientRect(), mr = map.getBoundingClientRect()
+      const top = Math.ceil(mr.bottom - r.top + 6)
       // Above the timeline stands the assistant's button (a viewer by link, or a person who turned it off, has none); the chronicle and the legend keep clear of it.
       root.setProperty('--map-timeline-top', `${top}px`)
       root.setProperty('--map-timeline-clearance', `${top + (assistantShown ? ASSISTANT_ROOM : 0)}px`)
@@ -20,7 +20,8 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     ro.observe(map)
-    return () => { ro.disconnect(); root.removeProperty('--map-timeline-clearance'); root.removeProperty('--map-timeline-top') }
+    addEventListener('resize', measure)
+    return () => { ro.disconnect(); removeEventListener('resize', measure); root.removeProperty('--map-timeline-clearance'); root.removeProperty('--map-timeline-top') }
   }, [assistantShown, box])
 
   // The person card on a wide screen: the bar keeps to the room left of it (a phone's card is a sheet below).
@@ -53,10 +54,12 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
     const set = () => {
       const el = rail()
       if (!el) return
-      root.style.setProperty('--rail-right', `${root.clientWidth - el.offsetLeft - el.offsetWidth}px`)
-      root.style.setProperty('--rail-w', `${el.offsetWidth}px`)
-      root.style.setProperty('--rail-above', `${root.clientHeight - el.offsetTop + 8}px`)
-      root.style.setProperty('--rail-below', `${el.offsetTop + el.offsetHeight + 8}px`)
+      const er = el.getBoundingClientRect()
+      const host = (box.current ?? (el.offsetParent as HTMLElement | null) ?? root).getBoundingClientRect()
+      root.style.setProperty('--rail-right', `${Math.round(host.right - er.right)}px`)
+      root.style.setProperty('--rail-w', `${Math.round(er.width)}px`)
+      root.style.setProperty('--rail-above', `${Math.round(host.bottom - er.top + 8)}px`)
+      root.style.setProperty('--rail-below', `${Math.round(er.bottom - host.top + 8)}px`)
     }
     const find = () => {
       const el = rail()
@@ -71,6 +74,6 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
       cancelAnimationFrame(raf); ro?.disconnect(); mo?.disconnect(); removeEventListener('resize', set)
       for (const n of names) root.style.removeProperty(n)
     }
-  }, [])
+  }, [box])
   return bar
 }

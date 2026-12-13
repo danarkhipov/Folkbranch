@@ -3,11 +3,13 @@
 // changes the map at once, so it is plain what is shown and what is not: people, event marks, routes, which past moves
 // stay, and which kinds of event count at all (a place of birth, of marriage, of a move, of work, of death). Under it,
 // what the map's own marks mean is the legend in the corner (MapLegend). The button says by a dot when something is off.
+import { useState } from 'react'
 import { Layers } from 'lucide-react'
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import { useQuery } from '@tanstack/react-query'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SwitchRow } from '@/components/ui/switch'
+import { SHELL_ID } from '@/lib/app-box'
 import { api, useApp } from '@/lib/client'
 import type { ChronicleSwitches } from '@/lib/chronicle'
 import { GLYPH } from '@/lib/map-glyphs'
@@ -31,15 +33,20 @@ export function MapLayers() {
   const changed = isChanged(layers)
   const shownKinds = KINDS.length - layers.hidden.length
   const toggleKind = (k: EventKind) => setLayers({ hidden: layers.hidden.includes(k) ? layers.hidden.filter((x) => x !== k) : [...layers.hidden, k] })
+  const [topPad, setTopPad] = useState(8)
+  const measureTop = () => {
+    const shell = document.getElementById(SHELL_ID)?.getBoundingClientRect()
+    setTopPad(Math.max(8, Math.ceil((shell?.top ?? 0) + 8)))
+  }
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => { if (open) measureTop() }}>
       <PopoverTrigger asChild>
         <Button type="button" variant="bar" className="relative" aria-label={t('Map layers')} title={changed ? t('Map layers: something is turned off') : t('Map layers')}>
           <Layers size={16} />
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="left" align="end" collisionPadding={8} className="map-key max-h-[min(68dvh,calc(100dvh-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 pt-0 text-sm">
+      <PopoverContent side="left" align="start" collisionPadding={{ top: topPad, bottom: 12, left: 8, right: 8 }} className="map-key max-h-[min(68dvh,var(--radix-popover-content-available-height),calc(100dvh-24px))] w-72 max-w-[min(calc(var(--app-w)-72px),calc(100vw-24px))] overflow-y-auto overscroll-contain p-3 pt-0 text-sm">
         {/* The title and the way out stay in view while the rows scroll: a phone has no click outside to close by. */}
         <div className="sticky top-0 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-popover px-3 pb-1 pt-2">
           <h3 className="font-serif text-base text-ink">{t('Map layers')}</h3>
@@ -87,7 +94,7 @@ export function MapLegend() {
   const open = useLegendOpen('map')
   const kinds = KINDS.filter((k) => !layers.hidden.includes(k))
   return (
-    <LegendPanel open={open} view="map" className="map-legend" summary={t('What the marks on the map mean')}>
+    <LegendPanel open={open} view="map" className="map-legend !z-[15]" summary={t('What the marks on the map mean')}>
       {layers.events && (
         <LegendGroup title={t('Places')}>
           {kinds.map((k) => <LegendRow key={k} mark={<b className="map-key-glyph" aria-hidden>{GLYPH[k]}</b>} label={t(KIND_TEXT[k])} />)}

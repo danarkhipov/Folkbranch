@@ -180,7 +180,7 @@ export function TimelineBar({ min, max, year, playing, speed, show, counts, even
           <path className="map-tick-major" d={ticksAt(ticks.labels)} />
         </svg>
         {focus && <svg className="map-ticks-focus" viewBox={`0 0 ${n} 1`} preserveAspectRatio="none" aria-hidden><path d={ticksAt(stepYears)} /></svg>}
-        {ticks.labels.map((y) => <span key={y} className="map-axis" style={{ left: pct(y + 0.5) }} aria-hidden>{y}</span>)}
+        {ticks.labels.map((y) => <span key={y} className="map-axis" style={{ left: `clamp(15px, ${pct(y + 0.5)}, calc(100% - 15px))` }} aria-hidden>{y}</span>)}
         {focus?.bands?.map((b, i) => {
           const px = ((Math.min(max + 1, b.to) - Math.max(min, b.from)) / n) * width
           // About 6.5 px a letter in the band's small italic, and a little room on each side.
@@ -189,14 +189,14 @@ export function TimelineBar({ min, max, year, playing, speed, show, counts, even
         <div className="map-handle" />
         {bubble !== null && <span ref={bubbleRef} className="map-bubble" style={drag ? undefined : ({ '--bx': pct(bubble + 0.5) } as CSSProperties)} aria-hidden>{bubble}{bubbleEra && ` · ${bubbleEra.title}`}</span>}
       </div>
-      <div className="map-controls flex min-w-0 items-center gap-x-1">
+      <div className="map-controls flex min-w-0 items-center gap-x-1 max-[380px]:!gap-x-0">
         <Button type="button" variant="bar" icon aria-label={t('Previous event')} title={t('Previous event')} disabled={prev === null} onClick={() => step(-1)}><SkipBack size={15} /></Button>
         <Button type="button" variant="bar" icon aria-label={t(playing ? 'Pause' : 'Play')} title={t(playing ? 'Pause' : 'Play')} onClick={onPlay}>
           {playing ? <Pause size={15} /> : <Play size={15} />}
         </Button>
         <Button type="button" variant="bar" icon aria-label={t('Next event')} title={t('Next event')} disabled={next === null} onClick={() => step(1)}><SkipForward size={15} /></Button>
         <Button type="button" variant="bar" className="map-speed px-1 font-serif tabular-nums" aria-label={`${t('Speed')}: ${speedText(speed)}`} title={t('Speed')} onClick={onSpeed}>{speedText(speed)}</Button>
-        <span className="map-now ml-1 w-14 flex-none font-serif text-xl tabular-nums" aria-hidden>{whole}</span>
+        <span className="map-now ml-1 w-14 flex-none font-serif text-xl tabular-nums max-[380px]:!ml-1 max-[380px]:text-base" aria-hidden>{whole}</span>
         {told && <span className="map-caption min-w-0 flex-1 truncate font-serif text-sm italic text-ink-soft" title={told}>{t('Family')} · {told}</span>}
         <span className="map-count ml-auto flex-none text-sm text-ink-soft">{count}</span>
         {action}

@@ -79,7 +79,7 @@ export function ChroniclePage({ entries, shapes, year, status, owner, personCard
   return (
     <aside id="chronicle-panel" className="chronicle float" aria-label={t('Chronicle')}>
       <header className="chronicle-mast">
-        <span className="chronicle-label">{t('Chronicle')}{draft}</span>
+        <span className="chronicle-label inline-flex shrink-0 items-center whitespace-nowrap">{t('Chronicle')}{draft}</span>
         <div className="chronicle-toolbar" role="group" aria-label={t('Chronicle')}>
           <IconButton action="previous" className="rtl:[&_svg]:-scale-x-100" disabled={!before} aria-label={before ? `${t('Previous event')}: ${jumpLabel(before)}` : t('Previous event')} title={before ? jumpLabel(before) : t('Previous event')} onClick={() => before && jump(before)} />
           <IconButton action="next" className="rtl:[&_svg]:-scale-x-100" disabled={!after} aria-label={after ? `${t('Next event')}: ${jumpLabel(after)}` : t('Next event')} title={after ? jumpLabel(after) : t('Next event')} onClick={() => after && jump(after)} />

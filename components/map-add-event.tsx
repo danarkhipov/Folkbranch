@@ -23,8 +23,8 @@ export function AddEventButton({ switchesOn, parts, setParts, open, onStart }: {
     onStart()
   }
   return (
-    <Button type="button" variant="bar" className="map-chronicle-add" aria-label={t('Add event')} title={t('Add event')} aria-haspopup="dialog" aria-expanded={open} onClick={() => void start()}>
-      <Plus size={15} aria-hidden="true" /><span className="map-add-long">{t('Add event')}</span><span className="map-add-short">{t('Event')}</span>
+    <Button type="button" variant="bar" className="map-chronicle-add max-[380px]:!gap-1 max-[380px]:!px-2" aria-label={t('Add event')} title={t('Add event')} aria-haspopup="dialog" aria-expanded={open} onClick={() => void start()}>
+      <Plus size={15} aria-hidden="true" /><span className="map-add-long">{t('Add event')}</span><span className="map-add-short max-[340px]:!hidden">{t('Event')}</span>
     </Button>
   )
 }

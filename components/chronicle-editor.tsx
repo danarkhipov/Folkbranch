@@ -88,7 +88,7 @@ export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: s
   }
 
   return <Dialog open onOpenChange={(v) => { if (!v) void close() }}>
-    <DialogContent className="max-h-[calc(100dvh-32px)] overflow-y-auto" onCloseAutoFocus={(e) => { if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus() } }}>
+    <DialogContent className="max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain" onCloseAutoFocus={(e) => { if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus() } }}>
       <DialogTitle className="font-serif text-lg font-medium">{entryKey ? t('Edit chronicle entry') : t('Add chronicle entry')}</DialogTitle>
       <p className="text-xs text-ink-soft">{show === 'all' ? t('Everyone with access') : t('Only you')} · {t('Chronicle text is visible as written. Do not include private names.')}</p>
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
@@ -100,7 +100,7 @@ export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: s
         {isDate(from) && (!range || isDate(to)) && <p className="rounded-md bg-muted px-3 py-2 text-sm">{t('Shown on the timeline')}: {formatSpan(from, range ? to : null, lang, dates.format)}</p>}
         <Field label={t('Entry text')}><Textarea value={body} prose onChange={(e) => setBody(e.target.value)} maxLength={4000} rows={5} disabled={loading || busy} /></Field>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex flex-wrap gap-2">
+        <div className="sticky bottom-0 -mx-6 -mb-6 mt-1 flex flex-wrap gap-2 border-t border-border bg-background px-6 py-3">
           <Button type="submit" disabled={loading || busy || (!!entryKey && seen === null)}>{t('Save')}</Button>
           <Button type="button" variant="secondary" onClick={() => void close()} disabled={busy}>{t('Cancel')}</Button>
           {entryKey && <Button type="button" variant="secondary" onClick={() => void remove()} disabled={loading || busy || seen === null}>{t('Delete')}</Button>}
