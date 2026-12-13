@@ -1,0 +1,1698 @@
+{
+  "Бесплатное семейное древо на своём компьютере · Folkbranch": {
+    "en": "Free family tree on your own computer · Folkbranch",
+    "es": "Árbol genealógico gratuito en tu ordenador · Folkbranch"
+  },
+  "Ведите родословную бесплатно на своём компьютере или сервере. Пригласите близких посмотреть древо без регистрации, добавляйте фотографии и семейные истории.": {
+    "en": "Build your family tree for free on your computer or server. Invite relatives to view it without signing up, and add photos and family stories.",
+    "es": "Crea tu árbol genealógico gratis en tu ordenador o servidor. Invita a tu familia a verlo sin registrarse y añade fotos e historias familiares."
+  },
+  "Семейное древо в Folkbranch": {
+    "en": "Family tree in Folkbranch",
+    "es": "Árbol genealógico en Folkbranch"
+  },
+  "Язык, русский": {
+    "en": "Language, English",
+    "es": "Idioma, español"
+  },
+  "Русский": {
+    "en": "Russian",
+    "es": "Ruso"
+  },
+  "Меню": {
+    "en": "Menu",
+    "es": "Menú"
+  },
+  "Возможности": {
+    "en": "Features",
+    "es": "Funciones"
+  },
+  "ИИ-ассистент": {
+    "en": "AI assistant",
+    "es": "Asistente de IA"
+  },
+  "Установка": {
+    "en": "Install",
+    "es": "Instalación"
+  },
+  "Вопросы": {
+    "en": "Questions",
+    "es": "Preguntas"
+  },
+  "Руководства": {
+    "en": "Guides",
+    "es": "Guías"
+  },
+  "Рассказы родных": {
+    "en": "Family stories",
+    "es": "Relatos familiares"
+  },
+  "Карта семьи": {
+    "en": "Family map",
+    "es": "Mapa de la familia"
+  },
+  "Генограмма": {
+    "en": "Genogram",
+    "es": "Genograma"
+  },
+  "Агенты и MCP": {
+    "en": "Agents and MCP",
+    "es": "Agentes y MCP"
+  },
+  "Установка и данные": {
+    "en": "Installation and data",
+    "es": "Instalación y datos"
+  },
+  "Перенос древа": {
+    "en": "Move your tree",
+    "es": "Trasladar el árbol"
+  },
+  "Приватность": {
+    "en": "Privacy",
+    "es": "Privacidad"
+  },
+  "О проекте": {
+    "en": "About",
+    "es": "Acerca del proyecto"
+  },
+  "Главная": {
+    "en": "Home",
+    "es": "Inicio"
+  },
+  "Сравнение": {
+    "en": "Compare",
+    "es": "Comparación"
+  },
+  "Что нового": {
+    "en": "What’s new",
+    "es": "Novedades"
+  },
+  "Семейное древо": {
+    "en": "Family tree",
+    "es": "Árbol genealógico"
+  },
+  "и архив": {
+    "en": "and archive",
+    "es": "y archivo"
+  },
+  "Бесплатно составьте родословную. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": {
+    "en": "Build your family tree for free. Keep photos, documents and family stories on your computer or server. Your relatives can view the tree through a link without signing up.",
+    "es": "Crea tu árbol genealógico gratis. Guarda fotos, documentos y relatos familiares en tu ordenador o servidor. Tus familiares pueden verlo mediante un enlace sin registrarse."
+  },
+  "Открыть демо Folkbranch": {
+    "en": "Open Folkbranch demo",
+    "es": "Abrir la demo de Folkbranch"
+  },
+  "Демо": {
+    "en": "Demo",
+    "es": "Demo"
+  },
+  "Установить": {
+    "en": "Install",
+    "es": "Instalar"
+  },
+  "Древо с открытой карточкой человека": {
+    "en": "Tree with a person’s profile open",
+    "es": "Árbol con la ficha de una persona abierta"
+  },
+  "Карта семьи по годам": {
+    "en": "Family map through the years",
+    "es": "Mapa de la familia a lo largo de los años"
+  },
+  "Собирайте историю семьи вместе, даже если живёте в разных странах": {
+    "en": "Build your family history together, even when you live in different countries",
+    "es": "Reunid vuestra historia familiar aunque viváis en distintos países"
+  },
+  "Россия": {
+    "en": "Russia",
+    "es": "Rusia"
+  },
+  "Испания": {
+    "en": "Spain",
+    "es": "España"
+  },
+  "Сингапур": {
+    "en": "Singapore",
+    "es": "Singapur"
+  },
+  "Бразилия": {
+    "en": "Brazil",
+    "es": "Brasil"
+  },
+  "Германия": {
+    "en": "Germany",
+    "es": "Alemania"
+  },
+  "Франция": {
+    "en": "France",
+    "es": "Francia"
+  },
+  "Украина": {
+    "en": "Ukraine",
+    "es": "Ucrania"
+  },
+  "Италия": {
+    "en": "Italy",
+    "es": "Italia"
+  },
+  "Польша": {
+    "en": "Poland",
+    "es": "Polonia"
+  },
+  "Мексика": {
+    "en": "Mexico",
+    "es": "México"
+  },
+  "Бабушка, что ты помнишь о своей маме?": {
+    "en": "Grandma, what do you remember about your mum?",
+    "es": "Abuela, ¿qué recuerdas de tu madre?"
+  },
+  "Отправьте вопрос по ссылке": {
+    "en": "Send your question in a link",
+    "es": "Envía la pregunta mediante un enlace"
+  },
+  "Бабушка откроет её на телефоне без регистрации.": {
+    "en": "Grandma opens it on her phone without signing up.",
+    "es": "La abuela lo abre en su teléfono sin registrarse."
+  },
+  "Бабушка запишет ответ": {
+    "en": "Grandma records her answer",
+    "es": "La abuela graba su respuesta"
+  },
+  "Можно просто говорить или приложить запись с диктофона.": {
+    "en": "She can speak directly or attach a recording.",
+    "es": "Puede hablar directamente o adjuntar una grabación."
+  },
+  "Сохраните рассказ": {
+    "en": "Save the story",
+    "es": "Guarda el relato"
+  },
+  "Добавьте запись в карточку прабабушки. При желании расшифруйте рассказ в текст.": {
+    "en": "Add the recording to your great-grandmother’s profile. You can also transcribe it.",
+    "es": "Añade la grabación a la ficha de la bisabuela. También puedes transcribirla."
+  },
+  "Пример записи рассказа": {
+    "en": "Example story recording",
+    "es": "Ejemplo de relato grabado"
+  },
+  "Бабушка Елена вспоминает свою маму Анну": {
+    "en": "Grandma Elena remembers her mother Anna",
+    "es": "La abuela Elena recuerda a su madre Anna"
+  },
+  "Как записать рассказ": {
+    "en": "How to record a story",
+    "es": "Cómo grabar un relato"
+  },
+  "Бабушка Елена": {
+    "en": "Grandma Elena",
+    "es": "Abuela Elena"
+  },
+  "Вопрос от внучки": {
+    "en": "A question from her granddaughter",
+    "es": "Una pregunta de su nieta"
+  },
+  "Что ты помнишь о своей маме?": {
+    "en": "What do you remember about your mum?",
+    "es": "¿Qué recuerdas de tu madre?"
+  },
+  "Записать ответ": {
+    "en": "Record an answer",
+    "es": "Grabar respuesta"
+  },
+  "Анна Соколова": {
+    "en": "Anna Sokolova",
+    "es": "Anna Sokolova"
+  },
+  "Рассказы об Анне": {
+    "en": "Stories about Anna",
+    "es": "Relatos sobre Anna"
+  },
+  "Первый день в школе": {
+    "en": "First day at school",
+    "es": "Primer día de escuela"
+  },
+  "Мама улыбнулась и велела заглянуть в карман. А там наша фотография. Я её до сих пор храню!": {
+    "en": "Mum smiled and told me to look in my pocket. Our photograph was there. I still keep it!",
+    "es": "Mamá sonrió y me dijo que mirara en el bolsillo. Allí estaba nuestra foto. ¡Todavía la conservo!"
+  },
+  "Соколовы": {
+    "en": "The Sokolovs",
+    "es": "Los Sokolov"
+  },
+  "Настройки": {
+    "en": "Settings",
+    "es": "Ajustes"
+  },
+  "Древо семьи Соколовых в Folkbranch": {
+    "en": "The Sokolov family tree in Folkbranch",
+    "es": "Árbol de la familia Sokolov en Folkbranch"
+  },
+  "Настройки → Пользователи и доступ": {
+    "en": "Settings → Users and access",
+    "es": "Ajustes → Usuarios y acceso"
+  },
+  "Ссылка для просмотра": {
+    "en": "Link for viewing",
+    "es": "Enlace para ver"
+  },
+  "Для кого": {
+    "en": "Who it is for",
+    "es": "Para quién"
+  },
+  "Мама": {
+    "en": "Mum",
+    "es": "Mamá"
+  },
+  "Что показать по ссылке": {
+    "en": "What the link shows",
+    "es": "Qué muestra el enlace"
+  },
+  "Всю семью": {
+    "en": "The whole family",
+    "es": "Toda la familia"
+  },
+  "Создать ссылку": {
+    "en": "Create a link",
+    "es": "Crear un enlace"
+  },
+  "Рисую наше дерево на листочке. Ты не помнишь, как звали брата бабушки Лены?": {
+    "en": "I’m drawing our family tree on paper. Do you remember Grandma Lena’s brother’s name?",
+    "es": "Estoy dibujando nuestro árbol familiar en papel. ¿Recuerdas cómo se llamaba el hermano de la abuela Lena?"
+  },
+  "Мам, у меня идея получше 😊": {
+    "en": "Mum, I have a better idea 😊",
+    "es": "Mamá, tengo una idea mejor 😊"
+  },
+  "Ну-ка, показывай)": {
+    "en": "Let me see!",
+    "es": "¡Enséñame!"
+  },
+  "Вот наше дерево. Брата звали Сергей. По ссылке видно, кто кому родня.": {
+    "en": "Here’s our tree. Her brother was called Sergey. The link shows how everyone is related.",
+    "es": "Aquí está nuestro árbol. Su hermano se llamaba Serguéi. El enlace muestra cómo estamos emparentados."
+  },
+  "Как поделиться семейным древом с родными": {
+    "en": "How to share your family tree",
+    "es": "Cómo compartir el árbol familiar"
+  },
+  "Показать одну ветку или всё древо": {
+    "en": "Share one branch or the whole tree",
+    "es": "Comparte una rama o todo el árbol"
+  },
+  "Отправьте гостевую ссылку. Древо откроется без регистрации, а карточки живых родственников останутся скрыты. Можно задать пароль и срок действия ссылки.": {
+    "en": "Send a guest link. The tree opens without registration and living relatives’ profiles remain hidden. You can set a password and expiry date.",
+    "es": "Envía un enlace de invitado. El árbol se abre sin registro y las fichas de familiares vivos permanecen ocultas. Puedes establecer una contraseña y una fecha de caducidad."
+  },
+  "Дополнять архив вместе": {
+    "en": "Add to the archive together",
+    "es": "Completa el archivo en familia"
+  },
+  "Пригласите родных как читателей или редакторов. Читатель предлагает исправления, редактор меняет записи сам.": {
+    "en": "Invite relatives as readers or editors. Readers suggest corrections; editors can make changes themselves.",
+    "es": "Invita a familiares como lectores o editores. Los lectores proponen correcciones y los editores pueden hacer cambios directamente."
+  },
+  "Для родных из другого города откройте доступ через интернет.": {
+    "en": "Set up internet access so relatives in another city can connect.",
+    "es": "Configura el acceso por Internet para que tus familiares de otras ciudades puedan conectarse."
+  },
+  "Как настроить доступ": {
+    "en": "How to set up access",
+    "es": "Cómo configurar el acceso"
+  },
+  "Встроенное распознавание лиц": {
+    "en": "Built-in face recognition",
+    "es": "Reconocimiento facial integrado"
+  },
+  "Отметьте Ивана на одном снимке. Folkbranch найдёт похожие лица на других фотографиях и предложит подписать их его именем.": {
+    "en": "Tag Ivan in one picture. Folkbranch finds similar faces in other photos and suggests tagging them with his name.",
+    "es": "Etiqueta a Iván en una foto. Folkbranch busca rostros similares en otras fotos y propone etiquetarlos con su nombre."
+  },
+  "Иван и Анна в день свадьбы": {
+    "en": "Ivan and Anna on their wedding day",
+    "es": "Iván y Anna el día de su boda"
+  },
+  "Иван": {
+    "en": "Ivan",
+    "es": "Iván"
+  },
+  "У реки": {
+    "en": "By the river",
+    "es": "Junto al río"
+  },
+  "Шахматы с дочерью": {
+    "en": "Chess with his daughter",
+    "es": "Ajedrez con su hija"
+  },
+  "Библиотека в карточке каждого человека": {
+    "en": "A library in every person’s profile",
+    "es": "Una biblioteca en la ficha de cada persona"
+  },
+  "Соберите в карточке человека его биографию, письма и воспоминания близких. Для каждого события можно завести отдельную страницу.": {
+    "en": "Keep a person’s biography, letters and relatives’ memories in their profile. Create a separate page for each event.",
+    "es": "Reúne en la ficha de cada persona su biografía, cartas y recuerdos de sus familiares. Puedes crear una página para cada acontecimiento."
+  },
+  "Добавляйте к тексту фотографии и сканы документов. Введите @, чтобы связать упоминание родственника с его карточкой.": {
+    "en": "Add photos and scanned documents to the text. Type @ to link a relative’s name to their profile.",
+    "es": "Añade fotos y documentos escaneados al texto. Escribe @ para vincular a un familiar con su ficha."
+  },
+  "Биография": {
+    "en": "Biography",
+    "es": "Biografía"
+  },
+  "Письма Ивану": {
+    "en": "Letters to Ivan",
+    "es": "Cartas a Iván"
+  },
+  "В первый класс меня мама повела. До школы мы шли через весь город. У ворот я вдруг испугалась и вцепилась в её руку. Мама улыбнулась и велела заглянуть в карман. А там наша фотография. Я её до сих пор храню!": {
+    "en": "",
+    "es": ""
+  },
+  "Рассказала": {
+    "en": "Told by",
+    "es": "Relato de"
+  },
+  "Елена Морозова": {
+    "en": "Elena Morozova",
+    "es": "Elena Morozova"
+  },
+  "Семья на карте по годам": {
+    "en": "Your family on a map through the years",
+    "es": "Tu familia en el mapa a lo largo de los años"
+  },
+  "Узнайте, где жили разные поколения семьи в один и тот же год. Нажмите на портрет и посмотрите, как человек переезжал из города в город.": {
+    "en": "See where different generations lived in the same year. Select a portrait to follow a person’s moves from city to city.",
+    "es": "Descubre dónde vivían distintas generaciones en un mismo año. Pulsa un retrato para seguir los traslados de una persona de una ciudad a otra."
+  },
+  "Показать всю семью": {
+    "en": "Show the whole family",
+    "es": "Mostrar toda la familia"
+  },
+  "Маршруты": {
+    "en": "Routes",
+    "es": "Rutas"
+  },
+  "Год на карте": {
+    "en": "Year on the map",
+    "es": "Año en el mapa"
+  },
+  "Предыдущее событие": {
+    "en": "Previous event",
+    "es": "Hecho anterior"
+  },
+  "Воспроизвести карту": {
+    "en": "Play the map",
+    "es": "Reproducir el mapa"
+  },
+  "Следующее событие": {
+    "en": "Next event",
+    "es": "Hecho siguiente"
+  },
+  "Скорость": {
+    "en": "Speed",
+    "es": "Velocidad"
+  },
+  "Как нанести события на карту": {
+    "en": "How to add events to the map",
+    "es": "Cómo añadir eventos al mapa"
+  },
+  "Плотная интеграция с AI": {
+    "en": "Built-in AI integration",
+    "es": "Integración con IA"
+  },
+  "Попросите встроенного ассистента перенести родных из таблицы в древо и прикрепить их фотографии. Через MCP можно подключить и своего агента.": {
+    "en": "Ask the built-in assistant to add relatives from a table to the tree and attach their photos. You can also connect your own agent through MCP.",
+    "es": "Pide al asistente integrado que añada al árbol los familiares de una tabla y adjunte sus fotos. También puedes conectar tu propio agente mediante MCP."
+  },
+  "Ассистент": {
+    "en": "Assistant",
+    "es": "Asistente"
+  },
+  "Новый разговор": {
+    "en": "New conversation",
+    "es": "Nueva conversación"
+  },
+  "Спросите о семье": {
+    "en": "Ask about the family",
+    "es": "Pregunta sobre la familia"
+  },
+  "Елена": {
+    "en": "Elena",
+    "es": "Elena"
+  },
+  "Анна": {
+    "en": "Anna",
+    "es": "Anna"
+  },
+  "Николай": {
+    "en": "Nikolai",
+    "es": "Nikolái"
+  },
+  "Варвара": {
+    "en": "Varvara",
+    "es": "Varvara"
+  },
+  "Фёдор": {
+    "en": "Fyodor",
+    "es": "Fiódor"
+  },
+  "Ольга": {
+    "en": "Olga",
+    "es": "Olga"
+  },
+  "Василий": {
+    "en": "Vasily",
+    "es": "Vasili"
+  },
+  "Анастасия": {
+    "en": "Anastasia",
+    "es": "Anastasia"
+  },
+  "Гавриил": {
+    "en": "Gavriil",
+    "es": "Gavriil"
+  },
+  "Евгения": {
+    "en": "Evgenia",
+    "es": "Evgenia"
+  },
+  "Сергей": {
+    "en": "Sergey",
+    "es": "Serguéi"
+  },
+  "Людмила": {
+    "en": "Lyudmila",
+    "es": "Liudmila"
+  },
+  "Виктор": {
+    "en": "Viktor",
+    "es": "Víktor"
+  },
+  "Ирина": {
+    "en": "Irina",
+    "es": "Irina"
+  },
+  "Мария": {
+    "en": "Maria",
+    "es": "María"
+  },
+  "Григорий": {
+    "en": "Grigory",
+    "es": "Grigori"
+  },
+  "Павел": {
+    "en": "Pavel",
+    "es": "Pável"
+  },
+  "Тамара": {
+    "en": "Tamara",
+    "es": "Tamara"
+  },
+  "Алексей": {
+    "en": "Alexey",
+    "es": "Alexéi"
+  },
+  "Дарья": {
+    "en": "Daria",
+    "es": "Daria"
+  },
+  "Константин": {
+    "en": "Konstantin",
+    "es": "Konstantín"
+  },
+  "Где работает модель?": {
+    "en": "",
+    "es": ""
+  },
+  "На компьютере": {
+    "en": "",
+    "es": ""
+  },
+  "Подключите модель через Ollama или LM Studio. Лица и речь можно распознавать бесплатно на устройстве. Для расшифровки записей доступны GigaAM и Whisper.": {
+    "en": "",
+    "es": ""
+  },
+  "В облаке": {
+    "en": "",
+    "es": ""
+  },
+  "Выберите одного из популярных облачных провайдеров. Он получит данные запроса и может взимать плату по своему тарифу.": {
+    "en": "",
+    "es": ""
+  },
+  "Свой агент через MCP": {
+    "en": "",
+    "es": ""
+  },
+  "Подключите агента к уже установленному Folkbranch. Он сможет искать людей в вашем древе и предлагать дополнения к биографиям.": {
+    "en": "",
+    "es": ""
+  },
+  "«Кого бабушка упоминает в письме? Найди этих людей в древе и выпиши новые сведения о каждом».": {
+    "en": "",
+    "es": ""
+  },
+  "Как подключить агента": {
+    "en": "",
+    "es": ""
+  },
+  "Генограмма семьи": {
+    "en": "",
+    "es": ""
+  },
+  "На древе видно, кто кому приходится родственником. Генограмма помогает понять, как складывались отношения в семье. Отметьте, как Николай заботился о Варваре и насколько близки были Иван и Анна.": {
+    "en": "",
+    "es": ""
+  },
+  "Три поколения семьи с портретами, значками и линиями отношений": {
+    "en": "",
+    "es": ""
+  },
+  "Как читать генограмму": {
+    "en": "",
+    "es": ""
+  },
+  "Близость": {
+    "en": "Closeness",
+    "es": "Cercanía"
+  },
+  "Забота": {
+    "en": "",
+    "es": ""
+  },
+  "Конфликт": {
+    "en": "Conflict",
+    "es": "Conflicto"
+  },
+  "Дружба": {
+    "en": "Friendship",
+    "es": "Amistad"
+  },
+  "Отдалённость": {
+    "en": "",
+    "es": ""
+  },
+  "Общее дело": {
+    "en": "",
+    "es": ""
+  },
+  "Слияние": {
+    "en": "Fused, enmeshed",
+    "es": "Fusionados, enredados"
+  },
+  "40 видов линий и 80 значков": {
+    "en": "",
+    "es": ""
+  },
+  "Покажите на древе отношения и события в жизни человека. Добавьте свой значок, дату и источник.": {
+    "en": "",
+    "es": ""
+  },
+  "Вы решаете, кто это увидит": {
+    "en": "",
+    "es": ""
+  },
+  "По умолчанию личные отметки и связи скрыты от гостей и читателей. Для каждой связи можно выбрать, кому её показывать.": {
+    "en": "",
+    "es": ""
+  },
+  "Значки генограммы": {
+    "en": "Genogram markers",
+    "es": "Marcadores del genograma"
+  },
+  "Темы значков": {
+    "en": "",
+    "es": ""
+  },
+  "Роли в семье": {
+    "en": "Family roles",
+    "es": "Roles en la familia"
+  },
+  "Патриарх": {
+    "en": "Patriarch",
+    "es": "Patriarca"
+  },
+  "Матриарх": {
+    "en": "Matriarch",
+    "es": "Matriarca"
+  },
+  "Финансовый патронат": {
+    "en": "Financial provider",
+    "es": "Sostén económico"
+  },
+  "Хранитель семейной истории": {
+    "en": "Keeper of family history",
+    "es": "Guardián de la historia familiar"
+  },
+  "Собиратель семьи": {
+    "en": "Family connector",
+    "es": "Quien une a la familia"
+  },
+  "Миротворец": {
+    "en": "Peacemaker",
+    "es": "Pacificador"
+  },
+  "Опора для больных и старших": {
+    "en": "Family caregiver",
+    "es": "Cuidador de la familia"
+  },
+  "Родитель для своих родителей": {
+    "en": "Parentified child",
+    "es": "Hijo parentalizado"
+  },
+  "«Чёрная овца»": {
+    "en": "Black sheep",
+    "es": "Oveja negra"
+  },
+  "Любимчик": {
+    "en": "Favourite child",
+    "es": "Hijo preferido"
+  },
+  "Жизненные события": {
+    "en": "Life events",
+    "es": "Acontecimientos de la vida"
+  },
+  "Сирота": {
+    "en": "Orphan",
+    "es": "Huérfano"
+  },
+  "Усыновление": {
+    "en": "Adopted",
+    "es": "Adopción"
+  },
+  "Жил в приёмной семье": {
+    "en": "Raised in foster care",
+    "es": "Criado en acogida"
+  },
+  "Усыновитель или приёмный родитель": {
+    "en": "Adoptive or foster parent",
+    "es": "Padre adoptivo o de acogida"
+  },
+  "Близнец": {
+    "en": "Twin",
+    "es": "Gemelo"
+  },
+  "Долгожитель": {
+    "en": "Long life",
+    "es": "Longevidad"
+  },
+  "Эмиграция": {
+    "en": "Emigration",
+    "es": "Emigración"
+  },
+  "Переселение": {
+    "en": "Relocation",
+    "es": "Traslado"
+  },
+  "Растил детей в одиночку": {
+    "en": "Single parent",
+    "es": "Crió a sus hijos solo"
+  },
+  "Достижения и дело жизни": {
+    "en": "Achievements",
+    "es": "Logros y obra"
+  },
+  "Первое высшее образование в семье": {
+    "en": "First in family to study",
+    "es": "Primer título universitario en la familia"
+  },
+  "Предприниматель": {
+    "en": "Entrepreneur",
+    "es": "Emprendedor"
+  },
+  "Известный человек": {
+    "en": "Public figure",
+    "es": "Persona conocida"
+  },
+  "Наука и творчество": {
+    "en": "Science and the arts",
+    "es": "Ciencia y arte"
+  },
+  "Государственные награды": {
+    "en": "State honours",
+    "es": "Condecoraciones del Estado"
+  },
+  "Военная служба": {
+    "en": "Military career",
+    "es": "Carrera militar"
+  },
+  "История и эпоха": {
+    "en": "History and era",
+    "es": "Historia y época"
+  },
+  "Участие в Великой Отечественной войне": {
+    "en": "WWII participant",
+    "es": "Participó en la Segunda Guerra Mundial"
+  },
+  "Участие в боевых действиях": {
+    "en": "Combat veteran",
+    "es": "Veterano de combate"
+  },
+  "Погиб на войне": {
+    "en": "Killed in action",
+    "es": "Muerto en combate"
+  },
+  "Пропал без вести": {
+    "en": "Missing in action",
+    "es": "Desaparecido en la guerra"
+  },
+  "Плен или лагерь в войну": {
+    "en": "Wartime captivity",
+    "es": "Cautiverio en la guerra"
+  },
+  "Труд в тылу": {
+    "en": "Home front worker",
+    "es": "Trabajo en la retaguardia"
+  },
+  "Эвакуация": {
+    "en": "Evacuation",
+    "es": "Evacuación"
+  },
+  "Политические репрессии": {
+    "en": "Political repression",
+    "es": "Represión política"
+  },
+  "Раскулачивание": {
+    "en": "Dekulakization",
+    "es": "Deskulakización"
+  },
+  "Депортация или ссылка": {
+    "en": "Deportation or exile",
+    "es": "Deportación o destierro"
+  },
+  "Реабилитация": {
+    "en": "Rehabilitation",
+    "es": "Rehabilitación"
+  },
+  "Пережил голод": {
+    "en": "Famine survivor",
+    "es": "Sobrevivió al hambre"
+  },
+  "Пережил Холокост": {
+    "en": "Holocaust survivor",
+    "es": "Sobreviviente del Holocausto"
+  },
+  "Вынужденное переселение": {
+    "en": "Forced displacement",
+    "es": "Desplazamiento forzoso"
+  },
+  "Сценарии и паттерны": {
+    "en": "Scripts and patterns",
+    "es": "Guiones y patrones"
+  },
+  "Патриархальный уклад": {
+    "en": "Patriarchal household",
+    "es": "Hogar patriarcal"
+  },
+  "Матриархальный уклад": {
+    "en": "Matriarchal household",
+    "es": "Hogar matriarcal"
+  },
+  "Ранний брак": {
+    "en": "Early marriage",
+    "es": "Matrimonio temprano"
+  },
+  "Несколько браков": {
+    "en": "Multiple marriages",
+    "es": "Varios matrimonios"
+  },
+  "Развод": {
+    "en": "Divorce",
+    "es": "Divorcio"
+  },
+  "Многодетность": {
+    "en": "Large family",
+    "es": "Familia numerosa"
+  },
+  "Профессиональная династия": {
+    "en": "Professional dynasty",
+    "es": "Dinastía profesional"
+  },
+  "Повтор даты или возраста": {
+    "en": "Anniversary pattern",
+    "es": "Repetición de fecha o edad"
+  },
+  "Рождение после утраты": {
+    "en": "Born after a loss",
+    "es": "Nacido tras una pérdida"
+  },
+  "Семейная тайна": {
+    "en": "Family secret",
+    "es": "Secreto familiar"
+  },
+  "Связь с семьёй": {
+    "en": "Bond with the family",
+    "es": "Vínculo con la familia"
+  },
+  "Разрыв с семьёй": {
+    "en": "Cut off from family",
+    "es": "Ruptura con la familia"
+  },
+  "Обособленность": {
+    "en": "Isolation",
+    "es": "Aislamiento"
+  },
+  "Не участвовал в жизни детей": {
+    "en": "Absent parent",
+    "es": "Progenitor ausente"
+  },
+  "Утрачена связь": {
+    "en": "Lost contact",
+    "es": "Contacto perdido"
+  },
+  "Идентичность, вера, имя": {
+    "en": "Identity, faith, name",
+    "es": "Identidad, fe, nombre"
+  },
+  "ЛГБТ+": {
+    "en": "LGBTQ+",
+    "es": "LGBTQ+"
+  },
+  "Трансгендерность": {
+    "en": "Transgender",
+    "es": "Transgénero"
+  },
+  "Служение в церкви": {
+    "en": "Clergy or religious service",
+    "es": "Clero o vida religiosa"
+  },
+  "Смена веры": {
+    "en": "Change of faith",
+    "es": "Cambio de fe"
+  },
+  "Смена имени или фамилии": {
+    "en": "Change of name",
+    "es": "Cambio de nombre"
+  },
+  "Здоровье и зависимости": {
+    "en": "Health and dependencies",
+    "es": "Salud y dependencias"
+  },
+  "Злоупотребление алкоголем": {
+    "en": "Alcohol misuse",
+    "es": "Consumo abusivo de alcohol"
+  },
+  "Злоупотребление веществами": {
+    "en": "Substance misuse",
+    "es": "Consumo abusivo de sustancias"
+  },
+  "Другая зависимость": {
+    "en": "Other dependency",
+    "es": "Otra dependencia"
+  },
+  "Выздоровление или ремиссия": {
+    "en": "Recovery or remission",
+    "es": "Recuperación o remisión"
+  },
+  "Психическое расстройство": {
+    "en": "Mental health condition",
+    "es": "Trastorno mental"
+  },
+  "Попытка суицида": {
+    "en": "Suicide attempt",
+    "es": "Intento de suicidio"
+  },
+  "Смерть от суицида": {
+    "en": "Death by suicide",
+    "es": "Muerte por suicidio"
+  },
+  "Последствия травмы": {
+    "en": "Trauma aftermath",
+    "es": "Secuelas de un trauma"
+  },
+  "Хроническая болезнь": {
+    "en": "Chronic illness",
+    "es": "Enfermedad crónica"
+  },
+  "Онкологическое заболевание": {
+    "en": "Cancer",
+    "es": "Cáncer"
+  },
+  "Деменция": {
+    "en": "Dementia",
+    "es": "Demencia"
+  },
+  "Инвалидность": {
+    "en": "Disability",
+    "es": "Discapacidad"
+  },
+  "Утраты": {
+    "en": "Loss and early death",
+    "es": "Pérdidas y muertes tempranas"
+  },
+  "Ранняя смерть": {
+    "en": "Early death",
+    "es": "Muerte temprana"
+  },
+  "Смерть в детстве": {
+    "en": "Death in childhood",
+    "es": "Muerte en la infancia"
+  },
+  "Мертворождение": {
+    "en": "Stillbirth",
+    "es": "Muerte fetal"
+  },
+  "Выкидыш": {
+    "en": "Miscarriage",
+    "es": "Aborto espontáneo"
+  },
+  "Прерванная беременность": {
+    "en": "Pregnancy termination",
+    "es": "Interrupción del embarazo"
+  },
+  "Потеря ребёнка": {
+    "en": "Bereaved parent",
+    "es": "Pérdida de un hijo"
+  },
+  "Насильственная смерть": {
+    "en": "Violent death",
+    "es": "Muerte violenta"
+  },
+  "Насилие и закон": {
+    "en": "Violence and the law",
+    "es": "Violencia y ley"
+  },
+  "Пережитое насилие": {
+    "en": "Experienced abuse",
+    "es": "Violencia sufrida"
+  },
+  "Применял насилие": {
+    "en": "Used violence",
+    "es": "Ejerció violencia"
+  },
+  "Лишение свободы": {
+    "en": "Imprisonment",
+    "es": "Privación de libertad"
+  },
+  "Показать все 80 значков ↓": {
+    "en": "",
+    "es": ""
+  },
+  "Семья Соколовых в пяти поколениях": {
+    "en": "",
+    "es": ""
+  },
+  "Печать": {
+    "en": "",
+    "es": ""
+  },
+  "Сохранить картинку": {
+    "en": "",
+    "es": ""
+  },
+  "Всё древо": {
+    "en": "",
+    "es": ""
+  },
+  "Легенда снизу": {
+    "en": "",
+    "es": ""
+  },
+  "Фотографии и значки": {
+    "en": "",
+    "es": ""
+  },
+  "Сгенерировать PNG": {
+    "en": "",
+    "es": ""
+  },
+  "Генограмма семьи Соколовых, 22 человека и легенда значков": {
+    "en": "",
+    "es": ""
+  },
+  "Семейное древо для печати": {
+    "en": "",
+    "es": ""
+  },
+  "Сохраните всю схему или одну ветку с фотографиями и подписями. Картинку PNG можно отправить в семейный чат. Для печати выберите размер бумаги и скачайте PDF на одном или нескольких листах.": {
+    "en": "",
+    "es": ""
+  },
+  "Что ещё умеет Folkbranch": {
+    "en": "",
+    "es": ""
+  },
+  "Как узнать родство": {
+    "en": "",
+    "es": ""
+  },
+  "Выберите себя на древе. Под портретами появятся подсказки «ваш дедушка», «ваша тётя».": {
+    "en": "",
+    "es": ""
+  },
+  "10 языков интерфейса": {
+    "en": "",
+    "es": ""
+  },
+  "Русский, английский, испанский, каталанский и ещё шесть языков": {
+    "en": "",
+    "es": ""
+  },
+  "В бета-версии — украинский, польский, немецкий, французский, итальянский и бразильский португальский.": {
+    "en": "",
+    "es": ""
+  },
+  "Семейный календарь": {
+    "en": "",
+    "es": ""
+  },
+  "Добавьте дни рождения и годовщины в календарь телефона.": {
+    "en": "",
+    "es": ""
+  },
+  "Поиск по родству": {
+    "en": "",
+    "es": ""
+  },
+  "Если не помните имя, попробуйте «жена Фёдора». По имени «Маша» можно найти Марию.": {
+    "en": "",
+    "es": ""
+  },
+  "История изменений": {
+    "en": "Change history",
+    "es": "Historial de cambios"
+  },
+  "Узнайте, кто исправил дату. Можно вернуть прежние сведения об одном человеке.": {
+    "en": "",
+    "es": ""
+  },
+  "Старые названия мест": {
+    "en": "",
+    "es": ""
+  },
+  "Запишите оба названия города, и по запросу «Царицын» найдётся Волгоград.": {
+    "en": "",
+    "es": ""
+  },
+  "Путь между людьми": {
+    "en": "",
+    "es": ""
+  },
+  "Выберите двоих, и древо покажет всю цепочку родства между ними.": {
+    "en": "",
+    "es": ""
+  },
+  "Приёмные дети и опека": {
+    "en": "",
+    "es": ""
+  },
+  "По разным линиям видно, кто родился в семье, кого усыновили и кого взяли под опеку.": {
+    "en": "",
+    "es": ""
+  },
+  "Периоды жизни": {
+    "en": "",
+    "es": ""
+  },
+  "Отметьте, когда родные жили вместе или перестали общаться.": {
+    "en": "",
+    "es": ""
+  },
+  "Восстановление текста": {
+    "en": "",
+    "es": ""
+  },
+  "Найдите черновик биографии, если не успели сохранить текст.": {
+    "en": "",
+    "es": ""
+  },
+  "Связь одним движением": {
+    "en": "",
+    "es": ""
+  },
+  "Потяните «+» от одной карточки к другой и укажите, кем они приходятся друг другу.": {
+    "en": "",
+    "es": ""
+  },
+  "Обзор семьи": {
+    "en": "Family overview",
+    "es": "Resumen de la familia"
+  },
+  "Посмотрите, где жили родные и какие семейные даты ждут вас в ближайшие месяцы.": {
+    "en": "",
+    "es": ""
+  },
+  "У кого ключ от архива?": {
+    "en": "",
+    "es": ""
+  },
+  "У вас.": {
+    "en": "",
+    "es": ""
+  },
+  "Архив хранится на вашем компьютере или сервере. Вы решаете, кто увидит фотографии и кто сможет менять записи.": {
+    "en": "",
+    "es": ""
+  },
+  "Права доступа": {
+    "en": "",
+    "es": ""
+  },
+  "Архив можно забрать целиком": {
+    "en": "",
+    "es": ""
+  },
+  "Полная копия": {
+    "en": "",
+    "es": ""
+  },
+  "Сохраните древо, фотографии, страницы и записи голосов в одном архиве на другом диске.": {
+    "en": "",
+    "es": ""
+  },
+  "Обмен данными": {
+    "en": "",
+    "es": ""
+  },
+  "Перенесите имена, даты и родственные связи в другое приложение.": {
+    "en": "",
+    "es": ""
+  },
+  "Как работает GEDCOM": {
+    "en": "",
+    "es": ""
+  },
+  "Файл для родных": {
+    "en": "A file for relatives",
+    "es": "Un fichero para familiares"
+  },
+  "Древо с фото откроется без интернета в браузере. Записи голосов и генограмма останутся в архиве.": {
+    "en": "",
+    "es": ""
+  },
+  "Размер приложения": {
+    "en": "",
+    "es": ""
+  },
+  "Установите Folkbranch один раз. Родные смогут открыть архив в браузере на телефоне, планшете или компьютере.": {
+    "en": "",
+    "es": ""
+  },
+  "Загрузка": {
+    "en": "Loading",
+    "es": "Cargando"
+  },
+  "23 МБ": {
+    "en": "",
+    "es": ""
+  },
+  "На диске": {
+    "en": "",
+    "es": ""
+  },
+  "≈90 МБ": {
+    "en": "",
+    "es": ""
+  },
+  "Загрузка с Node.js в комплекте": {
+    "en": "",
+    "es": ""
+  },
+  "≈48 МБ": {
+    "en": "",
+    "es": ""
+  },
+  "23 МБ и 90 МБ — при установленном Node.js 24 или новее. Место для семейного архива считайте отдельно.": {
+    "en": "",
+    "es": ""
+  },
+  "Установить Folkbranch": {
+    "en": "",
+    "es": ""
+  },
+  "Отправьте промпт агенту, который может выполнять команды на вашем компьютере. Он установит Folkbranch. Родным понадобится только браузер.": {
+    "en": "",
+    "es": ""
+  },
+  "Скопировать промпт": {
+    "en": "",
+    "es": ""
+  },
+  "Показать текст": {
+    "en": "",
+    "es": ""
+  },
+  "Установи Folkbranch на этом компьютере по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": {
+    "en": "",
+    "es": ""
+  },
+  "Установить самостоятельно": {
+    "en": "",
+    "es": ""
+  },
+  "Команда для терминала на Mac и Linux": {
+    "en": "",
+    "es": ""
+  },
+  "Все способы установки ↗": {
+    "en": "",
+    "es": ""
+  },
+  "Разместить архив в интернете на Railway": {
+    "en": "",
+    "es": ""
+  },
+  "Разместите Folkbranch на Railway, чтобы родные могли открывать архив в браузере, даже когда ваш компьютер выключен. Понадобится аккаунт Railway.": {
+    "en": "",
+    "es": ""
+  },
+  "Folkbranch бесплатен. Railway может взимать плату за тариф и ресурсы сервера и хранилища; проверьте условия тарифа перед запуском.": {
+    "en": "",
+    "es": ""
+  },
+  "Шаблон подключает постоянный том для архива. Дополнительно скачивайте резервные копии на другое устройство. Для первого входа найдите приватный код настройки в логах Railway и используйте его для создания аккаунта владельца. Никому не отправляйте этот код.": {
+    "en": "",
+    "es": ""
+  },
+  "Открыть шаблон Railway": {
+    "en": "",
+    "es": ""
+  },
+  "Где хранить семейное древо": {
+    "en": "",
+    "es": ""
+  },
+  "Листайте вбок. Зелёным отмечено преимущество.": {
+    "en": "",
+    "es": ""
+  },
+  "Лучше у Folkbranch": {
+    "en": "",
+    "es": ""
+  },
+  "Лучше у другого сервиса": {
+    "en": "",
+    "es": ""
+  },
+  "При равных возможностях значка нет": {
+    "en": "",
+    "es": ""
+  },
+  "Выберите сервис для сравнения": {
+    "en": "",
+    "es": ""
+  },
+  "Функция": {
+    "en": "",
+    "es": ""
+  },
+  "Хранение на своём сервере": {
+    "en": "",
+    "es": ""
+  },
+  "Да": {
+    "en": "Yes",
+    "es": "Sí"
+  },
+  "Наравне": {
+    "en": "",
+    "es": ""
+  },
+  "Семейный сайт в облаке": {
+    "en": "",
+    "es": ""
+  },
+  "Открытый код": {
+    "en": "",
+    "es": ""
+  },
+  "Да, AGPL": {
+    "en": "",
+    "es": ""
+  },
+  "Да, GPL": {
+    "en": "",
+    "es": ""
+  },
+  "Нет": {
+    "en": "No",
+    "es": "No"
+  },
+  "Древо без подписки": {
+    "en": "",
+    "es": ""
+  },
+  "Без лимита по тарифу": {
+    "en": "",
+    "es": ""
+  },
+  "Бесплатно у себя": {
+    "en": "",
+    "es": ""
+  },
+  "До 250 человек в Basic": {
+    "en": "",
+    "es": ""
+  },
+  "Бесплатный аккаунт": {
+    "en": "",
+    "es": ""
+  },
+  "Бесплатно": {
+    "en": "Free",
+    "es": "Gratis"
+  },
+  "Запуск у себя": {
+    "en": "",
+    "es": ""
+  },
+  "Одна команда на Mac и Linux": {
+    "en": "",
+    "es": ""
+  },
+  "Веб-сервер, PHP и база данных": {
+    "en": "",
+    "es": ""
+  },
+  "Сайт на серверах сервиса": {
+    "en": "",
+    "es": ""
+  },
+  "Неприменимо": {
+    "en": "",
+    "es": ""
+  },
+  "Облачный сервис": {
+    "en": "",
+    "es": ""
+  },
+  "Просмотр без аккаунта": {
+    "en": "",
+    "es": ""
+  },
+  "Ссылка с паролем и сроком по желанию": {
+    "en": "",
+    "es": ""
+  },
+  "Нужен аккаунт": {
+    "en": "",
+    "es": ""
+  },
+  "Публичные страницы": {
+    "en": "",
+    "es": ""
+  },
+  "Открытая часть сайта без живущих": {
+    "en": "",
+    "es": ""
+  },
+  "По приглашению в личное древо": {
+    "en": "",
+    "es": ""
+  },
+  "Нет данных": {
+    "en": "",
+    "es": ""
+  },
+  "Рассказ голосом": {
+    "en": "",
+    "es": ""
+  },
+  "Запись по ссылке без входа": {
+    "en": "",
+    "es": ""
+  },
+  "Загрузка готовой записи": {
+    "en": "",
+    "es": ""
+  },
+  "В браузере через MyStories": {
+    "en": "",
+    "es": ""
+  },
+  "В приложении": {
+    "en": "",
+    "es": ""
+  },
+  "В браузере до 5 минут": {
+    "en": "",
+    "es": ""
+  },
+  "Свой ИИ-агент через MCP": {
+    "en": "",
+    "es": ""
+  },
+  "Встроено": {
+    "en": "",
+    "es": ""
+  },
+  "Сторонний сервер": {
+    "en": "",
+    "es": ""
+  },
+  "Сторонний модуль": {
+    "en": "",
+    "es": ""
+  },
+  "Копия с фото одним файлом": {
+    "en": "",
+    "es": ""
+  },
+  "ZIP с древом и файлами": {
+    "en": "",
+    "es": ""
+  },
+  "Медиа отдельно": {
+    "en": "",
+    "es": ""
+  },
+  "В GEDCOM только ссылки на фото": {
+    "en": "",
+    "es": ""
+  },
+  "В GEDCOM без фото": {
+    "en": "",
+    "es": ""
+  },
+  "Обмен GEDCOM": {
+    "en": "",
+    "es": ""
+  },
+  "Импорт и экспорт без фото": {
+    "en": "",
+    "es": ""
+  },
+  "Импорт и экспорт": {
+    "en": "",
+    "es": ""
+  },
+  "Из общего древа до 8 поколений предков": {
+    "en": "",
+    "es": ""
+  },
+  "Поиск в архивах": {
+    "en": "",
+    "es": ""
+  },
+  "Нет своих коллекций": {
+    "en": "",
+    "es": ""
+  },
+  "Часть записей по подписке": {
+    "en": "",
+    "es": ""
+  },
+  "Лучше у MyHeritage": {
+    "en": "",
+    "es": ""
+  },
+  "Лучше у Ancestry": {
+    "en": "",
+    "es": ""
+  },
+  "Лучше у FamilySearch": {
+    "en": "",
+    "es": ""
+  },
+  "Сравниваем веб-версии. Аренда сервера оплачивается отдельно.": {
+    "en": "",
+    "es": ""
+  },
+  "Подробное сравнение": {
+    "en": "",
+    "es": ""
+  },
+  "Источники · 12.12.2026": {
+    "en": "",
+    "es": ""
+  },
+  "Документация": {
+    "en": "",
+    "es": ""
+  },
+  "Хостинг": {
+    "en": "",
+    "es": ""
+  },
+  "Тариф Basic": {
+    "en": "",
+    "es": ""
+  },
+  "Доступ": {
+    "en": "",
+    "es": ""
+  },
+  "Приглашения": {
+    "en": "",
+    "es": ""
+  },
+  "Экспорт": {
+    "en": "",
+    "es": ""
+  },
+  "Типы деревьев": {
+    "en": "",
+    "es": ""
+  },
+  "Кто делает Folkbranch": {
+    "en": "",
+    "es": ""
+  },
+  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": {
+    "en": "",
+    "es": ""
+  },
+  "Участники проекта": {
+    "en": "",
+    "es": ""
+  },
+  "Автор Folkbranch": {
+    "en": "",
+    "es": ""
+  },
+  "«Я хотел, чтобы за каждым именем в древе можно было увидеть лицо и услышать знакомый голос. Иногда родные по-разному вспоминают одно и то же событие. Мне было важно сохранить обе версии и записать, кто какую рассказал.": {
+    "en": "",
+    "es": ""
+  },
+  "Я перепробовал с десяток программ. В одной мне нравилось, как устроена генограмма, в другой было удобно разбирать старые фотографии. А мне хотелось открыть снимок, узнать, кто на нём, и тут же прочитать, что этот человек рассказывал о своей семье. Так я и начал делать Folkbranch».": {
+    "en": "",
+    "es": ""
+  },
+  "Вопросы и ответы": {
+    "en": "",
+    "es": ""
+  },
+  "Установка, доступ и хранение данных": {
+    "en": "",
+    "es": ""
+  },
+  "Нужно ли родным устанавливать приложение?": {
+    "en": "",
+    "es": ""
+  },
+  "Нет. Достаточно, чтобы один человек установил Folkbranch и настроил доступ через интернет. Остальные открывают ссылку в браузере. Чтобы посмотреть древо или записать рассказ, регистрироваться не нужно.": {
+    "en": "",
+    "es": ""
+  },
+  "Как создать семейное древо бесплатно?": {
+    "en": "",
+    "es": ""
+  },
+  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные ИИ-сервисы необязательны.": {
+    "en": "",
+    "es": ""
+  },
+  "Как составить родословную, если я знаю только имена?": {
+    "en": "",
+    "es": ""
+  },
+  "Начните с себя. Добавьте родителей, братьев и сестёр. Даты и места можно вписать позже. Покажите родным старое фото и спросите, кого они узнают.": {
+    "en": "",
+    "es": ""
+  },
+  "Можно ли вести семейное древо онлайн с домашнего компьютера?": {
+    "en": "",
+    "es": ""
+  },
+  "Да. На Mac и Linux после установки без Docker можно включить временный доступ через интернет. Оставьте компьютер включённым. Если нужен постоянный адрес, установите Folkbranch на сервер.": {
+    "en": "",
+    "es": ""
+  },
+  "Что проверить перед отправкой ссылки?": {
+    "en": "",
+    "es": ""
+  },
+  "Посмотрите на архив глазами гостя. Даже если карточка человека скрыта, его имя может остаться в биографии родственника или в подписи к снимку.": {
+    "en": "",
+    "es": ""
+  },
+  "Как восстановить семейный архив, если сломался компьютер?": {
+    "en": "",
+    "es": ""
+  },
+  "Установите Folkbranch на другой компьютер и восстановите архив из полной копии ZIP. Заранее сохраните её на отдельном диске. Данные на диске не зашифрованы, поэтому ограничьте доступ к архиву и копиям.": {
+    "en": "",
+    "es": ""
+  },
+  "Что будет, если проект закроется?": {
+    "en": "",
+    "es": ""
+  },
+  "Установленное приложение продолжит работать на вашем компьютере или сервере. Код открыт.": {
+    "en": "",
+    "es": ""
+  },
+  "Подойдёт ли Folkbranch как бесплатный аналог MyHeritage?": {
+    "en": "",
+    "es": ""
+  },
+  "Да, если вы хотите продолжить работу с уже собранным древом. Если у вас сохранился файл GEDCOM, начните с него. Для поиска новых сведений в исторических коллекциях понадобится другой сервис.": {
+    "en": "",
+    "es": ""
+  },
+  "Как распечатать генеалогическое древо?": {
+    "en": "",
+    "es": ""
+  },
+  "Выберите формат бумаги и поля, добавьте заголовок и пояснения к обозначениям. Сохраните схему в PDF и распечатайте её.": {
+    "en": "",
+    "es": ""
+  },
+  "Можно ли пользоваться Folkbranch без ИИ-ассистента?": {
+    "en": "",
+    "es": ""
+  },
+  "Да. Ассистент по умолчанию выключен. Можно вести древо, добавлять фотографии и записывать рассказы без него.": {
+    "en": "",
+    "es": ""
+  },
+  "Какие данные передаются через интернет?": {
+    "en": "",
+    "es": ""
+  },
+  "Внешний ИИ-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
+    "en": "",
+    "es": ""
+  },
+  "Хватит ли небольшого сервера для семейного архива?": {
+    "en": "",
+    "es": ""
+  },
+  "Установку проверяли на сервере с 512 МБ оперативной памяти. Для загрузки большого количества фотографий лучше взять сервер с 1 ГБ памяти.": {
+    "en": "",
+    "es": ""
+  },
+  "Создайте семейный архив у себя": {
+    "en": "",
+    "es": ""
+  },
+  "Добавьте себя и родителей или загрузите готовое древо из файла.": {
+    "en": "",
+    "es": ""
+  },
+  "Бесплатное приложение с открытым кодом · AGPL-3.0": {
+    "en": "",
+    "es": ""
+  },
+  "Рассказы": {
+    "en": "Stories",
+    "es": "Relatos"
+  },
+  "Карта": {
+    "en": "Map",
+    "es": "Mapa"
+  },
+  "Изменения": {
+    "en": "",
+    "es": ""
+  }
+}
