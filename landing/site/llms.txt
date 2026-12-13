@@ -1,5 +1,8 @@
 # Folkbranch
 
+- [Español](https://folkbranch.com/es/)
+- [Català](https://folkbranch.com/ca/)
+
 > Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately.
 
 - [Try the live demo](https://demo.folkbranch.com/): an invented family to look around in.

@@ -17,6 +17,8 @@ function htmlFiles(dir: string): string[] {
   })
 }
 
+const homeFiles = ['index.html', 'ru/index.html', 'es/index.html', 'ca/index.html']
+const language = (file: string) => file.match(/^(ru|es|ca)\//)?.[1] ?? 'en'
 const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join('/')
 // index.html in a folder answers at the folder's address; 404.html is the error page.
 const urlOf = (file: string) => ORIGIN + '/' + rel(file).replace(/(^|\/)index\.html$/, '$1')
@@ -62,7 +64,8 @@ describe('site pages', () => {
       expect(title.length, `${p.rel} title length`).toBeGreaterThan(20)
       expect(title.length, `${p.rel} title length`).toBeLessThanOrEqual(70)
       expect(titles.has(title), `${p.rel} repeats a title`).toBe(false)
-      expect(title, `${p.rel} title separator is '·', not a dash`).not.toMatch(/ [—–-] /)
+      if (homeFiles.includes(p.rel)) expect(title).toMatch(/^Folkbranch — /)
+      else expect(title, `${p.rel} title separator is '·', not a dash`).not.toMatch(/ [—–-] /)
       titles.add(title)
       const d = tags(p.html, 'meta').filter((m) => attr(m, 'name') === 'description')
       expect(d, `${p.rel} description`).toHaveLength(1)
@@ -91,7 +94,7 @@ describe('site pages', () => {
       const lang = p.html.match(/<html lang="([^"]+)"/)![1]
       const alt = alternates(p.html)
       expect(alt[lang], `${p.rel} names itself`).toBe(p.url)
-      expect(Object.keys(alt).sort(), p.rel).toEqual(['en', 'ru', 'x-default'])
+      expect(Object.keys(alt).sort(), p.rel).toEqual(homeFiles.includes(p.rel) ? ['ca', 'en', 'es', 'ru', 'x-default'] : ['en', 'ru', 'x-default'])
       expect(alt['x-default'], p.rel).toBe(alt.en)
       for (const [code, href] of Object.entries(alt)) {
         const target = byUrl.get(href)
@@ -137,7 +140,7 @@ describe('structured data', () => {
       const versions = nodes.filter((n) => n.softwareVersion !== undefined).map((n) => n.softwareVersion)
       expect(versions.length, `${p.rel} softwareVersion`).toBeGreaterThan(0)
       for (const v of versions) expect(v, p.rel).toBe(version)
-      const isGuide = !['index.html', 'ru/index.html'].includes(p.rel)
+      const isGuide = !homeFiles.includes(p.rel)
       if (isGuide) {
         const page = nodes.find((n) => ['WebPage', 'TechArticle'].includes(n['@type']))
         expect(page.url, p.rel).toBe(p.url)
@@ -219,7 +222,7 @@ describe('links and images', () => {
 
   it('loads one UI kit per document and keeps flags out of language controls', () => {
     for (const {html, rel} of pages) {
-      const embedded = html.match(/--fb-control:5px/g) ?? []
+      const embedded = html.match(/--fb-control:11px/g) ?? []
       const external = html.match(/href="\/assets\/ui-kit\.css\?v=[a-f0-9]+"/g) ?? []
       expect(embedded.length + external.length, rel).toBe(1)
       const picker = html.match(/<details class="locale">([\s\S]*?)<\/details>/)?.[1]
@@ -237,7 +240,8 @@ describe('links and images', () => {
       const hrefs = tags(menu!, 'a').map(a => attr(a, 'href'))
       for (const url of sitemapUrls) {
         const route = new URL(url).pathname
-        if (route.startsWith('/ru/') === (prefix === '/ru/')) expect(hrefs, p.rel).toContain(route)
+        if (route === '/ca/' || route === '/es/') continue // Localized homes live in the language picker.
+        if (route.startsWith('/ru/') === (prefix === '/ru/')) expect(hrefs, p.rel).toContain(route === '/' && homeFiles.includes(p.rel) ? new URL(p.url).pathname : route)
       }
     }
   })
@@ -261,12 +265,12 @@ describe('404 page', () => {
 })
 
 describe('home pages', () => {
-  const homes = pages.filter((p) => ['index.html', 'ru/index.html'].includes(p.rel))
+  const homes = pages.filter((p) => homeFiles.includes(p.rel))
   const installCommand = 'curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh'
 
   it('offers the live demo first, the steps next and the install block after them, with the real command to copy', () => {
     for (const p of homes) {
-      expect(p.html, p.rel).toContain(`href="https://demo.folkbranch.com/${p.rel.startsWith('ru/') ? '?lang=ru' : ''}"`)
+      expect(p.html, p.rel).toContain(`href="https://demo.folkbranch.com/?lang=${language(p.rel)}"`)
       expect(p.html, p.rel).toContain('href="#install"')
       expect(p.html, p.rel).toMatch(/<section id="install"/)
       expect(p.html, p.rel).toContain(`<code id="c-mac">${installCommand}</code>`)
@@ -280,10 +284,10 @@ describe('home pages', () => {
       const direct = header.replace(/<details class="directory"[\s\S]*?<\/details>/, '')
       const links = tags(direct, 'a')
       expect(links.map(a => attr(a, 'href')), p.rel).toContain('https://github.com/danarkhipov/folkbranch')
-      const page = new URL(p.url).pathname.replace(/^\/ru\//, '/')
-      for (const lang of ['ru', 'en']) {
+      const page = new URL(p.url).pathname.replace(/^\/(?:ru|ca|es)\//, '/')
+      for (const lang of homeFiles.includes(p.rel) ? ['ru','en','ca','es'] : ['ru','en']) {
         const choice = links.find(a => attr(a, 'hreflang') === lang)
-        expect(choice && attr(choice, 'href'), p.rel).toBe((lang === 'ru' ? '/ru' : '') + page)
+        expect(choice && attr(choice, 'href'), p.rel).toBe((lang === 'en' ? '' : '/' + lang) + page)
       }
     }
   })
@@ -305,13 +309,12 @@ describe('home pages', () => {
     }
   })
 
-  it('keeps three English answers open and the twelve Russian questions collapsed', () => {
-    const en = byUrl.get(ORIGIN + '/')!.html.match(/<div class="faq">[\s\S]*?<\/div>/)![0]
-    const ru = byUrl.get(ORIGIN + '/ru/')!.html.match(/<section id="m13"[^>]*>[\s\S]*?<\/section>/)![0]
-    const expanded = (html: string) => (html.match(/<details[^>]*>/g) ?? []).map((tag) => tag.includes('open'))
-    expect(expanded(en)).toEqual([true, true, true, false, false, false])
-    expect(expanded(ru)).toEqual(Array(12).fill(false))
-    expect(ru.match(/<summary>/g)).toHaveLength(12)
+  it('starts all twelve FAQ answers collapsed on each localized home', () => {
+    for (const p of homes) {
+      const faq = p.html.match(/<section id="m13"[^>]*>[\s\S]*?<\/section>/)![0]
+      expect(faq.match(/<summary>/g), p.rel).toHaveLength(12)
+      expect(faq.match(/<details[^>]*>/g)?.map(tag => tag.includes('open')), p.rel).toEqual(Array(12).fill(false))
+    }
   })
 
   it('keeps the old decoration and the claims we cannot stand behind off the page', () => {
@@ -324,13 +327,12 @@ describe('demo links', () => {
   it('open the demo in the language of the page they sit on', () => {
     let seen = 0
     for (const p of pages) {
-      const ru = p.rel.startsWith('ru/')
       for (const t of tags(p.html, 'a')) {
         const href = attr(t, 'href')
         if (!/^https:\/\/demo\.folkbranch\.com(\/|$)/.test(href)) continue
         seen++
         const lang = new URL(href).searchParams.get('lang')
-        expect(lang, `${p.rel} demo link ${href}`).toBe(ru ? 'ru' : null)
+        expect(lang, `${p.rel} demo link ${href}`).toBe(language(p.rel))
       }
     }
     expect(seen).toBeGreaterThan(0)
