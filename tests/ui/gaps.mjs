@@ -6,7 +6,7 @@
 //   · the History panel's small buttons show their tooltip on hover and on focus, and its list is not squeezed;
 //   · the loader: the first opening of the map, and the import and restore steps.
 // Invented people only. Nothing is restored: the archive's own address is answered by the test.
-import { browser, finish, ok, open, openMap, O, shot, sleep, SIZES } from './lib.mjs'
+import { browser, finish, ok, open, openMap, O, revealChartActions, shot, sleep, SIZES } from './lib.mjs'
 import { api, box, sideScroll } from './geo.mjs'
 
 const W914 = { width: 914, height: 992 }
@@ -182,6 +182,7 @@ for (const [name, size] of [['914', W914], ['390', SIZES['phone-390']]]) {
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(800)
+  await revealChartActions(page)
   await page.getByRole('button', { name: /^History/ }).click()
   const sheet = page.locator('aside[aria-label="History"]')
   await sheet.waitFor()
