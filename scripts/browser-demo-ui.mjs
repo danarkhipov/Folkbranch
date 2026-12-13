@@ -9,17 +9,55 @@ const outdir = path.resolve(process.argv[2] ?? 'public/browser-demo')
 const loader = { '.woff2': 'file', '.woff': 'file', '.png': 'file', '.svg': 'file' }
 const root = process.cwd()
 await build({
-  entryPoints: ['app/browser-demo-entry.tsx'], entryNames: 'entry', bundle: true, splitting: true, format: 'esm', platform: 'browser', outdir,
+  entryPoints: ['app/browser-demo-entry.tsx'], entryNames: 'entry', minify: true, bundle: true, splitting: true, format: 'esm', platform: 'browser', outdir,
+  // Bundle the icon picker independently. Otherwise esbuild hoists ~2,000 icon imports into entry.js.
+  plugins: [{ name: 'lazy-icon-picker', setup(b) {
+    b.onLoad({ filter: /lib[\\/]lucide-load\.ts$/ }, async ({ path }) => {
+      const result = await build({ entryPoints: [path], write: false, bundle: true, minify: true, format: 'esm', platform: 'browser', external: ['react'] })
+      return { contents: result.outputFiles[0].text, resolveDir: root }
+    })
+  } }],
   alias: { 'next/dynamic': path.join(root, 'lib/browser-demo/next-dynamic.tsx'), 'next/navigation': path.join(root, 'lib/browser-demo/next-navigation.ts') },
   define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_BUILD': '"demo"', 'process.env.NEXT_PUBLIC_FOLKBRANCH_ABOUT': '"{}"' }, loader,
 })
 await build({
   entryPoints: ['components/map-atlas.worker.ts', 'components/map-chronicle.worker.ts'],
-  bundle: true, format: 'esm', platform: 'browser', outdir,
+  minify: true, bundle: true, format: 'esm', platform: 'browser', outdir,
 })
 const css = await readFile('app/globals.css', 'utf8')
 const compiled = await postcss([tailwind()]).process(css, { from: 'app/globals.css', to: `${outdir}/global.css` })
-await build({ stdin: { contents: compiled.css, resolveDir: path.join(root, 'app'), loader: 'css' }, bundle: true, outfile: `${outdir}/global.css`, loader })
+await build({ stdin: { contents: compiled.css, resolveDir: path.join(root, 'app'), loader: 'css' }, minify: true, bundle: true, outfile: `${outdir}/global.css`, loader })
 const version = async (name) => createHash('sha256').update(await readFile(path.join(outdir, name))).digest('hex').slice(0, 12)
 const [globalVersion, cssVersion, entryVersion] = await Promise.all(['global.css', 'entry.css', 'entry.js'].map(version))
-await writeFile(`${outdir}/index.html`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Folkbranch demo</title><link rel="stylesheet" href="./entry.css?v=${cssVersion}"><link rel="stylesheet" href="./global.css?v=${globalVersion}"></head><body><div id="app"></div><script type="module" src="./entry.js?v=${entryVersion}"></script></body></html>`)
+let html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Folkbranch demo</title><link rel="stylesheet" href="./entry.css?v=${cssVersion}"><link rel="stylesheet" href="./global.css?v=${globalVersion}"></head><body><div id="app"></div><script type="module" src="./entry.js?v=${entryVersion}"></script></body></html>`
+if (process.env.PUBLIC_DEMO) {
+  const { FIRST, SECOND } = await import('../lib/brand.ts')
+  const { LOADER_CSS } = await import('../components/ui/loader-css.ts')
+  const messages = {
+    ru: ['Готовим демо', 'Вы откроете дерево вымышленной семьи Соколовых. Попробуйте изменить родство или добавить историю.', 'Это демо. После обновления или закрытия вкладки изменения исчезнут. Не вводите важные данные.'],
+    en: ['Preparing the demo', 'Explore the fictional Whitlock family tree. Try editing a relationship or adding a story.', 'This is a demo. Refreshing or closing the tab clears your changes. Don’t enter sensitive information.'],
+    es: ['Preparando la demo', 'Explora el árbol de los Whitlock, una familia ficticia. Prueba a editar una relación o añadir una historia.', 'Es una demo. Al recargar o cerrar la pestaña se perderán los cambios. No introduzcas datos sensibles.'],
+    ca: ['Preparem la demo', 'Explora l’arbre dels Whitlock, una família fictícia. Prova de modificar una relació o afegir una història.', 'És una demo. En tornar a carregar o tancar la pestanya es perdran els canvis. No hi introdueixis dades sensibles.'],
+  }
+  html = html.replace('<html lang="en">','<html data-temporary lang="en">').replace('<link rel="stylesheet"',`<meta name="robots" content="noindex"><style>
+    ${LOADER_CSS}
+    body{margin:0;background:#f7f3ea;color:#30251e}
+    #demo-message{position:fixed;inset:0;z-index:99999;background:#f7f3ea;text-align:center;overflow:auto;padding:clamp(20px,18vh,200px) 24px 32px}
+    #demo-message .fb-loader{width:84px;height:84px;margin:auto}
+    #demo-message h1{font:600 clamp(28px,5vw,40px)/1.2 Georgia,serif;margin:18px auto}
+    #demo-message p{font:17px/1.55 system-ui;max-width:29em;margin:12px auto}
+    #demo-message p:last-child{color:#685649;font-size:15px}
+    #demo-warning{background:#2d241e;color:#fff7ea;padding:6px 14px;font:13px/1.35 system-ui;text-align:center}
+    html[data-temporary] body{display:flex;flex-direction:column;height:100dvh}
+    #app{contain:layout;flex:1;min-height:0;position:relative;overflow:hidden}
+    #app>div:first-child{max-height:100%}
+  </style><link rel="stylesheet"`).replace('<div id="app">',`<div id="demo-message" role="status"><div class="fb-loader" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="a" d="${FIRST}"/><path class="b" d="${SECOND}"/></svg></div><h1></h1><p></p><p></p></div>
+    <div id="demo-warning" hidden></div><script>{
+     const words=${JSON.stringify(messages)}, lang=new URLSearchParams(location.search).get('lang')||(navigator.language.startsWith('ru')?'ru':'en')
+     document.documentElement.lang=Object.hasOwn(words,lang)?lang:'en'
+     const lines=words[document.documentElement.lang]
+     document.querySelectorAll('#demo-message h1,#demo-message p').forEach((el,i)=>el.textContent=lines[i])
+     document.getElementById('demo-warning').textContent=lines[2]
+    }</script><div id="app">`)
+}
+await writeFile(`${outdir}/index.html`,html)

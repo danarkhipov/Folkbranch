@@ -30,6 +30,7 @@
   },
   "bugs": "https://github.com/danarkhipov/folkbranch/issues",
   "scripts": {
+    "build:demo-website": "node scripts/build-browser-demo-website.mjs",
     "dev": "next dev -H 127.0.0.1 -p 3417",
     "dev:local": "node scripts/dev-local.mjs",
     "site:gen": "node scripts/gen-landing-changelog.mjs && node scripts/gen-version-json.mjs",

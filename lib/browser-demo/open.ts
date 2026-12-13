@@ -2,11 +2,34 @@ import initSqlite from '@sqlite.org/sqlite-wasm'
 import type { MigrationMeta } from 'drizzle-orm/migrator'
 import { browserDatabase } from './database'
 import { migrateBrowserDatabase } from './migrate'
-import { saveSeedMedia } from './media-pack'
+import { useTemporaryUploads } from './user-media'
+import { useTemporaryMedia, saveSeedMedia } from './media-pack'
 import { acquireDemoLock } from './lock'
 
-/** Open one persistent demo database inside a dedicated browser worker. */
-export async function openBrowserDatabase(migrations: MigrationMeta[], seed?: () => Promise<{ database: ArrayBuffer; media: ArrayBuffer }>) {
+/** Open one temporary or persistent demo database inside a dedicated browser worker. */
+export async function openBrowserDatabase(migrations: MigrationMeta[], seed?: () => Promise<{ database: ArrayBuffer; media: ArrayBuffer }>, temporary?: string) {
+  if (temporary && seed) {
+    const [sqlite, initial] = await Promise.all([initSqlite(), seed()])
+    const engine = new sqlite.oo1.DB(':memory:')
+    try {
+      // The seed is a standalone backup. An in-memory database cannot open a WAL file.
+      const bytes = new Uint8Array(initial.database)
+      bytes[18] = bytes[19] = 1
+      const ptr = sqlite.wasm.allocFromTypedArray(bytes)
+      const { capi } = sqlite
+      const result = capi.sqlite3_deserialize(engine.pointer!, 'main', ptr, bytes.length, bytes.length,
+        capi.SQLITE_DESERIALIZE_FREEONCLOSE | capi.SQLITE_DESERIALIZE_RESIZEABLE)
+      if (result !== 0) throw new Error('Could not load the demo archive')
+      engine.exec('PRAGMA foreign_keys = ON')
+      migrateBrowserDatabase(engine, migrations)
+      useTemporaryMedia(initial.media, temporary)
+      useTemporaryUploads()
+      return { db: browserDatabase(engine), close: () => engine.close() }
+    } catch (error) {
+      engine.close()
+      throw error
+    }
+  }
   const release = await acquireDemoLock()
   try {
     return await openExclusive(migrations, seed, release)

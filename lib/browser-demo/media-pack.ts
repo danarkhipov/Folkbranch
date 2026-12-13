@@ -3,13 +3,22 @@ import { OpError } from '../op-error'
 const PACK_NAME = 'folkbranch-demo-media.pack'
 const MAX_HEADER = 1024 * 1024
 
+let temporary: { file: Blob; language: string } | undefined
+export function useTemporaryMedia(bytes: ArrayBuffer, language: string) {
+  temporary = { file: new Blob([bytes]), language }
+}
+
 async function seedMediaIndex() {
+  if (temporary) return indexOfPack(temporary.file)
   const root = await navigator.storage.getDirectory()
   const handle = await root.getFileHandle(PACK_NAME).catch((error: unknown) => {
     if (error instanceof Error && error.name === 'NotFoundError') throw new OpError(404, 'Demo media not found')
     throw error
   })
-  const file = await handle.getFile()
+  return indexOfPack(await handle.getFile())
+}
+
+async function indexOfPack(file: Blob) {
   if (file.size < 4) throw new Error('The demo media pack is incomplete')
   const length = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0)
   if (length > MAX_HEADER || length + 4 > file.size) throw new Error('The demo media index is invalid')
@@ -49,6 +58,10 @@ export async function seedMediaIdExists(id: string) {
 /** A missing single file is an explicit 404 for callers that require it. */
 export async function readSeedMedia(name: string): Promise<Uint8Array> {
   const [result] = await readSeedMediaBatch([name])
+  if (!result && temporary && /^[A-Za-z0-9_-]+\.(?:orig|medium|thumb)\.(?:jpg|webp|png)$/.test(name)) {
+    const response = await fetch(`/browser-demo/seed/${temporary.language}/photos/${name}`)
+    if (response.ok) return new Uint8Array(await response.arrayBuffer())
+  }
   if (!result) throw new OpError(404, 'Demo media not found')
   return result.bytes
 }

@@ -1,5 +1,5 @@
 export type DemoCommand =
-  | { type: 'open'; seed?: 'en' | 'ru' }
+  | { type: 'open'; seed?: 'en' | 'ru' | 'es' | 'ca'; temporary?: boolean }
   | { type: 'graph' }
   | { type: 'media.read'; filename: string }
   | { type: 'media.readMany'; filenames: string[] }

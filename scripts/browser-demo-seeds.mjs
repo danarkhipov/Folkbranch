@@ -12,7 +12,7 @@ const temporary = await mkdtemp(path.join(cacheRoot, 'folkbranch-browser-seeds-'
 try {
   const outfile = path.join(temporary, 'browser-demo-seed.mjs')
   await build({ entryPoints: ['scripts/browser-demo-seed.ts'], bundle: true, platform: 'node', packages: 'external', format: 'esm', outfile })
-  for (const lang of ['en', 'ru']) {
+  for (const lang of ['en', 'ru', 'es', 'ca']) {
     const result = spawnSync(process.execPath, [outfile, lang, outputRoot], { stdio: 'inherit' })
     if (result.error) throw result.error
     if (result.status !== 0) throw new Error(`Could not create the ${lang} browser demo seed`)

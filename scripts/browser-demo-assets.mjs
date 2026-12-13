@@ -23,7 +23,7 @@ const root = process.cwd()
 const workerFile = (file) => path.join(root, 'lib/browser-demo', file)
 await build({
   entryPoints: ['lib/browser-demo/worker.ts'],
-  bundle: true,
+  bundle: true, minify: true,
   platform: 'browser',
   format: 'esm',
   outfile: path.join(outdir, 'worker.js'),
