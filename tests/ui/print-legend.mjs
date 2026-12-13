@@ -1,7 +1,7 @@
 // The print dialog's key: one small boxed legend, in a word or two a row, with no counts, placed automatically or at the
 // left, right, top, bottom or in a free corner of the page; the chart is scaled after the key takes its room. The preview is
 // the print: key and chart apart, both inside the page, the key a small part of the sheet. Invented people only.
-import { browser, finish, ok, open, O, shot, sleep } from './lib.mjs'
+import { browser, revealChartActions, finish, ok, open, O, shot, sleep } from './lib.mjs'
 import { crowd } from './geo.mjs'
 
 await crowd()
@@ -30,6 +30,7 @@ for (const [name, size] of [['1440', { width: 1440, height: 900 }], ['914', { wi
   await page.locator('#legend-tab-chart-markers').click(); await sleep(300)
   const onScreen = await page.locator('section.chart-legend .legend-list li').count()
   await page.keyboard.press('Escape')
+  await revealChartActions(page)
   await page.getByRole('button', { name: 'Print or picture' }).first().click()
   await dialog(page).waitFor(); await sleep(1500)
 
@@ -85,6 +86,7 @@ for (const [name, size] of [['1440', { width: 1440, height: 900 }], ['914', { wi
   // Last choices are kept.
   await dialog(page).getByRole('button', { name: 'Close' }).first().click().catch(() => page.keyboard.press('Escape'))
   await sleep(400)
+  await revealChartActions(page)
   await page.getByRole('button', { name: 'Print or picture' }).first().click(); await dialog(page).waitFor(); await sleep(1200)
   ok(`${name}: the last choices are remembered (paper A3, legend at the left)`, (await dialog(page).getByRole('combobox', { name: 'Legend', exact: true }).innerText()).includes('Left') && (await dialog(page).getByRole('combobox', { name: 'Paper', exact: true }).innerText()).startsWith('A3'))
 
