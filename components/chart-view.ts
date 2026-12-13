@@ -152,10 +152,9 @@ export function useChartView(layout: Layout, panelOpen: boolean, leftInset: numb
       else out.top = Math.max(out.top, r.bottom - c.top + gap)
     }
     const rail = box('.view-tools:not(.folded)')
-    // With a phone sheet open the vertical rail becomes a horizontal toolbar.
-    if (rail && phone && panelOpen) out.top = Math.max(out.top, rail.bottom - c.top + gap)
+    // Phone controls occupy the top edge in both card states.
+    if (rail && phone) out.top = Math.max(out.top, rail.bottom - c.top + gap)
     else if (rail) out.right = Math.max(out.right, c.right - rail.left + gap)
-    if (phone && !box('.bottom-row')) out.bottom = Math.max(out.bottom, 96)
     if (panelOpen) {
       const panel = box('aside.panel')
       // A tall phone sheet still covers the bottom, even when it fills most of the canvas.

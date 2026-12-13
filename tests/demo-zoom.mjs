@@ -19,11 +19,12 @@ try {
     await page.waitForTimeout(400)
     const metrics = await page.evaluate(() => {
       const rect = selector => document.querySelector(selector).getBoundingClientRect()
-      const bar = rect('.bottom-row'), legend = rect('.legend-panel')
+      const legend = rect('.legend-panel')
+      const bars = [...document.querySelectorAll('.bottom-row,nav.main-bar')].map(el => el.getBoundingClientRect())
       const buttons = [...document.querySelectorAll('.view-tools .bar-btn,.main-bar .bar-btn')].filter(b => b.offsetHeight)
       return {
         reachable: buttons.length > 0 && buttons.every(b => b.offsetHeight >= 44),
-        overlap: legend.bottom > bar.top && legend.left < bar.right,
+        overlap: bars.some(bar => legend.bottom > bar.top && legend.top < bar.bottom && legend.left < bar.right && legend.right > bar.left),
         overflow: document.documentElement.scrollWidth > innerWidth,
       }
     })
@@ -48,7 +49,7 @@ try {
     }
     await pinch(width / 2, height * 0.44)
     assert(await page.locator('.pcard').count())
-    assert.equal(await page.locator('aside.panel:visible, [role="dialog"]:visible').count(), 0)
+    assert.equal(await page.locator('aside.panel, [role="dialog"]').filter({ visible: true }).count(), 0)
     await page.locator('.view-tools [role=radio]').last().tap()
     await page.locator('.leaflet-atlas-pane canvas').waitFor()
     await page.waitForTimeout(1200)

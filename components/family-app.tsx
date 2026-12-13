@@ -123,14 +123,37 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   useEffect(() => { aiOnRef.current = aiOn }, [aiOn])
   const [assistantWidth, setAssistantWidth] = useAssistantWidth()
   // On a wide window the chat docks: a column at the left that pushes the whole app right, so the two stand side by side.
+  const [compact, setCompact] = useState(false)
   const [vw, setVw] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
   useEffect(() => {
-    const on = () => setVw(window.innerWidth)
+    const on = () => {
+      setVw(window.innerWidth)
+      setCompact(window.innerWidth <= 640 || (window.innerWidth < 1000 && window.innerHeight <= 500))
+    }
     on(); window.addEventListener('resize', on)
     return () => window.removeEventListener('resize', on)
   }, [])
   // The chat's width as a docked column (0: the window is too narrow, the chat is a sheet over the app), never leaving the app less than APP_MIN.
   const docked = vw >= DOCK_MIN ? Math.max(340, Math.min(assistantWidth, vw - APP_MIN - DOCK_GAP)) : 0
+  const fullChat = compact && aiOn && side === 'assistant'
+  useLayoutEffect(() => {
+    if (!fullChat) return
+    const viewport = window.visualViewport
+    const root = document.documentElement
+    const update = () => {
+      root.style.setProperty('--chat-height', (viewport?.height ?? innerHeight) + 'px')
+      root.style.setProperty('--chat-top', (viewport?.offsetTop ?? 0) + 'px')
+    }
+    update()
+    viewport?.addEventListener('resize', update)
+    viewport?.addEventListener('scroll', update)
+    return () => {
+      viewport?.removeEventListener('resize', update)
+      viewport?.removeEventListener('scroll', update)
+      root.style.removeProperty('--chat-height')
+      root.style.removeProperty('--chat-top')
+    }
+  }, [fullChat])
   const dock = aiOn && side === 'assistant' ? docked : 0
   useLayoutEffect(() => {
     // The strip the app steps aside for: the floating chat and its margin (12 at the window's edge, 12 to the app).
@@ -484,6 +507,8 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     }
   }
 
+  const assistantButton = aiOn && <AssistantEntry open={side === 'assistant'} folded={barsHidden} onClick={toggleAssistant} />
+  const chartTools = !mapOn && <ViewBar folded={barsHidden} onHide={() => hideBars(true)} onOverview={() => setOverview(true)} onPrint={() => setPrinting(true)} overviewOpen={overview} printOpen={printing} scope={scope} rootsBelow={rootsBelow} onFlip={flipChart} groups={groups} onGroups={setGroups} allGroups={allGroups} crowded={panelOpen || (!!side && side !== 'assistant')} />
   onDeleteRef.current = onDelete
   return (
     <>
@@ -491,24 +516,24 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       <Presence.Provider value={present}>
     {aiOn && assistantUsed && !assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup browserDemo={browserDemo} state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
     {aiOn && (assistant.ready || (browserDemo && browserAssistant)) && assistantUsed && <AssistantPanel browserAssistant={browserDemo ? browserAssistant : undefined} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
-      <div id={SHELL_ID} className="app-shell">
+      <div id={SHELL_ID} className="app-shell" inert={fullChat}>
       {!browserDemo && <ConnectionNotice t={t} />}
       <PendingWrites t={t} />
       <UndoKeys />
       <SaveTrouble />
       {!browserDemo && <UpdateBanner />}
       <a href="#chart" className="skip-link bar-btn float" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('.card-main')?.focus() }}>{t('Skip to the chart')}</a>
-      <MainBar folded={barsHidden} onHide={() => hideBars(true)} onShow={() => hideBars(false)} guest={!!me.guest} familyName={familyName} present={present} mode={barMode} navRef={nav} side={side} draftOps={draftOps} searchOpen={search} settingsOpen={settings} onSearch={() => setSearch(true)} onSide={(next) => { setSide(next); setPath(null) }} onSettings={() => openSettings()} />
+      <MainBar compact={compact} assistantButton={assistantButton} chartTools={chartTools} folded={barsHidden} onHide={() => hideBars(true)} onShow={() => hideBars(false)} guest={!!me.guest} familyName={familyName} present={present} mode={barMode} navRef={nav} side={side} draftOps={draftOps} searchOpen={search} settingsOpen={settings} onSearch={() => setSearch(true)} onSide={(next) => { setSide(next); setPath(null) }} onSettings={() => openSettings()} />
       <main id="chart" aria-label={t('Family chart')}>
       {mapOn ? <MapView card={panelOpen} onCard={setMapCard} sideOpen={!!side} root={scope.scope === 'all' ? null : scope.rootId} /> : <>
-      <GraphCanvas ref={canvas} scope={chartScope} pathIds={path} groupIds={groupIds} panelOpen={panelOpen} leftInset={aiOn && side === 'assistant' ? (docked ? docked + DOCK_GAP : assistantWidth + 12) : 0}/>
+      <GraphCanvas ref={canvas} scope={chartScope} pathIds={path} groupIds={groupIds} panelOpen={panelOpen} leftInset={!fullChat && aiOn && side === 'assistant' ? (docked ? docked + DOCK_GAP : assistantWidth + 12) : 0}/>
 
       </>}
       </main>
       <ViewTools map={mapOn} onChange={showMap} onZoom={zoomView} folded={barsHidden} card={panelOpen} />
-      {(!mapOn || aiOn) && <BottomRow left={barsLeft} onMap={mapOn}>
-        {aiOn && <AssistantEntry open={side === 'assistant'} folded={barsHidden} onClick={toggleAssistant} />}
-        {!mapOn && <ViewBar folded={barsHidden} onHide={() => hideBars(true)} onOverview={() => setOverview(true)} onPrint={() => setPrinting(true)} overviewOpen={overview} printOpen={printing} scope={scope} rootsBelow={rootsBelow} onFlip={flipChart} groups={groups} onGroups={setGroups} allGroups={allGroups} crowded={panelOpen || (!!side && side !== 'assistant')} />}
+      {!compact && (!mapOn || aiOn) && <BottomRow left={barsLeft} onMap={mapOn}>
+        {assistantButton}
+        {chartTools}
       </BottomRow>}
       {!mapOn && !barsHidden && <GenogramLegend />}
 

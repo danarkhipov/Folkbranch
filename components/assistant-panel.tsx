@@ -162,7 +162,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
       <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
         <h2 className="flex-1 font-serif text-lg font-medium">{t('Assistant')}</h2>
         <ChatHistory userId={me.id} current={chatId} onOpen={(c) => { stop(); clearError(); forgetEdits(); openChat(c) }} onForget={(c) => { forgetChat(me.id, c.id); if (c.id === chatId) restart() }} />
-        {messages.length > 0 && <Button variant="bar" onClick={restart}><Plus size={15} /> {t('New conversation')}</Button>}
+        {messages.length > 0 && <Button variant="bar" aria-label={t('New conversation')} onClick={restart}><Plus size={15} /> <span className="new-chat-label">{t('New conversation')}</span></Button>}
         <CloseButton onClick={onClose} />
       </header>
       <Conversation className="min-h-0 flex-1">
