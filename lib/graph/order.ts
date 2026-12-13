@@ -46,7 +46,7 @@ let counter: ReturnType<typeof crossingCounter> | undefined
 /** Pairs out of order; equal values do not cross, since those lines start or end at one point. */
 export function inversions(pairs: [number, number][]) {
   const lower = pairs.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]).map((p) => p[1])
-  if (lower.length >= 64 && lower.length <= 16384) {
+  if (lower.length >= 64 && lower.length <= 16384 && lower.every(v => Number.isInteger(v) && v >= 0 && v <= 0xffffffff)) {
     if (counter === undefined) counter = crossingCounter()
     if (counter) return counter(lower)
   }

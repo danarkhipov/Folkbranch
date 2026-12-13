@@ -15,3 +15,10 @@ it('counts a reversed row at the WebAssembly capacity and one larger without tru
     expect(inversions(Array.from({ length: n }, (_, i) => [i, n - i]))).toBe(n * (n - 1) / 2)
   }
 })
+
+it('preserves crossings for fractional, negative and out-of-range lower coordinates', () => {
+  for (const offset of [-100, 0, 2 ** 32]) {
+    const pairs = Array.from({ length: 80 }, (_, i): [number, number] => [i, offset + (80 - i) / 2])
+    expect(inversions(pairs)).toBe(80 * 79 / 2)
+  }
+})
