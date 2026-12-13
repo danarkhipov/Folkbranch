@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import './vendor-styles'
+import { loadTable } from '../lib/i18n-load'
 import { FamilyApp } from '../components/family-app'
 import { Providers } from '../components/providers'
 import { activateApiTransport } from '../lib/api-transport'
@@ -18,7 +19,10 @@ async function start() {
     ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en')
   const client = new BrowserDemoClient(new Worker(process.env.NEXT_PUBLIC_DEMO_WORKER_JS ?? '/browser-demo/worker.js', { type: 'module' }))
   try {
-    const opened = await client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang, temporary: document.documentElement.hasAttribute('data-temporary') })
+    const [opened] = await Promise.all([
+      client.request<{ archiveLang: Lang; familyName: string }>({ type: 'open', seed: lang, temporary: document.documentElement.hasAttribute('data-temporary') }),
+      loadTable(lang),
+    ])
     const graph = await client.request<Graph>({ type: 'graph' })
     await prepareDemoAvatars(client, graph)
     activateDemoMedia(client)

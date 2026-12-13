@@ -72,8 +72,7 @@ try {
   assert.deepEqual(portraitSize, { width: 24, height: 24 }, 'map portraits must remain round when Leaflet CSS is loaded')
   await page.waitForTimeout(500)
   assert.ok(requested.includes('/atlas/labels.json'), 'map must load its local atlas')
-  await page.getByRole('button', { name: 'AI assistant' }).click()
-  await page.getByText('The AI assistant is not available in this browser preview.').waitFor()
+  assert.equal(await page.getByRole("button", { name: "AI assistant" }).count(), 0, "the static demo has no configured assistant")
   assert.deepEqual(unexpected, [], 'the static preview must not call the server API or miss assets')
   console.log(`PASS: ${engine} static demo edits and reloads a person without server API requests`)
 } finally {

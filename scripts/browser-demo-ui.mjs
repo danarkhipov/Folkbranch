@@ -18,9 +18,15 @@ const workerUrls = Object.fromEntries(await Promise.all(workers.map(async name =
   'process.env.NEXT_PUBLIC_DEMO_' + name.replaceAll('.', '_').replaceAll('-', '_').toUpperCase(), JSON.stringify('/browser-demo/' + name + '?v=' + await version(name)),
 ])))
 await build({
-  entryPoints: ['app/browser-demo-entry.tsx'], entryNames: 'entry', minify: true, bundle: true, splitting: true, format: 'esm', platform: 'browser', outdir,
+  entryPoints: ['app/browser-demo-entry.tsx'], entryNames: 'entry', charset: 'utf8', minify: true, bundle: true, splitting: true, format: 'esm', platform: 'browser', outdir,
   // Bundle the icon picker independently. Otherwise esbuild hoists ~2,000 icon imports into entry.js.
-  plugins: [{ name: 'lazy-icon-picker', setup(b) {
+  plugins: [{ name: 'locale-tables', setup(b) {
+    // The app only consumes the default table. Named exports duplicate every phrase in dynamic imports.
+    b.onLoad({ filter: /[\\/]locales[\\/][\w-]+\.json$/ }, async ({ path }) => ({
+      contents: 'export default ' + JSON.stringify(JSON.parse(await readFile(path, 'utf8'))),
+      loader: 'js',
+    }))
+  } }, { name: 'lazy-icon-picker', setup(b) {
     b.onLoad({ filter: /lib[\\/]lucide-load\.ts$/ }, async ({ path }) => {
       const result = await build({ entryPoints: [path], write: false, bundle: true, minify: true, format: 'esm', platform: 'browser', external: ['react'] })
       return { contents: result.outputFiles[0].text, resolveDir: root }

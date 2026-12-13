@@ -4,7 +4,7 @@ const DIRECTORY = 'folkbranch-demo-user-media'
 const SAFE_NAME = /^user_[A-Za-z0-9_-]{12}\.(?:thumb|medium)\.webp$|^user_[A-Za-z0-9_-]{12}\.orig\.(?:jpg|png|webp)$/
 
 let memory: Map<string, Uint8Array> | undefined
-export function useTemporaryUploads() { memory = new Map() }
+export function enableTemporaryUploads() { memory = new Map() }
 
 async function directory(create = false) {
   const root = await navigator.storage.getDirectory()
