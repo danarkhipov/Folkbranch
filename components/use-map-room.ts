@@ -11,7 +11,7 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
     const root = document.documentElement.style
     const measure = () => {
       const r = el.getBoundingClientRect()
-      const top = Math.ceil(map.clientHeight - r.top + 6)
+      const top = Math.ceil(map.getBoundingClientRect().bottom - r.top + 6)
       // Above the timeline stands the assistant's button (a viewer by link, or a person who turned it off, has none); the chronicle and the legend keep clear of it.
       root.setProperty('--map-timeline-top', `${top}px`)
       root.setProperty('--map-timeline-clearance', `${top + (assistantShown ? ASSISTANT_ROOM : 0)}px`)

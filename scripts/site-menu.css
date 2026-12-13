@@ -1,4 +1,4 @@
-/* GitHub и выбор языка всегда доступны вне каталога страниц. */
+/* GitHub and language controls stay outside the page directory. */
 header.top,header.n1{position:relative;z-index:12}
 
 header.top a.install-direct{flex:none;white-space:nowrap}
@@ -17,7 +17,7 @@ header .directory summary svg{flex:none;margin:0;stroke:currentColor}
 header .directory summary .t-narrow,header .directory summary .i-menu,header .directory summary .i-close,header .directory[open] summary .i-down{display:none}
 header .directory[open] summary .i-close{display:inline}
 
-/* Панель */
+/* Directory panel */
 header .directory-panel{position:absolute;top:calc(100% + 8px);right:var(--edge);width:min(660px,calc(100% - 32px));box-sizing:border-box;padding:18px 14px 12px;background:var(--fb-panel);color:var(--fb-cream);border:1px solid var(--fb-edge);border-radius:var(--fb-card);box-shadow:0 20px 44px #0d090566;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;overscroll-behavior:contain;z-index:5}
 header .directory-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:8px 16px}
 header .directory-links>div{min-width:0}
@@ -60,7 +60,7 @@ header.top .nav{white-space:nowrap}
 
 /* end-guides */
 
-/* Главная: ширины считаются от контейнера, как у остальной вёрстки */
+/* Home breakpoints use the same container as the page. */
 header.n1{--edge:max(6%,50% - 620px)}
 .canvas header.n1>.burger{display:none}
 .canvas header.n1>strong{flex:none;white-space:nowrap}
