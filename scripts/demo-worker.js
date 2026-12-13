@@ -90,6 +90,7 @@ async function get(path) {
 // Several tabs can share one download for the same language.
 const pending = new Map()
 self.addEventListener('message', event => {
+  if (event.origin !== location.origin) return
   const port = event.ports[0], lang = event.data
   if (!port || !['ru', 'en', 'ca', 'es'].includes(lang)) return
   if (!pending.has(lang)) pending.set(lang, download(lang).finally(() => pending.delete(lang)))
