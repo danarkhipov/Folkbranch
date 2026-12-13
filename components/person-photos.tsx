@@ -55,7 +55,7 @@ export function PhotosTab({ person }: { person: Person }) {
       <div ref={grid} className="grid grid-cols-3 gap-2">
         {images.map((m) => (
           <Button variant="bare" key={m.id} className="min-w-0 text-left hover:opacity-90 transition" onClick={() => openPhoto(m.id, images.map((i) => i.id))}>
-            <img data-thumb={mediaUrl(m.id, 'thumb')} alt={m.caption} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" decoding="async" />
+            <img data-thumb={mediaUrl(m.id, 'thumb')} alt={m.caption || m.originalName} className="aspect-square w-full rounded-md bg-muted object-cover" loading="lazy" decoding="async" />
             {m.caption && <span className="mt-0.5 block text-xs text-ink-soft line-clamp-2 break-anywhere" title={m.caption}>{m.caption}</span>}
           </Button>
         ))}
