@@ -42,9 +42,9 @@ function lines(text: string, max = 14, most = 3) {
 function pageHtml(content: string) {
   let md = ''
   try { md = blocksToMarkdown(JSON.parse(content)) } catch { return '' }
-  return md.split('\n').map((raw) => {
+  return md.replace(/<!--.*?-->/gs, '').split('\n').map((raw) => {
     const line = raw.trim()
-      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^<!--.*-->$/, '').replace(/^---$/, '')
+      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^---$/, '')
       .replace(/\[@?([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/(^|\s)\*(\S)/g, '$1$2').replace(/(\S)\*(\s|$)/g, '$1$2')
     if (!line) return ''
     const heading = line.match(/^#+\s+(.*)/)

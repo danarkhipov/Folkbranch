@@ -28,6 +28,7 @@ beforeAll(async () => {
   pages.createPage(owner, { personId: living.id, title: 'Дневник живой', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'личный дневник', styles: {} }] }] })
   pages.createPage(owner, { personId: grandma.id, title: 'Биография', content: [
     { type: 'paragraph', content: [{ type: 'text', text: 'Рассказ о жизни, дочь ', styles: {} }, { type: 'mention', props: { personId: living.id, label: 'Живущая Секретная' } }] },
+    { type: 'paragraph', content: [{ type: 'text', text: 'До комментария\n<!-- редактор\nскрытая пометка -->\nПосле комментария', styles: {} }] },
     { type: 'image', props: { url: '/api/v1/media/abc/file', caption: 'внутренняя картинка' } },
   ] })
 
@@ -48,6 +49,12 @@ describe('the file for relatives', () => {
     expect(html).toContain('Метрическая книга')
     expect(stats.people).toBe(2)
     expect(stats.hidden).toBe(1)
+  })
+
+  it('omits multiline comments while keeping the biography on both sides', () => {
+    expect(html).toContain('До комментария')
+    expect(html).not.toContain('скрытая пометка')
+    expect(html).toContain('После комментария')
   })
 
   it('carries nothing of the living', () => {
