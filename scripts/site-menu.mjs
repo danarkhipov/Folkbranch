@@ -75,7 +75,9 @@ export function addMenu(html, route, offline=false) {
   const menu=active>=2 ? html.match(/<details class="directory">.*?<\/details>/s)[0] : `<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
   html=html.replace(/<details class="locale">.*?<\/details>/gs,'').replace(/<a class="(?:git-direct|langlink|ghlink)"[^>]*>.*?<\/a>/gs,'')
     .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
-    .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/gs,'').replace(/<script[^>]*data-directory[^>]*>.*?<\/script>/s,'')
+    .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/gs,'')
+    .replaceAll(`<script data-directory>${script}</script>`,'')
+    .replace(/<script defer src="\/assets\/site-menu\.js(?:\?v=[a-f0-9]+)?" data-directory><\/script>/g,'')
   // The main page links to its install section and other pages link to the guide.
   const dest=prefix+'install/'
   const install=`<a class="install-direct" href="${home?'#install':`${origin}/${dest}`}"${dest===route?' aria-current="page"':''}>${ru?'Установить':'Install'}</a>`

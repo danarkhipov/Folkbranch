@@ -114,7 +114,7 @@ const RECOMMENDED = {
   delete: 'Trash2', remove: 'X (in a chip) / Minus (a row in a list)', unlink: 'Unlink', clear: 'CircleX', edit: 'Pencil', add: 'Plus', search: 'Search', settings: 'Settings',
   filter: 'ListFilter', sort: 'ArrowUpDown', more: 'Ellipsis', expand: 'Maximize2', collapse: 'Minimize2', fullscreen: 'Expand', copy: 'Copy', download: 'Download',
   upload: 'Upload', print: 'Printer', share: 'Share2', link: 'Link2', show: 'Eye', hide: 'EyeOff', lock: 'Lock', retry: 'RefreshCw', save: 'Save', confirm: 'Check',
-  info: 'Info', drag: 'GripVertical', zoomIn: 'ZoomIn', zoomOut: 'ZoomOut', fit: 'Scan', stop: 'X', play: 'Play', record: 'Mic', open: '(none)', send: 'ArrowUp',
+  info: 'Info', drag: 'GripVertical', zoomIn: 'ZoomIn', zoomOut: 'ZoomOut', fit: 'Scan', play: 'Play', record: 'Mic', open: '(none)', send: 'ArrowUp',
 }
 const actionOf = (phrases, icons) => {
   for (const p of phrases) { const s = p.toLowerCase().trim(); for (const [a, re] of BY_LABEL) if (re.test(s)) return a }
@@ -352,7 +352,7 @@ if (args.includes('--json')) {
 
 // ---------------------------------------------------------------- the report
 const md = []
-const esc = (s) => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ')
+const esc = (s) => String(s).replace(/[\\|]/g, '\\$&').replace(/\n/g, ' ')
 const name = (c) => esc(c.phrases[0] ?? '') || '(no name)'
 md.push('# UI kit: what is still not reused')
 md.push('')

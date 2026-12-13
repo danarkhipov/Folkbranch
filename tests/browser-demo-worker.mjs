@@ -53,7 +53,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
     const pathname = new URL(req.url, 'http://localhost').pathname
     if (pathname === '/') return res.end('<!doctype html><title>Worker test</title>')
-    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|sqlite3-opfs-async-proxy\.js|seed\/en\/(family\.sqlite3|media\.pack|manifest\.json))$/.test(pathname)) {
+    if (!/^\/browser-demo\/(worker\.js|migrations\.json|sqlite3\.wasm|sqlite3-opfs-async-proxy\.[a-f0-9]{12}\.js|seed\/en\/(family\.sqlite3|media\.pack|manifest\.json))$/.test(pathname)) {
       if (pathname !== '/favicon.ico') missing.push(pathname)
       res.writeHead(404)
       return res.end()
@@ -66,7 +66,7 @@ const server = createServer(async (req, res) => {
   } catch (error) {
     missing.push(`${req.url}: ${error}`)
     res.writeHead(500)
-    res.end(String(error))
+    res.end('Fixture read failed')
   }
 })
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))

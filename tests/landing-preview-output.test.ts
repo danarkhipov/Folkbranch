@@ -35,6 +35,16 @@ describe('generated landing preview output safety', () => {
     expect(await readFile(added, 'utf8')).toBe('user data')
   })
 
+  it('refuses a manifest symlink even when the outside file has the correct contents', async () => {
+    const output = await generatedOutput()
+    const marker = path.join(output, MARKER)
+    const target = path.join(temporary!, 'manifest.json')
+    await writeFile(target, await readFile(marker))
+    await rm(marker)
+    await symlink(target, marker)
+    await expect(assertOwnedPreviewOutput(output, MARKER, KIND)).rejects.toThrow(/without an owned manifest/)
+  })
+
   it('refuses symlinks instead of omitting them from the generated manifest', async () => {
     const output = await generatedOutput()
     const target = path.join(temporary!, 'outside.txt')

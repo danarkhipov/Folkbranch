@@ -104,7 +104,7 @@ for (const [label, size] of [['window-914', { width: 914, height: 992 }], ['phon
     const from = q('[role=group][aria-label=From]'), to = q('[role=group][aria-label=To]')
     const note = q('textarea[aria-label=Note]'), source = [...el.querySelectorAll('input')].find((i) => /document, archive/.test(i.placeholder))
     const box = (n) => n.getBoundingClientRect()
-    const nb = box(note), sb = box(source), ns = getComputedStyle(note), ss = getComputedStyle(source)
+    const ns = getComputedStyle(note), ss = getComputedStyle(source)
     return { fromH: Math.round(box(from).height), sameRow: Math.abs(box(from).top - box(to).top) < 4, fits: box(to).right <= box(el).right + 1, h: Math.round(box(el).height), noteBorder: ns.borderTopWidth + ns.borderTopStyle === ss.borderTopWidth + ss.borderTopStyle, noteRadius: ns.borderTopLeftRadius === ss.borderTopLeftRadius, steppers: el.querySelectorAll('button[aria-label*="year" i]').length, selects: el.querySelectorAll('[role=combobox][aria-label*="Month"],[role=combobox][aria-label*="Day"]').length }
   })
   ok(`${label}: the marker's date is one row of the field height, with no steppers and no month or day lists`, m.fromH <= 44 && m.steppers === 0 && m.selects === 0, JSON.stringify(m))

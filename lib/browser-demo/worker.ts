@@ -77,6 +77,8 @@ async function execute(command: DemoRequest): Promise<unknown> {
 // Serializing the whole operation also keeps worker-local request contexts and
 // synchronous transaction groups from overlapping.
 self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
+  // Dedicated workers receive their owner's messages with an empty origin and no source.
+  if (event.source !== null || (event.origin !== '' && event.origin !== self.location.origin)) return
   const command = event.data
   queue = queue.then(async () => {
     try { self.postMessage({ id: command.id, result: await execute(command) }) }
