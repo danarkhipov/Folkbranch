@@ -187,7 +187,7 @@
   .tie-kind-list .tie-kind-item { min-height: 44px; font-size: 15px; }
 }
 /* The one transient notice (components/ui/toast.tsx): one row, centred on the message, the actions at its end. It stands
-   centred above the bottom bar group (--bottom-bar-top, set by BottomRow) and the phone's safe area. */
+   centred above the bottom bar group (--bottom-bar-top, set by useBottomClearance) and the phone's safe area. */
 .toast-host { position: fixed; z-index: 60; left: var(--toast-l, 12px); right: var(--toast-r, 12px); bottom: calc(max(var(--bottom-bar-top, 0px), env(safe-area-inset-bottom, 0px)) + 12px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .toast { position: relative; pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon text" ". actions"; align-items: start; column-gap: 10px; row-gap: 2px; width: fit-content; min-width: min(16rem, 100%); max-width: min(26rem, 100%); min-height: 48px; padding: 6px 6px 6px 14px; font-size: 14px; line-height: 20px; color: var(--ink); animation: toast-in 160ms ease-out both; }
 .toast[data-bare] { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon text actions"; }

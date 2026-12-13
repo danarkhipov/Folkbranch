@@ -74,6 +74,7 @@ export function MainBar({ compact, assistantButton, chartTools, folded, onHide, 
         {!guest && <Button variant="bar" aria-expanded={side === 'history'} title={t('Who changed what. Any change can be rolled back.')} data-hint={t('Who changed what. Any change can be rolled back.')} aria-label={t('History')} onClick={() => choose(side === 'history' ? null : 'history')}><ActionIcon action="history" size={16} /> <span className="nav-label">{t('History')}</span></Button>}
   </>
   useFoldWidth(navRef, folded)
+  useBottomClearance(navRef, compact ? 'main' : null)
   return (
     <>
       <nav aria-label={t('Main menu')} ref={navRef} className={cn('float main-bar fixed left-3 top-3 z-10 flex items-center p-1', mode !== 'full' && mode, folded && 'folded')}>
@@ -182,21 +183,28 @@ export function AssistantEntry({ open, folded, onClick }: { open: boolean; folde
   )
 }
 
-/**
- * The bottom left row: the tree's own tools. It publishes how high its top edge stands above the bottom of the screen
- * (--bottom-bar-top), so a panel opening above it stops short of it and the row never has to move.
- */
-export function BottomRow({ left, onMap, children }: { left: number; onMap?: boolean; children: React.ReactNode }) {
-  const row = useRef<HTMLDivElement>(null)
+// The main bar replaces the bottom row on phones. Short landscape windows
+// also use compact controls, but their main bar stays at the top.
+function useBottomClearance(row: RefObject<HTMLElement | null>, placement: 'main' | 'map' | 'tree' | null) {
   useLayoutEffect(() => {
-    const el = row.current!
-    const set = () => setRootVar('--bottom-bar-top', `${Math.max(0, Math.round(innerHeight - el.getBoundingClientRect().top))}px`)
+    const el = row.current
+    if (!placement || !el) return
+    const set = () => {
+      const top = el.getBoundingClientRect().top
+      const atTop = placement === 'main' && top < innerHeight / 2
+      setRootVar('--bottom-bar-top', atTop ? '0px' : `${Math.max(0, Math.round(innerHeight - top))}px`)
+    }
     set()
     const ro = new ResizeObserver(set)
     ro.observe(el)
     addEventListener('resize', set)
     return () => { ro.disconnect(); removeEventListener('resize', set); removeRootVar('--bottom-bar-top') }
-  }, [onMap])
+  }, [row, placement])
+}
+
+export function BottomRow({ left, onMap, children }: { left: number; onMap?: boolean; children: React.ReactNode }) {
+  const row = useRef<HTMLDivElement>(null)
+  useBottomClearance(row, onMap ? 'map' : 'tree')
   return <div ref={row} className={cn('bottom-row fixed bottom-3 z-10 flex items-end gap-2', onMap && 'on-map')} style={{ left }}>{children}</div>
 }
 

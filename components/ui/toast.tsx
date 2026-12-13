@@ -29,7 +29,7 @@ import { ACTIONS } from '@/components/ui/actions'
  *    The action and the ✕ are the last things in the page's tab order (Shift+Tab from the page start lands on them);
  *    Ctrl/Cmd+Z undoes the last change from anywhere (family-app.tsx), which is what every «Undo» toast does too.
  *    Esc inside a toast dismisses it.
- *  - sits centred above the bottom bar group (`--bottom-bar-top`, set by BottomRow) and the phone's safe area.
+ *  - sits centred above the bottom bar group (`--bottom-bar-top`, set by useBottomClearance) and the phone's safe area.
  */
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error' | 'undo' | 'progress'
 export interface ToastAction { label: string; run: () => void; icon?: LucideIcon }

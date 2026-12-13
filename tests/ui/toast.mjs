@@ -77,7 +77,7 @@ for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries({
     const g = await page.evaluate(() => {
       const card = document.querySelector('[data-toast]'), r = (e) => e.getBoundingClientRect()
       const text = card.querySelector('.toast-text'), acts = card.querySelector('.toast-actions'), btn = card.querySelector('.toast-action')
-      const row = document.querySelector('.bottom-row')
+      const row = document.querySelector(innerWidth <= 640 ? 'nav.main-bar' : '.bottom-row')
       const c = r(card), t = r(text), a = r(acts), b = r(btn), br = row && r(row)
       return { aTop: a.top, tBottom: t.bottom, card: [c.left, c.top, c.right, c.bottom], h: c.height, tc: (t.top + t.bottom) / 2, ac: (a.top + a.bottom) / 2, btnIn: b.left >= c.left && b.right <= c.right && b.top >= c.top && b.bottom <= c.bottom, btnClip: btn.scrollWidth <= btn.clientWidth + 1, bar: br && [br.left, br.top, br.right, br.bottom], w: innerWidth, hh: innerHeight, sw: document.documentElement.scrollWidth, textLines: Math.round((text.scrollHeight - 12) / 20) }
     })
@@ -85,7 +85,7 @@ for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries({
     ok(`layout ${tag}: at least 48 px tall, inside the window, the page does not scroll sideways`, g.h >= 47.5 && g.card[0] >= 0 && g.card[2] <= g.w && g.card[3] <= g.hh && g.sw <= g.w, JSON.stringify(g))
     ok(`layout ${tag}: the buttons sit on their own row under the message and the box is at most 26rem wide`, g.ac >= g.tc && a_below(g) && g.card[2] - g.card[0] <= 416.5, JSON.stringify(g))
     ok(`layout ${tag}: the action fits inside the card with its word whole`, g.btnIn && g.btnClip)
-    ok(`layout ${tag}: the notice stands above the bottom bar group and does not touch it`, !g.bar || g.card[3] <= g.bar[1] - 4 || g.card[2] < g.bar[0] || g.card[0] > g.bar[2], JSON.stringify([g.card, g.bar]))
+    ok(`layout ${tag}: the notice stands above the bottom bar group and does not touch it`, g.bar && (g.card[3] <= g.bar[1] - 4 || g.card[2] < g.bar[0] || g.card[0] > g.bar[2]), JSON.stringify([g.card, g.bar]))
     if (lang !== 'de' || kind === 'long' || size === 'laptop') await shot(page, `toast-${lang}-${size}-${kind}`)
   }
   ok(`layout ${lang}/${size}: no script errors`, errors.length === 0, errors.join(' | '))
