@@ -19,7 +19,9 @@ database.exec(DEMO_AI_LEDGER_SCHEMA_SQL)
 database.prepare("INSERT INTO demo_ai_budget (id, remaining) VALUES ('public-demo', 2)").run()
 database.close()
 await mkdir(demo)
-for (const name of ['worker.js', 'migrations.json', 'sqlite3.wasm', 'sqlite3-opfs-async-proxy.js', 'seed']) {
+const proxies = (await readdir('public/browser-demo')).filter(name => /^sqlite3-opfs-async-proxy\.[a-f0-9]{12}\.js$/.test(name))
+assert(proxies.length > 0, 'missing versioned SQLite worker')
+for (const name of ['worker.js', 'migrations.json', 'sqlite3.wasm', ...proxies, 'seed']) {
   await cp(path.join('public/browser-demo', name), path.join(demo, name), { recursive: true })
 }
 await cp('public/atlas', path.join(temp, 'atlas'), { recursive: true })

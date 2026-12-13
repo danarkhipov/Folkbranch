@@ -222,6 +222,8 @@
 .card-main:focus-visible { outline: none; }
 .card-main:focus-visible .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8; }
 .world > svg.hits { z-index: 2; }
+/* Wide touch targets for ties must not swallow taps on the people they connect. */
+@media (pointer: coarse) { .pcard .card-main { z-index: 3; } }
 .pcard:hover, .pcard:focus-within { z-index: 3; }
 .world > svg.union-marks { z-index: 4; }
 .line-hit.own { cursor: pointer; }
@@ -314,13 +316,13 @@
 @media (max-width: 640px) {
   .legend-panel { right: 8px; left: 8px; width: auto; max-width: none; bottom: 130px; transform: translateY(10px); }
   .legend-panel .legend-list { max-height: min(50dvh, 420px, calc(100dvh - 130px - 224px - 84px)); }
-  .map-legend { bottom: calc(var(--map-timeline-clearance, 150px) + 52px); }
+  .map-legend { bottom: calc(var(--map-timeline-clearance, 150px) + 4px); }
   /* On a phone the rail is at the top, up to about 190 px tall: the panel (its header is about 84 px) must stay under it. */
-  .map-legend .legend-list { max-height: min(50dvh, 420px, calc(100dvh - var(--map-timeline-clearance, 150px) - 52px - 204px - 84px)); }
+  .map-legend .legend-list { max-height: min(50dvh, 420px, calc(100dvh - var(--map-timeline-clearance, 150px) - var(--rail-below, 204px) - 84px)); }
 }
 @media (prefers-reduced-motion: reduce) { .legend-panel, .legend-panel .legend-body { transition: none; } }
 /* A phone held sideways: the panel stays under the top bar (the bar is wider than the space left of the panel). */
-@media (min-width: 641px) and (max-height: 480px) { .legend-panel .legend-list { max-height: calc(100dvh - 190px); } .map-legend .legend-list { max-height: calc(100dvh - 190px); } }
+@media (min-width: 641px) and (max-height: 480px) { .legend-panel .legend-list { max-height: calc(100dvh - 190px); } .map-legend .legend-list { max-height: calc(100dvh - var(--map-timeline-clearance, 120px) - 166px); } }
 /* Genogram markers around the portrait: drawn over the lines, outside the layout. */
 .card-main { position: relative; }
 /* Above the lines' wide hit strokes (svg.hits), so a tap on the badge, its count included, opens the badge, not a line under it. */
@@ -619,6 +621,7 @@ aside.panel:focus { outline: none; }
   .bottom-row > * { pointer-events: auto; }
   .bottom-row > .view-bar { flex: 1 1 296px; justify-content: space-around; }
   /* A phone is zoomed with fingers; tree or map waits top right, clear of the bars at the bottom, as on map apps. */
+  #app-shell:has(aside.panel) .view-tools { visibility: hidden; }
   .view-tools { top: 8px; bottom: auto; right: 8px !important; }
   .view-tools .view-zoom { display: none; }
   .view-tools.folded { transform: translateY(-24px); }
