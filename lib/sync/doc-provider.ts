@@ -70,11 +70,22 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
   /** The editor is gone, but what was typed is not saved yet: this goes on alone until it is. */
   let detached = false
   let error: string | undefined
+  // A journal acknowledgement cannot clear a failed page write. Only the server can.
+  let persistenceFailed = false
   let localReady = false
 
   const pending = () => waiting.length > 0 || sending
   const report = () => {
-    reportDoc(pageId, { pending: pending() || (dirtyMark(user.id, pageId) && !connected), offline: !connected, error, retry: () => { attempt = 0; if (!connected) connect(); else void send() } })
+    reportDoc(pageId, {
+      pending: pending() || (dirtyMark(user.id, pageId) && !connected), offline: !connected,
+      error: error ?? (persistenceFailed ? 'persistence' : undefined),
+      retry: () => {
+        attempt = 0
+        if (!connected) connect()
+        else if (persistenceFailed && !pending()) void post({ flush: true }).catch(() => {})
+        else void send()
+      },
+    })
     tell()
   }
   const setPhase = (p: DocPhase) => { if (phase !== p) { phase = p; tell() } }
@@ -184,7 +195,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
     const sv = b64(Y.encodeStateVector(doc))
     source = new EventSource(`/api/v1/sync/doc/${encodeURIComponent(pageId)}?client=${encodeURIComponent(connectionId)}&sv=${encodeURIComponent(sv)}`)
     source.addEventListener('init', (e) => {
-      const data = JSON.parse((e as MessageEvent).data) as { epoch: string; update: string; stateVector: string; awareness?: string; server?: { build: string; protocol: number; min: number; max: number } }
+      const data = JSON.parse((e as MessageEvent).data) as { epoch: string; update: string; stateVector: string; failed?: boolean; awareness?: string; server?: { build: string; protocol: number; min: number; max: number } }
       sawServer(data.server ?? null)
       if (epoch && epoch !== data.epoch && (doc.getXmlFragment(DOC_FRAGMENT).length || dirtyMark(user.id, pageId))) {
         // The server's state was made anew (a restore, a replacing import, a rebuilt cache): this copy would not merge. If it differs from
@@ -200,6 +211,7 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
       setEpoch(user.id, pageId, epoch)
       Y.applyUpdate(doc, fromB64(data.update), 'server')
       if (data.awareness) applyAwarenessUpdate(awareness, fromB64(data.awareness), 'server')
+      persistenceFailed = !!data.failed
       connected = true
       attempt = 0
       error = undefined
@@ -212,6 +224,10 @@ export function openDoc(pageId: string, user: { id: string; name: string; color:
       if (awareness.getLocalState()) { changedClients.add(doc.clientID); void sendAwareness() }
       report()
       void send()
+    })
+    source.addEventListener('persistence', (e) => {
+      persistenceFailed = JSON.parse((e as MessageEvent).data).failed
+      report()
     })
     source.addEventListener('update', (e) => { Y.applyUpdate(doc, fromB64(JSON.parse((e as MessageEvent).data).update), 'server') })
     source.addEventListener('awareness', (e) => { applyAwarenessUpdate(awareness, fromB64(JSON.parse((e as MessageEvent).data).update), 'server') })

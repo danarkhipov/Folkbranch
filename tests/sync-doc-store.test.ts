@@ -185,10 +185,14 @@ describe('pages edited together, on the server', () => {
     expect(stored(id).content).toBe(before.content)
     expect(inspect(id)?.failed).toBeTruthy()
     expect(getDb().select().from(schema.pageYupdates).where(eq(schema.pageYupdates.pageId, id)).all().length).toBeGreaterThan(0)
+    expect(b.heard.at(-1)).toEqual({ event: 'persistence', data: { failed: true } })
+    const second = browser(id)
+    expect(second.heard[0].data).toMatchObject({ failed: true })
     // Fixed by the next edit: everything is written.
     b.write(anna, [para('Новый абзац.')], 'Жизнь')
     expect(persist(id).written).toBe(true)
     expect(textOf(id)).toContain('Новый абзац.')
+    for (const tab of [b, second]) expect(tab.heard.at(-1)).toEqual({ event: 'persistence', data: { failed: false } })
   })
 
   it('a broken stored state is made again from the page, under a new epoch; an old copy is told so, not merged', () => {
