@@ -148,6 +148,7 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 /* Words stay whole on every width the home pages are drawn at. The story's player counts its padding in its width:
    Safari keeps a media element content-box, so the width says it. */
 .canvas .chatBar strong{white-space:nowrap}
+@media(min-width:768px){.canvas .chatBar{gap:9px}}
 .canvas audio#listen{box-sizing:content-box;width:calc(100% - 24px);max-width:446px;min-width:0}
 /* Three figures side by side on a tablet: the number goes under its word, not beside it. */
 @container view (min-width:810px) and (max-width:930px){
