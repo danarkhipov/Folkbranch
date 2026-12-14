@@ -769,11 +769,6 @@
     "es": "La elección depende de tu objetivo. Las colecciones históricas ayudan a buscar antepasados. Para trabajar en una genealogía ya reunida, importa más dónde se guarda el árbol y cómo compartirlo con la familia.",
     "en_reviewed": true
   },
-  "Выбор сохраняется в локальном хранилище браузера, пока вы его не измените или не очистите данные сайта. При согласии передаются язык, тип экрана, название страницы и события взаимодействия без текста; для каждой загрузки создаётся новый случайный идентификатор. Содержимое семейного архива, введённый текст и параметры адреса страницы не передаются. PostHog получает сетевой адрес и технические заголовки при соединении; сведения об обработке данных приведены в": {
-    "en": "Your choice is stored in your browser’s local storage until you change it or clear site data. If you agree, language, screen type, page name and interaction events without text are sent; a new random identifier is created for each page load. Family archive contents, entered text and page URL parameters are not sent. PostHog receives your network address and technical headers when connecting; see the",
-    "es": "Tu elección se guarda en el almacenamiento local del navegador hasta que la cambies o borres los datos del sitio. Si aceptas, se envían el idioma, el tipo de pantalla, el nombre de la página y eventos de interacción sin texto; se crea un identificador aleatorio nuevo en cada carga. No se envían contenidos del archivo familiar, texto introducido ni parámetros de la dirección. PostHog recibe la dirección de red y cabeceras técnicas al conectarse; consulta la",
-    "en_reviewed": true
-  },
   "Выгрузите памятные даты в календарь телефона или компьютера. В записи о событии можно указать место и перечислить участников.": {
     "en": "Export family dates to your phone or desktop calendar. Record where an event happened and who was there.",
     "es": "Exporta fechas señaladas al calendario del teléfono u ordenador. En cada acontecimiento puedes indicar el lugar y los participantes.",
@@ -1352,11 +1347,6 @@
   "На карте выберите 1945 год. Иван и Анна поженились в Вологде. Переместите ползунок на 1946 год. В Ярославле у них родился Сергей, а четыре года спустя — Елена.": {
     "en": "Select 1945 on the map. Ivan and Anna married in Vologda that year. Move to 1946, when their son Sergey was born in Yaroslavl. Elena followed four years later.",
     "es": "Selecciona 1945 en el mapa. Iván y Anna se casaron en Vólogda. Mueve el control a 1946: su hijo Serguéi nació en Yaroslavl y cuatro años después nació Elena.",
-    "en_reviewed": true
-  },
-  "На сайте folkbranch.com мы спрашиваем разрешение использовать PostHog в ЕС для подсчёта просмотров и нажатий. До согласия запросы в PostHog не отправляются. Вы можете отказаться или позже изменить решение кнопкой «Настройки аналитики» внизу страницы. Если браузер передаёт сигнал Do Not Track или Global Privacy Control, аналитика выключена.": {
-    "en": "On folkbranch.com, we ask permission to use PostHog in the EU to count page views and clicks. No requests are sent to PostHog before you agree. You can decline or change your choice later using “Analytics choices” at the bottom of the page. Analytics is off when your browser sends Do Not Track or Global Privacy Control.",
-    "es": "En folkbranch.com pedimos permiso para usar PostHog en la UE y contar visitas y clics. No se envían solicitudes a PostHog antes de tu consentimiento. Puedes rechazar o cambiar tu elección mediante «Opciones de analítica» al pie de la página. La analítica se desactiva si el navegador envía Do Not Track o Global Privacy Control.",
     "en_reviewed": true
   },
   "Нажмите кнопку со стрелкой в верхней панели, перетащите файл на схему или откройте": {
@@ -2522,6 +2512,16 @@
   "Кроме того, Cloudflare, через который работает сайт, считает посещения своим счётчиком Web Analytics: без cookie и только общими цифрами. Он работает независимо от вашего выбора выше.": {
     "en": "Cloudflare, which serves the site, also counts visits with its own Web Analytics counter: no cookies, totals only. It runs whatever you choose above.",
     "es": "Además, Cloudflare, que sirve el sitio, cuenta las visitas con su propio contador Web Analytics: sin cookies y solo con cifras totales. Funciona con independencia de lo que elija arriba.",
+    "en_reviewed": true
+  },
+  "На сайте folkbranch.com мы считаем с помощью PostHog в ЕС, какие страницы читают и что нажимают, чтобы сделать сайт понятнее. Там, где закон требует согласия заранее (ЕС и ЕЭЗ, Россия и некоторые другие страны), или если страну определить не удалось, до вашего согласия в PostHog ничего не отправляется. В остальных странах подсчёт начинается сразу, и сайт сообщает об этом в окошке с кнопкой «Отключить». Отказаться или изменить решение можно в любой момент кнопкой «Настройки аналитики» внизу страницы. Если браузер передаёт сигнал Do Not Track или Global Privacy Control, аналитика выключена.": {
+    "en": "On folkbranch.com we use PostHog in the EU to count which pages are read and what is clicked, to make the site clearer. Where the law requires consent first (the EU and EEA, Russia and some other countries), or if the country cannot be determined, nothing is sent to PostHog until you agree. In other countries counting starts right away and the site says so in a small box with a “Turn off” button. You can decline or change your choice at any time using “Analytics choices” at the bottom of the page. Analytics is off when your browser sends Do Not Track or Global Privacy Control.",
+    "es": "En folkbranch.com usamos PostHog en la UE para contar qué páginas se leen y qué se pulsa, para que el sitio sea más claro. Donde la ley exige consentimiento previo (la UE y el EEE, Rusia y algunos otros países), o si no se puede determinar el país, no se envía nada a PostHog hasta que aceptas. En los demás países el recuento empieza enseguida y el sitio lo indica en un pequeño recuadro con el botón «Desactivar». Puedes rechazar o cambiar tu elección en cualquier momento con «Opciones de analítica» al pie de la página. La analítica se desactiva si el navegador envía Do Not Track o Global Privacy Control.",
+    "en_reviewed": true
+  },
+  "Передаются: название страницы, язык, тип экрана, страна, откуда вы пришли (только домен сайта и метки utm), до какого блока долистали, сколько секунд блоки были на экране и какие кнопки и ссылки нажаты, с их подписями на сайте. Случайный номер живёт, пока открыта вкладка; ваш выбор хранится в локальном хранилище браузера. Содержимое семейного архива, введённый вами текст и другие параметры адреса не передаются. PostHog получает сетевой адрес и технические заголовки при соединении; сведения об обработке данных приведены в": {
+    "en": "What is sent: the page name, language, screen type, country, where you came from (only the site’s domain and utm labels), how far you scrolled, how many seconds blocks stayed on screen, and which buttons and links you clicked, with their captions on the site. A random number lasts while the tab is open; your choice is stored in your browser’s local storage. Family archive contents, text you enter and other address parameters are not sent. PostHog receives your network address and technical headers when connecting; see the",
+    "es": "Se envían: el nombre de la página, el idioma, el tipo de pantalla, el país, de dónde vienes (solo el dominio del sitio y las etiquetas utm), hasta qué bloque has bajado, cuántos segundos han estado en pantalla los bloques y qué botones y enlaces has pulsado, con sus textos en el sitio. Un número aleatorio dura mientras la pestaña está abierta; tu elección se guarda en el almacenamiento local del navegador. No se envían contenidos del archivo familiar, el texto que escribes ni otros parámetros de la dirección. PostHog recibe la dirección de red y cabeceras técnicas al conectarse; consulta la",
     "en_reviewed": true
   }
 }
