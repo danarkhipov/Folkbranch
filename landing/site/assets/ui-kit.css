@@ -145,3 +145,20 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 @media(max-width:389px){
  .canvas a.guideLink,.canvas .badgePanel .catalog,.release .release-link{gap:6px;padding-inline:10px}
 }
+/* Words stay whole on every width the home pages are drawn at. The story's player counts its padding in its width:
+   Safari keeps a media element content-box, so the width says it. */
+.canvas .chatBar strong{white-space:nowrap}
+.canvas audio#listen{box-sizing:content-box;width:calc(100% - 24px);max-width:446px;min-width:0}
+/* Three figures side by side on a tablet: the number goes under its word, not beside it. */
+@container view (min-width:810px) and (max-width:930px){
+ .canvas .tech .numbers div{grid-template-columns:24px minmax(0,1fr)}
+ .canvas .tech .numbers b{grid-area:auto;grid-column:2}
+}
+/* The narrow "take it with you" columns give their text the whole width, under the picture. */
+@container view (max-width:1100px){
+ .canvas .module .takeout .thirds article{flex-direction:column;align-items:flex-start;padding-inline:12px}
+ .canvas .module .takeout .thirds article>div:last-child{align-self:stretch}
+ .canvas .module .takeout a.guideLink{gap:4px;padding-inline:6px;font-size:14px}
+}
+@media(max-width:430px){.doc .more a{font-size:14px;padding-inline:6px;gap:4px}}
+@media(max-width:359px){.canvas a.guideLink{font-size:14px;padding-inline:8px;gap:6px}}
