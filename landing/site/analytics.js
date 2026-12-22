@@ -1,5 +1,5 @@
 // Landing-only analytics. No archive data, form values or page query strings (only utm_* labels) and no full referrers.
-// Where the law asks for consent first, nothing is sent to PostHog before "Allow". Elsewhere a notice is shown with "Turn off".
+// Where the law asks for consent first, neither Cloudflare Web Analytics nor PostHog starts before "Allow". Elsewhere a notice is shown with "Turn off".
 (() => {
   const project = document.currentScript?.dataset.phProject
   if (!/^phc_[a-zA-Z0-9_-]+$/.test(project || '')) return
@@ -12,15 +12,7 @@
     if (flag === 'on') localStorage.removeItem(offKey)
     excluded = localStorage.getItem(offKey) === '1'
   } catch {}
-  if (excluded || navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)) return
-  // Cloudflare Web Analytics: cookieless page counts, loaded here so that the exclusion above covers it too.
-  if (location.hostname === 'folkbranch.com' || location.hostname === 'www.folkbranch.com') {
-    const beacon = document.createElement('script')
-    beacon.defer = true
-    beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js'
-    beacon.dataset.cfBeacon = '{"token":"483cd85927f040c7b544a15cd8d61ea5"}'
-    document.head.append(beacon)
-  }
+  if (flag === 'off' || excluded || navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)) return
   const sections = {how:'stories', m4:'sharing', m5:'faces', m6:'map', m7:'assistant', m8:'features', m9:'privacy', m11:'compare', m12:'author', m13:'faq', m14:'closing', install:'install', demo:'demo', models:'models'}
   const pageNames = new Set(['', 'alternatives', 'changelog', 'gedcom', 'genogram', 'install', 'map', 'mcp', 'privacy', 'stories'])
   const pieces = location.pathname.split('/').filter(Boolean).filter(part => part !== 'index.html')
@@ -91,6 +83,14 @@
     enabled = true
     if (started) { capture('$pageview'); return }
     started = true
+    // Load once per document. Withdrawal prevents the beacon on subsequent pages.
+    if (location.hostname === 'folkbranch.com' || location.hostname === 'www.folkbranch.com') {
+      const beacon = document.createElement('script')
+      beacon.defer = true
+      beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+      beacon.dataset.cfBeacon = '{"token":"483cd85927f040c7b544a15cd8d61ea5"}'
+      document.head.append(beacon)
+    }
     capture('$pageview')
     const steps = [25,50,75,90,100]
     function scrollDepth() {
@@ -148,6 +148,7 @@
       const number = [...parent.querySelectorAll(interactive)].indexOf(el) + 1
       let action = el.tagName.toLowerCase()
       if (el.matches('.copy')) action='copy_prompt'
+      else if (el.matches('.command-line button')) action='copy_command'
       else if (el.matches('.showPrompt')) action='show_prompt'
       else if (el.matches('.mapToggle')) action='map_toggle'
       else if (action==='summary') action = el.querySelector('.fbfaq-q') ? 'faq_open' : 'summary'
@@ -180,10 +181,10 @@
   style.textContent='[data-fb-consent],[data-fb-consent] *{box-sizing:border-box}'
     +'#fb-consent-panel{position:fixed;z-index:2147483000;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(344px,calc(100vw - 24px));margin:0;padding:12px 14px 10px;border:1px solid #655346;border-radius:12px;background:#251f1a;color:#fff6e8;box-shadow:0 10px 30px #0006;font:400 13px/1.45 "Golos Text",system-ui,sans-serif;text-align:left}'
     +'#fb-consent-panel[hidden]{display:none}#fb-consent-panel p{margin:0 0 9px;padding:0;font:inherit;color:inherit;max-width:none}'
-    +'#fb-consent-panel div{display:flex;align-items:center;gap:8px}'
-    +'#fb-consent-panel button{position:relative;margin:0;min-height:0;width:auto;height:30px;padding:0 14px;border-radius:999px;border:1px solid #8a735f;background:transparent;color:#fff6e8;font:500 13px/1 "Golos Text",system-ui,sans-serif;white-space:nowrap;cursor:pointer}'
+    +'#fb-consent-panel div{display:flex;align-items:center;flex-wrap:wrap;gap:8px}'
+    +'#fb-consent-panel button{position:relative;margin:0;min-height:0;width:auto;height:30px;padding:0 14px;border-radius:9px;border:1px solid #8a735f;background:transparent;color:#fff6e8;font:500 13px/1 "Golos Text",system-ui,sans-serif;white-space:nowrap;cursor:pointer}'
     +'#fb-consent-panel button:after{content:"";position:absolute;inset:-7px -3px}'
-    +'#fb-consent-panel button.fb-yes{background:#f3c084;border-color:#f3c084;color:#211c18}#fb-consent-panel button:disabled{opacity:.45;cursor:default}'
+    +'#fb-consent-panel button:hover{background:#3c3128}#fb-consent-panel button:disabled{opacity:.45;cursor:default}'
     +'#fb-consent-panel a{margin-left:auto;color:#d8c8af;font-size:12px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}'
     +'#fb-consent-panel :focus-visible{outline:2px solid #ffd5a6;outline-offset:2px}'
     +'#fb-consent-choice{display:block;margin:12px auto;padding:6px 4px;border:0;background:none;color:inherit;opacity:.75;font:400 12px/1.4 "Golos Text",system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}'

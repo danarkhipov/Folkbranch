@@ -307,7 +307,13 @@ describe('home pages', () => {
       expect(p.html, p.rel).toContain('href="#install"')
       expect(p.html, p.rel).toMatch(/<section id="install"/)
       expect(p.html, p.rel).toContain(`<code id="c-mac">${installCommand}</code>`)
-      expect(p.html.indexOf('id="how"'), p.rel).toBeLessThan(p.html.indexOf('id="install"'))
+      const order = tags(p.html, 'section').map(tag => attr(tag, 'id'))
+      expect(order.slice(1, 6), p.rel).toEqual(['how', 'm4', 'install', 'm9', 'm5'])
+      const actions = [...p.html.matchAll(/<div class="next-actions">(.*?)<\/div>/g)]
+      expect(actions, p.rel).toHaveLength(9)
+      for (const [, pair] of actions) {
+        expect(tags(pair, 'a').map(a => attr(a, 'href')), p.rel).toEqual(['#install', `https://demo.folkbranch.com/?lang=${language(p.rel)}`])
+      }
     }
   })
 
@@ -317,6 +323,10 @@ describe('home pages', () => {
       const direct = header.replace(/<details class="directory"[\s\S]*?<\/details>/, '')
       const links = tags(direct, 'a')
       expect(links.map(a => attr(a, 'href')), p.rel).toContain('https://github.com/danarkhipov/folkbranch')
+      const demo = `https://demo.folkbranch.com/?lang=${language(p.rel)}`
+      expect(links.map(a => attr(a, 'href')), p.rel).toContain(demo)
+      if (!homeFiles.includes(p.rel)) expect(p.html, p.rel).toContain(`<a class="guide-demo" href="${demo}">`)
+      if (p.rel.endsWith('install/index.html')) expect(direct, p.rel).not.toContain('class="install-direct"')
       const page = new URL(p.url).pathname.replace(/^\/(?:ru|ca|es)\//, '/')
       for (const lang of homeFiles.includes(p.rel) ? ['ru','en','ca','es'] : ['ru','en']) {
         const choice = links.find(a => attr(a, 'hreflang') === lang)

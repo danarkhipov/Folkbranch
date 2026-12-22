@@ -73,6 +73,9 @@ class Localize(HTMLParser):
     def handle_data(self, data):
         if self.json_ld:
             obj = json.loads(data)
+            if obj.get('@type') == 'WebSite':
+                self.parts.append(data)
+                return
             obj['inLanguage'] = self.lang
             obj['url'] = 'https://folkbranch.com/' + ('' if self.lang == 'en' else self.lang + '/')
             if 'description' in obj:
@@ -126,20 +129,8 @@ def main():
         if lang == 'es':
             output = re.sub(r'href="/(alternatives|changelog|gedcom|genogram|install|map|mcp|privacy|stories)/',
                             r'href="/es/\1/', output)
-        output = output.replace('lang="en" href="/">English</a></div><div class="fb-credits"', 'lang="ru" href="/ru/">Русский</a></div><div class="fb-credits"')
-        if lang in ('en', 'es'):
-            output = output.replace('>Русский</a>', '>' + ('Russian' if lang == 'en' else 'Ruso') + '</a>')
         for tag in ['rel="canonical" href', 'property="og:url" content']:
             output = output.replace(tag+'="https://folkbranch.com/ru/"',tag+'="https://folkbranch.com'+prefix+'"')
-        # Google uses the domain root for the site name across all languages.
-        if lang == 'en':
-            website = {
-                '@context': 'https://schema.org', '@type': 'WebSite',
-                '@id': 'https://folkbranch.com/#website',
-                'url': 'https://folkbranch.com/', 'name': 'Folkbranch',
-            }
-            output = output.replace('</head>',
-                f'<script type="application/ld+json">{json.dumps(website)}</script>\n</head>', 1)
         output = output.replace('ru_RU', {'en':'en_GB','es':'es_ES','ca':'ca_ES'}[lang])
         output = output.replace('/assets/stories/ru.m4a', '/assets/stories/' + ('es' if lang == 'ca' else lang) + '.m4a')
         if lang == 'en':

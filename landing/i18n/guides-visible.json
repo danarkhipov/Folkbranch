@@ -1665,7 +1665,7 @@
     "en_reviewed": true
   },
   "По ссылке, без пароля и почты. Потом Яндекс ID, VK ID, Telegram, Google или код на почту, какие вы включите.": {
-    "en": "With a link, no password or email. Then Yandex ID, VK ID, Telegram, Google or a code by email, whichever you switch on.",
+    "en": "With a link, no password or email. Then Google, a code by email, Yandex ID, VK ID or Telegram, whichever you enable.",
     "es": "Mediante un enlace, sin contraseña ni correo. Después pueden usar Yandex ID, VK ID, Telegram, Google o un código por correo, según lo que actives.",
     "en_reviewed": true
   },
@@ -1777,11 +1777,6 @@
   "Приватность семейного архива · Folkbranch": {
     "en": "Family archive privacy and access · Folkbranch",
     "es": "Privacidad del archivo familiar · Folkbranch",
-    "en_reviewed": true
-  },
-  "Проверено 6 декабря 2026 года по коду и официальной документации: Gramps Web 26.11.3 и webtrees 2.2.6. Точные сведения — в документации самих проектов; подробная таблица по возможностям есть на": {
-    "en": "Checked on 6 December 2026 against the code and official documentation: Gramps Web 26.11.3 and webtrees 2.2.6. Consult each project’s documentation for details; a detailed feature comparison is on",
-    "es": "Comprobado el 6 de diciembre de 2026 con el código y la documentación oficial: Gramps Web 26.11.3 y webtrees 2.2.6. Consulta la documentación de cada proyecto para los detalles; hay una tabla detallada en la",
     "en_reviewed": true
   },
   "Проверить обновления": {
@@ -2509,19 +2504,122 @@
     "es": "— cuando necesitas buscar en bases de registros de todo el mundo. Folkbranch no tiene bases de registros ni ADN.",
     "en_reviewed": true
   },
-  "Кроме того, Cloudflare, через который работает сайт, считает посещения своим счётчиком Web Analytics: без cookie и только общими цифрами. Он работает независимо от вашего выбора выше.": {
-    "en": "Cloudflare, which serves the site, also counts visits with its own Web Analytics counter: no cookies, totals only. It runs whatever you choose above.",
-    "es": "Además, Cloudflare, que sirve el sitio, cuenta las visitas con su propio contador Web Analytics: sin cookies y solo con cifras totales. Funciona con independencia de lo que elija arriba.",
-    "en_reviewed": true
-  },
-  "На сайте folkbranch.com мы считаем с помощью PostHog в ЕС, какие страницы читают и что нажимают, чтобы сделать сайт понятнее. Там, где закон требует согласия заранее (ЕС и ЕЭЗ, Россия и некоторые другие страны), или если страну определить не удалось, до вашего согласия в PostHog ничего не отправляется. В остальных странах подсчёт начинается сразу, и сайт сообщает об этом в окошке с кнопкой «Отключить». Отказаться или изменить решение можно в любой момент кнопкой «Настройки аналитики» внизу страницы. Если браузер передаёт сигнал Do Not Track или Global Privacy Control, аналитика выключена.": {
-    "en": "On folkbranch.com we use PostHog in the EU to count which pages are read and what is clicked, to make the site clearer. Where the law requires consent first (the EU and EEA, Russia and some other countries), or if the country cannot be determined, nothing is sent to PostHog until you agree. In other countries counting starts right away and the site says so in a small box with a “Turn off” button. You can decline or change your choice at any time using “Analytics choices” at the bottom of the page. Analytics is off when your browser sends Do Not Track or Global Privacy Control.",
-    "es": "En folkbranch.com usamos PostHog en la UE para contar qué páginas se leen y qué se pulsa, para que el sitio sea más claro. Donde la ley exige consentimiento previo (la UE y el EEE, Rusia y algunos otros países), o si no se puede determinar el país, no se envía nada a PostHog hasta que aceptas. En los demás países el recuento empieza enseguida y el sitio lo indica en un pequeño recuadro con el botón «Desactivar». Puedes rechazar o cambiar tu elección en cualquier momento con «Opciones de analítica» al pie de la página. La analítica se desactiva si el navegador envía Do Not Track o Global Privacy Control.",
-    "en_reviewed": true
-  },
   "Передаются: название страницы, язык, тип экрана, страна, откуда вы пришли (только домен сайта и метки utm), до какого блока долистали, сколько секунд блоки были на экране и какие кнопки и ссылки нажаты, с их подписями на сайте. Случайный номер живёт, пока открыта вкладка; ваш выбор хранится в локальном хранилище браузера. Содержимое семейного архива, введённый вами текст и другие параметры адреса не передаются. PostHog получает сетевой адрес и технические заголовки при соединении; сведения об обработке данных приведены в": {
     "en": "What is sent: the page name, language, screen type, country, where you came from (only the site’s domain and utm labels), how far you scrolled, how many seconds blocks stayed on screen, and which buttons and links you clicked, with their captions on the site. A random number lasts while the tab is open; your choice is stored in your browser’s local storage. Family archive contents, text you enter and other address parameters are not sent. PostHog receives your network address and technical headers when connecting; see the",
     "es": "Se envían: el nombre de la página, el idioma, el tipo de pantalla, el país, de dónde vienes (solo el dominio del sitio y las etiquetas utm), hasta qué bloque has bajado, cuántos segundos han estado en pantalla los bloques y qué botones y enlaces has pulsado, con sus textos en el sitio. Un número aleatorio dura mientras la pestaña está abierta; tu elección se guarda en el almacenamiento local del navegador. No se envían contenidos del archivo familiar, el texto que escribes ni otros parámetros de la dirección. PostHog recibe la dirección de red y cabeceras técnicas al conectarse; consulta la",
+    "en_reviewed": true
+  },
+  "На folkbranch.com два счётчика. PostHog в ЕС помогает понять, какие страницы читают и что нажимают. Cloudflare Web Analytics считает посещения без cookie. Выбор один для обоих. Если сайт спрашивает разрешение или не смог определить страну, оба счётчика ждут ответа «Можно». В остальных странах они запускаются сразу, а в уведомлении можно нажать «Отключить». Сигналы Do Not Track и Global Privacy Control выключают оба счётчика.": {
+    "en": "This site uses two analytics services. PostHog in the EU tells us which pages people read and what they click. Cloudflare Web Analytics counts visits without cookies. One choice covers both. If the site asks permission or cannot determine your country, both wait until you select “Allow”. In other countries they start immediately and the notice offers “Turn off”. Do Not Track and Global Privacy Control disable both.",
+    "es": "Este sitio usa dos servicios de estadísticas. PostHog en la UE nos indica qué páginas se leen y dónde se hace clic. Cloudflare Web Analytics cuenta visitas sin cookies. Tu elección se aplica a ambos. Si el sitio pide permiso o no puede determinar tu país, ambos esperan a que pulses «Permitir». En los demás países se activan al abrir la página y el aviso ofrece la opción «Desactivar». Do Not Track y Global Privacy Control desactivan ambos servicios.",
+    "ca": "Aquest lloc fa servir dos serveis d’estadístiques. PostHog a la UE ens indica quines pàgines es llegeixen i on es fa clic. Cloudflare Web Analytics compta visites sense galetes. La teva tria s’aplica a tots dos. Si el lloc demana permís o no pot determinar el país, tots dos esperen que premis «Permet». Als altres països s’activen en obrir la pàgina i l’avís ofereix l’opció «Desactiva». Do Not Track i Global Privacy Control desactiven tots dos serveis.",
+    "en_reviewed": true
+  },
+  "Чтобы изменить выбор, нажмите «Настройки аналитики» внизу страницы. После отказа PostHog сразу перестаёт получать события. Если счётчик Cloudflare уже загружен, отказ действует со следующей загрузки страницы.": {
+    "en": "Use “Analytics choices” at the bottom of the page to change your mind. Once you opt out, we stop sending events to PostHog immediately. If Cloudflare has already loaded, the change takes effect on the next page load.",
+    "es": "Puedes cambiar de opinión en «Preferencias de analítica» al pie de la página. Al desactivar las estadísticas dejamos de enviar eventos a PostHog de inmediato. Si Cloudflare ya se ha cargado, el cambio se aplica a partir de la siguiente carga de página.",
+    "ca": "Pots canviar la tria a «Opcions d’analítica» al peu de la pàgina. Quan desactives les estadístiques, deixem d’enviar esdeveniments a PostHog immediatament. Si Cloudflare ja s’ha carregat, el canvi s’aplica quan es torni a carregar una pàgina.",
+    "en_reviewed": true
+  },
+  "Проверено 6 декабря 2026 года по коду и документации Gramps Web 26.11.3 и webtrees 2.2.6. Расход памяти Folkbranch (70 МБ) мы измерили с ограничением в 256 МБ. Другие программы при той же нагрузке мы не проверяли.": {
+    "en": "We checked the code and documentation for Gramps Web 26.11.3 and webtrees 2.2.6 on 6 December 2026. We measured Folkbranch at 70 MB of memory under a 256 MB limit. We did not test the others under the same load.",
+    "es": "El 6 de diciembre de 2026 consultamos el código y la documentación de Gramps Web 26.11.3 y webtrees 2.2.6. Folkbranch usó 70 MB de memoria con un límite de 256 MB. No probamos los demás con la misma carga.",
+    "ca": "El 6 de desembre de 2026 vam consultar el codi i la documentació de Gramps Web 26.11.3 i webtrees 2.2.6. Folkbranch va fer servir 70 MB de memòria amb un límit de 256 MB. No vam provar els altres amb la mateixa càrrega.",
+    "en_reviewed": true
+  },
+  "Чтобы выбрать другой порт, например 8080, используйте эту команду. Доступ останется только с этого компьютера.": {
+    "en": "Use this command to choose a different port, such as 8080. Access is still limited to this computer.",
+    "es": "Usa este comando para elegir otro puerto, por ejemplo el 8080. Solo podrás acceder desde este equipo.",
+    "ca": "Fes servir aquesta ordre per triar un altre port, per exemple el 8080. Només hi podràs accedir des d’aquest ordinador.",
+    "en_reviewed": true
+  },
+  "После перезагрузки запустите приложение снова. Без Docker оно не откроется само.": {
+    "en": "Start the app again after a reboot. Without Docker it won’t start automatically.",
+    "es": "Vuelve a iniciar la aplicación tras reiniciar el equipo. Sin Docker no se inicia sola.",
+    "ca": "Torna a iniciar l’aplicació després de reiniciar l’ordinador. Sense Docker no s’inicia sola.",
+    "en_reviewed": true
+  },
+  "Если Node.js уже установлен, можно использовать и эту команду. Повторите её, чтобы снова открыть приложение.": {
+    "en": "If you have Node.js, this command works too. Run it again to reopen the app.",
+    "es": "Si ya tienes Node.js, también puedes usar este comando. Repítelo para volver a abrir la aplicación.",
+    "ca": "Si ja tens Node.js, també pots fer servir aquesta ordre. Repeteix-la per tornar a obrir l’aplicació.",
+    "en_reviewed": true
+  },
+  "Перед удалением скачайте копию архива. Остановите приложение этой командой, затем удалите папку вместе с данными.": {
+    "en": "Download a backup before uninstalling. Stop the app with this command, then delete the folder and its data.",
+    "es": "Descarga una copia de seguridad antes de desinstalar. Detén la aplicación con este comando y luego elimina la carpeta con sus datos.",
+    "ca": "Baixa una còpia de seguretat abans de desinstal·lar. Atura l’aplicació amb aquesta ordre i després elimina la carpeta amb les dades.",
+    "en_reviewed": true
+  },
+  "В папке установки запустите временный туннель через Cloudflare.": {
+    "en": "Start a temporary Cloudflare tunnel from the installation folder.",
+    "es": "Abre un túnel temporal de Cloudflare desde la carpeta de instalación.",
+    "ca": "Obre un túnel temporal de Cloudflare des de la carpeta d’instal·lació.",
+    "en_reviewed": true
+  },
+  "Теперь создайте в приложении гостевую ссылку для просмотра древа или отдельную ссылку для записи рассказа. Адрес меняется при каждом запуске туннеля и недоступен, когда компьютер выключен или спит. Чтобы закрыть доступ, остановите туннель.": {
+    "en": "Now create a guest link for viewing the tree or a separate link for recording a story. The address changes each time you start the tunnel and is unavailable while your computer is off or asleep. Stop the tunnel to close access.",
+    "es": "Crea un enlace de invitado para ver el árbol u otro para grabar un relato. La dirección cambia cada vez que abres el túnel y no funciona si el ordenador está apagado o en reposo. Cierra el túnel para cortar el acceso.",
+    "ca": "Crea un enllaç de convidat per veure l’arbre o un altre per gravar un relat. L’adreça canvia cada cop que obres el túnel i no funciona si l’ordinador està apagat o en repòs. Tanca el túnel per tallar l’accés.",
+    "en_reviewed": true
+  },
+  "Запустите Folkbranch.": {
+    "en": "Start Folkbranch.",
+    "es": "Inicia Folkbranch.",
+    "ca": "Inicia Folkbranch.",
+    "en_reviewed": true
+  },
+  "Откройте журнал и перейдите по ссылке для первого входа.": {
+    "en": "Open the logs and follow the first sign-in link.",
+    "es": "Abre el registro y sigue el enlace del primer acceso.",
+    "ca": "Obre el registre i segueix l’enllaç del primer accés.",
+    "en_reviewed": true
+  },
+  "Эта команда останавливает приложение и сохраняет архив в томе folkbranch-data.": {
+    "en": "This command stops the app and keeps the archive in the folkbranch-data volume.",
+    "es": "Este comando detiene la aplicación y conserva el archivo en el volumen folkbranch-data.",
+    "ca": "Aquesta ordre atura l’aplicació i conserva l’arxiu al volum folkbranch-data.",
+    "en_reviewed": true
+  },
+  "Осторожно! Следующая команда удалит и том, и весь архив.": {
+    "en": "Warning! The next command deletes the volume and the entire archive.",
+    "es": "¡Atención! El siguiente comando elimina el volumen y todo el archivo.",
+    "ca": "Atenció! L’ordre següent elimina el volum i tot l’arxiu.",
+    "en_reviewed": true
+  },
+  "Есть и установщик PowerShell без Docker. Его ещё не проверяли на настоящем компьютере с Windows.": {
+    "en": "There is also a PowerShell installer that does not require Docker. It has not yet been tested on a Windows PC.",
+    "es": "También hay un instalador de PowerShell sin Docker. Aún no se ha probado en un equipo real con Windows.",
+    "ca": "També hi ha un instal·lador de PowerShell sense Docker. Encara no s’ha provat en un ordinador real amb Windows.",
+    "en_reviewed": true
+  },
+  "Можно также попросить ИИ настроить Docker за вас.": {
+    "en": "You can also ask an AI assistant to set up Docker for you.",
+    "es": "También puedes pedir a un asistente de IA que configure Docker por ti.",
+    "ca": "També pots demanar a un assistent d’IA que et configuri Docker.",
+    "en_reviewed": true
+  },
+  "С Docker Compose выполните две команды по очереди.": {
+    "en": "With Docker Compose, run these two commands in order.",
+    "es": "Con Docker Compose, ejecuta estos dos comandos en orden.",
+    "ca": "Amb Docker Compose, executa aquestes dues ordres en ordre.",
+    "en_reviewed": true
+  },
+  "Повторите команду установки. Если вы используете Docker Compose, выполните следующую команду.": {
+    "en": "Run the installer again. For Docker Compose, use the command below.",
+    "es": "Repite el comando de instalación. Para Docker Compose, usa el siguiente comando.",
+    "ca": "Repeteix l’ordre d’instal·lació. Per a Docker Compose, fes servir l’ordre següent.",
+    "en_reviewed": true
+  },
+  "Настройки и данные сохраняются. Когда выходит новая версия, владелец видит уведомление, а при обычной установке на своём компьютере ещё и кнопку": {
+    "en": "Settings and data are kept. When a release is out the owner sees a notice, and on an install without Docker on your own computer an",
+    "es": "Los ajustes y los datos se conservan. Cuando sale una versión nueva, el propietario recibe un aviso y, en una instalación normal en su ordenador, también ve el botón",
+    "en_reviewed": true
+  },
+  ". Или сделайте копию командой и перенесите её на другой диск или компьютер.": {
+    "en": ". Or use this command to make a backup and move it to another drive or computer.",
+    "es": ". O crea una copia con este comando y guárdala en otro disco u ordenador.",
+    "ca": ". O fes una còpia amb aquesta ordre i desa-la en un altre disc o ordinador.",
     "en_reviewed": true
   }
 }

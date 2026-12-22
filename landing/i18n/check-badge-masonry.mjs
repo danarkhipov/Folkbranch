@@ -10,7 +10,13 @@ try {
   for (const path of ['/', '/ru/', '/es/', '/ca/']) for (const viewport of [{width:390,height:844},{width:820,height:1180},{width:1180,height:820}]) {
     const context = await browser.newContext({ viewport, hasTouch:true })
     const page = await context.newPage()
+    await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort())
     await page.goto(origin + path)
+    await page.evaluate(()=>document.fonts.ready)
+    const cards = await page.locator('#badges .badgeTopic:visible').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()))
+    assert.equal(cards.length,5)
+    for (const [i,a] of cards.entries()) for (const b of cards.slice(i+1))
+      assert(a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top, `${path} ${viewport.width}: examples overlap`)
     const toggle = page.locator('.badgePanel button.catalog')
     await toggle.click()
     const result = await page.locator('#badges').evaluate(el => {

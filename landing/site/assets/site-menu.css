@@ -173,3 +173,66 @@ header .locale summary:hover,header .locale[open] summary{opacity:1}
 @container view (min-width:900px){
  .canvas header.n1 .directory[open] summary .i-down{display:inline;transform:rotate(180deg);transform-origin:center}
 }
+
+/* Keep the demo available even when the navigation collapses. */
+header.top a.demo-direct,.canvas header.n1>a.demo-direct,.doc a.guide-demo{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 14px;border:1px solid var(--fb-honey);border-radius:var(--fb-control);
+  color:var(--fb-light);font:500 15px var(--fb-sans);text-decoration:none;white-space:nowrap
+}
+header.top a.demo-direct:hover,.canvas header.n1>a.demo-direct:hover{background:var(--fb-raised)}
+.canvas header.n1>a.demo-direct{order:2}
+.doc a.guide-demo{background:var(--fb-clay);border-color:transparent;color:var(--fb-leaf);margin:24px 0}
+.doc a.guide-demo:hover{background:var(--fb-clay-hover)}
+@media(min-width:900px){
+  header.top a.demo-direct{order:2}
+  .canvas header.n1>a.demo-direct{margin-left:auto}
+  .canvas header.n1>.git-direct{margin-left:0}
+}
+@media(min-width:621px) and (max-width:899px){
+  header.top .directory summary .t-wide,.canvas header.n1 .directory summary .t-wide,header.top .directory:not([open]) summary .i-down,.canvas header.n1 .directory:not([open]) summary .i-down{display:inline}
+  header.top .directory:not([open]) summary .i-menu,.canvas header.n1 .directory:not([open]) summary .i-menu{display:none}
+  .canvas header.n1>nav{display:flex;gap:12px;padding:0}
+  .canvas header.n1 nav a{font-size:14px}
+  .canvas header.n1 nav a:not([href="#how"],[href="#install"]){display:none}
+  .canvas header.n1>.git-direct span{display:none}
+}
+@media(max-width:760px){
+  .canvas header.n1>nav{display:none}
+  header.top .topright,.canvas header.n1{gap:1px}
+  header.top a.demo-direct,.canvas header.n1>a.demo-direct{padding:0 9px;font-size:14px}
+}
+@media(max-width:500px){
+  header.top .brand,.canvas header.n1>strong{font-size:19px}
+  .canvas header.n1 .git-direct span{display:none}
+}
+@media(max-width:379px){
+  header.top .brand img,.canvas header.n1>strong .mark{display:none}
+  .canvas header.n1,header.top{padding-inline:5px}
+}
+@media(max-width:359px){
+  header.top .brand,.canvas header.n1>strong{font-size:16px}
+  header.top a.demo-direct,.canvas header.n1>a.demo-direct{padding-inline:5px}
+}
+
+/* Commands scroll within their own line. The copy action stays in view. */
+.command-line{display:flex;align-items:center;min-width:0;max-width:100%;margin:10px 0;gap:6px;background:var(--fb-night);color:var(--fb-cream);border:1px solid var(--fb-edge);border-radius:var(--fb-control);padding:4px}
+.doc .command-line pre,.canvas .m10 #c-mac{
+  display:block;min-width:0;margin:0;flex:1;padding:10px;background:none;color:inherit;
+  font:14px/1.5 var(--fb-code);white-space:pre;overflow-x:auto;overflow-wrap:normal;word-break:normal;user-select:all
+}
+.command-line button,.canvas .command-line button{flex:none;font:500 14px var(--fb-sans);min-height:44px;border:0;border-radius:7px;padding:0 10px;cursor:pointer;color:var(--fb-light);background:var(--fb-raised)}
+.command-line button:hover{color:var(--fb-leaf)}
+/* guides-only */
+body>footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:32px max(5%,50% - 580px);border-top:1px solid var(--fb-edge)}
+body>footer strong{display:flex;align-items:center;gap:8px;font:600 23px var(--fb-serif);letter-spacing:-.04em}
+body>footer strong img{width:30px;height:34px}
+body>footer small{color:#deceba;margin-right:auto;font-size:14px}
+body>footer .guides{display:flex;flex-wrap:wrap;gap:0 24px;width:100%;font-size:14px}
+body>footer a{margin:0;padding:0}
+@media(max-width:620px){
+ body>footer{display:grid;grid-template-columns:1fr auto}
+ body>footer small{grid-area:2/1/auto/-1}
+ body>footer .guides{display:grid;grid-template-columns:repeat(2,1fr);grid-column:1/-1;gap:0 12px}
+}
+/* end-guides */

@@ -54,6 +54,9 @@ for page in pages:
     if not re.fullmatch(r'[a-z-]+', page):
         raise SystemExit('Invalid page name: ' + page)
     source = (home.SITE / 'ru' / page / 'index.html').read_text(encoding='utf-8')
+    # Navigation and footer are rebuilt by site-menu after translating the guide.
+    source = re.sub(r'<footer>.*?</footer>', '<footer></footer>', source, flags=re.S)
+    source = re.sub(r'<a class="(?:demo-direct|guide-demo)"[^>]*>.*?</a>', '', source)
     for lang in ('en', 'es'):
         parser = Guide(lang)
         parser.feed(source)
@@ -90,6 +93,10 @@ for page in pages:
                                 cover)
         output = output.replace('property="og:image:width" content="1280"', 'property="og:image:width" content="1200"')
         output = output.replace('property="og:image:height" content="640"', 'property="og:image:height" content="630"')
+        # Standalone review copies also need the shared footer before site-menu runs.
+        localized_home = (home.SITE / prefix.strip('/') / 'index.html').read_text()
+        footer = re.search(r'<footer>.*?</footer>', localized_home, re.S).group()
+        output = output.replace('<footer></footer>', footer)
         directory = ROOT / 'build' / lang / page
         directory.mkdir(parents=True, exist_ok=True)
         (directory / 'index.html').write_text(output, encoding='utf-8')

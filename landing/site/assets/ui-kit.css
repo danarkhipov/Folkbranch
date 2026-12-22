@@ -101,6 +101,8 @@ header :focus-visible,footer :focus-visible,.fb-dark :focus-visible,.canvas .act
 
 /* Shared site signature */
 footer .fb-credits{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;width:100%;border-top:1px solid #655546;padding-top:12px;margin-top:12px}
+footer .fb-credits .footer-languages{display:flex;justify-content:center}
+footer .fb-credits .footer-languages a{justify-content:center;min-width:44px;font-size:14px}
 footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin:0;padding:0}
 
 .canvas footer .guides a{justify-content:flex-start;text-align:left}
@@ -163,3 +165,89 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 }
 @media(max-width:430px){.doc .more a{font-size:14px;padding-inline:6px;gap:4px}}
 @media(max-width:359px){.canvas a.guideLink{font-size:14px;padding-inline:8px;gap:6px}}
+
+/* Quiet exits from the longer examples. */
+.canvas .next-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px auto 0;grid-column:1/-1}
+.canvas .next-actions a,.canvas .places a{
+ display:inline-flex;align-items:center;gap:8px;min-height:var(--fb-hit);border:1px solid var(--fb-edge);
+ padding:8px 16px;border-radius:var(--fb-control);font:500 15px/1.35 var(--fb-sans);text-decoration:none;color:var(--fb-light)
+}
+.canvas .next-actions a:hover,.canvas .places a:hover{background:var(--fb-raised)}
+.canvas :is(.m5,.m6,.m9) .next-actions a{color:var(--fb-clay);border-color:#af937e}
+.canvas :is(.m5,.m6,.m9) .next-actions a:hover{background:var(--fb-leaf)}
+.canvas .next-actions a+a{border-color:transparent}
+.canvas #models>.next-actions{padding-bottom:var(--fb-xl);margin-top:0}
+.canvas .m10 .places{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 36px;text-align:left;margin-block:12px}
+.canvas .places>div{display:flex;align-items:start;flex-direction:column;min-width:0;border-top:1px solid var(--fb-edge);padding-top:22px}
+.canvas .m10 .places h3,.canvas .m10 .places p{margin:0 0 12px;text-align:left}
+.canvas .m10 .places p{font:400 16px/1.5 var(--fb-sans)}
+.canvas .places .command-line{box-sizing:border-box;width:100%;margin:0 0 12px}
+.canvas .places a{margin-top:auto}
+.canvas .m10 .places a strong{font-weight:500}
+.canvas .m10 .places~h3{width:100%;padding-top:26px;border-top:1px solid var(--fb-edge);margin:4px 0 0}
+.canvas .m10 .copyBox .copy{color:var(--fb-light);background:transparent;border:1px solid var(--fb-edge);width:auto}
+.canvas .m10 .copyBox .copy:hover{background:var(--fb-raised)}
+.canvas #promptText{overflow-wrap:anywhere}
+@container view (max-width:760px){
+ .canvas .m10 .places{grid-template-columns:minmax(0,1fr)}
+ .canvas .module.m10>.col{align-items:stretch;text-align:left;justify-items:start}
+ .canvas .m10 .copyBox{align-items:start}
+ .canvas .m10 h2,.canvas .m10 h3,.canvas .m10 p{text-align:left;margin-inline:0}
+}
+
+.canvas .recording{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);color:var(--fb-cream);background:var(--fb-panel);margin:22px 0 10px;font:500 14px var(--fb-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.canvas .recording button{width:44px;height:44px;flex:none;display:grid;place-items:center;background:var(--fb-honey);border-radius:var(--fb-control);border:0;cursor:pointer}
+.canvas .recording button:before{content:"";width:0;height:0;border:solid transparent;border-width:8px 0 8px 13px;border-left-color:var(--fb-night);margin-left:3px}
+.canvas .recording button.playing:before{width:6px;height:15px;border:solid var(--fb-night);border-width:0 4px;margin:0;box-sizing:content-box}
+.canvas .recording input{min-width:0;flex:1;height:44px;accent-color:var(--fb-honey);cursor:pointer}
+.canvas #listen[hidden]{display:none}
+
+/* Keep the five examples separate even while the catalogue loads. */
+.canvas .badgePanel #badges:not(.expanded){grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));grid-auto-flow:row;gap:14px;width:100%;max-width:1400px;padding:0;margin:28px auto}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic,.canvas .badgePanel #badges.spread:not(.expanded) .badgeTopic{animation:none;transform:none;margin:0}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic+.badgeTopic{margin-top:0}
+.canvas .badgePanel #badges:not(.expanded) :is(h4,span),.canvas .badgePanel #badges :is(h4,span){hyphens:none;overflow-wrap:normal}
+.canvas .badgePanel #badges:not(.expanded) h4{min-height:0}
+.canvas .badgePanel #badges:not(.expanded) span{font-size:15px}
+.canvas .badgePanel #badges:not(.expanded) article{padding:16px}
+.canvas .fcw table :is(th,td){hyphens:none;word-break:normal;overflow-wrap:normal}
+.canvas .fcw .against{display:none}
+.canvas .fcw table [data-result=other]:before{content:"✓ ";font-weight:700}
+.canvas .fcw table thead{background:var(--fb-paper)}
+.canvas .fcw .scroll{isolation:isolate;position:relative;overflow:clip}
+@container view (min-width:1150px){
+ .canvas .fcw table td[data-wins]:not([data-wins=""]){background:var(--fb-good);color:var(--fb-success);font-weight:550}
+ .canvas .fcw table td[data-wins]:not([data-wins=""]):before{content:"✓ ";font-weight:700}
+ .canvas .fcw table small.against{display:block;color:inherit;font-size:12px}
+ .canvas .fcw table :is(th,td){padding-inline:9px}
+ .canvas .fcw .brandRow{white-space:normal;flex-wrap:wrap}
+}
+@container view (max-width:1149px){
+ .canvas .fcw:has(input[value="1"]:checked) [data-wins~="1"]:before,
+ .canvas .fcw:has(input[value="2"]:checked) [data-wins~="2"]:before,
+ .canvas .fcw:has(input[value="3"]:checked) [data-wins~="3"]:before,
+ .canvas .fcw:has(input[value="4"]:checked) [data-wins~="4"]:before,
+ .canvas .fcw:has(input[value="5"]:checked) [data-wins~="5"]:before{content:"✓ ";font-weight:700}
+}
+@container view (max-width:530px){
+ .canvas .fcw table{table-layout:auto}
+ .canvas .fcw table :is(th,td){padding:8px 4px}
+ .canvas .fcw table th.p{width:29%}
+}
+@container view (max-width:600px){
+ .canvas .devices .phone{display:none}
+ .canvas .devices .mac{width:100%}
+ .canvas .mac .screen{width:100%;overflow:hidden;border-radius:var(--fb-control);padding:0}
+ .canvas .mac .screen img{max-width:none;width:182%;object-position:left}
+ .canvas .mac:after{display:none}
+ .canvas .agent .dialogue{font-size:15px}
+ .canvas .agent .drawing .twig{font-size:clamp(9px,2.8cqw,13px)}
+ .canvas .agent .twig span{width:max-content;align-self:center;justify-self:center}
+}
+.canvas .printing .appView picture,.canvas .send .shareApp picture{display:contents}
+.canvas .printing .appView img,.canvas .send .shareApp img{clip-path:inset(0 1.5% round 14px)}
+.canvas .film.printing .appView:first-child{padding:0;justify-content:start}
+.canvas .film.printing .appView:first-child img{height:calc(100% - 54px);object-fit:contain;object-position:center}
+.canvas .film.printing{aspect-ratio:1/1.48}
+.canvas .film.printing .appView:first-child .printSpot{bottom:10px;left:10px}
+.canvas .printing .slide:first-child{opacity:1}

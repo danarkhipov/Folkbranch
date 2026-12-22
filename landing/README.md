@@ -25,6 +25,8 @@ node landing/i18n/check-labels.mjs
 node landing/i18n/check-badge-masonry.mjs
 node landing/i18n/check-home.mjs
 node landing/i18n/check-story-audio.mjs
+node landing/i18n/check-install.mjs
+node landing/i18n/check-analytics.mjs
 node landing/i18n/check-consent.mjs
 ```
 
@@ -56,7 +58,9 @@ Set `POSTHOG_PROJECT_TOKEN` (the public `phc_` project token) and `POSTHOG_REGIO
 
 In PostHog Insights, count events by language and layout. Use a funnel from $pageview through landing_scroll (percent 25, 50, 75, 90, 100). The percentage measures the bottom of the viewport against document height. Break down landing_section by section to see which modules entered view. These are impressions, not reading times. Break down landing_action by action and section to locate demo, GitHub, installation, prompt and map interactions. A click does not confirm an install.
 
-No PostHog request is made before an explicit Allow choice. Cloudflare Web Analytics, which Cloudflare injects on the live site without cookies, is separate and runs without consent; the privacy page says so. Decline and withdrawal stop subsequent requests; a persistent footer control reopens the choice. The choice is stored in localStorage. DNT and GPC keep analytics off even when permission was previously saved. Each load gets a new random ID, so counts are page loads rather than unique people. Requests go directly to the EU PostHog endpoint (the receiver can see the network address), without cookies, replay, query strings, form contents or person profiles. Only fixed page names, module identifiers, generic control numbers and known action names are sent. The project must be configured to discard IPs; verify its actual settings and the privacy disclosures before enabling production collection.
+PostHog and Cloudflare Web Analytics share one choice. In prompt mode, including an unknown country, both wait for permission. In notice mode both start immediately. Withdrawal stops PostHog events immediately and prevents Cloudflare from loading on subsequent pages. The footer reopens the choice stored in localStorage. DNT, GPC, automated browsers and `?stats=off` exclude both services. The Cloudflare script is restricted to the two production hostnames.
+
+PostHog receives a random session ID, campaign labels, the referring hostname and interaction details such as button labels. Requests go directly to the EU endpoint without cookies, full query strings, form contents, session replay or person profiles. Verify the project's IP handling and privacy disclosures before enabling production collection.
 
 Run `node landing/i18n/check-analytics.mjs` to exercise consent, withdrawal, privacy signals and payload exclusions against a mocked endpoint. A mock test does not prove that the live PostHog project receives events.
 
