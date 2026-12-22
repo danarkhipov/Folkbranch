@@ -152,7 +152,8 @@ def main():
         directory = SITE / prefix.strip('/')
         directory.mkdir(parents=True, exist_ok=True)
         artwork = {'app-laptop-ancestors':'laptop', 'app-phone-map':'phone',
-                   'classic':'classic', 'geno':'geno', 'legend':'legend'}
+                   'classic':'classic', 'geno':'geno', 'legend':'legend',
+                   'preview':'preview', 'formats':'formats'}
         def localize_picture(match):
             picture = match.group(0)
             img = re.search(r'<img\b[^>]*>', picture)
@@ -168,7 +169,10 @@ def main():
             tag = re.sub(r'\bsrc="[^"]+"', 'src="' + asset(asset_file) + '"', img.group(0), count=1)
             tag = re.sub(r'\s+srcset="[^"]*"', '', tag)
             tag = re.sub(r'\s+sizes="[^"]*"', '', tag)
-            width,height = {'laptop':(1280,800),'phone':(510,1104),'classic':(1000,1538),'geno':(1000,1140),'legend':(1000,1267)}[name]
+            width,height = {'laptop':(1280,800),'phone':(510,1104),
+                            'classic':(1000,1532 if lang == 'ca' else 1538), 'geno':(1000,1140),
+                            'legend':(1000,1268 if lang == 'ca' else 1267),
+                            'preview':(828,524),'formats':(812,146)}[name]
             tag = re.sub(r'\bwidth="\d+"', 'width="' + str(width) + '"', tag, count=1)
             tag = re.sub(r'\bheight="\d+"', 'height="' + str(height) + '"', tag, count=1)
             return '<picture>' + tag + '</picture>'

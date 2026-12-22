@@ -89,8 +89,7 @@ for page in pages:
         cover = 'https://folkbranch.com/' + covers[0].relative_to(home.SITE).as_posix()
         output = output.replace('https://folkbranch.com/assets/social-preview.png',
                                 cover)
-        output = output.replace('https://folkbranch.com/assets/family/cover.b5623e5d50.jpg',
-                                cover)
+        output = re.sub(r'https://folkbranch\.com/assets/family/cover\.[a-f0-9]+\.jpg', cover, output)
         output = output.replace('property="og:image:width" content="1280"', 'property="og:image:width" content="1200"')
         output = output.replace('property="og:image:height" content="640"', 'property="og:image:height" content="630"')
         # Standalone review copies also need the shared footer before site-menu runs.
