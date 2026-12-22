@@ -4,6 +4,8 @@ All notable changes are listed here, newest first. Versions follow [Semantic Ver
 
 ## Unreleased
 
+- You can now link Yandex ID in My account and use it to sign in on another device.
+
 ## 1.11.0 - 2026-12-13
 
 This release makes Folkbranch feel like one product. Every button, field, menu, panel and confirmation is the same part wherever you meet it, the same action always has the same icon, Undo and Redo sit where you look for them, and lists share one look. The biggest parts of the code are split into smaller ones, and guardrails keep it that way. Nothing you stored changes.

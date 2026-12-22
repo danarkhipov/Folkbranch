@@ -97,6 +97,12 @@ describe('signing in', () => {
     userId = (await create({ name: 'Анна', email: 'anna@example.org', emailVerified: true, role: 'owner', personId: null })).id
   })
 
+  async function signedInCookie() {
+    const ctx = await auth.getAuth().$context
+    const session = await ctx.internalAdapter.createSession(userId)
+    return `better-auth.session_token=${encodeURIComponent(`${session.token}.${createHmac('sha256', ctx.secret).update(session.token).digest('base64')}`)}`
+  }
+
   it('by a code by mail, for an address already on an account', async () => {
     sent.length = 0
     expect((await call('/email-otp/send-verification-otp', { email: 'anna@example.org', type: 'sign-in' })).status).toBe(200)
@@ -113,12 +119,32 @@ describe('signing in', () => {
     const ctx = await auth.getAuth().$context
     expect(await ctx.internalAdapter.findUserByEmail('stranger@example.org')).toBeNull()
   })
+  it('links Yandex from My account, never by matching an unverified email', async () => {
+    await m.saveMethod(owner, 'yandex', { clientId: '0123456789abcdef0123456789abcdef', clientSecret: 's' })
+    const cookie = await signedInCookie()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+      if (url.href === 'https://oauth.yandex.com/token') return Response.json({ access_token: 'test', token_type: 'bearer', expires_in: 3600 })
+      if (url.hostname === 'login.yandex.ru') return Response.json({ id: '123', login: 'anna', default_email: 'anna@example.org' })
+      throw new Error('Unexpected OAuth request')
+    })
+    const callback = async (path: string, signedIn = '') => {
+      const start = await call(path, { provider: 'yandex', callbackURL: '/', errorCallbackURL: '/login' }, signedIn)
+      const state = new URL((await start.json()).url).searchParams.get('state')!
+      const query = new URLSearchParams({ state, code: 'test' })
+      return auth.getAuth().handler(new Request(`${ORIGIN}/api/auth/callback/yandex?${query}`, {
+        headers: { cookie: [signedIn, cookieOf(start)].filter(Boolean).join('; ') },
+      }))
+    }
+    expect(cookieOf(await callback('/sign-in/social'))).not.toContain('session_token=')
+    const linked = await callback('/link-social', cookie)
+    expect(linked.headers.get('location')).toBe('/')
+    expect(cookieOf(await callback('/sign-in/social'))).toContain('session_token=')
+  })
   it('by Telegram only after the account linked it', async () => {
     const data = signed({ id: 555, first_name: 'Анна', auth_date: Math.floor(Date.now() / 1000) })
     expect((await call('/family/telegram', data)).status).toBe(403)
-    const ctx = await auth.getAuth().$context
-    const session = await ctx.internalAdapter.createSession(userId)
-    const signedCookie = `better-auth.session_token=${encodeURIComponent(`${session.token}.${createHmac('sha256', ctx.secret).update(session.token).digest('base64')}`)}`
+    const signedCookie = await signedInCookie()
     expect((await call('/family/telegram/link', data, signedCookie)).status).toBe(200)
     const r = await call('/family/telegram', data)
     expect(r.status).toBe(200)
