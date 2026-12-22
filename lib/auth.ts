@@ -2,7 +2,7 @@ import { LANG_ENUM } from './languages'
 import { randomBytes } from 'node:crypto'
 import { betterAuth, type BetterAuthPlugin } from 'better-auth'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
-import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api'
+import { APIError, createAuthEndpoint, getOAuthState, sessionMiddleware } from 'better-auth/api'
 import { setSessionCookie } from 'better-auth/cookies'
 import { emailOTP, genericOAuth } from 'better-auth/plugins'
 import { yandex as yandexProvider } from 'better-auth/plugins/generic-oauth'
@@ -161,7 +161,18 @@ function build() {
     // Stays alive while in use; a lost phone stops working after three months without it.
     session: { expiresIn: 90 * 24 * 3600, updateAge: 24 * 3600 },
     // Invited relatives have no real email, so Google, Yandex or VK is linked from a signed-in session.
-    account: { accountLinking: { enabled: true, allowDifferentEmails: true } },
+    account: { accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: ['yandex'] } },
+    // Yandex supplies a stable ID but not a verified email. Only a signed-in relative
+    // linking that ID from My account may create the binding, never an email match.
+    databaseHooks: {
+      account: {
+        create: {
+          async before(account) {
+            if (account.providerId === 'yandex' && (await getOAuthState())?.link?.userId !== account.userId) return false
+          },
+        },
+      },
+    },
     user: {
       additionalFields: {
         role: { type: 'string', required: false, defaultValue: 'reader', input: false },
