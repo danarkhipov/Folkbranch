@@ -240,4 +240,4 @@ body>footer a{margin:0;padding:0}
 /* end-guides */
 
 .doc :is(p,li) .command-line{display:inline-flex;max-width:100%;vertical-align:middle;margin:4px 0}
-.doc :is(p,li) .command-line code{white-space:nowrap;overflow-x:auto;min-width:0}
+.doc :is(p,li) .command-line code{white-space:nowrap;overflow-x:auto;min-width:0;background:none;border:0;color:var(--fb-cream);padding:0 2px}
