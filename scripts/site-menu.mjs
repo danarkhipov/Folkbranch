@@ -47,17 +47,19 @@ const asset=(name,body)=>`/assets/${name}?v=${createHash('sha256').update(body).
 const github='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path id="fb-gh" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg>'
 // Original D mark from danarkhipov.com, in the footer ink.
 const mark='<svg width="24" height="28" viewBox="0 0 21 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.7" stroke-linejoin="round" d="M1.4 1.4H9a10.6 10.6 0 0 1 0 21.2H1.4Z"/><path d="M2.6 6.4 12 12M2.6 12H12M2.6 17.6 12 12"/><rect x="10.5" y="10.1" width="3.8" height="3.8" stroke="none" fill="currentColor"/></svg>'
-const credits=languages=>`<div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a>${languages}<a href="https://danarkhipov.com/" aria-label="by Daniel Arkhipov">by ${mark}</a></div>`
-function footerLinks(footer, languages) {
+const credits=`<div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a><a href="https://danarkhipov.com/" aria-label="by Daniel Arkhipov">by ${mark}</a></div>`
+function footerLinks(footer) {
   return footer.replace(/<div class="fb-credits">.*?<\/div>/s,'')
     .replace('<a href="https://github.com/danarkhipov/folkbranch">GitHub</a>','')
-    .replace(/(<\/nav>|<\/div>)(?=\s*(?:<\/div>)?<\/footer>)/,end=>end+credits(languages))
+    .replace(/(<\/nav>|<\/div>)(?=\s*(?:<\/div>)?<\/footer>)/,end=>end+credits)
 }
 export function addMenu(html, route, offline=false) {
   html=html.replace(/<meta name="theme-color" content="#[a-f0-9]+"/i,'<meta name="theme-color" content="#211c18"')
   const ru=route.startsWith('ru/'), es=route.startsWith('es/'), lang=ru?0:1, home=['ru/','','es/','ca/'].includes(route)
   const locale=route==='ca/'?'ca':ru?'ru':es?'es':'en'
-  const demo=(name)=>`<a class="${name}" href="https://demo.folkbranch.com/?lang=${locale}">${ru?'Демо':'Demo'}</a>`
+  const playIcon='<svg class="btn-i" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>'
+  const termIcon='<svg class="btn-i" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2M11 13h4"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>'
+  const demo=(name)=>`<a class="${name}" href="https://demo.folkbranch.com/?lang=${locale}">${playIcon}${ru?'Демо':'Demo'}</a>`
   const prefix=ru?'ru/':es?'es/':''
   const origin=offline?'https://folkbranch.com':''
   const items=groups.map(group=>`<div role="group" aria-label="${group[lang]}"><b aria-hidden="true">${group[lang]}</b>${group[2].map(item=>{
@@ -76,13 +78,13 @@ export function addMenu(html, route, offline=false) {
   // Localized homes already carry the translated directory from the source DOM.
   const menu=es||route==='ca/' ? html.match(/<details class="directory">.*?<\/details>/s)[0] : `<details class="directory"><summary><span class="t-wide">${ru?'Руководства':'Guides'}</span><span class="t-narrow">${ru?'Меню':'Menu'}</span>${icon}</summary><div class="directory-panel"><div class="directory-links">${items}</div></div></details>`
   html=html.replace(/<details class="locale">.*?<\/details>/gs,'').replace(/<a class="(?:demo-direct|guide-demo|git-direct|langlink|ghlink)"[^>]*>.*?<\/a>/gs,'')
-    .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>[^<]*<\/a>/g,'')
+    .replace(/<details class="directory">.*?<\/details>/s,'').replace(/<a class="(?:install|lang)-direct"[^>]*>.*?<\/a>/g,'')
     .replace(/<link[^>]*data-directory[^>]*>/g,'').replace(/<style data-directory>.*?<\/style>/gs,'')
     .replaceAll(`<script data-directory>${script}</script>`,'')
     .replace(/<script defer src="\/assets\/site-menu\.js(?:\?v=[a-f0-9]+)?" data-directory><\/script>/g,'')
   // The main page links to its install section and other pages link to the guide.
   const dest=prefix+'install/'
-  const install=dest===route?'':`<a class="install-direct" href="${origin}/${dest}">${ru?'Установить':es?'Instalar':'Install'}</a>`
+  const install=dest===route?'':`<a class="install-direct" href="${origin}/${dest}">${termIcon}${ru?'Установить':es?'Instalar':'Install'}</a>`
   if(home){
     const brand=/<header class="nav n1[^"]*"><strong>.*?<\/strong>/s
     if(!brand.test(html)||!html.includes('</header>'))throw Error('Missing header on '+route)
@@ -98,11 +100,7 @@ export function addMenu(html, route, offline=false) {
   const components=offline||home?`<style data-directory>${compact(home?homeKit:kit)}</style>`:`<link rel="stylesheet" href="${asset('ui-kit.css',kit)}" data-directory>`
   const style=offline||home?`<style data-directory>${compact(home?homeCSS:css)}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
   const control=offline?`<script data-directory>${script}</script>`:`<script defer src="${asset('site-menu.js',script)}" data-directory></script>`
-  // Each locale's home owns the footer, including the current release and guide labels.
-  const switches=options.map(([code,,base])=>code===locale?'':`<a href="${origin+base+page}" hreflang="${code}" lang="${code}">${code.toUpperCase()}</a>`).join('')
-  const footer=/<footer>.*?<\/footer>/s
-  const source=home?html:readFileSync(new URL(prefix+'index.html',site),'utf8')
-  return html.replace(footer,()=>footerLinks(source.match(footer)[0],`<span class="footer-languages">${switches}</span>`)).replace('</head>',()=>components+style+'</head>').replace('</body>',()=>control+'</body>')
+  return html.replace(/<footer>.*?<\/footer>/s,footerLinks).replace('</head>',()=>components+style+'</head>').replace('</body>',()=>control+'</body>')
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   writeFileSync(new URL('assets/site-menu.css',site),css)

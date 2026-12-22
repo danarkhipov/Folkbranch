@@ -1665,7 +1665,7 @@
     "en_reviewed": true
   },
   "По ссылке, без пароля и почты. Потом Яндекс ID, VK ID, Telegram, Google или код на почту, какие вы включите.": {
-    "en": "With a link, no password or email. Then Google, a code by email, Yandex ID, VK ID or Telegram, whichever you enable.",
+    "en": "With a link, no password or email. Then Yandex ID, VK ID, Telegram, Google or a code by email, whichever you switch on.",
     "es": "Mediante un enlace, sin contraseña ni correo. Después pueden usar Yandex ID, VK ID, Telegram, Google o un código por correo, según lo que actives.",
     "en_reviewed": true
   },
@@ -2620,6 +2620,21 @@
     "en": ". Or use this command to make a backup and move it to another drive or computer.",
     "es": ". O crea una copia con este comando y guárdala en otro disco u ordenador.",
     "ca": ". O fes una còpia amb aquesta ordre i desa-la en un altre disc o ordinador.",
+    "en_reviewed": true
+  },
+  "Проверено 6 декабря 2026 года по коду и официальной документации: Gramps Web 26.11.3 и webtrees 2.2.6. Точные сведения — в документации самих проектов; подробная таблица по возможностям есть на": {
+    "en": "Checked on 6 December 2026 against the code and official documentation: Gramps Web 26.11.3 and webtrees 2.2.6. Consult each project’s documentation for details; a detailed feature comparison is on",
+    "es": "Comprobado el 6 de diciembre de 2026 con el código y la documentación oficial: Gramps Web 26.11.3 y webtrees 2.2.6. Consulta la documentación de cada proyecto para los detalles; hay una tabla detallada en la",
+    "en_reviewed": true
+  },
+  "Кроме того, Cloudflare, через который работает сайт, считает посещения своим счётчиком Web Analytics: без cookie и только общими цифрами. Он работает независимо от вашего выбора выше.": {
+    "en": "Cloudflare, which serves the site, also counts visits with its own Web Analytics counter: no cookies, totals only. It runs whatever you choose above.",
+    "es": "Además, Cloudflare, que sirve el sitio, cuenta las visitas con su propio contador Web Analytics: sin cookies y solo con cifras totales. Funciona con independencia de lo que elija arriba.",
+    "en_reviewed": true
+  },
+  "На сайте folkbranch.com мы считаем с помощью PostHog в ЕС, какие страницы читают и что нажимают, чтобы сделать сайт понятнее. Там, где закон требует согласия заранее (ЕС и ЕЭЗ, Россия и некоторые другие страны), или если страну определить не удалось, до вашего согласия в PostHog ничего не отправляется. В остальных странах подсчёт начинается сразу, и сайт сообщает об этом в окошке с кнопкой «Отключить». Отказаться или изменить решение можно в любой момент кнопкой «Настройки аналитики» внизу страницы. Если браузер передаёт сигнал Do Not Track или Global Privacy Control, аналитика выключена.": {
+    "en": "On folkbranch.com we use PostHog in the EU to count which pages are read and what is clicked, to make the site clearer. Where the law requires consent first (the EU and EEA, Russia and some other countries), or if the country cannot be determined, nothing is sent to PostHog until you agree. In other countries counting starts right away and the site says so in a small box with a “Turn off” button. You can decline or change your choice at any time using “Analytics choices” at the bottom of the page. Analytics is off when your browser sends Do Not Track or Global Privacy Control.",
+    "es": "En folkbranch.com usamos PostHog en la UE para contar qué páginas se leen y qué se pulsa, para que el sitio sea más claro. Donde la ley exige consentimiento previo (la UE y el EEE, Rusia y algunos otros países), o si no se puede determinar el país, no se envía nada a PostHog hasta que aceptas. En los demás países el recuento empieza enseguida y el sitio lo indica en un pequeño recuadro con el botón «Desactivar». Puedes rechazar o cambiar tu elección en cualquier momento con «Opciones de analítica» al pie de la página. La analítica se desactiva si el navegador envía Do Not Track o Global Privacy Control.",
     "en_reviewed": true
   }
 }

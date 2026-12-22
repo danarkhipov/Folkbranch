@@ -564,7 +564,7 @@
     "es": "Proyecto compartido"
   },
   "Слияние": {
-    "en": "Intense closeness",
+    "en": "Fused, enmeshed",
     "es": "Fusionados, enredados"
   },
   "40 видов линий и 80 значков": {
@@ -584,7 +584,7 @@
     "es": "Las marcas y relaciones personales están ocultas a invitados y lectores por defecto. Elige quién puede ver cada relación."
   },
   "Значки генограммы": {
-    "en": "Genogram symbols",
+    "en": "Genogram markers",
     "es": "Marcadores del genograma"
   },
   "Темы значков": {
@@ -1144,7 +1144,7 @@
     "es": "El árbol con fotos se abre sin Internet en el navegador. Las grabaciones y el genograma permanecen en el archivo."
   },
   "Размер приложения": {
-    "en": "How much space does it need?",
+    "en": "Application size",
     "es": "Tamaño de la aplicación"
   },
   "Установите Folkbranch один раз. Родные смогут открыть архив в браузере на телефоне, планшете или компьютере.": {
@@ -1794,5 +1794,70 @@
   "Как выбрать программу": {
     "en": "How to choose an app",
     "es": "Cómo elegir una aplicación"
+  },
+  "Folkbranch — бесплатная программа для родословной с открытым кодом. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": {
+    "en": "Folkbranch is free, open-source family tree software that you run on your own computer or server. Keep photos, documents and family stories in one archive. Your relatives can view the tree through a link without signing up.",
+    "es": "Folkbranch es un programa de árbol genealógico gratuito y de código abierto que funciona en tu ordenador o servidor. Guarda fotos, documentos y relatos familiares en un solo archivo. Tus familiares pueden ver el árbol mediante un enlace sin registrarse."
+  },
+  "Для родных из другого города откройте доступ через интернет.": {
+    "en": "Set up internet access so relatives in another city can connect.",
+    "es": "Configura el acceso por Internet para que tus familiares de otras ciudades puedan conectarse."
+  },
+  "Плотная интеграция с AI": {
+    "en": "Built-in AI integration",
+    "es": "Integración con IA"
+  },
+  "Попросите встроенного ассистента перенести родных из таблицы в древо и прикрепить их фотографии. Через MCP можно подключить и своего агента.": {
+    "en": "Ask the built-in assistant to add relatives from a table to the tree and attach their photos. You can also connect your own agent through MCP.",
+    "es": "Pide al asistente integrado que añada al árbol los familiares de una tabla y adjunte sus fotos. También puedes conectar tu propio agente mediante MCP."
+  },
+  "Где работает модель?": {
+    "en": "Where does the model run?",
+    "es": "¿Dónde funciona el modelo?"
+  },
+  "Подключите модель через Ollama или LM Studio. Лица и речь можно распознавать бесплатно на устройстве. Для расшифровки записей доступны GigaAM и Whisper.": {
+    "en": "Connect a model using Ollama or LM Studio. Face and speech recognition can run on your device for free. GigaAM and Whisper are available for transcription.",
+    "es": "Conecta un modelo mediante Ollama o LM Studio. El reconocimiento de rostros y voz puede funcionar gratis en tu dispositivo. GigaAM y Whisper están disponibles para transcribir grabaciones."
+  },
+  "Свой агент через MCP": {
+    "en": "Your own agent through MCP",
+    "es": "Tu propio agente mediante MCP"
+  },
+  "Подключите агента к уже установленному Folkbranch. Он сможет искать людей в вашем древе и предлагать дополнения к биографиям.": {
+    "en": "Connect an agent to your installed Folkbranch. It can find people in your tree and suggest additions to their biographies.",
+    "es": "Conecta un agente a tu instalación de Folkbranch. Podrá buscar personas en tu árbol y sugerir añadidos a sus biografías."
+  },
+  "У кого ключ от архива?": {
+    "en": "Who holds the key to your archive?",
+    "es": "¿Quién tiene la llave de tu archivo?"
+  },
+  "Отправьте промпт агенту, который может выполнять команды на вашем компьютере. Он установит Folkbranch. Родным понадобится только браузер.": {
+    "en": "Send the prompt to an agent that can run commands on your computer. It will install Folkbranch. Your relatives only need a browser.",
+    "es": "Envía el prompt a un agente que pueda ejecutar comandos en tu ordenador. Instalará Folkbranch. Tus familiares solo necesitarán un navegador."
+  },
+  "Скопировать промпт": {
+    "en": "Copy prompt",
+    "es": "Copiar prompt"
+  },
+  "Установить самостоятельно": {
+    "en": "Install it yourself",
+    "es": "Instalar por tu cuenta"
+  },
+  "Команда для терминала на Mac и Linux": {
+    "en": "Terminal command for Mac and Linux",
+    "es": "Comando de terminal para Mac y Linux"
+  },
+  "Архив в интернете с постоянным хранилищем. Railway может быть платным.": {
+    "en": "Your archive online with persistent storage. Railway may charge for hosting.",
+    "es": "Tu archivo en Internet con almacenamiento persistente. Railway puede ser de pago."
+  },
+  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": {
+    "en": "Folkbranch began as a personal family archive. Today it is an open-source project made together by people from different countries. They translate the interface, find bugs and help add features.",
+    "es": "Folkbranch comenzó como un archivo familiar personal. Hoy es un proyecto de código abierto creado por personas de distintos países. Traducen la interfaz, detectan errores y ayudan a añadir funciones."
+  },
+  "Установка через агента": {
+    "en": "Installing with an agent",
+    "es": "Instalación con un agente",
+    "en_reviewed": true
   }
 }

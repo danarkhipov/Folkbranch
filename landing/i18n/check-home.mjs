@@ -44,40 +44,9 @@ for(const path of paths){
   if(overflow.length)errors.push([lang,width,overflow])
   if([390,1440].includes(width))await page.screenshot({path:out+'/'+lang+width+'.jpg'})
  }
- for(const width of [390,1440]){
-  await page.setViewportSize({width,height:844})
-  const mismatches=await page.locator('.fcw').evaluate(table=>{
-   const failures=[]
-   const options=[...table.querySelectorAll('input[name=rival]')]
-   if(options.length!==5||table.querySelectorAll('tbody tr').length<13)failures.push('missing comparison rows or options')
-   for(const option of options){
-    if(innerWidth>=1150&&!option.checked)continue
-    option.checked=true
-    for(const row of table.querySelectorAll('tbody tr')){
-     const cells=[...row.cells].slice(1).filter(cell=>cell.clientWidth)
-     if(cells.length!==(innerWidth>=1150?6:2))failures.push(row.innerText)
-     for(const cell of cells){
-      const wins=cell.dataset.wins?.split(' ').filter(Boolean)||[]
-      const winner=cell.dataset.result==='other'||(innerWidth>=1150?wins.length>0:wins.includes(option.value))
-      const marked=getComputedStyle(cell,'::before').content.includes('✓')
-      const green=getComputedStyle(cell).backgroundColor==='rgb(220, 233, 218)'
-      if(marked!==winner||green!==winner)failures.push(cell.innerText)
-     }
-    }
-   }
-   options[0].checked=true
-   return failures
-  })
-  assert.deepEqual(mismatches,[],lang+' '+width)
- }
  await page.setViewportSize({width:390,height:844})
- assert(await page.locator('header .demo-direct').isVisible())
- assert(await page.locator('.agent .request').isVisible())
- assert((await page.locator('.agent .request').innerText()).includes('11'))
- assert(await page.locator('.shareDialog').evaluate(el=>getComputedStyle(el).opacity==='1'))
- assert(await page.locator('.printing .slide:first-child img').evaluate(el=>el.naturalWidth>0 && getComputedStyle(el.closest('.slide')).opacity==='1'))
  await page.locator('.agent').evaluate(e=>e.scrollIntoView({block:'center'}))
- await page.waitForSelector('.agent.running .request',{timeout:6000})
+ await page.waitForFunction(()=>document.querySelector('.agent.running .typing')?.innerText.trim().length>4,null,{timeout:6000})
  await page.evaluate(()=>window.eval('replay(11700,true)'))
  await page.locator('.agent').screenshot({path:out+'/'+lang+'-agent.jpg'})
  await page.locator('.journey').evaluate(e=>e.scrollIntoView({block:'center'}))

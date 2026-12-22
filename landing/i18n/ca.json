@@ -477,5 +477,22 @@
   "Без установки": "Sense instal·lació",
   "Есть хостинг": "Amb allotjament",
   "Сравниваем веб-версии. Прочерк означает, что мы не проверяли эту функцию. Аренда сервера оплачивается отдельно.": "Comparem les versions web. Un guió indica que no hem comprovat la funció. El lloguer del servidor es paga a part.",
-  "Как выбрать программу": "Com triar una aplicació"
+  "Как выбрать программу": "Com triar una aplicació",
+  "Folkbranch — бесплатная программа для родословной с открытым кодом. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": "Folkbranch és un programari d’arbre genealògic gratuït i de codi obert que s’executa al teu ordinador o servidor. Desa fotografies, documents i històries familiars en un sol arxiu. Els teus familiars podran consultar l’arbre amb un enllaç, sense registrar-se.",
+  "Для родных из другого города откройте доступ через интернет.": "Configura l’accés a Internet perquè els familiars d’una altra ciutat s’hi puguin connectar.",
+  "Плотная интеграция с AI": "Integració d’IA incorporada",
+  "Попросите встроенного ассистента перенести родных из таблицы в древо и прикрепить их фотографии. Через MCP можно подключить и своего агента.": "Demana a l’assistent integrat que afegeixi a l’arbre els familiars d’una taula i hi adjunti les seves fotografies. També pots connectar-hi el teu agent mitjançant MCP.",
+  "Где работает модель?": "On s’executa el model?",
+  "Подключите модель через Ollama или LM Studio. Лица и речь можно распознавать бесплатно на устройстве. Для расшифровки записей доступны GigaAM и Whisper.": "Connecta un model amb Ollama o LM Studio. El reconeixement facial i de veu es pot fer gratuïtament al dispositiu. Per transcriure gravacions, tens disponibles GigaAM i Whisper.",
+  "Свой агент через MCP": "El teu agent mitjançant MCP",
+  "Подключите агента к уже установленному Folkbranch. Он сможет искать людей в вашем древе и предлагать дополнения к биографиям.": "Connecta un agent a la instal·lació de Folkbranch. Podrà cercar persones al teu arbre i proposar-hi ampliacions de les biografies.",
+  "У кого ключ от архива?": "Qui té la clau del teu arxiu?",
+  "Отправьте промпт агенту, который может выполнять команды на вашем компьютере. Он установит Folkbranch. Родным понадобится только браузер.": "Envia la instrucció a un agent que pugui executar ordres al teu ordinador. Instal·larà Folkbranch. Els familiars només necessitaran un navegador.",
+  "Скопировать промпт": "Copia la instrucció",
+  "Установить самостоятельно": "Instal·la’l pel teu compte",
+  "Команда для терминала на Mac и Linux": "Ordre de terminal per a Mac i Linux",
+  "Архив в интернете с постоянным хранилищем. Railway может быть платным.": "El teu arxiu en línia amb emmagatzematge persistent. Railway pot ser de pagament.",
+  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": "Folkbranch va néixer com un arxiu familiar personal. Avui és un projecte de codi obert en què col·laboren persones de diversos països. Tradueixen la interfície, detecten errors i ajuden a afegir funcions.",
+  "Промпт скопирован": "Instruccions copiades",
+  "Установка через агента": "Instal·lació amb un agent"
 }

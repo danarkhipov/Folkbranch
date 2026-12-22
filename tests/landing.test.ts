@@ -310,7 +310,7 @@ describe('home pages', () => {
       const order = tags(p.html, 'section').map(tag => attr(tag, 'id'))
       expect(order.slice(1, 6), p.rel).toEqual(['how', 'm4', 'install', 'm9', 'm5'])
       const actions = [...p.html.matchAll(/<div class="next-actions">(.*?)<\/div>/g)]
-      expect(actions, p.rel).toHaveLength(9)
+      expect(actions, p.rel).toHaveLength(3)
       for (const [, pair] of actions) {
         expect(tags(pair, 'a').map(a => attr(a, 'href')), p.rel).toEqual(['#install', `https://demo.folkbranch.com/?lang=${language(p.rel)}`])
       }
