@@ -104,8 +104,10 @@ ${illustration(s.version)}
 </section>`
   }).join('\n')
   const latest = sections[0]
+  const templateGraph = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(tpl)[1])['@graph']
+  const software = templateGraph.find(node => node['@type'] === 'SoftwareApplication')
   const ld = { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'SoftwareApplication', '@id': `${SITE}/#software`, name: 'Folkbranch', url: `${SITE}/`, applicationCategory: 'LifestyleApplication', operatingSystem: 'macOS, Linux, Windows', softwareVersion: latest.version, isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    { ...software, softwareVersion: latest.version },
     { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: L.title, headline: L.h1, description: L.description, inLanguage: L.html, isPartOf: { '@id': `${SITE}/#website` }, about: { '@id': `${SITE}/#software` }, publisher: { '@id': `${SITE}/#org` }, image: cover, breadcrumb: { '@id': `${url}#breadcrumb` }, datePublished: latest.date, dateModified: latest.date },
     { '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb`, itemListElement: [{ '@type': 'ListItem', position: 1, name: L.crumb, item: `${SITE}/${L.dir}` }, { '@type': 'ListItem', position: 2, name: L.kicker, item: url }] },
   ] }

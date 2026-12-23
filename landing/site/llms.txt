@@ -7,6 +7,12 @@ Official repository https://github.com/danarkhipov/folkbranch and website https:
 
 > Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately.
 
+- [Agents and MCP](https://folkbranch.com/mcp/) · https://folkbranch.com/ru/mcp/ — token roles and review of proposed edits.
+- [Genogram](https://folkbranch.com/genogram/) · https://folkbranch.com/ru/genogram/ — symbols, relationships and visibility.
+- [Map](https://folkbranch.com/map/) · https://folkbranch.com/ru/map/ — places and events over time.
+- [Stories](https://folkbranch.com/stories/) · https://folkbranch.com/ru/stories/ — collect a voice recording by link.
+- [Плакат с фотографиями](https://folkbranch.com/ru/genogram/#poster), [просмотр без регистрации](https://folkbranch.com/ru/privacy/#share), [семейный архив](https://folkbranch.com/ru/stories/#archive), [переход с MyHeritage](https://folkbranch.com/ru/gedcom/#myheritage), [восстановление](https://folkbranch.com/ru/install/#restore).
+- [Extended guide](https://folkbranch.com/llms-full.txt)
 - [Try the live demo](https://demo.folkbranch.com/): an invented family to look around in.
 - [Source code and README](https://github.com/danarkhipov/folkbranch)
 - [Install guide for AI agents](https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md): ask whether this computer or a server, install, open, connect over MCP.
@@ -35,15 +41,7 @@ Official repository https://github.com/danarkhipov/folkbranch and website https:
 - Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-12.
-
-- Agents and MCP: https://folkbranch.com/mcp/ · https://folkbranch.com/ru/mcp/
-
-- Genogram: https://folkbranch.com/genogram/ · https://folkbranch.com/ru/genogram/
-
-- Map: https://folkbranch.com/map/ · https://folkbranch.com/ru/map/
-
-- Stories: https://folkbranch.com/stories/ · https://folkbranch.com/ru/stories/
+Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-23.
 
 ## Guías en español
 - [alternatives](https://folkbranch.com/es/alternatives/)
