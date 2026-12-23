@@ -365,7 +365,7 @@ const tones=['#8a5a1f','#8d3f6b','#1f6a8a','#b4532a','#4d7a35','#5b5aa6','#7a6a2
 const svgEl=(tag,attrs)=>{const e=document.createElementNS(mapSvg.namespaceURI,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
 // A gentle arc between two homes; moves to and from Leningrad dip south of the Cherepovets label.
 const arc=(x,y,X,Y,south,f)=>{
- const cx=(x+X)/2,cy=(y+Y)/2+(south?82:Math.min(y,Y)>340?-14:28),g=1-f
+ const cx=(x+X)/2-(south&&x>500&&X<300?120:0),cy=(y+Y)/2+(south?80:Math.min(y,Y)>340?-14:28),g=1-f
  return [g*g*x+2*g*f*cx+f*f*X,g*g*y+2*g*f*cy+f*f*Y]
 }
 const travelers=routes.map(([id,birth,end,stops],n)=>{
