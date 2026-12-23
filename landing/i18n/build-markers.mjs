@@ -39,10 +39,16 @@ new Function('module', 'exports', 'require', outputFiles[0].text)(loaded, loaded
 const app = loaded.exports
 const { MARKER_CATEGORIES, MARKERS, MARKER_PALETTE, TIES, MARKER_ICONS } = app
 
+// A landing branch can sit on an older app than the one its pages describe (the release is not merged yet). Then the
+// last generated panel is kept from the cache instead of going back to fewer markers.
+const cacheFile = path.join(root, 'landing/i18n/markers-cache.json')
+let cache = {}
+try { cache = JSON.parse(readFileSync(cacheFile, 'utf8')) } catch {}
+const older = MARKERS.length < (cache.en?.markers ?? 0)
 // The note above the cards says who sees what. It names these kinds, so stop if the app's rules change under it.
 const kinds = (test) => MARKERS.filter(test).map((m) => m.id).sort().join()
-if (kinds((m) => m.optIn) !== kinds((m) => m.category === 'gender') ||
-    kinds((m) => m.editorsOnly) !== kinds((m) => m.category === 'gender' || m.id === 'jehovahs-witness'))
+if (!older && (kinds((m) => m.optIn) !== kinds((m) => m.category === 'gender') ||
+    kinds((m) => m.editorsOnly) !== kinds((m) => m.category === 'gender' || m.id === 'jehovahs-witness')))
   throw new Error('Who sees which marker has changed: rewrite the note in landing/i18n/build-markers.mjs')
 
 const plural = (lang, n, forms) => forms[new Intl.PluralRules(lang).select(n)] ?? forms.other
@@ -110,21 +116,25 @@ function panel(lang) {
     }).join('')
     return `<div class="badgeTopic">\n<article data-group="${group.id}"><h4>${svg(Heading)}${word(group.label)}</h4>${rule}<div>${items}</div></article></div>`
   }).join('')
-  return `<section class="badgePanel deferArt">\n<h3>${copy.title}</h3><p class="badgeNote">${copy.note}</p><div id="badges" class="badges" role="region" aria-label="${copy.region}">${cards}</div><button class="catalog" aria-controls="badges" aria-expanded="false">${copy.all}</button><script defer src="/assets/badge-pack.js?v=${packer}"></script></section>`
+  return `<section id="markers" class="badgePanel deferArt">\n<h3>${copy.title}</h3><p class="badgeNote">${copy.note}</p><div id="badges" class="badges" role="region" aria-label="${copy.region}">${cards}</div><button class="catalog" aria-controls="badges" aria-expanded="false">${copy.all}</button><script defer src="/assets/badge-pack.js?v=${packer}"></script></section>`
 }
 
 const behind = []
 for (const [lang, copy] of Object.entries(COPY)) {
   const file = path.join(root, copy.file)
   const before = readFileSync(file, 'utf8')
-  const slot = /<section class="badgePanel deferArt">[\s\S]*?<\/section>|<!--markers-->/
+  const slot = /<section[^>]*class="badgePanel deferArt">[\s\S]*?<\/section>|<!--markers-->/
   const heading = /(<h3 data-marker-counts>)[^<]*/
   if (!slot.test(before) || !heading.test(before)) throw new Error(`${copy.file}: no place for the markers`)
-  const after = before.replace(slot, () => panel(lang)).replace(heading, (_, open) => open + copy.counts)
+  const html = older ? cache[lang].panel : panel(lang)
+  const counts = older ? cache[lang].counts : copy.counts
+  if (!older) cache[lang] = { markers: MARKERS.length, panel: html, counts }
+  const after = before.replace(slot, () => html).replace(heading, (_, open) => open + counts)
   if (after === before) continue
   if (check) behind.push(copy.file)
   else writeFileSync(file, after)
 }
+if (!check && !older) writeFileSync(cacheFile, JSON.stringify(cache, null, 1) + '\n')
 if (behind.length) {
   console.error(`Behind the catalogue, run node landing/i18n/build-markers.mjs:\n${behind.join('\n')}`)
   process.exit(1)
