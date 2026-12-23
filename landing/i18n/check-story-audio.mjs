@@ -29,18 +29,14 @@ try {
     await page.goto(`https://landing.invalid/${lang}/`,{waitUntil:'domcontentloaded'})
     const player=page.locator('audio#listen')
     assert.equal(await player.getAttribute('src'),`/assets/stories/${lang==="ca"?"es":lang}.m4a`)
-    if(lang==="ca") assert.match(await page.locator("audio#listen + small").innerText(), /àudio en castellà/)
-    // Russian shows our drawn player; the other languages keep native controls until they are translated.
-    if(lang==='ru'){
-      assert(await player.isHidden())
-      assert.equal(await page.locator('.recording .track i').count(),72)
-      assert(await page.locator('.recording button').isVisible())
-    }else{
-      assert(await player.isVisible())
-      assert.equal(await player.getAttribute('controls'),'')
-    }
+    if(lang==="ca") assert.match(await page.locator("audio#listen ~ small").innerText(), /àudio en castellà/)
+    assert(await player.isHidden())
+    assert.equal(await page.locator('.recording .track i').count(),72)
+    const button=page.locator('.recording button')
+    assert.equal(await button.getAttribute('aria-label'),{ru:'Слушать запись',en:'Play recording',es:'Reproducir grabación',ca:'Reprodueix la gravació'}[lang])
+    await player.evaluate(el=>{el.muted=true})
+    await button.click()
     const result=await player.evaluate(async el=>{
-      el.muted=true;await el.play()
       await new Promise((resolve,reject)=>{const deadline=setTimeout(()=>reject(new Error('Audio did not advance')),4000);const tick=()=>{if(el.currentTime>0.1){clearTimeout(deadline);resolve()}else requestAnimationFrame(tick)};tick()})
       const state={duration:el.duration,time:el.currentTime};el.pause();return state
     })

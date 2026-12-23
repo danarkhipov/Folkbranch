@@ -3104,5 +3104,65 @@
     "en": "On folkbranch.com we use PostHog in the EU to count which pages are read and what is clicked, to make the site clearer. Where the law requires consent first (the EU and EEA, Russia and some other countries), or if the country cannot be determined, nothing is sent to PostHog until you agree. In other countries counting starts right away and the site says so in a small box with a “Turn off” button. You can decline or change your choice at any time using “Analytics choices” at the bottom of the page. Analytics is off when your browser sends Do Not Track or Global Privacy Control.",
     "es": "En folkbranch.com usamos PostHog en la UE para contar qué páginas se leen y qué se pulsa, para que el sitio sea más claro. Donde la ley exige consentimiento previo (la UE y el EEE, Rusia y algunos otros países), o si no se puede determinar el país, no se envía nada a PostHog hasta que aceptas. En los demás países el recuento empieza enseguida y el sitio lo indica en un pequeño recuadro con el botón «Desactivar». Puedes rechazar o cambiar tu elección en cualquier momento con «Opciones de analítica» al pie de la página. La analítica se desactiva si el navegador envía Do Not Track o Global Privacy Control.",
     "en_reviewed": true
+  },
+  "Да, если программа выгружает GEDCOM. Folkbranch читает GEDCOM 5.5.1 и 7.0 и файлы Gramps, а при выгрузке дерева можно выбрать GEDCOM 5.5.1 или 7.0.": {
+    "en": "Yes, if the program exports GEDCOM. Folkbranch reads GEDCOM 5.5.1, GEDCOM 7.0 and Gramps files. You can export your tree as GEDCOM 5.5.1 or 7.0.",
+    "es": "Sí, si el programa exporta en GEDCOM. Folkbranch lee archivos GEDCOM 5.5.1, GEDCOM 7.0 y Gramps. Puedes exportar el árbol en GEDCOM 5.5.1 o 7.0.",
+    "en_reviewed": true,
+    "ca": "Sí, si el programa exporta en GEDCOM. Folkbranch llegeix fitxers GEDCOM 5.5.1, GEDCOM 7.0 i Gramps. Pots exportar l’arbre en GEDCOM 5.5.1 o 7.0."
+  },
+  "Документация": {
+    "en": "Documentation",
+    "es": "Documentación",
+    "en_reviewed": true,
+    "ca": "Documentació"
+  },
+  "Доступ": {
+    "en": "Access",
+    "es": "Acceso",
+    "en_reviewed": true,
+    "ca": "Accés"
+  },
+  "Источники": {
+    "en": "Sources",
+    "es": "Fuentes",
+    "en_reviewed": true,
+    "ca": "Fonts"
+  },
+  "Пока нет: других отчётов, кроме схемы и страницы человека в PDF (веер предков пока только на экране) (семейная книга есть в планах), больше одного дерева на установку, синхронизации с настольными программами и плагинов.": {
+    "en": "PDF reports are limited to the tree and individual profiles. The fan chart is only available on screen. A family book is planned. Each installation supports one tree, with no desktop sync or plugins.",
+    "es": "Los informes en PDF se limitan al árbol y las fichas individuales. El abanico solo se ve en pantalla. Tenemos previsto añadir un libro familiar. Cada instalación admite un solo árbol, sin sincronización con programas de escritorio ni complementos.",
+    "en_reviewed": true,
+    "ca": "Els informes en PDF es limiten a l’arbre i les fitxes individuals. El ventall només es veu en pantalla. Tenim previst afegir un llibre familiar. Cada instal·lació admet un sol arbre, sense sincronització amb programes d’escriptori ni complements."
+  },
+  "Приглашения": {
+    "en": "Invitations",
+    "es": "Invitaciones",
+    "en_reviewed": true,
+    "ca": "Invitacions"
+  },
+  "Схема и веер предков на экране. Схему можно сохранить как картинку или PDF, карточку человека — как PDF.": {
+    "en": "View the tree and ancestor fan chart on screen. Save the tree as an image or PDF and individual profiles as PDFs.",
+    "es": "El árbol y el abanico de antepasados se ven en pantalla. Puedes guardar el árbol como imagen o PDF y cada ficha como PDF.",
+    "en_reviewed": true,
+    "ca": "L’arbre i el ventall d’avantpassats es veuen en pantalla. Pots desar l’arbre com a imatge o PDF i cada fitxa com a PDF."
+  },
+  "Тариф Basic": {
+    "en": "Basic plan",
+    "es": "Plan Basic",
+    "en_reviewed": true,
+    "ca": "Pla Basic"
+  },
+  "Типы деревьев": {
+    "en": "Tree types",
+    "es": "Tipos de árboles",
+    "en_reviewed": true,
+    "ca": "Tipus d’arbres"
+  },
+  "Хостинг": {
+    "en": "Hosting",
+    "es": "Alojamiento",
+    "en_reviewed": true,
+    "ca": "Allotjament"
   }
 }

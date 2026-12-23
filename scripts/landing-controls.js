@@ -6,13 +6,18 @@
     es: ['Copiar', 'Copiado', 'Copia la selección'],
     ca: ['Copia', 'Copiat', 'Copia la selecció']
   }
-  const [copy, copied, manual] = labels[document.documentElement.lang] || labels.en
+  const language = document.documentElement.lang
+  const commands = {
+    ru: ['Скопировать команду', 'Скопировать промпт', 'Скопируйте выделенный текст'],
+    en: ['Copy command', 'Copy prompt', 'Copy the selected text'],
+    es: ['Copiar comando', 'Copiar instrucción', 'Copia el texto seleccionado'],
+    ca: ['Copia l’ordre', 'Copia la instrucció', 'Copia el text seleccionat']
+  }
   for (const command of [...document.querySelectorAll('#c-mac, #c-agent, .doc pre'), ...[...document.querySelectorAll('.doc p code, .doc li code')].filter(c => /^(curl|irm|\.\/folkbranch|docker|cd|npx) /.test(c.textContent))]) {
-/* ru-home */
-    const [copy, copied, manual] = command.closest('.canvas') && document.documentElement.lang === 'ru'
-      ? [command.id === 'c-agent' ? 'Скопировать промпт' : 'Скопировать команду', labels.ru[1], 'Скопируйте выделенный текст']
-      : labels[document.documentElement.lang] || labels.en
-/* end ru-home */
+    const [label, copied, fallback] = labels[language] || labels.en
+    const home = command.closest('.canvas') && commands[language]
+    const copy = home ? home[command.id === 'c-agent' ? 1 : 0] : label
+    const manual = home ? home[2] : fallback
     const line = document.createElement('div')
     line.className = 'command-line'
     const button = document.createElement('button')
@@ -57,15 +62,7 @@
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on
       }
       if (focus) tab.focus()
-/* ru-home */
-      if (document.documentElement.lang === 'ru') {
-        centerChoice(list, tab)
-        return
-      }
-/* end ru-home */
-      const left = tab.offsetLeft - list.offsetLeft, right = left + tab.offsetWidth
-      if (left < list.scrollLeft) list.scrollLeft = left
-      else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth
+      centerChoice(list, tab)
     }
     list.hidden = false
     for (const [i, tab] of tabs.entries()) {
@@ -84,6 +81,18 @@
   // Our own drawing of the recording instead of the browser's player. The bars are the loudness of that very
   // file (72 steps), so a recording without them keeps the native controls.
   const waves = {
+    '/assets/stories/es.m4a': {
+      seconds: 6.31,
+      words: document.documentElement.lang === 'ca'
+        ? ['Reprodueix la gravació', 'Pausa', 'Posició de reproducció']
+        : ['Reproducir grabación', 'Pausa', 'Posición de reproducción'],
+      bars: '99 92 89 81 73 86 70 98 92 89 91 93 91 88 92 96 91 93 88 88 81 87 92 78 95 90 25 92 91 94 90 49 8 8 88 96 94 95 50 80 84 89 83 100 86 19 90 73 94 97 41 88 59 8 8 8 86 95 88 94 91 91 87 68 93 81 93 99 88 86 79 25'
+    },
+    '/assets/stories/en.m4a': {
+      seconds: 5.20,
+      words: ['Play recording', 'Pause', 'Playback position'],
+      bars: '88 94 72 46 73 97 94 88 85 89 78 50 93 96 90 84 84 65 80 81 83 60 88 85 96 100 82 55 97 96 69 85 73 14 8 8 13 100 95 28 94 93 86 86 82 90 86 26 87 87 32 87 94 91 59 9 8 8 96 92 56 46 90 87 37 80 83 62 88 87 39 12'
+    },
     '/assets/stories/ru.m4a': {
       seconds: 6.18,
       words: ['Слушать запись', 'Пауза', 'Место в записи'],
@@ -139,11 +148,9 @@
   }
 }
 
-/* ru-home */
 function centerChoice(row, item) {
   row.scrollLeft += item.getBoundingClientRect().left - row.getBoundingClientRect().left + (item.offsetWidth - row.clientWidth) / 2
 }
-/* end ru-home */
 // A row of choices that runs off the screen fades at that edge and offers an arrow to go there.
 for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fieldset')) {
   const rail = document.createElement('div')
@@ -154,15 +161,13 @@ for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fi
     const arrow = document.createElement('button')
     arrow.type = 'button'
     arrow.className = way < 0 ? 'railArrow back' : 'railArrow on'
-    arrow.tabIndex = -1
-    arrow.setAttribute('aria-hidden', 'true')
-/* ru-home */
-    if (document.documentElement.lang === 'ru') {
-      arrow.removeAttribute('aria-hidden')
-      arrow.removeAttribute('tabindex')
-      arrow.setAttribute('aria-label', way < 0 ? 'Прокрутить влево' : 'Прокрутить вправо')
+    const directions = {
+      ru: ['Прокрутить влево', 'Прокрутить вправо'],
+      en: ['Scroll left', 'Scroll right'],
+      es: ['Desplazar a la izquierda', 'Desplazar a la derecha'],
+      ca: ['Desplaça cap a l’esquerra', 'Desplaça cap a la dreta']
     }
-/* end ru-home */
+    arrow.setAttribute('aria-label', (directions[document.documentElement.lang] || directions.en)[way < 0 ? 0 : 1])
     arrow.onclick = () => row.scrollBy({ left: way * row.clientWidth * .7, behavior: 'smooth' })
     rail.append(arrow)
     return arrow
@@ -176,12 +181,10 @@ for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fi
     arrows[0].hidden = !back
     arrows[1].hidden = !on
   }
-/* ru-home */
-  if (document.documentElement.lang === 'ru') row.addEventListener('change', event => {
+  row.addEventListener('change', event => {
     const label = event.target.closest('label')
     if (label) centerChoice(row, label)
   })
-/* end ru-home */
   row.addEventListener('scroll', mark, { passive: true })
   if ('ResizeObserver' in window) new ResizeObserver(mark).observe(row)
   mark()

@@ -122,5 +122,53 @@
   "Промпт скопирован": {
     "en": "Prompt copied",
     "es": "Prompt copiado"
+  },
+  "Скопировано": {
+    "en": "Copied",
+    "es": "Copiado"
+  },
+  "Скопировать": {
+    "en": "Copy",
+    "es": "Copiar"
+  },
+  "Добавь в древо 6 человек из нашей таблицы и прикрепи их фото.": {
+    "en": "Add the 6 people from our spreadsheet to the tree with their photos.",
+    "es": "Añade al árbol a las 6 personas de nuestra hoja de cálculo con sus fotos."
+  },
+  "Загружает фото": {
+    "en": "Uploading photos",
+    "es": "Subiendo fotos"
+  },
+  "Добавляет человека": {
+    "en": "Adding a person",
+    "es": "Añadiendo una persona"
+  },
+  "Разбирает таблицу": {
+    "en": "Reading spreadsheet",
+    "es": "Leyendo la hoja de cálculo"
+  },
+  "Добавил 6 родственников и их фотографии. Теперь в древе 13 человек.": {
+    "en": "I added 6 relatives and their photos. There are now 13 people in the tree.",
+    "es": "He añadido a 6 familiares y sus fotos. Ahora hay 13 personas en el árbol."
+  },
+  "рождение в ": {
+    "en": "born in ",
+    "es": "nacimiento en "
+  },
+  "год смерти — ": {
+    "en": "year of death: ",
+    "es": "año de defunción: "
+  },
+  "Скорость ": {
+    "en": "Speed ",
+    "es": "Velocidad "
+  },
+  "Разбирает таблицу · Добавляет человека · Загружает фото": {
+    "en": "Reading spreadsheet · Adding a person · Uploading photos",
+    "es": "Leyendo la hoja · Añadiendo una persona · Subiendo fotos"
+  },
+  "«Ваня, пока ты в командировке, наша Лена уже пошла в первый класс! Вечером она усадила за стол всех кукол и стала учить их писать».": {
+    "en": "“Vanya, our Lena started school while you were away on business! That evening she sat all her dolls at the table and started teaching them to write.”",
+    "es": "«¡Vania, nuestra Lena ha empezado primero mientras estabas de viaje de trabajo! Por la tarde sentó a todas sus muñecas a la mesa y empezó a enseñarles a escribir»."
   }
 }

@@ -28,14 +28,15 @@ function checkScenes(){
  ivan.click()
  if(center(ivan).x!==moving.x)throw Error('Selecting a traveler rewound the map')
  ivan.click()
- if(document.documentElement.lang==='ru'){
+ {
+  const wedding={ru:'Иван · Вологда',en:'Ivan · Vologda',es:'Iván · Vólogda',ca:'Ivan · Vólogda'}[document.documentElement.lang]
   const previous=document.querySelector('.prevEvent'),next=document.querySelector('.nextEvent')
   paintMap(1910.25)
   if(!previous.disabled)throw Error('Previous enabled during the first year')
   paintMap(1944)
   ivan.click()
   next.click()
-  if(document.querySelector('.transport output').value!=='1945'||document.querySelector('.mapCaption').textContent!=='Иван · Вологда')throw Error('Missing wedding in Vologda')
+  if(document.querySelector('.transport output').value!=='1945'||document.querySelector('.mapCaption').textContent!==wedding)throw Error('Missing wedding in Vologda')
   next.click()
   if(document.querySelector('.transport output').value!=='1946'||!next.disabled)throw Error('Unrelated events in Ivan’s timeline')
   ivan.click()
@@ -48,11 +49,9 @@ function checkScenes(){
  const initial=start[0].firstChild.getBoundingClientRect().width
  drawTree(11700)
  const finish=people()
- // The Russian scene is redrawn from the app (13 people); the other languages follow after the Russian page is approved.
- const ru=document.documentElement.lang==='ru'
- if(start.length!==(ru?7:11)||finish.length!==(ru?13:22))throw Error('Wrong number of relatives')
- if(finish[0].firstChild.getBoundingClientRect().width>initial*(ru?.95:.8))throw Error('Tree did not zoom out '+Math.round(finish[0].firstChild.getBoundingClientRect().width)+' of '+Math.round(initial))
- if(finish.some(e=>parseFloat(getComputedStyle(e.querySelector('span')).fontSize)<(ru?9:11)))throw Error('Small names')
+ if(start.length!==7||finish.length!==13)throw Error('Wrong number of relatives')
+ if(finish[0].firstChild.getBoundingClientRect().width>initial*0.95)throw Error('Tree did not zoom out '+Math.round(finish[0].firstChild.getBoundingClientRect().width)+' of '+Math.round(initial))
+ if(finish.some(e=>parseFloat(getComputedStyle(e.querySelector('span')).fontSize)<9))throw Error('Small names')
 }
 
 const root=fileURLToPath(new URL('../site',import.meta.url))
@@ -94,7 +93,20 @@ for(const path of paths){
   await page.setViewportSize({width,height:844})
   const overflow=await page.evaluate(()=>[...document.querySelectorAll('body,h1,h2,h3,.hero .actions,header.n1,.guideLink,.badgeTopic article,footer')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.className||e.tagName,e.scrollWidth-e.clientWidth,e.innerText.slice(0,20)]))
   if(overflow.length)errors.push([lang,width,overflow])
-  if([390,1440].includes(width))await page.screenshot({path:out+'/'+lang+width+'.jpg'})
+  if([390,1440].includes(width)){
+   await page.screenshot({path:out+'/'+lang+width+'.jpg'})
+   await page.locator('.itabs').evaluateAll(groups=>{
+    for(const group of groups){
+     const initial=group.querySelector('[aria-selected=true]')
+     const height=group.offsetHeight
+     for(const tab of group.querySelectorAll('[role=tab]')){
+      tab.click()
+      if(group.offsetHeight!==height)throw Error('Tab changed height: '+tab.id)
+     }
+     initial.click()
+    }
+   })
+  }
  }
  await page.setViewportSize({width:390,height:844})
  await page.locator('.agent').evaluate(e=>e.scrollIntoView({block:'center'}))
@@ -113,17 +125,15 @@ for(const path of paths){
  await page.locator('.journey').screenshot({path:out+'/'+lang+'-map.jpg'})
  await page.locator('.mapToggle').click()
  await page.waitForSelector('.journey.running',{timeout:4000})
- if(lang==='en'||lang==='es')assert.deepEqual(await page.locator('main').evaluate(e=>e.innerText.match(/[а-яё]+/gi)||[]),[])
+ if(lang!=='ru')assert.deepEqual(await page.locator('main').evaluate(e=>e.innerText.match(/[а-яё]+/gi)||[]),[])
  await page.locator('.notes').evaluate(e=>e.scrollIntoView({block:'center'}))
  await page.waitForFunction(()=>document.querySelector('.notes').style.getPropertyValue('--spread')==='1',null,{timeout:5000})
  await page.locator('.send').evaluate(e=>e.scrollIntoView({block:'center'}))
  await page.waitForSelector('.messageLink.copied',{timeout:12000})
  await page.locator('.printing').evaluate(e=>e.scrollIntoView({block:'center'}))
  await page.waitForSelector('.generate:visible',{timeout:5000})
- if(lang==='ru'){
-  assert.equal(await page.locator('.generate').evaluate(el=>el.matches('button,a,[role=button]')),false)
-  await page.waitForSelector('.printing .slide:last-child:visible')
- }else await page.locator('.generate').click()
+ assert.equal(await page.locator('.generate').evaluate(el=>el.matches('button,a,[role=button]')),false)
+ await page.waitForSelector('.printing .slide:last-child:visible')
  await page.waitForTimeout(950)
  await page.locator('.printing').screenshot({path:out+'/'+lang+'-print.jpg'})
  await page.close()

@@ -401,6 +401,8 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .itabs:not(.ai-tabs){display:grid;grid-template-columns:minmax(0,1fr)}
 .canvas .itabs:not(.ai-tabs) .itab-list{grid-area:1/1}
 .canvas .itabs:not(.ai-tabs) .itab-panel{grid-area:2/1}
+/* Without the controls script all panels stay visible and need separate rows. */
+.canvas .itabs:has(.itab-list[hidden]) .itab-panel{grid-area:auto}
 .canvas .itabs:not(.ai-tabs) .itab-panel[hidden]{display:flex!important;visibility:hidden}
 .canvas #models .itabs.ai-tabs .itab-panel[hidden]{display:flex!important;visibility:hidden}
 
@@ -570,49 +572,47 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 body:has(.canvas){position:relative}
 body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-tooth.67f10f8acb.png) repeat;background-size:128px 128px}
 @media print{body:has(.canvas)::after{display:none}}
-/* ru-home */
-html:lang(ru) .canvas #genogram .bonds + .pair{align-items:start}
-html:lang(ru) .canvas .next-actions a[href*="demo.folkbranch.com"] svg{translate:none;transform:none;margin-block:0}
-html:lang(ru) .canvas .more details.languages{color:#cbc2b4}
-html:lang(ru) .canvas .more details.languages summary{position:relative;color:#fff7e9;list-style:none;padding-right:36px}
-html:lang(ru) .canvas .more details.languages[open] summary{margin-bottom:8px}
-html:lang(ru) .canvas .more details.languages summary::after{content:"+";position:absolute;right:0;top:50%;translate:0 -50%;display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:18px/1 var(--fb-sans)}
-html:lang(ru) .canvas .more details.languages[open] summary::after{content:"−"}
-html:lang(ru) .canvas .atlas .traveler[aria-pressed=true] i{outline-offset:4px}
-html:lang(ru) .canvas .tabRail .railArrow{width:44px;height:44px}
-html:lang(ru) .canvas .tabRail.moreOn>:first-child{mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
-html:lang(ru) .canvas .tabRail.moreBack>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px)}
-html:lang(ru) .canvas .tabRail.moreBack.moreOn>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
-html:lang(ru) .canvas #m11 .tabRail fieldset{overflow-y:hidden}
-html:lang(ru) .canvas #m11 .tabRail label{position:relative}
-html:lang(ru) .canvas .journey .atlas text.current{fill:#a03e11;font-weight:700}
-html:lang(ru) .canvas .notes em{display:flex;align-items:center;justify-content:center;gap:.35em;width:100%;height:36px;aspect-ratio:auto;background:#302920;border-radius:8px;font:500 clamp(11px,3cqw,15px) var(--fb-sans)}
-html:lang(ru) .canvas .notes em svg{width:1.1em;height:1.1em}
-html:lang(ru) .canvas :is(.printing .appView,.shareApp){background:#f5f0e4}
-html:lang(ru) .canvas .shareHome{padding-right:16px}
-html:lang(ru) .canvas .film .shareApp>.pointer{right:37px}
-html:lang(ru) .canvas .shareDialog{gap:.65em;padding:1em}
-html:lang(ru) .canvas .shareDialog.ready>div:not(.readyLink){display:none}
-html:lang(ru) .canvas .shareDialog strong{overflow-wrap:anywhere}
-html:lang(ru) .canvas .shareDialog .readyLink[hidden]{display:none}
-html:lang(ru) .canvas .whatsapp .paste u{text-decoration:none}
-html:lang(ru) .canvas .printing .exportView .generate{display:flex;align-items:center;justify-content:center;gap:8px;cursor:default}
-html:lang(ru) .canvas .printing .exportView span b{padding:4px 8px;border:1px solid #d4cbbb;border-radius:6px;background:#f2ebdf;font-weight:500}
-html:lang(ru) .canvas .dialogue .request small{display:block;color:#705c46;font-size:12px;margin:0 0 3px}
-html:lang(ru) .canvas .dialogue:not([data-phase=permission]) .permission,
-html:lang(ru) .canvas .dialogue[data-phase=permission] .workLine{display:none}
-html:lang(ru) .canvas .dialogue .permission{background:#302920;color:white;border-radius:7px;padding:8px 12px;width:fit-content}
-html:lang(ru) .canvas .dialogue .permission.granted{background:#20634f;transform:scale(.96)}
+html[lang] .canvas #genogram .bonds + .pair{align-items:start}
+html[lang] .canvas .next-actions a[href*="demo.folkbranch.com"] svg{translate:none;transform:none;margin-block:0}
+html[lang] .canvas .more details.languages{color:#cbc2b4}
+html[lang] .canvas .more details.languages summary{position:relative;color:#fff7e9;list-style:none;padding-right:36px}
+html[lang] .canvas .more details.languages[open] summary{margin-bottom:8px}
+html[lang] .canvas .more details.languages summary::after{content:"+";position:absolute;right:0;top:50%;translate:0 -50%;display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:18px/1 var(--fb-sans)}
+html[lang] .canvas .more details.languages[open] summary::after{content:"−"}
+html[lang] .canvas .atlas .traveler[aria-pressed=true] i{outline-offset:4px}
+html[lang] .canvas .tabRail .railArrow{width:44px;height:44px}
+html[lang] .canvas .tabRail.moreOn>:first-child{mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+html[lang] .canvas .tabRail.moreBack>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px)}
+html[lang] .canvas .tabRail.moreBack.moreOn>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+html[lang] .canvas #m11 .tabRail fieldset{overflow-y:hidden}
+html[lang] .canvas #m11 .tabRail label{position:relative}
+html[lang] .canvas .journey .atlas text.current{fill:#a03e11;font-weight:700}
+html[lang] .canvas .notes em{display:flex;align-items:center;justify-content:center;gap:.35em;width:100%;height:36px;aspect-ratio:auto;background:#302920;border-radius:8px;font:500 clamp(11px,3cqw,15px) var(--fb-sans)}
+html[lang] .canvas .notes em svg{width:1.1em;height:1.1em}
+html[lang] .canvas :is(.printing .appView,.shareApp){background:#f5f0e4}
+html[lang] .canvas .shareHome{padding-right:16px}
+html[lang] .canvas .film .shareApp>.pointer{right:37px}
+html[lang] .canvas .shareDialog{gap:.65em;padding:1em}
+html[lang] .canvas .shareDialog.ready>div:not(.readyLink){display:none}
+html[lang] .canvas .shareDialog strong{overflow-wrap:anywhere}
+html[lang] .canvas .shareDialog .readyLink[hidden]{display:none}
+html[lang] .canvas .whatsapp .paste u{text-decoration:none}
+html[lang] .canvas .printing .exportView .generate{display:flex;align-items:center;justify-content:center;gap:8px;cursor:default}
+html[lang] .canvas .printing .exportView span b{padding:4px 8px;border:1px solid #d4cbbb;border-radius:6px;background:#f2ebdf;font-weight:500}
+html[lang] .canvas .dialogue .request small{display:block;color:#705c46;font-size:12px;margin:0 0 3px}
+html[lang] .canvas .dialogue:not([data-phase=permission]) .permission,
+html[lang] .canvas .dialogue[data-phase=permission] .workLine{display:none}
+html[lang] .canvas .dialogue .permission{background:#302920;color:white;border-radius:7px;padding:8px 12px;width:fit-content}
+html[lang] .canvas .dialogue .permission.granted{background:#20634f;transform:scale(.96)}
 
 @media(max-width:760px){
- html:lang(ru) .canvas .agent .conversation{min-height:196px}
+ html[lang] .canvas .agent .conversation{min-height:196px}
 }
-html:lang(ru) .canvas .printing .exportView .generate svg{color:inherit;stroke:currentColor}
-html:lang(ru) .canvas .printing .exportView .generate:active{background:#32291e}
-html:lang(ru) .canvas .printing .exportView :is(.printModes,.printDpi,.printDpi div){display:flex;align-items:center;justify-content:space-around;gap:8px;width:100%;font-size:clamp(12px,3.5cqw,16px)}
-html:lang(ru) .canvas .printing .exportView :is(.printModes,.printDpi div){background:#eeeae2;border-radius:8px;padding:3px}
-html:lang(ru) .canvas .printing .exportView .printModes span{width:auto;font:inherit}
-html:lang(ru) .canvas .printing .exportView :is(.printModes,.printDpi) b{padding:4px 2cqw;border-radius:6px;background:white;box-shadow:0 1px 3px #32291e22;font-weight:500}
-html:lang(ru) .canvas .printing .exportView .printDpi{gap:16px}
-html:lang(ru) .canvas .printing .exportView .printDpi div{flex:1}
-/* end ru-home */
+html[lang] .canvas .printing .exportView .generate svg{color:inherit;stroke:currentColor}
+html[lang] .canvas .printing .exportView .generate:active{background:#32291e}
+html[lang] .canvas .printing .exportView :is(.printModes,.printDpi,.printDpi div){display:flex;align-items:center;justify-content:space-around;gap:8px;width:100%;font-size:clamp(12px,3.5cqw,16px)}
+html[lang] .canvas .printing .exportView :is(.printModes,.printDpi div){background:#eeeae2;border-radius:8px;padding:3px}
+html[lang] .canvas .printing .exportView .printModes span{width:auto;font:inherit}
+html[lang] .canvas .printing .exportView :is(.printModes,.printDpi) b{padding:4px 2cqw;border-radius:6px;background:white;box-shadow:0 1px 3px #32291e22;font-weight:500}
+html[lang] .canvas .printing .exportView .printDpi{gap:16px}
+html[lang] .canvas .printing .exportView .printDpi div{flex:1}

@@ -19,13 +19,15 @@ for (const lang of process.argv.slice(2)) {
   const missing = new Set()
   const localized = js.replace(/"(?:\\.|[^"\\])*"/g, token => {
     let value
-    try { value = JSON.parse(token) } catch { return token }
+    // esbuild escapes Latin-1 punctuation as JS hex escapes, which JSON does not accept.
+    try { value = JSON.parse(token.replace(/\\x([a-f0-9]{2})/gi, '\\u00$1')) } catch { return token }
     if (!/[А-Яа-яЁё]/u.test(value)) return token
     const translation = ca ? ca[value] : catalog[value]?.[lang]
     if (!translation) { missing.add(value); return token }
     return JSON.stringify(translation)
   })
   if (missing.size) throw Error(`${lang}: untranslated scene strings: ${[...missing].join(', ')}`)
+  if (/[А-Яа-яЁё]|\\u04[0-9a-f]{2}/i.test(localized)) throw Error(`${lang}: Cyrillic left in scene code`)
   const dir = path.join(here, 'build', lang)
   await mkdir(dir, {recursive:true})
   await writeFile(path.join(dir, 'scenes.js'), localized)
