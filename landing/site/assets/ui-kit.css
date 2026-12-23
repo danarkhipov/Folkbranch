@@ -379,3 +379,39 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 }
 .canvas .next-actions a svg{color:inherit!important;stroke:currentColor!important;fill:none!important;opacity:1!important;display:block}
 @container view (max-width:600px){.canvas .next-actions{box-sizing:border-box;width:100%;padding-inline:16px}}
+
+/* AI tabs: full width inside, provider cards, one steady height, and a clear end of the block. */
+.canvas .ai-tabs{display:grid;grid-template-columns:minmax(0,1fr)}
+.canvas .ai-tabs .itab-panel,.canvas .ai-tabs .agentChoice{grid-area:2/1;margin-top:12px!important}
+.canvas .ai-tabs .itab-list{grid-area:1/1}
+.canvas .ai-tabs .itab-panel[hidden]{display:flex!important;visibility:hidden}
+.canvas .ai-tabs .agentChoice{display:flex!important;flex-direction:column;align-items:stretch;gap:24px;grid-template-columns:none!important;padding:24px 28px!important}
+.canvas .ai-tabs .agentChoice[hidden]{visibility:hidden}
+.canvas .ai-tabs .agentChoice>div{width:100%;max-width:none}
+.canvas .ai-tabs .agentChoice .command-line{flex-direction:column;align-items:stretch}
+.canvas .ai-tabs .agentChoice #c-agent{font-size:14px;line-height:1.6;padding:10px 14px}
+.canvas .ai-tabs .agentChoice .command-line button{align-self:flex-end;padding-inline:22px}
+.canvas .ai-tabs .agentChoice .marks{width:100%!important;max-width:none!important;margin:0!important}
+.canvas .ai-tabs .itab-panel>p{width:100%;max-width:none;margin:0 0 16px!important;font:400 16px/1.6 var(--fb-sans)!important}
+.canvas .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;width:100%;margin-bottom:20px}
+.canvas .pgrid a{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:4px 14px;padding:16px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);color:var(--fb-cream);text-decoration:none;text-align:left}
+.canvas .pgrid a:hover{background:var(--fb-raised);border-color:var(--fb-honey)}
+.canvas .pgrid .plogo,.canvas .pgrid .pmono{grid-row:span 2;width:44px;height:44px;box-sizing:border-box;padding:9px;border-radius:12px;background:#fffaf1;color:#211c18}
+.canvas .pgrid .pmono{display:grid;place-items:center;font:700 17px var(--fb-sans);padding:0}
+.canvas .pgrid strong{font:600 16px/1.3 var(--fb-sans);align-self:end}
+.canvas .pgrid span:not(.pmono){font:400 14px/1.45 var(--fb-sans);color:#d8cbb9}
+.canvas #models{padding-bottom:56px;margin-bottom:0;border-bottom:1px solid var(--fb-edge)}
+.canvas #printChart{padding-top:72px}
+@container view (max-width:600px){.canvas .ai-tabs .agentChoice{padding:18px 16px!important}}
+
+/* Switching a tab must not move what follows: every panel keeps the height of the tallest one. */
+.canvas .itabs:not(.ai-tabs){display:grid;grid-template-columns:minmax(0,1fr)}
+.canvas .itabs:not(.ai-tabs) .itab-list{grid-area:1/1}
+.canvas .itabs:not(.ai-tabs) .itab-panel{grid-area:2/1}
+.canvas .itabs:not(.ai-tabs) .itab-panel[hidden]{display:flex!important;visibility:hidden}
+.canvas #models .itabs.ai-tabs .itab-panel[hidden]{display:flex!important;visibility:hidden}
+
+/* The genogram guide sits above the picture, centred, with the same spacing as the picture. */
+.canvas .genogram .aboveChart{display:flex;justify-content:center;width:100%;margin:20px 0 24px}
+.canvas .genogram .aboveChart a.guideLink{margin:0;border:0;background:none;text-decoration:underline;text-underline-offset:4px}
+.canvas .genogram .aboveChart+#familyChart{margin-top:0}
