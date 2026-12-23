@@ -248,3 +248,8 @@ body>footer a{margin:0;padding:0}
 
 .doc .srcLine h2{font-size:18px}
 .doc .srcLine ul{list-style:none;padding:0;margin:0;font-size:14px;line-height:2}
+
+/* The signature: the site's mark stands for the first letter of the name. */
+footer .fb-credits a.fb-by>span{display:inline-flex;align-items:baseline;white-space:nowrap}
+footer .fb-credits a.fb-by svg{width:.82em;height:.94em;margin-left:.34em;align-self:baseline;transform:translateY(.09em)}
+footer .fb-credits a.fb-by .fb-rest{margin-left:.04em}
