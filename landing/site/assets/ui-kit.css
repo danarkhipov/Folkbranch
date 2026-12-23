@@ -329,3 +329,11 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .atlas .traveler.moving{z-index:2}
 .canvas .atlas .wedding circle{fill:#fffaf0;stroke:#a5552f;stroke-width:1.5}
 .canvas .atlas .wedding .ring{fill:none;stroke-width:2}
+
+/* The page tree as in the app: one line per page, an ellipsis, a thin guide under the parent. */
+.canvas .library .paper .pageTree button{position:relative;flex-wrap:nowrap;gap:8px;min-height:36px!important;height:36px;padding:0 8px!important;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden}
+.canvas .library .paper .pageTree button .pt{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.canvas .library .paper .pageTree button+button{padding-inline-start:38px!important}
+.canvas .library .paper .pageTree button+button:before{content:"";position:absolute;left:16px;top:0;bottom:0;width:1px;background:#e0d8c6}
+.canvas .library .paper .pageTree button svg{width:16px;height:16px}
+@media(pointer:coarse){.canvas .library .paper .pageTree button{min-height:44px!important;height:44px}}
