@@ -253,3 +253,20 @@ body>footer a{margin:0;padding:0}
 footer .fb-credits a.fb-by>span{display:inline-flex;align-items:baseline;white-space:nowrap}
 footer .fb-credits a.fb-by svg{width:.82em;height:.94em;margin-left:.34em;align-self:baseline;transform:translateY(.09em)}
 footer .fb-credits a.fb-by .fb-rest{margin-left:.04em}
+
+/* Header actions: a small demo button, GitHub as its mark only, the same gap between everything. */
+header.top .git-direct span,.canvas header.n1 .git-direct span{display:none!important}
+header.top a.git-direct,.canvas header.n1>a.git-direct{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0!important;margin:0!important}
+header.top a.demo-direct,.canvas header.n1>a.demo-direct{min-height:36px;padding:0 12px;font-size:14px;margin-block:0;margin-inline-end:8px!important;position:relative}
+header.top a.demo-direct:after,.canvas header.n1>a.demo-direct:after{content:"";position:absolute;inset:-4px 0}
+header.top a.demo-direct .btn-i,.canvas header.n1>a.demo-direct .btn-i{width:13px;height:13px;margin-right:6px}
+/* Guide header: one row; the page links give way first, they are all in the menu. */
+header.top a.git-direct,header.top .topright>details.locale{order:4}
+header.top a.git-direct{order:3}
+header.top a.demo-direct{margin-inline-end:0!important}
+header.top{column-gap:8px}
+header.top a.install-direct{min-height:36px;font-size:14px}
+@media(max-width:1099px){header.top>nav.nav{display:none}header.top>.brand{margin-inline-end:auto}}
+header.top a.install-direct{min-width:0;padding:0 12px}
+header.top a.install-direct .btn-i{margin-right:6px}
+@media(max-width:799px){header.top a.install-direct{display:none}}
