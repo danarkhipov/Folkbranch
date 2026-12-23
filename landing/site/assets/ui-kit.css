@@ -441,3 +441,4 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .fcw label b{font-size:12px}
  .canvas .fcw label span img.lg{width:19px!important;height:19px!important}
 }
+@container view (min-width:1150px){.canvas .fcw fieldset{display:none!important}}
