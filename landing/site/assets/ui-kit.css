@@ -568,7 +568,7 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 /* One even grain over the whole home page; the blotched per-section paper is gone. */
 .canvas :is(.hero,.module,.badgePanel,#models .compact,.fcw,.sources,.fbfaq-shell,footer):before{display:none!important}
 body:has(.canvas){position:relative}
-body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-tooth.a27fab5f7d.png) repeat;background-size:256px 256px}
+body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-tooth.67f10f8acb.png) repeat;background-size:128px 128px}
 @media print{body:has(.canvas)::after{display:none}}
 /* ru-home */
 html:lang(ru) .canvas #genogram .bonds + .pair{align-items:start}
