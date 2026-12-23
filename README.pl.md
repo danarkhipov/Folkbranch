@@ -7,7 +7,7 @@
 
 # Folkbranch: darmowy program do drzewa genealogicznego na własnym serwerze
 
-*To tłumaczenie angielskiego README. Jeśli się różnią, obowiązuje [wersja angielska](README.md).*
+Oficjalne źródła to [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) i [folkbranch.com](https://folkbranch.com/). Repozytoria o tej samej nazwie na innych kontach to kopie. Sprawdź tag w [Releases](https://github.com/danarkhipov/folkbranch/releases) i porównaj sumę SHA-256 archiwum z dołączonym plikiem `.sha256`.
 
 **Zbuduj drzewo genealogiczne rodziny, zachowaj stare zdjęcia i głosowe opowieści bliskich w prywatnym archiwum, które należy do Waszej rodziny.**
 
@@ -59,12 +59,12 @@ Natywny instalator serwerowy wymaga systemd oraz dostępnych portów 80 i 443. H
 Wklej tę linijkę swojemu agentowi:
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Zainstaluj Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Agent przeczyta otwartą instrukcję instalacji z tego repozytorium, zapyta, czy zainstalować na tym komputerze, czy na serwerze, zainstaluje, otworzy archiwum i sam się połączy. Zatrzyma się przed wszystkim, co wymaga Twojego hasła lub pieniędzy.
 
-W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Install Folkbranch”*:
+W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Zainstaluj Folkbranch”*:
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -80,7 +80,7 @@ W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Install Fo
 
 </details>
 
-Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/SELF_HOSTING.md) (po angielsku). Program zajmuje około 70 MB pamięci.
+Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/SELF_HOSTING.md).
 
 ![Otwieramy kartę krewnego, dajemy mu znacznik, rysujemy linię relacji na schemacie, widzimy obie zmiany w historii oraz rodzinę na mapie](docs/images/demo.gif)
 
@@ -100,61 +100,21 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - **Żyjący pozostają prywatni.** Czytelnicy, goście i agenci tylko do odczytu nigdy nie widzą żyjących krewnych ani żadnej osoby czy opowieści, które postanowisz ukryć. Pilnuje tego serwer, nie strona.
 - **Oznaczaj to, co niesie rodzina, tak jak robi to genogram.** Znaczniki przy osobach i linie pokazujące, jak układa się relacja dwóch osób, z własnymi zasadami prywatności i jedną legendą, która je objaśnia.
 - **Pisz stronę razem z innymi.** Dwie lub więcej osób może pisać na tej samej stronie i widzieć nawzajem swoje kursory, a nic z wpisanego nie ginie, gdy zniknie sieć.
-- **Przeglądaj historię.** Oglądaj zmiany i cofaj obsługiwane edycje. Sprzeczne daty zachowują swoje źródła obok siebie.
+- Otwórz zakładkę **Historia zmian** na karcie osoby, aby sprawdzić, kto zmienił datę. Jeśli widzisz przycisk **Cofnij**, możesz przywrócić poprzednią wartość. Każda wersja ma własne źródło.
 
 <a id="features"></a>
 ## Funkcje
 
-**Drzewo**
-- Wszystkie pokolenia na jednym ekranie, każdy krewny opisany od osoby, którą otwierasz.
-- Dodaj krewnego z dowolnej strony karty albo przeciągnij linię między dwiema osobami. Przeciągnij dowolny koniec linii, żeby ją przesunąć, albo uchwyt dziecka na rodzica lub na kropkę między dwojgiem rodziców, żeby zmienić, czyim jest dzieckiem.
-- Związki i dzieci rysowane jak na genogramie: niezamężni partnerzy linią przerywaną, rozwód dwiema kreskami, separacja jedną, a dzieci adoptowane, w rodzinie zastępczej i przyrodnie każde w swoim stylu, z legendą na schemacie.
-- Znaczniki genogramu przy osobach, z katalogu 80 lub własne z dowolną ikoną, kolorem czy zdjęciem, każdy z latami, notatką i źródłem, oraz linie relacji między dwiema osobami (40 rodzajów: bliskość, zerwanie kontaktu, konflikt, troska i inne). Linię narysujesz, przytrzymując Alt i przeciągając między dwiema osobami. Wrażliwe pozostają ukryte przed czytelnikami, a jedna legenda objaśnia i schemat, i mapę.
-- Warstwy schematu: włączaj i wyłączaj znaczniki, linie, legendę, zdjęcia, lata i nazwy pokrewieństwa. Wydruk i obraz zawierają znaczniki, linie i legendę, a mogą też zawierać małą ramkę z kluczem.
-- Zobacz, jak spokrewnione są dwie osoby, i jaką drogą.
-- Wachlarz przodków dla każdego: cała linia na jednym obrazie.
-- Miejsca z informacją, do czego należały, ze starymi nazwami i punktem na mapie, więc wyszukanie historycznej nazwy miejsca znajdzie ludzi powiązanych z jego późniejszą nazwą.
-- Rodzina na mapie, rok po roku: naciśnij „Odtwórz”, a ludzie przenoszą się między miejscami swojego życia, prześledź całą drogę jednej osoby albo linię od przodka do Ciebie. Mapa jest w aplikacji, więc nie pyta o nic żadnego innego serwera.
-- Kronika dodaje wpisy z datami obok mapy rodziny. Wpisy mogą zawierać miejsca, trasy i zmieniające się regiony.
-- Daty i liczby: urodziny i rocznice na najbliższe dwa miesiące, rodzina w liczbach i plik do kalendarza w telefonie.
-- Zapisuj widoki gałęzi. Drukuj schemat do PDF na jednej kartce albo na kilku.
-- Kliknij schemat prawym przyciskiem: na osobie, żeby otworzyć, dodać rodzica, małżonka lub dziecko albo usunąć; na pustym miejscu, żeby dodać tam kogoś lub wczytać plik. Najedź na osobę, a cała jej linia się podświetli.
-
-**Strona dla każdego krewnego**
-- Notatnik: jedna główna strona dla każdej osoby z pozostałymi stronami w środku, ścieżka nawigacji nad stroną zagnieżdżoną, `@` dla osób i stron oraz oznaczenia (niezweryfikowane, źródło) w menu akapitu.
-- Edytor blokowy z nagłówkami, zdjęciami w tekście i linkami do innych krewnych, strony ułożone w drzewo, które można przeciągać, spis treści i indeks wszystkich stron.
-- Wspólna edycja strony i praca offline: dwie lub więcej osób pisze na tej samej stronie, nic z wpisanego nie ginie, gdy zniknie sieć, a po jej powrocie strona zapisuje się sama.
-- Zapis, któremu można zaufać: jeden wskaźnik na głównym pasku, lista Odzyskiwania w Ustawieniach, a strona zostawiona otwarta podczas aktualizacji serwera zachowuje wszystko, co wpisano.
-- Życie po kolei, odczytane z karty: narodziny, ślub, dzieci, fakty i śmierć, oraz jego miejsca na mapie.
-- Sprzeczne wersje daty lub miejsca, każda ze swoim źródłem, więc nic nie jest nadpisywane.
-- Fakty z własnymi polami (jednostka i stopień dla służby wojskowej) oraz osoby przy wydarzeniu w ich rolach: chrzestni, świadkowie, ksiądz.
-- Źródła z numerem aktu, datą dokumentu, transkrypcją i archiwum, które go przechowuje.
-- Oznaczaj osoby na zdjęciach, nagrywaj opowieści głosowe albo wpisuj to, co ktoś Ci opowiedział.
-- Drukuj osobę albo zachowaj ją jako PDF: życie, rodzina, fakty, biografia, opowieści i źródła na jednej lub dwóch stronach.
-- Znajduj i łącz zduplikowane karty, z możliwością cofnięcia.
-
-**Dla całej rodziny**
-- Poproś o opowieść, z maksymalnie pięcioma pytaniami, z karty osoby, której dotyczy. Krewny wybiera jedno, odpowiada i przechodzi do następnego, a nagranie czeka na karcie, aż je zaakceptujesz.
-- Role właściciela, edytora i czytelnika. Czytelnicy proponują poprawki, które Ty akceptujesz.
-- Asystent wysuwa się obok schematu i można go wyłączyć dla każdej osoby.
-- Logowanie przez Google, kod z e-maila, Telegram, Yandex ID lub VK ID, każde włączane w ustawieniach, z krokami na ekranie. Zobacz [sposoby logowania](docs/SIGN_IN.md).
-- Ukryj przed czytelnikami zmarłą osobę albo pojedynczą opowieść. Adresy i telefony żyjących widzą tylko edytorzy.
-- Link tylko do przeglądania, opcjonalnie z hasłem i datą ważności.
-- Działa w przeglądarce na telefonie lub komputerze. Interfejs jest dostępny po angielsku, hiszpańsku, katalońsku i rosyjsku, a po portugalsku (Brazylia), francusku, niemiecku, włosku, ukraińsku i polsku w wersji beta. W językach beta nazwy pokrewieństwa na razie pojawiają się po angielsku. [Pomóż sprawdzić tłumaczenie](docs/TRANSLATING.md). Krótki przewodnik przedstawia aplikację podczas pierwszej wizyty.
-
-**Twoje dane zostają Twoje**
-- Jeden plik SQLite i folder ze zdjęciami na Twoim serwerze. Bez telemetrii, chyba że sam ją wybierzesz, i zamknięte dla wyszukiwarek. Jedyne zapytanie, które serwer wysyła sam, pyta GitHub, czy jest nowsze wydanie: najwyżej dwa razy dziennie i bez żadnych informacji o Twoim archiwum; `FOLKBRANCH_UPDATE_CHECK=off` je wyłącza. Liczenie instalacji jest wyłączone, dopóki właściciel nie powie **Policz mnie** w Ustawieniach; raz dziennie wysyła osiem małych pól (bez imion i nazwisk, miejsc ani zawartości archiwum, bez zapisywanego adresu), a `FOLKBRANCH_TELEMETRY=off` lub `DO_NOT_TRACK=1` wyłącza je na dobre: [co jest wysyłane](docs/PRIVACY.md).
-- Import GEDCOM 5.5.1 i 7.0, plików Gramps (.gramps i Gramps XML), Excela, CSV, JSON i zwykłego tekstu: dodaj do rodziny, połącz z osobami, które już są, albo zastąp wszystko, a zdjęcia przynieś razem z plikiem. Eksport GEDCOM lub pełnej kopii archiwum. [Przeprowadzka z Gramps lub webtrees](docs/MOVING.md) jest sprawdzona na plikach, jakie te programy tworzą.
-- Serwer sam kopiuje bazę każdego dnia, a ustawienia pokazują, kiedy zrobił to ostatnio.
-- Wczytaj sprawę badawczą z [umiejętności ex-USSR kinship](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): to, co udowodniono, trafia na schemat, reszta zostaje notatką.
-
-**Na tym urządzeniu, jeśli chcesz**
-- Twarze na zdjęciach są wykrywane i rozpoznawane na podstawie tych, które już oznaczyłeś. Imię pojawia się dopiero po Twoim potwierdzeniu.
-- Mowa zamienia się w tekst na potrzeby opowieści i rozmowy z asystentem, dzięki GigaAM dla rosyjskiego lub Whisper.
-- Właściciel może podłączyć usługę rozpoznawania mowy, żeby edytorzy mogli z niej dyktować. Dźwięk jest wysyłany do wybranego dostawcy, u którego obowiązują jego zasady przechowywania.
-- Rozpoznawanie twarzy i transkrypcja mogą działać lokalnie. Jeśli edytor wybierze skonfigurowaną usługę w chmurze, zdjęcia lub dźwięk są wysyłane do tego dostawcy. Zobacz [AI i formaty](docs/AI_AND_FORMATS.md).
-
-![Cały schemat rodziny na jednym ekranie, ze znacznikami genogramu obok portretów, liniami relacji między osobami i otwartą legendą](docs/images/chart-en.png)
+- **Drzewo genealogiczne.** Wybierz osobę, aby zobaczyć jej pokrewieństwo z innymi. Wyświetl samych przodków lub potomków, otwórz wachlarz przodków albo prześledź drogę między dwiema osobami. Zapisz widok na później.
+- **Drukowanie.** Zapisz drzewo jako obraz lub PDF. Po załadowaniu narzędzi do druku możesz to zrobić bez internetu.
+- **Daty i miejsca.** Dodaj urodziny i rocznice do kalendarza w telefonie. Śledź na mapie losy jednej osoby lub kilku pokoleń rok po roku. Wpisz Carycyn, aby znaleźć Wołgograd.
+- **Genogram.** Dodaj symbole przy portretach i zaznacz liniami bliskie więzi lub konflikty. Legenda objaśnia drzewo i mapę. Czytelnicy nie widzą prywatnych oznaczeń.
+- **Biografia.** Utwórz strony poświęcone nauce, pracy i rodzinie. Wstaw zdjęcia i użyj `@`, aby dodać odnośniki do krewnych i stron. Zmiany zostaną przesłane po odzyskaniu połączenia.
+- **Wydarzenia i źródła.** Zapisz świadków ślubu lub rodziców chrzestnych. Zachowaj rozbieżne daty wraz ze źródłami. Wydrukuj kartę lub zapisz ją jako PDF.
+- **Dla całej rodziny.** Poproś o opowieść, z maksymalnie pięcioma pytaniami, z karty osoby, której dotyczy. Krewny wybiera jedno, odpowiada i przechodzi do następnego, a nagranie czeka na karcie, aż je zaakceptujesz. Role właściciela, edytora i czytelnika. Czytelnicy proponują poprawki, które Ty akceptujesz. Asystent wysuwa się obok schematu i można go wyłączyć dla każdej osoby. Logowanie przez Google, kod z e-maila, Telegram, Yandex ID lub VK ID, każde włączane w ustawieniach, z krokami na ekranie. Zobacz [sposoby logowania](docs/SIGN_IN.md). Ukryj przed czytelnikami zmarłą osobę albo pojedynczą opowieść. Adresy i telefony żyjących widzą tylko edytorzy. Link tylko do przeglądania, opcjonalnie z hasłem i datą ważności. Działa w przeglądarce na telefonie lub komputerze. Interfejs jest dostępny po angielsku, hiszpańsku, katalońsku i rosyjsku, a po portugalsku (Brazylia), francusku, niemiecku, włosku, ukraińsku i polsku w wersji beta. W językach beta nazwy pokrewieństwa na razie pojawiają się po angielsku. [Pomóż sprawdzić tłumaczenie](docs/TRANSLATING.md). Krótki przewodnik przedstawia aplikację podczas pierwszej wizyty.
+- **Twoje archiwum.** Dane i zdjęcia pozostają u Ciebie. Serwer codziennie kopiuje bazę danych. W ustawieniach możesz pobrać pełną kopię ze zdjęciami. Tylko za zgodą właściciela aplikacja wysyła [dzienne zestawienie użycia funkcji](docs/PRIVACY.md) bez nazwisk, miejsc ani treści archiwum.
+- **Import i eksport.** Przed importem sprawdź dane z [Gramps lub webtrees](docs/MOVING.md), GEDCOM, Excela, CSV, JSON lub zwykłego tekstu. Połącz wpisy z kartami lub zastąp całe drzewo. Eksport do GEDCOM 5.5.1.
+- **Na tym urządzeniu, jeśli chcesz.** Twarze na zdjęciach są wykrywane i rozpoznawane na podstawie tych, które już oznaczyłeś. Imię pojawia się dopiero po Twoim potwierdzeniu. Mowa zamienia się w tekst na potrzeby opowieści i rozmowy z asystentem, dzięki GigaAM dla rosyjskiego lub Whisper. Właściciel może podłączyć usługę rozpoznawania mowy, żeby edytorzy mogli z niej dyktować. Dźwięk jest wysyłany do wybranego dostawcy, u którego obowiązują jego zasady przechowywania. Rozpoznawanie twarzy i transkrypcja mogą działać lokalnie. Jeśli edytor wybierze skonfigurowaną usługę w chmurze, zdjęcia lub dźwięk są wysyłane do tego dostawcy. Zobacz [AI i formaty](docs/AI_AND_FORMATS.md).
 
 <a id="how-it-compares"></a>
 ## Porównanie
@@ -164,14 +124,14 @@ Folkbranch jest dla rodziny, która wspólnie prowadzi swoją historię na włas
 | | Folkbranch | Gramps Web | webtrees |
 |---|---|---|---|
 | **Uruchomienie** | | | |
-| Czego potrzeba | Jedno polecenie na macOS lub Linuksie, bez Dockera. Jeden proces z SQLite, około 70 MB pamięci¹ | Docker Compose: aplikacja, Celery i Valkey, albo płatny hosting od Grampshub (od 4 € miesięcznie) | PHP i serwer WWW, z SQLite lub inną bazą |
+| Czego potrzeba | Jedno polecenie na Macu lub w Linuksie, bez Dockera. Archiwum pozostaje na Twoim komputerze lub serwerze | Docker Compose: aplikacja, Celery i Valkey, albo płatny hosting od Grampshub (od 4 € miesięcznie) | PHP i serwer WWW, z SQLite lub inną bazą |
 | **Rodzina** | | | |
 | Dołączanie krewnych | ✓ Linkiem, bez hasła i e-maila. Potem Google, kod z e-maila, Telegram, Yandex ID lub VK ID, co włączysz | Hasło albo usługa logowania, którą skonfigurujesz | Nazwa użytkownika i hasło |
 | Czytanie bez konta | ✓ Link, w razie potrzeby z hasłem i datą ważności | ✗ Każdy czytelnik się loguje | ✓ Publiczne strony, otwarte dla wszystkich |
 | Krewny opowiada historię | ✓ Link z Twoimi pytaniami, jeden przycisk do mówienia, bez konta. Najpierw sprawdzasz Ty | Wgranie nagrania zrobionego gdzie indziej | Wgranie nagrania zrobionego gdzie indziej |
 | Strona dla każdej osoby | ✓ Edytor blokowy, zdjęcia w tekście, linki do krewnych | ✓ Sformatowane notatki z obrazami i blog | Notatki i blok HTML |
 | Proponowane zmiany czekają na akceptację | ✓ Od czytelników i agentów | ✗ Współtwórcy dodają bezpośrednio | ✓ Moderowane zmiany, ustawiane dla każdego użytkownika |
-| Historia i cofanie | ✓ Każda zmiana, cofana z karty | ✓ Zmiany porównywane i cofane | Częściowo: historia, a oczekujące zmiany można odrzucić |
+| Historia i cofanie | ✓ Na karcie widać, kto co zmienił. Niektóre zmiany można cofnąć | ✓ Zmiany porównywane i cofane | Częściowo: historia, a oczekujące zmiany można odrzucić |
 | Żyjący pozostają prywatni | ✓ Na serwerze, razem z każdą osobą i opowieścią, które wybierzesz | ✓ Znaczniki prywatności przy rekordach | ✓ Reguły prywatności, dla każdej osoby i według pokrewieństwa |
 | Kopia, która niczego nie wymaga | ✓ Jeden plik HTML ze schematem, kartami i zdjęciami, bez żyjących | Raporty w PDF i HTML | Raporty w PDF i HTML |
 | **AI na Twoich warunkach** | | | |
@@ -187,8 +147,6 @@ Folkbranch jest dla rodziny, która wspólnie prowadzi swoją historię na włas
 | DNA | ✗ | ✓ Dopasowania, przeglądarka chromosomów, Y-DNA | Tylko przechowuje notatki o DNA |
 
 Sprawdzono 6 grudnia 2026 roku na podstawie kodu i oficjalnej dokumentacji: Gramps Web 26.11.3 z API 3.26 oraz webtrees 2.2.6. Serwery i moduły zewnętrzne są tak nazwane. „—” oznacza, że nie sprawdzaliśmy, a nie że czegoś brakuje. Ostatecznym źródłem jest dokumentacja każdego projektu.
-
-¹ Nasz własny pomiar, przy limicie 256 MB, z 8 wgraniami, 40 odsłonami stron i importem. Pozostałych nie mierzyliśmy przy tym samym obciążeniu, więc nie podajemy dla nich liczb.
 
 **Wybierz Gramps Web**, jeśli używasz Gramps Desktop, potrzebujesz DNA lub wielu rodzajów raportów albo chcesz, żeby ktoś go dla Ciebie hostował (Grampshub, osobna płatna usługa).
 **Wybierz webtrees**, jeśli publikujesz swoje badania dla innych, potrzebujesz precyzyjnych reguł dostępu, wielu drzew, modułów albo wielu języków.
@@ -229,9 +187,9 @@ Jeszcze nie, a może później:
 cd ~/folkbranch && ./folkbranch connect
 ```
 
-Polecenie tworzy klucz i łączy przez MCP znalezione na Twoim komputerze Claude Code lub Codex. Dla Cursora, Windsurfa i innych aplikacja podaje dokładny tekst do wklejenia w **Ustawienia → AI → Serwer MCP i tokeny dostępu**.
+Polecenie tworzy klucz i łączy przez MCP znalezione na Twoim komputerze Claude Code lub Codex. Dla Cursora, Windsurfa i innych aplikacja podaje dokładny tekst do wklejenia w **Ustawienia → Zewnętrzne programy**.
 
-Potem poproś agenta o coś w rodzaju *„Find what is missing in the archive and suggest sources”*. Każda proponowana zmiana jest pokazana słowami, a Ty ją akceptujesz lub odrzucasz. Opcjonalny asystent w aplikacji korzysta z Twojego własnego klucza do OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek lub Moonshot (Kimi). Pokazuje modele, które usługa naprawdę ma, poleca tanie, przez nas przetestowane ([wyniki](docs/MODEL_BENCHMARK.md)), może sam trzymać się najnowszego z nich, a jeśli usługa zabierze model, jego miejsce zajmuje inny. Role i narzędzia opisuje [poradnik o agentach](docs/AGENTS.md).
+Każda proponowana zmiana jest pokazana słowami, a Ty ją akceptujesz lub odrzucasz. Opcjonalny asystent w aplikacji korzysta z Twojego własnego klucza do OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek lub Moonshot (Kimi). Pokazuje modele, które usługa naprawdę ma, poleca tanie, przez nas przetestowane ([wyniki](docs/MODEL_BENCHMARK.md)), może sam trzymać się najnowszego z nich, a jeśli usługa zabierze model, jego miejsce zajmuje inny. Role i narzędzia opisuje [poradnik o agentach](docs/AGENTS.md).
 
 <a id="faq"></a>
 ## FAQ
@@ -243,32 +201,19 @@ Tak, na licencji AGPL-3.0. Płacisz tylko za własny serwer, jeśli z niego korz
 Nie. Twoje AI może zainstalować program na komputerze, z którego już korzystasz, albo zrobi to jedno polecenie, a otwierasz go w przeglądarce. Serwer jest potrzebny tylko wtedy, gdy krewni mają mieć dostęp do archiwum z dowolnego miejsca, i to samo polecenie lub Twoje AI też go skonfiguruje.
 
 **Czy mogę przenieść drzewo z Ancestry, MyHeritage lub Gramps?**
-Tak, jeśli serwis eksportuje GEDCOM. Folkbranch pokazuje, co zawiera plik, zanim cokolwiek się zmieni. GEDCOM przenosi osoby, powiązania, wydarzenia i źródła, ale nie same zdjęcia: wrzuć zdjęcia razem z plikiem, a zostaną przypisane do właściwych osób. Zobacz [przeprowadzka z Gramps lub webtrees](docs/MOVING.md).
+Tak, jeśli serwis eksportuje dane do GEDCOM. Przed importem zobaczysz zawartość pliku. GEDCOM zawiera osoby, relacje i wydarzenia bez stron i zdjęć. Przeciągnij zdjęcia razem z plikiem, aby przypisać je do odpowiednich osób. Pełna kopia zapasowa Folkbranch zawiera wszystko.
 
 **Kto widzi dane mojej rodziny?**
 Zalogować mogą się osoby, które zaprosisz. Ważny link tylko do przeglądania daje też dostęp do treści, na które pozwala, łącznie ze zdjęciami. Strona jest zamknięta dla wyszukiwarek, a czytelnicy nie widzą żyjących krewnych.
 
 **Czy coś opuszcza mój serwer?**
-Serwer sprawdza w GitHubie, czy są nowe wydania, chyba że ustawisz `FOLKBRANCH_UPDATE_CHECK=off`. Anonimowe liczenie instalacji jest wyłączone, dopóki właściciel go nie włączy ([co dokładnie wysyła](docs/PRIVACY.md)). Podłączenie dostawcy AI wysyła do niego to, co czyta asystent. Po wybraniu mowa w chmurze wysyła dźwięk do swojego dostawcy, a rozpoznawanie twarzy w chmurze wysyła zdjęcie i oznaczone twarze. Model lokalny pobiera się do przeglądarki na żądanie. Mapa rodziny jest w aplikacji. Ekran „Miejsca” może wczytać mapę z OpenStreetMap, który widzi obszar na ekranie.
+Serwer sprawdza w GitHubie, czy są nowe wydania, chyba że ustawisz `FOLKBRANCH_UPDATE_CHECK=off`. Tylko za zgodą właściciela aplikacja wysyła [dzienne zestawienie użycia funkcji](docs/PRIVACY.md) bez nazwisk, miejsc ani treści archiwum. Podłączenie dostawcy AI wysyła do niego to, co czyta asystent. Po wybraniu mowa w chmurze wysyła dźwięk do swojego dostawcy, a rozpoznawanie twarzy w chmurze wysyła zdjęcie i oznaczone twarze. Model lokalny pobiera się do przeglądarki na żądanie. Mapa rodziny jest w aplikacji. Ekran „Miejsca” może wczytać mapę z OpenStreetMap, który widzi obszar na ekranie.
 
 **Czego potrzebuje do działania?**
-Komputera z macOS lub Linuksem albo obsługiwanego serwera z Linuksem z systemd i 512 MB pamięci. Sama aplikacja utrzymywała się w okolicach 130 MB w teście z rodziną liczącą 1000 osób i 20 jednoczesnymi oglądającymi.
+Komputera z macOS lub Linuksem albo obsługiwanego serwera z Linuksem z systemd i 512 MB pamięci.
 
 **Jak zrobić kopię zapasową?**
 Serwer sam kopiuje bazę każdego dnia i przechowuje ostatnie siedem kopii oraz kopię przed każdą aktualizacją, która ją zmienia. Te kopie leżą na tym samym dysku, więc pobierz też pełną kopię w **Ustawienia → Dane i kopie zapasowe** albo uruchom `./folkbranch backup` i trzymaj ją gdzie indziej.
-
-## Dokumentacja
-
-- [Tłumaczenia](docs/TRANSLATING.md): sprawdź lub popraw język
-- [Przeprowadzka z innej aplikacji](docs/MOVING.md): import GEDCOM i Gramps
-- [Samodzielny hosting](docs/SELF_HOSTING.md): instalacja, serwery, domeny, Railway, kopie zapasowe, aktualizacje
-- [Sposoby logowania](docs/SIGN_IN.md): Google, kod z e-maila, Telegram, Yandex ID i VK ID
-- [Agenci](docs/AGENTS.md): klucze, role, asystent
-- [AI i formaty](docs/AI_AND_FORMATS.md): narzędzia MCP, REST API, format tekstowy, GEDCOM
-- [Testy modeli](docs/MODEL_BENCHMARK.md): które modele asystenta wypróbowano i jak sobie poradziły
-- [Architektura](docs/ARCHITECTURE.md): jak to jest zbudowane i dlaczego
-- [Wydania](docs/RELEASING.md): jak wybiera się wersję i przygotowuje wydanie
-- [Plan rozwoju](docs/ROADMAP.md) i [lista zmian](CHANGELOG.md)
 
 ## Współpraca
 
@@ -276,8 +221,16 @@ Serwer sam kopiuje bazę każdego dnia i przechowuje ostatnie siedem kopii oraz 
 pnpm install && pnpm dev
 ```
 
-Aplikacja otwiera się pod adresem http://localhost:3417, a jej dane leżą w `./data`. W `main` jest to, co wydane, a praca idzie do `develop`. Zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Znalazłeś lukę w zabezpieczeniach? Zobacz [SECURITY.md](SECURITY.md).
+Aplikacja otwiera się pod adresem http://localhost:3417, a jej dane leżą w `./data`. W `main` jest to, co wydane, a praca idzie do `develop`. Zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Znalazłeś lukę w zabezpieczeniach? Zobacz [SECURITY.md](SECURITY.md). [Wydania](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Jak cytować Folkbranch
+
+Arkhipov, Daniel (2026-12-13). *Folkbranch* 1.11.0. [Oficjalne wydanie](https://github.com/danarkhipov/folkbranch/releases/tag/v1.11.0).
+
+Do programów bibliograficznych służy [CITATION.cff](CITATION.cff). W przypadku innej wersji podaj jej tag i datę wydania.
 
 ## Licencja
+
+Dodatkowe warunki zgodnie z sekcją 7 AGPL zawiera [NOTICE](NOTICE), a zasady nazewnictwa forków opisuje [TRADEMARKS.md](TRADEMARKS.md).
 
 [AGPL-3.0](LICENSE). Nazwy firm i produktów oraz logotypy w aplikacji należą do ich właścicieli i jedynie wskazują, o jaką usługę chodzi.

@@ -7,7 +7,7 @@
 
 # Folkbranch: programari gratuït d'arbre genealògic al teu propi servidor
 
-*Aquesta és una traducció del README en anglès. Si hi ha alguna diferència, preval el que diu l'original en anglès ([README.md](README.md)).*
+Les fonts oficials són [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) i [folkbranch.com](https://folkbranch.com/). Els repositoris amb el mateix nom d’altres comptes són còpies. Comprova l’etiqueta a [Releases](https://github.com/danarkhipov/folkbranch/releases) i compara el SHA-256 del fitxer amb el que consta al fitxer `.sha256` adjunt.
 
 **Construeix el teu arbre genealògic, guarda les fotos antigues i conserva els relats en veu dels teus familiars, en un arxiu privat que controla la teva família.**
 
@@ -15,7 +15,7 @@ Convida els teus familiars amb un enllaç. Ells miren l'arbre des del mòbil i e
 
 <div align="center">
 
-[Lloc web](https://folkbranch.com) · [Comença](#install) · [Mira el recorregut](docs/images/demo.gif) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Lloc web](https://folkbranch.com/ca/) · [Comença](#install) · [Mira el recorregut](docs/images/demo.gif) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Idiomes del README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Català** · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Ajuda a traduir](docs/TRANSLATING.md)
 
@@ -59,12 +59,12 @@ L'instal·lador natiu per a servidor requereix systemd i els ports 80 i 443 acce
 Enganxa aquesta línia al teu agent:
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Instal·la Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Llegeix la guia d'instal·lació oberta d'aquest repositori, et pregunta si vols instal·lar-lo en aquest ordinador o en un servidor, l'instal·la, obre l'arxiu i es connecta per si mateix. S'atura abans de qualsevol pas que requereixi la teva contrasenya o diners.
 
-A **Claude Code** també pots afegir el plugin i després demanar *"Install Folkbranch"*:
+A **Claude Code** també pots afegir el plugin i després demanar *"Instal·la Folkbranch"*:
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -80,7 +80,7 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Install Folk
 
 </details>
 
-Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md). Funciona amb uns 70 MB de memòria.
+Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md).
 
 ![Obrir la fitxa d'un familiar, posar-li una marca, traçar una línia de relació a l'arbre, veure ambdues coses a l'historial i la família en un mapa](docs/images/demo.gif)
 
@@ -100,61 +100,21 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - **Les persones vives continuen sent privades.** Els lectors, els convidats i els agents de només lectura mai no veuen els familiars vius, ni ningú ni cap relat que decideixis mantenir privat. Ho garanteix el servidor, no la pàgina.
 - **Marca el que porta una família, com fa un genograma.** Marques a les persones i línies que mostren com s'avenen dues persones, amb les seves pròpies regles de privadesa i una sola llegenda que les explica.
 - **Escriu una pàgina amb altres.** Dues o més persones poden escriure a la mateixa pàgina i veure els cursors de les altres, i res del que s'ha escrit es perd si es cau la xarxa.
-- **Revisa l'historial.** Consulta els canvis i desfés les edicions compatibles. Les dates que no coincideixen conserven les seves fonts una al costat de l'altra.
+- Obre **Historial de canvis** a la fitxa per veure qui ha canviat una data. Si hi apareix **Desfés**, pots recuperar la dada anterior. Cada versió conserva la font.
 
 <a id="features"></a>
 ## Funcions
 
-**L'arbre**
-- Totes les generacions en una pantalla, amb cada familiar anomenat des de la persona que obres.
-- Afegeix un familiar des de qualsevol costat d'una fitxa, o arrossega una línia entre dues persones. Arrossega qualsevol dels extrems d'una línia per moure-la, o arrossega la nansa d'un fill fins a un progenitor, o fins al punt entre dos progenitors, per canviar de qui és fill.
-- Unions i fills dibuixats com en un genograma: les parelles no casades amb línia discontínua, un divorci amb dues barres, una separació amb una, i els fills adoptats, acollits i d'una altra relació, cadascun amb el seu propi estil, amb una llegenda a l'arbre.
-- Marques de genograma a les persones, d'un catàleg de 80 o pròpies amb qualsevol icona, color o imatge, cadascuna amb anys, una nota i una font, i línies de relació entre dues persones (40 tipus: estreta, trencada, de conflicte, de cura i més). Traça una línia mantenint premuda Alt i arrossegant entre dues persones. Les delicades queden amagades als lectors, i una sola llegenda explica l'arbre i el mapa.
-- Capes de l'arbre: activa i desactiva les marques, les línies, la llegenda, les fotos, els anys i els noms de parentiu. La impressió i la imatge porten les marques, les línies i la llegenda, i poden portar una petita clau emmarcada.
-- Mira com es relacionen dues persones i el camí que les uneix.
-- Un ventall d'avantpassats per a qualsevol: tota la línia en una sola imatge.
-- Llocs amb allò de què formaven part, els seus noms antics i un punt al mapa, de manera que cercar el nom històric d'un lloc troba les persones associades amb el seu nom posterior.
-- La família en un mapa, any per any: prem Reprodueix i les persones es mouen entre els llocs de la seva vida; segueix el recorregut complet d'una persona, o la línia des d'un avantpassat fins a tu. El mapa ve inclòs a l'aplicació, així que no demana res a un altre servidor.
-- Una crònica afegeix entrades datades al costat del mapa de la família. Les entrades poden incloure llocs, rutes i regions que canvien.
-- Dates i xifres: aniversaris de naixement i de casament dels dos mesos següents, la família en números i un fitxer per al calendari del mòbil.
-- Desa vistes d'una branca. Imprimeix l'arbre en PDF en un sol full o repartit en diversos.
-- Clic dret a l'arbre: sobre una persona, per obrir-la, afegir un progenitor, una parella o un fill, o eliminar-la; sobre un espai buit, per afegir-hi algú o carregar un fitxer. Posa el cursor sobre una persona i tota la seva línia s'il·lumina.
-
-**Una pàgina per a cada familiar**
-- Un quadern: una pàgina principal per persona amb les altres pàgines a dins, una ruta de navegació sobre una pàgina niada, `@` per a persones i pàgines, i marques (sense verificar, font) al menú d'un paràgraf.
-- Un editor de blocs amb títols, fotos dins del text i enllaços a altres familiars, pàgines ordenades en un arbre que pots arrossegar, un índex de continguts i un índex de totes les pàgines.
-- Edita una pàgina amb altres i continua treballant sense connexió: dues o més persones escriuen a la mateixa pàgina, res del que s'ha escrit es perd si es cau la xarxa, i es desa sola quan la xarxa torna.
-- Un desat de confiança: un indicador a la barra principal, una llista de Recuperació als Ajustos, i una pàgina que es deixa oberta mentre el servidor s'actualitza conserva tot el que s'ha escrit.
-- Una vida en ordre, llegida de la fitxa: naixement, matrimoni, fills, fets i defunció, i els seus llocs en un mapa.
-- Versions discrepants d'una data o un lloc, cadascuna amb la seva font, de manera que res no se sobreescriu.
-- Fets amb camps propis (una unitat i un rang per al servei militar) i les persones presents en un esdeveniment amb el seu paper: padrins, testimonis, un sacerdot.
-- Fonts amb el número de registre, la data del document, una transcripció i l'arxiu que el conserva.
-- Etiqueta persones a les fotos, enregistra relats en veu o escriu el que algú t'ha explicat.
-- Imprimeix una persona o desa-la en PDF: vida, família, fets, biografia, relats i fonts en una o dues pàgines.
-- Cerca i fusiona fitxes duplicades, amb opció de desfer.
-
-**Per a tota la família**
-- Demana un relat amb fins a cinc preguntes, des de la fitxa de la persona de qui tracta. El familiar en tria una, respon i passa a la següent, i l'enregistrament espera a la fitxa que l'acceptis.
-- Rols de propietari, editor i lector. Els lectors suggereixen correccions perquè tu les acceptis.
-- L'assistent es desplaça al costat de l'arbre i es pot desactivar per a cada persona.
-- Inicia sessió amb Google, codi per correu, Telegram, Yandex ID o VK ID; cadascun s'activa als ajustos amb els seus passos a la pantalla. Consulta les [maneres d'iniciar sessió](docs/SIGN_IN.md).
-- Mantén fora de l'abast dels lectors una persona traspassada o un relat concret. Les adreces i els telèfons de les persones vives són només per als editors.
-- Un enllaç de només lectura, amb contrasenya opcional i data de caducitat.
-- Funciona al navegador, al mòbil o a l'ordinador. La interfície està disponible en anglès, castellà, català i rus, i en portuguès del Brasil, francès, alemany, italià, ucraïnès i polonès en versió beta. En els idiomes beta, les etiquetes de parentiu apareixen de moment en anglès. [Ajuda a revisar una traducció](docs/TRANSLATING.md). Una guia breu presenta l'aplicació a la primera visita.
-
-**Les teves dades continuen sent teves**
-- Un fitxer SQLite i una carpeta de fotos al teu servidor. Sense telemetria tret que tu ho triïs, i tancat als cercadors. L'única crida que el servidor fa per si mateix pregunta a GitHub si hi ha una versió nova, com a molt dues vegades al dia i sense res sobre el teu arxiu; `FOLKBRANCH_UPDATE_CHECK=off` l'atura. Comptar les instal·lacions està desactivat fins que el propietari premi **Compta'm** a Ajustos; envia vuit camps petits un cop al dia (sense noms, llocs ni contingut de l'arxiu, i sense desar cap adreça), i `FOLKBRANCH_TELEMETRY=off` o `DO_NOT_TRACK=1` l'atura per sempre: [què s'envia](docs/PRIVACY.md).
-- Importa GEDCOM 5.5.1 i 7.0, fitxers de Gramps (.gramps i Gramps XML), Excel, CSV, JSON i text sense format: afegeix a la família, fusiona amb les persones que ja hi són o reemplaça-ho tot, i porta les fotos juntament amb el fitxer. Exporta GEDCOM o una còpia completa de l'arxiu. [Passar des de Gramps o webtrees](docs/MOVING.md) està comprovat amb els seus propis tipus de fitxer.
-- El servidor copia la base de dades cada dia per si sol, i els ajustos indiquen quan ho va fer per última vegada.
-- Incorpora un cas de recerca des de la [habilitat de parentiu de l'ex-URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): el que es va provar passa a l'arbre, la resta queda com a nota.
-
-**En aquest dispositiu, si ho vols**
-- Els rostres de les fotos es troben i es reconeixen a partir dels que ja has etiquetat. Un nom apareix només quan tu el confirmes.
-- La veu es converteix en text per als relats i per parlar amb l'assistent, amb GigaAM per al rus o amb Whisper.
-- El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades.
-- El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
-
-![Tot l'arbre de la família en una pantalla, amb marques de genograma al costat dels retrats, línies de relació entre les persones i la llegenda oberta](docs/images/chart-en.png)
+- **Arbre genealògic.** Tria una persona per veure quin parentiu té amb les altres. Mostra només els avantpassats o els descendents, obre el ventall o segueix el camí entre dues persones. Desa la vista per tornar-hi.
+- **Impressió.** Desa l’arbre com a imatge o PDF. Un cop carregades les eines d’impressió, ho pots fer sense connexió.
+- **Dates i llocs.** Afegeix aniversaris al calendari del mòbil. Segueix al mapa una persona o diverses generacions any rere any. Si cerques Tsaritsyn, trobaràs Volgograd.
+- **Genograma.** Afegeix símbols al costat dels retrats i línies per indicar vincles estrets o conflictes. La llegenda explica l’arbre i el mapa. Els lectors no veuen les marques privades.
+- **Biografia.** Dedica pàgines als estudis, la feina i la família. Insereix fotos i fes servir `@` per enllaçar familiars i pàgines. Els canvis se sincronitzen quan recuperes la connexió.
+- **Esdeveniments i fonts.** Anota els testimonis d’un casament o els padrins d’una criatura. Conserva dates diferents amb les seves fonts. Imprimeix la fitxa o desa-la en PDF.
+- **Per a tota la família.** Demana un relat amb fins a cinc preguntes, des de la fitxa de la persona de qui tracta. El familiar en tria una, respon i passa a la següent, i l'enregistrament espera a la fitxa que l'acceptis. Rols de propietari, editor i lector. Els lectors suggereixen correccions perquè tu les acceptis. L'assistent es desplaça al costat de l'arbre i es pot desactivar per a cada persona. Inicia sessió amb Google, codi per correu, Telegram, Yandex ID o VK ID; cadascun s'activa als ajustos amb els seus passos a la pantalla. Consulta les [maneres d'iniciar sessió](docs/SIGN_IN.md). Mantén fora de l'abast dels lectors una persona traspassada o un relat concret. Les adreces i els telèfons de les persones vives són només per als editors. Un enllaç de només lectura, amb contrasenya opcional i data de caducitat. Funciona al navegador, al mòbil o a l'ordinador. La interfície està disponible en anglès, castellà, català i rus, i en portuguès del Brasil, francès, alemany, italià, ucraïnès i polonès en versió beta. En els idiomes beta, les etiquetes de parentiu apareixen de moment en anglès. [Ajuda a revisar una traducció](docs/TRANSLATING.md). Una guia breu presenta l'aplicació a la primera visita.
+- **El teu arxiu.** Tu conserves les dades i les fotos. El servidor fa una còpia diària de la base de dades. A la configuració pots baixar una còpia completa amb les fotos. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu.
+- **Importació i exportació.** Revisa les dades de [Gramps o webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON o text net abans d’importar-les. Combina registres amb fitxes existents o substitueix l’arbre. Exporta en GEDCOM 5.5.1.
+- **En aquest dispositiu, si ho vols.** Els rostres de les fotos es troben i es reconeixen a partir dels que ja has etiquetat. Un nom apareix només quan tu el confirmes. La veu es converteix en text per als relats i per parlar amb l'assistent, amb GigaAM per al rus o amb Whisper. El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades. El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
 
 <a id="how-it-compares"></a>
 ## Comparativa
@@ -164,14 +124,14 @@ Folkbranch és per a una família que guarda la seva història junta en un servi
 | | Folkbranch | Gramps Web | webtrees |
 |---|---|---|---|
 | **Posar-lo en marxa** | | | |
-| Què requereix | Una ordre en Mac o Linux, sense Docker. Un procés amb SQLite, uns 70 MB de memòria¹ | Docker Compose: l'aplicació, Celery i Valkey, o allotjament de pagament de Grampshub (des de 4 € al mes) | PHP i un servidor web, amb SQLite o una altra base de dades |
+| Què requereix | Una ordre a Mac o Linux, sense Docker. L’arxiu es queda al teu ordinador o servidor | Docker Compose: l'aplicació, Celery i Valkey, o allotjament de pagament de Grampshub (des de 4 € al mes) | PHP i un servidor web, amb SQLite o una altra base de dades |
 | **La família** | | | |
 | Els familiars s'hi afegeixen | ✓ Amb un enllaç, sense contrasenya ni correu. Després Google, codi per correu, Telegram, Yandex ID o VK ID, el que activis | Una contrasenya, o un servei d'accés que configuris | Un nom d'usuari i una contrasenya |
 | Llegir sense compte | ✓ Un enllaç, amb contrasenya i caducitat si vols | ✗ Cada lector inicia sessió | ✓ Pàgines públiques, obertes a tothom |
 | Un familiar explica un relat | ✓ Un enllaç amb les teves preguntes, un botó per parlar, sense compte. Tu el revises abans | Pujar un enregistrament fet en un altre lloc | Pujar un enregistrament fet en un altre lloc |
 | Una pàgina per a cada persona | ✓ Editor de blocs, fotos al text, enllaços a familiars | ✓ Notes amb format i imatges, i un blog | Notes i un bloc HTML |
 | Les edicions suggerides esperen revisió | ✓ De lectors i agents | ✗ Els col·laboradors afegeixen directament | ✓ Edicions moderades, configurades per usuari |
-| Historial i desfer | ✓ Qualsevol canvi, revertit des de la fitxa | ✓ Canvis comparats i desfets | En part: historial, i les edicions pendents es poden rebutjar |
+| Historial i desfer | ✓ La fitxa mostra qui ha fet cada canvi. Alguns canvis es poden desfer | ✓ Canvis comparats i desfets | En part: historial, i les edicions pendents es poden rebutjar |
 | Les persones vives, en privat | ✓ Al servidor, juntament amb qui o el que tu decideixis | ✓ Marques de privadesa als registres | ✓ Regles de privadesa, per persona i per parentiu |
 | Una còpia que no necessita res | ✓ Un fitxer HTML amb l'arbre, les fitxes i les fotos, sense les persones vives | Informes en PDF i HTML | Informes en PDF i HTML |
 | **IA, en les teves condicions** | | | |
@@ -187,8 +147,6 @@ Folkbranch és per a una família que guarda la seva història junta en un servi
 | ADN | ✗ | ✓ Coincidències, explorador de cromosomes, ADN-Y | Només guarda notes d'ADN |
 
 Comprovat el 6 de desembre de 2026 amb el codi i la documentació oficial: Gramps Web 26.11.3 amb la seva API 3.26, i webtrees 2.2.6. Els servidors i mòduls de tercers s'indiquen com a tals. «—» vol dir que no ho hem comprovat, no que hi falti. La documentació de cada projecte és la referència.
-
-¹ Mesura pròpia, amb un límit de 256 MB, 8 pujades, 40 visites a pàgines i una importació. No hem mesurat els altres amb la mateixa càrrega, així que no donem xifres per a ells.
 
 **Tria Gramps Web** si fas servir Gramps Desktop, necessites ADN o molts tipus d'informes, o vols que algú t'ho allotgi (Grampshub, un servei de pagament a part).
 **Tria webtrees** si publiques la teva recerca per a altres, necessites regles d'accés detallades, diversos arbres, mòduls o molts idiomes.
@@ -229,9 +187,9 @@ Encara no, i potser més endavant:
 cd ~/folkbranch && ./folkbranch connect
 ```
 
-Això crea una clau i connecta per MCP el Claude Code o el Codex que trobi al teu ordinador. Per a Cursor, Windsurf i altres, l'aplicació et dona el text exacte per enganxar a **Ajustos → IA → Servidor MCP i tokens d'accés**.
+Això crea una clau i connecta per MCP el Claude Code o el Codex que trobi al teu ordinador. Per a Cursor, Windsurf i altres, l'aplicació et dona el text exacte per enganxar a **Ajustos → Programes externs**.
 
-Després demana al teu agent alguna cosa com *"Find what is missing in the archive and suggest sources"*. Cada edició proposada es mostra amb paraules, i tu l'acceptes o la rebutges. Un assistent opcional dins de l'aplicació fa servir la teva pròpia clau d'OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek o Moonshot (Kimi). Mostra els models que el servei realment té, recomana models barats que hem provat ([resultats](docs/MODEL_BENCHMARK.md)), pot quedar-se sol amb els més recents i, si el servei retira un model, un altre ocupa el seu lloc. Els rols i les eines són a la [guia d'agents](docs/AGENTS.md).
+Cada edició proposada es mostra amb paraules, i tu l'acceptes o la rebutges. Un assistent opcional dins de l'aplicació fa servir la teva pròpia clau d'OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek o Moonshot (Kimi). Mostra els models que el servei realment té, recomana models barats que hem provat ([resultats](docs/MODEL_BENCHMARK.md)), pot quedar-se sol amb els més recents i, si el servei retira un model, un altre ocupa el seu lloc. Els rols i les eines són a la [guia d'agents](docs/AGENTS.md).
 
 <a id="faq"></a>
 ## Preguntes freqüents
@@ -243,32 +201,19 @@ Sí, amb llicència AGPL-3.0. Només pagues el teu propi servidor, si en fas ser
 No. La teva IA pot instal·lar-lo a l'ordinador que ja fas servir, o ho fa una sola ordre, i l'obres al navegador. Només cal un servidor si els familiars han d'accedir a l'arxiu des de qualsevol lloc, i la mateixa ordre o la teva IA també ho configura.
 
 **Puc portar el meu arbre des d'Ancestry, MyHeritage o Gramps?**
-Sí, si el servei exporta GEDCOM. Folkbranch mostra el que conté el fitxer abans de canviar res. GEDCOM porta persones, vincles, esdeveniments i fonts, però no les fotos en si: deixa anar les imatges juntament amb el fitxer i s'associaran a les persones correctes. Consulta [passar des de Gramps o webtrees](docs/MOVING.md).
+Sí, si el servei exporta en GEDCOM. Pots revisar el fitxer abans d’importar-lo. GEDCOM inclou persones, relacions i esdeveniments, sense pàgines ni fotos. Arrossega les fotos amb el fitxer per vincular-les a cada persona. La còpia completa de Folkbranch ho inclou tot.
 
 **Qui pot veure les dades de la meva família?**
 Poden iniciar sessió les persones que convides. Un enllaç de només lectura vàlid també dona accés al contingut que aquest enllaç permet, incloses les fotos. El lloc està tancat als cercadors i els lectors no veuen els familiars vius.
 
 **Surt res del meu servidor?**
-El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. El recompte anònim d'instal·lacions està desactivat tret que el propietari l'activi ([què envia exactament](docs/PRIVACY.md)). Connectar un proveïdor d'IA li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
+El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu. Connectar un proveïdor d'IA li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
 
 **Què necessita per funcionar?**
-Un Mac o un ordinador amb Linux, o un servidor Linux compatible amb systemd i 512 MB de memòria. L'aplicació en si es va mantenir prop de 130 MB en una prova amb una família de 1000 persones i 20 usuaris mirant a la vegada.
+Un Mac o un ordinador amb Linux, o un servidor Linux compatible amb systemd i 512 MB de memòria.
 
 **Com en faig una còpia de seguretat?**
 El servidor copia la base de dades per si sol cada dia i en conserva les set últimes, i també abans de cada actualització que la canviï. Aquestes còpies són al mateix disc, així que descarrega a més una còpia completa a **Ajustos → Dades i còpies de seguretat**, o executa `./folkbranch backup`, i guarda-la en un altre lloc.
-
-## Documentació
-
-- [Traduccions](docs/TRANSLATING.md): revisar o millorar un idioma
-- [Passar des d'una altra aplicació](docs/MOVING.md): importacions de GEDCOM i Gramps
-- [Autoallotjament](docs/SELF_HOSTING.md): instal·lació, servidors, dominis, Railway, còpies de seguretat, actualitzacions
-- [Maneres d'iniciar sessió](docs/SIGN_IN.md): Google, codi per correu, Telegram, Yandex ID i VK ID
-- [Agents](docs/AGENTS.md): claus, rols, l'assistent
-- [IA i formats](docs/AI_AND_FORMATS.md): eines MCP, API REST, el format de text, GEDCOM
-- [Proves de models](docs/MODEL_BENCHMARK.md): quins models d'assistent es van provar i com els va anar
-- [Arquitectura](docs/ARCHITECTURE.md): com està construït i per què
-- [Publicació de versions](docs/RELEASING.md): com es tria una versió i es publica
-- [Full de ruta](docs/ROADMAP.md) i [registre de canvis](CHANGELOG.md)
 
 ## Com contribuir
 
@@ -276,8 +221,16 @@ El servidor copia la base de dades per si sol cada dia i en conserva les set úl
 pnpm install && pnpm dev
 ```
 
-L'aplicació s'obre a http://localhost:3417 amb les seves dades a `./data`. `main` és el que es publica, i el treball va a `develop`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Has trobat una vulnerabilitat? Consulta [SECURITY.md](SECURITY.md).
+L'aplicació s'obre a http://localhost:3417 amb les seves dades a `./data`. `main` és el que es publica, i el treball va a `develop`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Has trobat una vulnerabilitat? Consulta [SECURITY.md](SECURITY.md). [Publicació de versions](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Com citar Folkbranch
+
+Arkhipov, Daniel (2026-12-13). *Folkbranch* 1.11.0. [Versió oficial](https://github.com/danarkhipov/folkbranch/releases/tag/v1.11.0).
+
+Per als gestors bibliogràfics fes servir [CITATION.cff](CITATION.cff). Si has fet servir una altra versió, indica’n l’etiqueta i la data de publicació.
 
 ## Llicència
+
+Consulta [NOTICE](NOTICE) per a les condicions addicionals de la secció 7 de l’AGPL i [TRADEMARKS.md](TRADEMARKS.md) per al nom dels projectes derivats.
 
 [AGPL-3.0](LICENSE). Els noms d'empreses i productes i els logotips de l'aplicació pertanyen als seus propietaris i només indiquen a quin servei es refereixen.

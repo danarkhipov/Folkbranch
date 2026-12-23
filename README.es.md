@@ -7,7 +7,7 @@
 
 # Folkbranch: software gratuito de árbol genealógico en tu propio servidor
 
-*Esta es una traducción del README en inglés. Si hay alguna diferencia, vale lo que dice el original en inglés ([README.md](README.md)).*
+Las fuentes oficiales son [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) y [folkbranch.com](https://folkbranch.com/). Los repositorios homónimos de otras cuentas son copias. Comprueba la etiqueta en [Releases](https://github.com/danarkhipov/folkbranch/releases) y compara el SHA-256 del archivo con el que figura en el fichero `.sha256` adjunto.
 
 **Construye tu árbol genealógico, guarda las fotos antiguas y conserva los relatos en voz de tus familiares, en un archivo privado que controla tu familia.**
 
@@ -15,7 +15,7 @@ Invita a tus familiares con un enlace. Ellos miran el árbol desde el móvil y e
 
 <div align="center">
 
-[Sitio web](https://folkbranch.com) · [Empezar](#install) · [Ver el recorrido](docs/images/demo.gif) · [Versiones](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Sitio web](https://folkbranch.com/es/) · [Empezar](#install) · [Ver el recorrido](docs/images/demo.gif) · [Versiones](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Idiomas del README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · **Español** · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Ayuda a traducir](docs/TRANSLATING.md)
 
@@ -59,12 +59,12 @@ El instalador nativo para servidor requiere systemd y los puertos 80 y 443 acces
 Pega esta línea en tu agente:
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Instala Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Lee la guía de instalación abierta de este repositorio, te pregunta si quieres instalarlo en este ordenador o en un servidor, lo instala, abre el archivo y se conecta por sí mismo. Se detiene antes de cualquier paso que requiera tu contraseña o dinero.
 
-En **Claude Code** también puedes añadir el plugin y luego pedir *"Install Folkbranch"*:
+En **Claude Code** también puedes añadir el plugin y luego pedir *"Instala Folkbranch"*:
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -80,7 +80,7 @@ En **Claude Code** también puedes añadir el plugin y luego pedir *"Install Fol
 
 </details>
 
-Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento](docs/SELF_HOSTING.md). Funciona con unos 70 MB de memoria.
+Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento](docs/SELF_HOSTING.md).
 
 ![Abrir la ficha de un familiar, ponerle un marcador, trazar una línea de relación en el árbol, ver ambas cosas en el historial y la familia en un mapa](docs/images/demo.gif)
 
@@ -100,61 +100,21 @@ Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento]
 - **Las personas vivas siguen siendo privadas.** Los lectores, los invitados y los agentes de solo lectura nunca ven a los familiares vivos, ni a nadie ni ningún relato que decidas mantener privado. Lo garantiza el servidor, no la página.
 - **Marca lo que lleva una familia, como hace un genograma.** Marcadores en las personas y líneas que muestran cómo se llevan dos personas, con sus propias reglas de privacidad y una sola leyenda que los explica.
 - **Escribe una página junto a otros.** Dos o más personas pueden escribir en la misma página y ver los cursores de las demás, y nada de lo escrito se pierde si se cae la red.
-- **Revisa el historial.** Consulta los cambios y deshaz las ediciones compatibles. Las fechas que no coinciden conservan sus fuentes lado a lado.
+- Abre **Historial de cambios** en la ficha para ver quién cambió una fecha. Si aparece **Deshacer**, puedes recuperar el dato anterior. Cada versión conserva su fuente.
 
 <a id="features"></a>
 ## Funciones
 
-**El árbol**
-- Todas las generaciones en una pantalla, con cada familiar nombrado desde la persona que abres.
-- Añade un familiar desde cualquier lado de una ficha, o arrastra una línea entre dos personas. Arrastra cualquiera de los extremos de una línea para moverla, o arrastra el tirador de un hijo hasta un progenitor, o hasta el punto entre dos progenitores, para cambiar de quién es hijo.
-- Uniones e hijos dibujados como en un genograma: las parejas no casadas con línea discontinua, un divorcio con dos barras, una separación con una, y los hijos adoptados, acogidos y de otra relación, cada uno con su propio estilo, con una leyenda en el árbol.
-- Marcadores de genograma en las personas, de un catálogo de 80 o propios con cualquier icono, color o imagen, cada uno con años, una nota y una fuente, y líneas de relación entre dos personas (40 tipos: cercana, cortada, de conflicto, de cuidado y más). Traza una línea manteniendo pulsada Alt y arrastrando entre dos personas. Las delicadas quedan ocultas para los lectores, y una sola leyenda explica el árbol y el mapa.
-- Capas del árbol: activa y desactiva los marcadores, las líneas, la leyenda, las fotos, los años y los nombres de parentesco. La impresión y la imagen llevan los marcadores, las líneas y la leyenda, y pueden llevar una pequeña clave enmarcada.
-- Mira cómo se relacionan dos personas y el camino que las une.
-- Un abanico de antepasados para cualquiera: toda la línea en una sola imagen.
-- Lugares con aquello de lo que formaban parte, sus nombres antiguos y un punto en el mapa, de modo que buscar el nombre histórico de un lugar encuentra a las personas asociadas con su nombre posterior.
-- La familia en un mapa, año por año: pulsa Reproducir y las personas se mueven entre los lugares de su vida; sigue el recorrido completo de una persona, o la línea desde un antepasado hasta ti. El mapa viene incluido en la aplicación, así que no pide nada a otro servidor.
-- Una crónica añade entradas fechadas junto al mapa de la familia. Las entradas pueden incluir lugares, rutas y regiones cambiantes.
-- Fechas y cifras: cumpleaños y aniversarios de los dos próximos meses, la familia en números y un archivo para el calendario del móvil.
-- Guarda vistas de una rama. Imprime el árbol en PDF en una sola hoja o repartido en varias.
-- Clic derecho en el árbol: sobre una persona, para abrirla, añadir un progenitor, una pareja o un hijo, o eliminarla; sobre un espacio vacío, para añadir a alguien ahí o cargar un archivo. Pasa el cursor sobre una persona y toda su línea se ilumina.
-
-**Una página para cada familiar**
-- Un cuaderno: una página principal por persona con las demás páginas dentro, una ruta de navegación sobre una página anidada, `@` para personas y páginas, y marcas (sin verificar, fuente) en el menú de un párrafo.
-- Un editor de bloques con títulos, fotos dentro del texto y enlaces a otros familiares, páginas ordenadas en un árbol que puedes arrastrar, un índice de contenidos y un índice de todas las páginas.
-- Edita una página entre varios y sigue trabajando sin conexión: dos o más personas escriben en la misma página, nada de lo escrito se pierde si se cae la red, y se guarda sola cuando la red vuelve.
-- Un guardado de fiar: un indicador en la barra principal, una lista de Recuperación en Ajustes, y una página que se deja abierta mientras el servidor se actualiza conserva todo lo escrito.
-- Una vida en orden, leída de la ficha: nacimiento, matrimonio, hijos, hechos y fallecimiento, y sus lugares en un mapa.
-- Versiones discrepantes de una fecha o un lugar, cada una con su fuente, de modo que nada se sobrescribe.
-- Hechos con campos propios (una unidad y un rango para el servicio militar) y las personas presentes en un suceso con su papel: padrinos, testigos, un sacerdote.
-- Fuentes con el número de registro, la fecha del documento, una transcripción y el archivo que lo conserva.
-- Etiqueta a personas en las fotos, graba relatos en voz o escribe lo que alguien te contó.
-- Imprime a una persona o guárdala en PDF: vida, familia, hechos, biografía, relatos y fuentes en una o dos páginas.
-- Busca y une fichas duplicadas, con opción de deshacer.
-
-**Para toda la familia**
-- Pide un relato con hasta cinco preguntas, desde la ficha de la persona de la que trata. El familiar elige una, responde y pasa a la siguiente, y la grabación espera en la ficha a que la aceptes.
-- Funciones de propietario, editor y lector. Los lectores sugieren correcciones para que tú las aceptes.
-- El asistente se desliza junto al árbol y se puede desactivar para cada persona.
-- Inicia sesión con Google, código por correo, Telegram, Yandex ID o VK ID; cada uno se activa en los ajustes con sus pasos en pantalla. Consulta las [formas de iniciar sesión](docs/SIGN_IN.md).
-- Mantén fuera del alcance de los lectores a una persona fallecida o un relato concreto. Las direcciones y los teléfonos de las personas vivas son solo para editores.
-- Un enlace de solo lectura, con contraseña opcional y fecha de caducidad.
-- Funciona en el navegador, en el móvil o en el ordenador. La interfaz está disponible en inglés, español, catalán y ruso, y en portugués de Brasil, francés, alemán, italiano, ucraniano y polaco en versión beta. En los idiomas beta, las etiquetas de parentesco aparecen por ahora en inglés. [Ayuda a revisar una traducción](docs/TRANSLATING.md). Una guía breve presenta la aplicación en la primera visita.
-
-**Tus datos siguen siendo tuyos**
-- Un archivo SQLite y una carpeta de fotos en tu servidor. Sin telemetría salvo que tú la elijas, y cerrado a los buscadores. La única llamada que el servidor hace por sí mismo pregunta a GitHub si hay una versión nueva, como mucho dos veces al día y sin nada sobre tu archivo; `FOLKBRANCH_UPDATE_CHECK=off` la detiene. Contar las instalaciones está desactivado hasta que el propietario pulse **Cuéntame** en Ajustes; envía ocho campos pequeños una vez al día (sin nombres, lugares ni contenido del archivo, y sin guardar ninguna dirección), y `FOLKBRANCH_TELEMETRY=off` o `DO_NOT_TRACK=1` lo detiene para siempre: [qué se envía](docs/PRIVACY.md).
-- Importa GEDCOM 5.5.1 y 7.0, archivos de Gramps (.gramps y Gramps XML), Excel, CSV, JSON y texto sin formato: añade a la familia, únelos con las personas que ya están o reemplaza todo, y trae las fotos junto con el archivo. Exporta GEDCOM o una copia completa del archivo. [Pasar desde Gramps o webtrees](docs/MOVING.md) está comprobado con sus propios tipos de archivo.
-- El servidor copia la base de datos cada día por sí solo, y los ajustes indican cuándo lo hizo por última vez.
-- Incorpora un caso de investigación desde la [habilidad de parentesco de la ex-URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): lo que se probó pasa al árbol, el resto queda como nota.
-
-**En este dispositivo, si lo quieres**
-- Los rostros de las fotos se encuentran y reconocen a partir de los que ya etiquetaste. Un nombre aparece solo cuando tú lo confirmas.
-- La voz se convierte en texto para los relatos y para hablar con el asistente, con GigaAM para ruso o con Whisper.
-- El propietario puede conectar un servicio de voz para que los editores elijan dictar con él. El audio se envía al proveedor elegido, y se aplican sus políticas de conservación de datos.
-- El reconocimiento facial y la transcripción pueden ejecutarse en local. Si un editor elige un servicio en la nube configurado, las fotos o el audio se envían a ese proveedor. Consulta [IA y formatos](docs/AI_AND_FORMATS.md).
-
-![Todo el árbol de la familia en una pantalla, con marcadores de genograma junto a los retratos, líneas de relación entre las personas y la leyenda abierta](docs/images/chart-en.png)
+- **Árbol genealógico.** Elige a una persona para ver su parentesco con las demás. Muestra solo sus antepasados o descendientes, abre el abanico o sigue el camino entre dos personas. Guarda la vista para volver a ella.
+- **Impresión.** Guarda el árbol como imagen o PDF. Una vez cargadas las herramientas de impresión, puedes hacerlo sin conexión.
+- **Fechas y lugares.** Añade cumpleaños y aniversarios al calendario del móvil. Sigue en el mapa a una persona o a varias generaciones año a año. Si buscas Tsaritsyn, encontrarás Volgogrado.
+- **Genograma.** Añade símbolos junto a los retratos y líneas para indicar vínculos estrechos o conflictos. La leyenda explica el árbol y el mapa. Los lectores no ven las marcas privadas.
+- **Biografía.** Dedica páginas a los estudios, el trabajo y la familia. Inserta fotos y usa `@` para enlazar a familiares y páginas. Los cambios se sincronizan al recuperar la conexión.
+- **Acontecimientos y fuentes.** Anota los testigos de una boda o los padrinos de un niño. Guarda fechas distintas con sus fuentes. Imprime la ficha o guárdala en PDF.
+- **Para toda la familia.** Pide un relato con hasta cinco preguntas, desde la ficha de la persona de la que trata. El familiar elige una, responde y pasa a la siguiente, y la grabación espera en la ficha a que la aceptes. Funciones de propietario, editor y lector. Los lectores sugieren correcciones para que tú las aceptes. El asistente se desliza junto al árbol y se puede desactivar para cada persona. Inicia sesión con Google, código por correo, Telegram, Yandex ID o VK ID; cada uno se activa en los ajustes con sus pasos en pantalla. Consulta las [formas de iniciar sesión](docs/SIGN_IN.md). Mantén fuera del alcance de los lectores a una persona fallecida o un relato concreto. Las direcciones y los teléfonos de las personas vivas son solo para editores. Un enlace de solo lectura, con contraseña opcional y fecha de caducidad. Funciona en el navegador, en el móvil o en el ordenador. La interfaz está disponible en inglés, español, catalán y ruso, y en portugués de Brasil, francés, alemán, italiano, ucraniano y polaco en versión beta. En los idiomas beta, las etiquetas de parentesco aparecen por ahora en inglés. [Ayuda a revisar una traducción](docs/TRANSLATING.md). Una guía breve presenta la aplicación en la primera visita.
+- **Tu archivo.** Tú guardas los datos y las fotos. El servidor copia la base de datos a diario. En Ajustes puedes descargar una copia completa con las fotos. Solo con permiso del propietario se envía un [resumen diario de uso](docs/PRIVACY.md), sin nombres, lugares ni contenido del archivo.
+- **Importación y exportación.** Revisa los datos de [Gramps o webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON o texto sin formato antes de importarlos. Combina registros con fichas existentes o sustituye el árbol. Exporta en GEDCOM 5.5.1.
+- **En este dispositivo, si lo quieres.** Los rostros de las fotos se encuentran y reconocen a partir de los que ya etiquetaste. Un nombre aparece solo cuando tú lo confirmas. La voz se convierte en texto para los relatos y para hablar con el asistente, con GigaAM para ruso o con Whisper. El propietario puede conectar un servicio de voz para que los editores elijan dictar con él. El audio se envía al proveedor elegido, y se aplican sus políticas de conservación de datos. El reconocimiento facial y la transcripción pueden ejecutarse en local. Si un editor elige un servicio en la nube configurado, las fotos o el audio se envían a ese proveedor. Consulta [IA y formatos](docs/AI_AND_FORMATS.md).
 
 <a id="how-it-compares"></a>
 ## Comparativa
@@ -164,14 +124,14 @@ Folkbranch es para una familia que guarda su historia junta en un servidor propi
 | | Folkbranch | Gramps Web | webtrees |
 |---|---|---|---|
 | **Ponerlo en marcha** | | | |
-| Qué requiere | Un comando en Mac o Linux, sin Docker. Un proceso con SQLite, unos 70 MB de memoria¹ | Docker Compose: la aplicación, Celery y Valkey, o alojamiento de pago de Grampshub (desde 4 € al mes) | PHP y un servidor web, con SQLite u otra base de datos |
+| Qué requiere | Un comando en Mac o Linux, sin Docker. El archivo se queda en tu ordenador o servidor | Docker Compose: la aplicación, Celery y Valkey, o alojamiento de pago de Grampshub (desde 4 € al mes) | PHP y un servidor web, con SQLite u otra base de datos |
 | **La familia** | | | |
 | Los familiares se unen | ✓ Con un enlace, sin contraseña ni correo. Después Google, código por correo, Telegram, Yandex ID o VK ID, el que actives | Una contraseña, o un servicio de acceso que configures | Un nombre de usuario y una contraseña |
 | Leer sin cuenta | ✓ Un enlace, con contraseña y caducidad si quieres | ✗ Cada lector inicia sesión | ✓ Páginas públicas, abiertas a cualquiera |
 | Un familiar cuenta un relato | ✓ Un enlace con tus preguntas, un botón para hablar, sin cuenta. Tú lo revisas antes | Subir una grabación hecha en otro sitio | Subir una grabación hecha en otro sitio |
 | Una página para cada persona | ✓ Editor de bloques, fotos en el texto, enlaces a familiares | ✓ Notas con formato e imágenes, y un blog | Notas y un bloque HTML |
 | Las ediciones sugeridas esperan revisión | ✓ De lectores y agentes | ✗ Los colaboradores añaden directamente | ✓ Ediciones moderadas, configuradas por usuario |
-| Historial y deshacer | ✓ Cualquier cambio, revertido desde la ficha | ✓ Cambios comparados y deshechos | En parte: historial, y las ediciones pendientes se pueden rechazar |
+| Historial y deshacer | ✓ La ficha muestra quién hizo cada cambio. Algunos cambios se pueden deshacer | ✓ Cambios comparados y deshechos | En parte: historial, y las ediciones pendientes se pueden rechazar |
 | Las personas vivas, en privado | ✓ En el servidor, junto con quien o lo que tú decidas | ✓ Marcas de privacidad en los registros | ✓ Reglas de privacidad, por persona y por parentesco |
 | Una copia que no necesita nada | ✓ Un archivo HTML con el árbol, las fichas y las fotos, sin las personas vivas | Informes en PDF y HTML | Informes en PDF y HTML |
 | **IA, en tus condiciones** | | | |
@@ -187,8 +147,6 @@ Folkbranch es para una familia que guarda su historia junta en un servidor propi
 | ADN | ✗ | ✓ Coincidencias, explorador de cromosomas, ADN-Y | Solo guarda notas de ADN |
 
 Comprobado el 6 de diciembre de 2026 con el código y la documentación oficial: Gramps Web 26.11.3 con su API 3.26, y webtrees 2.2.6. Los servidores y módulos de terceros se indican como tales. «—» significa que no lo hemos comprobado, no que falte. La documentación de cada proyecto es la referencia.
-
-¹ Medición propia, con un límite de 256 MB, 8 subidas, 40 visitas a páginas y una importación. No hemos medido los demás con la misma carga, así que no damos cifras para ellos.
 
 **Elige Gramps Web** si usas Gramps Desktop, necesitas ADN o muchos tipos de informes, o quieres que alguien lo aloje por ti (Grampshub, un servicio de pago aparte).
 **Elige webtrees** si publicas tu investigación para otros, necesitas reglas de acceso detalladas, varios árboles, módulos o muchos idiomas.
@@ -229,9 +187,9 @@ Todavía no, y quizá más adelante:
 cd ~/folkbranch && ./folkbranch connect
 ```
 
-Esto crea una clave y conecta por MCP el Claude Code o el Codex que encuentre en tu ordenador. Para Cursor, Windsurf y otros, la aplicación te da el texto exacto para pegar en **Ajustes → IA → Servidor MCP y tokens de acceso**.
+Esto crea una clave y conecta por MCP el Claude Code o el Codex que encuentre en tu ordenador. Para Cursor, Windsurf y otros, la aplicación te da el texto exacto para pegar en **Ajustes → Programas externos**.
 
-Luego pídele a tu agente algo como *"Find what is missing in the archive and suggest sources"*. Cada edición propuesta se muestra con palabras, y tú la aceptas o la rechazas. Un asistente opcional dentro de la aplicación usa tu propia clave de OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek o Moonshot (Kimi). Muestra los modelos que el servicio realmente tiene, recomienda modelos baratos que hemos probado ([resultados](docs/MODEL_BENCHMARK.md)), puede quedarse solo con los más recientes y, si el servicio retira un modelo, otro ocupa su lugar. Los roles y las herramientas están en la [guía de agentes](docs/AGENTS.md).
+Cada edición propuesta se muestra con palabras, y tú la aceptas o la rechazas. Un asistente opcional dentro de la aplicación usa tu propia clave de OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek o Moonshot (Kimi). Muestra los modelos que el servicio realmente tiene, recomienda modelos baratos que hemos probado ([resultados](docs/MODEL_BENCHMARK.md)), puede quedarse solo con los más recientes y, si el servicio retira un modelo, otro ocupa su lugar. Los roles y las herramientas están en la [guía de agentes](docs/AGENTS.md).
 
 <a id="faq"></a>
 ## Preguntas frecuentes
@@ -243,32 +201,19 @@ Sí, con licencia AGPL-3.0. Solo pagas tu propio servidor, si usas uno. El asist
 No. Tu IA puede instalarlo en el ordenador que ya usas, o lo hace un solo comando, y lo abres en el navegador. Solo hace falta un servidor si los familiares deben acceder al archivo desde cualquier lugar, y el mismo comando o tu IA también lo configura.
 
 **¿Puedo llevar mi árbol desde Ancestry, MyHeritage o Gramps?**
-Sí, si el servicio exporta GEDCOM. Folkbranch muestra lo que contiene el archivo antes de cambiar nada. GEDCOM lleva personas, vínculos, sucesos y fuentes, pero no las fotos en sí: suelta las imágenes junto con el archivo y se asociarán a las personas correctas. Consulta [pasar desde Gramps o webtrees](docs/MOVING.md).
+Sí, si el servicio exporta en GEDCOM. Puedes revisar el archivo antes de importarlo. GEDCOM incluye personas, relaciones y acontecimientos, sin páginas ni fotos. Arrastra las fotos junto con el archivo para vincularlas a cada persona. La copia completa de Folkbranch lo incluye todo.
 
 **¿Quién puede ver los datos de mi familia?**
 Pueden iniciar sesión las personas que invitas. Un enlace de solo lectura válido también da acceso al contenido que ese enlace permite, incluidas las fotos. El sitio está cerrado a los buscadores y los lectores no ven a los familiares vivos.
 
 **¿Sale algo de mi servidor?**
-El servidor consulta GitHub para ver si hay versiones nuevas, salvo que `FOLKBRANCH_UPDATE_CHECK=off`. El recuento anónimo de instalaciones está desactivado salvo que el propietario lo active ([qué envía exactamente](docs/PRIVACY.md)). Conectar un proveedor de IA le envía lo que lee el asistente. Cuando se elige, la voz en la nube envía el audio a su proveedor, y el reconocimiento facial en la nube envía la foto y los rostros etiquetados. Un modelo local se descarga en el navegador cuando se pide. El mapa de la familia viene incluido en la aplicación. La pantalla de Lugares puede cargar un mapa de OpenStreetMap, que ve la zona mostrada en pantalla.
+El servidor consulta GitHub para ver si hay versiones nuevas, salvo que `FOLKBRANCH_UPDATE_CHECK=off`. Solo con permiso del propietario se envía un [resumen diario de uso](docs/PRIVACY.md), sin nombres, lugares ni contenido del archivo. Conectar un proveedor de IA le envía lo que lee el asistente. Cuando se elige, la voz en la nube envía el audio a su proveedor, y el reconocimiento facial en la nube envía la foto y los rostros etiquetados. Un modelo local se descarga en el navegador cuando se pide. El mapa de la familia viene incluido en la aplicación. La pantalla de Lugares puede cargar un mapa de OpenStreetMap, que ve la zona mostrada en pantalla.
 
 **¿Qué necesita para funcionar?**
-Un Mac o un ordenador con Linux, o un servidor Linux compatible con systemd y 512 MB de memoria. La propia aplicación se mantuvo cerca de 130 MB en una prueba con una familia de 1000 personas y 20 usuarios viendo a la vez.
+Un Mac o un ordenador con Linux, o un servidor Linux compatible con systemd y 512 MB de memoria.
 
 **¿Cómo hago una copia de seguridad?**
 El servidor copia la base de datos por sí solo cada día y conserva las últimas siete, y también antes de cada actualización que la cambie. Esas copias están en el mismo disco, así que descarga además una copia completa en **Ajustes → Datos y copias de seguridad**, o ejecuta `./folkbranch backup`, y guárdala en otro sitio.
-
-## Documentación
-
-- [Traducciones](docs/TRANSLATING.md): revisar o mejorar un idioma
-- [Pasar desde otra aplicación](docs/MOVING.md): importaciones de GEDCOM y Gramps
-- [Autoalojamiento](docs/SELF_HOSTING.md): instalación, servidores, dominios, Railway, copias de seguridad, actualizaciones
-- [Formas de iniciar sesión](docs/SIGN_IN.md): Google, código por correo, Telegram, Yandex ID y VK ID
-- [Agentes](docs/AGENTS.md): claves, roles, el asistente
-- [IA y formatos](docs/AI_AND_FORMATS.md): herramientas MCP, API REST, el formato de texto, GEDCOM
-- [Pruebas de modelos](docs/MODEL_BENCHMARK.md): qué modelos de asistente se probaron y cómo les fue
-- [Arquitectura](docs/ARCHITECTURE.md): cómo está construido y por qué
-- [Publicación de versiones](docs/RELEASING.md): cómo se elige una versión y se publica
-- [Hoja de ruta](docs/ROADMAP.md) y [registro de cambios](CHANGELOG.md)
 
 ## Cómo contribuir
 
@@ -276,8 +221,16 @@ El servidor copia la base de datos por sí solo cada día y conserva las última
 pnpm install && pnpm dev
 ```
 
-La aplicación se abre en http://localhost:3417 con sus datos en `./data`. `main` es lo que se publica, y el trabajo va a `develop`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). ¿Has encontrado una vulnerabilidad? Consulta [SECURITY.md](SECURITY.md).
+La aplicación se abre en http://localhost:3417 con sus datos en `./data`. `main` es lo que se publica, y el trabajo va a `develop`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). ¿Has encontrado una vulnerabilidad? Consulta [SECURITY.md](SECURITY.md). [Publicación de versiones](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Cómo citar Folkbranch
+
+Arkhipov, Daniel (2026-12-13). *Folkbranch* 1.11.0. [Versión oficial](https://github.com/danarkhipov/folkbranch/releases/tag/v1.11.0).
+
+Para los gestores bibliográficos usa [CITATION.cff](CITATION.cff). Si usaste otra versión, indica su etiqueta y fecha de publicación.
 
 ## Licencia
+
+Consulta [NOTICE](NOTICE) para las condiciones adicionales de la sección 7 de la AGPL y [TRADEMARKS.md](TRADEMARKS.md) para el nombre de los proyectos derivados.
 
 [AGPL-3.0](LICENSE). Los nombres de empresas y productos y los logotipos de la aplicación pertenecen a sus propietarios y solo indican a qué servicio se refieren.
