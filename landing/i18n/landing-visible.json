@@ -1467,10 +1467,6 @@
     "en": "Your archive online with persistent storage. Railway may charge for hosting.",
     "es": "Tu archivo en Internet con almacenamiento persistente. Railway puede ser de pago."
   },
-  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": {
-    "en": "Folkbranch began as a personal family archive. Today it is an open-source project made together by people from different countries. They translate the interface, find bugs and help add features.",
-    "es": "Folkbranch comenzó como un archivo familiar personal. Hoy es un proyecto de código abierto creado por personas de distintos países. Traducen la interfaz, detectan errores y ayudan a añadir funciones."
-  },
   "Установка через агента": {
     "en": "Installing with an agent",
     "es": "Instalación con un agente",
@@ -1673,5 +1669,10 @@
   "Folkbranch — бесплатная программа для семейного древа и архива. Фото, документы и рассказы родных на своём компьютере или сервере, доступ по ссылке без регистрации.": {
     "en": "Folkbranch is free, open-source family tree software for your own computer or server. Keep photos, documents and voice stories; relatives view the tree by link.",
     "es": "Folkbranch es un programa gratuito de árbol genealógico para tu ordenador o servidor. Guarda fotos y documentos; tu familia lo ve con un enlace, sin registrarse."
+  },
+  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Любой может сообщить об ошибке, предложить перевод или помочь добавить новые возможности.": {
+    "en": "Folkbranch began as a private family archive. Today it is an open-source project. Anyone can report a bug, offer a translation or help add new features.",
+    "es": "Folkbranch empezó como un archivo familiar privado. Hoy es un proyecto de código abierto. Cualquiera puede informar de un error, proponer una traducción o ayudar a añadir funciones.",
+    "en_reviewed": true
   }
 }

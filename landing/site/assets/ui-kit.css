@@ -358,3 +358,10 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .itabs .itab-panel .command-line code,.canvas .m10 .itabs .itab-panel .command-line #c-mac{overflow-wrap:break-word!important;word-break:normal!important}
 @container view (max-width:420px){.canvas .itabs .itab-panel .command-line code,.canvas .m10 .itabs .itab-panel .command-line #c-mac{font-size:12px!important}}
 .canvas .tech p.lazyNote{box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important}
+
+/* Phone map: the family's region fills the frame, so names and faces can be read. Geometry is unchanged. */
+@container view (max-width:600px){
+ .canvas .journey .atlas{transform:scale(1.15);transform-origin:52% 45%;clip-path:inset(6% 6% 7% 7%);margin-block:-3% -4%}
+ .canvas .journey .atlas text{font-size:26px}
+ .canvas .journey .atlas svg>text:last-of-type,.canvas .journey .atlas svg>line:last-of-type{display:none}
+}

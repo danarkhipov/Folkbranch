@@ -396,7 +396,6 @@
   "Установить самостоятельно": "Instal·la’l pel teu compte",
   "Команда для терминала на Mac и Linux": "Ordre de terminal per a Mac i Linux",
   "Архив в интернете с постоянным хранилищем. Railway может быть платным.": "El teu arxiu en línia amb emmagatzematge persistent. Railway pot ser de pagament.",
-  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": "Folkbranch va néixer com un arxiu familiar personal. Avui és un projecte de codi obert en què col·laboren persones de diversos països. Tradueixen la interfície, detecten errors i ajuden a afegir funcions.",
   "Промпт скопирован": "Instruccions copiades",
   "Установка через агента": "Instal·lació amb un agent",
   "Mac и Linux": "Mac i Linux",
@@ -438,5 +437,6 @@
   "Я перепробовал с десяток программ: в одной нравилась генограмма, но не дизайн; в другой было удобно разбирать старые фотографии, но неудобно вести заметки. Поэтому я решил собрать все самые удачные идеи в одном месте и добавить немного души и вкуса. Так появился Folkbranch».": "Vaig provar una desena de programes: d’un m’agradava el genograma, però no el disseny; en un altre era còmode ordenar fotos antigues, però incòmode prendre notes. Així que vaig decidir reunir les millors idees en un sol lloc i afegir-hi una mica d’ànima i de gust. Així va néixer Folkbranch».",
   "«Только потеряв родных, я понял, сколько историй, шуток и воспоминаний ушло вместе с ними. Мне захотелось собрать то, что ещё можно, и сохранить это наследие для детей и их внуков.": "«Només quan vaig perdre els meus familiars vaig entendre quantes històries, bromes i records havien marxat amb ells. Vaig voler recollir el que encara es podia i conservar aquest llegat per als fills i els seus nets.",
   "Бесплатное семейное древо и архив — Folkbranch": "Arbre genealògic i arxiu familiar gratuïts — Folkbranch",
-  "Folkbranch — бесплатная программа для семейного древа и архива. Фото, документы и рассказы родных на своём компьютере или сервере, доступ по ссылке без регистрации.": "Folkbranch és un programa gratuït d’arbre genealògic per al teu ordinador o servidor. Desa fotos i documents; la família el veu amb un enllaç, sense registrar-se."
+  "Folkbranch — бесплатная программа для семейного древа и архива. Фото, документы и рассказы родных на своём компьютере или сервере, доступ по ссылке без регистрации.": "Folkbranch és un programa gratuït d’arbre genealògic per al teu ordinador o servidor. Desa fotos i documents; la família el veu amb un enllaç, sense registrar-se.",
+  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Любой может сообщить об ошибке, предложить перевод или помочь добавить новые возможности.": "Folkbranch va començar com un arxiu familiar privat. Avui és un projecte de codi obert. Qualsevol pot informar d’un error, proposar una traducció o ajudar a afegir funcions."
 }
