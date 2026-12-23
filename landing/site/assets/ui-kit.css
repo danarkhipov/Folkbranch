@@ -579,3 +579,11 @@ html:lang(ru) .canvas .more details.languages summary{position:relative;color:#f
 html:lang(ru) .canvas .more details.languages[open] summary{margin-bottom:8px}
 html:lang(ru) .canvas .more details.languages summary::after{content:"+";position:absolute;right:0;top:50%;translate:0 -50%;display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:18px/1 var(--fb-sans)}
 html:lang(ru) .canvas .more details.languages[open] summary::after{content:"−"}
+html:lang(ru) .canvas .atlas .traveler[aria-pressed=true] i{outline-offset:4px}
+html:lang(ru) .canvas .tabRail .railArrow{width:44px;height:44px}
+html:lang(ru) .canvas .tabRail.moreOn>:first-child{mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+html:lang(ru) .canvas .tabRail.moreBack>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px)}
+html:lang(ru) .canvas .tabRail.moreBack.moreOn>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+html:lang(ru) .canvas #m11 .tabRail fieldset{overflow-y:hidden}
+html:lang(ru) .canvas #m11 .tabRail label{position:relative}
+html:lang(ru) .canvas .journey .atlas text.current{fill:#a03e11;font-weight:700}

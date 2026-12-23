@@ -8,11 +8,14 @@
   }
   const [copy, copied, manual] = labels[document.documentElement.lang] || labels.en
   for (const command of [...document.querySelectorAll('#c-mac, #c-agent, .doc pre'), ...[...document.querySelectorAll('.doc p code, .doc li code')].filter(c => /^(curl|irm|\.\/folkbranch|docker|cd|npx) /.test(c.textContent))]) {
+    const action = document.documentElement.lang === 'ru' && command.closest('.canvas')
+      ? command.id === 'c-agent' ? 'Скопировать промпт' : 'Скопировать команду'
+      : copy
     const line = document.createElement('div')
     line.className = 'command-line'
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = copy
+    button.textContent = action
     button.setAttribute('aria-live', 'polite')
     command.before(line)
     line.append(command, button)
@@ -27,10 +30,10 @@
         if (document.execCommand('copy')) {
           selection.removeAllRanges()
           button.textContent = copied
-        } else button.textContent = manual
+        } else button.textContent = action === copy ? manual : 'Скопируйте выделенный текст'
       }
       clearTimeout(reset)
-      reset = setTimeout(() => { button.textContent = copy }, 2500)
+      reset = setTimeout(() => { button.textContent = action }, 2500)
     }
   }
 
@@ -52,6 +55,10 @@
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on
       }
       if (focus) tab.focus()
+      if (document.documentElement.lang === 'ru') {
+        list.scrollLeft += tab.getBoundingClientRect().left - list.getBoundingClientRect().left + (tab.offsetWidth - list.clientWidth) / 2
+        return
+      }
       const left = tab.offsetLeft - list.offsetLeft, right = left + tab.offsetWidth
       if (left < list.scrollLeft) list.scrollLeft = left
       else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth
@@ -138,8 +145,12 @@ for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fi
     const arrow = document.createElement('button')
     arrow.type = 'button'
     arrow.className = way < 0 ? 'railArrow back' : 'railArrow on'
-    arrow.tabIndex = -1
-    arrow.setAttribute('aria-hidden', 'true')
+    if (document.documentElement.lang === 'ru') {
+      arrow.setAttribute('aria-label', way < 0 ? 'Прокрутить влево' : 'Прокрутить вправо')
+    } else {
+      arrow.tabIndex = -1
+      arrow.setAttribute('aria-hidden', 'true')
+    }
     arrow.onclick = () => row.scrollBy({ left: way * row.clientWidth * .7, behavior: 'smooth' })
     rail.append(arrow)
     return arrow
@@ -153,6 +164,10 @@ for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fi
     arrows[0].hidden = !back
     arrows[1].hidden = !on
   }
+  if (document.documentElement.lang === 'ru') row.addEventListener('change', event => {
+    const label = event.target.closest('label')
+    if (label) row.scrollLeft += label.getBoundingClientRect().left - row.getBoundingClientRect().left + (label.offsetWidth - row.clientWidth) / 2
+  })
   row.addEventListener('scroll', mark, { passive: true })
   if ('ResizeObserver' in window) new ResizeObserver(mark).observe(row)
   mark()

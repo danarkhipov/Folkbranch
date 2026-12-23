@@ -25,13 +25,20 @@ addEventListener('load',()=>setTimeout(()=>{
  if(faces&&!navigator.connection?.saveData)showArt(faces)
 },600))
 const promptText=$('#promptText'),toggle=$('.showPrompt')
+let copyTimer
+function promptStatus(text){
+ clearTimeout(copyTimer)
+ $('.copy span').textContent=text||'Скопировать промпт'
+ if(text)copyTimer=setTimeout(promptStatus,2500)
+}
 toggle.onclick=()=>{
  promptText.hidden=!promptText.hidden
+ if(promptText.hidden)promptStatus()
  toggle.setAttribute('aria-expanded',String(!promptText.hidden))
  toggle.textContent=promptText.hidden?'Показать текст':'Скрыть текст'
 }
 $('.copy').onclick=async()=>{
- const label=$('.copy span')
+ clearTimeout(copyTimer)
  try {
   await navigator.clipboard.writeText(promptText.textContent)
  } catch {
@@ -44,12 +51,11 @@ $('.copy').onclick=async()=>{
   if(!copied){
    if(promptText.hidden)toggle.click()
    getSelection().selectAllChildren(promptText)
-   label.textContent='Скопируйте выделенный текст'
+   promptStatus('Скопируйте выделенный текст')
    return
   }
  }
- label.textContent='Промпт скопирован'
- setTimeout(()=>label.textContent='Скопировать промпт',2400)
+ promptStatus('Скопировано')
 }
 const all=s=>[...document.querySelectorAll(s)]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -370,25 +376,31 @@ albumFaces.forEach(b=>{
  b.onpointerleave=e=>{if(e.pointerType==='mouse')highlight()}
  b.onblur=()=>highlight()
 })
-const cities=[[214,138,'Ленинград'],[501,446,'Москва'],[590,194,'Вологда'],[630,302,'Кострома'],[434,368,'Тверь'],[750,406,'Н. Новгород'],[252,247,'Новгород'],[590,313,'Ярославль'],[512,201,'Череповец'],[608,340,'Нерехта']]
+const cities=[[214,138,'Ленинград'],[501,446,'Москва'],[590,194,'Вологда'],[710,302,'Кострома'],[434,368,'Тверь'],[750,406,'Н. Новгород'],[252,247,'Новгород'],[590,313,'Ярославль'],[512,201,'Череповец'],[636,352,'Нерехта']]
 // Map pins identify people, not individual photographs taken in the selected year.
 // Keep each slot fixed for the entire stay. Coordinates use the atlas viewBox.
 // Short jobs (Nerekhta, 1912) and reserve service are not changes of home.
 const routes=[
- ['nikolay',1890,1962,[[1910,3,660,398],[1932,7,640,400]]],
- ['varvara',1895,1970,[[1910,3,730,372],[1932,7,710,392]]],
- ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,608,278]]],
- ['anna',1921,1999,[[1921,8,478,148],[1942,2,554,141],[1946,7,542,254]]],
- ['elena',1950,Infinity,[[1950,7,486,356],[1974,4,391,316]]],
- ['sergey',1888,1941,[[1910,2,619,141]]],
- ['olga',1892,1965,[[1910,2,684,141]]]
+ ['nikolay',1890,1962,[[1910,3,746,250],[1932,7,531,367]]],
+ ['varvara',1895,1970,[[1910,3,809,250],[1932,7,595,367]]],
+ ['ivan',1918,1985,[[1918,3,683,250],[1936,0,214,181],[1941,7,595,261],[1945,2,622,142],[1946,7,595,261]]],
+ ['anna',1921,1999,[[1921,2,559,142],[1939,7,532,261],[1942,2,559,142],[1946,7,532,261]]],
+ ['elena',1950,Infinity,[[1950,7,658,261],[1974,4,390,316]]],
+ ['sergey',1888,1941,[[1910,2,622,142]]],
+ ['olga',1892,1965,[[1910,2,685,142]]]
 ]
 const atlas=$('.atlas'),mapSvg=$('.atlas svg'),range=$('.journey input')
 const journey=$('.journey')
 const names=['Николай','Варвара','Иван','Анна','Елена','Фёдор','Ольга']
-const dates=[...new Set(routes.flatMap(r=>r[3].map(stop=>stop[0])))].sort((a,b)=>a-b)
-$('.events').innerHTML=dates.map(y=>'<i style="left:'+(y-1910)/70*100+'%"></i>').join('')
-let focus=-1,mapYear=1910
+let focus=-1,mapYear=1910,dates=[]
+function selectTraveler(index){
+ mapSvg.querySelectorAll('text.current').forEach(label=>label.classList.remove('current'))
+ focus=index
+ const people=focus<0?routes:[routes[focus]]
+ dates=[...new Set(people.flatMap(r=>r[3].map(stop=>stop[0])))].sort((a,b)=>a-b)
+ $('.events').innerHTML=dates.map(y=>'<i style="left:'+(y-1910)/70*100+'%"></i>').join('')
+ paintMap(mapYear)
+}
 const tones=['#8a5a1f','#8d3f6b','#1f6a8a','#b4532a','#4d7a35','#5b5aa6','#7a6a2a']
 const svgEl=(tag,attrs)=>{const e=document.createElementNS(mapSvg.namespaceURI,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
 // A gentle arc between two homes; moves to and from Leningrad dip south of the Cherepovets label.
@@ -411,7 +423,7 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
  pin.className='traveler'
  pin.innerHTML='<i class="p-'+id+'"></i>'
  pin.setAttribute('aria-label',names[n])
- pin.onclick=()=>{focus=focus===n?-1:n;paintMap(mapYear)}
+ pin.onclick=()=>selectTraveler(focus===n?-1:n)
  atlas.append(pin)
  // The line a person has travelled, in their colour, with a dot where each move began.
  const way=svgEl('g',{class:'way',style:'color:'+tones[n]})
@@ -434,7 +446,7 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
   dots.forEach(c=>{c.style.display='none'})
   for(let k=1;k<stops.length;k++){
    const [to,destination,X,Y]=stops[k],[,origin,ox,oy]=stops[k-1]
-   const raw=clamp(year-to+1),f=ease(raw)
+   const raw=to===1946?clamp((year-1945.65)/.35):clamp(year-to+1),f=ease(raw)
    dots[k-1].style.display=f>0&&origin!==destination?'':'none'
    if(f<=0)break
    const south=origin===0||destination===0
@@ -462,18 +474,21 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
   pin.setAttribute('aria-pressed',focus===n)
   way.style.display=focus<0||focus===n?'':'none'
   way.style.opacity=alpha
-  if(focus===n)$('.mapCaption').textContent=names[n]+' · '+(pin.hidden?'нет данных':moving?'в пути':city)
+  if(focus===n){
+   mapSvg.querySelectorAll('text').forEach(label=>label.classList.toggle('current',!pin.hidden&&!moving&&label.textContent===city))
+   $('.mapCaption').textContent=names[n]+' · '+(year<birth?'рождение в '+birth:year>=end+1?'год смерти — '+end:moving?'в пути':city)
+  }
  }
 })
-// 1945: Ivan and Anna marry in Vologda; a sign beside her marker, no change of home.
+// 1945: Ivan and Anna marry in Vologda; both portraits pause above the city.
 const wedding=svgEl('g',{class:'wedding'})
-wedding.append(svgEl('circle',{cx:600,cy:141,r:15}),svgEl('circle',{class:'ring',cx:596,cy:141,r:6}),svgEl('circle',{class:'ring',cx:605,cy:141,r:6}))
+wedding.append(svgEl('circle',{cx:590,cy:95,r:15}),svgEl('circle',{class:'ring',cx:586,cy:95,r:6}),svgEl('circle',{class:'ring',cx:595,cy:95,r:6}))
 mapSvg.append(wedding)
 cities.forEach(([x,y,name],i)=>{
- // Every name sits beside its own dot. Nerekhta's goes under it, between the two homes next door.
- const left=[4,6,7,8,9].includes(i)
- const labelX=i===9?x+18:x+(left?-11:11)
- const labelY=i===9?y+23:y+6
+ // Every name sits beside its own dot.
+ const left=[4,6,7,8].includes(i)
+ const labelX=x+(left?-11:11)
+ const labelY=y+6
  mapSvg.insertAdjacentHTML('beforeend','<circle cx="'+x+'" cy="'+y+'" r="4"/><text x="' +labelX+'" y="'+labelY+'" text-anchor="'+(left?'end':'start')+'">'+name+'</text>')
 })
 function paintMap(year){
@@ -483,8 +498,8 @@ function paintMap(year){
  range.value=Math.floor(year)
  $('.transport output').value=range.value
  if(focus<0)$('.mapCaption').textContent='Семья Соколовых'
- $('.prevEvent').disabled=year<=1910
- $('.nextEvent').disabled=year>=1980
+ $('.prevEvent').disabled=!dates.some(y=>y<+range.value)
+ $('.nextEvent').disabled=!dates.some(y=>y>+range.value)
 }
 // Slow the clock for moves, especially the wedding stop the map guide
 // asks visitors to compare with 1946. Scrubbing still lands on exact years.
@@ -498,15 +513,20 @@ function playYear(ms){
  const i=times.findLastIndex(t=>t<=ms)
  paintMap(1910+i+(i===70?0:(ms-times[i])/(times[i+1]-times[i])))
 }
+selectTraveler(-1)
 const seekMap=film(journey,times.at(-1),playYear)
 range.oninput=()=>seekMap(times[+range.value-1910],true)
-$('.allFamily').onclick=()=>{focus=-1;paintMap(mapYear)}
+$('.allFamily').onclick=()=>selectTraveler(-1)
 $('.paths').onclick=e=>e.currentTarget.setAttribute('aria-pressed',!atlas.classList.toggle('hideRoutes'))
-$('.prevEvent').onclick=()=>seekMap(times[dates.filter(y=>y<+range.value).at(-1)-1910],true)
-$('.nextEvent').onclick=()=>seekMap(times[(dates.find(y=>y>+range.value)||1980)-1910],true)
+function seekEvent(year){
+ if(year!==undefined)seekMap(times[year-1910],true)
+}
+$('.prevEvent').onclick=()=>seekEvent(dates.findLast(y=>y<+range.value))
+$('.nextEvent').onclick=()=>seekEvent(dates.find(y=>y>+range.value))
 $('.speed').onclick=e=>{
- journey.dataset.speed=({1:2,2:0.5,0.5:1})[journey.dataset.speed||1]
- e.currentTarget.textContent=journey.dataset.speed+'×'
+ const speed=journey.dataset.speed=({1:2,2:4,4:8,8:0.5,0.5:1})[journey.dataset.speed||1]
+ e.currentTarget.textContent=(speed===.5?'½':speed)+'×'
+ e.currentTarget.setAttribute('aria-label','Скорость '+e.currentTarget.textContent)
 }
 
 // Swipe over the values or select the matching logo. Native radios also handle arrow keys.
