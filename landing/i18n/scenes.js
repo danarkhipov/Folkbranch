@@ -1,0 +1,466 @@
+const $=s=>document.querySelector(s)
+const menu=on=>{
+ $('header').classList.toggle('open',on)
+ $('.burger').setAttribute('aria-expanded',on)
+}
+$('.burger').onclick=()=>menu(!$('header').classList.contains('open'))
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.open')){menu(false);$('.burger').focus()}})
+$('header nav').addEventListener('click',()=>menu(false))
+const upcoming=document.querySelectorAll('.deferArt')
+function showArt(el){
+ el.classList.remove('deferArt')
+ const tree=el.querySelector('.shareTree')
+ if(tree)tree.replaceWith(tree.content)
+}
+if('IntersectionObserver' in window){
+ const near=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting){showArt(target);near.unobserve(target)}
+ },{rootMargin:'210px'})
+ upcoming.forEach(e=>near.observe(e))
+}else upcoming.forEach(showArt)
+const promptText=$('#promptText'),toggle=$('.showPrompt')
+toggle.onclick=()=>{
+ promptText.hidden=!promptText.hidden
+ toggle.setAttribute('aria-expanded',String(!promptText.hidden))
+ toggle.textContent=promptText.hidden?'Показать текст':'Скрыть текст'
+}
+$('.copy').onclick=async()=>{
+ const label=$('.copy span')
+ try {
+  await navigator.clipboard.writeText(promptText.textContent)
+ } catch {
+  const field=document.createElement('textarea')
+  field.value=promptText.textContent
+  field.style.cssText='position:fixed;top:0;left:0;opacity:0'
+  document.body.append(field);field.select()
+  let copied=false
+  try{copied=document.execCommand('copy')}catch{}finally{field.remove()}
+  if(!copied){
+   if(promptText.hidden)toggle.click()
+   getSelection().selectAllChildren(promptText)
+   label.textContent='Скопируйте выделенный текст'
+   return
+  }
+ }
+ label.textContent='Просьба скопирована'
+ setTimeout(()=>label.textContent='Скопировать просьбу',2400)
+}
+const all=s=>[...document.querySelectorAll(s)]
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+const clamp=x=>Math.min(1,Math.max(0,x))
+const ease=x=>x*x*(3-2*x)
+// Oversize scenes must fill the usable window.
+const scenes=new Map()
+function measureScenes(){
+ if(!scenes.size)return
+ const top=0
+ const bottom=Math.min(innerHeight,window.visualViewport?.height||innerHeight)
+ for(const [el,change] of scenes){
+  const rect=el.getBoundingClientRect()
+  const visible=Math.min(bottom,rect.bottom)-Math.max(top,rect.top)
+  const available=Math.min(rect.height,bottom-top)
+  const threshold=el.matches('.agent')?available*.5:available-1
+  change(visible>0&&visible>=threshold,visible<=0)
+ }
+}
+const sceneSizes=new ResizeObserver(measureScenes)
+
+function watchScene(el,change){
+ let previous
+ scenes.set(el,(full,away)=>{
+  const state=away?'away':full?'full':'partial'
+  if(state===previous)return
+  previous=state
+  change(full,away)
+ })
+ sceneSizes.observe(el)
+}
+addEventListener('scroll',measureScenes,{passive:true})
+addEventListener('resize',measureScenes)
+addEventListener('load',measureScenes)
+document.fonts.ready.then(measureScenes)
+const parade=$('.parade')
+if(!reduced)watchScene(parade,full=>{
+ if(full){
+  parade.classList.add('running')
+  scenes.delete(parade)
+  sceneSizes.unobserve(parade)
+ }
+})
+const fan=$('.notes')
+if(reduced)fan.style.setProperty('--spread',1)
+else{
+ fan.style.setProperty('--spread',0)
+ const reveal=new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)){
+   fan.style.setProperty('--spread',1)
+   reveal.disconnect()
+  }
+ })
+ reveal.observe(fan.firstElementChild)
+}
+function film(el,duration,render){
+ let t=reduced?duration:0,active=false,paused=reduced,last=0,frame
+ function tick(now){
+  if(last)t=Math.min(duration,t+Math.min(80,now-last)*Number(el.dataset.speed||1))
+  last=now
+  render(t)
+  if(t<duration)frame=requestAnimationFrame(tick)
+  else {paused=true;sync()}
+ }
+ function sync(){
+  el.classList.toggle('running',active&&!paused)
+  if(toggle)toggle.setAttribute('aria-label',active&&!paused?'Приостановить карту':t===duration?'Начать сначала':'Воспроизвести карту')
+  cancelAnimationFrame(frame);last=0
+  if(active&&!document.hidden&&!paused)frame=requestAnimationFrame(tick)
+ }
+ function seek(time,stop){t=time;paused=stop;render(t);sync()}
+ document.addEventListener('visibilitychange',sync)
+ let timer,replay=false
+ const isMap=el.matches('.journey')
+ const toggle=el.querySelector('.mapToggle')
+ if(toggle)toggle.onclick=()=>{
+  replay=false
+  const stop=active&&!paused
+  active=true
+  seek(t===duration?0:t,stop)
+ }
+ watchScene(el,(full,away)=>{
+  if(el.matches('.agent')){
+   if(reduced)return
+   if(away&&active){active=false;seek(0,false)}
+   else if(full&&!active){active=true;sync()}
+   return
+  }
+  clearTimeout(timer)
+  if(isMap&&away&&active&&!paused){active=false;replay=true;sync()}
+  if(!full)return
+  timer=setTimeout(()=>{
+   if(replay&&(!paused||t===duration))seek(0,false)
+   replay=false
+   active=true
+   sync()
+   if(!isMap){scenes.delete(el);sceneSizes.unobserve(el)}
+  },180)
+ })
+ seek(t,paused)
+ return seek
+}
+{
+ const el=$('.send'),app=el.querySelector('.shareApp'),chat=el.querySelector('.whatsapp')
+ const dialog=app.querySelector('.shareDialog'),cursor=dialog.querySelector('.pointer'),button=dialog.querySelector('.messageLink')
+ const draft=chat.querySelector('.waDraft'),paste=chat.querySelector('.paste'),phrase=paste.firstChild.textContent
+ film(el,6800,t=>{
+  app.hidden=t>=3200
+  chat.hidden=!app.hidden
+  chat.style.opacity=clamp((t-3200)/200)
+  const zoom=ease(clamp((t-510)/680))
+  dialog.style.opacity=zoom
+  dialog.style.transform='scale('+(.54+zoom*.46)+')'
+  app.classList.toggle('zoomed',t>=510)
+  const settings=app.querySelector(':scope > .pointer')
+  settings.style.opacity=clamp(t/120)*clamp((680-t)/190)
+  settings.style.transform='translateY('+36*(1-ease(clamp(t/420)))+'px)'
+  const move=ease(clamp((t-1230)/820))
+  cursor.style.opacity=clamp((t-1100)/200)*clamp((2600-t)/320)
+  cursor.style.top=(34+move*51)+'%'
+  cursor.style.left=(81-move*20)+'%'
+  button.style.transform=t>=2050&&t<2220?'scale(.95)':''
+  const label=t<2220?'Создать ссылку':'✓ Ссылка скопирована'
+  if(button.textContent!==label)button.textContent=label
+  button.classList.toggle('copied',t>=2220)
+  const value=t>=5800?'':phrase.slice(0,Math.floor(clamp((t-3500)/1520)*phrase.length))+(t>=5160?'\n'+paste.querySelector('u').textContent:'')
+  if(draft.textContent!==value)draft.textContent=value
+  const progress=clamp((t-5800)/300)
+  paste.style.opacity=progress
+  paste.style.transform='translateY('+(1-progress)*16+'px)'
+  chat.querySelector('.waComposer i').style.transform=t>5650&&t<5900?'scale(.84)':''
+ })
+}
+{
+ const step=1750,slides=all('.printing .slide')
+ const jump=film($('.printing'),3*step,t=>{
+  const index=Math.min(slides.length-1,Math.floor(t/step))
+  slides.forEach((slide,i)=>{
+   const p=clamp(t/step-i)
+   slide.hidden=i!==index
+   slide.style.opacity=i===index?1:0
+   slide.setAttribute('aria-hidden',i!==index)
+   if(i===2){
+    const progress=1-(1-clamp(p*2.6))**3
+    slide.style.transform='translateX('+(1-progress)*100+'%)'
+    slide.style.opacity=progress
+   }
+   if(i<2){
+    const cursor=slide.querySelector('.pointer')
+    const travel=ease(clamp((p-.25)/.48))
+    const target=slide.querySelector('.printSpot,.generate')
+    const dx=target.offsetLeft+target.offsetWidth*.53,dy=target.offsetTop+target.offsetHeight*.45
+    cursor.style.left=(dx+(slide.clientWidth*.48-dx)*(1-travel))+'px'
+    cursor.style.top=(dy+(slide.clientHeight*.46-dy)*(1-travel))+'px'
+    cursor.style.opacity=clamp(p*7)
+    target.style.transform='scale('+(p>.74&&p<.89?.9:1)+')'
+   }
+  })
+ })
+ slides[1].querySelector('.generate').onclick=()=>jump(2*step,false)
+}
+const twigs=all('.drawing .twig')
+const request='Добавь в древо 11 человек из нашей таблицы и прикрепи их фото.'
+$('.request').textContent=request
+// Slots in pitches from the centre. The last coordinate is the opening
+// position, before partners and the fifth generation need room.
+const generation=[
+ [[7,-1.7,-1.5],[8,-.7,-.5],[9,.55,.5],[10,1.55,1.5]],
+ [[3,-1.55,-1.5],[4,-.55,-.5],[5,.65,.5],[6,1.65,1.5]],
+ [[16,-2],[15,-1],[1,0,-.65],[2,1,.65],[18,2]],
+ [[17,-2],[11,-1],[12,0],[13,1],[0,2,0]],
+ [[19,-1.7],[20,-.5],[21,.65],[14,1.8]]
+]
+const unions=[[7,8,3],[9,10,4],[3,4,1,15],[5,6,2,18],[1,2,0,11],[11,12,19,20,21],[13,0,14],[16,15,17]]
+const wires=$('.drawing .family>svg')
+function wire(tag){
+ const el=document.createElementNS(wires.namespaceURI,tag)
+ if(tag==='path')el.setAttribute('pathLength',1)
+ wires.append(el)
+ return el
+}
+function drawLine(path,d,progress){
+ path.setAttribute('d',d)
+ path.style.opacity=progress?1:0
+ path.style.strokeDasharray=progress+' 1'
+}
+const connections=unions.map(([left,right,...children])=>{
+ const pair=wire('path'),dot=wire('circle')
+ const branches=children.map(()=>wire('path'))
+ return (points,radius,caption)=>{
+  const a=points[left],b=points[right],cx=(a.x+b.x)/2
+  const ready=Math.min(a.line,b.line)
+  const start=a.x+radius+2,end=b.x-radius-2
+  drawLine(pair,a.line<b.line?'M'+end+' '+a.y+' H'+start:'M'+start+' '+a.y+' H'+end,ready)
+  dot.setAttribute('cx',cx)
+  dot.setAttribute('cy',a.y)
+  dot.setAttribute('r',Math.max(2,radius*.15))
+  dot.style.opacity=ready
+  children.forEach((id,j)=>{
+   const c=points[id]
+   const bottom=c.y+radius+caption
+   const turn=(bottom+a.y-radius-4)/2
+   const r=Math.min(5,Math.abs(c.x-cx)/2,Math.max(0,turn-bottom)),dx=r*Math.sign(c.x-cx)
+   const d='M'+cx+' '+a.y+' V'+(turn+r)+' q0 '+(-r)+' '+dx+' '+(-r)+' H'+(c.x-dx)+' q'+dx+' 0 '+dx+' '+(-r)+' V'+bottom
+   drawLine(branches[j],d,Math.min(ready,c.line))
+  })
+ }
+})
+let treeTime=0,treeWidth=0,treeHeight=0
+function drawTree(t){
+ treeTime=t
+ const count=Math.min(11,Math.max(0,Math.floor((t-3700)/585)+1))
+ const phase=t<1800?'writing':t<2800?'thinking':t<10200?'working':'finished'
+ const panel=$('.dialogue')
+ panel.dataset.phase=phase
+ $('.typing').textContent=phase==='writing'?request.slice(0,Math.floor(t/26))+'│':'Спросите или попросите изменить…'
+ $('.stepTitle').textContent=phase==='thinking'?'Думает…':phase==='working'?(count?'Добавляет человека…':'Готовит древо…'):'Добавление родственников'
+ $('.subject').textContent=phase==='working'&&count?twigs[10+count].textContent:''
+ $('.reply').textContent=phase==='finished'?'Добавил 11 родственников и их фотографии. Теперь в древе 22 человека.':''
+ $('.demo').classList.toggle('added',phase==='finished')
+ if(!treeWidth)return
+ // Frame the wider branches first, then make room above for the children.
+ const spread=ease(clamp((t-2800)/1910))
+ const lift=ease(clamp((t-4500)/1080))
+ const zoom=.48*spread+.30*lift+.22*ease(clamp((t-5500)/4400))
+ const pitch=treeWidth/(4+spread)
+ const diameter=treeWidth*(.093-.026*zoom)
+ const font=Math.max(Math.min(12,treeWidth*.0375),diameter*.35)
+ const caption=5+font*1.25
+ const step=(treeHeight-diameter-caption-14)/(3+lift)
+ const bottom=treeHeight-diameter/2-caption-7
+ const family=wires.parentElement
+ family.style.setProperty('--face',diameter+'px')
+ family.style.setProperty('--name',font+'px')
+ const points=[]
+ generation.forEach((row,depth)=>row.forEach(([id,to,from=to])=>{
+  const index=id-11,el=twigs[id]
+  const age=t-3700-index*585
+  const line=index<0?1:ease(clamp(age/260))
+  const appear=index<0?1:ease(clamp((age-150)/360))
+  const x=treeWidth/2+(from+(to-from)*spread)*pitch,y=bottom-depth*step
+  points[id]={x,y,line}
+  el.hidden=appear===0
+  el.style.opacity=appear
+  el.style.left=x+'px'
+  el.style.top=y+'px'
+  el.style.scale=.72+.28*appear
+  const pin=el.querySelector('.pin')
+  if(pin)pin.style.opacity=clamp((t-3700-Math.max(0,index)*585-300)/220)
+ }))
+ connections.forEach(draw=>draw(points,diameter/2,caption+5))
+}
+const replay=film($('.agent'),11700,drawTree)
+new ResizeObserver(([{contentRect:{width,height}}])=>{
+ if(!width||!height)return
+ treeWidth=width
+ treeHeight=height
+ wires.setAttribute('viewBox','0 0 '+width+' '+height)
+ drawTree(treeTime)
+}).observe(wires.parentElement)
+for(const a of all('a[href="#demo"]'))a.onclick=e=>{
+ e.preventDefault();menu(false)
+ if(!reduced)replay(0,false)
+ $('.agent').scrollIntoView({block:'center'})
+}
+const catalog=$('.catalog'),rail=$('#badges')
+if(!reduced){
+ const spread=new IntersectionObserver(entries=>{
+  if(entries.some(e=>e.isIntersecting)){
+   rail.classList.add('spread')
+   spread.disconnect()
+  }
+ })
+ spread.observe(rail)
+}
+catalog.onclick=()=>{
+ const expanded=catalog.getAttribute('aria-expanded')!=='true'
+ catalog.setAttribute('aria-expanded',expanded)
+ rail.classList.toggle('expanded',expanded)
+ catalog.textContent=expanded?'Свернуть ↑':'Показать все '+rail.querySelectorAll('i').length+' значков ↓'
+ $('.badgePanel').scrollIntoView({block:'start'})
+}
+const pages=['Анна выросла в Вологде. В 1945 году здесь прошла её свадьба с Иваном. В этой главе дочь Анны Елена вспоминает своё детство.',$('.paper p').textContent,'«Ваня, пока ты в командировке, наша Лена уже пошла в первый класс! Вечером она усадила за стол всех кукол и стала учить их писать».']
+const pageButtons=all('.pageTree button')
+pageButtons.forEach((b,i)=>b.onclick=()=>{
+ pageButtons.forEach(el=>el.setAttribute('aria-pressed',el===b))
+ $('.paper h3').textContent=b.textContent.trim()
+ $('.paper p').textContent=pages[i]
+ $('.paper .mention').hidden=i!==1
+})
+pageButtons[1].click()
+const albumFaces=all('.album .albumTag')
+function highlight(who){albumFaces.forEach(b=>b.classList.toggle('lit',b.dataset.who===who))}
+albumFaces.forEach(b=>{
+ b.onpointerenter=b.onfocus=b.onclick=()=>highlight(b.dataset.who)
+ b.onpointerleave=e=>{if(e.pointerType==='mouse')highlight()}
+ b.onblur=()=>highlight()
+})
+const cities=[[214,138,'Ленинград'],[501,446,'Москва'],[590,194,'Вологда'],[630,302,'Кострома'],[434,368,'Тверь'],[750,406,'Н. Новгород'],[252,247,'Новгород'],[590,313,'Ярославль'],[512,201,'Череповец'],[608,340,'Нерехта']]
+// Map pins identify people, not individual photographs taken in the selected year.
+// Keep each slot fixed for the entire stay. Coordinates use the atlas viewBox.
+// Short jobs (Nerekhta, 1912) and reserve service are not changes of home.
+const routes=[
+ ['nikolay',1890,1962,[[1910,3,660,351],[1932,7,488,365]]],
+ ['varvara',1895,1970,[[1910,3,727,351],[1932,7,555,365]]],
+ ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,487,255],[1945,2,487,141],[1946,7,487,255]]],
+ ['anna',1921,1999,[[1921,2,554,141],[1939,7,554,255],[1942,2,554,141],[1946,7,554,255]]],
+ ['elena',1950,Infinity,[[1950,7,425,255],[1974,4,391,316]]],
+ ['sergey',1888,1941,[[1910,2,619,141]]],
+ ['olga',1892,1965,[[1910,2,684,141]]]
+]
+const atlas=$('.atlas'),mapSvg=$('.atlas svg'),range=$('.journey input')
+const journey=$('.journey')
+const names=['Николай','Варвара','Иван','Анна','Елена','Фёдор','Ольга']
+const dates=[...new Set(routes.flatMap(r=>r[3].map(stop=>stop[0])))].sort((a,b)=>a-b)
+$('.events').innerHTML=dates.map(y=>'<i style="left:'+(y-1910)/70*100+'%"></i>').join('')
+let focus=-1,mapYear=1910
+const travelers=routes.map(([id,birth,end,stops],n)=>{
+ const pin=document.createElement('button')
+ pin.className='traveler'
+ pin.innerHTML='<i class="p-'+id+'"></i>'
+ pin.setAttribute('aria-label',names[n])
+ pin.onclick=()=>{focus=focus===n?-1:n;paintMap(mapYear)}
+ atlas.append(pin)
+ const points=stops.map(([year,c])=>[year,...cities[c]])
+ const trail=document.createElementNS(mapSvg.namespaceURI,'polyline')
+ mapSvg.prepend(trail)
+ const arrivals=points.map(([,x,y])=>x+','+y)
+ let drawn=0
+ return year=>{
+  const i=points.findIndex(p=>p[0]>year)
+  const reached=i<0?points.length:i
+  if(reached!==drawn){
+   drawn=reached
+   if(reached<2)trail.removeAttribute('points')
+   else trail.setAttribute('points',arrivals.slice(0,reached).join(' '))
+  }
+  const a=Math.max(0,reached-1),b=Math.min(points.length-1,reached)
+  const [,,,city]=points[a],to=points[b][0]
+  const [,origin,x,y]=stops[a],[,destination,X,Y]=stops[b]
+  const f=a===b?0:ease(clamp((year-to+.65)/.65))
+  // Approach Leningrad from the south to clear the Cherepovets label.
+  const px=x+(X-x)*f
+  const py=origin===0||destination===0
+   ? Math.min(y,Y)+Math.abs(Y-y)*ease(clamp((px-cities[0][0])/81))
+   : y+(Y-y)*f
+  pin.style.left=px/10+'%'
+  pin.style.top=py/6+'%'
+  pin.hidden=year<birth||year>=end+1
+  pin.style.opacity=focus<0||focus===n?1:.25
+  pin.setAttribute('aria-pressed',focus===n)
+  trail.style.display=focus<0||focus===n?'':'none'
+  if(focus===n)$('.mapCaption').textContent=names[n]+' · '+(pin.hidden?'нет данных':f>0?'в пути':city)
+ }
+})
+cities.forEach(([x,y,name],i)=>{
+ const left=[4,6,7,8].includes(i)
+ const labelX=i===8?442:x+(left?-11:11)
+ const labelY=i===9?414:i===6?280:y+6
+ // Keep labels clear of both travel lanes and mark their city dots.
+ if(i===8||i===9){
+  const guide=document.createElementNS(mapSvg.namespaceURI,'line')
+  guide.setAttribute('x1',x)
+  guide.setAttribute('y1',y)
+  guide.setAttribute('x2',i===8?labelX+6:x)
+  guide.setAttribute('y2',i===9?labelY-16:y)
+  guide.setAttribute('stroke','#a79d88')
+  mapSvg.append(guide)
+ }
+ mapSvg.insertAdjacentHTML('beforeend','<circle cx="'+x+'" cy="'+y+'" r="4"/><text x="' +labelX+'" y="'+labelY+'" text-anchor="'+(left?'end':'start')+'">'+name+'</text>')
+})
+function paintMap(year){
+ mapYear=year
+ travelers.forEach(move=>move(year))
+ range.value=Math.floor(year)
+ $('.transport output').value=range.value
+ if(focus<0)$('.mapCaption').textContent='Семья Соколовых'
+ $('.prevEvent').disabled=year<=1910
+ $('.nextEvent').disabled=year>=1980
+}
+// Slow the clock for moves, especially the wedding stop the map guide
+// asks visitors to compare with 1946. Scrubbing still lands on exact years.
+const moves=new Set(routes.flatMap(r=>r[3].slice(1).map(stop=>stop[0])))
+const times=[0]
+for(let year=1910;year<1980;year++){
+ const duration=year===1945?2100:moves.has(year+1)?1160:240
+ times.push(times.at(-1)+duration)
+}
+function playYear(ms){
+ const i=times.findLastIndex(t=>t<=ms)
+ paintMap(1910+i+(i===70?0:(ms-times[i])/(times[i+1]-times[i])))
+}
+const seekMap=film(journey,times.at(-1),playYear)
+range.oninput=()=>seekMap(times[+range.value-1910],true)
+$('.allFamily').onclick=()=>{focus=-1;paintMap(mapYear)}
+$('.paths').onclick=e=>e.currentTarget.setAttribute('aria-pressed',!atlas.classList.toggle('hideRoutes'))
+$('.prevEvent').onclick=()=>seekMap(times[dates.filter(y=>y<+range.value).at(-1)-1910],true)
+$('.nextEvent').onclick=()=>seekMap(times[(dates.find(y=>y>+range.value)||1980)-1910],true)
+$('.speed').onclick=e=>{
+ journey.dataset.speed=({1:2,2:0.5,0.5:1})[journey.dataset.speed||1]
+ e.currentTarget.textContent=journey.dataset.speed+'×'
+}
+
+// Swipe over the values or select the matching logo. Native radios also handle arrow keys.
+{
+ let start
+ document.addEventListener('touchstart',e=>{
+  start=e.touches.length===1&&e.target.closest('#m11 .scroll,#m11 fieldset')?e.touches[0]:null
+ },{passive:true})
+ document.addEventListener('touchend',e=>{
+  if(!start)return
+  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
+  start=null
+  if(Math.abs(dx)<42||Math.abs(dx)<1.6*Math.abs(dy))return
+  const radios=Array.from(document.querySelectorAll('#m11 input[name="rival"]'))
+  if(!radios[0]?.closest('fieldset').offsetWidth)return
+  const current=radios.findIndex(r=>r.checked)
+  radios[(current+(dx<0?1:-1)+radios.length)%radios.length].click()
+ },{passive:true})
+}

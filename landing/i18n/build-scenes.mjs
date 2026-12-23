@@ -1,15 +1,15 @@
 // Localize the actual JavaScript used by the new landing's animated scenes.
 // Fail closed if an untranslated Cyrillic string is introduced.
 import {readFile, mkdir, writeFile} from 'node:fs/promises'
+import {transform} from 'esbuild'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const site = path.resolve(here, '../site')
-const html = await readFile(path.join(site, 'ru/index.html'), 'utf8')
-const match = html.match(/src="(\/assets\/family\/app\.[^"]+\.js)"/)
-if (!match) throw Error('Cannot identify the current landing scene script')
-const js = await readFile(path.join(site, match[1]), 'utf8')
+const source = await readFile(path.join(here, 'scenes.js'), 'utf8')
+const js = (await transform(source, {minify:true, target:'es2022', charset:'ascii'})).code.trim()
+await mkdir(path.join(here, 'build/ru'), {recursive:true})
+await writeFile(path.join(here, 'build/ru/scenes.js'), js)
 const visible = JSON.parse(await readFile(path.join(here, 'landing-visible.json'), 'utf8'))
 const scene = JSON.parse(await readFile(path.join(here, 'landing-scenes.json'), 'utf8'))
 const catalog = {...visible, ...scene}

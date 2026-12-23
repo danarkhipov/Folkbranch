@@ -13,7 +13,7 @@ The public site: English, Russian, Spanish and Catalan home pages, eight guides 
 
 ### Rebuild translations
 
-From the repository root, edit the Russian pages and the matching catalogs in `landing/i18n/`. Rebuild in this order so localized navigation, release dates and links stay in sync.
+From the repository root, edit the Russian pages and the matching catalogs in `landing/i18n/`. The home page animations live in `landing/i18n/scenes.js`. The home builder minifies and localizes that source for all four languages. Rebuild in this order so localized navigation, release dates and links stay in sync.
 
 ```sh
 python3 landing/i18n/build-home.py

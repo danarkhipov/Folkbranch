@@ -103,7 +103,15 @@ def with_faq(page):
 
 def main():
     russian = SITE / 'ru/index.html'
+    languages = ['en','es','ca']
+    subprocess.run(['node', ROOT/'build-scenes.mjs', *languages], check=True)
+    script = (ROOT / 'build/ru/scenes.js').read_bytes()
+    name = 'app.' + hashlib.sha256(script).hexdigest()[:10] + '.js'
+    (SITE / 'assets/family' / name).write_bytes(script)
     source = russian.read_text(encoding='utf-8')
+    source, count = re.subn(r'src="/assets/family/app\.[a-f0-9]+\.js"', f'src="/assets/family/{name}"', source)
+    if count != 1:
+        raise SystemExit('Expected one home page scene script')
     if 'hreflang="ca" href="https://folkbranch.com/ca/"' not in source:
         source = source.replace('<link rel="alternate" hreflang="x-default"',
             '<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/">\n'
@@ -113,10 +121,8 @@ def main():
     russian.write_text(with_faq(source), encoding='utf-8')
     source = FAQ_LD.sub('', source)
     source = re.sub(r'<details class="locale">.*?</details>', '', source, flags=re.S)
-    languages = ['en','es','ca']
     for key,value in json.loads((ROOT/'ca.json').read_text()).items():
         CATALOG.setdefault(key, {})['ca'] = value
-    subprocess.run(['node', ROOT/'build-scenes.mjs', *languages], check=True)
     for lang in languages:
         parser = Localize(lang)
         parser.feed(source)

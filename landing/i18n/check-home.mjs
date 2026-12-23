@@ -3,6 +3,43 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
+// Exercise the same fractional years as playback, including the short
+// wedding stop. A year-by-year still alone misses collisions in transit.
+function checkScenes(){
+ const pins=[...document.querySelectorAll('.traveler')]
+ const labels=[...document.querySelectorAll('.atlas text')].map(e=>e.getBoundingClientRect())
+ const center=e=>{
+  const r=e.firstChild.getBoundingClientRect()
+  return {x:r.x+r.width/2,y:r.y+r.height/2,r:r.width/2+2}
+ }
+ if(pins.length!==7||labels.length!==10)throw Error('Missing map artwork')
+ for(let year=1910;year<=1980;year+=.125){
+  paintMap(year)
+  const faces=pins.filter(e=>!e.hidden).map(center)
+  for(const [i,p] of faces.entries()){
+   if(faces.slice(0,i).some(q=>Math.hypot(q.x-p.x,q.y-p.y)<q.r+p.r))throw Error('Overlapping portraits in '+year)
+   if(labels.some(b=>Math.hypot(Math.max(0,b.left-p.x,p.x-b.right),Math.max(0,b.top-p.y,p.y-b.bottom))<p.r))throw Error('Hidden city in '+year)
+  }
+ }
+ const ivan=document.querySelector('.traveler .p-ivan').parentElement
+ paintMap(1935.75)
+ const moving=center(ivan)
+ ivan.click()
+ if(center(ivan).x!==moving.x)throw Error('Selecting a traveler rewound the map')
+ ivan.click()
+ paintMap(1910)
+
+ const people=()=>[...document.querySelectorAll('.drawing .twig:not([hidden])')]
+ drawTree(0)
+ const start=people()
+ const initial=start[0].firstChild.getBoundingClientRect().width
+ drawTree(11700)
+ const finish=people()
+ if(start.length!==11||finish.length!==22)throw Error('Wrong number of relatives')
+ if(finish[0].firstChild.getBoundingClientRect().width>initial*.8)throw Error('Tree did not zoom out')
+ if(finish.some(e=>parseFloat(getComputedStyle(e.querySelector('span')).fontSize)<11))throw Error('Small names')
+}
+
 const root=fileURLToPath(new URL('../site',import.meta.url))
 const out=fileURLToPath(new URL('build',import.meta.url))
 fs.mkdirSync(out,{recursive:true})
@@ -53,6 +90,11 @@ for(const path of paths){
  await page.waitForSelector('.journey.running',{timeout:4000})
  await page.locator('.mapToggle').click()
  await page.locator('.journey input').press('Home')
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:844})
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  await page.evaluate(checkScenes)
+ }
  await page.locator('.journey').screenshot({path:out+'/'+lang+'-map.jpg'})
  await page.locator('.mapToggle').click()
  await page.waitForSelector('.journey.running',{timeout:4000})
