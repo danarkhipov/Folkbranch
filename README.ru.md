@@ -7,6 +7,8 @@
 
 # Folkbranch: бесплатная программа для семейного древа на своём сервере
 
+Официальные источники — [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) и [folkbranch.com](https://folkbranch.com/). Одноимённые репозитории других авторов — копии. В [релизах](https://github.com/danarkhipov/folkbranch/releases) проверьте тег версии и сравните SHA-256 скачанного архива с файлом `.sha256` рядом с ним.
+
 **Стройте семейное дерево, храните старые фотографии и сохраняйте голоса родных в закрытом архиве, которым владеет ваша семья.**
 
 Приглашайте родных по ссылке. Они смотрят дерево с телефона и присылают рассказ одной кнопкой, ничего не устанавливая. Folkbranch бесплатный, с открытым кодом и работает на вашем компьютере или сервере.
@@ -69,9 +71,8 @@ HTTPS настроится сам, приложение запускается �
 ```
 
 <details>
-<summary>Другие способы: npx, Docker, Windows, Railway и другие хостинги</summary>
+<summary>Другие способы: Docker, Windows, Railway и другие хостинги</summary>
 
-- Если есть Node: `npx folkbranch`. Повторный запуск откроет приложение.
 - Если на сервере есть Docker: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` запустит образ с автоматическим HTTPS.
 - Windows: архив и установщик `install.ps1` при каждом выпуске собираются и запускаются на сервере сборки с Windows, но на настоящем компьютере с Windows их ещё никто не пробовал. Надёжный путь там Docker.
 - Railway, Render, Fly.io и другие хостинги, по странице на каждый: [развёртывание](docs/DEPLOY.md) (на английском).

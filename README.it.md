@@ -72,9 +72,8 @@ In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Install Folk
 ```
 
 <details>
-<summary>Altri modi: npx, Docker, Windows, Railway e altri hosting</summary>
+<summary>Altri modi: Docker, Windows, Railway e altri hosting</summary>
 
-- Se hai Node a portata di mano: `npx folkbranch`. Eseguilo di nuovo per aprire l'app.
 - Con Docker su un server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` avvia l'immagine con HTTPS automatico.
 - Windows: a ogni versione vengono creati un archivio e un programma di installazione, `install.ps1`, che vengono avviati su un server di build Windows, ma nessuno li ha ancora provati su un vero computer Windows. Con Docker si va sul sicuro.
 - Railway, Render, Fly.io e altri hosting, una pagina ciascuno: [distribuzione](docs/DEPLOY.md).

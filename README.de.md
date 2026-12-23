@@ -72,9 +72,8 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install 
 ```
 
 <details>
-<summary>Weitere Wege: npx, Docker, Windows, Railway und andere Hoster</summary>
+<summary>Weitere Wege: Docker, Windows, Railway und andere Hoster</summary>
 
-- Wenn Node vorhanden ist: `npx folkbranch`. Führen Sie den Befehl erneut aus, um die App zu öffnen.
 - Mit Docker auf einem Server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` startet das Image mit automatischem HTTPS.
 - Windows: Ein Archiv und ein Installationsprogramm, `install.ps1`, werden bei jedem Release auf einem Windows-Build-Server gebaut und gestartet, aber auf einem echten Windows-Computer hat sie noch niemand ausprobiert. Docker ist dort der sichere Weg.
 - Railway, Render, Fly.io und andere Hoster, je eine Seite: [Bereitstellung](docs/DEPLOY.md).

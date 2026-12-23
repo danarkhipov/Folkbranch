@@ -72,9 +72,8 @@ Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch
 ```
 
 <details>
-<summary>Інші способи: npx, Docker, Windows, Railway та інші хостинги</summary>
+<summary>Інші способи: Docker, Windows, Railway та інші хостинги</summary>
 
-- Якщо є Node: `npx folkbranch`. Повторний запуск відкриває застосунок.
 - Якщо на сервері є Docker: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` запускає образ з автоматичним HTTPS.
 - Windows: архів і встановлювач `install.ps1` при кожному випуску збираються й запускаються на Windows-сервері збирання, але на справжньому комп'ютері з Windows їх ще ніхто не пробував. Надійний шлях там Docker.
 - Railway, Render, Fly.io та інші хостинги, по сторінці на кожен: [розгортання](docs/DEPLOY.md) (англійською).

@@ -1,5 +1,7 @@
 # Folkbranch
 
+Official repository https://github.com/danarkhipov/folkbranch and website https://folkbranch.com/. Same-name repositories under other accounts are copies. Check the tag at https://github.com/danarkhipov/folkbranch/releases and compare the bundle SHA-256 with its .sha256 file.
+
 - [Español](https://folkbranch.com/es/)
 - [Català](https://folkbranch.com/ca/)
 
@@ -25,7 +27,7 @@
 
 - Licence: AGPL-3.0. Price: free, no paid plan; hosting and optional cloud services may cost extra.
 - Data: one SQLite file and a photos folder on the owner's computer or server. Daily database copy, full download any time.
-- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`), `npx folkbranch`; a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
+- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`); a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
 - Builds: macOS and Linux on arm64 and x64; Docker image for amd64 and arm64.
 - Memory: about 70 MB in the project's own test, about 130 MB in a test with 1,000 people in the tree and 20 concurrent viewers.
 - GEDCOM 5.5.1 and 7.0 import, GEDCOM export; Excel, CSV and plain-text import.

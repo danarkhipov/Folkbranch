@@ -72,9 +72,8 @@ En **Claude Code** también puedes añadir el plugin y luego pedir *"Install Fol
 ```
 
 <details>
-<summary>Otras formas: npx, Docker, Windows, Railway y otros alojamientos</summary>
+<summary>Otras formas: Docker, Windows, Railway y otros alojamientos</summary>
 
-- Si tienes Node a mano: `npx folkbranch`. Ejecútalo de nuevo para abrir la aplicación.
 - Con Docker en un servidor: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` ejecuta la imagen con HTTPS automático.
 - Windows: con cada versión se compilan y se ponen en marcha en un servidor de compilación Windows un archivo y un instalador, `install.ps1`, pero todavía nadie los ha probado en un ordenador Windows real. Docker es la vía segura allí.
 - Railway, Render, Fly.io y otros alojamientos, una página para cada uno: [despliegue](docs/DEPLOY.md).

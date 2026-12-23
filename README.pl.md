@@ -72,9 +72,8 @@ W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Install Fo
 ```
 
 <details>
-<summary>Inne sposoby: npx, Docker, Windows, Railway i inne hostingi</summary>
+<summary>Inne sposoby: Docker, Windows, Railway i inne hostingi</summary>
 
-- Gdy masz Node: `npx folkbranch`. Uruchom ponownie, żeby otworzyć aplikację.
 - Z Dockerem na serwerze: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` uruchamia obraz z automatycznym HTTPS.
 - Windows: archiwum i instalator `install.ps1` są przy każdym wydaniu budowane i uruchamiane na serwerze budowania z Windows, ale nikt jeszcze nie wypróbował ich na prawdziwym komputerze z Windows. Pewną drogą jest tam Docker.
 - Railway, Render, Fly.io i inne hostingi, po jednej stronie na każdy: [wdrażanie](docs/DEPLOY.md) (po angielsku).

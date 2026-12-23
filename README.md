@@ -7,6 +7,8 @@
 
 # Folkbranch: free, self-hosted family tree software
 
+Official sources are [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) and [folkbranch.com](https://folkbranch.com/). Repositories of the same name under other accounts are copies. Check the version tag in [Releases](https://github.com/danarkhipov/folkbranch/releases) and compare the downloaded archive’s SHA-256 with the accompanying `.sha256` file.
+
 **Build your family tree, keep old photos together and save relatives' voice stories, in a private archive your family controls.**
 
 Invite relatives by link. They look at the tree on a phone and send a story with one button, with nothing to install. Folkbranch is free, open source and runs on your own computer or server.
@@ -69,9 +71,8 @@ In **Claude Code** you can also add the plugin, then ask *"Install Folkbranch"*:
 ```
 
 <details>
-<summary>Other ways: npx, Docker, Windows, Railway and other hosts</summary>
+<summary>Other ways: Docker, Windows, Railway and other hosts</summary>
 
-- With Node at hand: `npx folkbranch`. Run it again to open the app.
 - With Docker on a server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` runs the image with automatic HTTPS.
 - Windows: an archive and an installer, `install.ps1`, are built and started on a Windows build server with every release, but nobody has tried them on a real Windows computer yet. Docker is the sure way there.
 - Railway, Render, Fly.io and other hosts, one page each: [deploying](docs/DEPLOY.md).
