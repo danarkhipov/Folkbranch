@@ -28,6 +28,18 @@ function checkScenes(){
  ivan.click()
  if(center(ivan).x!==moving.x)throw Error('Selecting a traveler rewound the map')
  ivan.click()
+ if(document.documentElement.lang==='ru'){
+  const previous=document.querySelector('.prevEvent'),next=document.querySelector('.nextEvent')
+  paintMap(1910.25)
+  if(!previous.disabled)throw Error('Previous enabled during the first year')
+  paintMap(1944)
+  ivan.click()
+  next.click()
+  if(document.querySelector('.transport output').value!=='1945'||document.querySelector('.mapCaption').textContent!=='Иван · Вологда')throw Error('Missing wedding in Vologda')
+  next.click()
+  if(document.querySelector('.transport output').value!=='1946'||!next.disabled)throw Error('Unrelated events in Ivan’s timeline')
+  ivan.click()
+ }
  paintMap(1910)
 
  const people=()=>[...document.querySelectorAll('.drawing .twig:not([hidden])')]
@@ -108,7 +120,10 @@ for(const path of paths){
  await page.waitForSelector('.messageLink.copied',{timeout:12000})
  await page.locator('.printing').evaluate(e=>e.scrollIntoView({block:'center'}))
  await page.waitForSelector('.generate:visible',{timeout:5000})
- await page.locator('.generate').click()
+ if(lang==='ru'){
+  assert.equal(await page.locator('.generate').evaluate(el=>el.matches('button,a,[role=button]')),false)
+  await page.waitForSelector('.printing .slide:last-child:visible')
+ }else await page.locator('.generate').click()
  await page.waitForTimeout(950)
  await page.locator('.printing').screenshot({path:out+'/'+lang+'-print.jpg'})
  await page.close()

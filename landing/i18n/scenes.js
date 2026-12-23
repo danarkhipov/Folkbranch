@@ -162,10 +162,10 @@ function film(el,duration,render){
  const el=$('.send'),app=el.querySelector('.shareApp'),chat=el.querySelector('.whatsapp')
  const dialog=app.querySelector('.shareDialog'),cursor=dialog.querySelector('.pointer'),button=dialog.querySelector('.messageLink')
  const draft=chat.querySelector('.waDraft'),paste=chat.querySelector('.paste'),phrase=paste.firstChild.textContent
- film(el,6800,t=>{
-  app.hidden=t>=3200
+ film(el,8800,t=>{
+  app.hidden=t>=5200
   chat.hidden=!app.hidden
-  chat.style.opacity=clamp((t-3200)/200)
+  chat.style.opacity=clamp((t-5200)/200)
   const zoom=ease(clamp((t-510)/680))
   dialog.style.opacity=zoom
   dialog.style.transform='scale('+(.54+zoom*.46)+')'
@@ -174,24 +174,27 @@ function film(el,duration,render){
   settings.style.opacity=clamp(t/120)*clamp((680-t)/190)
   settings.style.transform='translateY('+36*(1-ease(clamp(t/420)))+'px)'
   const move=ease(clamp((t-1230)/820))
-  cursor.style.opacity=clamp((t-1100)/200)*clamp((2600-t)/320)
-  cursor.style.top=(34+move*51)+'%'
+  cursor.style.opacity=clamp((t-1100)/200)*clamp((4500-t)/320)
+  cursor.style.top=(34+move*(button.offsetTop/dialog.offsetHeight*100-29))+'%'
   cursor.style.left=(81-move*20)+'%'
-  button.style.transform=t>=2050&&t<2220?'scale(.95)':''
-  const label=t<2220?'Создать ссылку':'✓ Ссылка скопирована'
+  const ready=t>=2220
+  dialog.classList.toggle('ready',ready)
+  dialog.querySelector('.readyLink').hidden=!ready
+  button.style.transform=(t>=2050&&t<2220)||(t>=3780&&t<3950)?'scale(.95)':''
+  const label=!ready?'Создать ссылку':t<3950?'Скопировать':'Скопировано'
   if(button.textContent!==label)button.textContent=label
-  button.classList.toggle('copied',t>=2220)
-  const value=t>=5800?'':phrase.slice(0,Math.floor(clamp((t-3500)/1520)*phrase.length))+(t>=5160?'\n'+paste.querySelector('u').textContent:'')
+  button.classList.toggle('copied',t>=3950)
+  const value=t>=7800?'':phrase.slice(0,Math.floor(clamp((t-5500)/1520)*phrase.length))+(t>=7160?'\n'+paste.querySelector('u').textContent:'')
   if(draft.textContent!==value)draft.textContent=value
-  const progress=clamp((t-5800)/300)
+  const progress=clamp((t-7800)/300)
   paste.style.opacity=progress
   paste.style.transform='translateY('+(1-progress)*16+'px)'
-  chat.querySelector('.waComposer i').style.transform=t>5650&&t<5900?'scale(.84)':''
+  chat.querySelector('.waComposer i').style.transform=t>7650&&t<7900?'scale(.84)':''
  })
 }
 {
  const step=1750,slides=all('.printing .slide')
- const jump=film($('.printing'),3*step,t=>{
+ film($('.printing'),3*step,t=>{
   const index=Math.min(slides.length-1,Math.floor(t/step))
   slides.forEach((slide,i)=>{
    const p=clamp(t/step-i)
@@ -215,11 +218,10 @@ function film(el,duration,render){
    }
   })
  })
- slides[1].querySelector('.generate').onclick=()=>jump(2*step,false)
 }
 const twigs=all('.agent .twig')
 const request='Добавь в древо 6 человек из нашей таблицы и прикрепи их фото.'
-$('.request').textContent=request
+$('.request div').textContent=request
 // Folkbranch 1.13 (5d6e108e), measured in the chart's own coordinates.
 // Keep Ivan and Anna's junction at the origin while the camera moves.
 const family=$('.agent .family')
@@ -277,13 +279,15 @@ const connections=unions.map(([left,right,...children])=>{
 let treeTime=0,treeWidth=0,treeHeight=0
 function drawTree(t){
  treeTime=t
- const start=3500,step=1050
+ const start=4200,step=930
  const count=Math.min(6,Math.max(0,Math.floor((t-start)/step)+1))
- const phase=t<1800?'writing':t<2800?'thinking':t<9800?'working':'finished'
+ const phase=t<1800?'writing':t<2650?'thinking':t<4100?'permission':t<9800?'working':'finished'
  const panel=$('.dialogue')
  panel.dataset.phase=phase
  $('.typing').textContent=phase==='writing'?request.slice(0,Math.floor(t/26))+'│':'Спросите или попросите изменить…'
- $('.stepTitle').textContent=phase==='thinking'?'Думает…':phase==='working'?(count?'Добавляет человека…':'Готовит древо…'):'Добавление родственников'
+ const stepName=!count?'Разбирает таблицу':(t-start)%step>590?'Загружает фото':'Добавляет человека'
+ $('.stepTitle').textContent=phase==='finished'?'Разбирает таблицу · Добавляет человека · Загружает фото':stepName+'…'
+ $('.permission').classList.toggle('granted',t>=3800)
  $('.subject').textContent=phase==='working'&&count?twigs[6+count].textContent:''
  $('.reply').textContent=phase==='finished'?'Добавил 6 родственников и их фотографии. Теперь в древе 13 человек.':''
  $('.demo').classList.toggle('added',phase==='finished')
@@ -372,7 +376,12 @@ pageButtons[1].click()
 const albumFaces=all('.album .albumTag')
 function highlight(who){albumFaces.forEach(b=>b.classList.toggle('lit',b.dataset.who===who))}
 albumFaces.forEach(b=>{
- b.onpointerenter=b.onfocus=b.onclick=()=>highlight(b.dataset.who)
+ b.onpointerenter=b.onfocus=()=>highlight(b.dataset.who)
+ b.onclick=()=>{
+  highlight(b.dataset.who)
+  b.nextElementSibling.textContent=b.dataset.who
+  b.setAttribute('aria-label',b.dataset.who)
+ }
  b.onpointerleave=e=>{if(e.pointerType==='mouse')highlight()}
  b.onblur=()=>highlight()
 })
