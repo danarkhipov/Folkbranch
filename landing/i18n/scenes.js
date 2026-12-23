@@ -48,8 +48,8 @@ $('.copy').onclick=async()=>{
    return
   }
  }
- label.textContent='Просьба скопирована'
- setTimeout(()=>label.textContent='Скопировать просьбу',2400)
+ label.textContent='Промпт скопирован'
+ setTimeout(()=>label.textContent='Скопировать промпт',2400)
 }
 const all=s=>[...document.querySelectorAll(s)]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
