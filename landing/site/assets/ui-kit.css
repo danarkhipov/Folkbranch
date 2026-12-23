@@ -167,6 +167,11 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 @media(max-width:359px){.canvas a.guideLink{font-size:14px;padding-inline:8px;gap:6px}}
 
 /* Quiet exits from the longer examples. */
+.canvas .next-actions a{
+ display:inline-flex;align-items:center;gap:8px;min-height:var(--fb-hit);border:1px solid var(--fb-edge);
+ padding:8px 16px;border-radius:var(--fb-control);font:500 15px/1.35 var(--fb-sans);text-decoration:none;color:var(--fb-light)
+}
+.canvas .next-actions a:hover{background:var(--fb-raised)}
 .canvas .next-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px auto 0;grid-column:1/-1}
 .canvas :is(.m5,.m6,.m9) .next-actions a{color:var(--fb-clay);border-color:#af937e}
 .canvas :is(.m5,.m6,.m9) .next-actions a:hover{background:var(--fb-leaf)}
