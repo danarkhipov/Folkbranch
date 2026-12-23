@@ -8,14 +8,16 @@
   }
   const [copy, copied, manual] = labels[document.documentElement.lang] || labels.en
   for (const command of [...document.querySelectorAll('#c-mac, #c-agent, .doc pre'), ...[...document.querySelectorAll('.doc p code, .doc li code')].filter(c => /^(curl|irm|\.\/folkbranch|docker|cd|npx) /.test(c.textContent))]) {
-    const action = document.documentElement.lang === 'ru' && command.closest('.canvas')
-      ? command.id === 'c-agent' ? 'Скопировать промпт' : 'Скопировать команду'
-      : copy
+/* ru-home */
+    const [copy, copied, manual] = command.closest('.canvas') && document.documentElement.lang === 'ru'
+      ? [command.id === 'c-agent' ? 'Скопировать промпт' : 'Скопировать команду', labels.ru[1], 'Скопируйте выделенный текст']
+      : labels[document.documentElement.lang] || labels.en
+/* end ru-home */
     const line = document.createElement('div')
     line.className = 'command-line'
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = action
+    button.textContent = copy
     button.setAttribute('aria-live', 'polite')
     command.before(line)
     line.append(command, button)
@@ -30,10 +32,10 @@
         if (document.execCommand('copy')) {
           selection.removeAllRanges()
           button.textContent = copied
-        } else button.textContent = action === copy ? manual : 'Скопируйте выделенный текст'
+        } else button.textContent = manual
       }
       clearTimeout(reset)
-      reset = setTimeout(() => { button.textContent = action }, 2500)
+      reset = setTimeout(() => { button.textContent = copy }, 2500)
     }
   }
 
@@ -55,10 +57,12 @@
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on
       }
       if (focus) tab.focus()
+/* ru-home */
       if (document.documentElement.lang === 'ru') {
-        list.scrollLeft += tab.getBoundingClientRect().left - list.getBoundingClientRect().left + (tab.offsetWidth - list.clientWidth) / 2
+        centerChoice(list, tab)
         return
       }
+/* end ru-home */
       const left = tab.offsetLeft - list.offsetLeft, right = left + tab.offsetWidth
       if (left < list.scrollLeft) list.scrollLeft = left
       else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth
@@ -135,6 +139,11 @@
   }
 }
 
+/* ru-home */
+function centerChoice(row, item) {
+  row.scrollLeft += item.getBoundingClientRect().left - row.getBoundingClientRect().left + (item.offsetWidth - row.clientWidth) / 2
+}
+/* end ru-home */
 // A row of choices that runs off the screen fades at that edge and offers an arrow to go there.
 for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fieldset')) {
   const rail = document.createElement('div')
@@ -145,12 +154,15 @@ for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fi
     const arrow = document.createElement('button')
     arrow.type = 'button'
     arrow.className = way < 0 ? 'railArrow back' : 'railArrow on'
+    arrow.tabIndex = -1
+    arrow.setAttribute('aria-hidden', 'true')
+/* ru-home */
     if (document.documentElement.lang === 'ru') {
+      arrow.removeAttribute('aria-hidden')
+      arrow.removeAttribute('tabindex')
       arrow.setAttribute('aria-label', way < 0 ? 'Прокрутить влево' : 'Прокрутить вправо')
-    } else {
-      arrow.tabIndex = -1
-      arrow.setAttribute('aria-hidden', 'true')
     }
+/* end ru-home */
     arrow.onclick = () => row.scrollBy({ left: way * row.clientWidth * .7, behavior: 'smooth' })
     rail.append(arrow)
     return arrow
@@ -164,10 +176,12 @@ for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fi
     arrows[0].hidden = !back
     arrows[1].hidden = !on
   }
+/* ru-home */
   if (document.documentElement.lang === 'ru') row.addEventListener('change', event => {
     const label = event.target.closest('label')
-    if (label) row.scrollLeft += label.getBoundingClientRect().left - row.getBoundingClientRect().left + (label.offsetWidth - row.clientWidth) / 2
+    if (label) centerChoice(row, label)
   })
+/* end ru-home */
   row.addEventListener('scroll', mark, { passive: true })
   if ('ResizeObserver' in window) new ResizeObserver(mark).observe(row)
   mark()
