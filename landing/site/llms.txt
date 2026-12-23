@@ -2,6 +2,7 @@
 
 - [Español](https://folkbranch.com/es/)
 - [Català](https://folkbranch.com/ca/)
+- [Novetats](https://folkbranch.com/ca/changelog/)
 
 > Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately.
 
@@ -33,7 +34,7 @@
 - Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-12.
+Current release: 1.12.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.12.0). Page updated 2026-12-14.
 
 - Agents and MCP: https://folkbranch.com/mcp/ · https://folkbranch.com/ru/mcp/
 

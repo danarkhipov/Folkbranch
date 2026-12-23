@@ -36,7 +36,13 @@ railway up --service folkbranch
 railway logs --service folkbranch
 ```
 
-Update: push to the connected branch, or run `railway up` again. The volume and the archive stay.
+Update: **Redeploy** repeats the code you already run, so it brings nothing new. What does depends on how you deployed:
+
+- The [Folkbranch template](https://railway.com/deploy/folkbranch-private-family-tree) runs the ready image: press the update button in the service's **Settings** (it can take a few hours to appear after a release).
+- A service built from your repository: first bring the repository to the new release (on GitHub, **Sync fork**). The push deploys it; if not, press `CMD + K` → **Deploy Latest Commit**.
+- `railway up` from a clone: `git pull`, then `railway up`.
+
+The volume and the archive stay. If the new version does not start: **Deployments**, then ⋯ on the last working deployment, then **Rollback**.
 
 Back up: `railway ssh --service folkbranch`, then `node folkbranch.mjs backup`. The copy lands in `/data/backups`, on the same volume.
 
@@ -55,7 +61,7 @@ Cost: Starter is about $7 a month; the 1 GB disk is about $0.25 a month. Check R
 
 A service with a disk cannot be scaled to more than one instance, which is what SQLite needs anyway.
 
-Update: push to the branch, or press **Deploy** in the dashboard. Blueprint changes apply on the next sync.
+Update: Render builds your own copy of the repository, so first bring it to the new release (on GitHub, **Sync fork**). The push deploys it; if not, choose **Manual Deploy → Deploy latest commit**. A service that runs the ready image instead takes **Manual Deploy → Deploy latest reference**. Blueprint changes apply on the next sync. If the new version does not start: **Deploys → Rollback** on the last working deploy, which also turns auto-deploy off.
 
 Back up: open the service shell in the dashboard, run `node folkbranch.mjs backup`, then copy the file from `/data/backups` with the shell's download or `scp` from the SSH address Render shows.
 

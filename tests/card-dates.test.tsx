@@ -1,8 +1,8 @@
-// The years line of a tree card, in the format the person reads dates in. A real date never breaks inside; the pair breaks only after the dash; free text wraps as it always did.
+// Cards show years at rest and the complete formatted text on inspection.
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { PersonCard } from '../components/graph-parts'
+import { CARD_DOT, CARD_FACE, CARD_FULL, PersonCard, type CardDetail } from '../components/graph-parts'
 import type { DateFormat, DateStyle } from '../lib/dates-format'
 import { lifeParts, type Person } from '../lib/types'
 
@@ -21,43 +21,47 @@ describe('lifeParts', () => {
   it('is nothing for a person with no dates', () => { expect(lifeParts(person({}), '?', 'now', style)).toEqual([]) })
 })
 
-const card = (over: Partial<Person>, dates: DateStyle = { format: 'dmy-dot', lang: 'ru' }, overview = false) => renderToStaticMarkup(createElement(PersonCard, {
-  p: person(over), overview, left: 0, top: 0, className: 'pcard', selected: false, canEdit: false, rootsBelow: false, lang: 'en', dates,
+const card = (over: Partial<Person>, dates: DateStyle = { format: 'dmy-dot', lang: 'ru' }, detail: CardDetail = CARD_FULL) => renderToStaticMarkup(createElement(PersonCard, {
+  p: person(over), detail, left: 0, top: 0, className: 'pcard', selected: false, canEdit: false, rootsBelow: false, lang: 'en', dates,
   acts: { current: {} } as never,
 }))
-const yearsOf = (html: string) => html.match(/<div class="yr">(.*?)<\/div>/)![1]
+const yearsOf = (html: string) => {
+  const [, full, shown] = html.match(/<div class="yr"(?: data-full="([^"]*)")?(?: data-split="[^"]*")?><span>(.*?)<\/span><\/div>/)!
+  return { shown, full }
+}
 
 describe('the years line on a card', () => {
-  it('wraps each date in a no-break span and joins the pair with a no-break space and the dash', () => {
-    expect(yearsOf(card({ birthDate: '1976-03-14', deathDate: '2020-11-02' }))).toBe('<span class="d">14.03.1976</span> – <span class="d">02.11.2020</span>')
+  const born = { birthDate: '1976-03-14', deathDate: '2020-11-02' }
+  it('shows only years and keeps both full dates for inspection', () => {
+    expect(yearsOf(card(born))).toEqual({ shown: '1976–2020', full: '14.03.1976–02.11.2020' })
   })
-  it('shows a living person as one date and the open end (08.08.1970 – now), never ISO', () => {
-    const html = yearsOf(card({ birthDate: '1970-08-08', living: true }))
-    expect(html).toBe('<span class="d">08.08.1970</span>\u00a0– now')
-    expect(html).not.toMatch(/\d{4}-\d{2}-\d{2}/)
+  it('uses the localized birth label in both versions for a living person', () => {
+    expect(yearsOf(card({ birthDate: '1970-08-08', living: true }))).toEqual({ shown: 'р. 1970', full: 'р. 08.08.1970' })
   })
-  it('follows the format: the same date four ways', () => {
-    const born = { birthDate: '1976-03-14', deathDate: '2020-11-02' }
-    expect(yearsOf(card(born, { format: 'mdy-slash', lang: 'en' }))).toContain('03/14/1976')
-    expect(yearsOf(card(born, { format: 'iso', lang: 'ru' }))).toContain('1976-03-14')
-    expect(yearsOf(card(born, { format: 'auto', lang: 'en' }))).toContain('14 Mar 1976')
-    expect(yearsOf(card(born, { format: 'long', lang: 'ru' }))).toContain('14 марта 1976')
+  it('applies the chosen date format only on inspection', () => {
+    for (const [format, lang, full] of [
+      ['mdy-slash', 'en', '03/14/1976–11/02/2020'],
+      ['iso', 'ru', '1976-03-14–2020-11-02'],
+      ['auto', 'en', '14 Mar 1976–2 Nov 2020'],
+      ['long', 'ru', '14 марта 1976–2 ноября 2020'],
+    ] as const) expect(yearsOf(card(born, { format, lang }))).toEqual({ shown: '1976–2020', full })
   })
-  it('shows free text exactly as before, in no no-break span, however long', () => {
-    const html = yearsOf(card({ birthDate: 'sometime in the spring of the year 1876 or so', deathDate: 'before 1950' }))
-    expect(html).toBe('sometime in the spring of the year 1876 or so\u00a0– before 1950')
-    expect(html).not.toContain('class="d"')
+  it('preserves the entire free text behind the years', () => {
+    const birthDate = 'sometime in the spring of the year 1876 or so'
+    expect(yearsOf(card({ birthDate, deathDate: 'before 1950' }))).toEqual({ shown: '1876–1950', full: `${birthDate}–before 1950` })
   })
-  it('keeps only the real date of a mixed pair whole', () => {
-    expect(yearsOf(card({ birthDate: 'ca. 1876', deathDate: '1950-03-14' }))).toBe('ca. 1876 – <span class="d">14.03.1950</span>')
+  it('formats only the real date of a mixed pair', () => {
+    expect(yearsOf(card({ birthDate: 'ca. 1876', deathDate: '1950-03-14' }))).toEqual({ shown: '1876–1950', full: 'ca. 1876–14.03.1950' })
   })
 })
 
-it('keeps a named keyboard target without images or hidden captions at overview scale', () => {
+it('seen from afar keeps a named keyboard target and the face, with no caption; as a dot, the target alone', () => {
   const data = { birthDate: '1876', deathDate: '1950' }
-  const overview = card(data, undefined, true)
-  expect(overview).toContain('role="button" tabindex="0"')
-  expect(overview).toMatch(/aria-label="Anna Reed, 1876.*1950"/)
-  expect(overview).not.toMatch(/<img|class="cap|class="yr"/)
-  expect(card(data)).toContain('/api/v1/persons/p1/avatar')
+  for (const detail of [CARD_FACE, CARD_DOT] as const) {
+    const html = card(data, undefined, detail)
+    expect(html).toContain('role="button" tabindex="0"')
+    expect(html).toMatch(/aria-label="Anna Reed, 1876.*1950"/)
+    expect(html).not.toMatch(/class="cap|class="yr"/)
+    expect(html.includes('class="portrait"')).toBe(detail === CARD_FACE)
+  }
 })

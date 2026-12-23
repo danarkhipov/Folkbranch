@@ -1,6 +1,7 @@
 // A marker's icon as plain SVG path data in a 24-unit box, for the picture and the PDF, which draw paths rather than
 // React components. Read from the icon's own drawing, so print and screen never differ.
 import type { LucideIcon } from 'lucide-react'
+import type { TablerIcon } from '@tabler/icons-react'
 
 type Node = [string, Record<string, string | number>][]
 
@@ -61,19 +62,28 @@ function toPath(tag: string, a: Record<string, string | number>): string {
   return ''
 }
 
-const cache = new Map<LucideIcon, string[]>()
+type PrintableIcon = LucideIcon | TablerIcon
+const cache = new Map<PrintableIcon, string[]>()
 /** What stands in for an icon that cannot be read: a plain ring. */
 export const FALLBACK_PATHS = [circle(12, 12, 6)]
 
 /** The icon's outline as path data, in its 24 × 24 box. A plain ring when the icon cannot be read. */
-export function iconPaths(Icon: LucideIcon): string[] {
+export function iconPaths(Icon: PrintableIcon): string[] {
   const known = cache.get(Icon)
   if (known) return known
   let node: Node | undefined
   try {
-    // lucide-react keeps each icon's drawing on the element it renders.
-    const el = (Icon as unknown as { render: (props: object, ref: null) => { props?: { icon?: { node?: Node }; iconNode?: Node } } }).render({}, null)
+    // Lucide exposes icon nodes as props; Tabler returns SVG children directly.
+    const el = (Icon as unknown as { render: (props: object, ref: null) => { props?: { icon?: { node?: Node }; iconNode?: Node; children?: unknown } } }).render({}, null)
     node = el?.props?.icon?.node ?? el?.props?.iconNode
+    if (!node && Array.isArray(el?.props?.children)) {
+      node = el.props.children.flat(Infinity).flatMap((child: unknown) => {
+        if (!child || typeof child !== 'object') return []
+        const element = child as { type?: unknown; props?: unknown }
+        return typeof element.type === 'string' && element.props && typeof element.props === 'object'
+          ? [[element.type, element.props as Record<string, string | number>] as [string, Record<string, string | number>]] : []
+      })
+    }
   } catch { /* drawn as a ring below */ }
   const out = nodePaths(node ?? [])
   cache.set(Icon, out)

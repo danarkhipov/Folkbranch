@@ -3,6 +3,7 @@ import { langOfRequest, withViewerLang } from '@/lib/ops/app-config'
 import { OpError } from '@/lib/ops/core'
 import { submitRecording } from '@/lib/ops/story-requests'
 import { fromOurPages } from '@/lib/same-origin'
+import { markActive, markError, markUsed } from '@/lib/stats-marks'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +22,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       if (!(file instanceof File)) return Response.json({ error: 'file required' }, { status: 400 })
       const seconds = Number(form.get('seconds'))
       const topic = Number(form.get('topic'))
-      return Response.json(await submitRecording(token, { buf: Buffer.from(await file.arrayBuffer()), name: file.name }, Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : null, Number.isInteger(topic) && topic >= 0 ? topic : null))
+      const recorded = await submitRecording(token, { buf: Buffer.from(await file.arrayBuffer()), name: file.name }, Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : null, Number.isInteger(topic) && topic >= 0 ? topic : null)
+      markActive()
+      markUsed('stories')
+      return Response.json(recorded)
     } catch (e) {
       if (e instanceof OpError) return Response.json({ error: e.message }, { status: e.status })
+      markError('server')
       console.error(e)
       return Response.json({ error: 'server error' }, { status: 500 })
     }

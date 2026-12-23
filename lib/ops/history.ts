@@ -4,6 +4,7 @@ import { personName, type HistoryEntry } from "../types"
 import { type Actor, seesOnlyPublic } from "./core"
 import { localDates, tell } from "./app-config"
 import { changeDetails, changedPeople, changeKind, readableSummary } from "./history-text"
+import { agentMarkerFilter } from "./marker-check"
 import { getGraph, hiddenPeople } from "./people"
 
 export function listHistory(actor: Actor, limit = 100, personId?: string): HistoryEntry[] {
@@ -23,6 +24,8 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
     ...graph.unions.map((r): [string, string[]] => [r.id, [r.aId, r.bId]]),
   ])
   const relationEnds = (id: string) => relations.get(id) ?? []
+  // A historical record cannot establish that a living-only restriction has ended.
+  const allowed = actor.assistant || actor.tokenId ? agentMarkerFilter() : null
   const ownKinds = reader ? new Map<string, string>() : new Map(db.select({ id: schema.markerKinds.id, label: schema.markerKinds.label }).from(schema.markerKinds).all().map((k) => [k.id, k.label]))
   // Older relation entries named nobody; for those who may see them, the two people make the line clickable.
   const people = (stored: string, changes: { table: string; id: string }[]) => {
@@ -40,7 +43,7 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
     .map((r) => {
       const changes = JSON.parse(r.changes)
       const original = r.undoOf ? originals.get(r.undoOf) : undefined
-      const details = reader || r.undoOf ? undefined : changeDetails(changes, nameOf, relationEnds, (kind) => ownKinds.get(kind))
+      const details = reader || r.undoOf ? undefined : changeDetails(changes, nameOf, relationEnds, (kind) => ownKinds.get(kind), allowed ? (m) => allowed(m, true) : undefined)
       const changed = reader || r.undoOf ? undefined : changedPeople(changes, nameOf)
       const summary = localDates(reader ? r.summary : typeof original === 'object' ? `${tell('Redone')}: ${original.redo}` : readableSummary(r.summary, changes, nameOf, original, relationEnds))
       // The lines below say which fields changed, so the first line need not list them too.
@@ -49,6 +52,10 @@ export function listHistory(actor: Actor, limit = 100, personId?: string): Histo
         id: r.id, at: r.at, actorName: r.actorName, userId: r.userId, byAgent: !!r.tokenId, personIds: people(r.personIds, changes), undoOf: r.undoOf, undoneAt: r.undoneAt,
         // Readers get only the entries about people they can see, and never the values.
         summary: person,
+        ...(!reader && changes.length === 1 && changes[0].table === 'pages' ? {
+          ...(changes[0].after ? { pageId: changes[0].id } : {}),
+          pageIcon: changes[0].after?.icon ?? changes[0].before?.icon,
+        } : {}),
         ...(reader ? {} : { kind: r.undoOf ? (typeof original === 'object' ? 'redo' as const : 'undo' as const) : changeKind(changes) }),
         ...(details ? { details } : {}),
         ...(changed?.length ? { people: changed } : {}),

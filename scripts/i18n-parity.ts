@@ -22,6 +22,7 @@ const keys: [string, string, string][] = JSON.parse(readFileSync(path.join(root,
 const problems: string[] = []
 // Russian lines reworded in plain words since the codemod (no technical terms on screen); the key is the English phrase.
 const reworded: Record<string, string> = {
+  'The card moved. The family links did not change': 'Карточка сдвинута',
   'Money is only what the provider itself stated. Where it states no price, you see the number of requests; the sum is in its account.': 'Деньги — только те, что назвал сам сервис. Где он цену не сообщает, видно число запросов, а сумму смотрите в его кабинете.',
   'Providers and API keys': 'Сервисы и ключи',
   'Server URL': 'Адрес сервера',

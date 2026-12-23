@@ -1,14 +1,13 @@
 'use client'
-import { useState } from 'react'
-import dynamic from 'next/dynamic'
+import { lazyPart } from './lazy'
+import { FRAMES } from './window-frames'
 import { useApp } from '@/lib/client'
 import { useSelectedId } from '@/lib/selection'
 import type { SearchHit } from './person-pickers'
 
-const PersonPanelLazy = dynamic(() => import('./person-panel').then((m) => m.PersonPanel), { ssr: false })
-/** The card itself once its code has come (it is fetched when a card is hovered or focused): a lazy component still takes a render to resolve, and the card's first frame waits for it. */
-let loadedPanel: typeof PersonPanelLazy | null = null
-export const loadPanel = () => import('./person-panel').then((m) => { loadedPanel = m.PersonPanel })
+const PersonPanel = lazyPart(() => import('./person-panel').then((m) => m.PersonPanel), { frame: FRAMES.card, rank: 1, name: 'card' })
+/** Fetched when a card is hovered or focused: once here, the card draws in the same frame as the click. */
+export const loadPanel = () => PersonPanel.preload().catch(() => {})
 
 /**
  * The person's card, drawn from the selection store. A click on a person reaches this and nothing else at once: the card is
@@ -19,9 +18,5 @@ export function CardHost({ mapOn, mapCard, hit, onClearHit, onClose, onDelete }:
   const id = useSelectedId()
   const person = id ? byId.get(id) : undefined
   const open = !!person && !person.hidden && (!mapOn || mapCard)
-  // Which component draws the card is chosen while none is open: swapping it under an open card would draw it again.
-  const [kept, setKept] = useState({ open: false, Panel: PersonPanelLazy })
-  if (kept.open !== open) setKept({ open, Panel: open ? (loadedPanel ?? PersonPanelLazy) : kept.Panel })
-  const PersonPanel = kept.Panel
   return open ? <PersonPanel key={person.id} person={person} hit={hit?.personId === person.id ? hit : null} onClearHit={onClearHit} onClose={onClose} onDelete={onDelete} /> : null
 }

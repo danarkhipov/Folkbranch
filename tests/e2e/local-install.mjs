@@ -1,7 +1,7 @@
 // Installing without Docker on a clean folder: with Node, without it, again, after an update, and moving a copy between kinds of install.
 // Needs an archive: pnpm build && node scripts/make-bundle.mjs. Downloads the real Node twice, about 25 MB each.
 import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
@@ -24,18 +24,23 @@ const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin'
 const bin = path.join(work, 'bin')
 fs.mkdirSync(bin)
 const seen = path.join(work, 'called.log')
-for (const a of ['claude', 'codex', 'docker', 'open', 'xdg-open']) fs.writeFileSync(path.join(bin, a), `#!/bin/sh\necho "${a} $*" >> "${seen}"\n`, { mode: 0o755 })
+for (const a of ['claude', 'codex', 'docker', 'open', 'xdg-open']) fs.writeFileSync(path.join(bin, a), `#!/bin/sh\nif [ "$FG_CAPTURE" = yes ]; then printf '%s\\n' "$*" >&3; else echo "${a} $*" >> "${seen}"; fi\n`, { mode: 0o755 })
 const called = () => (fs.existsSync(seen) ? fs.readFileSync(seen, 'utf8') : '')
 
 const nodeDir = path.dirname(process.execPath)
-const env = (extra = {}, withNode = true) => ({ HOME: work, TMPDIR: work, DISPLAY: ':0', PATH: `${bin}:${withNode ? `${nodeDir}:` : ''}${SYSTEM_PATH}`, FOLKBRANCH_BUNDLE: bundle, ...extra })
+const env = (extra = {}, withNode = true) => ({ HOME: work, TMPDIR: work, FOLKBRANCH_TELEMETRY: 'off', DISPLAY: ':0', PATH: `${bin}:${withNode ? `${nodeDir}:` : ''}${SYSTEM_PATH}`, FOLKBRANCH_BUNDLE: bundle, ...extra })
 const run = (cmd, cwd, e = env()) => spawnSync('sh', ['-c', cmd], { cwd, env: e, encoding: 'utf8', timeout: 240000 })
 /** As in the README: the script arrives on stdin, so anything that reads stdin would swallow the rest of it. */
 const install = (dir, args = '', e) => run(`cat "${repo}install.sh" | sh -s -- --dir "${dir}" ${args}`, work, e)
 const cli = (dir, args, e) => run(`./folkbranch ${args}`, dir, e)
+// Capture browser and agent arguments in memory, separate from what a person sees.
+const capture = (cwd, command) => spawnSync('./folkbranch', [command], {
+  cwd, env: env({ FG_CAPTURE: 'yes' }), encoding: 'utf8', timeout: 240000, stdio: ['ignore', 'pipe', 'pipe', 'pipe'],
+})
 const envOf = (dir) => fs.readFileSync(path.join(dir, '.env'), 'utf8')
 const valueOf = (dir, k) => envOf(dir).match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1]
 const linkOf = (out, port) => out.match(new RegExp(`http://localhost:${port}/setup\\?code=\\S+`))?.[0]
+const setupCode = (out, port) => new URL(linkOf(out, port)).searchParams.get('code')
 const free = (port) => new Promise((resolve) => { const s = net.connect(port, '127.0.0.1'); s.on('connect', () => { s.destroy(); resolve(false) }); s.on('error', () => resolve(true)) })
 const sum = (b) => createHash('sha256').update(Buffer.from(b)).digest('hex')
 const jpg = fs.readFileSync(new URL('../fixtures/photo.jpg', import.meta.url))
@@ -70,7 +75,7 @@ try {
   ok('the setup page opens', (await fetch(linkOf(first.stdout, AP))).status === 200)
   ok('the first install opens the browser on that page', called().includes(`open ${linkOf(first.stdout, AP)}`) || called().includes(`xdg-open ${linkOf(first.stdout, AP)}`), called())
 
-  const cookie = await claim(AB, valueOf(A, 'SETUP_TOKEN'))
+  const cookie = await claim(AB, setupCode(first.stdout, AP))
   const ged = sh(`python3 "${fileURLToPath(new URL('gen-family.py', import.meta.url))}" 40`)
   ok('a family goes in', (await fetch(AB + '/api/v1/gedcom/import', { method: 'POST', headers: { cookie, origin: AB, 'content-type': 'text/plain' }, body: ged })).ok)
   const people = (await graph(AB, cookie)).persons
@@ -87,18 +92,19 @@ try {
   // Opening it later, signed in, with nothing to type.
   const opens = () => called().split('\n').filter((l) => /^(xdg-)?open /.test(l)).length
   const openedBefore = opens()
-  const opened = cli(A, 'open')
-  const signIn = called().split('\n').filter((l) => /^(xdg-)?open /.test(l)).pop()?.split(' ')[1]
-  ok('open sends the browser to a sign-in link', opened.status === 0 && opened.stdout.includes('Opened') && !!signIn?.includes('/invite/') && signIn.includes('go=1'), opened.stdout)
+  const opened = capture(A, 'open')
+  const signIn = new URL(opened.output[3].trim())
+  if (signIn.origin !== AB || signIn.username || signIn.password) throw new Error('Expected the local sign-in address')
+  ok('open sends the browser to a sign-in link', opened.status === 0 && opened.stdout.includes('Opened') && signIn.pathname.startsWith('/invite/') && signIn.searchParams.get('go') === '1')
   ok('and does not print the link when a browser took it', !opened.stdout.includes('/invite/'))
-  ok('that link opens', (await fetch(signIn)).status === 200)
+  ok('that link opens', (await fetch(signIn, { redirect: 'error' })).status === 200)
   const printed = cli(A, 'open', env({ FOLKBRANCH_NO_OPEN: '1' }))
-  ok('with no browser it prints the link instead', printed.stdout.includes('/invite/') && opens() === openedBefore + 1, printed.stdout)
+  ok('with no browser it prints the link instead', printed.stdout.includes('/invite/') && opens() === openedBefore, printed.stdout)
 
   // Agents.
-  const conn = cli(A, 'connect')
-  const token = called().match(/Bearer (fb_\S+)/)?.[1]
-  ok('connect finds Claude Code and Codex', conn.status === 0 && conn.stdout.includes('Claude Code Codex') && !!token, conn.stdout.slice(-120))
+  const conn = capture(A, 'connect')
+  const token = conn.output[3].match(/Bearer (fb_\S+)/)?.[1]
+  ok('connect finds Claude Code and Codex', conn.status === 0 && conn.stdout.includes('Claude Code Codex') && !!token && conn.stdout.split(/\s+/).includes(`FOLKBRANCH_TOKEN=${token}`))
   const mcp = await fetch(`${AB}/api/mcp`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })
   ok('and that key really opens MCP', mcp.ok && (await mcp.text()).includes('get_overview'))
 
@@ -108,15 +114,15 @@ try {
   ok('running it again keeps the settings', again.status === 0 && envOf(A) === settings, again.stderr.slice(-200))
   ok('and does not restart the app', fs.readFileSync(path.join(A, 'folkbranch.pid'), 'utf8') === pid)
   ok('and says it runs, with no setup link', again.stdout.includes(`Running at ${AB}`) && !linkOf(again.stdout, AP))
-  ok('and does not open the browser again', opens() === openedBefore + 1)
+  ok('and does not open the browser again', opens() === openedBefore)
 
   // An update.
   const next = path.join(work, 'next'), unpack = path.join(next, 'x')
   fs.mkdirSync(unpack, { recursive: true })
-  sh(`tar -xf "${bundleFile}" -C "${unpack}"`)
+  execFileSync('tar', ['-xf', bundleFile, '-C', unpack])
   fs.writeFileSync(path.join(unpack, fs.readdirSync(unpack)[0], 'next-version'), 'yes')
   const nextFile = path.join(next, 'next.tar.gz')
-  sh(`COPYFILE_DISABLE=1 tar -czf "${nextFile}" -C "${unpack}" ${fs.readdirSync(unpack)[0]}`)
+  execFileSync('tar', ['-czf', nextFile, '-C', unpack, '--', fs.readdirSync(unpack)[0]], { env: { ...process.env, COPYFILE_DISABLE: '1' } })
   fs.writeFileSync(`${nextFile}.sha256`, `${sum(fs.readFileSync(nextFile))}  next.tar.gz\n`)
   const updated = install(A, `--port ${AP}`, env({ FOLKBRANCH_BUNDLE: pathToFileURL(nextFile).href }))
   ok('an update replaces the app', updated.status === 0 && fs.existsSync(path.join(A, 'app/next-version')), updated.stdout.slice(-200))
@@ -144,7 +150,7 @@ try {
   ok('share opens nothing without a yes', asked.status !== 0 && asked.stdout.includes('--yes') && !fs.existsSync(path.join(A, 'data/public-address')), asked.stdout)
   ok('and says what it would do', asked.stdout.includes('Cloudflare'))
   const shared = cli(A, 'share --yes', tunnelEnv)
-  ok('with a yes it gives an address', shared.status === 0 && shared.stdout.includes('https://calm-river-test.trycloudflare.com'), shared.stdout + shared.stderr)
+  ok('with a yes it gives an address', shared.status === 0 && shared.stdout.split(/\r?\n/).some(line => line === 'Outside address: https://calm-river-test.trycloudflare.com'), shared.stdout + shared.stderr)
   const told = await (await fetch(`${AB}/api/v1/link-address`, { headers: { cookie } })).json()
   ok('the app makes links lead there', told.address === 'https://calm-river-test.trycloudflare.com', JSON.stringify(told))
   ok('nobody signed out can ask where', (await fetch(`${AB}/api/v1/link-address`)).status === 401)
@@ -193,7 +199,7 @@ try {
 
   // A copy moves to a clean local install, and the app restarts by itself to take it.
   const zip = await download(AB, cookie)
-  const rest = await restore(BB, zip, valueOf(B, 'SETUP_TOKEN'))
+  const rest = await restore(BB, zip, setupCode(moved.stdout, BP2))
   ok('a clean install takes the copy and comes back', rest.status === 200 && rest.rep.people === people.length, JSON.stringify({ people: rest.rep.people }))
   ok('everyone is the same', JSON.stringify(await graph(BB, rest.cookie)) === JSON.stringify(await graph(AB, cookie)))
   ok('the photo is identical', await photoSum(BB, rest.cookie) === photoBefore)
@@ -205,14 +211,15 @@ try {
     const DP = 4464, DB = `http://localhost:${DP}`
     try { sh('docker rm -fv fg-cross') } catch {}
     try { sh('docker volume rm fg-cross-data') } catch {}
-    sh(`docker run -d --name fg-cross --restart=on-failure -p 127.0.0.1:${DP}:3000 -v fg-cross-data:/data -e BETTER_AUTH_URL=${DB} -e SETUP_TOKEN=cross ${IMAGE}`)
+    sh(`docker run -d --name fg-cross --restart=on-failure -p 127.0.0.1:${DP}:3000 -v fg-cross-data:/data -e BETTER_AUTH_URL=${DB} -e SETUP_TOKEN=cross -e FOLKBRANCH_TELEMETRY=off ${IMAGE}`)
     await waitUp(DB)
     const toDocker = await restore(DB, zip, 'cross')
     ok('a copy from a local install restores in Docker', toDocker.status === 200 && JSON.stringify(await graph(DB, toDocker.cookie)) === JSON.stringify(await graph(AB, cookie)))
     const fromDocker = await download(DB, toDocker.cookie)
     const C = place('from-docker'), CP = 4465, CB = `http://localhost:${CP}`
-    ok('a third install starts', install(C, `--port ${CP}`).status === 0)
-    const toLocal = await restore(CB, fromDocker, valueOf(C, 'SETUP_TOKEN'))
+    const third = install(C, `--port ${CP}`)
+    ok('a third install starts', third.status === 0)
+    const toLocal = await restore(CB, fromDocker, setupCode(third.stdout, CP))
     ok('a copy from Docker restores in a local install', toLocal.status === 200 && JSON.stringify(await graph(CB, toLocal.cookie)) === JSON.stringify(await graph(DB, toDocker.cookie)))
     ok('with the photo', await photoSum(CB, toLocal.cookie) === photoBefore)
     sh('docker rm -fv fg-cross'); sh('docker volume rm fg-cross-data')
@@ -229,7 +236,7 @@ try {
   ok('the pinned one', run('runtime/node -v', N, noNode).stdout.trim() === `v${expected}`)
   ok('nothing else of Node comes along', fs.readdirSync(path.join(N, 'runtime')).join() === 'node')
   console.log(`INFO no-Node install took ${Math.round((Date.now() - t0) / 1000)} s, disk ${sh(`du -sh "${N}" | cut -f1`)}, app alone ${sh(`du -sh "${path.join(N, 'app')}" | cut -f1`)}, Node ${sh(`du -sh "${path.join(N, 'runtime')}" | cut -f1`)}`)
-  await claim(NB, valueOf(N, 'SETUP_TOKEN'))
+  await claim(NB, setupCode(nn.stdout, NP))
   ok('and works', cli(N, 'doctor', noNode).stdout.includes('Users:   1'))
   ok('commands use that copy', cli(N, 'status', noNode).status === 0)
   const nnAgain = install(N, `--port ${NP}`, noNode)

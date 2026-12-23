@@ -50,7 +50,7 @@
   },
   "components/family-app.tsx": {
     "react-hooks/immutability": {
-      "count": 2
+      "count": 1
     },
     "react-hooks/refs": {
       "count": 8
@@ -76,7 +76,7 @@
   },
   "components/graph-parts.tsx": {
     "no-restricted-syntax": {
-      "count": 3
+      "count": 2
     }
   },
   "components/import-dialog.tsx": {
@@ -93,11 +93,6 @@
     }
   },
   "components/model-prompt.tsx": {
-    "@typescript-eslint/no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "components/page-editor.tsx": {
     "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }
@@ -151,14 +146,9 @@
       "count": 1
     }
   },
-  "components/print-dialog.tsx": {
-    "@typescript-eslint/no-restricted-imports": {
-      "count": 2
-    }
-  },
   "components/quick-add.tsx": {
     "react-hooks/refs": {
-      "count": 23
+      "count": 21
     }
   },
   "components/retry-screen.tsx": {
@@ -196,7 +186,7 @@
   },
   "components/settings/files.tsx": {
     "@typescript-eslint/no-restricted-imports": {
-      "count": 2
+      "count": 1
     }
   },
   "components/settings/genogram.tsx": {
@@ -223,11 +213,6 @@
     }
   },
   "components/settings/setup-guide.tsx": {
-    "@typescript-eslint/no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "components/settings/share-links.tsx": {
     "@typescript-eslint/no-restricted-imports": {
       "count": 1
     }

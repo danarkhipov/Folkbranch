@@ -8,38 +8,46 @@ import { nanoid } from 'nanoid'
 import { getActor, hasBearer } from '@/lib/api-auth'
 import { DATA_DIR } from '@/lib/db'
 import { langOfRequest, withViewerLang } from '@/lib/ops/app-config'
-import { archiveStream, stageRestore } from '@/lib/ops/archive'
+import { archiveEstimate, archiveStream, stageRestore } from '@/lib/ops/archive'
 import { OpError } from '@/lib/ops/core'
 import { hasUsers } from '@/lib/ops/settings'
 import { fromOurPages } from '@/lib/same-origin'
 import { setupCodeMatches } from '@/lib/setup-code'
 import { DEMO_REFUSAL, demoOn } from '@/lib/demo-mode'
+import { markActive, markError, markUsed, type ErrorCode } from '@/lib/stats-marks'
 
 export const dynamic = 'force-dynamic'
 
 /** Lets the reply reach the page before this process ends and its supervisor starts it again. */
 const RESTART_AFTER_MS = 800
 
-const failure = (e: unknown) => {
+const failure = (e: unknown, code: ErrorCode) => {
   if (e instanceof OpError) return Response.json({ error: e.message }, { status: e.status })
-  if (['ENOSPC', 'SQLITE_FULL'].includes((e as { code?: string })?.code ?? '')) return Response.json({ error: 'the server disk is full' }, { status: 507 })
+  if (['ENOSPC', 'SQLITE_FULL'].includes((e as { code?: string })?.code ?? '')) {
+    markError('disk')
+    return Response.json({ error: 'the server disk is full' }, { status: 507 })
+  }
+  markError(code)
   console.error(e)
   return Response.json({ error: 'server error' }, { status: 500 })
 }
 
-/** The whole archive, to keep elsewhere. People only: a token could otherwise carry everything away. */
-export async function GET() {
+/** The whole archive, to keep elsewhere. People only: a token could otherwise carry everything away. `?estimate=1`: only how large. */
+export async function GET(req: Request) {
   const h = await headers()
   if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
   const actor = await getActor(h)
   if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
   try {
     return await withViewerLang(langOfRequest(h), async () => {
-      const { stream, filename } = await archiveStream(actor)
-      return new Response(Readable.toWeb(stream) as ReadableStream, { headers: { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'no-store' } })
+      if (new URL(req.url).searchParams.has('estimate')) return Response.json({ bytes: await archiveEstimate(actor) }, { headers: { 'Cache-Control': 'no-store' } })
+      const { stream, filename, bytes } = await archiveStream(actor)
+      markActive()
+      markUsed('export')
+      return new Response(Readable.toWeb(stream) as ReadableStream, { headers: { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'no-store', 'X-Export-Size': String(bytes), 'X-Export-About': '1' } })
     })
   } catch (e) {
-    return failure(e)
+    return failure(e, 'export')
   }
 }
 
@@ -64,11 +72,12 @@ export async function POST(req: Request) {
       await fs.mkdir(DATA_DIR, { recursive: true })
       await pipeline(Readable.fromWeb(req.body as never), createWriteStream(upload))
       const report = await stageRestore(upload)
+      markUsed('import')
       setTimeout(() => process.exit(1), RESTART_AFTER_MS).unref()
       return Response.json(report)
     })
   } catch (e) {
-    return failure(e)
+    return failure(e, 'import')
   } finally {
     await fs.rm(upload, { force: true })
   }

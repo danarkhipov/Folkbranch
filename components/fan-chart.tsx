@@ -50,7 +50,7 @@ export function FanChart({ rootId, onClose }: { rootId: string; onClose: () => v
   }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="flex max-h-[calc(100dvh-32px)] max-w-[min(860px,calc(var(--app-w)-16px))] flex-col gap-3 overflow-hidden sm:max-w-[min(860px,calc(var(--app-w)-32px))]">
+      <DialogContent className="flex max-h-[calc(var(--app-h)-32px)] max-w-[min(860px,calc(var(--app-w)-16px))] flex-col gap-3 overflow-hidden sm:max-w-[min(860px,calc(var(--app-w)-32px))]">
         <div>
           <DialogTitle className="font-serif text-lg font-medium">{t('Ancestor fan')}{root ? `: ${label(root)}` : ''}</DialogTitle>
           <DialogDescription className="text-sm text-ink-soft">{known ? t('Father\'s side on the left, mother\'s on the right. Press a person to open their card.') : t('This person\'s ancestors are not filled in yet.')}</DialogDescription>

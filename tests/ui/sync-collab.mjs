@@ -12,7 +12,7 @@ const api = async (path, json, method) => {
 const until = async (fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(200) } return false }
 const END = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End'
 const START = process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home'
-const WIDE = { width: 914, height: 900 }, PHONE = { width: 390, height: 844 }
+const WIDE = { width: 914, height: 900 }
 let n = 0
 const scenario = async (text = 'Start of the story.') => {
   const person = await api('persons', { person: { givenName: `Shared${++n}`, surname: 'Testing', sex: 'F', living: false, birthDate: '1900', deathDate: '1980' } })
@@ -131,6 +131,7 @@ b2.on('pageerror', (e) => bErrors.push(e.message.slice(0, 200)))
   const card = async (page) => {
     await page.goto(`${O}/?p=${s.person.id}`)
     await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
+    await page.locator('[data-test=edit-basics]').click()
     await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
   }
   await card(a); await card(b2)
@@ -158,11 +159,13 @@ b2.on('pageerror', (e) => bErrors.push(e.message.slice(0, 200)))
 }
 
 // ---- F. A change the server refuses: held, said, discarded into the Recovery list ------------------------------------------
-for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
+// A phone's bar has no indicator: the same states there are badges on More (tests/ui/phone-bar.mjs).
+for (const [label, size] of [['914', WIDE]]) {
   const s = await scenario()
   const { page, ctx } = await open(br, size)
   await page.goto(`${O}/?p=${s.person.id}`)
   await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
+  await page.locator('[data-test=edit-basics]').click()
   await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
   ok(`F ${label}: all saved at the start`, await until(async () => (await status(page)) === 'idle', 10000))
   if (label === '914') await shot(page, `sync-status-idle-${label}`)

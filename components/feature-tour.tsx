@@ -9,7 +9,7 @@ export function FeatureTour({ onClose, onGo }: { onClose: () => void; onGo: (sec
   const { t } = useApp()
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="flex max-h-[calc(100dvh-32px)] max-w-2xl flex-col gap-3 overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="flex max-h-[calc(var(--app-h)-32px)] max-w-2xl flex-col gap-3 overflow-y-auto sm:max-w-2xl">
         <DialogTitle className="font-serif text-xl font-medium">{t('Welcome to the family archive')}</DialogTitle>
         <DialogDescription className="text-sm text-ink-soft">{t('A short look at what you can do here. You can always open it again: Settings → Features and tips.')}</DialogDescription>
         <FeatureGuide onGo={onGo} />

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { CopyButton } from '@/components/ui/copy'
+import { CopyButton, CopyField } from '@/components/ui/copy'
+import { Disclosure } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { qk } from '@/lib/query-keys'
 
@@ -12,7 +13,7 @@ export interface UpdateInfo {
   latest: string | null
   url?: string
   newer: boolean
-  how: { kind: string; button: boolean; command?: string; steps?: string } | null
+  how: { kind: string; button: boolean; intro?: string; command?: string; steps?: string; back?: { text: string; command?: string; note?: string } } | null
   updating?: boolean
 }
 
@@ -28,31 +29,46 @@ export const useUpdate = (enabled = true) => useQuery(updateQuery(enabled))
 
 const MINUTES = 10
 
+/**
+ * What one answer of a restarting server means. Any version other than the one the update started from is success: the
+ * installer takes the newest build, which can be newer than the one announced. No answer is the server still away.
+ */
+export function updateOutcome(now: Pick<UpdateInfo, 'current' | 'updating'> | null, from: string) {
+  if (!now) return 'wait'
+  if (now.current !== from) return 'done'
+  // The installer ended and the server still runs the old version: it stopped before touching anything.
+  return now.updating ? 'wait' : 'failed'
+}
+
 /** A new release: what is in it, and the one step that updates this install, or a button where it can update itself. */
 export function UpdateNotice() {
   const { t, confirm, notify } = useApp()
   const { data } = useUpdate()
   const [phase, setPhase] = useState<'idle' | 'starting' | 'running' | 'failed' | 'stuck'>('idle')
   const [backup, setBackup] = useState('')
+  const [from, setFrom] = useState('')
 
   // While the installer swaps the program the server is away; the page comes back by itself on the new version.
   useEffect(() => {
-    if (phase !== 'running' || !data?.latest) return
-    const until = Date.now() + MINUTES * 60_000
+    if (phase !== 'running') return
+    let until = Date.now() + MINUTES * 60_000
     const timer = setInterval(async () => {
       if (Date.now() > until) { setPhase('stuck'); return }
       const now = await fetch('/api/v1/update', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      if (now?.current === data.latest) location.reload()
-      // The installer ended and the server still runs the old version: it stopped before touching anything.
-      else if (now && !now.updating) setPhase('failed')
+      const outcome = updateOutcome(now, from)
+      if (outcome === 'done') location.reload()
+      else if (outcome === 'failed') setPhase('failed')
+      // While the installer is still downloading, the time does not count: only a server that stays away does.
+      else if (now) until = Date.now() + MINUTES * 60_000
     }, 3000)
     return () => clearInterval(timer)
-  }, [phase, data?.latest])
+  }, [phase, from])
 
   if (!data?.newer || !data.latest) return null
   const start = async () => {
     if (!await confirm(t('Before the update the server saves a copy of the database and checks it. The app will be away for about a minute; the data stays where it is.'), t('Update'))) return
     setPhase('starting')
+    setFrom(data.current)
     try {
       const r = await api<{ backup: string }>('update', { method: 'POST' })
       setBackup(r.backup)
@@ -74,12 +90,22 @@ export function UpdateNotice() {
       )}
       {data.how && !data.how.button && data.how.command && (
         <div className="flex flex-col gap-1.5">
-          <p className="text-ink-soft">{t('To update, run this on the server where the archive is installed:')}</p>
+          <p className="text-ink-soft">{data.how.intro ?? t('To update, run this on the server where the archive is installed:')}</p>
           <code className="rounded bg-muted px-2 py-1 text-xs break-anywhere">{data.how.command}</code>
           <div><CopyButton value={data.how.command} /></div>
         </div>
       )}
-      {data.how && !data.how.button && data.how.steps && <p className="text-ink-soft">{data.how.steps}</p>}
+      {data.how && !data.how.button && data.how.steps && <p className="whitespace-pre-line text-ink-soft">{data.how.steps}</p>}
+      {/* Read it before updating: once a new version has not started, the app cannot show this. An open page keeps it on screen. */}
+      {data.how?.back && (
+        <Disclosure title={t('If the new version does not start')} open={phase === 'running' || phase === 'stuck' ? true : undefined}>
+          <div className="flex flex-col gap-1.5 pt-1.5 text-ink-soft">
+            <p>{data.how.back.text}</p>
+            {data.how.back.command && <CopyField value={data.how.back.command} multiline />}
+            {data.how.back.note && <p>{data.how.back.note}</p>}
+          </div>
+        </Disclosure>
+      )}
     </div>
   )
 }

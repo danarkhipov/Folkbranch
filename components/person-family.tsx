@@ -2,7 +2,7 @@
 import { IconButton } from '@/components/ui/icon-button'
 import { useMemo, useState } from 'react'
 
-import { api, useApp, useWrite } from '@/lib/client'
+import { api, apiMade, useApp, useWrite } from '@/lib/client'
 import { lifeYears, personName, type Certainty, type Person, type Union, type UnionEnd, unionEnd } from '@/lib/types'
 import { Mini } from './person-pickers'
 import { Field, CERTAINTY, DateField, Segmented } from './person-fields'
@@ -17,12 +17,12 @@ const SHOWN = 8
 
 export function FamilyTab({ person }: { person: Person }) {
   const app = useApp()
-  const { t, family, byId, graph, canEdit, quickAdd, focus, lang, dates, notify, undoLast } = app
+  const { t, family, byId, graph, canEdit, quickAdd, focus, lang, dates, notify, undoEntry } = app
   const [open, setOpen] = useState<string[]>([])
   // One small press takes a link away, so it can be given back at once from the note it leaves.
   const remove = useWrite(async ({ type, id }: { type: string; id: string }) => {
-    await api(`relations/${type}/${id}`, { method: 'DELETE' })
-    notify(t('Link removed'), [{ label: t('Restore'), run: () => void undoLast() }])
+    const { historyId } = await apiMade(`relations/${type}/${id}`, { method: 'DELETE' })
+    notify(t('Link removed'), historyId ? [{ label: t('Restore'), run: () => void undoEntry(historyId) }] : [])
   })
   const setCertainty = useWrite(({ type, id, certainty, kind }: { type: string; id: string; certainty?: string; kind?: string }) => api(`relations/${type}/${id}`, { method: 'PATCH', json: { certainty, kind } }))
   const parents = graph.parentChild.filter((l) => l.childId === person.id)
@@ -39,7 +39,7 @@ export function FamilyTab({ person }: { person: Person }) {
     // with an ellipsis, the whole of it in the title), then the relationship and the remove button at their own size; on a
     // phone the relationship drops under the name, always in the same place.
     return (
-      <div key={id} className={cn('group flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-2xl bg-muted pl-1 pr-2 min-h-7 py-0.5 max-w-full min-w-0 [&_select]:max-w-full [&_select]:min-w-0 [&_select]:[field-sizing:content]', extra && 'w-full')} data-relative-row title={[label, years].filter(Boolean).join(', ')}>
+      <div key={id} className={cn('group flex flex-wrap items-center gap-x-1.5 pointer-coarse:gap-x-2 gap-y-0.5 rounded-2xl bg-muted pl-1 pr-2 min-h-7 py-0.5 max-w-full min-w-0 [&_select]:max-w-full [&_select]:min-w-0 [&_select]:[field-sizing:content]', extra && 'w-full')} data-relative-row title={[label, years].filter(Boolean).join(', ')}>
         <Button variant="bare" className="flex flex-[1_1_10rem] items-center gap-2 min-w-0 text-left" onClick={() => focus(id, { center: true })}>
           <Mini person={p} size={28} />
           <span className="flex min-w-0 flex-1 flex-col leading-snug">
@@ -53,7 +53,7 @@ export function FamilyTab({ person }: { person: Person }) {
     )
   }
   const kindToggle = (l: { id: string; kind: string; certainty: string }, female: boolean, stepWord = 'step') => canEdit && (
-    <Select size="quiet" title={t('Relationship')} aria-label={t('Relationship')} value={`${l.kind}:${l.certainty}`} onChange={(v) => {
+    <Select size="quiet" className="pointer-coarse:@min-[440px]:max-w-44" title={t('Relationship')} aria-label={t('Relationship')} value={`${l.kind}:${l.certainty}`} onChange={(v) => {
       const [kind, certainty] = v.split(':')
       setCertainty.mutate({ type: 'parent', id: l.id, kind, certainty })
     }} options={(['birth', 'adopted', 'foster', 'step'] as const).flatMap((k) => (Object.keys(CERTAINTY) as Certainty[]).map((c) => ({ value: `${k}:${c}`, label: `${t(k === 'birth' ? (female ? 'birth_feminine' : 'birth_masculine') : k === 'adopted' ? (female ? 'adopted' : 'adopted_masculine') : k === 'foster' ? 'foster' : stepWord)} · ${t(CERTAINTY[c])}` })))} />
@@ -79,7 +79,7 @@ export function FamilyTab({ person }: { person: Person }) {
     <div className="px-4 py-4 text-sm">
       {group('Parents', parents.map((l) => chip(l.parentId, () => remove.mutate({ type: 'parent', id: l.id }), kindToggle(l, byId.get(l.parentId)?.sex === 'F'))), parents.length < 2 ? ['parent', 'Add parent'] : undefined)}
       {group('Spouses', unions.map((u) => (
-        <div key={u.id} className="w-full flex flex-col gap-1.5 items-start">
+        <div key={u.id} className="w-full flex flex-col gap-1.5 pointer-coarse:gap-2 items-start">
           {chip(u.aId === person.id ? u.bId : u.aId, () => remove.mutate({ type: 'union', id: u.id }), undefined, true)}
           <UnionDetails union={u} />
         </div>
@@ -102,7 +102,7 @@ function UnionDetails({ union: u }: { union: Union }) {
   const places = useMemo(() => [...new Set(graph.persons.flatMap((p) => [p.birthPlace, p.deathPlace]).concat(graph.unions.map((x) => x.place)).filter(Boolean))].sort().slice(0, 300), [graph])
   if (ro && !u.startDate && !u.endDate && !u.place) return null
   return (
-    <div className="pl-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 items-center justify-items-start w-full">
+    <div className="pl-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 pointer-coarse:gap-y-2 items-center justify-items-start w-full">
       <span className="text-ink-soft">{t('Union')}</span>
       <Segmented label={t('Union')} disabled={ro} value={u.kind} onChange={(kind) => edit.mutate({ kind })} options={[['marriage', t('Marriage')], ['civil', t('Unregistered')]]} />
       <span className="text-ink-soft">{t('Began')}</span>

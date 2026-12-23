@@ -51,8 +51,21 @@ async function roomFor(bytes: number) {
 
 let exporting = false
 
+/** The files a copy takes besides the database. Avatars are cut again on demand, and a .part is an unfinished write. The same
+ * rule restore uses: a name this app would not accept must not go in, or the copy could never be read back. */
+const copiedMedia = async () => (await fs.readdir(MEDIA_DIR).catch(() => [])).filter((f) => isMediaFileName(f) && !f.includes('.avatar.') && !f.endsWith('.part'))
+
+/** About how large the copy will be: the database and the files, without the zip's own few bytes a file. Makes nothing. */
+export async function archiveEstimate(actor: Actor) {
+  requireRole(actor, 'owner')
+  const db = getDb().$client
+  let bytes = Number(db.pragma('page_count', { simple: true })) * Number(db.pragma('page_size', { simple: true }))
+  for (const f of await copiedMedia()) bytes += (await fs.stat(path.join(/*turbopackIgnore: true*/ MEDIA_DIR, f)).catch(() => null))?.size ?? 0
+  return bytes
+}
+
 /** Everything needed to bring the archive back elsewhere, except the sign-ins of the moment. */
-export async function archiveStream(actor: Actor): Promise<{ stream: Readable; filename: string }> {
+export async function archiveStream(actor: Actor): Promise<{ stream: Readable; filename: string; bytes: number }> {
   requireRole(actor, 'owner')
   if (exporting) throw refuse('A copy is already being made. Please wait', 409)
   exporting = true
@@ -69,18 +82,18 @@ export async function archiveStream(actor: Actor): Promise<{ stream: Readable; f
     // A session in the file could sign someone in on this very server. Vacuum, or the pages would keep them.
     // Keys travel nowhere: those to AI services, sign-in methods and cloud speech and faces stay on this server,
     // even sealed, so a copy that leaks leaks no key. After a restore they are added again.
-    copy.exec("delete from session; delete from verification; delete from settings where key in ('aiKeys', 'agentKey', 'sttConfig', 'faceConfig') or key like 'signIn:%'; vacuum;")
+    copy.exec("delete from session; delete from verification; delete from settings where key in ('aiKeys', 'agentKey', 'sttConfig', 'faceConfig', 'stats.days', 'stats.use', 'stats.errors') or key like 'signIn:%'; vacuum;")
     copy.close()
     const zip = new yazl.ZipFile()
     const out = new PassThrough()
     const fail = (e: Error) => out.destroy(e)
     const files: ManifestFile[] = []
     const queue: { name: string; file: string }[] = [{ name: 'family.db', file: snapshot }]
-    for (const f of await fs.readdir(MEDIA_DIR)) {
-      // Avatars are cut again on demand, and a .part is an unfinished write. The same rule restore uses:
-      // a name this app would not accept must not go in, or the copy could never be read back.
-      if (isMediaFileName(f) && !f.includes('.avatar.') && !f.endsWith('.part')) queue.push({ name: `media/${f}`, file: path.join(/*turbopackIgnore: true*/ MEDIA_DIR, f) })
-    }
+    for (const f of await copiedMedia()) queue.push({ name: `media/${f}`, file: path.join(/*turbopackIgnore: true*/ MEDIA_DIR, f) })
+    let bytes = 0
+    for (const item of queue) bytes += (await fs.stat(item.file).catch(() => null))?.size ?? 0
+    // The file being read now, closed at once when the person cancels the download.
+    let current: ReturnType<typeof createReadStream> | null = null
     const schema = await latestMigration()
     // One at a time: the sums go into the manifest, which is written last.
     const next = async (): Promise<void> => {
@@ -104,14 +117,15 @@ export async function archiveStream(actor: Actor): Promise<{ stream: Readable; f
         files.push({ path: item.name, size: stat.size, sha256: sum.digest('hex') })
         next().catch(fail)
       })
-      createReadStream(item.file).on('error', fail).pipe(counted)
+      current = createReadStream(item.file)
+      current.on('error', fail).pipe(counted)
       zip.addReadStream(counted, item.name, { compress: false, mtime: stat.mtime })
     }
     zip.outputStream.on('error', (e) => out.destroy(e)).pipe(out)
-    out.on('close', () => { void done() })
+    out.on('close', () => { current?.destroy(); void done() })
     await next()
     const day = new Date().toISOString().slice(0, 10)
-    return { stream: out, filename: `folkbranch-archive-${day}.zip` }
+    return { stream: out, filename: `folkbranch-archive-${day}.zip`, bytes }
   } catch (e) {
     await done()
     throw e

@@ -62,6 +62,18 @@ function browser(pageId: string, name = `b${++n}`) {
 afterEach(() => resetDocs())
 
 describe('pages edited together, on the server', () => {
+  it('a title-only edit preserves the original body including unknown properties', () => {
+    const block = { ...para('Запись'), props: { legacyNote: 'На полях' } }
+    const id = fresh([block])
+    const before = stored(id)
+    const b = browser(id)
+    const vector = Y.encodeStateVector(b.doc)
+    b.doc.getText('title').insert(0, 'А')
+    applyEdit(anna, id, b.epoch(), Y.encodeStateAsUpdate(b.doc, vector), b.client.id)
+    persist(id)
+    expect(stored(id)).toMatchObject({ title: 'АЖизнь', content: before.content })
+  })
+
   it('keeps search warm across journal appends and refreshes snippets on persist', () => {
     const id = fresh([para('barberry')])
     const b = browser(id)

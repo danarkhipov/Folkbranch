@@ -16,7 +16,7 @@ import * as people from './people'
 import * as chronicle from './chronicle'
 
 import { archiveLang, say, sayDate, sayRange, tell } from './settings'
-import { personInput, agentCreate, agentPatch, relationInput, type Def, def, personFor, isAgent, checkNewPerson, checkPatch, withVersions, FIELD, REL } from './op-defs'
+import { personInput, agentCreate, agentPatch, relationInput, factDetails, type Def, def, personFor, isAgent, checkNewPerson, checkPatch, withVersions, FIELD, REL } from './op-defs'
 const chronicleVersion = (_actor: unknown, x: { key: string; seen?: number | null }) => {
   const current = chronicle.entryVersion(x.key)
   if (current !== null && x.seen === undefined) throw new OpError(428, 'A version is required: read the entry and pass its updatedAt')
@@ -86,6 +86,7 @@ export const OPS: Record<string, Def> = {
     input: z.object({
       personId: z.string(),
       fact: z.strictObject({
+        ...factDetails,
         kind: z.string().max(80).min(1, 'say what happened: "Occupation", "Move", "Service"'),
         date: z.string().max(60).default(''), place: z.string().max(120).default(''), note: z.string().max(800).default(''), source: z.string().max(300).optional(),
       }),

@@ -1,7 +1,7 @@
 // The corner controls of every dialog, panel, popover and sheet (close, expand, collapse, full screen) are one kind:
 // the same size, radius, colour, icon and stroke at rest, the same hover change, a label that is also the tooltip, and a
 // finger-sized target on a phone. Opens a number of different windows, reads each control's computed style and compares.
-import { browser, revealChartActions, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { browser, pressBar, revealChartActions, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const graph = await (await fetch(`${O}/api/v1/graph`, { headers: { cookie: COOKIE, origin: O } })).json()
 const pid = graph.persons.find((p) => p.givenName === 'Basil').id
@@ -67,7 +67,7 @@ for (const size of [{ width: 914, height: 992 }, { width: 390, height: 844 }]) {
   await sleep(1000)
   // Side panels: History, Review, the assistant.
   for (const [name, re] of [['History panel', /^History/], ['Review panel', /^Review/], ['AI assistant panel', /^AI assistant/]]) {
-    if (name !== 'AI assistant panel') await revealChartActions(page)
+    if (name !== 'AI assistant panel' && !(await page.getByRole('button', { name: re }).first().isVisible())) await revealChartActions(page)
     const b = page.getByRole('button', { name: re }).first()
     if (!(await b.count())) { ok(`${L} ${name}: opener exists`, name === 'Review panel'); continue }
     await b.click(); await sleep(900)
@@ -76,8 +76,7 @@ for (const size of [{ width: 914, height: 992 }, { width: 390, height: 844 }]) {
     await sleep(500)
   }
   // Settings dialog, search-free dialogs: Print, Overview (the view bar hides on a phone under the main bar, so by its button).
-  const settings = page.getByRole('button', { name: /^Settings/ }).first()
-  await settings.click(); await sleep(900)
+  await pressBar(page, /^Settings/); await sleep(900)
   await take('settings dialog', 'settings')
   await esc()
   for (const [name, label] of [['print dialog', 'Print or picture'], ['overview dialog', 'Family overview']]) {

@@ -1,7 +1,9 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Link2 } from 'lucide-react'
+import { Link2 } from 'lucide-react'
+import { ServerDownload } from '../server-download'
+import { formatBytes } from '@/components/ui/export-progress'
 import { Button } from '@/components/ui/button'
 import { CopyField } from '@/components/ui/copy'
 import { Field } from '@/components/ui/field'
@@ -13,38 +15,20 @@ import { useViews } from '@/components/chart-scope'
 import { StoryRequests } from './story-requests'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
-import { saveBlob } from '@/lib/util/download'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
 interface Share { id: string; name: string; viewId: string | null; hasPassword: boolean; expiresAt: number | null; opens: number }
 
 /** One file to send to relatives: it opens anywhere, with no server, so a home install can share too. */
 function FamilyFile() {
-  const { t } = useApp()
-  const [busy, setBusy] = useState(false)
-  const [done, setDone] = useState('')
-  const [error, setError] = useState('')
-  const make = async () => {
-    setBusy(true)
-    setDone('')
-    setError('')
-    try {
-      const r = await fetch('/api/family-file')
-      if (!r.ok) throw new Error(t('Could not prepare the file'))
-      const stats = JSON.parse(r.headers.get('X-Family-File') ?? '{}')
-      const name = decodeURIComponent(r.headers.get('Content-Disposition')?.split("''")[1] ?? 'family.html')
-      saveBlob(await r.blob(), name)
-      setDone(`${t('People_count')}: ${stats.people}. ${t('Living hidden')}: ${stats.hidden}. ${t('Photos_count')}: ${stats.photos}${stats.photosLeftOut ? `, ${t('did not fit')}: ${stats.photosLeftOut}` : ''}. ${stats.bytes < 1048576 ? `${Math.ceil(stats.bytes / 1024)} ${t('KB')}` : `${(stats.bytes / 1048576).toFixed(1)} ${t('MB')}`}.`)
-    } catch (x) {
-      setError(String((x as Error).message ?? x))
-    } finally {
-      setBusy(false)
-    }
+  const { t, lang } = useApp()
+  const counts = (headers: Headers) => {
+    const stats = JSON.parse(headers.get('X-Family-File') ?? '{}') as { people: number; hidden: number; photos: number; photosLeftOut?: number; bytes: number }
+    return `${t('People_count')}: ${stats.people}. ${t('Living hidden')}: ${stats.hidden}. ${t('Photos_count')}: ${stats.photos}${stats.photosLeftOut ? `, ${t('did not fit')}: ${stats.photosLeftOut}` : ''}. ${formatBytes(stats.bytes, lang, t)}.`
   }
   return (
     <Section title={t('A file for relatives')} description={t('One file with the chart, cards and photos. Send it in a messenger: relatives open it with no internet and no account. Living relatives are hidden, but biographies and photo captions go in as written, so check them for the names of the living.')}>
-      <Button className="self-start" disabled={busy} onClick={make}><Download /> {busy ? t('Preparing the file…') : t('Download the file for relatives')}</Button>
-      {done && <p role="status" className="text-xs text-ink-soft">{done}</p>}
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      <ServerDownload id="family-file" url="/api/family-file" describe={counts} label={t('Download the file for relatives')} />
     </Section>
   )
 }
@@ -54,7 +38,8 @@ export function ShareLinks() {
   const { t, confirm: ask } = useApp()
   const fmt = useDates()
   const qc = useQueryClient()
-  const { data: links = [] } = useQuery({ queryKey: qk.shares, queryFn: () => api<Share[]>('shares') })
+  const asked = useQuery({ queryKey: qk.shares, queryFn: () => api<Share[]>('shares') })
+  const links = asked.data ?? []
   const { data: views = [] } = useViews()
   const named = views.filter((v) => v.id !== 'main')
   const [name, setName] = useState('')
@@ -96,7 +81,7 @@ export function ShareLinks() {
         </form>
       </Section>
       <Section title={t('Open links')}>
-        {!links.length && <p className="text-xs text-ink-soft">{t('None yet.')}</p>}
+        {unanswered(asked) ? <NoAnswer query={asked} /> : !links.length && <p className="text-xs text-ink-soft">{t('None yet.')}</p>}
         <List>
           {links.map((l) => <ListRow key={l.id} title={l.name} meta={[l.viewId ? (named.find((v) => v.id === l.viewId)?.name ?? '') : t('The whole family'), l.hasPassword && t('with a password'), l.expiresAt ? t('before {date}').replace('{date}', date.format(l.expiresAt)) : t('Until I close it'), `${t('opened')}: ${l.opens}`].filter(Boolean).join(' · ')} actions={<ActionButton action="revoke" size="sm" variant="danger" onClick={async () => { if (await ask(t('Close the link: {name}?').replace('{name}', () => l.name), t('Close the link'))) { await api(`shares/${l.id}`, { method: 'DELETE' }); refresh() } }}>{t('Close the link')}</ActionButton>} />)}
         </List>

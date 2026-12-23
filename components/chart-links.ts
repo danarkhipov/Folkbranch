@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AVATAR_CY, type EdgePos, type Layout, type UnionPos } from '@/lib/graph/layout'
-import { api, lastChangeId, useApp } from '@/lib/client'
+import { apiMade, useApp } from '@/lib/client'
 import { personName } from '@/lib/types'
 import { dropOnCouple, relationFor as rules, type LinkSource, type LinkVerdict } from '@/lib/graph/link-rules'
 import { openTieEditor } from './tie-controls'
@@ -64,8 +64,9 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
   /** Makes the child's parents exactly these, as one change with one undo. */
   const setParentsAndTell = async (childId: string, parentIds: string[], anchorId: string) => {
     const cancelAnchor = anchorForEdit(anchorId)
+    let id: string | null
     try {
-      await api('relations/set-parents', { json: { childId, parentIds } })
+      id = (await apiMade('relations/set-parents', { json: { childId, parentIds } })).historyId
     } catch (e) {
       cancelAnchor()
       app.notify(`${t('Could not save')}: ${(e as Error).message}`)
@@ -73,18 +74,18 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
     }
     await qc.invalidateQueries({ queryKey: qk.graph })
     qc.invalidateQueries({ queryKey: qk.history })
-    const id = await lastChangeId()
     const text = parentIds.length === 2
       ? t('Now a child of {a} and {b}').replace('{a}', () => nameOf(parentIds[0])).replace('{b}', () => nameOf(parentIds[1]))
       : t('Now a child of {a} only').replace('{a}', () => nameOf(parentIds[0]))
-    app.notify(`${nameOf(childId)}: ${text}`, [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
+    app.notify(`${nameOf(childId)}: ${text}`, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
   }
 
   /** Runs a link change and offers to take it back. */
   const linkAndTell = async (rel: { type: string; to: string; other: string; otherParentId?: string | null }, text: string) => {
     const cancelAnchor = anchorForEdit(rel.to)
+    let id: string | null
     try {
-      await api('relations', { json: rel })
+      id = (await apiMade('relations', { json: rel })).historyId
     } catch (e) {
       cancelAnchor()
       app.notify(`${t('Could not save')}: ${(e as Error).message}`)
@@ -92,8 +93,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
     }
     await qc.invalidateQueries({ queryKey: qk.graph })
     qc.invalidateQueries({ queryKey: qk.history })
-    const id = await lastChangeId()
-    app.notify(text, [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
+    app.notify(text, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
   }
 
   const finishLink = (source: Source, hit: { person: string | null; union: string | null }, alt = false, at = { x: 0, y: 0 }) => {
@@ -223,16 +223,16 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
       const plan = h.plan(target)
       if ('refuse' in plan) return app.notify(t(plan.refuse))
       const cancelAnchor = anchorForEdit(h.anchorId)
+      let id: string | null
       try {
-        await api(`relations/${plan.type}/${plan.id}/move`, { json: { end: plan.end, to: target, also: plan.also } })
+        id = (await apiMade(`relations/${plan.type}/${plan.id}/move`, { json: { end: plan.end, to: target, also: plan.also } })).historyId
       } catch (err) {
         cancelAnchor()
         return app.notify(`${t('Could not save')}: ${(err as Error).message}`)
       }
       await qc.invalidateQueries({ queryKey: qk.graph })
       qc.invalidateQueries({ queryKey: qk.history })
-      const id = await lastChangeId()
-      app.notify(`${t('Link moved')}: ${nameOf(target)}`, [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
+      app.notify(`${t('Link moved')}: ${nameOf(target)}`, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
     }
     trackDrag(e, move, up, () => setDraft(null))
   }

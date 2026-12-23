@@ -4,15 +4,35 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Hints } from '@/components/ui/hints'
 import { ToastHost } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { watchPictures } from '@/lib/image-retry'
 
 export function Providers({ children, browserDemo = false }: { children: React.ReactNode; browserDemo?: boolean }) {
   // The demo's queries and writes talk to the local SQLite worker even in airplane mode.
   const [client] = useState(() => new QueryClient({
     defaultOptions: {
-      queries: { staleTime: 15_000, refetchOnWindowFocus: false, networkMode: browserDemo ? 'always' : 'online' },
+      // A local answer does not get better by being asked again.
+      queries: { staleTime: 15_000, refetchOnWindowFocus: false, networkMode: browserDemo ? 'always' : 'online', ...(browserDemo ? { retry: false } : {}) },
       mutations: { networkMode: browserDemo ? 'always' : 'online' },
     },
   }))
+  // Programmatic focus (including focus restored by a menu) can inherit
+  // :focus-visible from the last text field even after a pointer press.
+  useEffect(() => {
+    const root = document.documentElement
+    const pointer = () => { root.dataset.pointerFocus = '' }
+    const keyboard = (event: KeyboardEvent) => {
+      if (['Tab', 'Enter', ' ', 'Escape', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key) || event.key.startsWith('Arrow')) delete root.dataset.pointerFocus
+    }
+    document.addEventListener('pointerdown', pointer, true)
+    document.addEventListener('keydown', keyboard, true)
+    return () => {
+      document.removeEventListener('pointerdown', pointer, true)
+      document.removeEventListener('keydown', keyboard, true)
+      delete root.dataset.pointerFocus
+    }
+  }, [])
+  // Pictures lost on a bad line come back without a reload.
+  useEffect(() => watchPictures({ document, window }), [])
   // A trackpad pinch arrives as ctrl+wheel. Over the canvas it zooms the chart; anywhere else, or at
   // the chart's zoom limit, the browser would magnify the whole page and push the interface off screen.
   useEffect(() => {

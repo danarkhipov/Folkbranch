@@ -21,6 +21,7 @@ import * as Y from 'yjs'
 import * as awarenessProtocol from 'y-protocols/awareness'
 import { appendPageEdit, getDb, schema } from '@/lib/db'
 import { onAccessRevoked, onAnnounce, onPagesReplaced, onWriteOut } from '@/lib/live'
+import { DOC_FRAGMENT } from '@/lib/page-schema'
 import { SERVER } from '@/lib/sync/protocol'
 import type { Actor } from '@/lib/ops/core'
 import { updatePage } from '@/lib/ops/pages'
@@ -51,6 +52,7 @@ interface LiveDoc {
   /** pages.updated_at this state was last reconciled with. */
   pageUpdatedAt: number
   /** Edits not yet written to the page, and who made them. */
+  body: { changed: boolean }
   dirty: boolean
   firstDirtyAt: number
   authors: Map<string, Actor>
@@ -109,6 +111,9 @@ function load(pageId: string): LiveDoc {
   const page = pageRow(pageId)
   if (!page) throw Object.assign(new Error('not found'), { status: 404 })
   const { epoch, doc } = baseState(pageId, page)
+  // Watch before replay too. A title edit must not reserialize legacy blocks through the current schema.
+  const body = { changed: false }
+  doc.getXmlFragment(DOC_FRAGMENT).observeDeep(() => { body.changed = true })
   // Edits accepted since the state was last written, in the order they came.
   const log = getDb().select().from(schema.pageYupdates).where(and(eq(schema.pageYupdates.pageId, pageId), eq(schema.pageYupdates.epoch, epoch))).orderBy(schema.pageYupdates.id).all()
   let lastLogId = 0
@@ -124,7 +129,7 @@ function load(pageId: string): LiveDoc {
   }
   const awareness = new awarenessProtocol.Awareness(doc)
   awareness.setLocalState(null)
-  const live: LiveDoc = { pageId, epoch, doc, awareness, db: getDb(), clients: new Map(), pageUpdatedAt: page.updatedAt, dirty: log.length > 0, firstDirtyAt: Date.now(), authors, lastLogId }
+  const live: LiveDoc = { body, pageId, epoch, doc, awareness, db: getDb(), clients: new Map(), pageUpdatedAt: page.updatedAt, dirty: log.length > 0, firstDirtyAt: Date.now(), authors, lastLogId }
   awareness.on('update', ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
     const from = typeof origin === 'string' ? live.clients.get(origin) : undefined
     if (from) { added.forEach((id) => from.awarenessIds.add(id)); removed.forEach((id) => from.awarenessIds.delete(id)) }
@@ -197,9 +202,9 @@ export function persist(pageId: string) {
     db.transaction(() => {
       // Written by someone else at this very moment: merged first, so nothing of theirs is overwritten.
       reconcile(live)
-      const blocks = jsonFromDoc(live.doc)
+      const blocks = live.body.changed ? jsonFromDoc(live.doc) : undefined
       const title = titleOf(live.doc)
-      updatePage(actor as Actor, pageId, { content: blocks.length ? blocks : [], title, intentional: true })
+      updatePage(actor as Actor, pageId, { content: blocks, title, intentional: true })
       const page = pageRow(pageId)!
       live.pageUpdatedAt = page.updatedAt
       db.update(schema.pageYdocs).set({ state: Buffer.from(Y.encodeStateAsUpdate(live.doc)), jsonHash: hash(page.content), updatedAt: Date.now() }).where(eq(schema.pageYdocs.pageId, pageId)).run()
@@ -214,6 +219,7 @@ export function persist(pageId: string) {
     return { written: false, error: live.failed }
   }
   live.failed = undefined
+  live.body.changed = false
   live.dirty = false
   live.authors.clear()
   if (wasFailed) for (const c of live.clients.values()) safeSend(live, c, 'persistence', { failed: false })

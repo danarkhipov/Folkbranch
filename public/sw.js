@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
     })())
     return
   }
-  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/fonts/')) {
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/textures/')) {
     event.respondWith(caches.open(CACHE).then(async (cache) => {
       const kept = await cache.match(request)
       if (kept) return kept

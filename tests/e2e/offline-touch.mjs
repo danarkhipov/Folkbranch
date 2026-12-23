@@ -18,6 +18,15 @@ try {
   const { B, cookie } = await boot(name, 18462, IMAGE, { volume: false, people: 120 })
   for (const [width, height] of [[390, 844], [820, 1180], [1180, 820], [1366, 900]]) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1300, hasTouch: width < 1300, deviceScaleFactor: 2 })
+    if (width === 390) {
+      // Preparation must still run for data-saver users; the map must draw on
+      // the page when this browser has neither workers nor OffscreenCanvas.
+      await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, effectiveType: '2g' } })
+        Object.defineProperty(window, 'Worker', { configurable: true, value: undefined })
+        Object.defineProperty(window, 'OffscreenCanvas', { configurable: true, value: undefined })
+      })
+    }
     await context.addCookies(cookiesOf(cookie))
     const page = await context.newPage()
     const errors = []

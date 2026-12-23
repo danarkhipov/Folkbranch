@@ -21,6 +21,8 @@ export const BUILD = process.env.NEXT_PUBLIC_FOLKBRANCH_BUILD || 'dev'
 
 export const CLIENT_HEADER = 'x-folkbranch-client'
 export const SERVER_HEADER = 'x-folkbranch-server'
+/** On the answer to a write: the id of the history entry it wrote, so a page can offer Undo for exactly that change. */
+export const HISTORY_HEADER = 'x-folkbranch-history'
 
 export interface Side { build: string; protocol: number }
 export interface ServerSide extends Side { min: number; max: number }

@@ -4,14 +4,14 @@
 // FG_URL=http://localhost:3417 node tests/e2e/map.mjs runs it against a `pnpm dev` that holds the English demo family
 // instead of a container (dev signs the owner in by itself on this computer).
 import { chromium } from 'playwright-core'
-import { IMAGE, sh, sleep, waitUp } from './lib.mjs'
+import { IMAGE, docker, sleep, waitUp } from './lib.mjs'
 
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' · ' + x : ''}`); if (!c) process.exitCode = 1 }
 const O = process.env.FG_URL ?? 'http://localhost:3447'
 let cookie = process.env.FG_COOKIE ?? ''
 if (!process.env.FG_URL) {
-  try { sh('docker rm -fv fg-map') } catch {}
-  sh(`docker run -d --name fg-map -p 127.0.0.1:3447:3000 -e BETTER_AUTH_URL=${O} -e SETUP_TOKEN=x ${IMAGE}`)
+  try { docker('rm', '-fv', 'fg-map') } catch {}
+  docker('run', '-d', '--name', 'fg-map', '-p', '127.0.0.1:3447:3000', '-e', `BETTER_AUTH_URL=${O}`, '-e', 'SETUP_TOKEN=x', '-e', 'FOLKBRANCH_TELEMETRY=off', IMAGE)
   await waitUp(O)
   const r = await fetch(O + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: O }, body: JSON.stringify({ name: 'Ann', familyName: 'Woods', language: 'en', demo: true, code: 'x' }) })
   cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
@@ -23,6 +23,9 @@ const session = async (name, viewport = { width: 1440, height: 900 }) => {
   const phone = viewport.width < 600
   const c = await br.newContext({ viewport, isMobile: phone, hasTouch: phone, locale: 'en-GB' })
   if (cookie && name === 'owner') await c.addCookies(cookie.split('; ').map((x) => ({ name: x.split('=')[0], value: x.slice(x.indexOf('=') + 1), domain: new URL(O).hostname, path: '/', httpOnly: true })))
+  // A new reader in a standalone installation gets the first-visit dialog.
+  // Use the same completed-tour state as the other chart scenarios.
+  await c.addInitScript(() => { localStorage.setItem('folkbranch-tour', '1') })
   // Every request the page makes, to anywhere but this server: the map must make none.
   c.on('request', (r) => { const u = r.url(); if (!/^(data|blob|about):/.test(u) && new URL(u).origin !== O) outside.push(`${name}: ${u.slice(0, 120)}`) })
   const p = await c.newPage()
@@ -278,7 +281,7 @@ const inLine = [...ancestors(me.id)].filter((x) => ancestors(x).has(top) || x ==
 const R2 = await readerAs(me.id, 'Grandchild')
 await R2.goto(`${O}/?view=map&p=${top}`); await faces(R2).first().waitFor({ state: 'attached', timeout: 30000 }); await sleep(2000)
 ok('a reader is offered the line to them', (await lineRadio(R2).count()) === 1)
-await lineRadio(R2).click().catch(() => {}); await sleep(2500)
+await lineRadio(R2).click(); await sleep(2500)
 ok('it opens', new URL(R2.url()).searchParams.get('line') === top)
 const middle = leaks(await walk(R2), me.id)
 ok(`no name, mark, band, caption, list or label shows the hidden ${inLine.some((x) => byId.get(x).living) ? 'bearers' : 'parent'} in the line`, middle.length === 0, middle.join(', ') || `hidden in line: ${inLine.filter((x) => byId.get(x).living).length}`)
@@ -302,4 +305,4 @@ ok('and nothing of them shows', toHidden.length === 0, toHidden.join(', '))
 ok('nothing was asked of another server', outside.length === 0, outside.slice(0, 3).join(' '))
 ok('no errors on the page', errs.length === 0, errs.slice(0, 3).join(' | '))
 await br.close()
-if (!process.env.FG_URL) try { sh('docker rm -fv fg-map') } catch {}
+if (!process.env.FG_URL) try { docker('rm', '-fv', 'fg-map') } catch {}

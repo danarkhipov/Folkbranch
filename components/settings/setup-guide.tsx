@@ -1,7 +1,8 @@
 'use client'
+import { ServerDownload } from '../server-download'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, Check, ChevronDown, Circle, Download, Upload, UserPlus, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, ChevronDown, Circle, Upload, UserPlus, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyField } from '@/components/ui/copy'
 import { api, useApp } from '@/lib/client'
@@ -10,8 +11,8 @@ import { Brand, type BrandName } from '../brand-icons'
 import { Access } from './access'
 import { TokensTab } from './tokens'
 import { UpdateNotice } from './update-notice'
-import { StatsCard } from './stats'
 import { qk } from '@/lib/query-keys'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
 interface Status { address: string; addressWrong: string | null; insecure: boolean; dataDir: string; freeBytes: number | null; lowDisk: boolean; people: number; users: number; agents: number; assistant: string | null; assistantOn: boolean; signIn: boolean; mcpUrl: string }
 
@@ -41,12 +42,13 @@ function Step({ title, state, logos = [], open, onToggle, children }: { title: s
 export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () => void; onFirstPerson?: () => void; onGo?: (section: 'people' | 'signin' | 'assistant' | 'agents' | 'data') => void }) {
   const { t, lang } = useApp()
   const qc = useQueryClient()
-  const { data: s } = useQuery({ queryKey: qk.setup, queryFn: () => api<Status>('setup/status') })
+  const asked = useQuery({ queryKey: qk.setup, queryFn: () => api<Status>('setup/status') })
+  const s = asked.data
   const [open, setOpen] = useState<string | null>(null)
   // The public demo shows no server folder, disk space or operator advice; the banner is how a screen knows it is the demo.
   // The settings open only on the client (family-app loads them with dynamic(..., { ssr: false }) and mounts them on demand), so reading the document here is safe.
   const [demo] = useState(() => !!document.querySelector('[data-demo-banner]'))
-  if (!s) return <div className="h-40" />
+  if (!s) return unanswered(asked) ? <NoAnswer query={asked} shape="text" /> : <div className="h-40" />
   const toggle = (id: string) => () => setOpen(open === id ? null : id)
   // In the settings a step leads to its own screen; the same form is not repeated here.
   const go = (section: 'people' | 'signin' | 'assistant' | 'agents' | 'data', label: string) => <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => onGo!(section)}>{t(label)} <ArrowRight /></Button>
@@ -55,7 +57,6 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
   return (
     <div className="flex min-w-0 flex-col gap-2 text-sm">
       <UpdateNotice />
-      <StatsCard />
       <Step title={'Your family'} state={s.people ? 'done' : 'todo'} open={open === 'family'} onToggle={toggle('family')}>
         <p className="text-ink-soft">{s.people ? `${t('People in the archive')}: ${s.people}.` : t('Add the first person, or load a GEDCOM, Gramps, Excel, CSV or plain text file.')}</p>
         <div className="flex flex-wrap gap-2">
@@ -68,7 +69,7 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
       </Step>
       <Step title={'Make a copy'} state="optional" open={open === 'copy'} onToggle={toggle('copy')}>
         <p className="text-ink-soft">{t('One file with the whole archive and its photos. A new install can be restored from it.')}</p>
-        <Button asChild size="sm" variant="secondary" className="self-start"><a href="/api/archive" download><Download /> {t('Download the whole archive')}</a></Button>
+        <ServerDownload id="archive" url="/api/archive" estimate size="sm" variant="secondary" label={t('Download the whole archive')} />
       </Step>
       <Step title={'Ways to sign in'} state={s.signIn ? 'done' : 'optional'} logos={['yandex', 'vk', 'telegram', 'google']} open={open === 'signin'} onToggle={toggle('signin')}>
         <p className="text-ink-soft">{t('Without this, relatives sign in with an invitation link. Turn on Yandex ID, VK ID, Telegram, Google or a code by email, and they can come back by themselves.')}</p>

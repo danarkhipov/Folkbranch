@@ -12,7 +12,12 @@ const br = await browser()
 const { page, cdp, errors } = await openPage(br, O, COOKIE, { width: 914, height: 992 })
 await page.goto(O + '/')
 await page.locator('.pcard').first().waitFor({ timeout: 90000 })
-const id = await page.locator('.pcard[data-person]').first().getAttribute('data-person')
+await page.locator('.fb-loader-screen').waitFor({ state: 'detached' })
+// Seed a card someone can actually click. DOM order can start outside the viewport.
+const id = await page.locator('.pcard[data-person]').evaluateAll(cards => cards.map(el => {
+  const r = el.getBoundingClientRect()
+  return { id: el.dataset.person, distance: Math.hypot(r.x + r.width / 2 - innerWidth / 2, r.y + r.height / 2 - innerHeight / 2) }
+}).sort((a, b) => a.distance - b.distance)[0].id)
 await seedStand(O, COOKIE, id)
 await page.reload()
 await page.locator(`.pcard[data-person="${id}"] .card-main`).waitFor({ state: 'attached', timeout: 60000 })
@@ -29,12 +34,12 @@ const many = async (name, once) => {
 }
 
 const closeCard = async () => { await page.locator('aside.panel header button[aria-label="Close"]').click(); await page.locator('aside.panel').waitFor({ state: 'detached' }); await sleep(500) }
-const open = await many('card', async () => { const r = await measure(page, () => page.locator(card).evaluate((el) => el.click()), 'aside.panel'); await closeCard(); return r })
+const open = await many('card', async () => { const r = await measure(page, () => page.locator(card).click(), 'aside.panel'); await closeCard(); return r })
 ok('the card shows its frame within 150 ms of the click (4× slower CPU, 600 people)', open.first != null && open.first <= 150, `${open.first} ms`)
 ok(`the card opens without a task over ${HOLD} ms`, open.worst <= HOLD, `${open.worst} ms`)
 ok('the card is still and complete a moment later (frame, then content)', open.settle <= 1200, `${open.settle} ms`)
 
-await page.locator(card).evaluate((el) => el.click())
+await page.locator(card).click()
 await page.locator('aside.panel').waitFor(); await sleep(1500)
 for (const tab of ['family', 'genogram']) {
   const t = await many(`tab ${tab}`, async () => { await page.locator('aside.panel [role=tab]').nth(tab === 'family' ? 0 : 1).click(); await sleep(600); return measure(page, () => page.locator(`[role=tab][id$="-trigger-${tab}"]`).click(), `[role=tabpanel][id$="-content-${tab}"]`) })
@@ -44,15 +49,15 @@ for (const tab of ['family', 'genogram']) {
 await closeCard()
 
 const side = await many("History", async () => {
-  const r = await measure(page, () => page.locator('button[aria-label="History"]').evaluate((el) => el.click()), 'aside.side-sheet')
-  await page.locator('button[aria-label="History"]').evaluate((el) => el.click()); await sleep(500)
+  const r = await measure(page, () => page.locator('button[aria-label="History"]').click(), 'aside.side-sheet')
+  await page.locator('button[aria-label="History"]').click(); await sleep(500)
   return r
 })
 ok("History shows its sheet within 150 ms", side.first != null && side.first <= 150, `${side.first} ms`)
 ok(`History does not hold the page for over ${HOLD} ms`, side.worst <= HOLD, `${side.worst} ms`)
 
 const settings = await many('Settings', async () => {
-  const r = await measure(page, () => page.locator('button[aria-label^="Settings"]').first().evaluate((el) => el.click()), '[role=dialog]')
+  const r = await measure(page, () => page.locator('button[aria-label^="Settings"]').first().click(), '[role=dialog]')
   await page.keyboard.press('Escape'); await sleep(500)
   return r
 })
@@ -60,7 +65,7 @@ ok('Settings shows its window within 150 ms', settings.first != null && settings
 ok(`Settings does not hold the page for over ${HOLD} ms`, settings.worst <= HOLD, `${settings.worst} ms`)
 
 // What a person sees stays as it was: the card, its tabs and the chart's selection are all there once things settle.
-await page.locator(card).evaluate((el) => el.click())
+await page.locator(card).click()
 await page.locator('aside.panel [role=tabpanel][data-state=active]').first().waitFor({ timeout: 10000 })
 await sleep(1500)
 ok('the card has its tab content after settling', (await page.locator('aside.panel [role=tabpanel][data-state=active] *').count()) > 0)

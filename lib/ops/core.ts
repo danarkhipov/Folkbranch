@@ -114,7 +114,9 @@ export class Changes {
     const after = this.get(table, id)!
     // History keeps only what changed: undo needs no more, and a page's text is not stored again for a new title.
     const fields = changedFields(before, after)
-    if (fields.length) this.list.push({ table, id, before: pick(before, ['id', ...fields]), after: pick(after, ['id', ...fields]) })
+    // A save that left every value as it was moves the clock and nothing else: it is no step to take back (an Undo of it would do
+    // nothing a person can see, and the press would have been spent on it instead of on their real last change).
+    if (fields.some((k) => k !== 'updatedAt')) this.list.push({ table, id, before: pick(before, ['id', ...fields]), after: pick(after, ['id', ...fields]) })
     return after as never
   }
 
@@ -238,9 +240,15 @@ function recordHistory(actor: Actor, meta: Meta, changes: Change[], undoOf?: str
     // Only onto the newest entry: merging past somebody else's edit would take it along on undo.
     const newest = db.select({ id: schema.history.id, key: schema.history.key }).from(schema.history).orderBy(desc(schema.history.at)).limit(1).get()
     const last = newest?.key === meta.key ? db.select().from(schema.history).where(eq(schema.history.id, newest.id)).get() : undefined
+    const prev = last ? (JSON.parse(last.changes) as Change[]) : []
+    // Typing on in one field is one step; the next field of the same card is another: a Ctrl+Z takes back what was just done, not a quarter of an hour of edits.
+    const fieldsOf = (ch: Change) => Object.keys(ch.after ?? ch.before ?? {}).filter((k) => k !== 'id' && k !== 'updatedAt')
+    const widens = changes.some((ch) => {
+      const p = ch.before && ch.after ? prev.find((x) => x.table === ch.table && x.id === ch.id && x.before && x.after) : undefined
+      return !!p && fieldsOf(ch).some((k) => !fieldsOf(p).includes(k))
+    })
     // The assistant's edits stay apart: undoing one answer must not take the person's own edit along. A token's too: each of its calls is one deliberate step, and undo takes back that step only.
-    if (!actor.assistant && !actor.tokenId && last && !last.actorName.includes('→') && last.key === meta.key && last.userId === actor.userId && (last.tokenId ?? undefined) === actor.tokenId && !last.undoneAt && now - last.at < COALESCE_MS) {
-      const prev = JSON.parse(last.changes) as Change[]
+    if (!widens && !actor.assistant && !actor.tokenId && last && !last.actorName.includes('→') && last.key === meta.key && last.userId === actor.userId && (last.tokenId ?? undefined) === actor.tokenId && !last.undoneAt && now - last.at < COALESCE_MS) {
       const merged = [
         ...prev.filter((p) => !changes.some((ch) => ch.table === p.table && ch.id === p.id)),
         ...changes.map((ch) => {
@@ -248,8 +256,8 @@ function recordHistory(actor: Actor, meta: Meta, changes: Change[], undoOf?: str
           return p ? { ...ch, before: p.before && ch.before ? { ...ch.before, ...p.before } : p.before, after: ch.after && { ...p.after, ...ch.after } } : ch
         }),
       ]
-      db.update(schema.history).set({ at: now, changes: JSON.stringify(merged) }).where(eq(schema.history.id, last.id)).run()
-      return last.id
+      db.update(schema.history).set({ at: now, changes: JSON.stringify(merged) }).where(eq(schema.history.id, last!.id)).run()
+      return last!.id
     }
   }
   const id = newId()

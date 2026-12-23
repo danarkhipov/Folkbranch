@@ -10,6 +10,7 @@ import { guessMapping, parseCsv, rowsToText, type Mapping } from '../import-form
 import { lifeYearsData, personName, unionEnd, type Lang, type Person, type Role } from '../types'
 import { Actor, can, OpError, seesOnlyPublic } from './core'
 import { identityMarkersOn, listMarkerKinds } from './genogram'
+import { agentMarkerFilter } from './marker-check'
 import { markerKinds } from '../genogram'
 import { listTieKinds } from './ties'
 import { isImageIcon } from '../marker-image'
@@ -165,7 +166,7 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
     run: (a) => listTieKinds(a).map((k) => ({ id: k.id, category: k.category, label: k.builtin ? tell(k.label) : k.label, description: k.builtin ? tell(k.description) : k.description, direction: k.direction, sensitive: k.sensitive, ...(k.hidden ? { hidden: true } : {}) })),
   },
   get_person: {
-    description: 'All fields of a person, their parents, children and spouses by name with link ids, their relationship lines with tie ids, and their pages.',
+    description: 'Person details (sensitive markers withheld), their parents, children and spouses by name with link ids, their relationship lines with tie ids, and their pages.',
     input: z.object({ id: z.string() }),
     run: (a, x) => {
       const { g, p } = visiblePerson(a, x.id)
@@ -174,8 +175,9 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
         return { personId, ...(other && !other.hidden ? { name: fullName(other) } : {}) }
       }
       const keys = factKeys(p.facts)
+      const allowed = agentMarkerFilter()
       return {
-        person: { ...p, facts: p.facts.map((f, i) => ({ ...f, id: keys[i] })) },
+        person: { ...p, markers: p.markers?.filter((m) => allowed(m, p.living)), facts: p.facts.map((f, i) => ({ ...f, id: keys[i] })) },
         parents: g.parentChild.filter((l) => l.childId === x.id).map((l) => ({ ...l, linkId: l.id, ...named(l.parentId) })),
         children: g.parentChild.filter((l) => l.parentId === x.id).map((l) => ({ ...l, linkId: l.id, ...named(l.childId) })),
         unions: g.unions.filter((u) => u.aId === x.id || u.bId === x.id).map((u) => ({ ...u, endKind: unionEnd(u), linkId: u.id, ...named(u.aId === x.id ? u.bId : u.aId) })),
@@ -309,10 +311,10 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
     run: (a, x) => listPages(a, x.personId),
   },
   get_page: {
-    description: 'A page as Markdown. Set raw to also get the BlockNote JSON.',
+    description: 'A page as Markdown. Use raw for exact BlockNote JSON before editing, especially tables, codeBlock and toggleListItem.',
     input: z.object({ id: z.string(), raw: z.boolean().default(false) }),
     run: (a, x) => {
-      const { content, ...meta } = getPage(a, x.id)
+      const { content, pictures: _pictures, ...meta } = getPage(a, x.id)
       const blocks = JSON.parse(content)
       const titles = new Map(listPages(a, meta.personId).map((p) => [p.id, p.title]))
       return { ...meta, markdown: blocksToMarkdown(blocks, '', (id) => titles.get(id)), ...(x.raw ? { content: blocks } : {}) }
@@ -346,9 +348,9 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
     },
   },
   export_gedcom: {
-    description: 'The graph as GEDCOM 5.5.1 text.',
-    input: z.object({ hideLiving: z.boolean().default(true).describe('False keeps living people in the file') }),
-    run: (a, x) => exportGedcom(a, x.hideLiving),
+    description: 'The graph as GEDCOM 5.5.1 (default) or 7.0 text, without sensitive markers.',
+    input: z.object({ version: z.enum(['5.5.1', '7.0']).default('5.5.1'), hideLiving: z.boolean().default(true).describe('False keeps living people in the file') }),
+    run: (a, x) => exportGedcom(a, x.hideLiving, x.version),
   },
   preview_gedcom: {
     description: 'Counts what a GEDCOM file holds, without importing it.',
@@ -372,7 +374,7 @@ const READS: Record<string, { description: string; input: z.ZodObject; run: (a: 
 export const CORE_TOOLS = ['search_people', 'query_people', 'search_archive', 'get_person', 'get_people', 'how_related', 'count_relatives', 'create_person', 'update_person', 'update_people', 'add_fact', 'delete_person', 'add_relation', 'remove_relation', 'import_text', 'undo', 'get_history', 'describe_app', 'set_plan', 'use_tools']
 export const TOOL_GROUPS: Record<string, { about: string; tools: string[] }> = {
   people: { about: 'many at once, relatives, gaps, overview, links, tree, tables, change or remove one fact', tools: ['update_fact', 'remove_fact', 'add_fact_to_people', 'delete_people', 'link_people', 'get_statistics', 'find_overlaps', 'get_relatives', 'find_gaps', 'get_overview', 'update_relation', 'move_relation', 'set_parents', 'remove_parent_links', 'export_text', 'preview_text', 'parse_table'] },
-  sources: { about: 'adding or removing a source, versions of values', tools: ['add_source', 'remove_source', 'add_version', 'choose_version', 'reject_version', 'restore_version'] },
+  sources: { about: 'sources and versions of values', tools: ['add_source', 'update_source', 'remove_source', 'add_version', 'choose_version', 'reject_version', 'restore_version'] },
   files: { about: 'photos, scans, avatars, attached files, GEDCOM, research cases', tools: ['import_kinship_case', 'list_photos', 'view_photo', 'save_attachment', 'set_avatar', 'tag_photo', 'untag_photo', 'update_photo', 'delete_photo', 'upload_photo', 'read_attachment', 'import_gedcom_attachment', 'export_gedcom', 'preview_gedcom', 'import_gedcom'] },
   pages: { about: 'pages about people', tools: ['list_pages', 'get_page', 'create_page', 'update_page', 'move_page', 'duplicate_page', 'delete_page'] },
   chronicle: { about: 'dated history on the family map', tools: ['list_chronicle', 'chronicle_put', 'chronicle_delete'] },

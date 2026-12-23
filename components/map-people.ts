@@ -3,7 +3,8 @@
 // travellers move; stacks and labels are worked out again only when someone appears, leaves, sets off or arrives,
 // when the whole year changes, or when the map stops moving.
 import type * as Leaflet from 'leaflet'
-import { GLYPH } from '@/lib/map-glyphs'
+import { waitingAvatar } from '@/lib/avatar'
+import { glyphSvg } from '@/lib/map-glyphs'
 import { canRing, fanOffset, FAN_PX, freeOffset, leader, namedFace, ringOffset, stackShift, stackSpots, Taken, type Box, type Spot } from '@/lib/map-layout'
 import { clipPlace, routeStopLabel, sinceAt, stopAt, type EventKind, type Position, type RouteStop, type Track } from '@/lib/map-timeline'
 
@@ -204,6 +205,9 @@ export class PeopleLayer {
     el.setAttribute('role', 'button')
     el.tabIndex = -1
     const img = el.appendChild(document.createElement('img'))
+    // Until it is here, and if it never is, the silhouette: the picture's own background, one for all.
+    img.className = 'picture-wait'
+    img.style.setProperty('--wait', `url("${waitingAvatar('U')}")`)
     // The portrait comes a moment later, a few at a time: hundreds decoded at once held the first zoom for seconds.
     this.later(img, id)
     img.alt = ''
@@ -548,7 +552,7 @@ export class PeopleLayer {
       if (!mk) {
         const el = document.createElement('span')
         el.className = 'map-event-in'
-        el.appendChild(document.createElement('b')).textContent = GLYPH[e.kind]
+        el.appendChild(document.createElement('b')).innerHTML = glyphSvg(e.kind)
         const capEl = el.appendChild(document.createElement('span'))
         capEl.textContent = e.caption
         const marker = this.L.marker([e.lat, e.lon], { keyboard: false, icon: this.L.divIcon({ className: `map-event map-event-${e.kind}`, html: el, iconSize: [0, 0] }) })

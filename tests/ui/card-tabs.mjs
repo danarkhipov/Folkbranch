@@ -20,7 +20,7 @@ for (const lang of ['en', 'ru', 'de'])
       return { tabs, box: { l: box.left, r: box.right, t: box.top, b: box.bottom }, scrolls: el.scrollWidth > el.clientWidth + 1, rows: new Set(tabs.map((t) => Math.round(t.t))).size, overlap }
     })
     const tag = `${lang} ${label}`
-    ok(`${tag}: all six tabs are there`, s.tabs.length === 6, s.tabs.map((t) => t.name).join(', '))
+    ok(`${tag}: all seven tabs are there`, s.tabs.length === 7, s.tabs.map((t) => t.name).join(', '))
     ok(`${tag}: labels fit without wrapping`, s.tabs.every((t) => !t.cut))
     ok(`${tag}: tabs share one row`, !s.overlap && s.rows === 1)
     if (size.width <= 390) ok(`${tag}: narrow tab strip scrolls`, s.scrolls)

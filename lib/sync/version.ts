@@ -5,15 +5,17 @@
  *  - every request to /api carries this build and protocol (X-Folkbranch-Client), and every answer says the server's
  *    (X-Folkbranch-Server): a deploy is seen at the first request after it, and on focus (GET /api/version, which writes nothing);
  *  - a 426 says this page may not write: too old (reload) or newer than the server (wait). The outbox keeps every change;
- *  - a file of the old build that is gone (a lazy chunk after a deploy) is caught here, and the page offers a reload instead of
- *    breaking silently;
- *  - `reloadSafely` sends what waits and writes open pages first, then reloads; what could not be sent is in IndexedDB anyway.
+ *  - a lazy file that did not load is caught here, and the server is asked which build it runs: only another build makes the
+ *    page offer a reload; the same one, or no answer, is a bad line and the window that asked shows its own retry;
+ *  - `reloadSafely` sends what waits and writes open pages first, then reloads, never while the server does not answer (the
+ *    page on the screen is worth more than a "no connection" one); what could not be sent is in IndexedDB anyway.
  */
+import { serverUp } from '../http'
 import { reportServer } from './restarting'
 import { BUILD, CLIENT_HEADER, clientHeader, parseServer, SERVER_HEADER, skew, SYNC_PROTOCOL, type ServerSide, type Skew } from './protocol'
 
 /**
- * `stale`: a file of this page's build could not be loaded (the server has a newer one). `newer-tab`: another tab of this browser
+ * `stale`: a file of this page's build could not be loaded and the server runs another build. `newer-tab`: another tab of this browser
  * already moved the outbox to a newer schema; this one must not touch it.
  */
 export type UpdateState = Skew | 'stale' | 'newer-tab'
@@ -65,16 +67,38 @@ export function sawRefusal(body: { reason?: string } | null) {
 export const writesAllowed = () => state !== 'client-too-old' && state !== 'server-too-old' && state !== 'newer-tab'
 
 const CHUNK = /ChunkLoadError|Loading chunk [\w-]+ failed|Loading CSS chunk|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Failed to find Server Action/i
-/** An error that means a file of this build is gone from the server: an update happened. */
+/** An error that means a file of this build did not load. The file may be gone (an update) or the line bad: `checkNewBuild` tells. */
 export const isStaleChunk = (e: unknown) => CHUNK.test(String((e as Error)?.message ?? e)) || (e as Error)?.name === 'ChunkLoadError'
 
 let started = false
 let lastAsked = 0
+let checking: Promise<boolean> | null = null
+let plainFetch: typeof fetch | null = null
+
+/**
+ * A file of this build did not load. That is an update only when the server says it runs another build: offline, an
+ * unanswered question or the same build leave the page as it is. Resolves to whether this page is now stale.
+ */
+export function checkNewBuild(): Promise<boolean> {
+  return (checking ??= (async () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+    try {
+      const r = await (plainFetch ?? fetch)('/api/version', { cache: 'no-store' })
+      if (!r.ok) return false
+      const v = await r.json() as { build?: string; protocol: number; minClientProtocol: number; maxClientProtocol: number }
+      if (!v.build || v.build === BUILD) return false
+      sawServer({ build: v.build, protocol: v.protocol, min: v.minClientProtocol, max: v.maxClientProtocol })
+      setUpdateState('stale')
+      return true
+    } catch { return false }
+  })().finally(() => { checking = null }))
+}
 /** Installs the handshake on this page: headers on every request to /api, answers read, files of an old build watched. */
 export function watchVersion() {
   if (started || typeof window === 'undefined') return
   started = true
   const plain = window.fetch.bind(window)
+  plainFetch = plain
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const ours = url.startsWith('/api/') || url.startsWith(`${location.origin}/api/`)
@@ -100,19 +124,21 @@ export function watchVersion() {
   }
   window.addEventListener('focus', ask)
   document.addEventListener('visibilitychange', ask)
-  // A lazy file of this build is gone (the server was updated): an offer to reload, not a dead button or a white screen.
-  window.addEventListener('unhandledrejection', (e) => { if (isStaleChunk(e.reason)) setUpdateState('stale') })
+  // A lazy file of this build did not load: ask whether the server was updated before saying so.
+  window.addEventListener('unhandledrejection', (e) => { if (isStaleChunk(e.reason)) void checkNewBuild() })
   window.addEventListener('error', (e) => {
     const el = e.target as HTMLElement | null
-    if (isStaleChunk(e.error ?? e.message) || (el && el !== (window as unknown as HTMLElement) && /\/_next\/static\//.test((el as HTMLScriptElement).src ?? (el as HTMLLinkElement).href ?? ''))) setUpdateState('stale')
+    if (isStaleChunk(e.error ?? e.message) || (el && el !== (window as unknown as HTMLElement) && /\/_next\/static\//.test((el as HTMLScriptElement).src ?? (el as HTMLLinkElement).href ?? ''))) void checkNewBuild()
   }, true)
 }
 
 /**
  * Reloads once what waits is sent and the open pages are written, for at most a few seconds. Whatever could not go is kept in
- * IndexedDB and is sent by the new page.
+ * IndexedDB and is sent by the new page. Without an answering server nothing is reloaded, and this resolves to false.
  */
-export async function reloadSafely(flush: () => Promise<unknown>, ms = 5000) {
+export async function reloadSafely(flush: () => Promise<unknown>, ms = 5000): Promise<boolean> {
+  if ((typeof navigator !== 'undefined' && navigator.onLine === false) || !(await serverUp())) return false
   await Promise.race([flush().catch(() => {}), new Promise((r) => setTimeout(r, ms))])
   location.reload()
+  return true
 }

@@ -4,6 +4,9 @@
 set -e
 # A hung build must fail, not wait for ever with nothing in the log.
 perl -e 'alarm 900; exec @ARGV' docker build -q -t folkbranch:check . >/dev/null
+# Test copies are nobody's archive: counting off in the image and on this computer, so no question about it stands before a browser test.
+printf 'FROM folkbranch:check\nENV FOLKBRANCH_TELEMETRY=off\n' | docker build -q -t folkbranch:check - >/dev/null
+export FOLKBRANCH_TELEMETRY=off
 # The install without Docker tries the archive this computer would download.
 pnpm build >/dev/null && node scripts/make-bundle.mjs >/dev/null
 rc=0

@@ -44,11 +44,11 @@ const Head = ({ children, right }: { children: ReactNode; right?: ReactNode }) =
 
 /** A row: an icon, the name, one short line of what it uses, and what can be done; the whole row opens its page. */
 function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: ReactNode; title: ReactNode; meta?: ReactNode; right?: ReactNode; onOpen?: () => void; accent?: boolean; control?: ReactNode }) {
-  const name = cn('min-w-0 font-medium', accent && 'text-[#a4502e]')
+  const name = cn('min-w-0 font-medium', accent && 'text-rust')
   return (
     <div className="px-4 @max-[20rem]:px-3">
       <div className="relative flex min-h-[52px] items-center gap-3 @max-[20rem]:gap-2.5">
-        <span className="grid size-7 flex-none place-items-center rounded-lg bg-[#f4ede0] text-[#a4502e]">{icon}</span>
+        <span className="grid size-7 flex-none place-items-center rounded-lg bg-[#f4ede0] text-rust">{icon}</span>
         <span className="flex min-w-0 flex-[1_1_7rem] flex-wrap items-baseline gap-x-2.5">
           {/* The button holds the name alone; its covering layer makes the whole row open the page. */}
           {onOpen ? <Button variant="bare" type="button" className={cn(name, 'text-left after:absolute after:inset-0 after:content-[""]')} onClick={onOpen}>{title}</Button> : <span className={name}>{title}</span>}
@@ -59,7 +59,7 @@ function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: Reac
         {onOpen && <ChevronRight size={16} className="flex-none text-ink-faint" aria-hidden />}
       </div>
       {/* A picker sits under the name, in line with it, so neither is cut short. */}
-      {control && <div className="-mt-2 pb-3 @xs:pl-10">{control}</div>}
+      {control && <div className="pb-3 @xs:pl-10">{control}</div>}
     </div>
   )
 }
@@ -307,7 +307,7 @@ function Usage({ icon, label, value, unit, sub, used, limitLabel }: { icon: Reac
   const share = used && used[1] > 0 ? Math.min(1, used[0] / used[1]) : null
   return (
     <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-white p-3.5">
-      <div className="flex min-w-0 items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 flex-none place-items-center rounded-md bg-[#f4ede0] text-[#a4502e]">{icon}</span><span className="min-w-0 leading-snug wrap-break-word">{label}</span></div>
+      <div className="flex min-w-0 items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 flex-none place-items-center rounded-md bg-[#f4ede0] text-rust">{icon}</span><span className="min-w-0 leading-snug wrap-break-word">{label}</span></div>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="wrap-break-word font-serif text-[24px] leading-none tabular-nums">{value}</span>{unit && <span className="wrap-break-word text-xs text-ink-faint">{unit}</span>}</div>
       {share !== null && (
         <div>
@@ -370,7 +370,7 @@ function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available:
         )}
       </div>
       {chosen && <DataTerms service={chosen.service} open />}
-      {chosen?.keysUrl && <a className="inline-flex items-center gap-1 self-start text-xs text-[#a4502e] hover:underline" href={chosen.keysUrl} target="_blank" rel="noreferrer">{t('Where to get a key')} <ExternalLink size={12} /></a>}
+      {chosen?.keysUrl && <a className="inline-flex items-center gap-1 self-start text-xs text-rust hover:underline" href={chosen.keysUrl} target="_blank" rel="noreferrer">{t('Where to get a key')} <ExternalLink size={12} /></a>}
       {error && <p role="alert" className="text-xs text-destructive break-anywhere">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary" disabled={busy || !service || !key.trim()}>{busy ? t('Checking the key…_we') : t('Check and add')}</Button>

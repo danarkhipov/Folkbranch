@@ -2,10 +2,11 @@
 import { IconButton } from '@/components/ui/icon-button'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import dynamic from 'next/dynamic'
+import { lazyPart } from './lazy'
 import { ExternalLink, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/ui/search-field'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { api, useApp } from '@/lib/client'
@@ -18,12 +19,13 @@ import { Field } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
 export const usePlaces = () => useQuery({ queryKey: qk.places, queryFn: () => api<Place[]>('places') })
 export const useRepositories = () => useQuery({ queryKey: qk.repositories, queryFn: () => api<Repository[]>('repositories') })
 
 /** The map and its library load only when someone opens it. */
-const PlaceMap = dynamic(() => import('./place-map').then((m) => m.PlaceMap), { ssr: false })
+const PlaceMap = lazyPart(() => Promise.all([import('./place-map'), import('leaflet')]).then(([m]) => m.PlaceMap), { frame: 'fill', rank: 24 })
 
 /** Coordinates also open in a map the person chooses, outside the archive. */
 const mapLink = (p: { lat: number | null; lon: number | null }) => (p.lat !== null && p.lon !== null ? `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=12/${p.lat}/${p.lon}` : '')
@@ -82,7 +84,7 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
       <Field label={t('Title_name')}><Input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></Field>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <Field label={t('Kind')}><Select value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={[{ value: '', label: t('Not given') }, ...PLACE_KINDS.map((k) => ({ value: k, label: t(k) }))]} /></Field>
-        <Field label={t('Part of')}><Select value={d.parentId ?? ''} onChange={(v) => setD({ ...d, parentId: v || null })} options={[{ value: '', label: t('Nothing') }, ...places.filter((p) => !inside.has(p.id) && p.id !== d.id).map((p) => ({ value: p.id, label: p.kind ? `${p.name} (${t(p.kind).toLowerCase()})` : p.name }))]} /></Field>
+        <Field label={t('Part of')}><Select value={d.parentId ?? ''} onChange={(v) => setD({ ...d, parentId: v || null })} options={[{ value: '', label: t('Nothing') }, ...places.filter((p) => !inside.has(p.id) && p.id !== d.id).map((p) => ({ value: p.id, search: p.otherNames.map((n) => n.name).join(' '), label: p.kind ? `${p.name} (${t(p.kind).toLowerCase()})` : p.name }))]} /></Field>
       </div>
       <div className="flex flex-col gap-1 text-xs text-ink-soft">
         {t('Other and older names')}
@@ -179,7 +181,7 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
         : <p className="text-ink-soft">{t('The map is empty for now: no place has a latitude and longitude yet. Add them under a place.')}</p>)}
       {view === 'list' && <>
       <div className="flex gap-2">
-        <Input aria-label={t('Find a place')} placeholder={t('Find a place')} value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <SearchField className="flex-1" aria-label={t('Find a place')} placeholder={t('Find a place')} value={filter} onValueChange={setFilter} />
         {canEdit && <Button size="sm" variant="secondary" className="flex-none" onClick={() => { setAt('new'); setEditing(blank('')) }}><Plus /> {t('Place')}</Button>}
       </div>
       {editing && at === 'new' && <PlaceForm draft={editing} places={places} onDone={() => setEditing(null)} />}
@@ -247,7 +249,8 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
 export function ArchivesTab() {
   const { t, view: graph, canEdit, confirm, notify } = useApp()
   const qc = useQueryClient()
-  const { data: list = [] } = useRepositories()
+  const asked = useRepositories()
+  const list = asked.data ?? []
   const [editing, setEditing] = useState<(Omit<Repository, 'id'> & { id: string | null }) | null>(null)
   const uses = useMemo(() => {
     const n = new Map<string, number>()
@@ -284,7 +287,7 @@ export function ArchivesTab() {
       <p className="text-ink-soft">{t('Where sources are kept. Choose an archive for a source on a person\'s card, and it shows here.')}</p>
       {canEdit && !editing && <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditing({ id: null, name: '', address: '', url: '', note: '' })}><Plus /> {t('Archive')}</Button>}
       {editing && !editing.id && form}
-      {!list.length && !editing && <EmptyState title={t('No archives yet.')} />}
+      {unanswered(asked) ? <NoAnswer query={asked} /> : !list.length && !editing && <EmptyState title={t('No archives yet.')} />}
       <ul className="flex flex-col">
         {list.map((r) => (
           <li key={r.id} className="flex flex-col gap-0.5 border-b border-border py-2 last:border-0">

@@ -1,6 +1,6 @@
 // Pages made by an older client carry an emoji as their icon. Opened now, the page tree, the path, the title row and the picker
 // show Lucide icons (SVG) and no emoji at all anywhere in the card; the icon picker finds icons by word and stores the new form.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { showPageList, browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -25,8 +25,8 @@ await page.goto(`${O}/?p=${id}`)
 await panel.getByRole('tab', { name: /^(Biography|Биография)$/ }).click({ timeout: 60000 })
 await sleep(1200)
 const tree = panel.getByRole('tree', { name: 'Pages' })
-await panel.getByRole('button', { name: 'All pages', exact: true }).or(tree).first().waitFor({ timeout: 20000 })
-if (!(await tree.isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(600) }
+await panel.locator('[data-page-contents], [data-all-pages]').or(tree).first().waitFor({ timeout: 20000 })
+if (!(await tree.isVisible())) { await showPageList(page); await sleep(600) }
 await tree.waitFor({ timeout: 20000 })
 const rows = tree.locator('[role=treeitem]')
 ok('the tree lists six pages', (await rows.count()) === 6, String(await rows.count()))

@@ -3,14 +3,22 @@
 // left, and every line made of horizontal and vertical segments.
 // dagre only decides the generations and a first order. `order.ts` then chooses who stands where
 // to cross least, and `tracks.ts` the heights of the bars; both are named after the methods they use.
+import { closeGenerations, planarOrder, shorten } from './compact'
+import { routeScore } from './route-score'
+import { displayed, insertChild } from './insert-child'
 import dagre from '@dagrejs/dagre'
 import type { Graph, ParentLink, Person, Union } from '../types'
-import { AVATAR_CY, AVATAR_R, CARD_H, CARD_W, cardHeight, PITCH, PRINT_GAP, PRINT_PITCH, UNDER_CAPTION } from './metrics'
+import { AVATAR_CY, AVATAR_R, CARD_H, CAPTION_W, cardHeight, PITCH, PRINT_GAP, PRINT_PITCH, UNDER_CAPTION } from './metrics'
 import { inversions, orderRows, type OrderEdge, type OrderNode } from './order'
 import { assignTracks, type Net } from './tracks'
+import { align } from './align'
+import { offsetRoute, resolveChartStyle, routePath, sSpan, type ChartStyle, type Pt, type Route } from './edge-paths'
+import type { CardPos, EdgePos, Layout, Order, UnionPos } from './layout-types'
 import { boxOf, type Box } from './visible'
 
+export type { CardPos, EdgePos, Layout, LineStyle, Order, UnionPos } from './layout-types'
 export { AVATAR_CY, CARD_H, CARD_W, PITCH } from './metrics'
+export { DEFAULT_CHART_STYLE, resolveChartStyle, type ChartStyle, type LineKind, type ResolvedChartStyle } from './edge-paths'
 const RANK_SEP = 76
 const NODE_SEP = 22
 /** A line passing through a row takes this little room, and stays clear of captions on both sides. */
@@ -20,34 +28,13 @@ const LANE = 16
 const PIN_WEIGHT = 1e6
 /** How often the rows are swept up and down: a large family needs many sweeps before its far rows stop moving. */
 const SETTLE_ROUNDS = 30
+/** How far aside one smooth curve may take a line, in the half-heights of its gap: past this it lies almost flat. */
+const SWING = 3.5
 /** Between a bar and the rows above and below it. */
 const GAP_EDGE = 26
-const CORNER = 8
-
-export type LineStyle = 'solid' | 'adopted' | 'foster' | 'step' | 'assumed'
-export interface CardPos { id: string; x: number; y: number }
-export interface UnionPos { id: string; union: Union; x: number; y: number; path: string; x1: number; x2: number; box: Box
-  /** A point on a straight stretch of the line beside the dot, where an ended union is crossed out. */ endAt: [number, number]
-  /** Where the line meets each of its two people, for the handles that move an end. */ ends: { id: string; x: number; y: number }[] }
-export interface EdgePos { id: string; childId: string; parentIds: string[]; path: string; style: LineStyle; links: ParentLink[]; familyKey: string
-  /** Around the whole bar with its trunk and all the siblings, so the shared part is never cut. */ box: Box
-  /** The stretch that belongs to this child alone, from its bar down to it. */ own: string
-  /** Where the line goes on under the estimated caption, to the point it enters the card: clickable below the cards, where the real caption is shorter than the estimate. */ tail: string
-  /** The part shared with siblings: from the parents down to the bar, and the bar itself. */ shared: string
-  /** Siblings hanging from one bar share a group. */ group: string
-  /** Where the line meets the child, and where it leaves its parents: the handles that move an end. */ childAt: [number, number]
-  parentAt: [number, number]
-  barAt: [number, number]
-  groupAt: [number, number] }
-export interface Layout {
-  cards: Map<string, CardPos>
-  unions: UnionPos[]
-  edges: EdgePos[]
-  bounds: { x: number; y: number; w: number; h: number }
-}
 
 /** Past the card's text, however it wraps, and past its plus buttons. */
-export const cardBox = (c: CardPos): Box => [c.x - CARD_W / 2, c.y - 30, c.x + CARD_W / 2, c.y + 260]
+export const cardBox = (c: CardPos): Box => [c.x - CAPTION_W / 2, c.y - 30, c.x + CAPTION_W / 2, c.y + 272]
 
 interface Block extends OrderNode { rank: number; x: number; width: number }
 
@@ -122,57 +109,63 @@ function placeInOrder(blocks: Block[], want: number[], gap: number, weight: (b: 
   }
 }
 
-/** A path of right angles with soft corners, from a list of points. */
-export function orthogonal(points: [number, number][]) {
-  const pts = points.filter((p, i) => !i || p[0] !== points[i - 1][0] || p[1] !== points[i - 1][1])
-  let d = `M${pts[0][0]} ${pts[0][1]}`
-  for (let i = 1; i < pts.length; i++) {
-    const [x, y] = pts[i]
-    const next = pts[i + 1]
-    if (!next) {
-      d += `L${x} ${y}`
-      continue
-    }
-    const [px, py] = pts[i - 1]
-    const r = Math.min(CORNER, Math.hypot(x - px, y - py) / 2, Math.hypot(next[0] - x, next[1] - y) / 2)
-    const inX = Math.sign(x - px), inY = Math.sign(y - py), outX = Math.sign(next[0] - x), outY = Math.sign(next[1] - y)
-    d += `L${x - inX * r} ${y - inY * r}Q${x} ${y} ${x + outX * r} ${y + outY * r}`
-  }
-  return d
+/** A path of right angles with soft corners, from a list of points: the default style. */
+export function orthogonal(points: Pt[]) {
+  return routePath({ points }, resolveChartStyle())
+}
+
+/** A box around points, out to the next hundredth of a pixel: the paths are written to hundredths. */
+const roomyBox = (points: Pt[]): Box => {
+  const [x1, y1, x2, y2] = boxOf(points)
+  return [Math.floor(x1 * 100) / 100, Math.floor(y1 * 100) / 100, Math.ceil(x2 * 100) / 100, Math.ceil(y2 * 100) / 100]
 }
 
 const mean = (xs: number[]) => xs.reduce((a, c) => a + c, 0) / xs.length
 
 interface Family { key: string; parents: string[]; children: string[] }
 
-/** Dagre and the search for the best order take most of the time on a large family, and depend only on its shape, so editing a name reuses their answer. */
-let lastOrder: { key: string; rows: { key: string; slots: string[]; rank: number; x: number; width: number; birth: number }[][]; edges: OrderEdge[] } | null = null
+let lastOrder: Order | null = null
+
+/** What the order depends on: the shape of the family, and the cards put in a row by hand. No name, no date, no language. */
+export interface OrderInput { persons: Pick<Person, 'id' | 'sex' | 'birthYear'>[]; parentChild: Pick<ParentLink, 'parentId' | 'childId'>[]; unions: Pick<Union, 'aId' | 'bId'>[]; pins: Record<string, number> }
+/** The order layoutFamily would find for itself, worked out elsewhere (order.worker.ts) … */
+export function findOrder({ pins, ...shape }: OrderInput): Order | null {
+  layoutFamily(shape as Graph, { pins })
+  return lastOrder
+}
+/** … and handed to it. Used only while the family laid out is still the one it was found for (its key says so). */
+export function adoptOrder(order: Order | null) { if (order) lastOrder = order }
 
 /** A line passing through a row on its way to children further down holds a place in that row. */
 function passKey(f: string, childRank: number, rank: number) {
   return `pass:${f}@${childRank}:${rank}`
 }
 
-function arrangeRows(g: Graph, members: Map<string, Set<string>>, blockOf: Map<string, string>, adjacency: Map<string, string[]>, parentsOf: Map<string, string[]>, byFamily: Map<string, Family>, byId: Map<string, Person>, hints: Map<string, number>) {
+function arrangeRows(g: Graph, members: Map<string, Set<string>>, blockOf: Map<string, string>, adjacency: Map<string, string[]>, parentsOf: Map<string, string[]>, byFamily: Map<string, Family>, byId: Map<string, Person>, hints: Map<string, number>, original = false, shared: { graph?: InstanceType<typeof dagre.graphlib.Graph> } = {}) {
   const key = JSON.stringify([
     [...members].map(([k, m]) => [k, [...m]]),
     g.parentChild.map((l) => [l.parentId, l.childId]),
     g.unions.map((u) => [u.aId, u.bId]),
     g.persons.map((p) => [p.sex, p.birthYear]),
-    [...hints],
+    [...hints], original,
   ])
   if (lastOrder?.key === key) return lastOrder
 
-  const d = new dagre.graphlib.Graph().setGraph({ rankdir: 'TB', ranksep: RANK_SEP, nodesep: NODE_SEP }).setDefaultEdgeLabel(() => ({}))
-  for (const [k, m] of members) d.setNode(k, { width: m.size * PITCH, height: CARD_H })
-  for (const l of g.parentChild) {
-    const a = blockOf.get(l.parentId), b = blockOf.get(l.childId)
-    if (a !== undefined && b !== undefined && a !== b) d.setEdge(a, b)
+  const d = shared.graph ?? new dagre.graphlib.Graph().setGraph({ rankdir: 'TB', ranksep: RANK_SEP, nodesep: NODE_SEP }).setDefaultEdgeLabel(() => ({}))
+  if (!shared.graph) {
+    for (const [k, m] of members) d.setNode(k, { width: m.size * PITCH, height: CARD_H })
+    for (const l of g.parentChild) {
+      const a = blockOf.get(l.parentId), b = blockOf.get(l.childId)
+      if (a !== undefined && b !== undefined && a !== b) d.setEdge(a, b)
+    }
+    dagre.layout(d)
+    shared.graph = d
   }
-  dagre.layout(d)
   const ys = [...new Set([...members.keys()].map((k) => (d.node(k) as { y: number }).y))].sort((a, b) => a - b)
   const rankByY = new Map(ys.map((y, i) => [y, i]))
   const rankOfBlock = generations(g, members, blockOf, byId, (k) => rankByY.get((d.node(k) as { y: number }).y)!, hints)
+  const compact = !original && [...members.values()].every(m => m.size <= 3) && d.edges().some(({v,w}) => rankOfBlock.get(w)! - rankOfBlock.get(v)! > 1)
+  if (compact) closeGenerations(rankOfBlock, d.edges().map(({v,w}) => [v,w]))
   const rowCount = Math.max(0, ...rankOfBlock.values()) + 1
 
   const birth = (ids: string[]) => Math.min(9999, ...ids.filter((m) => parentsOf.has(m)).map((m) => byId.get(m)?.birthYear ?? 9999))
@@ -220,12 +213,19 @@ function arrangeRows(g: Graph, members: Map<string, Set<string>>, blockOf: Map<s
     return { copy, score: untidiness(g, copy, edges) }
   }
   // Each start can end somewhere different; the tidiest of them is kept. A big family gets only the plain starts, to stay quick.
-  const tries = [attempt('dagre'), attempt('down'), attempt('up')]
-  if (g.persons.length <= PULL_UP_TO) for (const pull of g.persons.length <= MANY_STARTS_UP_TO ? PULLS : PULLS.slice(0, 1)) tries.push(attempt('down', pull), attempt('up', pull))
-  const best = tries.reduce((a, c) => (c.score < a.score * 0.97 ? c : a))
+  // Keep only the best candidate. Retaining every full copy multiplies peak memory on large charts.
+  let best = attempt('dagre')
+  const consider = (candidate: ReturnType<typeof attempt>) => { if (candidate.score < best.score * 0.97) best = candidate }
+  consider(attempt('down'))
+  consider(attempt('up'))
+  if (g.persons.length <= PULL_UP_TO) for (const pull of g.persons.length <= MANY_STARTS_UP_TO ? PULLS : PULLS.slice(0, 1)) {
+    consider(attempt('down', pull))
+    consider(attempt('up', pull))
+  }
+  if (compact) planarOrder(best.copy, edges)
   rows.splice(0, rows.length, ...best.copy)
   rows.forEach((row, r) => row.forEach((b, i) => { b.x = slotsX[r][i] ?? b.x }))
-  lastOrder = { key, rows: rows.map((row) => row.map(({ key, slots, rank, x, width, birth }) => ({ key, slots, rank, x, width, birth }))), edges }
+  lastOrder = { key, compact, rows: rows.map((row) => row.map(({ key, slots, rank, x, width, birth }) => ({ key, slots, rank, x, width, birth }))), edges, settled: {} }
   return lastOrder
 }
 
@@ -351,65 +351,18 @@ function untidiness(g: Graph, rows: { slots: string[] }[][], edges: OrderEdge[])
   return cross * 5 + strangers
 }
 
-/** A line whose two ends are this much out of line, or less, takes a jog that is smaller than its own corners. */
-const JOG = 2 * CORNER
-const JOG_PENALTY = 1000
-
-/**
- * Where a block can stand to have the fewest lines that almost, but not quite, run straight. Such a line
- * leaves its parents, takes a step of a few pixels and goes on: with corners as wide as the step is long it
- * is a wobble, not a corner. A block moves into the free space beside it so one end of each such line meets
- * the other, as long as that does not leave a worse wobble on its other lines.
- */
-function straighten(rows: Block[][], entering: Map<string, OrderEdge[]>, leaving: Map<string, OrderEdge[]>, blockFor: Map<string, Block>, offsetOf: Map<string, number>, pinned: Map<Block, number>, gap: number) {
-  const xOf = (slot: string) => blockFor.get(slot)!.x + offsetOf.get(slot)!
-  const off = (e: OrderEdge) => xOf(e.down) - mean(e.up.map(xOf))
-  const price = (o: number) => (Math.abs(o) < 0.5 ? 0 : Math.abs(o) < JOG ? JOG_PENALTY : Math.abs(o) / 1000)
-  const costOf = (blocks: Block[]) => {
-    let c = 0
-    for (const b of blocks) for (const e of [...(entering.get(b.key) ?? []), ...(leaving.get(b.key) ?? [])]) c += price(off(e))
-    return c
-  }
-  for (let round = 0; round < 3; round++) {
-    let moved = false
-    for (const row of rows) row.forEach((b, i) => {
-      if (pinned.has(b)) return
-      const inn = entering.get(b.key) ?? [], out = leaving.get(b.key) ?? []
-      if (costOf([b]) < JOG_PENALTY) return
-      // The shifts that would straighten one of its lines.
-      const tries = [...inn.map((e) => -off(e)), ...out.map((e) => off(e) * (e.up.length / Math.max(1, e.up.filter((s) => blockFor.get(s) === b).length)))].filter((s) => Math.abs(s) >= 0.5 && Math.abs(s) < JOG)
-      let best: [Block, number][] = [], bestGain = 0
-      for (const s of tries) {
-        // Free room beside it is used first; what is missing pushes the neighbours on that side along, as far as they allow.
-        const dir = Math.sign(s)
-        const moves: [Block, number][] = [[b, s]]
-        let need = Math.abs(s), j = i, ok = true
-        while (need > 0) {
-          const next = row[j + dir]
-          const edgeGap = next ? (dir > 0 ? next.x - next.width / 2 - (row[j].x + row[j].width / 2) : row[j].x - row[j].width / 2 - (next.x + next.width / 2)) - gap : Infinity
-          need = Math.max(0, need - Math.max(0, edgeGap))
-          if (need <= 0) break
-          if (!next || pinned.has(next) || moves.length > 3) { ok = false; break }
-          moves.push([next, dir * need])
-          j += dir
-        }
-        if (!ok) continue
-        const touched = moves.map(([m]) => m)
-        const before = costOf(touched)
-        for (const [m, d] of moves) m.x += d
-        const gain = before - costOf(touched)
-        for (const [m, d] of moves) m.x -= d
-        if (gain > bestGain) { best = moves; bestGain = gain }
-      }
-      if (best.length) { for (const [m, d] of best) m.x += d; moved = true }
-    })
-    if (!moved) break
-  }
+let lastChart: { g: Graph; rootsBelow: boolean; pins: Record<string, number>; style?: Partial<ChartStyle>; layout: Layout } | null = null
+/** The layout of the chart on the screen, the last one kept: the opening works it out in a task of its own, ahead of drawing it. */
+export function chartLayout(g: Graph, rootsBelow: boolean, pins: Record<string, number>, style?: Partial<ChartStyle>): Layout {
+  if (lastChart?.g !== g || lastChart.rootsBelow !== rootsBelow || lastChart.pins !== pins || lastChart.style !== style) lastChart = { g, rootsBelow, pins, style, layout: layoutFamily(g, { rootsBelow, pins, style }, lastChart && lastChart.rootsBelow === rootsBelow && !Object.keys(lastChart.pins).length ? lastChart.layout : undefined) }
+  return lastChart.layout
 }
 
 /** `rootsBelow` draws the tree as it grows: elders at the bottom, the youngest at the top. */
-export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = false }: { rootsBelow?: boolean; /** Where people were placed by hand: person id to x. */ pins?: Record<string, number>; /** Tighter, for paper. */ print?: boolean } = {}): Layout {
-  if (!g.persons.length) return { cards: new Map(), unions: [], edges: [], bounds: { x: 0, y: 0, w: 0, h: 0 } }
+export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = false, style: chosen }: { rootsBelow?: boolean; /** Where people were placed by hand: person id to x. */ pins?: Record<string, number>; /** Tighter, for paper. */ print?: boolean; /** How the lines are drawn; the default is the app's look. */ style?: Partial<ChartStyle> } = {}, previous?: Layout): Layout {
+  const style = resolveChartStyle(chosen)
+  const draw = (route: Route) => routePath(route, style)
+  if (!g.persons.length) return { cards: new Map(), unions: [], edges: [], bounds: { x: 0, y: 0, w: 0, h: 0 }, style }
   const { members, blockOf, adjacency, parentsOf } = buildBlocks(g)
   const byId = new Map(g.persons.map((p) => [p.id, p]))
 
@@ -425,10 +378,13 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
   }
 
   const pitch = print ? PRINT_PITCH : PITCH
-  const gap = print ? PRINT_GAP : NODE_SEP
   // A person with a pin named "row:<id>" was put in that generation's row by hand.
   const hints = new Map(Object.entries(pins).filter(([k]) => k.startsWith('row:')).map(([k, v]) => [k.slice(4), v]))
-  const arranged = arrangeRows(g, members, blockOf, adjacency, parentsOf, byFamily, byId, hints)
+  const inserted = previous && !print && !Object.keys(pins).length ? insertChild(previous, g, displayed.get(previous)?.compact ? 46 : NODE_SEP) : undefined
+  const sharedGraph = {}
+  const arranged = inserted ?? arrangeRows(g, members, blockOf, adjacency, parentsOf, byFamily, byId, hints, false, sharedGraph)
+  const render = (arranged: Order, original: boolean): Layout => {
+  const gap = print ? PRINT_GAP : arranged.compact ? 46 : NODE_SEP
   const rows: Block[][] = arranged.rows.map((row) => row.map((b) => ({ ...b, width: b.key.startsWith('pass:') ? PASS_W : b.slots.length * pitch })))
 
   /** Where each person, or passing line, stands relative to the centre of its block. */
@@ -445,7 +401,7 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
   for (const e of arranged.edges) for (const k of new Set(e.up.map((s) => blockFor.get(s)!.key))) leaving.set(k, [...(leaving.get(k) ?? []), e])
 
   /** Where each block must stand because someone in it was placed by hand. */
-  const pinned = new Map<Block, number>()
+  const pinned = new Map<Block, { x: number; id: string }>()
 
   // Alternate up and down until the rows stop moving.
   const settle = (row: Block[]) => {
@@ -454,23 +410,48 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
       // Both sides count at every step, so a couple stands between its parents and its children, nearer the side with more lines.
       for (const e of leaving.get(b.key) ?? []) for (const s of e.up) if (blockFor.get(s) === b) targets.push(xOf(e.down) - offsetOf.get(s)!)
       for (const e of entering.get(b.key) ?? []) targets.push(edgeTop(e) - offsetOf.get(e.down)!)
-      return pinned.get(b) ?? (targets.length ? mean(targets) : b.x)
+      return pinned.get(b)?.x ?? (targets.length ? mean(targets) : b.x)
     })
     placeInOrder(row, want, gap, (b) => (pinned.has(b) ? PIN_WEIGHT : 1))
   }
-  for (const row of rows) settle(row)
-  for (let i = 0; i < SETTLE_ROUNDS; i++) {
-    for (let r = rows.length - 2; r >= 0; r--) settle(rows[r])
-    for (let r = 1; r < rows.length; r++) settle(rows[r])
+  const medium = print ? 'paper' : 'screen'
+  const stood = arranged.settled[medium]
+  if (stood) rows.forEach((row, r) => row.forEach((b, i) => { b.x = stood[r][i] }))
+  else {
+    for (const row of rows) settle(row)
+    for (let i = 0; i < SETTLE_ROUNDS; i++) {
+      for (let r = rows.length - 2; r >= 0; r--) settle(rows[r])
+      for (let r = 1; r < rows.length; r++) settle(rows[r])
+    }
+    if (arranged.compact) shorten(rows, arranged.edges, offsetOf, gap)
+    else if (!original && members.size > 120 && rows.every(row => row.every(b => b.slots.length <= 2 && !b.key.startsWith('pass:') && (entering.get(b.key)?.length ?? 0) <= 1))) {
+      // On large simple trees approximate L1 by iteratively reweighted least squares.
+      for (let pass = 0; pass < 10; pass++) for (const row of pass % 2 ? rows : rows.toReversed()) {
+        const weights = new Map<Block,number>()
+        const want = row.map(b => {
+          let sum = 0, weight = 0
+          const add = (target: number) => {
+            const w = 1 / Math.max(5, Math.abs(target - b.x))
+            weight += w; sum += target * w
+          }
+          for (const e of entering.get(b.key) ?? []) add(edgeTop(e) - offsetOf.get(e.down)!)
+          for (const e of leaving.get(b.key) ?? []) add(b.x + xOf(e.down) - edgeTop(e))
+          weights.set(b, weight || 1)
+          return weight ? sum / weight : b.x
+        })
+        placeInOrder(row, want, gap, b => weights.get(b)!)
+      }
+    }
+    arranged.settled[medium] = rows.map((row) => row.map((b) => b.x))
   }
   // First where everyone would stand by themselves, so that a card dragged past its neighbours can be seen to be
   // on their other side. Then everyone else adjusts around it.
   for (const [id, x] of Object.entries(pins)) {
     const b = byId.has(id) ? blockFor.get(id) : undefined
-    if (b && !pinned.has(b)) pinned.set(b, x - offsetOf.get(id)!)
+    if (b && !pinned.has(b)) pinned.set(b, { x: x - offsetOf.get(id)!, id })
   }
   if (pinned.size) {
-    for (const row of rows) if (row.some((b) => pinned.has(b))) row.sort((p, q) => (pinned.get(p) ?? p.x) - (pinned.get(q) ?? q.x))
+    for (const row of rows) if (row.some((b) => pinned.has(b))) row.sort((p, q) => (pinned.get(p)?.x ?? p.x) - (pinned.get(q)?.x ?? q.x))
     for (const row of rows) settle(row)
     for (let i = 0; i < 3; i++) {
       for (let r = rows.length - 2; r >= 0; r--) settle(rows[r])
@@ -478,7 +459,53 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
     }
   }
 
-  straighten(rows, entering, leaving, blockFor, offsetOf, pinned, gap)
+  // Reuse the final unpinned screen columns computed by the opening worker.
+  const cacheColumns = !print && !inserted && !pinned.size && style.straight !== false
+  if (cacheColumns && arranged.aligned) {
+    rows.forEach((row, r) => row.forEach((b, i) => { b.x = arranged.aligned![r][i] }))
+  } else {
+    if (!inserted && style.straight !== false) align(rows, arranged.edges, blockFor, offsetOf, new Set(pinned.keys()), gap, !pinned.size && arranged.compact)
+
+    // A couple with no other marriages can move over its children without
+    // changing their order. Clamp to the free space between adjacent blocks.
+    if (!inserted && !pinned.size && style.straight !== false && arranged.compact) {
+      // A couple joining two sibships can balance their bars by sliding into
+      // the available gap. Only move the adjacent ends of disjoint families.
+      const families = Map.groupBy(arranged.edges, e => e.up.join('|'))
+      for (const row of rows) for (const [i,b] of row.entries()) {
+        const links = entering.get(b.key)
+        if (b.slots.length !== 2 || links?.length !== 2 || !i || !row[i+1]) continue
+        const [a,c] = links.toSorted((p,q) => xOf(p.down)-xOf(q.down))
+        const left = families.get(a.up.join('|'))!.map(e => xOf(e.down))
+        const right = families.get(c.up.join('|'))!.map(e => xOf(e.down))
+        if (Math.max(...left) !== xOf(a.down) || Math.min(...right) !== xOf(c.down)) continue
+        const lo = Math.min(...left), hi = Math.max(...right)
+        if (Math.max(xOf(a.down)-lo, hi-xOf(c.down)) < 9*pitch) continue
+        const min = row[i-1].x + (b.width+row[i-1].width)/2 + gap
+        const max = row[i+1].x - (b.width+row[i+1].width)/2 - gap
+        // Minimax between the two half-bars and the distances to this couple's own children.
+        const kids = (leaving.get(b.key) ?? []).map(e => xOf(e.down))
+        const first = Math.min(...kids), last = Math.max(...kids)
+        const radius = Math.max((hi-lo-pitch)/4, (hi-pitch/2-first)/3, (last-lo-pitch/2)/3, (last-first)/2)
+        const target = Math.max(hi-pitch/2-2*radius, last-radius)
+        b.x = Math.max(min, Math.min(max, target))
+      }
+      for (const row of rows.toReversed()) for (const [i,b] of row.entries()) {
+        const kids = leaving.get(b.key)
+        if (!kids || b.slots.length !== 2 || kids.some(e => e.up.length !== 2 || e.up.some(s => blockFor.get(s) !== b))) continue
+        const xs = kids.map(e => xOf(e.down))
+        const lo = Math.min(...xs), hi = Math.max(...xs)
+        if (b.x >= lo && b.x <= hi && (entering.has(b.key) || hi-lo <= pitch*6)) continue
+        const prev = row[i-1], next = row[i+1]
+        const min = prev ? prev.x + (b.width+prev.width)/2 + gap : -Infinity
+        const max = next ? next.x - (b.width+next.width)/2 - gap : Infinity
+        const target = Math.max(min,Math.min(max,(lo+hi)/2))
+        if (target >= lo && target <= hi) b.x = target
+      }
+    }
+
+    if (cacheColumns) arranged.aligned = rows.map(row => row.map(b => b.x))
+  }
 
   /** The rows as they stand on the page, top first. */
   const lastRank = rows.length - 1
@@ -559,7 +586,9 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
   // Now the heights: each gap is as tall as its bars need.
   const tracksOf = new Map<number, number>()
   for (const [gap, nets] of netsByGap) tracksOf.set(gap, assignTracks(nets))
-  const gapHeight = (gap: number) => Math.max(RANK_SEP, 2 * GAP_EDGE + ((tracksOf.get(gap) ?? 1) - 1) * LANE)
+  // At overview zoom faces extend above the card. Leave the extra room above them.
+  const clearance = arranged.compact && !print ? 36 : 0
+  const gapHeight = (gap: number) => clearance + Math.max(RANK_SEP, 2 * GAP_EDGE + ((tracksOf.get(gap) ?? 1) - 1) * LANE)
   const rowTop: number[] = []
   let y = 0
   for (let v = 0; v <= lastRank; v++) {
@@ -567,27 +596,40 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
     y += rowHeight[v] + gapHeight(v)
   }
   const gapTop = (gap: number) => (gap < 0 ? -gapHeight(gap) : rowTop[gap] + rowHeight[gap])
-  const netY = (gap: number, net: Net) => gapTop(gap) + (gapHeight(gap) - ((tracksOf.get(gap) ?? 1) - 1) * LANE) / 2 + net.track * LANE
+  const netY = (gap: number, net: Net) => gapTop(gap) + (gapHeight(gap) - clearance - ((tracksOf.get(gap) ?? 1) - 1) * LANE) / 2 + net.track * LANE
+  /** The height between two rows, clear of every caption: where a smooth line may curve. */
+  const bandOf = (gap: number) => [gapTop(gap), gapTop(gap) + gapHeight(gap)] as const
+  /** A marriage line: one path, or two side by side for a double line. */
+  const unionPath = (points: Pt[], bands?: Route['bands']) => (style.doubleOffset ? [offsetRoute(points, style.doubleOffset), offsetRoute(points, -style.doubleOffset)].map((p) => draw({ points: p, bands })).join('') : draw({ points, bands }))
 
   const cards = new Map<string, CardPos>()
-  for (const row of rows) for (const b of row) for (const id of b.slots) if (byId.has(id)) cards.set(id, { id, x: xOf(id), y: rowTop[visual(b.rank)] })
+  for (const row of rows) for (const b of row) for (const id of b.slots) if (byId.has(id)) {
+    const pinId = pinned.get(b)?.id
+    cards.set(id, { id, x: xOf(id), y: rowTop[visual(b.rank)], ...(pinId && pinId !== id ? { pinId } : {}) })
+  }
 
+  const junctions = new Set(groups.map((group) => group.dot?.u.id))
   const unions: UnionPos[] = bridges.map((br) => {
     const l = cards.get(br.l)!, r = cards.get(br.r)!
     const y1 = l.y + AVATAR_CY, y2 = r.y + AVATAR_CY
-    const common = { id: br.u.id, union: br.u, x1: l.x, x2: r.x }
-    // Beside the dot, on the line: where the slashes of an ended union go.
-    const beside = (x: number, toward: number, y: number): [number, number] => [x + Math.sign(toward - x) * Math.min(20, Math.abs(toward - x) / 2), y]
-    if (br.kind === 'side') return { ...common, ends: [{ id: br.l, x: l.x + edge, y: y1 }, { id: br.r, x: r.x - edge, y: y1 }], endAt: beside(br.x, l.x + edge, y1), x: br.x, y: y1, path: `M${l.x + edge} ${y1}H${r.x - edge}`, box: boxOf([[l.x, y1], [r.x, y1]]) }
+    const common = { hasChildren: junctions.has(br.u.id), id: br.u.id, union: br.u, x1: l.x, x2: r.x }
+    // Centre the slashes on the clear run. A child stem divides it into two runs.
+    const mark = (a: number, b: number, y: number): [number, number] => {
+      if (!common.hasChildren) return [(a + b) / 2, y]
+      const toward = Math.abs(br.x - a) >= Math.abs(br.x - b) ? a : b
+      const clearance = Math.min(style.dotR + style.dotRing / 2, Math.abs(toward - br.x) / 2)
+      return [(toward + br.x + Math.sign(toward - br.x) * clearance) / 2, y]
+    }
+    if (br.kind === 'side') return { ...common, ends: [{ id: br.l, x: l.x + edge, y: y1 }, { id: br.r, x: r.x - edge, y: y1 }], endAt: mark(l.x + edge, r.x - edge, y1), x: br.x, y: y1, path: unionPath([[l.x + edge, y1], [r.x - edge, y1]]), box: roomyBox([[l.x, y1], [r.x, y1]]) }
     if (br.kind === 'over') {
       const top = l.y - 14
       const points: [number, number][] = [[l.x, y1 - edge], [l.x, top], [r.x, top], [r.x, y2 - edge]]
-      return { ...common, ends: [{ id: br.l, x: l.x, y: y1 - edge }, { id: br.r, x: r.x, y: y2 - edge }], endAt: beside(br.x, l.x, top), x: br.x, y: top, path: orthogonal(points), box: boxOf(points) }
+      return { ...common, ends: [{ id: br.l, x: l.x, y: y1 - edge }, { id: br.r, x: r.x, y: y2 - edge }], endAt: mark(l.x, r.x, top), x: br.x, y: top, path: unionPath(points), box: roomyBox(points) }
     }
     const hi = cards.get(br.hi!)!, lo = cards.get(br.lo!)!
     const midY = netY(br.gap!, br.net!)
     const points: [number, number][] = [[hi.x + br.dir! * edge, hi.y + AVATAR_CY], [br.x, hi.y + AVATAR_CY], [br.x, midY], [br.side!, midY], [br.side!, lo.y + AVATAR_CY]]
-    return { ...common, ends: [{ id: br.hi!, x: hi.x + br.dir! * edge, y: hi.y + AVATAR_CY }, { id: br.lo!, x: br.side!, y: lo.y + AVATAR_CY }], endAt: beside(br.x, br.side!, midY), x: br.x, y: midY, path: orthogonal(points), box: boxOf(points) }
+    return { ...common, ends: [{ id: br.hi!, x: hi.x + br.dir! * edge, y: hi.y + AVATAR_CY }, { id: br.lo!, x: br.side!, y: lo.y + AVATAR_CY }], endAt: mark(br.x, br.side!, midY), x: br.x, y: midY, path: unionPath(points, [undefined, undefined, bandOf(br.gap!)]), box: roomyBox(points) }
   })
   const unionById = new Map(unions.map((u) => [u.id, u]))
 
@@ -601,44 +643,81 @@ export function layoutFamily(g: Graph, { rootsBelow = false, pins = {}, print = 
     const { f, kids, trunkX: x, lo, hi, legs, bar } = g2
     const parentCards = g2.sources.map((p) => cards.get(p)!)
     const start = g2.dot ? unionById.get(g2.dot.u.id)!.y : rootsBelow ? Math.min(...parentCards.map((p) => p.y)) + AVATAR_CY - AVATAR_R - 4 : Math.max(...parentCards.map((p) => p.y)) + UNDER_CAPTION
-    const path: [number, number][] = [[g2.x, start]]
+    const path: Pt[] = [[g2.x, start]]
+    /** For a smooth line, the gap each sideways run may curve in, by the index of the point the run starts at. */
+    const bands: Route['bands'] = [undefined]
     let at = g2.x
     for (const leg of legs) {
       if (leg.net) {
         const y = netY(leg.gap, leg.net)
         path.push([at, y], [leg.to, y])
+        bands.push(bandOf(leg.gap), undefined)
       }
       at = leg.to
     }
-    const barY = netY(gapBefore(g2.rank), bar)
-    const shared = `${orthogonal([...path, [x, barY]])} M${lo} ${barY}H${hi}`
-    const box = boxOf([...path, [x, barY], [lo, barY], [hi, barY], ...kids.flatMap((c): [number, number][] => [[cards.get(c)!.x, entryY(cards.get(c)!)], [cards.get(c)!.x, hitEndY(cards.get(c)!)]])])
+    const barGap = gapBefore(g2.rank)
+    const barY = netY(barGap, bar)
+    const band = bandOf(barGap)
+    const down = rootsBelow ? -1 : 1
+    const stem = Math.abs(barY - path.at(-1)![1])
+    const h = Math.min(sSpan(barY, band), path.length === 1 ? stem : stem / 2, ...kids.map((c) => Math.abs(entryY(cards.get(c)!) - barY)))
+    const fork: Pt = [x, barY - down * h]
+    // A smooth line has no bar: each child's line curves off the stem, which ends h before the bar's height. That is for one
+    // or two children not far off: the curves of many, or a long flat one, run together at the stem and over the portraits
+    // beside it, so those share a bar with wide round corners, as wide as the gap between the rows lets them be.
+    const smooth = style.lines === 'smooth' && kids.length <= 2 && kids.every((c) => Math.abs(cards.get(c)!.x - x) <= SWING * h)
+      && legs.every((leg, i) => !leg.net || Math.abs(leg.to - (i ? legs[i - 1].to : g2.x)) <= SWING * sSpan(netY(leg.gap, leg.net), bandOf(leg.gap)))
+    const draw = (route: Route) => routePath(route, style.lines === 'smooth' && !smooth ? { lines: 'rounded', corner: Math.min(3 * style.corner, sSpan(barY, band)) } : style)
+    const shared = smooth ? draw({ points: [...path, fork], bands }) : `${draw({ points: [...path, [x, barY]], bands })} M${lo} ${barY}H${hi}`
+    const box = roomyBox([...path, [x, barY], [lo, barY], [hi, barY], ...kids.flatMap((c): Pt[] => [[cards.get(c)!.x, entryY(cards.get(c)!)], [cards.get(c)!.x, hitEndY(cards.get(c)!)]])])
     for (const child of kids) {
       const t = cards.get(child)!
+      // A child less than a pixel off the stem is on it: the line goes straight, not by a step too small to see.
+      const tx = Math.abs(t.x - x) < 1 ? x : t.x
       const links = linksOf.get(child) ?? []
       edges.push({
         id: `${child}:${f.parents.join('+')}`,
         childId: child,
         parentIds: f.parents,
         familyKey: f.key,
-        path: orthogonal([...path, [x, barY], [t.x, barY], [t.x, entryY(t)]]),
+        path: draw({ points: [...path, [x, barY], [tx, barY], [tx, entryY(t)]], bands: [...bands, band] }),
         style: links.some((l) => l.kind === 'adopted') ? 'adopted' : links.some((l) => l.kind === 'foster') ? 'foster' : links.some((l) => l.kind === 'step') ? 'step' : links.some((l) => l.certainty === 'assumed') ? 'assumed' : 'solid',
         links,
         box,
-        own: `M${t.x} ${barY}V${hitEndY(t)}`,
-        tail: hitEndY(t) === entryY(t) ? '' : `M${t.x} ${hitEndY(t)}V${entryY(t)}`,
+        own: smooth ? draw({ points: [fork, [x, barY], [tx, barY], [tx, hitEndY(t)]], bands: [undefined, band] }) : `M${tx} ${barY}V${hitEndY(t)}`,
+        tail: hitEndY(t) === entryY(t) ? '' : `M${tx} ${hitEndY(t)}V${entryY(t)}`,
         shared,
         group: `${f.key}@${g2.rank}`,
-        childAt: [t.x, entryY(t)],
+        childAt: [tx, entryY(t)],
         parentAt: path[0],
-        barAt: [t.x, barY],
-        groupAt: [(lo + hi) / 2, barY],
+        barAt: smooth ? [tx, barY + down * h] : [tx, barY],
+        groupAt: smooth ? [x, barY] : [(lo + hi) / 2, barY],
       })
     }
   }
 
   const all = [...cards.values()]
-  const minX = Math.min(...all.map((c) => c.x)) - CARD_W / 2, maxX = Math.max(...all.map((c) => c.x)) + CARD_W / 2
+  const minX = Math.min(...all.map((c) => c.x)) - CAPTION_W / 2, maxX = Math.max(...all.map((c) => c.x)) + CAPTION_W / 2
   const minY = Math.min(...all.map((c) => c.y)), maxY = Math.max(...all.map((c) => c.y + heightOf(c.id)))
-  return { cards, unions, edges, bounds: { x: minX, y: minY, w: maxX - minX, h: maxY - minY } }
+  const result = { compact: print, cards, unions, edges, bounds: { x: minX, y: minY, w: maxX - minX, h: maxY - minY }, style }
+  displayed.set(result, { rows, compact: arranged.compact })
+  return result
+  }
+  const candidate = render(arranged, false)
+  if (inserted || !arranged.compact || style.lines === 'smooth' || Object.keys(pins).length) return candidate
+  const score = routeScore(candidate)
+  if (!score.crossings) return candidate
+  if (!arranged.alternative) {
+    arranged.alternative = arrangeRows(g, members, blockOf, adjacency, parentsOf, byFamily, byId, hints, true, sharedGraph)
+    lastOrder = arranged
+  }
+  const prior = render(arranged.alternative, true)
+  const base = routeScore(prior)
+  return score.crossings < base.crossings || (score.crossings === base.crossings && score.cost < base.cost) ? candidate : prior
+}
+
+/** Lays out another family beside the open one (a preview): the order found for the open chart stays at hand. */
+export function layoutAside(g: Graph, options: Parameters<typeof layoutFamily>[1]): Layout {
+  const kept = lastOrder
+  try { return layoutFamily(g, options) } finally { lastOrder = kept }
 }

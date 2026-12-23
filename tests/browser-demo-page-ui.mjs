@@ -155,7 +155,7 @@ try {
   if (await startBiography.isVisible()) {
     await startBiography.click()
   } else {
-    await page.getByRole('button', { name: 'Add a page inside' }).click({ timeout: 5000 })
+    await page.getByRole('button', { name: 'New subpage', exact: true }).click({ timeout: 5000 })
     await page.getByRole('button', { name: /^Previous page:/ }).waitFor({ timeout: 10000 })
   }
   const title = page.getByRole('textbox', { name: 'Title' })

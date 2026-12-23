@@ -110,6 +110,71 @@ describe('gedcom', () => {
     expect(hidden).not.toContain('Москва')
     expect(hidden).toContain('Пётр')
   })
+
+  it('writes GEDCOM 7 with its UTF-8 marker and escapes literal at-signs without changing pointers', () => {
+    const graphWithAt = { ...graph, persons: [{ ...graph.persons[0], givenName: 'A@B', sources: [{ title: 'mail@host.test', ref: '', page: '', url: '' }, { title: '@I1@', ref: '', page: '', url: '' }] }] } as unknown as Graph
+    const v7 = writeGedcom(graphWithAt, { hideLiving: false, source: 't', version: '7.0' })
+    expect(v7.charCodeAt(0)).toBe(0xfeff)
+    expect(v7).toContain('2 VERS 7.0')
+    expect(v7).toContain('1 NAME A@B /Иванов/')
+    expect(v7).toMatch(/1 SOUR @S\d+@/)
+    expect(v7).toContain('1 TITL mail@host.test')
+    expect(v7).toContain('1 TITL @@I1@')
+    expect(v7).not.toContain('1 CHAR UTF-8')
+    const parsed = parseGedcom(v7)
+    expect(parsed.persons[0].givenName).toBe('A@B')
+    expect(parsed.persons[0].sources[0].title).toBe('mail@host.test')
+    expect(parsed.persons[0].sources[1].title).toBe('@I1@')
+  })
+
+  it('decodes only GEDCOM 7 line-leading at-sign escapes, including CONT payloads', () => {
+    const g = parseGedcom(`0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME A@B /Mail@host.test/\n1 NOTE mail@host.test\n2 CONT @@I1@ and @@ stays doubled\n0 TRLR`)
+    expect(g.persons[0].givenName).toBe('A@B')
+    expect(g.persons[0].surname).toBe('Mail@host.test')
+    expect(g.persons[0].notes).toEqual(['mail@host.test\n@I1@ and @@ stays doubled'])
+  })
+
+  it('preserves multiline source titles in GEDCOM 7 source records', () => {
+    const withSource = { ...graph, persons: [{ ...graph.persons[0], sources: [{ title: 'Archive\n@I1@ mail@host.test', ref: '', page: '', url: '' }] }] } as unknown as Graph
+    const text = writeGedcom(withSource, { hideLiving: false, source: 't', version: '7.0' })
+    expect(text).toMatch(/1 SOUR @S\d+@/)
+    expect(text).toContain('1 TITL Archive\n2 CONT @@I1@ mail@host.test')
+    expect(parseGedcom(text).persons[0].sources[0].title).toBe('Archive\n@I1@ mail@host.test')
+  })
+
+  it('keeps the legacy export default explicitly at 5.5.1', () => {
+    const v551 = writeGedcom(graph, { hideLiving: false, source: 't' })
+    expect(v551).toContain('2 VERS 5.5.1')
+    expect(v551).toContain('2 FORM LINEAGE-LINKED')
+    expect(v551).toContain('1 CHAR UTF-8')
+    expect(v551).toContain('1 SUBM @U1@')
+    expect(v551.charCodeAt(0)).not.toBe(0xfeff)
+  })
+
+  it('writes a multiline 5.5.1 source title as a source record citation', () => {
+    const withSource = { ...graph, persons: [{ ...graph.persons[0], sources: [{ title: 'Archive\n@I1@ mail@host.test', ref: '', page: '', url: '' }] }] } as unknown as Graph
+    const text = writeGedcom(withSource, { hideLiving: false, source: 't' })
+    expect(text).toMatch(/1 SOUR @S\d+@/)
+    expect(text).toContain('1 TITL Archive\n2 CONT @@I1@@ mail@@host.test')
+    expect(parseGedcom(text).persons[0].sources[0].title).toBe('Archive\n@I1@ mail@host.test')
+  })
+
+  it('splits a long 5.5.1 source title at the line limit and reconstructs it', () => {
+    const title = 'Ledger mail@host.test '.repeat(19) + 'Ledger mail@host.test'
+    const withSource = { ...graph, persons: [{ ...graph.persons[0], sources: [{ title, ref: '', page: '', url: '' }] }] } as unknown as Graph
+    const text = writeGedcom(withSource, { hideLiving: false, source: 't' })
+    expect(text.split('\n').every((line) => Array.from(line).length <= 255)).toBe(true)
+    expect(text).toContain('2 CONC ')
+    expect(parseGedcom(text).persons[0].sources[0].title).toBe(title)
+  })
+
+  it('counts doubled at-signs against the 5.5.1 source line limit', () => {
+    const title = 'x'.repeat(238) + '@'.repeat(8)
+    const withSource = { ...graph, persons: [{ ...graph.persons[0], sources: [{ title, ref: '', page: '', url: '' }] }] } as unknown as Graph
+    const text = writeGedcom(withSource, { hideLiving: false, source: 't' })
+    expect(text.split('\n').every((line) => Array.from(line).length <= 255)).toBe(true)
+    expect(parseGedcom(text).persons[0].sources[0].title).toBe(title)
+  })
 })
 
 describe('person fields in GEDCOM', () => {
@@ -155,6 +220,12 @@ describe('what will not come across', () => {
     const { unreadTags } = await import('../lib/gedcom')
     const text = '0 HEAD\n0 @I1@ INDI\n1 NAME Анна /Лес/\n1 BIRT\n2 DATE 1900\n1 OBJE @M1@\n1 OBJE @M2@\n1 _WEIRD x\n1 CHAN\n0 @F1@ FAM\n1 HUSB @I1@\n0 TRLR'
     expect(unreadTags(text)).toEqual([{ tag: 'OBJE', count: 2 }, { tag: '_WEIRD', count: 1 }])
+  })
+
+  it('warns that family and marriage citations have no import destination', async () => {
+    const { unreadTags } = await import('../lib/gedcom')
+    const text = '0 HEAD\n0 @F1@ FAM\n1 SOUR @S1@\n1 MARR\n2 SOUR @S1@\n0 @S1@ SOUR\n1 TITL Register\n0 TRLR'
+    expect(unreadTags(text)).toEqual([{ tag: 'FAM.SOUR', count: 1 }, { tag: 'FAM.MARR.SOUR', count: 1 }])
   })
 
   it('reads an event, a source and a page that run over several lines, with the spaces at the joins', () => {

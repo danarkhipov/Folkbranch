@@ -66,6 +66,7 @@ function wholeGraph() {
     parentChild: db.select().from(schema.parentChild).all(),
     unions: db.select().from(schema.unions).all(),
     ties: allTies(),
+    withPages: db.selectDistinct({ id: schema.pages.personId }).from(schema.pages).all().map((r) => r.id),
   } as unknown as Graph
   const entry: GraphEntry = { stamp: stamp ?? '', graph }
   if (typeof process !== 'undefined' && process.env.VITEST) deepFreeze(graph)
@@ -80,7 +81,7 @@ function deepFreeze(o: unknown) {
 }
 
 /** What decides which markers a reader may see, read once per change: the archive's own kinds come with the graph. */
-const markerRulesOf = (entry: GraphEntry) => (entry.markerRules ??= markerRules(getDb().select({ id: schema.markerKinds.id, builtin: schema.markerKinds.builtin, sensitive: schema.markerKinds.sensitive }).from(schema.markerKinds).all()))
+const markerRulesOf = (entry: GraphEntry) => (entry.markerRules ??= markerRules(getDb().select({ id: schema.markerKinds.id, builtin: schema.markerKinds.builtin, sensitive: schema.markerKinds.sensitive, category: schema.markerKinds.category }).from(schema.markerKinds).all()))
 
 /** What decides which ties a reader may see, read once per change, like the markers' rules. */
 const tieRulesOf = (entry: GraphEntry) => (entry.tieRules ??= currentTieRules())
@@ -111,7 +112,7 @@ function maskedGraph(actor: Actor): Graph {
   const byId = new Map(graph.persons.map((p) => [p.id, p]))
   const tieRules = tieRulesOf(entry)
   const ties = (graph.ties ?? []).filter((t) => tieShownToReaders(t, unseen, byId, tieRules))
-  return { ...graph, unions, ties, persons: graph.persons.map((p) => (unseen.has(p.id) ? hidden.get(p.id) ?? maskPerson(p) : scrub(p))) }
+  return { ...graph, unions, ties, withPages: graph.withPages?.filter((id) => !unseen.has(id)), persons: graph.persons.map((p) => (unseen.has(p.id) ? hidden.get(p.id) ?? maskPerson(p) : scrub(p))) }
 }
 
 /** A link to one branch does not say the rest exists: those people are gone, not masked. */

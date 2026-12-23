@@ -1,3 +1,4 @@
+import { changedSpan } from '../history-diff'
 import { translate } from '../i18n'
 import { LANGS } from '../languages'
 import type { HistoryEntry, HistoryKind, Marker } from '../types'
@@ -91,9 +92,9 @@ const titles = (raw: unknown) => {
 }
 
 /** A card's markers as words: each kind's label, with its years. The archive's own kinds are named by `own`. */
-const markerNames = (raw: unknown, own: (kind: string) => string | undefined) => {
+const markerNames = (raw: unknown, own: (kind: string) => string | undefined, allowed?: (m: Marker) => boolean) => {
   try {
-    return (JSON.parse(String(raw)) as Marker[]).map((m) => {
+    return (JSON.parse(String(raw)) as Marker[]).filter((m) => !allowed || allowed(m)).map((m) => {
       const c = catalogueMarker(m.kind)
       const years = markerYears(m)
       return `${c ? tell(c.label) : own(m.kind) ?? '?'}${years ? ` ${years}` : ''}`
@@ -140,14 +141,80 @@ export function changeKind(changes: Change[]): HistoryKind {
   return moved.length === 1 && moved[0] === 'markers' ? 'marker' : 'person'
 }
 
-/** What exactly changed. Long texts and lists are named, not repeated: they can hold whole pages. */
-export function changeDetails(changes: Change[], nameOf: NameOf = () => '', relationEnds?: (id: string) => string[], markerKind: (kind: string) => string | undefined = () => undefined): NonNullable<HistoryEntry['details']> {
+/** Only visible prose, never link targets, attachment URLs or block IDs. */
+function pageLines(raw: unknown): { lines: string[]; types: unknown[] } | undefined {
+  if (typeof raw !== 'string') return
+  try {
+    const blocks = JSON.parse(raw)
+    if (!Array.isArray(blocks)) return
+    const lines: string[] = [], types: unknown[] = []
+    const inline = (items: Row[]): string => items.map((item) => {
+      if (typeof item.text === 'string') return item.text
+      if (Array.isArray(item.content)) return inline(item.content)
+      const props = item.props as Row | undefined
+      return props?.label ?? props?.name ?? ''
+    }).join('')
+    const visit = (items: Row[]) => {
+      for (const block of items) {
+        if (Array.isArray(block.content)) { lines.push(inline(block.content)); types.push(block.type) }
+        if (Array.isArray(block.children)) visit(block.children)
+      }
+    }
+    visit(blocks)
+    return { lines, types }
+  } catch { return }
+}
+
+type Detail = NonNullable<HistoryEntry['details']>[number]
+
+function contentDetails(c: Change): Detail[] {
+  const { before, after, table } = c
+  const out: Detail[] = []
+  if (!before || !after) {
+    const row = after ?? before
+    if (table === 'media' && row?.kind !== 'audio' && row?.originalName) {
+      out.push({ label: after ? tell('Photo added') : tell('Photo removed'), before: null, after: null })
+    }
+    if (table === 'stories' && row) out.push({ label: after ? tell('Story added') : tell('Story removed'), before: null, after: null })
+    return out
+  }
+  const fields = table === 'pages' ? ['title'] : table === 'stories' ? ['title', 'body', 'toldOn'] : table === 'media' ? ['caption', 'date', 'place'] : ['startDate', 'endDate', 'place']
+  const labels: Record<string, string> = { title: tell('Title_name'), body: tell('text'), caption: tell('Caption'), date: tell('Date'), toldOn: tell('Date'), place: tell('Place'), startDate: tell('Start date'), endDate: tell('End date') }
+  for (const key of fields) {
+    if (before[key] === after[key]) continue
+    const value = (row: Row) => typeof row[key] === 'string' && row[key] || null
+    out.push({ label: labels[key], before: value(before), after: value(after), prose: key === 'body' || key === 'caption' })
+  }
+  if (table !== 'pages') return out
+  if (before.content === after.content) {
+    if (!out.length && (before.icon !== after.icon || before.position !== after.position || before.parentPageId !== after.parentPageId)) {
+      out.push({ label: before.icon !== after.icon ? tell('Icon') : tell('Page updated'), before: null, after: null })
+    }
+    return out
+  }
+  const a = pageLines(before.content), b = pageLines(after.content)
+  if (!a && !b) return out
+  const { start, removed, added } = changedSpan(a?.lines ?? [], b?.lines ?? [])
+  const was = removed.join('\n').trim(), now = added.join('\n').trim()
+  if (was === now) out.push({ label: tell('Page updated'), before: null, after: null })
+  else {
+    const label = !a || !b || Math.max(removed.length, added.length) > 1 || (added.length ? b : a).types[start] !== 'paragraph' ? tell('text')
+      : !was ? tell('Paragraph added') : !now ? tell('Paragraph removed') : tell('Paragraph edited')
+    out.push({ label, before: was || null, after: now || null, prose: true })
+  }
+  return out
+}
+
+export function changeDetails(changes: Change[], nameOf: NameOf = () => '', relationEnds?: (id: string) => string[], markerKind: (kind: string) => string | undefined = () => undefined, allowed?: (m: Marker) => boolean): NonNullable<HistoryEntry['details']> {
   const out: NonNullable<HistoryEntry['details']> = []
   // One line between two people is named by the entry's first line; several in one entry say whose each is.
   const several = changes.filter((c) => isRelation(c) || isTie(c)).length > 1
   const touched = new Set(changes.filter((c) => c.table === 'persons').map((c) => c.id))
   for (const c of changes) {
+    // Do not unfold whole archives on import, merge or cascading person removal.
+    if (!touched.size && ['pages', 'stories', 'media'].includes(c.table)) out.push(...contentDetails(c))
     if (isRelation(c)) {
+      if (c.before && c.after && c.table === 'unions') out.push(...contentDetails(c))
       // A new or removed link says who it joined; an edited one keeps its before and after words.
       const was = relationWords(c.before), now = relationWords(c.after)
       const who = [...ends(c.after), ...ends(c.before)].filter((id, i, all) => id !== 'undefined' && all.indexOf(id) === i)
@@ -178,7 +245,8 @@ export function changeDetails(changes: Change[], nameOf: NameOf = () => '', rela
       const label = touched.size > 1 ? `${nameOf(c.id)}: ${tell(FIELD[k])}` : tell(FIELD[k])
       if (k === 'markers') {
         // Which marker came or went, by its name; a changed note or year shows as the marker before and after.
-        const was = markerNames(c.before[k], markerKind), now = markerNames(c.after[k], markerKind)
+        const was = markerNames(c.before[k], markerKind, allowed), now = markerNames(c.after[k], markerKind, allowed)
+        if (allowed && JSON.stringify(was) === JSON.stringify(now)) continue
         const gone = was.filter((x) => !now.includes(x)), came = now.filter((x) => !was.includes(x))
         out.push({ label, before: short(gone.join(', ')), after: short(came.join(', ') || (gone.length ? '' : now.join(', '))) })
         continue
@@ -193,6 +261,10 @@ export function changeDetails(changes: Change[], nameOf: NameOf = () => '', rela
         // Which event came, went or changed, in words: a changed one shows as the fact before and after.
         const was = factLines(c.before[k]), now = factLines(c.after[k])
         out.push({ label, before: short(was.filter((x) => !now.includes(x)).join('; ')), after: short(now.filter((x) => !was.includes(x)).join('; ')) })
+        continue
+      }
+      if (typeof c.before[k] === 'boolean' && typeof c.after[k] === 'boolean') {
+        out.push({ label, before: c.before[k] ? tell('Yes') : tell('No'), after: c.after[k] ? tell('Yes') : tell('No') })
         continue
       }
       const plain = PLAIN.includes(k)

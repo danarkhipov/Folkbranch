@@ -14,6 +14,7 @@ import { Brand, type BrandName } from '../brand-icons'
 import { Segmented } from '@/components/ui/segmented'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
 interface TokenRow { id: string; name: string; role: 'reader' | 'editor'; review: boolean; createdAt: number; lastUsedAt: number | null; revokedAt: number | null; expiresAt: number | null }
 
@@ -34,8 +35,8 @@ export function TokensTab() {
   const { t, confirm: ask } = useApp()
   const fmt = useDates()
   const qc = useQueryClient()
-  const { data = [] } = useQuery({ queryKey: qk.tokens, queryFn: () => api<TokenRow[]>('tokens') })
-  const rows = data.filter((r) => !r.revokedAt)
+  const asked = useQuery({ queryKey: qk.tokens, queryFn: () => api<TokenRow[]>('tokens') })
+  const rows = (asked.data ?? []).filter((r) => !r.revokedAt)
   const [name, setName] = useState('')
   const [role, setRole] = useState<'reader' | 'editor'>('reader')
   const [review, setReview] = useState(true)
@@ -93,7 +94,7 @@ export function TokensTab() {
         )}
       </Section>}
       <Section title={t('Keys in use')}>
-        {!rows.length && <p className="text-xs text-ink-soft">{t('None yet. No program can reach the archive.')}</p>}
+        {unanswered(asked) ? <NoAnswer query={asked} /> : !rows.length && <p className="text-xs text-ink-soft">{t('None yet. No program can reach the archive.')}</p>}
         <List>
           {rows.map((r) => <ListRow key={r.id} title={r.name} meta={meta(r)} actions={<ActionButton action="revoke" size="sm" variant="danger" title={`${t('Revoke')}: ${r.name}`} data-hint={t('The program with this key loses access at once.')} onClick={async () => { if (await ask(`${t('Revoke the key')} «${r.name}»?`, t('Revoke'), t('The program with this key loses access at once. It cannot be brought back, but you can make a new one.'))) { await api(`tokens/${r.id}`, { method: 'DELETE' }); refresh() } }}>{t('Revoke')}</ActionButton>} />)}
         </List>

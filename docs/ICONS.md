@@ -1,6 +1,6 @@
 # Icons
 
-The app draws every icon from one library, [Lucide](https://lucide.dev) (`lucide-react`), and uses no emoji anywhere.
+The app draws its icons from [Lucide](https://lucide.dev) (`lucide-react`) and uses no emoji anywhere. The genogram catalogue also takes a few signs from [Tabler](https://tabler.io/icons) (`@tabler/icons-react`, MIT) and draws a few of its own (`components/genogram-special-icons.ts`).
 
 ## Audit
 

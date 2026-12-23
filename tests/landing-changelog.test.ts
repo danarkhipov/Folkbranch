@@ -22,7 +22,7 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
   it('publishes one localized highlight and a matching GitHub release link per version', () => {
     const releases = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'))
     const pictures = new Map<string, string>()
-    for (const lang of ['', 'ru/', 'es/']) {
+    for (const lang of ['', 'ru/', 'es/', 'ca/']) {
       const html = readFileSync(`landing/site/${lang}changelog/index.html`, 'utf8')
       const cards = [...html.matchAll(/<section class="release"[^>]*>([\s\S]*?)<\/section>/g)]
       expect(cards.length).toBe(releases.length)
@@ -36,6 +36,12 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
         expect(images).toEqual(releases[i].version === '1.1.0' ? ['/assets/logo.svg'] : [])
         expect(card).toMatch(/<div class="when"><a [^>]*><svg [^>]*><path d="[^"]+"/)
         const version = releases[i].version
+        if (version === '1.12.0') {
+          const notes = readFileSync(`docs/releases/1.12.0/${lang.slice(0, -1) || 'en'}.md`, 'utf8')
+          const headings = [...notes.matchAll(/^### (.+)$/gm)].slice(0, 3).map(m => m[1])
+          expect([...card.matchAll(/<h3>(.+)<\/h3>/g)].map(m => m[1])).toEqual(headings)
+          expect(card).toContain('<code>dpolyakov</code>')
+        }
         if (lang === '') pictures.set(version, drawing!)
         else expect(drawing, version).toBe(pictures.get(version))
         expect(card).toMatch(lang === 'ru/' ? /<h2>[^<]*[а-я]/ : /<h2>[A-ZÁÉÍÓÚÑ¿¡][^<]+<\/h2>/)

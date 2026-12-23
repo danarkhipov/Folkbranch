@@ -23,4 +23,8 @@ describe('finding a person by name while typing', () => {
     expect(names('')).toHaveLength(4)
     expect(names('степан')[0]).toBe('Степан Белов')
   })
+  it('puts the one whose own name it is before one found by a patronymic', () => {
+    const given = [{ givenName: 'Агафья', patronymic: 'Ивановна', surname: 'Белова' }, { givenName: 'Иван', patronymic: 'Петрович', surname: 'Соколов' }].map((p) => ({ maidenName: '', otherNames: '', ...p }))
+    expect(findByName(given, 'ива').map((p) => p.givenName)).toEqual(['Иван', 'Агафья'])
+  })
 })

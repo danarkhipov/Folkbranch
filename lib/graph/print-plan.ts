@@ -24,6 +24,8 @@ export const MIN_PT = 5
 const NAME_PX = 15
 /** A little room for the plus-free portrait ring and a caption's edge. */
 const CARD_HALF = PRINT_PITCH / 2 - 2
+/** Room above the first row on a sheet: the markers at a portrait's shoulder reach 12 above the card. */
+export const SHEET_AIR = 24
 
 export interface Sheet { x0: number; y0: number; x1: number; y1: number; row: number; col: number }
 /** A rectangle on the page, in points from its top left corner. */
@@ -80,7 +82,7 @@ export function planSheets(layout: Layout, persons: Map<string, Person>, paper: 
   const area = areaOf(W, H, marginPt, { ...reserve, top: reserve.top + (o.title ?? 0) })
   const scale = namePt / NAME_PX
   const winW = area.w / scale, winH = area.h / scale
-  const cards: (Box & { y: number })[] = [...layout.cards.values()].map((c) => ({ y: c.y, x0: c.x - CARD_HALF, x1: c.x + CARD_HALF, y0: c.y - 8, y1: c.y + cardHeight(persons.get(c.id), true) }))
+  const cards: (Box & { y: number })[] = [...layout.cards.values()].map((c) => ({ y: c.y, x0: c.x - CARD_HALF, x1: c.x + CARD_HALF, y0: c.y - SHEET_AIR, y1: c.y + cardHeight(persons.get(c.id), true) }))
   const rows = [...new Set(cards.map((c) => c.y))].sort((p, q) => p - q).map((y) => cards.filter((c) => c.y === y))
   const { x, w } = layout.bounds
   const right = x + w + 4

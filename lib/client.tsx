@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { Proposal } from '@/lib/ops/proposals'
 import type { Family } from './kinship'
 import { formatDate, formatDateRange, formatDayMonth, formatMoment, describeFormat, formatStamp, formatTime, toStored, type DateFormat, type DateStyle } from './dates-format'
-import type { Graph, HistoryEntry, Lang, Me, Person } from './types'
+import type { Graph, Lang, Me, Person } from './types'
 import { translate } from './i18n'
 import { useTable } from './i18n-load'
 import { drawnAvatar } from './avatar'
@@ -18,19 +18,46 @@ import { retryAfterSeconds } from './sync/retry'
 import { settledSync, sync } from './sync'
 import { qk } from '@/lib/query-keys'
 import { errorOf } from '@/lib/http'
+import { HISTORY_HEADER } from './sync/protocol'
+import { archiveTouched } from './view-undo'
+import { sendWithProgress } from './upload'
 
 // Tie the validator to this exact response, never to another account or an optimistic copy.
 const graphTags = new WeakMap<object, string>()
 export const matchesGraph = (data: unknown, tag?: string) =>
   !!tag && !!data && typeof data === 'object' && graphTags.get(data) === tag
 
-export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
+/** The answer of a call and, for a write, the history entry it made (null: nothing was changed, or the transport does not say). */
+export interface Made<T> { data: T; historyId: string | null }
+
+/** Writes on their way to the server (not the outbox's: those are `settledSync`'s). An undo waits for them, so it sees the change it is meant to take back. */
+const writing = new Set<Promise<unknown>>()
+
+function call<T>(path: string, init?: ApiInit): Promise<Made<T>> {
+  const run = send<T>(path, init)
+  if ((init?.method ?? (init?.json !== undefined || init?.body ? 'POST' : 'GET')) === 'GET') return run
+  const tracked = run.then(() => undefined, () => undefined)
+  writing.add(tracked)
+  void tracked.then(() => writing.delete(tracked))
+  return run
+}
+
+async function send<T>(path: string, init?: ApiInit): Promise<Made<T>> {
   const transport = activeApiTransport()
-  if (transport) return transport(path, init) as Promise<T>
+  if (transport) {
+    const data = (await transport(path, init)) as T
+    // The in-page demo has no headers: for a write, the newest entry is the one it made (nothing else writes there).
+    const write = (init?.method ?? (init?.json !== undefined || init?.body ? 'POST' : 'GET')) !== 'GET'
+    const historyId = write ? ((await transport('history?limit=1').catch(() => null)) as { id: string }[] | null)?.[0]?.id ?? null : null
+    return { data, historyId }
+  }
   // An undo or a rollback reads the archive as it is: what the editor still holds goes first, so the undo takes back the page's latest edit and no later text is left behind it.
   if (/^history\/[^/]+\/(undo|rollback|undo-person)$/.test(path)) await Promise.all([flushSaves(), settledSync()])
-  const res = await fetch(`/api/v1/${path}`, {
-    method: init?.method ?? (init?.json !== undefined || init?.body ? 'POST' : 'GET'),
+  const method = init?.method ?? (init?.json !== undefined || init?.body ? 'POST' : 'GET')
+  // Reporting which card is open changes no archive data or undo history.
+  if (method !== 'GET' && path !== 'presence') archiveTouched()
+  const res = init?.onProgress ? await sendWithProgress(`/api/v1/${path}`, { method, body: init.body as XMLHttpRequestBodyInit, signal: init.signal, onProgress: init.onProgress }) : await fetch(`/api/v1/${path}`, {
+    method,
     headers: init?.json !== undefined ? { 'Content-Type': 'application/json' } : undefined,
     body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
     signal: init?.signal,
@@ -40,7 +67,22 @@ export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
   const data = await res.json()
   const tag = path === 'graph' && res.headers.get('etag')
   if (tag && data && typeof data === 'object') graphTags.set(data, tag)
-  return data
+  return { data, historyId: res.headers.get(HISTORY_HEADER) }
+}
+
+export async function api<T = any>(path: string, init?: ApiInit): Promise<T> {
+  return (await call<T>(path, init)).data
+}
+
+/**
+ * A write, with the history entry it made. A notice that offers Undo takes this id: it takes back this change and no other,
+ * not whatever happens to be newest in the history by the time it is pressed.
+ */
+export const apiMade = <T = unknown>(path: string, init?: ApiInit) => call<T>(path, init)
+
+/** What is still on its way (a field just left, a page's text, the outbox) goes first: read the archive after this to see every change made so far. */
+export const settleWrites = async () => {
+  await Promise.all([flushSaves(), settledSync(), Promise.race([Promise.all([...writing]), new Promise((r) => setTimeout(r, 4000))])])
 }
 
 export { retryAfterSeconds }
@@ -81,8 +123,10 @@ export interface AppCtx {
   commands: { addPerson: (at?: { x: number; rank: number }) => void; importFile: () => void; search: () => void; flip: () => void; deletePerson: (id: string) => void; clearAll: () => void; /** Opens settings at a section, over whatever is open: closing it comes back here. */ settings: (section?: 'genogram' | 'data') => void }
   /** A short notice drawn by the kit's Toast; `how` is true for one that stays (an error) or { stay, variant, icon }. */
   notify: (text: string, actions?: { label: string; run: () => void; icon?: LucideIcon }[], how?: boolean | { stay?: boolean; variant?: 'info' | 'success' | 'warning' | 'error' | 'undo' | 'progress'; icon?: LucideIcon }) => void
-  /** Rolls back the most recent change that is not already undone. */
-  undoLast: () => Promise<void>
+  /** Takes back one history entry (the one a notice's Undo is for) and says what happened; false when it could not. */
+  undoEntry: (historyId: string, opts?: { summary?: string; redo?: boolean }) => Promise<boolean>
+  /** Undo (`false`) or Redo (`true`) of this person's own last change: the keys, and the History panel's buttons. */
+  undoStep: (redo: boolean) => Promise<void>
 }
 
 export type QuickType = 'parent' | 'father' | 'mother' | 'child' | 'son' | 'daughter' | 'spouse'
@@ -98,18 +142,16 @@ export const useTr = (lang: Lang) => {
   return (key: string) => translate(lang, key)
 }
 
-/** Any write refreshes everything derived from it: the graph and history at least. */
-/** The change just made, to offer taking it back. */
-export const lastChangeId = async () => (await api<HistoryEntry[]>('history?limit=1'))[0]?.id
-
 /** The live channel refreshes these, so there is nothing to poll. */
 export const useProposals = (enabled: boolean) => useQuery({ queryKey: qk.proposals, queryFn: () => api<Proposal[]>('proposals'), enabled })
 
-export function useWrite<V = void, R = unknown>(fn: (v: V) => Promise<R>, also: unknown[][] = [], onError?: (e: Error) => void, opts: { outbox?: boolean } = {}) {
+export function useWrite<V = void, R = unknown>(fn: (v: V) => Promise<R>, also: unknown[][] = [], onError?: (e: Error) => void, opts: { outbox?: boolean; upload?: boolean } = {}) {
   const qc = useQueryClient()
   const app = useContext(App)
   return useMutation({
     mutationFn: fn,
+    // Told apart from other saves: an upload shows its own progress (components/chart-bars.tsx).
+    ...(opts.upload ? { mutationKey: ['upload'] } : {}),
     // A write through the outbox (lib/sync) is kept on this device and sent when it can: it must run offline too, not be paused.
     ...(opts.outbox ? { networkMode: 'always' as const } : {}),
     // Nothing fails in silence: a person who sees no message believes it worked.

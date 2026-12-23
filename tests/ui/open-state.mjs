@@ -1,7 +1,7 @@
 // A button that opens a menu, panel or dialog is shown as pressed while it is open: Layers (a menu), History (a side
 // panel) and Settings (a dialog). Each trigger says so to a screen reader (aria-expanded / data-state) and looks
 // different from its resting self, and the resting look comes back when it closes.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { browser, finish, ok, open, O, COOKIE, shot, sleep, pressBar, showPageList } from './lib.mjs'
 
 /** The button's look once its transitions are over (a colour read mid-fade is neither rest nor open), and, when `want` is given, once it says it is open or closed (a menu or dialog opens a moment after the click, longer on a busy machine). */
 const state = async (button, want) => {
@@ -32,7 +32,8 @@ async function probe(page, name, btn, close = () => page.keyboard.press('Escape'
   await page.mouse.move(2, 2)
   const rest = await state(btn)
   ok(`${name}: closed, it is not marked open`, !isOpen(rest), JSON.stringify(rest))
-  await btn.click()
+  if (page.viewportSize().width <= 640) await btn.tap()
+  else await btn.click()
   await sleep(350)
   await page.mouse.move(2, 2)
   const on = await state(btn, true)
@@ -99,6 +100,9 @@ await ctx.close()
 const SIZES2 = [{ width: 914, height: 900 }, { width: 390, height: 844 }]
 const graph = await (await fetch(`${O}/api/v1/graph`, { headers: { cookie: COOKIE, origin: O } })).json()
 const pid = graph.persons.find((p) => p.givenName === 'Basil').id
+// A phone only offers the page list when there is more than one page.
+const added = await fetch(`${O}/api/v1/pages`, { method: 'POST', headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: JSON.stringify({ personId: pid, title: 'Letters' }) })
+if (!added.ok) throw new Error(`Creating a second page failed: ${added.status}`)
 const first = (page, sel) => page.locator(sel).first().elementHandle({ timeout: 8000 })
 for (const size of SIZES2) {
   const L = `${size.width}`
@@ -115,9 +119,10 @@ for (const size of SIZES2) {
   await sweep(page, `${L} chart`)
 
   await card(/Details/)
+  await page.locator('[data-test=edit-basics]').click()
   await probe(page, `${L} details: a select`, await first(page, 'aside.panel button[role=combobox]'))
   await probe(page, `${L} details: + Add`, await first(page, 'aside.panel button.add-btn[aria-haspopup]'))
-  await probe(page, `${L} details: Source`, await first(page, 'aside.panel button[aria-haspopup].line-clamp-2'))
+  await probe(page, `${L} details: Source`, await first(page, 'aside.panel button[aria-haspopup]:has(svg.lucide-file-plus-2)'))
   await sweep(page, `${L} details`, 'aside.panel')
 
   await card('Biography')
@@ -125,11 +130,11 @@ for (const size of SIZES2) {
   const exp = page.locator('aside.panel button[aria-label=Expand]')
   if (await exp.count()) await exp.click()
   await sleep(600)
-  // Folded (a phone), the list of pages is a view of its own, reached by the header's All pages button, and replaces the page.
+  // On a phone, the page line opens the list in a sheet.
   const folded = !(await page.locator('[role=treeitem]').count())
-  if (folded) { await page.getByRole('button', { name: 'All pages', exact: true }).first().click(); await sleep(600) }
+  await probe(page, `${L} pages: page icon`, await first(page, 'aside.panel button[aria-label="Page icon"]'))
+  if (folded) { await showPageList(page); await sleep(600) }
   await page.locator('[role=treeitem]').first().hover()
-  await probe(page, `${L} pages: page icon`, await first(page, 'button[aria-label="Page icon"]'))
   await probe(page, `${L} pages: row More`, await first(page, '[role=treeitem] button[aria-label=More]'))
   // Folded, the list replaced the page: open the first page again, so the sweep below meets the page's own openers.
   if (folded) { await page.keyboard.press('Escape'); await sleep(400); if (await page.locator('[role=treeitem]').count()) { await page.locator('[role=treeitem]').first().click(); await sleep(800) } }
@@ -164,7 +169,7 @@ for (const size of SIZES2) {
 
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
-  await page.getByRole('button', { name: /^Settings/ }).first().click()
+  await pressBar(page, /^Settings/)
   await sleep(900)
   await page.locator('button.settings-item[title="My account"]').first().click({ timeout: 3000 }).catch(() => {})
   await sleep(600)

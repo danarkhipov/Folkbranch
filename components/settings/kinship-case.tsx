@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { FolderOpen, TriangleAlert, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
-import { api, useApp } from '@/lib/client'
+import { api, apiMade, useApp } from '@/lib/client'
 
 interface Preview { people: number; already: number; updated: number; parents: number; unions: number; proved: number; candidates: number; openRelations: number; leftOut: number; living: number; disputed: number; broken: number; trimmed: number }
 interface Files { caseId: string; persons: string; relationships?: string; claims?: string; artifacts?: string }
@@ -15,7 +15,7 @@ const depth = (f: File) => f.webkitRelativePath.split('/').length
 
 /** A folder from the kinship research skill: what was proved goes on the chart, the rest stays a note on the card. */
 export function KinshipCase() {
-  const { t, notify, undoLast } = useApp()
+  const { t, notify, undoEntry } = useApp()
   const qc = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [files, setFiles] = useState<Files | null>(null)
@@ -47,9 +47,9 @@ export function KinshipCase() {
   const run = async () => {
     setBusy(true)
     try {
-      await api('case/import', { json: files })
+      const { historyId } = await apiMade('case/import', { json: files })
       await qc.invalidateQueries()
-      notify(t('Case added'), [{ label: t('Undo'), run: () => void undoLast() }])
+      notify(t('Case added'), historyId ? [{ label: t('Undo'), run: () => void undoEntry(historyId) }] : [])
       setFiles(null)
       setPreview(null)
     } catch (x) {

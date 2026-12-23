@@ -374,8 +374,14 @@ describe('the banner', () => {
     const { DemoShell } = await import('../components/demo-banner')
     const en = renderToStaticMarkup(DemoShell({ lang: 'en', children: null }))
     expect(en).toContain('Demo with an invented family. Everything is deleted after an hour, so do not upload real family data.')
-    expect(en).toContain('href="https://folkbranch.com/#install"')
-    expect(en).toContain('Install your own')
+    expect(en).toContain('href="https://folkbranch.com/install/"')
+    expect(en).toContain('Install your own copy')
+    // One unbroken line for the link, in every language the app has.
+    for (const [lang, text] of [['ca', 'Instal·la la teva còpia'], ['de', 'Eigene Kopie installieren'], ['es', 'Instala tu propia copia'], ['fr', 'Installer ta propre copie'], ['it', 'Installa la tua copia'], ['pl', 'Zainstaluj własną kopię'], ['pt-BR', 'Instale a sua cópia'], ['ru', 'Установить свою копию'], ['uk', 'Встановити свою копію']] as const) {
+      const html = renderToStaticMarkup(DemoShell({ lang, children: null }))
+      expect(html, lang).toContain(`>${text}</a>`)
+      expect(html, lang).toContain('whitespace-nowrap')
+    }
     expect(renderToStaticMarkup(DemoShell({ lang: 'ru', children: null }))).toContain('Демо с выдуманной семьёй')
   })
 })

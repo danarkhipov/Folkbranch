@@ -37,7 +37,7 @@ export function useMapFamily(root: string | null) {
   useEffect(() => {
     if (parts || !(history || words)) return
     let gone = false
-    void import('./map-chronicle-parts').then((m) => { if (!gone) setParts(m) })
+    void import('./map-chronicle-parts').then((m) => { if (!gone) setParts(m) }, () => {})
     return () => { gone = true }
   }, [parts, history, words])
   const shapeAnswers = useQueries({ queries: entries.filter((e) => history && e.hasShape).map((e) => ({ queryKey: qk.chronicleShape(e.key, e.updatedAt), queryFn: () => api<{ shape: Shape }>(`chronicle/${encodeURIComponent(e.key)}/shape`).then((r) => [e.key, r.shape] as const), staleTime: Infinity })) })

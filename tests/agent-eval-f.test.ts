@@ -30,7 +30,8 @@ describe('the list of tools', () => {
     // Fifteen tools for what the chart, a card's events, the places and archives lists and marker order showed but an
     // agent could not change (update_fact, remove_fact, delete_place, add/update/delete_archive, list_views, list_archives,
     // create/update/delete_view, set_card_position, reset_card_positions, reorder_markers, reorder_marker_kinds) add about 7.2 KB: 52,177 measured.
-    expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(52_600)
+    // Structured participants and fields in six fact schemas, source details, block types and GEDCOM version: 55,348. Updating a source in place adds 888.
+    expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(56_500)
     const text = JSON.stringify(tools)
     expect(text).not.toContain('$schema')
     expect(text).not.toContain('taskSupport')
@@ -46,7 +47,8 @@ describe('the list of tools', () => {
     const { tools } = await (await client(editor)).listTools()
     for (const name of ['create_person', 'update_person']) {
       const t = JSON.stringify(tools.find((x) => x.name === name))
-      expect(t.length, name).toBeLessThan(1900)
+      expect(t.length, name).toBeLessThan(2250)
+      expect(t).toContain('"role"')
       expect(t).not.toMatch(/keepPrivate|claims|birthPlaceId/)
     }
   })

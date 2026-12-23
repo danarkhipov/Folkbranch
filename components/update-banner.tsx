@@ -37,7 +37,7 @@ export function UpdateBanner() {
 
   useEffect(() => {
     if (!shown || (state === 'update-available' && dismissed)) { hideToast(ID); return }
-    const reload = { label: t('Reload'), icon: RefreshCw, run: () => void reloadNow() }
+    const reload = { label: t('Reload'), icon: RefreshCw, run: () => void reloadNow().then((done) => { if (!done) showToast({ id: 'app-update-offline', text: t('That did not work. Check the connection and try again.'), variant: 'warning' }) }) }
     const actions = state === 'server-too-old' ? [] : state === 'update-available' ? [reload, { label: t('Later'), run: dismissUpdate }] : [reload]
     const put = () => showToast({ id: ID, text: shown, variant: state === 'update-available' ? 'info' : 'warning', icon: state === 'update-available' ? RefreshCw : undefined, actions, duration: null })
     put()

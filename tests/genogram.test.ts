@@ -225,7 +225,7 @@ describe('the chart layer and its legend', () => {
     const kinds = markerKinds([])
     const byId = new Map(kinds.map((k) => [k.id, k]))
     const p = { id: 'x', markers: [mk('patriarch'), mk('ww2-participant'), mk('twin')] }
-    expect(chartMarks([p], byId, { markers: true, hidden: [] }).get('x')!.map((k) => k.id)).toEqual(['patriarch', 'ww2-participant', 'twin'])
+    expect(chartMarks([p], byId, { markers: true, hidden: [] }).get('x')!.map((k) => k.id)).toEqual(['patriarch', 'twin', 'ww2-participant'])
     expect(chartMarks([p], byId, { markers: true, hidden: ['history'] }).get('x')!.map((k) => k.id)).toEqual(['patriarch', 'twin'])
     expect(chartMarks([p], byId, { markers: false, hidden: [] }).size).toBe(0)
     // A masked card carries nothing, whatever it held.
@@ -265,7 +265,24 @@ describe('the catalogue', () => {
       expect(cats.has(m.category), m.id).toBe(true)
       expect(m.sensitive && m.sensitiveWhileLiving, m.id).toBeFalsy()
     }
-    expect(MARKERS.filter((m) => m.optIn).map((m) => m.id).sort()).toEqual(['lgbtq', 'transgender'])
+    expect(MARKERS.filter((m) => m.optIn).map((m) => m.id).sort()).toEqual(['asexual', 'bisexual', 'came-out', 'gay', 'intersex', 'lesbian', 'lgbtq', 'nonbinary', 'persecuted-for-orientation', 'queer', 'transgender'])
+  })
+  it('gives each marker its own drawing, none of the legend button\'s and none the owner turned down', async () => {
+    const { MARKERS } = await import('../lib/genogram')
+    const uses = new Map<string, string[]>()
+    for (const m of MARKERS) uses.set(m.icon, [...(uses.get(m.icon) ?? []), m.id])
+    expect([...uses].filter(([, ids]) => ids.length > 1)).toEqual([])
+    // book-marked is the Legend button (components/chart-bars.tsx, components/legend-panel.tsx).
+    for (const icon of ['book-marked', 'tabler:gender-bigender', 'tabler:gender-agender', 'tabler:gender-hermaphrodite']) expect(uses.has(icon), icon).toBe(false)
+  })
+  it('asks for the text form of every glyph that could turn into a colour emoji', async () => {
+    const { MARKERS } = await import('../lib/genogram')
+    const prone = MARKERS.filter((m) => {
+      const chars = [...m.glyph]
+      // Emoji by default ignores U+FE0E on some devices; any other emoji needs it right after.
+      return chars.some((c, i) => /\p{Emoji_Presentation}/u.test(c) || (/\p{Emoji}/u.test(c) && chars[i + 1] !== '\uFE0E'))
+    })
+    expect(prone.map((m) => `${m.id} ${m.glyph}`)).toEqual([])
   })
   it('tells the financial provider from the caregiver at badge size: a hand with coins, a house with a cross', async () => {
     const { catalogueMarker } = await import('../lib/genogram')

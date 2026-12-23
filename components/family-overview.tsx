@@ -6,7 +6,7 @@ import { useApp, useDates } from '@/lib/client'
 import { ArchivesTab, PlacesTab, useRepositories } from './places-tab'
 import { Segmented } from './person-fields'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/ui/search-field'
 import { familyCalendar, familyNumbers, type ComingDay, type DayKind } from '@/lib/family-dates'
 import { generationCounts, inMonth, monthCounts, topPlaces, topSurnames, upcomingYear, yearBins, type Ranked } from '@/lib/overview-stats'
 import { LANGUAGES } from '@/lib/languages'
@@ -70,8 +70,8 @@ export function FamilyOverview({ onClose, onMap, section = 'dates' }: { onClose:
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="flex max-h-[calc(100dvh-32px)] max-w-3xl flex-col gap-4 overflow-y-auto text-sm sm:max-w-3xl" data-overview={view}>
-        <div ref={top}>
+      <DialogContent className="flex max-h-[calc(var(--app-h)-32px)] max-w-3xl flex-col gap-4 overflow-y-auto text-sm sm:max-w-3xl" data-overview={view}>
+        <div ref={top} className="pr-9">
           <DialogTitle className="font-serif text-lg font-medium">{t('Family overview')}</DialogTitle>
           <DialogDescription className="text-ink-soft">{t('What is coming up in the family, how the years are spread, and where its people and sources come from.')}</DialogDescription>
         </div>
@@ -114,7 +114,7 @@ function Overview({ onOpen, person, fmt, onManage, onMap }: { onOpen: (id: strin
       <ComingUp fmt={fmt} onOpen={onOpen} />
       <Card title={t('The family at a glance')} purpose={t('How many people, how the years are spread, how many generations.')} id="overview-glance">
         {empty ? <EmptyState title={t('Nobody is in the archive yet. Add a person and their dates, and the numbers appear here.')} /> : <>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-wrap gap-2">
             <Tile label={t('People_count')} value={numbers.people} />
             <Tile label={t('Living')} value={living}>
               <span className="block h-1.5 rounded-full bg-muted" role="img" aria-label={`${t('Living')}: ${living} / ${numbers.people}`}><span className="block h-full rounded-full bg-primary/60" style={{ width: `${numbers.people ? (living / numbers.people) * 100 : 0}%` }} /></span>
@@ -151,8 +151,8 @@ function Overview({ onOpen, person, fmt, onManage, onMap }: { onOpen: (id: strin
 
 function Tile({ label, value, children }: { label: string; value: number; children?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-lg bg-muted px-2.5 py-2">
-      <span className="text-xs leading-tight text-ink-soft">{label}</span>
+    <div className="flex min-w-0 flex-auto flex-col gap-1.5 rounded-lg bg-muted px-2.5 py-2">
+      <span className="text-xs leading-tight break-anywhere text-ink-soft">{label}</span>
       <span className="font-serif text-2xl leading-none tabular-nums">{value}</span>
       <span className="block h-4">{children}</span>
     </div>
@@ -247,7 +247,7 @@ function ComingUp({ fmt, onOpen }: { fmt: Fmt; onOpen: (id: string) => void }) {
     <li key={`${d.kind}-${d.personIds.join()}-${i}`} className="flex items-baseline gap-3 border-b border-border py-1.5 last:border-0" data-day>
       <span className="w-14 flex-none tabular-nums text-ink-soft">{fmt.dayMonth(d.month, d.day)}</span>
       <span className="min-w-0 flex-1">
-        {d.personIds.map((id, j) => <span key={id}>{j > 0 && ` ${t('and')} `}<Button type="button" variant="link" className="font-medium" onClick={() => onOpen(id)}>{name(id)}</Button></span>)}
+        {d.personIds.map((id, j) => <span key={id}>{j > 0 && ` ${t('and')} `}<Button type="button" variant="link" className="text-left font-medium" onClick={() => onOpen(id)}>{name(id)}</Button></span>)}
         <span className="block text-xs text-ink-soft">{t(WORD[d.kind])}: {d.years}</span>
       </span>
       <span className="flex-none text-xs text-ink-faint">{when(d.daysAway)}</span>
@@ -283,7 +283,7 @@ function ComingUp({ fmt, onOpen }: { fmt: Fmt; onOpen: (id: string) => void }) {
             )
           })}
         </div>
-        {expanded && <Input aria-label={t('Search')} placeholder={t('Search')} value={q} onChange={(e) => setQ(e.target.value)} />}
+        {expanded && <SearchField aria-label={t('Search')} placeholder={t('Search')} value={q} onValueChange={setQ} />}
         {groups ? groups.map((g) => (
           <div key={g.key} className="flex flex-col"><h4 className="pt-1 text-xs font-medium capitalize text-ink-soft">{g.label}</h4><ul className="flex flex-col">{g.items.map(({ d, i }) => row(d, i))}</ul></div>
         )) : <ul className="flex flex-col">{list.map(row)}</ul>}

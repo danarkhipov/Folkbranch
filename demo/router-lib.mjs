@@ -143,20 +143,23 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // keeps the copy in step.
 export const MARK_FIRST = 'M15.37 57.13L14.56 55.49L13.89 53.84L13.27 52.05L12.73 50.14L12.26 48.14L11.89 46.07L11.60 43.93L11.41 41.76L11.33 39.56L11.35 37.36L11.49 35.17L11.74 33.01L12.11 30.89L12.61 28.83L13.23 26.85L13.97 24.95L14.84 23.16L15.85 21.48L16.98 19.92L18.25 18.50L19.66 17.20L21.23 16.05L22.97 15.05L24.90 14.21L27.03 13.54L29.39 13.06L30.70 12.96L32.00 12.99L33.21 13.14L34.35 13.41L35.41 13.77L36.39 14.24L37.30 14.79L38.12 15.42L38.87 16.12L39.53 16.88L40.10 17.69L40.59 18.55L40.98 19.43L41.27 20.34L41.46 21.26L41.55 22.18L41.54 23.09L41.42 23.97L41.20 24.84L40.87 25.67L40.43 26.48L39.87 27.25L39.18 27.98L38.34 28.66L37.34 29.29L36.06 29.90A2.30 2.30 0 0 0 37.94 34.10L39.49 33.44L40.99 32.58L42.33 31.59L43.50 30.46L44.49 29.23L45.30 27.91L45.93 26.52L46.37 25.08L46.63 23.60L46.72 22.11L46.65 20.62L46.41 19.14L46.02 17.69L45.48 16.27L44.79 14.91L43.96 13.60L42.99 12.37L41.88 11.22L40.63 10.18L39.26 9.25L37.76 8.46L36.15 7.81L34.42 7.32L32.60 7.00L30.68 6.87L28.61 6.94L25.63 7.40L22.82 8.13L20.20 9.13L17.77 10.37L15.53 11.85L13.50 13.52L11.67 15.38L10.04 17.40L8.60 19.55L7.35 21.82L6.28 24.17L5.38 26.61L4.64 29.11L4.05 31.65L3.61 34.23L3.30 36.83L3.13 39.43L3.08 42.02L3.16 44.59L3.35 47.13L3.65 49.63L4.06 52.06L4.57 54.43L5.18 56.71L5.89 58.91L6.63 60.87A4.75 4.75 0 0 0 15.37 57.13Z'
 export const MARK_SECOND = 'M48.63 6.87L49.44 8.51L50.11 10.16L50.73 11.95L51.27 13.86L51.74 15.86L52.11 17.93L52.40 20.07L52.59 22.24L52.67 24.44L52.65 26.64L52.51 28.83L52.26 30.99L51.89 33.11L51.39 35.17L50.77 37.15L50.03 39.05L49.16 40.84L48.15 42.52L47.02 44.08L45.75 45.50L44.34 46.80L42.77 47.95L41.03 48.95L39.10 49.79L36.97 50.46L34.61 50.94L33.30 51.04L32.00 51.01L30.79 50.86L29.65 50.59L28.59 50.23L27.61 49.76L26.70 49.21L25.88 48.58L25.13 47.88L24.47 47.12L23.90 46.31L23.41 45.45L23.02 44.57L22.73 43.66L22.54 42.74L22.45 41.82L22.46 40.91L22.58 40.03L22.80 39.16L23.13 38.33L23.57 37.52L24.13 36.75L24.82 36.02L25.66 35.34L26.66 34.71L27.94 34.10A2.30 2.30 0 0 0 26.06 29.90L24.51 30.56L23.01 31.42L21.67 32.41L20.50 33.54L19.51 34.77L18.70 36.09L18.07 37.48L17.63 38.92L17.37 40.40L17.28 41.89L17.35 43.38L17.59 44.86L17.98 46.31L18.52 47.73L19.21 49.09L20.04 50.40L21.01 51.63L22.12 52.78L23.37 53.82L24.74 54.75L26.24 55.54L27.85 56.19L29.58 56.68L31.40 57.00L33.32 57.13L35.39 57.06L38.37 56.60L41.18 55.87L43.80 54.87L46.23 53.63L48.47 52.15L50.50 50.48L52.33 48.62L53.96 46.60L55.40 44.45L56.65 42.18L57.72 39.83L58.62 37.39L59.36 34.89L59.95 32.35L60.39 29.77L60.70 27.17L60.87 24.57L60.92 21.98L60.84 19.41L60.65 16.87L60.35 14.37L59.94 11.94L59.43 9.57L58.82 7.29L58.11 5.09L57.37 3.13A4.75 4.75 0 0 0 48.63 6.87Z'
-export const LOADER_CSS = `.fb-loader{display:block;flex:none;box-sizing:border-box;width:34px;height:34px;contain:layout size;will-change:transform,opacity;transform-origin:50% 50%;animation:fb-turn 1.54s cubic-bezier(.42,0,.58,1) infinite}
+export const LOADER_CSS = `.fb-loader{display:block;flex:none;box-sizing:border-box;width:34px;height:34px;contain:layout size;will-change:transform,opacity;transform-origin:50% 50%;animation:fb-turn 1.8s cubic-bezier(.5,.1,.5,.9) infinite}
 .fb-loader svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-loader .a{fill:var(--fb-a,var(--ink,#2a2620))}.fb-loader .b{fill:var(--fb-b,var(--accent,#a4502e))}
-.fb-wait .fb-loader{animation:fb-appear .3s ease-out .4s both,fb-turn 1.54s cubic-bezier(.42,0,.58,1) .4s infinite}
-.fb-loader .a,.fb-loader .b{animation-duration:.77s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
-.fb-loader .a{animation-name:fb-hook-a}.fb-loader .b{animation-name:fb-hook-b}
-.fb-wait .fb-loader .a,.fb-wait .fb-loader .b{animation-delay:.4s}
-@keyframes fb-turn{0%{transform:rotate(0deg)}38%,50%{transform:rotate(180deg)}88%,100%{transform:rotate(360deg)}}
-@keyframes fb-hook-a{0%,76%,100%{transform:translateX(0)}38%{transform:translateX(.75px)}}
-@keyframes fb-hook-b{0%,76%,100%{transform:translateX(0)}38%{transform:translateX(-.75px)}}
+.fb-wait .fb-loader{animation:fb-appear .3s ease-out .4s both,fb-turn 1.8s cubic-bezier(.5,.1,.5,.9) .4s infinite}
+@keyframes fb-turn{0%{transform:rotate(0deg)}50%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
 @keyframes fb-appear{from{opacity:0}to{opacity:1}}
 @keyframes fb-fade{0%,100%{opacity:1}50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){.fb-loader{animation:fb-fade 2.6s ease-in-out infinite!important}.fb-loader .a,.fb-loader .b{animation:none!important}.fb-wait .fb-loader{animation:fb-appear .3s ease-out .4s both,fb-fade 2.6s ease-in-out .4s infinite!important}}
+@media (prefers-reduced-motion:reduce){.fb-loader{animation:fb-fade 2.6s ease-in-out infinite!important}.fb-wait .fb-loader{animation:fb-appear .3s ease-out .4s both,fb-fade 2.6s ease-in-out .4s infinite!important}}
 .fb-loader-inline{display:flex;align-items:center;gap:12px}
+.fb-loader-words{position:absolute;top:calc(100% + 26px);left:50%;width:min(88vw,30rem);height:3em;margin-left:calc(min(88vw,30rem)/-2);text-align:center;font-family:var(--font-serif,Georgia,serif);font-size:17px;line-height:1.5;color:var(--ink-soft,#5d5446)}
+.fb-loader-words.flow{position:relative;top:auto;left:auto;width:100%;margin:0;font-size:15px}
+.fb-loader-words>span{position:absolute;inset:0;text-wrap:balance;opacity:0;animation:fb-word 25.2s linear infinite both;animation-delay:calc(var(--from,.6s) + var(--i)*1.8s)}
+.fb-loader-words.quiet{visibility:hidden}
+@keyframes fb-word{0%{opacity:0;transform:translateY(9px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}1.7%,6.3%{opacity:1;transform:translateY(0)}6.3%{animation-timing-function:ease-in}7.5%,100%{opacity:0;transform:translateY(-7px)}}
+@keyframes fb-word-still{0%{opacity:1}7.142857%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fb-loader-words>span{animation:fb-word-still 25.2s step-end calc(var(--from,.6s) + var(--i)*1.8s) infinite!important}}
+.fb-loader-body{position:relative}
 .fb-loader-screen{position:fixed;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;transition:opacity .2s ease-out}
 .fb-loader-screen.cover{z-index:70;background-color:var(--paper,#f7f3ea);background-image:radial-gradient(var(--paper-dot,#d9d2c2) 1px,transparent 1.2px);background-size:22px 22px}
 .fb-loader-screen.leaving{opacity:0}

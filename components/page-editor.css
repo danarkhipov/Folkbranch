@@ -1,0 +1,132 @@
+/* The page editor's own look over BlockNote's (components/page-editor.tsx). */
+
+/* Delete, the last row of a block's menu: red, like every delete in the app. */
+.bn-menu-item .bn-menu-danger { color: var(--destructive, #a33b2b); }
+.bn-menu-item .bn-menu-danger svg { color: currentColor; }
+
+/* One row above the keyboard, with the keyboard control at its end. */
+.bn-mobile-formatting-toolbar { justify-content: stretch; }
+.bn-mobile-formatting-toolbar .bn-toolbar.bn-formatting-toolbar {
+  width: 100%; max-width: 100%; height: 52px; flex-wrap: nowrap; justify-content: flex-start; gap: 2px;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+  border-radius: 0; border-width: 1px 0 0; box-shadow: 0 -1px 6px rgb(0 0 0 / 6%); padding: 4px 8px;
+  background: var(--popover, #fffdf8);
+}
+.bn-mobile-formatting-toolbar .bn-toolbar::-webkit-scrollbar { display: none; }
+.bn-mobile-formatting-toolbar .bn-toolbar > * { flex: none; }
+.bn-mobile-formatting-toolbar .bn-toolbar .bn-button { min-width: 42px; height: 42px; }
+.bn-mobile-formatting-toolbar .bn-toolbar .bn-hide-keyboard { margin-inline-start: auto; position: sticky; inset-inline-end: -8px; background: var(--popover, #fffdf8); box-shadow: -10px 0 8px -2px var(--popover, #fffdf8); }
+
+/* Menus under a finger: rows of 44 px that say the name only. The shortcuts of a keyboard and the explanations are for a laptop. */
+@media (pointer: coarse) {
+  .bn-suggestion-menu .bn-mt-suggestion-menu-item-subtitle, .bn-suggestion-menu .bn-mt-suggestion-menu-item-section[data-position=right]:has(.mantine-Badge-root) { display: none; }
+  .bn-select { max-height: min(50vh, 25rem); overflow-y: auto; }
+  .bn-select .mantine-Menu-item { min-height: 44px; }
+  .bn-select .mantine-Menu-item, .bn-select .mantine-Menu-itemLabel { font-size: 15px; }
+}
+
+/* A tablet held without a mouse still has the room for the plus and the drag handle at the left of the text: they stand in the
+   margin, not over the first letters (a phone keeps the narrow margin). */
+@media (hover: none) and (min-width: 700px) {
+  .panel .page-editor:not(.page-read) .bn-editor { padding-left: 56px; padding-right: 20px; }
+}
+
+/* The bar over a selection never wider than the window; in a narrow card the block-type list shows its icon only. */
+.bn-formatting-toolbar { max-width: calc(100vw - 16px); overflow-x: auto; scrollbar-width: none; }
+.bn-toolbar .bn-type-compact { min-width: 38px; height: 28px; }
+@media (pointer: coarse) {
+  .bn-mobile-formatting-toolbar .bn-toolbar.bn-formatting-toolbar button.bn-button { min-width: 0; width: min(42px, (100vw - 32px) / 8); }
+}
+/* A phone on its side, typing: the strip over the keyboard holds either the bar or a menu. */
+@media (max-height: 500px) {
+  html[data-typing]:has(.bn-suggestion-menu, [data-mention-menu]) .bn-mobile-formatting-toolbar { display: none; }
+}
+
+/* A page's menu on a phone leaves out what cannot be done now: no two lines together, none at the end. */
+[data-page-menu-content] > .h-px + .h-px, [data-page-menu-content] > .h-px:last-child { display: none; }
+/* The hint on an empty line can be read. */
+.bn-editor .bn-inline-content:has(> .ProseMirror-trailingBreak:only-child)::before { color: var(--ink-faint); }
+
+.bn-toolbar.bn-formatting-toolbar {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding-inline: 4px;
+  max-width: min(100vw - 20px, 100cqw - 12px);
+}
+.bn-formatting-toolbar [data-editor-more] {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 5px;
+}
+.bn-formatting-toolbar [data-editor-more]:is(:hover, [aria-expanded=true]) { background: var(--muted); }
+.bn-menu-dropdown.editor-more { max-height: min(65dvh, var(--app-h) * .68); overflow-y: auto; }
+@media (pointer: coarse) {
+  .bn-toolbar.bn-formatting-toolbar :is(.bn-button, button) { width: 42px; min-width: 0; height: 42px; padding: 0; }
+  .bn-toolbar.bn-formatting-toolbar .bn-type-compact button { width: 48px; }
+  .bn-menu-dropdown.editor-more .bn-menu-item { min-height: 44px; }
+}
+@media (max-width: 699px) {
+  .bn-menu-dropdown.editor-more {
+    position: fixed !important;
+    inset: auto 6px calc(100dvh - var(--bn-vv-height, 100dvh) - var(--bn-vv-top, 0px) + 6px) !important;
+    max-height: calc(var(--bn-vv-height, 100dvh) - 32px);
+    z-index: 300 !important;
+    width: auto !important;
+    max-width: none;
+    border-radius: 16px 16px 8px 8px;
+  }
+}
+@container pages (max-width: 520px) {
+  .panel [data-page-head][data-long] { font-size: 22px; }
+}
+
+.editor-more .bn-toolbar { margin-inline: auto; border: 0; box-shadow: none; }
+@media (pointer: coarse) {
+  .editor-more .bn-toolbar .bn-button { width: 40px; height: 44px; }
+}
+
+/* The title starts at the editor's 56px text inset. Its first line and all
+   controls share the same 44px row even when the title wraps or shrinks. */
+.panel .page-editor [data-page-head] { padding-inline: 8px 12px; gap: 4px; }
+.panel [data-page-head] > :first-child { width: 44px; height: 44px; font-size: inherit; }
+.panel [data-page-title-box] { padding-block: max(0px, (44px - 1lh) / 2); }
+.panel [data-page-head] > button:not(:first-child) {
+  width: 32px; height: 32px; min-height: 0; min-width: 0; margin-block: 6px;
+}
+.panel [data-page-head] > button:not(:first-child) svg { width: 16px; height: 16px; }
+@media (pointer: coarse) {
+  .panel [data-page-head] > button:not(:first-child) { width: 44px; height: 44px; margin-block: 0; }
+}
+
+/* Match the app menu while keeping BlockNote's keyboard and selection handling. */
+.bn-mantine :is(.bn-menu-dropdown, .bn-select, .bn-suggestion-menu) {
+  background: var(--popover); border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: 4px; box-shadow: var(--sh-pop); font-family: var(--font-sans);
+}
+.bn-mantine :is(.bn-menu-dropdown, .bn-select) .mantine-Menu-item,
+.bn-mantine .bn-suggestion-menu .bn-suggestion-menu-item {
+  display: flex; align-items: center; min-height: var(--menu-row);
+  padding: 3px 8px; border-radius: 6px; font-size: 14px; line-height: 1.3; color: var(--ink);
+}
+.bn-mantine :is(.bn-menu-dropdown, .bn-select) .mantine-Menu-itemSection[data-position=left] { margin-inline-end: 8px; }
+.bn-mantine :is(.bn-menu-dropdown, .bn-select) .mantine-Menu-item:is(:hover, [data-hovered]),
+.bn-mantine .bn-suggestion-menu .bn-suggestion-menu-item:is(:hover, [aria-selected=true]) { background: var(--muted); }
+.bn-mantine .bn-suggestion-menu { width: min(288px, 100vw - 24px); overscroll-behavior: contain; }
+.bn-mantine .bn-suggestion-menu .bn-suggestion-menu-label { font-size: 12px; color: var(--ink-faint); padding: 6px 8px 3px; }
+.bn-mantine .bn-suggestion-menu .bn-mt-suggestion-menu-item-section[data-position=left] {
+  display: grid; place-items: center; width: 22px; height: 22px; padding: 0; background: var(--muted); color: var(--ink-soft);
+}
+.bn-mantine .bn-suggestion-menu .bn-mt-suggestion-menu-item-title { font-size: 14px; line-height: 1.3; white-space: nowrap; }
+.bn-mantine .bn-suggestion-menu .mantine-Badge-root { font-size: 12px; font-weight: 400; color: var(--ink-faint); background: transparent; text-transform: none; }
+@media (max-width: 699px) {
+  /* The docked sheet stays visible when the caret scrolls out of the card.
+     Floating UI hides anchored popovers in this case. */
+  html .bn-mantine #bn-suggestion-menu.bn-suggestion-menu {
+    visibility: visible;
+    width: calc(var(--bn-vv-width, 100vw) - 12px); max-width: none;
+    max-height: min(320px, var(--bn-vv-height, 100dvh) - 64px);
+    border-radius: 16px 16px 8px 8px;
+  }
+}

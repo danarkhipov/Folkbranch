@@ -36,7 +36,11 @@ try {
      const worker=new Worker('/browser-demo/worker.js',{type:'module'})
      let id=0
      const ask=command=>new Promise((resolve,reject)=>{
-       worker.onmessage=({data})=>data.error?reject(new Error(data.error)):resolve(data.result)
+       worker.onmessage=({data})=>{
+         if(data.id!==id) return
+         if(data.error) reject(new Error(data.error))
+         else resolve(data.result)
+       }
        worker.onerror=reject
        worker.postMessage({...command,id:++id})
      })

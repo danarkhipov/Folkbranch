@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 
 const root = path.resolve(__dirname, '..')
 const baseline = JSON.parse(fs.readFileSync(path.join(root, 'docs/ui-reuse-baseline.json'), 'utf8')) as Record<string, number>
-const now = JSON.parse(execFileSync('node', ['scripts/ui-reuse-audit.mjs', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 })).totals as Record<string, number>
+const report = JSON.parse(execFileSync('node', ['scripts/ui-reuse-audit.mjs', '--json'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 })) as { totals: Record<string, number>; undoVariants: Record<string, string[]> }
+const now = report.totals
 
 const RATCHET: Array<[string, string]> = [
   ['rawButtons', 'raw <button> or button-like role outside the kit: use Button, IconButton action, ActionButton, CloseButton or a Menu item'],
@@ -25,5 +26,10 @@ describe('UI reuse ratchet', () => {
       expect(now[key], `${what}: ${now[key]} now, ${baseline[key]} in docs/ui-reuse-baseline.json`).toBeLessThanOrEqual(baseline[key])
     })
   }
+  it('uses the standard menu actions for the three history commands', () => {
+    for (const variant of ['undo: MenuItem Undo2', 'restore: MenuItem RotateCcw', 'redo: MenuItem Redo2']) {
+      expect(report.undoVariants[variant]).toContainEqual(expect.stringMatching(/^components\/side-panels\.tsx:\d+$/))
+    }
+  })
   it('every action of the registry is read', () => expect(now.registryActions).toBeGreaterThanOrEqual(48))
 })

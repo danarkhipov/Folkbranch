@@ -27,15 +27,18 @@ const centre = async (page, sel) => { const b = await page.locator(sel).first().
 const panel = (page) => page.locator('[data-link-panel]')
 /** Draws a line from `from` to `to` with the plus handle, as a person does. */
 async function dragPair(page, from, to) {
-  const seen = (c, vp) => c && c.x > 0 && c.y > 0 && c.x < vp.width && c.y < vp.height
-  const vp = page.viewportSize()
-  if (!seen(await centre(page, `.pcard[data-person="${to}"] .card-main`), vp) || !seen(await centre(page, `.pcard[data-person="${from}"] .card-main`), vp)) { await page.keyboard.press('0'); await sleep(650) }
+  // A card can be inside a short viewport but under a toolbar. Fit the chart before dragging in that case too.
+  const reachable = async (id) => {
+    const point = await centre(page, `.pcard[data-person="${id}"] .ava`)
+    return point && page.evaluate(({ x, y, id }) => document.elementFromPoint(x, y)?.closest('.pcard')?.dataset.person === id, { ...point, id })
+  }
+  if (!await reachable(to) || !await reachable(from)) { await page.keyboard.press('0'); await sleep(650) }
   const card = await centre(page, `.pcard[data-person="${from}"] .card-main`)
   await page.mouse.move(card.x, card.y); await sleep(300)
   const start = await centre(page, `.pcard[data-person="${from}"] .ava`)
   const end = await centre(page, `.pcard[data-person="${to}"] .card-main`)
   await page.mouse.move(start.x, start.y); await page.mouse.down()
-  await page.mouse.move(end.x, end.y, { steps: 12 }); await sleep(200); await page.mouse.up(); await sleep(700)
+  await page.mouse.move(end.x, end.y, { steps: 12 }); await sleep(200); await page.mouse.up(); await panel(page).waitFor({ state: 'visible', timeout: 5000 }); await sleep(700)
 }
 const openAt = async (lang, size, firstPerson) => {
   const { page, ctx, errors } = await open(br, SIZES[size] ?? size, { lang })
@@ -122,13 +125,13 @@ const t = await pairs('a')
   // The full list inside the card, a line from it, and the dates written under Details.
   await dragPair(page, t.c, t.d)
   await panel(page).getByRole('button', { name: /^More kinds/ }).click()
-  await panel(page).getByRole('textbox', { name: 'Find a kind of relationship' }).waitFor()
-  ok('more: the whole catalogue opens inside the card, with a search', await panel(page).getByRole('button', { name: /^Rivalry/ }).count() >= 1 && await panel(page).locator('h4').count() > 3)
+  await panel(page).getByRole('combobox', { name: 'Find a kind of relationship' }).waitFor()
+  ok('more: the whole catalogue opens inside the card, with a search', await panel(page).getByRole('option', { name: /^Rivalry/ }).count() === 1 && await panel(page).locator('[data-picker-list] .picker-heading').count() > 3)
   await shot(page, 'link-panel-more-1440')
   await panel(page).getByRole('button', { name: /Details/ }).click()
   await panel(page).getByRole('textbox', { name: 'Note' }).fill('Quarrelled over the house')
-  await panel(page).getByRole('textbox', { name: 'Find a kind of relationship' }).fill('Rivalry')
-  await panel(page).locator('ul button', { hasText: /^Rivalry/ }).first().click(); await sleep(900)
+  await panel(page).getByRole('combobox', { name: 'Find a kind of relationship' }).fill('Rivalry')
+  await panel(page).getByRole('option', { name: /^Rivalry/ }).click(); await sleep(900)
   const rival = (await tiesOf(t.c, t.d)).find((x) => x.kind === 'rivalry')
   ok('more: a kind from the full list draws the line with the note', !!rival && rival.note === 'Quarrelled over the house', JSON.stringify(rival))
   await page.getByRole('button', { name: 'Undo' }).last().click(); await sleep(800)

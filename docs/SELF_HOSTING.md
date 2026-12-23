@@ -178,15 +178,15 @@ Restore by stopping the app and putting `family.db` and `media/` back into the d
 
 ## Updating
 
-Run the install command again, in any kind of install. From a clone with Docker: `git pull && ./install.sh`.
+Run the install command again, in any kind of install made by it. From a clone with Docker: `git pull && ./install.sh`. On Railway, Render and Fly.io follow [deploying](DEPLOY.md).
 
 Settings and data are kept, and the database migrates on start. Take a backup first.
 
-Pages people have open while you update keep working: what they type is kept in their browser and sent once the new version answers; a page too old to write, or newer than the server after a rollback, says so and waits; nothing is lost (details: [UPDATE-SAFETY.md](UPDATE-SAFETY.md)). `curl https://your-host/api/version` shows which build runs. The Docker image keeps the files of earlier builds on the volume for two weeks so open pages can still load their parts; behind a CDN, do not cache HTML. Set `FOLKBRANCH_BUILD_ID` if your pipeline names its builds. If an update without Docker fails to start, the previous version stays next to it in `app.old`.
+Pages people have open while you update keep working: what they type is kept in their browser and sent once the new version answers; a page too old to write, or newer than the server after a rollback, says so and waits; nothing is lost (details: [UPDATE-SAFETY.md](UPDATE-SAFETY.md)). `curl https://your-host/api/version` shows which build runs. The Docker image keeps the files of earlier builds on the volume for two weeks so open pages can still load their parts; behind a CDN, do not cache HTML. Set `FOLKBRANCH_BUILD_ID` if your pipeline names its builds. If an update without Docker fails to start, the previous version stays next to it in `app.old`, and the installer prints the command that brings it back (from the app's button, in `logs/update.log` in the install folder): `./folkbranch stop && mv app app.failed && mv app.old app && cp app/folkbranch . && ./folkbranch start`, with `sudo` before each on a server. The update notice shows the way back for each kind of install. On Windows, `install.ps1` keeps no `app.old`: the notice gives the PowerShell command that installs the previous release again, from its `folkbranch-win32-x64.zip`.
 
 When a new release is out, the owner sees a dot on **Settings** and the notice on **Getting started**. On an install without Docker on one's own computer it has an **Update now** button. The button first saves a copy of the database to `backups/before-update/` in the data folder, opens it again and checks it (`integrity_check` and the number of people), and does not start without a good copy. It then runs the installer of that release, which stops the app, swaps only the program folder and starts it again; the data folder is not touched. The page comes back by itself on the new version. Elsewhere the notice shows the one command or step that updates that kind of install. `FOLKBRANCH_SELF_UPDATE=off` hides the button; `FOLKBRANCH_UPDATE_CHECK=off` stops the check altogether. The About card's **Check for updates** button is separate: it reads `https://folkbranch.com/version.json` from the browser, only when pressed; `FOLKBRANCH_UPDATE_URL=` (empty) hides it, and set the same value when building, because the page's security policy names that origin.
 
-Anonymous install counting is off until the owner chooses it in **Settings → General settings**. `FOLKBRANCH_TELEMETRY=off` or `DO_NOT_TRACK=1` turns it off for the whole server, and `FOLKBRANCH_STATS_URL` sends it to a collector of your own. Every field is in [PRIVACY.md](PRIVACY.md).
+Folkbranch 1.12 does not collect usage statistics. See [PRIVACY.md](PRIVACY.md).
 
 ## Limits
 

@@ -15,7 +15,7 @@ Start every session with `get_overview` (who you are here, whether your writes w
 | Area | Holds | Read | Change |
 |---|---|---|---|
 | People and links | cards, parents, children, spouses, facts | `search_people`, `query_people`, `get_person`, `get_people`, `get_relatives`, `count_relatives`, `how_related`, `get_statistics`, `find_overlaps`, `find_gaps`, `search_archive` | `create_person`, `update_person`, `add_fact`, `update_fact`, `remove_fact`, `add_relation`, `update_relation`, `move_relation`, `set_parents`, `remove_relation`, `delete_person`, plus the bulk set below |
-| Sources and versions | sources, competing values (claims) | `get_person` | `add_source`, `add_version`, `choose_version`, `reject_version`, `restore_version`, `remove_source` |
+| Sources and versions | sources, competing values (claims) | `get_person` | `add_source`, `update_source`, `add_version`, `choose_version`, `reject_version`, `restore_version`, `remove_source` |
 | Photos and voice | photos, scans, face tags, avatars, stories | `list_photos`, `view_photo`, `list_story_requests` | `upload_photo`, `update_photo`, `tag_photo`, `untag_photo`, `set_avatar`, `delete_photo`, `create_story_request`, `revoke_story_request` |
 | Pages | text about a person, nested | `list_pages`, `get_page` | `create_page`, `update_page`, `move_page`, `duplicate_page`, `delete_page` |
 | Genogram | markers on cards, own marker kinds, relationship lines (ties) | `list_markers`, `list_tie_kinds`, `get_person` | `add_marker`, `update_marker`, `remove_marker`, `reorder_markers`, `reorder_marker_kinds`, `create_marker_kind`, `update_marker_kind`, `delete_marker_kind`, `add_tie`, `update_tie`, `remove_tie`, `set_tie_kind_hidden` |
@@ -50,6 +50,8 @@ Tools only the in-app assistant has: `get_settings`, `update_settings`, `list_us
 
 ## People and relationships
 
+A fact can carry `people` (personId or null, name, role) and `fields` (use the stored field names for the event). In update_fact each supplied array or object replaces that field. Sources also accept record, date and transcription.
+
 Recipe: add a person and a relationship.
 
 ```
@@ -68,6 +70,8 @@ create_person({ person: { givenName: "Gleb", surname: "Sokolov", sex: "M", birth
 - Questions about the tree: `query_people` (exact conditions: years, place, sex, group), `count_relatives` (blood and by marriage separately), `get_statistics`, `find_overlaps` (who lived at the same place and time), `get_people` (up to 60 cards trimmed).
 
 ## Sources, versions and claims
+
+Use `update_source({ personId, sourceId, patch })` to correct a source in place. Its id and links stay intact.
 
 A value (a birth date, a name) may have several versions, each with its source. The main one is what the card shows; the rest wait for a person to choose.
 
@@ -95,6 +99,8 @@ add_version({ personId, field: "birthDate", value: "12.03.1890", sourceId: "<fro
 
 ## Pages
 
+For an exact edit use `get_page({ id, raw: true })` and keep the block structure in `content`. Markdown flattens toggleListItem and does not preserve codeBlock, tables or nested formatting on write. Use children for nested items and props.language for code.
+
 A page is rich text about a person, optionally nested under another page. Agents read and write Markdown: a mention is `[@Name](person:ID)`, a photo is `![caption](/api/v1/media/ID/file?size=medium)`.
 
 ```
@@ -110,6 +116,8 @@ update_page({ id, markdown: "...", baseUpdatedAt: <from get_page> })
 
 ## Genogram: markers and relationship lines
 
+`list_markers` gives kind ids, not diagnoses. A marker on a person can be withheld even when its kind is listed. Sensitive markers, including health, are withheld from agents even when shared with relatives.
+
 Two different things. A **marker** says what one person was or went through (patriarch, early loss, emigrant, a health condition): it sits on a card and shows as a badge by the portrait. A **tie** (relationship line) says what two people were to each other (close, cut off, in conflict, one cared for the other).
 
 Recipe: add a marker to a card.
@@ -119,8 +127,9 @@ list_markers({})
 add_marker({ personId, marker: { kind: "patriarch", from: "1890", note: "Head of the clan", source: "family story", certainty: "family" } })
 ```
 
-- `list_markers` lists the catalogue (80 kinds in ten categories: roles, patterns, health, violence and the law, history, life events, loss, bond with the family, achievements, identity) and the archive's own kinds, with ids. It leaves out what you may not use. The answer of `add_marker` has `markerId`; `update_marker({ personId, markerId, from?, to?, note?, source?, certainty? })` changes years, note, source or certainty (`""` clears one; kind and visibility stay); `remove_marker({ personId, markerId })` removes one. Marker ids also come from `get_person`.
-- Markers of sexuality and gender identity (`lgbtq`, `transgender`) are opt-in: they exist only after the owner turns them on in Settings → Genogram. Until then `list_markers` hides them and `add_marker` refuses them. You cannot turn them on.
+- `list_markers` lists the catalogue (128 kinds in thirteen categories: family roles, bond with the family, strengths, scripts and patterns, life events, achievements, history and era, faith and religion, origin, language and name, sexuality and gender, health and dependencies, violence and the law, loss and early death) and the archive's own kinds, with ids. It leaves out what you may not use. The answer of `add_marker` has `markerId`; `update_marker({ personId, markerId, from?, to?, note?, source?, certainty? })` changes years, note, source or certainty (`""` clears one; kind and visibility stay); `remove_marker({ personId, markerId })` removes one. Marker ids also come from `get_person`.
+- Markers of sexuality and gender identity (the whole category `gender`) are opt-in: they exist only after the owner turns them on in Settings → Genogram. Until then `list_markers` hides them and `add_marker` refuses them. You cannot turn them on.
+- The `gender` markers and `jehovahs-witness` are for editors only: readers, view links, read-only agents and the files made for them never get them, and nobody can open one to readers. Your own kinds put into `gender` follow the same rule.
 - Own kinds: `create_marker_kind({ label, description?, category?, color?, icon?, image?, imageType? })`. `icon` is a Lucide icon name such as `flower-2`; `color` is one of the palette (the error lists them); `image` is a data URI or bare base64 with `imageType` (PNG, SVG or WebP, up to 64 KB, an SVG with no scripts) drawn instead of the icon. `category` is one from `list_markers`, or `custom`. `update_marker_kind` changes them, and `hidden: true` takes any kind (a catalogue one too) out of the picker while the markers on cards stay. `delete_marker_kind` is asked every time and says how many cards lose the marker; one undo brings it all back. A kind you create is treated as sensitive: readers never see it until the owner opens it in Settings → Genogram.
 
 Recipe: add a relationship line between two people.
@@ -198,7 +207,7 @@ The chart has several views of the same data: tree, descendants and ancestors, f
 
 - Text format: `export_text` gives the whole graph; one person per line, `A + B m: 1905` is a couple with children indented below, `id: X` points at someone already in the archive. Check with `preview_text` (what would change, ambiguous names), then `import_text({ text, resolutions? })`; `resolutions` maps an ambiguous reference to a person id or `"new"`. Import only adds and changes: a person missing from the text is never deleted. Always reviewed for a token.
 - A table: `parse_table({ csv, columns? })` guesses the columns from the headers (English or Russian) and returns text for `preview_text`. Never guess a column you cannot see; pass `columns`.
-- GEDCOM 5.5.1 and 7.0: `preview_gedcom({ text })` first, then `import_gedcom({ text, mode: "add" | "merge" | "replace" })` (always reviewed, asked every time); `export_gedcom` writes 5.5.1 with living people hidden unless told otherwise. A file attached in the chat goes in with `import_gedcom_attachment`. Gramps and spreadsheets: export GEDCOM or CSV from them and use the same path.
+- GEDCOM 5.5.1 and 7.0: `preview_gedcom({ text })` first, then `import_gedcom({ text, mode: "add" | "merge" | "replace" })` (always reviewed, asked every time); `export_gedcom` defaults to 5.5.1 with living people hidden. Pass version "7.0" for GEDCOM 7. Sensitive markers are withheld even with hideLiving false. A file attached in the chat goes in with `import_gedcom_attachment`. Gramps and spreadsheets: export GEDCOM or CSV from them and use the same path.
 - A research case from the ex-USSR kinship skill: `import_kinship_case({ caseId, ...four CSV registers })`; candidates stay separate cards and hypotheses stay notes.
 - Full copy and restore: **screen only** (Settings → Import and export → Download a full copy: database, photos and files with checksums; restore from the setup screen or Settings). There is no tool, and you should not try to copy the database yourself.
 - Pages and photos are not in the GEDCOM export; markers travel as the app's own `_GENOGRAM` tag. A full copy keeps everything.

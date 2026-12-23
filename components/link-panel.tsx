@@ -5,10 +5,10 @@
 // openLinkPanel (components/chart-links.ts), shown once by LinkPanelHost; every write goes through the same calls as the
 // person's card and the tie editor, so every change lands in history with its undo.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { appLeft, appRight, appWidth, inApp } from '@/lib/app-box'
+import { appHeight, appLeft, appRight, appWidth, inApp } from '@/lib/app-box'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { api, lastChangeId, undoFailure, useApp } from '@/lib/client'
+import { apiMade, useApp } from '@/lib/client'
 import { requestCardTab } from '@/lib/card-tab'
 import { tieYears, type TieKind } from '@/lib/genogram-ties'
 import { fitWay, tieHiddenFromReaders, tiesBetween, tieWays, wayFrom, type TieWay } from '@/lib/tie-edit'
@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { qk } from '@/lib/query-keys'
 import { useEscape } from '@/components/hooks/use-escape'
+import { FloatScope, useFloat } from '@/components/ui/float'
 import { Panel } from '@/components/ui/panel'
 
 /** What the card needs from the drag that opened it. */
@@ -41,6 +42,9 @@ export type GuessedLink = 'parent' | 'child' | 'spouse'
 
 /** The kinds shown as chips before "More": the ones people reach for most; the rest are one press away. */
 export const QUICK_TIES = ['close', 'love', 'distant', 'cut-off', 'conflict', 'rivalry', 'emotional-support', 'care']
+
+/** Years that wrap only after the dash, so "н. в." or a date never breaks in the middle. */
+const yearsLine = (years: string) => years.split(' – ').map((part) => part.replaceAll(' ', '\u00a0')).join('\u00a0– ')
 
 /** Whether the people are tied by one link of the tree, and which: what the card says is already there. */
 export type Direct = { type: 'spouse'; union: Union } | { type: 'parent'; parent: string; child: string; kind: ParentKind; certainty: Certainty } | null
@@ -69,6 +73,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
   const pa = byId.get(a), pb = byId.get(b)
   const root = useRef<HTMLDivElement>(null)
   const before = useRef<Element | null>(null)
+  const float = useFloat(true, onClose)
   const nameOf = (p: Person | undefined) => (p && !p.hidden ? personName(p) || t('Untitled') : t('Hidden_neuter'))
   const short = (p: Person | undefined, o: Person | undefined) => (p && !p.hidden ? (p.givenName && p.givenName !== o?.givenName ? p.givenName : personName(p)) || t('Untitled') : t('Hidden_neuter'))
 
@@ -76,10 +81,12 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
   useEffect(() => {
     before.current = document.activeElement
     return () => {
+      // Closed by a press elsewhere or by another floating thing: the focus stays where the reader went.
+      if (float.dismissed) return
       const back = before.current instanceof HTMLElement && before.current.isConnected && before.current !== document.body ? before.current : document.querySelector<HTMLElement>(`.pcard[data-person="${CSS.escape(a)}"] .card-main`)
       back?.focus({ preventScroll: true })
     }
-  }, [a])
+  }, [a, float])
   useEscape((e) => { e.preventDefault(); onClose() }, { ignoreHandled: true, unlessOpen: '[role=dialog][data-state=open], [data-radix-popper-content-wrapper]' })
 
   // The card stands in the free gap between the open panels, above the bottom bar, as the notice at the foot does: it never covers a sidebar.
@@ -95,7 +102,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
       for (const side of document.querySelectorAll<HTMLElement>('aside.panel, aside.side-sheet')) {
         if (side.hidden) continue
         const r = side.getBoundingClientRect()
-        if (r.width < 40 || r.height < 40 || r.top > innerHeight - 60) continue
+        if (r.width < 40 || r.height < 40 || r.top > appHeight() - 60) continue
         if (r.left + r.width / 2 < appLeft() + appWidth() / 2) left = Math.max(left, Math.round(inApp(r.right)) + 12)
         else right = Math.max(right, Math.round(appRight() - r.left) + 12)
       }
@@ -174,26 +181,26 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
   const kindWord = (k: 'birth' | 'adopted' | 'foster' | 'step') => k === 'birth' ? (female ? t('birth_feminine') : t('birth_masculine')) : k === 'adopted' ? (female ? t('adopted') : t('adopted_masculine')) : k === 'foster' ? t('foster') : role === 'child' ? t('stepchild') : t('step')
   const roleWord = (r: Role) => (r === 'parent' ? t('Parent') : r === 'child' ? t('Child') : r === 'spouse' ? t('Spouse') : t('Sibling'))
 
-  const finish = async (said: string) => {
+  const finish = async (said: string, id: string | null) => {
     await qc.invalidateQueries({ queryKey: qk.graph })
     qc.invalidateQueries({ queryKey: qk.history })
-    const id = await lastChangeId()
-    app.notify(said, [{ label: t('Undo'), run: async () => { try { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } catch (e) { app.notify(undoFailure(e, t)) } } }])
+    app.notify(said, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
   }
   const addKinship = async () => {
     if (!role || busy || refusal(role)) return
     setBusy(true)
     const cancel = anchor()
     const word = role === 'parent' ? (female ? t('mother') : sexB === 'M' ? t('father') : t('parent')) : role === 'child' ? (female ? t('daughter') : sexB === 'M' ? t('son') : t('child')) : role === 'spouse' ? t('spouse') : t('Sibling')
+    let made: string | null = null
     try {
-      if (role === 'sibling') await api('relations/set-parents', { json: { childId: b, parentIds: parentsA } })
+      if (role === 'sibling') made = (await apiMade('relations/set-parents', { json: { childId: b, parentIds: parentsA } })).historyId
       else {
         const spouses = family.spouses.get(a) ?? []
-        await api('relations', { json: {
+        made = (await apiMade('relations', { json: {
           type: role === 'parent' ? (female ? 'mother' : 'father') : role === 'child' ? (female ? 'daughter' : 'son') : 'spouse', to: a, other: b,
           otherParentId: role === 'child' && spouses.length === 1 && !parentsB.length ? spouses[0] : null,
           ...(role === 'spouse' ? { unionKind: union } : kind !== 'birth' ? { kind } : {}),
-        } })
+        } })).historyId
       }
     } catch (e) {
       cancel()
@@ -202,7 +209,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
       return
     }
     onClose()
-    await finish(`${nameOf(pb)} — ${word}: ${nameOf(pa)}`)
+    await finish(`${nameOf(pb)} — ${word}: ${nameOf(pa)}`, made)
   }
 
   // --- adding a relationship line ---
@@ -233,7 +240,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
       {p && !p.hidden ? <Mini person={p} size={32} /> : <span className="size-8 flex-none rounded-full border border-dashed border-input" aria-hidden />}
       <span className="min-w-0">
         <span className="block break-anywhere text-sm font-medium leading-snug text-ink">{nameOf(p)}</span>
-        {p && !p.hidden && lifeYears(p) && <span className="block text-xs leading-snug text-ink-soft tabular-nums">{lifeYears(p)}</span>}
+        {p && !p.hidden && lifeYears(p) && <span className="block text-xs leading-snug text-ink-soft tabular-nums">{yearsLine(lifeYears(p))}</span>}
       </span>
     </span>
   )
@@ -263,14 +270,14 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
   }
 
   return (
-    <Panel as="dialog" variant="card" label={head} ref={root as React.Ref<HTMLElement>} tabIndex={-1} data-link-panel className="link-panel" style={placed ? undefined : { visibility: 'hidden' }}>
-      <header className="flex items-start gap-1 border-b border-border px-3 pb-2 pt-3">
+    <FloatScope node={float}><Panel as="dialog" variant="card" label={head} ref={root as React.Ref<HTMLElement>} tabIndex={-1} data-float={float.id} data-link-panel className="link-panel" style={placed ? undefined : { visibility: 'hidden' }}>
+      <header className="flex items-center gap-2 border-b border-border px-3 pb-2 pt-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-2">
           {person(pa)}
           <span aria-hidden className="flex-none text-ink-faint">—</span>
           {person(pb)}
         </div>
-        <CloseButton onClick={onClose} className="-mr-1 -mt-0.5" />
+        <CloseButton onClick={onClose} className="-mr-1" />
       </header>
       <div ref={body} onScroll={markMore} className="link-panel-body flex min-h-0 flex-col gap-3 overflow-y-auto px-3 pb-3 pt-2.5">
         <section aria-label={t('Already there')} className="flex flex-col gap-1.5">
@@ -296,7 +303,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
           <section aria-label={t('Add a family link')} className="flex flex-col gap-1.5 border-t border-border pt-2.5">
             <h3 className="text-xs font-medium text-ink-soft" id="lp-kin">{t('Add a family link')}</h3>
             <p className="text-xs leading-snug text-ink-soft">{t('How is {b} related to {a}?').replace('{b}', () => short(pb, pa)).replace('{a}', () => short(pa, pb))}</p>
-            <div role="group" aria-labelledby="lp-kin" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-labelledby="lp-kin" className="flex flex-wrap gap-2">
               {roles.map((r) => {
                 const why = refusal(r)
                 return <Chip size="md" key={r} selected={role === r} disabled={!!why} title={why || undefined} onClick={() => setRole(r)}>{roleWord(r)}</Chip>
@@ -304,12 +311,12 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
             </div>
             {roles.filter((r) => refusal(r)).length > 0 && <p className="text-xs leading-snug text-ink-soft max-sm:hidden">{roles.filter((r) => refusal(r)).map((r) => `${roleWord(r)}: ${refusal(r)}`).join('. ')}</p>}
             {(role === 'parent' || role === 'child') && (
-              <div role="radiogroup" aria-label={t('Relationship')} className="flex flex-wrap gap-1.5">
+              <div role="radiogroup" aria-label={t('Relationship')} className="flex flex-wrap gap-2">
                 {(['birth', 'adopted', 'foster', 'step'] as const).map((k) => <Chip size="md" key={k} role="radio" aria-checked={kind === k} aria-pressed={undefined} selected={kind === k} onClick={() => setKind(k)}>{kindWord(k)}</Chip>)}
               </div>
             )}
             {role === 'spouse' && (
-              <div role="radiogroup" aria-label={t('Union')} className="flex flex-wrap gap-1.5">
+              <div role="radiogroup" aria-label={t('Union')} className="flex flex-wrap gap-2">
                 {(['marriage', 'civil'] as const).map((k) => <Chip size="md" key={k} role="radio" aria-checked={union === k} aria-pressed={undefined} selected={union === k} onClick={() => setUnion(k)}>{k === 'marriage' ? t('Marriage') : t('Unregistered')}</Chip>)}
               </div>
             )}
@@ -324,7 +331,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
           <section aria-label={t('Add a relationship line')} className="flex flex-col gap-1.5 border-t border-border pt-2.5">
             <h3 className="text-xs font-medium text-ink-soft" id="lp-tie">{t('Add a relationship line')}</h3>
             <p className="text-xs leading-snug text-ink-soft">{t('Draw a line showing how they get on: close, tense, distant…')}</p>
-            <div role="group" aria-labelledby="lp-tie" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-labelledby="lp-tie" className="flex flex-wrap gap-2">
               {quick.map((k) => (
                 <Chip size="md" key={k.id} selected={pending?.id === k.id} disabled={busy || rangeBad} aria-describedby={rangeBad ? hintId : undefined} onClick={() => pickKind(k)} title={words.description(k)}>
                   <TieSwatch kind={k} width={20} height={8} className={pending?.id === k.id ? 'brightness-200' : undefined} />
@@ -339,7 +346,7 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
             {pending && (
               <div role="group" aria-label={t('Direction')} className="flex flex-col gap-1.5 rounded-lg bg-muted p-2">
                 <span className="text-xs text-ink-soft">{t('Which way?')} · {words.label(pending)}</span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {tieWays(pending.direction).map((w) => <Chip size="md" key={w} disabled={busy || rangeBad} aria-describedby={rangeBad ? hintId : undefined} onClick={() => void addTie(pending, w)}><span className="break-anywhere">{wayLabel(w)}</span></Chip>)}
                 </div>
               </div>
@@ -358,6 +365,6 @@ export function LinkPanel({ a, b, anchor, guess, onClose }: LinkPanelOpen & { on
         )}
         {!canEdit && <p className="text-xs text-ink-soft">{t('Only editors can change the links.')}</p>}
       </div>
-    </Panel>
+    </Panel></FloatScope>
   )
 }

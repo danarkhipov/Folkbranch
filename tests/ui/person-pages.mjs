@@ -3,7 +3,7 @@
 // be dragged, pages dragged into each other with a thin line and no frame, the same moves from the keyboard, the list of
 // all pages, and the contents of a page from its headings; a page copied with the pages inside it as one change, Escape
 // cancelling a rename without closing the dropdown, and a long press dragging a page on a touch screen. Laptop and phone.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
+import { showPageList, browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -33,12 +33,11 @@ const openBiography = async (page) => {
 }
 /** The list of pages in front, in a folded card. */
 const toList = async (panel) => {
-  const back = panel.getByRole('button', { name: 'All pages', exact: true })
-  if (await back.isVisible()) { await back.click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(panel.page()); await sleep(500) }
 }
 // A new page that nobody typed in goes away when it is left, and Escape returns to where it was made, inside the same card.
 const blankNewPageLeaves = async (page, label) => {
-  const panel = page.locator('aside.panel')
+  const panel = page.locator('aside.panel, [data-pages-sheet]')
   await toList(panel)
   const pagesBefore = (await pagesNow()).length
   const entriesBefore = (await api('history?limit=500')).length
@@ -47,14 +46,14 @@ const blankNewPageLeaves = async (page, label) => {
   ok(`${label}: a new page opens with the cursor in its title`, await panel.locator('[data-page-title]').evaluate((el) => el === document.activeElement))
   await page.keyboard.press('Escape')
   await sleep(900)
-  ok(`${label}: Escape on a blank new page keeps the card open`, await panel.isVisible())
+  ok(`${label}: Escape on a blank new page keeps the card open`, await panel.first().isVisible())
   ok(`${label}: and returns to the list it was made from`, await panel.getByRole('tree', { name: 'Pages' }).isVisible())
   ok(`${label}: the blank page is not kept`, (await pagesNow()).length === pagesBefore)
   ok(`${label}: and leaves nothing in the history`, (await api('history?limit=500')).length === entriesBefore)
   // Leaving by going back to the list does the same.
   await panel.getByRole('button', { name: 'New page', exact: true }).click()
   await sleep(900)
-  await panel.getByRole('button', { name: 'All pages', exact: true }).click()
+  await showPageList(page)
   await sleep(900)
   ok(`${label}: going back to the list drops the blank page too`, (await pagesNow()).length === pagesBefore)
 }
@@ -64,7 +63,7 @@ const row = (scope, title) => scope.locator(`[role=treeitem]`, { hasText: title 
 {
   const { page, ctx, errors } = await open(br, SIZES['desktop-1440'])
   await openBiography(page)
-  const panel = page.locator('aside.panel')
+  const panel = page.locator('aside.panel, [data-pages-sheet]')
   await toList(panel)
   const menu = panel.getByRole('tree', { name: 'Pages' })
   ok('folded: the list of pages is not on top of a page', (await panel.locator('[data-page-title]').count()) === 0 && (await page.locator('[data-slot=popover-content]').count()) === 0)
@@ -75,8 +74,8 @@ const row = (scope, title) => scope.locator(`[role=treeitem]`, { hasText: title 
 
   const long = row(menu, LONG)
   const box = await long.boundingBox()
-  ok('list: a long title stays on one line', box && box.height <= 37, `${box?.height}px`)
-  ok('list: and is cut with an ellipsis, the whole title on hover', await long.locator('span.truncate').first().evaluate((el) => el.scrollWidth > el.clientWidth && el.getAttribute('title')?.length > 40))
+  ok('list: a long title takes two lines at most', box && box.height <= 44, `${box?.height}px`)
+  ok('list: and only then is cut, the whole title on hover', await long.locator('span[dir=auto]').first().evaluate((el) => el.scrollHeight > el.clientHeight || el.getBoundingClientRect().height > 30 ? el.getAttribute('title')?.length > 40 : false))
   const more = long.getByRole('button', { name: 'More' })
   const actionsOpacity = () => more.evaluate((el) => Math.min(Number(getComputedStyle(el).opacity), Number(getComputedStyle(el.parentElement).opacity)))
   ok('list: row actions hide until the row is pointed at', (await actionsOpacity()) === 0)
@@ -190,7 +189,7 @@ const row = (scope, title) => scope.locator(`[role=treeitem]`, { hasText: title 
   await openBiography(page)
   ok('phone: no sideways scroll', await noSideScroll(page))
   await blankNewPageLeaves(page, 'phone')
-  const panel = page.locator('aside.panel')
+  const panel = page.locator('aside.panel, [data-pages-sheet]')
   const menu = panel.getByRole('tree', { name: 'Pages' })
   await menu.waitFor()
   const b = await menu.boundingBox()

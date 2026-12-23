@@ -471,7 +471,8 @@ describe('tokens', () => {
 // Facts carry their people and extra fields: an agent that rewrites the list must see them, or it would drop them.
 // Raised by about 1,100 for count_relatives and get_people: one core tool replace a round trip to load another group, a whole list of relatives and many get_person calls.
 // Raised by 500 for describe_app, a core tool: the guide for agents (its topic list is about 350 bytes of schema, measured 13,850 with it).
-const BUDGET_OWNER = 14_000
+// The three core fact inputs now carry typed participants and extra fields (15,404 measured).
+const BUDGET_OWNER = 15_600
 
 describe('reasoning sent back', () => {
   const turn = (i: number) => [{ role: 'user', content: 'q' + i }, { role: 'assistant', content: [{ type: 'reasoning', text: 'think' + i }, { type: 'tool-call', toolCallId: 'c' + i, toolName: 'search', input: {} }] }, { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'c' + i, toolName: 'search', output: { type: 'text', value: 'ok' } }] }] as never[]

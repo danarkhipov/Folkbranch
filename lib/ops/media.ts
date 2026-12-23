@@ -6,6 +6,8 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import sharp from 'sharp'
 import { eq, sql } from 'drizzle-orm'
+import { AVATAR_SIZES, type AvatarSize } from '../avatar-sizes'
+import { PAST } from '../avatar-tone'
 import { getDb, schema } from '../db'
 import { listMediaFiles, mediaFile, removeMediaFiles, writeAtomic } from '../storage'
 import type { Box } from '../types'
@@ -231,21 +233,71 @@ function cropBox(crop: string | null): Box {
   return { x: 0, y: 0, w: 1, h: 1 }
 }
 
-/** Square avatar cut from the medium copy and cached on disk. */
-export async function readAvatar(mediaId: string, crop: string | null) {
-  const c = cropBox(crop)
-  const key = [c.x, c.y, c.w, c.h].map((n) => Math.round(n * 1000)).join('_')
-  const cached = mediaFile(`${mediaId}.avatar.${key}.webp`)
-  const hit = await fs.readFile(cached).catch(() => null)
-  if (hit) return hit
+/** The one size there was before the pyramid: lists, cards and old addresses still ask for it. */
+const AVATAR = 192
+export type AvatarFormat = 'webp' | 'jpeg'
+/** Cuts under way, so that ten people asking for one face at once make it once. */
+const cutting = new Map<string, Promise<Map<number, Buffer>>>()
+
+/**
+ * Cuts a portrait out of the medium copy and keeps it on disk, beside the photo. The big copy is the costly part to decode,
+ * so all the sizes of the pyramid (lib/avatar-sizes.ts) are cut in one go, one photo at a time on the whole server. A photo
+ * smaller than a size is not blown up: that size then holds as much as there is.
+ */
+async function cutAvatar(mediaId: string, c: Box, sizes: readonly number[], past: boolean, name: (size: number) => string) {
   const src = mediaFile(`${mediaId}.medium.webp`)
   const m = await sharp(src).metadata().catch(() => { throw new OpError(404, 'the file is missing') })
   const W = m.width!, H = m.height!
   const left = Math.min(W - 1, Math.round(c.x * W)), top = Math.min(H - 1, Math.round(c.y * H))
   const width = Math.max(1, Math.min(W - left, Math.round(c.w * W))), height = Math.max(1, Math.min(H - top, Math.round(c.h * H)))
-  const out = await sharp(src).extract({ left, top, width, height }).resize(192, 192, { fit: 'cover' }).webp({ quality: 82 }).toBuffer()
-  await writeAtomic(cached, out)
+  const most = Math.max(...sizes)
+  const side = sizes.length === 1 ? most : Math.min(most, Math.max(width, height))
+  // One colour space and no transparency, so what is cut from it is the same for every kind of photo.
+  let cut = sharp(src).extract({ left, top, width, height }).resize(side, side, { fit: 'cover' }).toColourspace('srgb')
+  if (past) cut = cut.removeAlpha().recomb(PAST)
+  const { data, info } = await cut.raw().toBuffer({ resolveWithObject: true })
+  const out = new Map<number, Buffer>()
+  for (const size of sizes) {
+    const px = Math.min(size, side)
+    const face = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } })
+    // The chart draws its faces small and many at once: 128 at quality 70 is 1.8 KB against 2.6 at 82, with nothing to see at that
+    // size (prototypes/portrait-frames/REPORT.md); the larger ones are for a face looked at.
+    const buf = await (px < side ? face.resize(px, px) : face).webp({ quality: size < 128 ? 76 : size === 128 ? 70 : 82 }).toBuffer()
+    await writeAtomic(mediaFile(name(size)), buf)
+    out.set(size, buf)
+  }
   return out
+}
+
+/**
+ * A square portrait, cached on disk. `size` is one of AVATAR_SIZES (the chart asks by its zoom), or nothing for the usual one.
+ * WebP, or JPEG for a browser that does not read it. File names are made of the photo's id, the numbers of the crop and a size
+ * from the list: nothing of the request itself. `past`: in the colours of those who have died (lib/avatar-tone.ts).
+ */
+export async function readAvatar(mediaId: string, crop: string | null, size?: AvatarSize, format: AvatarFormat = 'webp', past = false): Promise<Buffer> {
+  const c = cropBox(crop)
+  const key = [c.x, c.y, c.w, c.h].map((n) => Math.round(n * 1000)).join('_')
+  const base = `${mediaId}.avatar.${key}${past ? '.past' : ''}`
+  // `.q70`: the 128 is cut lighter since (cutAvatar); an older copy of it is cut again once.
+  const name = (s: number) => (s === AVATAR ? `${base}.webp` : s === 128 ? `${base}.128.q70.webp` : `${base}.${s}.webp`)
+  const want = size ?? AVATAR
+  if (format === 'jpeg') {
+    const file = mediaFile(`${base}.${want}.jpg`)
+    const hit = await fs.readFile(file).catch(() => null)
+    if (hit) return hit
+    const out = await sharp(await readAvatar(mediaId, crop, size, 'webp', past)).flatten({ background: '#e7dfcd' }).jpeg({ quality: 82 }).toBuffer()
+    await writeAtomic(file, out)
+    return out
+  }
+  const hit = await fs.readFile(mediaFile(name(want))).catch(() => null)
+  if (hit) return hit
+  const job = size ? base : `${base}.${AVATAR}`
+  let cut = cutting.get(job)
+  if (!cut) {
+    cut = inTurn(() => cutAvatar(mediaId, c, size ? AVATAR_SIZES : [AVATAR], past, name)).finally(() => cutting.delete(job))
+    cutting.set(job, cut)
+  }
+  return (await cut).get(want)!
 }
 
 export function updateMedia(actor: Actor, id: string, patch: { caption?: string; date?: string; place?: string }) {

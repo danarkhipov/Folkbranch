@@ -1,5 +1,6 @@
 'use client'
 import { Button } from '@/components/ui/button'
+import { ChoiceCard, ChoiceGroup } from '@/components/ui/choice-card'
 import { FileInput } from '@/components/ui/file-input'
 import { setPageLang } from '@/lib/languages'
 import { useEffect, useRef, useState } from 'react'
@@ -57,13 +58,13 @@ export function TellScreen({ token, info, lang }: { token: string; info: { about
   }
   if (!info) {
     return (
-      <main className="canvas !overflow-auto !cursor-default grid place-items-center p-5">
+      <main className="canvas !overflow-auto !cursor-default !touch-auto grid place-items-center p-5">
         <div className="flex max-w-md flex-col gap-3 text-center"><Logo size={48} className="self-center" /><h1 className="font-serif text-2xl font-medium">{t('This link is not valid')}</h1><p className="text-lg text-ink-soft">{t('The link expired or was already used. Ask for a new one.')}</p></div>
       </main>
     )
   }
   return (
-    <main className="canvas !overflow-auto !cursor-default flex justify-center p-5">
+    <main className="canvas !overflow-auto !cursor-default !touch-auto flex justify-center p-5">
       <div className="flex w-full max-w-md flex-col gap-5 pb-10 text-lg leading-snug">
         <div className="flex items-center gap-2 text-base text-ink-soft"><Logo size={28} />{info.familyName}</div>
         {sent > 0 && !audio && !rec.recording && <p role="status" className="rounded-2xl bg-muted p-4 font-medium">{t('Thank you! The recording went to the family.')}</p>}
@@ -75,12 +76,12 @@ export function TellScreen({ token, info, lang }: { token: string; info: { about
         </div>
         {/* Several questions: one is chosen before each recording, so the family knows which answer this is. */}
         {asked.length > 1 && !audio && !rec.recording && (
-          <div role="radiogroup" aria-label={t('What to tell about')} className="flex flex-col gap-2">
+          <ChoiceGroup label={t('What to tell about')} columns={1} value={String(topic)} onChange={(value) => setTopic(Number(value))}>
             <p className="text-base text-ink-soft">{t('Choose a question and record your answer. Then you can answer the next one.')}</p>
             {asked.map((q, i) => (
-              <Button variant="bare" key={i} role="radio" aria-checked={topic === i} className={`min-h-14 rounded-2xl border px-4 py-2 text-left text-lg break-anywhere ${topic === i ? 'border-ink bg-white font-medium' : 'border-border bg-white/60'}`} onClick={() => setTopic(i)}>{q}</Button>
+              <ChoiceCard key={i} value={String(i)} title={q} className="min-h-14 justify-center px-4 text-lg" />
             ))}
-          </div>
+          </ChoiceGroup>
         )}
         {asked.length > 1 && (audio || rec.recording) && <p className="text-lg font-medium break-anywhere">{asked[topic]}</p>}
 
