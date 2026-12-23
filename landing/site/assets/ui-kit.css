@@ -468,7 +468,7 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .library .paper .pageTree button+button:before{content:none}
 /* Nothing that is pressed gets underlined: it answers with its colour. */
 .canvas a:hover,.canvas button:hover,.canvas footer a:hover,.canvas .m12 .founder .contributors{text-decoration:none!important}
-.canvas footer a:hover{color:var(--fb-honey)}
+.canvas footer a:hover{color:var(--fb-cream)!important}
 /* The label's letters sit high in their line, so an icon beside them is lifted to sit level with them. */
 .canvas :is(.actions,.next-actions) a svg{translate:0 -1.5px}
 .canvas .library .paper .pageTree button svg{margin:0;translate:0 -1px}
@@ -476,9 +476,8 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas a.inlineGuide{display:inline;min-height:0;padding:0;margin:0;border:0;font-size:inherit;line-height:inherit}
 .canvas .next-actions a.guideLink{margin-block:0!important}
 /* Feature lists: the icon sits level with the title beside it. */
-.canvas .m8 article>svg{margin-top:-6px!important}
+.canvas .m8 article>svg{width:24px!important;height:24px!important;margin-top:0!important}
 .canvas .genogram article>svg,.canvas #m4 article>svg{margin-top:1px!important}
-@container view (max-width:600px){.canvas .m8 article>svg{margin-top:-2px!important}}
 /* Names and addresses that look like links carry their colour only. */
 .canvas .mention-chip{border-bottom:0!important}
 .canvas .send u{text-decoration:none!important}
@@ -490,3 +489,26 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .tech .how p.figure b{flex:none;font:700 26px/1.1 var(--fb-serif);color:var(--fb-clay);white-space:nowrap}
 .canvas .tech .how p.figure span{flex:1 1 180px}
 @container view (max-width:600px){.canvas .tech .numbers.facts.weights{grid-template-columns:minmax(0,1fr)!important}}
+/* No stray rules: the section's own background already separates it. */
+.canvas .m6>.col{border-top:0!important}
+.canvas #models .compact>*{border-top:0!important}
+/* Every pressable thing answers the pointer by getting brighter, never dimmer. */
+.canvas :is(.m5,.m6,.m9) .next-actions a[href*="demo.folkbranch.com"]:hover{border-color:var(--fb-clay-hover)!important}
+.canvas .badgePanel button.catalog:hover{color:var(--fb-cream)!important}
+.canvas .m12 .authorLink:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.canvas .m12 .contributors:hover{color:var(--fb-clay)!important}
+.canvas header.n1 a.git-direct:hover,.canvas header.n1 .locale summary:hover{color:var(--fb-cream)!important;opacity:1!important}
+.canvas .fbfaq-v3 summary:hover .fbfaq-q{color:var(--fb-honey)}
+/* A heading on two lines keeps its icon beside the first one. */
+.canvas .library .paper .pageHeading{align-items:flex-start!important}
+.canvas .library .paper .pageHeading svg{margin-top:.2em}
+/* The dealt cards on a phone lie over each other's margin, not over the words. */
+@container view (max-width:760px){.canvas .badgePanel #badges:not(.expanded) .badgeTopic article{padding-bottom:46px!important}}
+.canvas .badgePanel #badges .badgeTopic span{hyphens:manual}
+.canvas #install .itab-panel .copyBox{align-items:flex-start!important;margin-inline:0!important}
+.canvas .itab-panel>a .fb-ext{padding-inline-start:.9em}
+.canvas #m4 .pair p>a.guideLink{margin-inline-start:0}
+/* The figures of two neighbouring points stand on one line. */
+.canvas .tech .how article{align-self:stretch!important;height:100%}
+@container view (max-width:600px){.canvas .tech .how p.figure{flex-direction:column;align-items:flex-start}.canvas .tech .how p.figure span{flex:0 0 auto}}
+.canvas .tech .how article p.figure{margin:auto 0 0!important}
