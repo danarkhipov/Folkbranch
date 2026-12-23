@@ -1,14 +1,10 @@
 # Folkbranch
 
-Official repository https://github.com/danarkhipov/folkbranch and website https://folkbranch.com/. Same-name repositories under other accounts are copies. Check the tag at https://github.com/danarkhipov/folkbranch/releases and compare the bundle SHA-256 with its .sha256 file.
+- [Español](https://folkbranch.com/es/)
+- [Català](https://folkbranch.com/ca/)
 
 > Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately.
 
-- [Agents and MCP](https://folkbranch.com/mcp/) — token roles and review of proposed edits.
-- [Genogram](https://folkbranch.com/genogram/) — symbols, relationships and visibility.
-- [Map](https://folkbranch.com/map/) — places and events over time.
-- [Stories](https://folkbranch.com/stories/) — collect a voice recording by link.
-- [Extended guide (Russian)](https://folkbranch.com/llms-full.txt)
 - [Try the live demo](https://demo.folkbranch.com/): an invented family to look around in.
 - [Source code and README](https://github.com/danarkhipov/folkbranch)
 - [Install guide for AI agents](https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md): ask whether this computer or a server, install, open, connect over MCP.
@@ -22,24 +18,30 @@ Official repository https://github.com/danarkhipov/folkbranch and website https:
 - [Privacy in Folkbranch](https://folkbranch.com/privacy/): where data lives, no telemetry unless you switch on anonymous install counting, roles, the living kept hidden
 - [Changelog](https://folkbranch.com/changelog/): what is new in every released version, newest first; the app's About card links here
 - [Русская версия сайта](https://folkbranch.com/ru/)
-- Руководства по-русски: [сравнение](https://folkbranch.com/ru/alternatives/), [GEDCOM](https://folkbranch.com/ru/gedcom/), [установка](https://folkbranch.com/ru/install/), [приватность](https://folkbranch.com/ru/privacy/), [рассказы](https://folkbranch.com/ru/stories/), [карта](https://folkbranch.com/ru/map/), [генограмма](https://folkbranch.com/ru/genogram/), [агенты и MCP](https://folkbranch.com/ru/mcp/), [журнал изменений](https://folkbranch.com/ru/changelog/)
-- Частые сценарии по-русски: [плакат с фотографиями](https://folkbranch.com/ru/genogram/#poster), [просмотр без регистрации](https://folkbranch.com/ru/privacy/#share), [семейный архив](https://folkbranch.com/ru/stories/#archive), [переход с MyHeritage](https://folkbranch.com/ru/gedcom/#myheritage), [восстановление из копии](https://folkbranch.com/ru/install/#restore)
-- [Español](https://folkbranch.com/es/) · [Català](https://folkbranch.com/ca/)
+- Руководства по-русски: [сравнение](https://folkbranch.com/ru/alternatives/), [GEDCOM](https://folkbranch.com/ru/gedcom/), [установка](https://folkbranch.com/ru/install/), [приватность](https://folkbranch.com/ru/privacy/), [журнал изменений](https://folkbranch.com/ru/changelog/)
 - [Releases and changelog](https://github.com/danarkhipov/folkbranch/releases)
 
 ## Facts
 
 - Licence: AGPL-3.0. Price: free, no paid plan; hosting and optional cloud services may cost extra.
 - Data: one SQLite file and a photos folder on the owner's computer or server. Daily database copy, full download any time.
-- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`); a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
+- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`), `npx folkbranch`; a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
 - Builds: macOS and Linux on arm64 and x64; Docker image for amd64 and arm64.
 - Memory: about 70 MB in the project's own test, about 130 MB in a test with 1,000 people in the tree and 20 concurrent viewers.
-- GEDCOM 5.5.1 and 7.0 import and export; Excel, CSV and plain-text import.
+- GEDCOM 5.5.1 and 7.0 import, GEDCOM export; Excel, CSV and plain-text import.
 - AI: MCP access for agents such as Claude Code and Codex (edits require approval by default); an optional in-app assistant with local and cloud options.
 - Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.11.0 (https://github.com/danarkhipov/folkbranch/releases/tag/v1.11.0). Page updated 2026-12-23.
+Current release: 1.11.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.11.0). Page updated 2026-12-12.
+
+- Agents and MCP: https://folkbranch.com/mcp/ · https://folkbranch.com/ru/mcp/
+
+- Genogram: https://folkbranch.com/genogram/ · https://folkbranch.com/ru/genogram/
+
+- Map: https://folkbranch.com/map/ · https://folkbranch.com/ru/map/
+
+- Stories: https://folkbranch.com/stories/ · https://folkbranch.com/ru/stories/
 
 ## Guías en español
 - [alternatives](https://folkbranch.com/es/alternatives/)

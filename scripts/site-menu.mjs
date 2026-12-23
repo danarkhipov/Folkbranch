@@ -50,8 +50,8 @@ const github='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
 // Original D mark from danarkhipov.com, in the footer ink.
 const mark='<svg width="24" height="28" viewBox="0 0 21 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.7" stroke-linejoin="round" d="M1.4 1.4H9a10.6 10.6 0 0 1 0 21.2H1.4Z"/><path d="M2.6 6.4 12 12M2.6 12H12M2.6 17.6 12 12"/><rect x="10.5" y="10.1" width="3.8" height="3.8" stroke="none" fill="currentColor"/></svg>'
 const credits=`<div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a><a href="https://danarkhipov.com/" class="fb-by" aria-label="by Daniel Arkhipov"><span aria-hidden="true">by ${mark}<span class="fb-rest">aniel Arkhipov</span></span></a></div>`
-function footerLinks(footer, ru) {
-  const signature=ru?credits.replaceAll('by ','Автор — ').replace('GitHub</a>','Официальный репозиторий</a>'):credits
+function footerLinks(footer, russianHome) {
+  const signature=russianHome?credits.replaceAll('by ','Автор — '):credits
   return footer.replace(/<div class="fb-credits">.*?<\/div>/s,'')
     .replace('<a href="https://github.com/danarkhipov/folkbranch">GitHub</a>','')
     .replace(/(<\/nav>|<\/div>)(?=\s*(?:<\/div>)?<\/footer>)/,end=>end+signature)
@@ -103,7 +103,7 @@ export function addMenu(html, route, offline=false) {
   const components=offline||home?`<style data-directory>${compact(home?homeKit(ru?kit:sharedKit):sharedKit)}</style>`:`<link rel="stylesheet" href="${asset('ui-kit.css',sharedKit)}" data-directory>`
   const style=offline||home?`<style data-directory>${compact(home?homeCSS:css)}</style>`:`<link rel="stylesheet" href="${asset('site-menu.css',css)}" data-directory>`
   const control=offline?`<script data-directory>${script}</script>`:`<script defer src="${asset('site-menu.js',ru&&home?script:sharedScript)}" data-directory></script>`
-  return html.replace(/<footer>.*?<\/footer>/s,footer=>footerLinks(footer,ru)).replace('</head>',()=>components+style+'</head>').replace('</body>',()=>control+'</body>')
+  return html.replace(/<footer>.*?<\/footer>/s,footer=>footerLinks(footer,ru&&home)).replace('</head>',()=>components+style+'</head>').replace('</body>',()=>control+'</body>')
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   writeFileSync(new URL('assets/site-menu.css',site),css)

@@ -213,8 +213,3 @@ footer nav{column-gap:18px}
 footer a{color:#ffcd93;text-decoration:none}
 footer a:hover{color:#fff6e8;text-decoration:underline}
 @media(max-width:540px){footer nav{display:grid;grid-template-columns:1fr 1fr}footer nav span{grid-column:1/-1}}
-
-html[lang="ru"] .doc a{text-decoration:none}
-html[lang="ru"] .doc .mono{padding:1px 6px;background:#ece4d3;border-radius:6px;font-size:.88em;overflow-wrap:anywhere}
-html[lang="ru"] .doc article :is(td,code,a){overflow-wrap:anywhere}
-html[lang="ru"] footer .fb-credits{flex-wrap:wrap;column-gap:20px}
