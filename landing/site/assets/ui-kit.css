@@ -350,3 +350,11 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 @container view (min-width:601px){.canvas .library .paper{grid-template-columns:minmax(232px,42%) minmax(0,1fr)!important}}
 
 .canvas .atlas .way .trail.old{opacity:.18!important;stroke-width:2.5!important}
+
+/* Quiet paper under every section: fine grain and soft fibres, a shade stronger on the light ones. */
+.canvas :is(.hero,.module,.badgePanel,#models .compact,.fcw,.sources,.fbfaq-shell,footer):before{background:url(/assets/paper-grain.d7d9dcbec6.webp) repeat!important;background-size:384px 384px!important;opacity:.2!important;mix-blend-mode:soft-light!important}
+.canvas :is(.genogram,.m5,.m6,.library,.tech,.fcw,.sources,.m9,.m12,#paper-light):before{opacity:.45!important;mix-blend-mode:multiply!important}
+
+.canvas .itabs .itab-panel .command-line code,.canvas .m10 .itabs .itab-panel .command-line #c-mac{overflow-wrap:break-word!important;word-break:normal!important}
+@container view (max-width:420px){.canvas .itabs .itab-panel .command-line code,.canvas .m10 .itabs .itab-panel .command-line #c-mac{font-size:12px!important}}
+.canvas .tech p.lazyNote{box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important}

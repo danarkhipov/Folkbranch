@@ -57,6 +57,13 @@ for(const panel of document.querySelectorAll('header details.directory,header de
     }
   }
 
+  // A long command breaks after a slash, not in the middle of a word; the copied text is unchanged.
+  for (const code of document.querySelectorAll('#c-mac, #c-agent')) {
+    const parts = code.textContent.split('/')
+    code.textContent = ''
+    parts.forEach((part, i) => { code.append(i < parts.length - 1 ? part + '/' : part, document.createElement('wbr')) })
+  }
+
   // Installation tabs. Without scripts every way stays on the page, one after another.
   for (const list of document.querySelectorAll('.itab-list')) {
     const tabs = [...list.querySelectorAll('[role="tab"]')]
