@@ -33,4 +33,31 @@
       reset = setTimeout(() => { button.textContent = copy }, 2500)
     }
   }
+
+  // Installation tabs. Without scripts every way stays on the page, one after another.
+  const list = document.querySelector('.itab-list')
+  if (list) {
+    const tabs = [...list.querySelectorAll('[role="tab"]')]
+    const show = (tab, focus) => {
+      for (const other of tabs) {
+        const on = other === tab
+        other.setAttribute('aria-selected', on)
+        other.tabIndex = on ? 0 : -1
+        document.getElementById(other.getAttribute('aria-controls')).hidden = !on
+      }
+      if (focus) tab.focus()
+    }
+    list.hidden = false
+    for (const [i, tab] of tabs.entries()) {
+      tab.addEventListener('click', () => show(tab))
+      tab.addEventListener('keydown', event => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+        if (!step) return
+        event.preventDefault()
+        show(tabs[(i + step + tabs.length) % tabs.length], true)
+      })
+    }
+    // Open the reader's own system first; a phone keeps the Mac and Linux command.
+    show(/Windows/.test(navigator.userAgent) ? tabs[1] : tabs[0])
+  }
 }

@@ -1859,5 +1859,45 @@
     "en": "Installing with an agent",
     "es": "Instalación con un agente",
     "en_reviewed": true
+  },
+  "Mac и Linux": {
+    "en": "Mac and Linux",
+    "es": "Mac y Linux",
+    "en_reviewed": true
+  },
+  "Windows": {
+    "en": "Windows",
+    "es": "Windows",
+    "en_reviewed": true
+  },
+  "Свой сервер": {
+    "en": "Your server",
+    "es": "Tu servidor",
+    "en_reviewed": true
+  },
+  "Railway": {
+    "en": "Railway",
+    "es": "Railway",
+    "en_reviewed": true
+  },
+  "ИИ-агент": {
+    "en": "AI agent",
+    "es": "Agente de IA",
+    "en_reviewed": true
+  },
+  "Способ установки": {
+    "en": "Installation method",
+    "es": "Forma de instalación",
+    "en_reviewed": true
+  },
+  "На своём сервере": {
+    "en": "On your own server",
+    "es": "En tu propio servidor",
+    "en_reviewed": true
+  },
+  "На сервере Railway": {
+    "en": "On a Railway server",
+    "es": "En un servidor de Railway",
+    "en_reviewed": true
   }
 }

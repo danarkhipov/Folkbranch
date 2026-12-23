@@ -494,5 +494,13 @@
   "Архив в интернете с постоянным хранилищем. Railway может быть платным.": "El teu arxiu en línia amb emmagatzematge persistent. Railway pot ser de pagament.",
   "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": "Folkbranch va néixer com un arxiu familiar personal. Avui és un projecte de codi obert en què col·laboren persones de diversos països. Tradueixen la interfície, detecten errors i ajuden a afegir funcions.",
   "Промпт скопирован": "Instruccions copiades",
-  "Установка через агента": "Instal·lació amb un agent"
+  "Установка через агента": "Instal·lació amb un agent",
+  "Mac и Linux": "Mac i Linux",
+  "Windows": "Windows",
+  "Свой сервер": "El teu servidor",
+  "Railway": "Railway",
+  "ИИ-агент": "Agent d’IA",
+  "Способ установки": "Manera d’instal·lar",
+  "На своём сервере": "Al teu servidor",
+  "На сервере Railway": "En un servidor de Railway"
 }

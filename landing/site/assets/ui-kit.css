@@ -168,29 +168,15 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 
 /* Quiet exits from the longer examples. */
 .canvas .next-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px auto 0;grid-column:1/-1}
-.canvas .next-actions a,.canvas .places a{
- display:inline-flex;align-items:center;gap:8px;min-height:var(--fb-hit);border:1px solid var(--fb-edge);
- padding:8px 16px;border-radius:var(--fb-control);font:500 15px/1.35 var(--fb-sans);text-decoration:none;color:var(--fb-light)
-}
-.canvas .next-actions a:hover,.canvas .places a:hover{background:var(--fb-raised)}
 .canvas :is(.m5,.m6,.m9) .next-actions a{color:var(--fb-clay);border-color:#af937e}
 .canvas :is(.m5,.m6,.m9) .next-actions a:hover{background:var(--fb-leaf)}
 .canvas .next-actions a+a{border-color:transparent}
 .canvas .next-actions svg{width:18px;height:18px;flex:none}
 .canvas #models>.next-actions{padding-bottom:var(--fb-xl);margin-top:0}
-.canvas .m10 .places{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 36px;text-align:left;margin-block:12px}
-.canvas .places>div{display:flex;align-items:start;flex-direction:column;min-width:0;border-top:1px solid var(--fb-edge);padding-top:22px}
-.canvas .m10 .places h3,.canvas .m10 .places p{margin:0 0 12px;text-align:left}
-.canvas .m10 .places p{font:400 16px/1.5 var(--fb-sans)}
-.canvas .places .command-line{box-sizing:border-box;width:100%;margin:0 0 12px}
-.canvas .places a{margin-top:auto}
-.canvas .m10 .places a strong{font-weight:500}
-.canvas .m10 .places~h3{width:100%;padding-top:26px;border-top:1px solid var(--fb-edge);margin:4px 0 0}
 .canvas .m10 .copyBox .copy{color:var(--fb-light);background:transparent;border:1px solid var(--fb-edge);width:auto}
 .canvas .m10 .copyBox .copy:hover{background:var(--fb-raised)}
 .canvas #promptText{overflow-wrap:anywhere}
 @container view (max-width:760px){
- .canvas .m10 .places{grid-template-columns:minmax(0,1fr)}
  .canvas .module.m10>.col{align-items:stretch;text-align:left;justify-items:start}
  .canvas .m10 .copyBox{align-items:start}
  .canvas .m10 h2,.canvas .m10 h3,.canvas .m10 p{text-align:left;margin-inline:0}
@@ -221,3 +207,29 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .fcw table th.p{width:29%}
 }
 
+
+/* Installation: one way at a time. */
+.canvas .m10 .itabs{width:100%;max-width:880px;margin:20px auto;text-align:left}
+.canvas .itab-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.canvas .itab-list[hidden]{display:none}
+.canvas .itab-list button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:80px;padding:12px 6px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);background:transparent;color:var(--fb-cream);font:500 15px/1.25 var(--fb-sans);text-align:center;cursor:pointer}
+.canvas .itab-list button:hover{background:var(--fb-raised)}
+.canvas .itab-list button[aria-selected=true]{background:var(--fb-honey);border-color:var(--fb-honey);color:var(--fb-night)}
+.canvas .itab-i{width:24px;height:24px;flex:none}
+.canvas .itab-panel{display:flex;flex-direction:column;align-items:start;margin-top:12px;padding:24px 28px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);background:var(--fb-panel)}
+.canvas .itab-panel[hidden]{display:none}
+.canvas .m10 .itab-panel h3{margin:0 0 10px;text-align:left}
+.canvas .m10 .itab-panel p{margin:0 0 16px;text-align:left;font:400 16px/1.55 var(--fb-sans)}
+.canvas .itab-panel .command-line{box-sizing:border-box;width:100%;margin:0 0 16px}
+.canvas .itab-panel .command-line code,.canvas .m10 .itab-panel .command-line #c-mac{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word;overflow:visible!important;flex:1;min-width:0;max-width:100%}
+.canvas .itab-panel>a{display:inline-flex;align-items:center;gap:10px;min-height:var(--fb-hit);border:1px solid var(--fb-edge);padding:8px 16px;border-radius:var(--fb-control);font:500 15px/1.35 var(--fb-sans);color:var(--fb-light);text-decoration:none}
+.canvas .itab-panel>a:hover{background:var(--fb-raised)}
+.canvas .itab-panel>a svg{width:24px;height:24px}
+.canvas .m10 .itab-panel .copyBox{justify-content:start;text-align:left}
+@container view (max-width:600px){
+ .canvas .itab-list{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .canvas .itab-list button{grid-column:span 2;min-height:74px;font-size:14px}
+ .canvas .itab-list button:nth-child(n+4){grid-column:span 3}
+ .canvas .itab-panel{padding:18px 16px}
+ .canvas .itab-panel .command-line{flex-direction:column;align-items:stretch}
+}
