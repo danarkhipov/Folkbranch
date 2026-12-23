@@ -205,105 +205,125 @@ function film(el,duration,render){
  })
  slides[1].querySelector('.generate').onclick=()=>jump(2*step,false)
 }
-const twigs=all('.drawing .twig')
-const request='Добавь в древо 11 человек из нашей таблицы и прикрепи их фото.'
+const twigs=all('.agent .twig')
+const request='Добавь в древо 6 человек из нашей таблицы и прикрепи их фото.'
 $('.request').textContent=request
-// Slots in pitches from the centre. The last coordinate is the opening
-// position, before partners and the fifth generation need room.
-const generation=[
- [[7,-1.7,-1.5],[8,-.7,-.5],[9,.55,.5],[10,1.55,1.5]],
- [[3,-1.55,-1.5],[4,-.55,-.5],[5,.65,.5],[6,1.65,1.5]],
- [[16,-2],[15,-1],[1,0,-.65],[2,1,.65],[18,2]],
- [[17,-2],[11,-1],[12,0],[13,1],[0,2,0]],
- [[19,-1.7],[20,-.5],[21,.65],[14,1.8]]
-]
-const unions=[[7,8,3],[9,10,4],[3,4,1,15],[5,6,2,18],[1,2,0,11],[11,12,19,20,21],[13,0,14],[16,15,17]]
-const wires=$('.drawing .family>svg')
-function wire(tag){
+// Folkbranch 1.12 (fda6e315), measured in the chart's own coordinates.
+// Keep Ivan and Anna's junction at the origin while the camera moves.
+const family=$('.agent .family')
+const wires=family.querySelector('svg')
+function wire(tag,kind){
  const el=document.createElementNS(wires.namespaceURI,tag)
- if(tag==='path')el.setAttribute('pathLength',1)
+ el.setAttribute('class',kind)
+ if(kind==='child'||kind==='halo')el.setAttribute('pathLength',1)
  wires.append(el)
  return el
 }
-function drawLine(path,d,progress){
- path.setAttribute('d',d)
- path.style.opacity=progress?1:0
- path.style.strokeDasharray=progress+' 1'
+// The two dotted sheets that overlap in this zoom range (lib/graph/paper).
+const sheets=[1,2].map(scale=>{
+ const sheet=wire('path','treeDots')
+ sheet.setAttribute('stroke-dasharray','0 '+22*scale)
+ sheet.setAttribute('stroke-width',2.2*scale)
+ const step=22*scale
+ let rows=''
+ for(let y=-44;y<=44;y++)rows+='M'+(11-step*44)+' '+(11+step*y)+'h'+88*step
+ sheet.setAttribute('d',rows)
+ return sheet
+})
+// Parent routes turn 72 units above a union and end underneath the
+// opaque caption. Collapse both corners when the child is directly above.
+function branch(x,y,end){
+ const dx=end-x,r=Math.min(8,Math.abs(dx)/2),bend=Math.sign(dx)*r
+ const turn=y-72,stop=y-299+48
+ if(!dx)return 'M'+x+' '+y+'V'+stop
+ return 'M'+x+' '+y+'V'+(turn+r)+'Q'+x+' '+turn+' '+(x+bend)+' '+turn+
+  'H'+(end-bend)+'Q'+end+' '+turn+' '+end+' '+(turn-r)+'V'+stop
 }
+const unions=[[3,4,1],[5,6,2],[1,2,0,7],[7,8,11,12],[9,0,10]]
 const connections=unions.map(([left,right,...children])=>{
- const pair=wire('path'),dot=wire('circle')
- const branches=children.map(()=>wire('path'))
- return (points,radius,caption)=>{
+ // Paint all halos before their siblings so the fork stays connected.
+ const halos=children.map(()=>wire('path','halo'))
+ const branches=children.map(()=>wire('path','child'))
+ const pair=wire('path','union'),dot=wire('circle','junction')
+ return points=>{
   const a=points[left],b=points[right],cx=(a.x+b.x)/2
   const ready=Math.min(a.line,b.line)
-  const start=a.x+radius+2,end=b.x-radius-2
-  drawLine(pair,a.line<b.line?'M'+end+' '+a.y+' H'+start:'M'+start+' '+a.y+' H'+end,ready)
+  pair.setAttribute('d','M'+(a.x+35)+' '+a.y+'H'+(b.x-35))
+  pair.style.opacity=dot.style.opacity=ready
   dot.setAttribute('cx',cx)
   dot.setAttribute('cy',a.y)
-  dot.setAttribute('r',Math.max(2,radius*.15))
-  dot.style.opacity=ready
   children.forEach((id,j)=>{
-   const c=points[id]
-   const bottom=c.y+radius+caption
-   const turn=(bottom+a.y-radius-4)/2
-   const r=Math.min(5,Math.abs(c.x-cx)/2,Math.max(0,turn-bottom)),dx=r*Math.sign(c.x-cx)
-   const d='M'+cx+' '+a.y+' V'+(turn+r)+' q0 '+(-r)+' '+dx+' '+(-r)+' H'+(c.x-dx)+' q'+dx+' 0 '+dx+' '+(-r)+' V'+bottom
-   drawLine(branches[j],d,Math.min(ready,c.line))
+   const c=points[id],d=branch(cx,a.y,c.x)
+   for(const path of [halos[j],branches[j]]){
+    path.setAttribute('d',d)
+    path.style.opacity=Math.min(ready,c.line)
+    path.style.strokeDasharray=c.line<1?c.line+' 1':''
+   }
   })
  }
 })
 let treeTime=0,treeWidth=0,treeHeight=0
 function drawTree(t){
  treeTime=t
- const count=Math.min(11,Math.max(0,Math.floor((t-3700)/585)+1))
- const phase=t<1800?'writing':t<2800?'thinking':t<10200?'working':'finished'
+ const start=3500,step=1050
+ const count=Math.min(6,Math.max(0,Math.floor((t-start)/step)+1))
+ const phase=t<1800?'writing':t<2800?'thinking':t<9800?'working':'finished'
  const panel=$('.dialogue')
  panel.dataset.phase=phase
  $('.typing').textContent=phase==='writing'?request.slice(0,Math.floor(t/26))+'│':'Спросите или попросите изменить…'
  $('.stepTitle').textContent=phase==='thinking'?'Думает…':phase==='working'?(count?'Добавляет человека…':'Готовит древо…'):'Добавление родственников'
- $('.subject').textContent=phase==='working'&&count?twigs[10+count].textContent:''
- $('.reply').textContent=phase==='finished'?'Добавил 11 родственников и их фотографии. Теперь в древе 22 человека.':''
+ $('.subject').textContent=phase==='working'&&count?twigs[6+count].textContent:''
+ $('.reply').textContent=phase==='finished'?'Добавил 6 родственников и их фотографии. Теперь в древе 13 человек.':''
  $('.demo').classList.toggle('added',phase==='finished')
  if(!treeWidth)return
- // Frame the wider branches first, then make room above for the children.
- const spread=ease(clamp((t-2800)/1910))
- const lift=ease(clamp((t-4500)/1080))
- const zoom=.48*spread+.30*lift+.22*ease(clamp((t-5500)/4400))
- const pitch=treeWidth/(4+spread)
- const diameter=treeWidth*(.093-.026*zoom)
- const font=Math.max(Math.min(12,treeWidth*.0375),diameter*.35)
- const caption=5+font*1.25
- const step=(treeHeight-diameter-caption-14)/(3+lift)
- const bottom=treeHeight-diameter/2-caption-7
- const family=wires.parentElement
- family.style.setProperty('--face',diameter+'px')
- family.style.setProperty('--name',font+'px')
- const points=[]
- generation.forEach((row,depth)=>row.forEach(([id,to,from=to])=>{
-  const index=id-11,el=twigs[id]
-  const age=t-3700-index*585
-  const line=index<0?1:ease(clamp(age/260))
-  const appear=index<0?1:ease(clamp((age-150)/360))
-  const x=treeWidth/2+(from+(to-from)*spread)*pitch,y=bottom-depth*step
-  points[id]={x,y,line}
-  el.hidden=appear===0
+ const progress=(at,duration)=>ease(clamp((t-at)/duration))
+ // Elena moves aside for Sergey, then each couple takes its place.
+ // The last child splits the single branch above Sergey and Lyudmila.
+ const split=progress(start+5*step-500,850)
+ const spread=100*progress(start-460,810)+89*progress(start+step-540,820)+89*progress(start+2*step-540,820)
+ const older=7.277487*split,younger=-9.460733*split
+ const elena=spread+younger,sergey=-spread+younger
+ const positions=[
+  [elena,-299],[-89,0],[89,0],
+  [older-278,299],[older-100,299],[older+100,299],[older+278,299],
+  [sergey,-299],[sergey+178,-299],[elena-178,-299],
+  [elena-89,-598],[sergey+89+100*split,-598],[sergey-11,-598]
+ ]
+ const points=positions.map(([x,y],id)=>{
+  const age=t-start-(id-7)*step,el=twigs[id]
+  const appear=id<7?1:ease(clamp((age-110)/400))
+  el.hidden=!appear
   el.style.opacity=appear
   el.style.left=x+'px'
   el.style.top=y+'px'
-  el.style.scale=.72+.28*appear
-  const pin=el.querySelector('.pin')
-  if(pin)pin.style.opacity=clamp((t-3700-Math.max(0,index)*585-300)/220)
- }))
- connections.forEach(draw=>draw(points,diameter/2,caption+5))
+  return {x,y,line:id<7?1:ease(clamp(age/680))}
+ })
+ connections.forEach(draw=>draw(points))
+ // One transform for cards, routes and paper. Fit the two measured views
+ // uniformly in smaller frames, leaving space for the title and captions.
+ const opening=Math.min(.765089,treeWidth/680,(treeHeight-54)/720)
+ const closing=Math.min(.565122,treeWidth/708,(treeHeight-54)/1020)
+ const lift=progress(5280,1560)
+ const k=opening+(closing-opening)*(.25*progress(2840,4000)+.75*lift)
+ const x=treeWidth/2+6.591623*split*k,y=treeHeight/2+14+(149.5*lift-23)*k
+ family.style.transform='translate('+x+'px,'+y+'px) scale('+k+')'
+ // ChartView.lineScale and the chart's dot radius follow the zoom.
+ const ln=Math.min(1/k,Math.max(.5/k+.6,2/(3*k)))
+ family.style.setProperty('--line',1.5*ln+'px')
+ family.style.setProperty('--dot',5*(1+(Math.min(1.7,ln)-1)*.45)+'px')
+ const coarse=ease(clamp((-Math.log2(k)-.35)/.5))
+ // Paper origins relative to the junction, modulo the 44-unit sheet.
+ for(const sheet of sheets)sheet.setAttribute('transform','translate('+(29-12.126943*lift)+' '+(19+9*lift)+')')
+ sheets[0].style.opacity=1-coarse
+ sheets[1].style.opacity=coarse
 }
 const replay=film($('.agent'),11700,drawTree)
 new ResizeObserver(([{contentRect:{width,height}}])=>{
  if(!width||!height)return
  treeWidth=width
  treeHeight=height
- wires.setAttribute('viewBox','0 0 '+width+' '+height)
  drawTree(treeTime)
-}).observe(wires.parentElement)
+}).observe(family.parentElement)
 for(const a of all('a[href="#demo"]'))a.onclick=e=>{
  e.preventDefault();menu(false)
  if(!reduced)replay(0,false)
