@@ -214,7 +214,7 @@ function film(el,duration,render){
 const twigs=all('.agent .twig')
 const request='Добавь в древо 6 человек из нашей таблицы и прикрепи их фото.'
 $('.request').textContent=request
-// Folkbranch 1.12 (fda6e315), measured in the chart's own coordinates.
+// Folkbranch 1.13 (5d6e108e), measured in the chart's own coordinates.
 // Keep Ivan and Anna's junction at the origin while the camera moves.
 const family=$('.agent .family')
 const wires=family.querySelector('svg')
@@ -225,11 +225,11 @@ function wire(tag,kind){
  wires.append(el)
  return el
 }
-// The two dotted sheets that overlap in this zoom range (lib/graph/paper).
-const sheets=[1,2].map(scale=>{
+// The dotted sheets that overlap in this zoom range (lib/graph/paper).
+const sheets=[1,2,4].map(scale=>{
  const sheet=wire('path','treeDots')
  sheet.setAttribute('stroke-dasharray','0 '+22*scale)
- sheet.setAttribute('stroke-width',2.2*scale)
+ sheet.setAttribute('stroke-width',1.8*scale)
  const step=22*scale
  let rows=''
  for(let y=-44;y<=44;y++)rows+='M'+(11-step*44)+' '+(11+step*y)+'h'+88*step
@@ -314,14 +314,16 @@ function drawTree(t){
  const x=treeWidth/2+6.591623*split*k,y=treeHeight/2+14+(149.5*lift-23)*k
  family.style.transform='translate('+x+'px,'+y+'px) scale('+k+')'
  // ChartView.lineScale and the chart's dot radius follow the zoom.
- const ln=Math.min(1/k,Math.max(.5/k+.6,2/(3*k)))
+ const ln=Math.max(1,Math.min(6,1/k,Math.max(.5/k+.6,2/(3*k))))
  family.style.setProperty('--line',1.5*ln+'px')
  family.style.setProperty('--dot',5*(1+(Math.min(1.7,ln)-1)*.45)+'px')
- const coarse=ease(clamp((-Math.log2(k)-.35)/.5))
+ const handover=n=>{const t=clamp((n-.35)/.5);return t*t*(3-2*t)}
  // Paper origins relative to the junction, modulo the 44-unit sheet.
  for(const sheet of sheets)sheet.setAttribute('transform','translate('+(29-12.126943*lift)+' '+(19+9*lift)+')')
- sheets[0].style.opacity=1-coarse
- sheets[1].style.opacity=coarse
+ sheets.forEach((sheet,n)=>{
+  const out=-Math.log2(k)-n
+  sheet.style.opacity=(n?handover(out+1):1)*(1-handover(out))
+ })
 }
 const replay=film($('.agent'),11700,drawTree)
 new ResizeObserver(([{contentRect:{width,height}}])=>{
