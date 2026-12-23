@@ -216,3 +216,4 @@ footer a:hover{color:#fff6e8;text-decoration:underline}
 
 html[lang="ru"] .doc article a{text-decoration:none}
 html[lang="ru"] .doc article :is(td,code,a){overflow-wrap:anywhere}
+html[lang="ru"] footer .fb-credits{flex-wrap:wrap;column-gap:20px}
