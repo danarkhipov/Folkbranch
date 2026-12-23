@@ -121,7 +121,15 @@ jobs:
       - name: Installs with --server on the Linux people rent, and survives a reboot
         run: node tests/e2e/server-install.mjs
 
+  # Keep the required "ui" status stable across matrix changes.
   ui:
+    needs: ui-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.ui-shard.result }}" = success
+
+  ui-shard:
     # The app as a person sees it, on an invented family: every browser check of tests/ui/checks.mjs, in three shards that run at
     # once, through `pnpm verify` (a failed check runs once more alone: a pass then is reported as flaky in the job summary, two
     # failures fail the job). Playwright's own Chromium, cached. The screenshots and every check's log are kept.

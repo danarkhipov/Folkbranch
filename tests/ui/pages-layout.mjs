@@ -23,7 +23,7 @@ const ports = await api('pages', { personId: many, title: PORTS, parentPageId: l
 const LONGWORD = 'Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherungsbescheid'
 const word = await api('pages', { personId: many, title: LONGWORD, parentPageId: life.id, icon: '⚓' })
 const ARABIC = 'سيرة العائلة في المدينة القديمة'
-const arabic = await api('pages', { personId: many, title: ARABIC, parentPageId: ports.id })
+await api('pages', { personId: many, title: ARABIC, parentPageId: ports.id })
 await api('pages', { personId: many, title: 'AVeryLongTitleWithoutAnySpacesAtAllThatGoesOnAndOnForNinetyCharactersOrSoUntilItEnds', parentPageId: ports.id, icon: '🎖️' })
 await api('pages', { personId: many, title: '', parentPageId: word.id })
 const letters = await api('pages', { personId: many, title: 'Letters from the front', icon: '✉️', markdown: 'Dear mother,\n\nWe are well.' })

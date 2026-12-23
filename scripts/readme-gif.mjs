@@ -63,8 +63,6 @@ let a, b
 try {
   if (reuse) { ;({ a, b } = JSON.parse(readFileSync(path.join(work, 'meta.json'), 'utf8'))) } else {
   await addGenogramToShots(app.B, app.cookie)
-  const graph = await (await fetch(app.B + '/api/v1/graph', { headers: { cookie: app.cookie, origin: app.B } })).json()
-  const hub = graph.persons.find((p) => p.givenName === 'Stephen').id
 
   // 1. The chart, a person, a marker, a relationship line, History.
   a = await record('chart', async (c) => {
