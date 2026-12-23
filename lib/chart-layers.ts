@@ -4,7 +4,7 @@
 // not of the archive. Privacy is not decided here: what a reader may not see never reaches the page.
 import { useSyncExternalStore } from 'react'
 import type { tieLegendOf } from './graph/ties'
-import { storedValue } from './util/stored'
+import { readStored, storedValue } from './util/stored'
 
 export interface ChartLayers {
   /** Genogram markers beside each portrait. */
@@ -35,7 +35,22 @@ export function parseChartLayers(raw: string | null): ChartLayers {
   }
 }
 
-const stored = storedValue('folkbranch.chart.layers', parseChartLayers)
+/**
+ * Categories that markers left when the catalogue grew to 13 of them: kinkeeper and peacemaker went from roles to bonds,
+ * clergy and change of faith from identity to faith, LGBTQ+ and transgender from identity to gender. Whoever had a
+ * category switched off had these switched off with it, and they must not come back on a chart or a printout. The layers
+ * work by category, so the new one is switched off whole; its switch turns it on again.
+ */
+const MOVED_FROM: Record<string, string[]> = { roles: ['bonds'], identity: ['faith', 'gender'] }
+/** What an earlier version saved, in today's categories. */
+export function migrateChartLayers(raw: string | null): ChartLayers {
+  const old = parseChartLayers(raw)
+  return { ...old, hidden: [...new Set(old.hidden.flatMap((c) => [c, ...(MOVED_FROM[c] ?? [])]))] }
+}
+
+// The key's number is the catalogue's grouping: a new grouping takes a new key and carries the old choice over.
+const KEY = 'folkbranch.chart.layers.2', OLD_KEY = 'folkbranch.chart.layers'
+const stored = storedValue(KEY, (raw) => (raw === null ? migrateChartLayers(readStored(OLD_KEY)) : parseChartLayers(raw)))
 /** Changes some layers and tells every listener; kept in this browser when it lets us. */
 export const setChartLayers = (patch: Partial<ChartLayers>) => stored.set(parseChartLayers(JSON.stringify({ ...stored.get(), ...patch })))
 export const resetChartLayers = () => setChartLayers(DEFAULT_CHART_LAYERS)

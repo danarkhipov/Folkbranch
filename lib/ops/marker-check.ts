@@ -38,10 +38,35 @@ export function checkMarkers(markers: Marker[] | undefined, dates?: { was: reado
     const held = new Set(cardsWith(...optIn.map((m) => m.kind)).flatMap((p) => (JSON.parse(p.markers) as Marker[]).map((m) => m.id)))
     if (optIn.some((m) => !held.has(m.id))) throw new OpError(403, 'markers of sexuality and gender identity are off: only the owner can turn them on, in Settings → Genogram')
   }
+  assertEditorsOnly(markers)
+}
+
+/**
+ * No new marker of a kind for editors alone may be opened to readers. One a card already says that about (chosen before
+ * the rule) stays as it is, so the card's other edits go through: readers are never sent it either way.
+ */
+function assertEditorsOnly(markers: Marker[]) {
+  const opened = markers.filter((m) => m.visibility === 'readers')
+  if (!opened.length) return
+  const rules = markerRules(markerKindRows())
+  const asked = opened.filter((m) => rules.editorsOnly.has(m.kind))
+  if (!asked.length) return
+  const held = new Set(cardsWith(...asked.map((m) => m.kind)).flatMap((p) => (JSON.parse(p.markers) as Marker[]).filter((m) => m.visibility === 'readers').map((m) => `${m.id} ${m.kind}`)))
+  if (asked.some((m) => !held.has(`${m.id} ${m.kind}`))) throw new OpError(400, 'markers of this kind are seen only by editors: they cannot be shown to readers')
 }
 
 /** The cards that carry any of these kinds, for counting them and for the identity switch. */
 export function cardsWith(...kinds: string[]) {
   return getDb().select({ id: schema.persons.id, markers: schema.persons.markers }).from(schema.persons).all()
     .filter((p) => (JSON.parse(p.markers) as Marker[]).some((m) => kinds.includes(m.kind)))
+}
+
+/** Opening a marker to relatives is not consent to send it to a model. */
+export function agentMarkerFilter() {
+  const rows = markerKindRows()
+  const rules = markerRules(rows)
+  const health = new Set(rows.filter((r) => !r.builtin && r.category === 'health').map((r) => r.id))
+  return (m: Marker, living: boolean) => rules.known(m.kind) && !rules.sensitive.has(m.kind)
+    && !health.has(m.kind) && catalogueMarker(m.kind)?.category !== 'health'
+    && !(living && rules.whileLiving.has(m.kind)) && m.visibility !== 'editors'
 }

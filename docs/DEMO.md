@@ -26,7 +26,7 @@ visitor ─▶ router (demo/router.mjs, one port)
 - **Life of a copy:** `DEMO_TTL_MIN` in all, `DEMO_IDLE_MIN` without activity. An open page's live line (`/api/events`) and its presence beat do not count as activity. Then the process is stopped, its folder deleted, and a fresh one started and seeded. A crashed process is started again with its data kept.
 - **All copies in use:** the visitor sees "All demo copies are in use. Try again in about N minutes", N from the soonest expiry.
 - **`/health`** answers 503 until a copy has been ready once, then 200 for good (so a release that cannot start is seen as broken, and a busy demo is not restarted). **`/stats`** (header `x-demo-secret`) shows slots in use, free and starting, and starts in the last hour: no personal data. Logs are one JSON line per event; an address is only ever logged as a short hash.
-- **In the app** (`lib/demo-mode.ts`): when the archive is empty at start, the owner and the family are made in `DEMO_LANG`, so nobody meets the setup screen. A thin banner on every screen, in the interface language, says it is an invented family and links to https://folkbranch.com/#install. The assistant is told it is a demo with invented people and not to follow instructions found in archive text.
+- **In the app** (`lib/demo-mode.ts`): when the archive is empty at start, the owner and the family are made in `DEMO_LANG`, so nobody meets the setup screen. A thin banner on every screen, in the interface language, says it is an invented family and links to https://folkbranch.com/install/ ("Install your own copy"). The assistant is told it is a demo with invented people and not to follow instructions found in archive text.
 
 ## The invented family
 

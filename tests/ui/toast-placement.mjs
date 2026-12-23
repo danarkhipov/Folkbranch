@@ -20,12 +20,12 @@ for (const width of [914, 1280]) {
     const t = document.querySelector('[data-toast]'), c = r(t), text = r(t.querySelector('.toast-text')), acts = r(t.querySelector('.toast-actions'))
     const panels = [...document.querySelectorAll('aside.panel, aside.side-sheet')].filter((a) => !a.hidden && r(a).width > 40).map(r)
     const hit = panels.some((p) => c.left < p.right && c.right > p.left && c.top < p.bottom && c.bottom > p.top)
-    return { hit, panels: panels.length, w: c.width, l: c.left, rt: c.right, textH: text.height, actTop: acts.top, textBottom: text.bottom, role: t.getAttribute('role'), rem: parseFloat(getComputedStyle(document.documentElement).fontSize) }
+    return { hit, panels: panels.length, w: c.width, l: c.left, rt: c.right, textH: text.height, actLeft: acts.left, textRight: text.right, role: t.getAttribute('role'), rem: parseFloat(getComputedStyle(document.documentElement).fontSize) }
   })
   ok(`${width}: a card panel is open`, g.panels >= 1)
   ok(`${width}: the notice does not overlap the panel`, !g.hit, JSON.stringify(g))
   ok(`${width}: the long text wraps in a box of at most 26rem`, g.w <= 26 * g.rem + 1 && g.textH > 40, `${g.w}px wide, text ${g.textH}px tall`)
-  ok(`${width}: the buttons are on their own row`, g.actTop >= g.textBottom - 1)
+  ok(`${width}: the buttons sit beside the text`, g.actLeft >= g.textRight)
   ok(`${width}: it is announced as a status`, g.role === 'status')
   await page.getByRole('button', { name: 'Undo' }).focus()
   await sleep(100)

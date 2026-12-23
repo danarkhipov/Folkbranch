@@ -63,11 +63,11 @@ export function LinkToPageDialog({ open, onOpenChange, pages, current, onPick }:
   const { t } = useApp()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 max-w-md sm:max-w-md max-sm:top-3 max-sm:translate-y-0" onCloseAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:top-1.5 [&>[data-slot=dialog-close]]:right-1.5 max-w-md sm:max-w-md max-sm:top-3 max-sm:translate-y-0" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DialogTitle className="sr-only">{t('Link to page')}</DialogTitle>
         <Command>
-          <CommandInput className="pr-10" placeholder={t('Find a page')} aria-label={t('Find a page')} />
-          <CommandList className="max-h-[min(360px,55dvh)]">
+          <CommandInput className="pr-14" placeholder={t('Find a page')} aria-label={t('Find a page')} />
+          <CommandList className="max-h-[min(360px,calc(var(--app-h)*.55))]">
             <CommandEmpty>{t('No page has that in its title')}</CommandEmpty>
             {flatten(pages).filter((r) => r.page.id !== current).map((r) => {
               const path = ancestors(pages, r.page.id).map((a) => a.title || t('Untitled')).join(' › ')

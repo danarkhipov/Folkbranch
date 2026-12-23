@@ -18,7 +18,7 @@ import { lifeSpan, positionAt, routePoints, routeStops, sinceAt, type Track } fr
 import { formatDate } from '@/lib/dates-format'
 import { personName } from '@/lib/types'
 import { byStanding, entryBounds, entryFade, entryMoment, pickText, type Entry } from '@/lib/chronicle'
-import { loadAtlas } from './map-atlas'
+import { loadAtlas, warmAtlas } from './map-atlas'
 import { canvasLayer, type CanvasLayer } from './map-canvas'
 import type { ArticleActions } from './chronicle-card'
 import { useStoryClock } from './map-clock'
@@ -39,7 +39,6 @@ import { MapPlaceCard, type PlaceCardProps } from './map-place-card'
 import { TimelineBar, type BarEra, type Show } from './map-timeline-bar'
 import { agePulses, drawGhost, drawTrails, ghostKey } from './map-trails'
 import { MapLegend } from './map-layers'
-import { LoaderScreen } from './ui/loader'
 import { Button } from '@/components/ui/button'
 /** How far ahead the camera looks while playing, in ms of what the screen will show. */
 const LOOKAHEAD_MS = 4000
@@ -70,7 +69,7 @@ const SWEEP_SPEED = 4
  * `card`: whether the person card is open. Who is followed is the app's `focusId` (`p`); the two are apart here.
  * `root`: the person the tree's current view is drawn from, if it is narrowed to one; a line may end there.
  */
-export default function MapView({ card: cardOpen, onCard, sideOpen = false, root = null }: { card: boolean; onCard: (open: boolean) => void; sideOpen?: boolean; root?: string | null }) {
+export default function MapView({ onShown, card: cardOpen, onCard, sideOpen = false, root = null }: { onShown: () => void; card: boolean; onCard: (open: boolean) => void; sideOpen?: boolean; root?: string | null }) {
   const { t, lang, archiveLang, dates, me, focus, byId, focusId, assistantShown } = useApp()
   const { allPoints, barEvents, barFocus, chronicle, data, entries, events, focusTrack, genStops, history, isSuccess, layers, line, lineDraw, nameOf, offered, pacing, parts, range, setLine, setParts, shapes, switches, thread, who, words } = useMapFamily(root)
   const clock = useStoryClock(pacing, data.min)
@@ -90,8 +89,6 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   // Read once, before anything writes the address.
   const [urlYear] = useState(() => (typeof location !== 'undefined' ? readYear() : null))
   const box = useRef<HTMLDivElement>(null)
-  // The mark turns while the map waits unseen for its first view (map-waiting), then ends its turn and goes.
-  const [mapShown, setMapShown] = useState(false)
   const engine = useRef<Engine | null>(null)
   /**
    * Someone picked on the map is followed; on a phone the sheet stays closed until "Open" in the bar. Along a line,
@@ -159,6 +156,8 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   useEffect(() => {
     if (!box.current) return
     let gone = false
+    const atlasRequest = new AbortController()
+    let fallback: ReturnType<typeof setTimeout> | undefined
     let sizeWatch: ResizeObserver | undefined
     void import('leaflet').then(async (module) => {
       const L = ('map' in module ? module : (module as unknown as { default: typeof import('leaflet') }).default)
@@ -169,8 +168,6 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       const m = L.map(box.current, { zoomControl: false, attributionControl: false, maxZoom: MAX_ZOOM, zoomSnap: 0, zoomDelta: 1, wheelPxPerZoomLevel: wheelPx(L), wheelDebounceTime: 10, bounceAtZoomLimits: false, maxBoundsViscosity: 1, worldCopyJump: false, maxBounds: [[-85, -200], [85, 200]] }).setView([40, 0], 3)
       L.control.zoom({ position: 'bottomright' }).addTo(m)
       smoothTouchZoom(L, m)
-      // Shown once the family's first view is set; if the family never comes, the plain map is shown anyway.
-      setTimeout(() => { box.current?.classList.remove('map-waiting'); setMapShown(true) }, 1500)
       if (process.env.NODE_ENV !== 'production') (window as unknown as { __fbMap?: unknown }).__fbMap = m
       m.createPane('atlas').style.zIndex = '150'
       m.createPane('ghosts').style.zIndex = '340'
@@ -188,14 +185,14 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       const people = new PeopleLayer(L, m, { avatar: (id) => faceOf.current(id), pick: (id) => pick.current(id), stack: (h) => openStack.current(h), t: (k) => tr.current(k), date: (v) => formatDate(v, datesRef.current.lang, { format: datesRef.current.format }), people: (n) => peopleWords(n, langRef.current), hover: (id) => { state.current.hover = id ? state.current.tracks.find((t) => t.personId === id) ?? null : null; engine.current?.live.redraw() } })
       const follow = new Follow(L, m, () => insets(m), () => setFollowing(false))
       // Without the base map the family still stands and travels on plain paper, and the atlas can be asked again.
-      const atlas = await loadAtlas(L, () => langRef.current).catch(() => null)
+      const atlas = await loadAtlas(L, () => langRef.current, atlasRequest.signal).catch(() => null)
       if (gone) { m.remove(); return }
       engine.current = { L, map: m, people, trails, live, ghost, names: { group: L.layerGroup(), place: () => {} }, follow, chronicle: null }
       if (atlas) addAtlas(atlas)
       else setAtlasLost(true)
       retryAtlas.current = () => {
         setAtlasLost(false)
-        void loadAtlas(L, () => langRef.current).then((a) => { if (!gone) addAtlas(a) }, () => { if (!gone) setAtlasLost(true) })
+        void loadAtlas(L, () => langRef.current, atlasRequest.signal).then((a) => { if (!gone) addAtlas(a) }, () => { if (!gone) setAtlasLost(true) })
       }
       // Labels are laid out again when the map comes to rest, never during a move. A move closes the place card.
       m.on('moveend', () => relayout.current())
@@ -203,10 +200,16 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       // Leaflet hears only of the window's size: the docked chat narrows the map's box, so it is told.
       sizeWatch = new ResizeObserver(() => m.invalidateSize({ animate: false }))
       sizeWatch.observe(box.current)
+      // Start the fallback only once the atlas is here. A slow file must not uncover a blank map.
+      fallback = setTimeout(() => {
+        if (box.current?.classList.contains('map-waiting')) { box.current.classList.remove('map-waiting'); onShown() }
+      }, 1500)
       setReady(true)
     })
     return () => {
       gone = true
+      atlasRequest.abort()
+      clearTimeout(fallback)
       sizeWatch?.disconnect()
       engine.current?.map.remove()
       engine.current = null
@@ -215,7 +218,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       // (as it does in development), and a reload right after must still find the year there.
       setTimeout(() => { if (new URLSearchParams(location.search).get('view') !== 'map') writeYear(null) }, 0)
     }
-  }, [])
+  }, [onShown])
 
   const relayoutNow = useRelayout(engine, state, setCounts)
   useLayoutEffect(() => { relayout.current = relayoutNow })
@@ -377,13 +380,13 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
       relayout.current()
       e.trails.redraw()
       box.current?.classList.remove('map-waiting')
-      setMapShown(true)
+      onShown()
       return
     }
     st.positions = place(st.year)
     relayout.current()
     e.trails.redraw()
-  }, [ready, data, events, show, isSuccess])
+  }, [ready, data, events, show, isSuccess, onShown])
 
   // Following a person: their route in full ink, numbered, everyone else quieter. If the moment is outside their life
   // it moves to their first placed event. Following a line: its thread over everything, the generations marked, and
@@ -459,14 +462,14 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     const timer = setTimeout(() => e.follow.fit(points, true), CARD_MS)
     return () => clearTimeout(timer)
   }, [cardOpen, ready, followKey, followPoints])
-  const { chip, gapsOpen, setGapsOpen, lineGapIds } = useMapChip({ who, thread, line, offered, setLine, focusTrack, data, nameOf, faceFor, cardOpen, onCard, clock, isSuccess })
+  const { chip, gapsOpen, setGapsOpen, lineGapIds } = useMapChip({ who, thread, line, offered, setLine, focusTrack, data, nameOf, cardOpen, onCard, clock, isSuccess })
 
   // "Who is here": a stack pressed opens a card of everyone standing there now.
   const openStackNow = (h: StackHit) => {
     const st = state.current, y = Math.floor(st.year)
     const people = h.ids.flatMap((id) => {
       const track = st.tracks.find((x) => x.personId === id), pos = st.positions.get(id)
-      return track && pos ? [{ id, name: track.name, face: faceFor(id), since: sinceAt(track, pos), place: pos.at.place, at: `${pos.lat},${pos.lon}` }] : []
+      return track && pos ? [{ id, name: track.name, person: byId.get(id), since: sinceAt(track, pos), place: pos.at.place, at: `${pos.lat},${pos.lon}` }] : []
     })
     // A stack can gather several towns that touch at this zoom: the card names the town it stands on, and each
     // person's own town beside them, rather than claiming they all live in one place.
@@ -528,7 +531,7 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     // A relative's line: the moment goes to the line's year and the map follows them.
     onPerson: (id, year) => { if (year !== undefined) clock.seek(year, true); if (!appAtLeast(1360)) setChronicleOpen(false); follow(id) },
     onHover: (id) => engine.current?.people.highlight(id),
-    faceFor,
+    personFor: (id) => byId.get(id),
     nameOf: (id) => { const p = byId.get(id); return (p && personName(p)) || t('No name') },
     ...(me.role === 'owner' && !me.guest ? { onEdit: (entry: Entry) => setEditingChronicle({ key: entry.key }) } : {}),
   }
@@ -549,7 +552,6 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
   return (
     <>
       <div ref={box} role="region" aria-label={t('Family map')} className="family-map map-waiting fixed inset-0 z-0" />
-      <LoaderScreen ready={mapShown} label={t('Loading')} />
       {history && parts && <parts.ChronicleMapDescription entries={entries} shapes={shapes} year={clock.shown} story={storying ? story : null} showTitles={words} />}
       {isSuccess && !data.tracks.length && (
         <div className="float fixed left-1/2 top-1/2 z-10 max-w-sm -translate-x-1/2 -translate-y-1/2 p-4 text-sm text-ink-soft">
@@ -582,3 +584,5 @@ export default function MapView({ card: cardOpen, onCard, sideOpen = false, root
     </>
   )
 }
+
+MapView.look = warmAtlas

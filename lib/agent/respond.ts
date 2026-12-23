@@ -6,6 +6,7 @@ import { modelSees, providerFailure, providerFor, replaceMissingModel } from './
 import { OpError } from '../ops/core'
 import { tell } from '../ops/settings'
 import { stampMaker } from './stamp'
+import { markError } from '../stats-marks'
 import { attachmentBytes, attachmentIdFromUrl, attachmentView, getAttachment, readAttachmentText } from './attachments'
 import { demoOn, rememberApprovals, spendApprovals, takeDemoAiMessage } from '../demo-mode'
 
@@ -76,7 +77,12 @@ export async function assistantResponse(person: Actor, body: unknown, opts: { mo
     // Instructions come from the server alone.
     uiMessages,
     abortSignal: opts.abortSignal,
-    onError: (e) => (e instanceof ToolRefusal ? e.message : (e as { cause?: unknown })?.cause instanceof ToolRefusal ? ((e as { cause: Error }).cause.message) : providerFailure(e) ?? 'The assistant could not answer. Try again.'),
+    onError: (e) => {
+      if (e instanceof ToolRefusal) return e.message
+      if ((e as { cause?: unknown })?.cause instanceof ToolRefusal) return (e as { cause: Error }).cause.message
+      markError('assistant')
+      return providerFailure(e) ?? 'The assistant could not answer. Try again.'
+    },
     // What the answer cost, for the check script and anyone who wants to watch it.
     // When it began, and at the end how long it took, in how many steps and tokens (see stamp.ts).
     messageMetadata: ((stamp) => ({ part }: { part: Parameters<typeof stamp>[0] }) => stamp(part))(stampMaker()),

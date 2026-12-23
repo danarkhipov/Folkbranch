@@ -179,6 +179,8 @@ export interface Graph {
   unions: Union[]
   /** Relationship lines between people. Optional so the fixtures and demo builders that make a Graph need not list them. */
   ties?: Tie[]
+  /** The ids of the people who have a biography: a card knows which tab to open on before its pages are read. */
+  withPages?: string[]
 }
 
 /** Whether this person can talk to the assistant now, and if not, why. */
@@ -205,6 +207,8 @@ export interface PageMeta {
 
 export interface Page extends PageMeta {
   content: string
+  /** The size of each picture the text shows, so its place is kept before the picture comes. */
+  pictures?: Record<string, [width: number, height: number]>
 }
 
 export interface MediaTag {
@@ -245,9 +249,11 @@ export interface HistoryEntry {
   byAgent: boolean
   summary: string
   /** What kind of thing changed. Not sent to readers. */
+  pageId?: string
+  pageIcon?: string
   kind?: HistoryKind
   /** What exactly changed, in words. Not sent to readers. */
-  details?: { label: string; before: string | null; after: string | null; personId?: string }[]
+  details?: { label: string; before: string | null; after: string | null; personId?: string; prose?: boolean }[]
   /** The people this entry added, changed or removed. Not sent to readers. */
   people?: { id: string; name: string; change: 'added' | 'updated' | 'removed' }[]
   personIds: string[]

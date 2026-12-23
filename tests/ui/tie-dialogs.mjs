@@ -4,8 +4,11 @@
 // form, and a picker row shows years only and the whole name. Invented people only.
 import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
+// A new connection for every request: the server closes a quiet one after a few seconds, which the browser steps between
+// two requests can take, and a request sent into a closing one fails with ECONNRESET.
+const CLOSE = { connection: 'close' }
 const call = async (path, json, method = 'POST') => {
-  const r = await fetch(`${O}/api/v1/${path}`, { method, headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
+  const r = await fetch(`${O}/api/v1/${path}`, { method, headers: { ...CLOSE, cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
   if (!r.ok) throw new Error(`${path} answered ${r.status}: ${await r.text()}`)
   return r.json()
 }
@@ -52,6 +55,8 @@ for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries(S
   if (!seen(await centre(`.pcard[data-person="${y}"] .card-main`))) { await page.keyboard.press('0'); await sleep(600) }
   const card = await centre(`.pcard[data-person="${x}"] .card-main`)
   await page.mouse.move(card.x, card.y); await sleep(300)
+  // On a touch screen the buttons come with the chosen card, not with a passing pointer: give this one what a tap gives it.
+  if (size === 'phone') await page.locator(`.pcard[data-person="${x}"]`).evaluate((el) => el.classList.add('focus'))
   const from = await centre(`.pcard[data-person="${x}"] .tool.add.top`)
   const end = await centre(`.pcard[data-person="${y}"] .card-main`)
   if (from && end) {
@@ -73,18 +78,30 @@ for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries(S
 }
 // 2. The bar over a relationship line: at three widths, nothing over anything else, buttons of a real size.
 {
+  // Brother and sister, so they stand side by side: two people nobody has linked are placed wherever they fall, and the
+  // middle of the line between them could be off the screen, where a press does nothing.
   const [a, b] = await pair('bar')
+  const parent = await person('Zoya', 'Tietest-Parent', { birthDate: '1905' })
+  await call('relations', { type: 'daughter', to: parent, other: a })
+  await call('relations', { type: 'son', to: parent, other: b })
   const tie = await call('ties', { aId: a, bId: b, kind: 'emotional-support', direction: 'forward' })
   for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries(SIZES)) {
     const { page, ctx, errors } = await open(br, vp, { lang })
     await page.goto(`${O}/?p=${a}`)
     await page.locator(`.pcard[data-person="${a}"]`).waitFor({ timeout: 30000 })
-    await page.locator('.panel header').getByRole('button', { name: /^(Close|Закрыть|Schließen)/ }).first().click().catch(() => {})
+    await page.locator('.fb-loader-screen').waitFor({ state: 'detached' })
+    await page.locator('.panel header').getByRole('button', { name: /^(Close|Закрыть|Schließen)/ }).first().click()
+    await page.locator('.panel').waitFor({ state: 'detached' })
+    await page.locator('.world.animate').waitFor({ state: 'detached' })
     await sleep(900)
     const hit = page.locator(`path[data-tie-hit="${tie.id}"]`)
     await hit.waitFor({ state: 'attached' })
     const at = await hit.evaluate((el) => { const p = el.getPointAtLength(el.getTotalLength() / 2).matrixTransform(el.getScreenCTM()); return { x: p.x, y: p.y } })
-    await page.mouse.click(at.x, at.y); await sleep(500)
+    // Said by name if the chart ever puts them apart again: a bar that 'did not open' says nothing about why.
+    ok(`line bar ${lang}/${size}: the middle of the line is on the screen`, at.x > 0 && at.y > 0 && at.x < vp.width && at.y < vp.height, JSON.stringify(at))
+    await page.mouse.click(at.x, at.y)
+    await page.locator('.tie-bar').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    await sleep(500)
     const r = await overlaps(page, '.tie-bar', 'button, [role=combobox], svg.tie-swatch')
     ok(`line bar ${lang}/${size}: its parts do not overlap and it stays in the window`, !r.missing && r.count >= 4 && !r.hit.length && !r.outside, JSON.stringify(r))
     ok(`line bar ${lang}/${size}: its buttons are real buttons`, !r.small?.length, JSON.stringify(r.small))
@@ -106,7 +123,7 @@ for (const [size, vp] of Object.entries(SIZES).filter(([k]) => k !== 'laptop')) 
   await editor.getByRole('button', { name: 'Choose a person' }).click()
   await page.getByPlaceholder('Search by name…').fill('Sokolovskaya-Ort')
   await page.getByRole('option', { name: /Galina/ }).first().click()
-  await editor.getByRole('button', { name: /^Emotional support/ }).click()
+  await editor.getByRole('option', { name: /^Emotional support/ }).click()
   await editor.getByRole('radio').first().waitFor()
   await sleep(300)
   const fit = await editor.evaluate((el) => {
@@ -178,7 +195,7 @@ for (const [size, vp] of Object.entries(SIZES).filter(([k]) => k !== 'laptop')) 
   // shows, its note can be changed, and only a change of its dates is held to the rule.
   const nm = `Oldrange${Date.now() % 100000}`
   const ged = ['0 HEAD', '1 GEDC', '2 VERS 5.5.1', '1 CHAR UTF-8', '0 @I1@ INDI', `1 NAME Gerda /${nm}/`, '1 SEX F', '1 _GENOTIE close', '2 TYPE close', '2 _WITH @I2@', '2 _DIR MUTUAL', '2 DATE FROM 1950 TO 1940', '0 @I2@ INDI', `1 NAME Hugo /${nm}/`, '1 SEX M', '0 TRLR'].join('\n')
-  const imp = await fetch(`${O}/api/v1/gedcom/import`, { method: 'POST', headers: { cookie: COOKIE, origin: O, 'content-type': 'text/plain' }, body: ged })
+  const imp = await fetch(`${O}/api/v1/gedcom/import`, { method: 'POST', headers: { ...CLOSE, cookie: COOKIE, origin: O, 'content-type': 'text/plain' }, body: ged })
   ok('old range: a file with an end before its start imports', imp.ok, String(imp.status))
   const g = await call('graph', null, 'GET')
   const gerda = g.persons.find((p) => p.surname === nm && p.givenName === 'Gerda')
@@ -191,6 +208,8 @@ for (const [size, vp] of Object.entries(SIZES).filter(([k]) => k !== 'laptop')) 
     await page.locator('.panel .tie-list li', { hasText: 'Close bond' }).getByRole('button', { name: /^Close bond/ }).click()
     const dlg = page.getByRole('dialog')
     await dlg.waitFor({ state: 'visible', timeout: 5000 })
+    await dlg.getByRole('textbox', { name: 'To: Year' }).waitFor()
+    await dlg.getByText('The end is before the start').first().waitFor()
     ok('old range: it opens with the hint and the dates unchanged', (await dlg.getByText('The end is before the start').first().isVisible()) && (await dlg.getByRole('textbox', { name: 'To: Year' }).inputValue()) === '1940')
     const save = dlg.getByRole('button', { name: 'Save', exact: true })
     ok('old range: Save stays on while the dates are not touched', await save.isEnabled())

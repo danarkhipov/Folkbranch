@@ -10,7 +10,9 @@ import { shownTags, type Certainty } from '@/lib/types'
 import { Select } from '@/components/ui/select'
 import { Segmented as KitSegmented } from '@/components/ui/segmented'
 import { Textarea } from '@/components/ui/textarea'
-import { Menu, MenuContent, MenuItem, MenuRow, MenuTrigger } from '@/components/ui/menu'
+import { OptionList } from './ui/picker-list'
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+import { MenuRow } from '@/components/ui/menu'
 import { Input } from '@/components/ui/input'
 import { ActionButton } from '@/components/ui/action-button'
 
@@ -64,20 +66,21 @@ export function OpenAddress({ value }: { value: string }) {
 
 /** A button that opens a short list, for adding something: an action, not a field holding a value. */
 export function AddMenu({ label, items, onPick }: { label: string; items: [string, string][]; onPick: (value: string) => void }) {
+  const [open, setOpen] = useState(false)
   const picked = useRef(false)
   return (
-    <Menu>
-      <MenuTrigger asChild>
+    <Popover modal open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild data-picker-trigger="">
         <ActionButton action="add" variant="dashed" className="add-btn self-start">{label}</ActionButton>
-      </MenuTrigger>
-      <MenuContent align="start" className="w-56 max-h-72" onCloseAutoFocus={(event) => {
+      </PopoverTrigger>
+      <PopoverContent listTitle={label} align="start" className="w-64 p-0" onCloseAutoFocus={(event) => {
         // A new row focuses its first empty field. Escape still returns to the trigger.
         if (picked.current) event.preventDefault()
         picked.current = false
       }}>
-        {items.map(([value, text]) => <MenuItem key={value} onSelect={() => { picked.current = true; onPick(value) }}>{text}</MenuItem>)}
-      </MenuContent>
-    </Menu>
+        <OptionList options={items.map(([value, label]) => ({ value, label }))} onPick={(value) => { picked.current = true; setOpen(false); onPick(value) }} />
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -166,7 +169,7 @@ export function TagInput({ existing, onAdd }: { existing: string[]; onAdd: (tag:
 const QUALIFIERS: [string, string][] = [['', 'exact'], ['~', 'about'], ['<', 'before'], ['>', 'after']]
 
 /** A date with how sure it is: stored as the "~1890", "<1890", ">1890" that GEDCOM export understands. */
-export function DateField({ value, onSave, readOnly, placeholder, id }: { value: string; onSave: (v: string) => void; readOnly: boolean; placeholder: string; id?: string }) {
+export function DateField({ accuracyAfter, value, onSave, readOnly, placeholder, id }: { accuracyAfter?: boolean; value: string; onSave: (v: string) => void; readOnly: boolean; placeholder: string; id?: string }) {
   const { t, dates } = useApp()
   const fmt = useDates()
   const m = value.match(/^([~<>])\s*(.*)$/)
@@ -186,13 +189,13 @@ export function DateField({ value, onSave, readOnly, placeholder, id }: { value:
     <div className="flex items-baseline gap-1 min-w-0 w-full">
       {rest && (readOnly
         ? q && <span className="text-ink-soft flex-none">{t(QUALIFIERS.find(([k]) => k === q)![1])}</span>
-        : <Select size="quiet" className="flex-none" aria-label={t('Date accuracy')} value={q} onChange={(v) => onSave(v + rest)} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
+        : <Select size="quiet" className={cn("flex-none", accuracyAfter && "order-last")} aria-label={t('Date accuracy')} value={q} onChange={(v) => onSave(v + rest)} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
       <Field id={id} readOnly={readOnly} value={shown} placeholder={placeholder} onSave={save} />
     </div>
   )
 }
 
 /** A row of choices shown at once: one click picks, nothing hides behind a drop-down. The kit's Segmented, with the card's `[value, words]` options. */
-export function Segmented<T extends string>({ value, options, disabled, onChange, label, id }: { value: T; options: [T, string][]; disabled?: boolean; onChange: (v: T) => void; label: string; id?: string }) {
-  return <KitSegmented id={id} label={label} disabled={disabled} wrap value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
+export function Segmented<T extends string>({ value, options, disabled, onChange, label, id, wrap = true, scroll }: { value: T; options: [T, string][]; disabled?: boolean; onChange: (v: T) => void; label: string; id?: string; wrap?: boolean; scroll?: boolean }) {
+  return <KitSegmented id={id} label={label} disabled={disabled} wrap={wrap && !scroll} scroll={scroll} value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
 }

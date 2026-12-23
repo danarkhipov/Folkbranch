@@ -118,6 +118,10 @@ Not covered: text typed on a device that never reconnects stays in that browser 
 - Only editors and the owner join a shared page, and only pages they can see (`getPage`). **Readers never receive the Yjs state**: it holds mentions of hidden relatives by name, which `getPage` scrubs from the JSON for them. Readers read the JSON as before and see changes through the live channel.
 - The browser stores are per account (`folkbranch-sync:<user>`, `fb-page:<user>:<page>`); another account on the same device is never shown or sent them.
 
+## What remains available offline
+
+The service worker caches application code and public map geography, never `/api` responses or archive media. After the first paint an authenticated tab fetches every window ahead (the card, pages, search, adding a relative and the map first; on a slow line the rest wait for a quiet spell; a browser set to save data gets only those first) and the map data, so an already-open app can keep working through a connection loss. Over plain HTTP there is no service worker: the windows are still fetched, the map data is not. The export code and fonts are fetched ahead too, so a picture or a PDF can be saved without the server (not where the browser is set to save data, nor over plain HTTP). A card's printable sheet needs the server. Page text that has been opened is persisted locally by Yjs; queued edits are persisted by the outbox. A previously unopened page has no local text copy, and photos or documents are not prefetched, so opening those needs the server. Reloading while offline shows the standalone offline page; it cannot display the private archive. Keep the same browser profile and its site data until queued changes have synced.
+
 ## Compatibility
 
 - New tables only: `sync_receipts`, `page_ydocs`, `page_yupdates` (`drizzle/0023_sync_engine.sql`). No column changed, nothing moved. An archive from v1.0.0 to v1.9.0 opens as before (`tests/migration-published-versions.test.ts`), and a copy from this version restored into an older one is refused as "from a newer version", as with any migration; the previous version opening this data folder ignores the new tables.

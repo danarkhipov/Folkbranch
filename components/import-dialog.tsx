@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, TriangleAlert, Upload } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp } from '@/lib/client'
+import { api, apiMade, useApp } from '@/lib/client'
 import { COLUMN_FIELDS, detectKind, guessMapping, jsonToTable, parseCsv, rowsToText, sheetCell, type ColumnField, type ImportKind, type Mapping } from '@/lib/import-formats'
 import { placesOffMap } from '@/lib/places'
 import type { Place } from '@/lib/types'
@@ -13,11 +13,16 @@ import { matchFiles, splitDropped, type FileLink, type FilePerson } from '@/lib/
 import { parseFamilyText, planFamilyText } from '@/lib/textformat'
 import { MiniGraph, PlanSummary } from './text-dialog'
 import { Select } from '@/components/ui/select'
+import { PersonPicker } from './person-picker'
 import { Loader } from '@/components/ui/loader'
 import { Button } from '@/components/ui/button'
 import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
 import { CloseButton } from '@/components/ui/icon-button'
 import { qk } from '@/lib/query-keys'
+import { ExportButton, ExportProgress, useKeptExportStore, useRunning } from '@/components/ui/export-progress'
+import type { ExportRun } from '@/lib/export/progress'
+import { importRetry } from '@/lib/import-retry'
+import { isStaleChunk } from '@/lib/sync/version'
 
 const KIND_LABEL: Record<ImportKind, string> = { gedcom: 'GEDCOM', gramps: 'Gramps XML', table: 'CSV table', xlsx: 'Excel table', json: 'JSON', text: 'text format' }
 
@@ -37,25 +42,25 @@ async function grampsText(f: File) {
 const TAG_WORDS: Record<string, string> = { OBJE: 'links to files', ASSO: 'links to other people', ALIA: 'other records of the person', SUBM: 'details of the author' }
 
 export function ImportDialog({ open, files, onOpenChange }: { open: boolean; files?: File[] | null; onOpenChange: (v: boolean) => void }) {
-  const { t, lang, graph, familyName, notify, undoLast, confirm } = useApp()
+  const { t, lang, graph, familyName, notify, undoEntry, confirm } = useApp()
   const qc = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [mapping, setMapping] = useState<Mapping>([])
   const [choices, setChoices] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const store = useKeptExportStore('import')
+  const busy = useRunning(store) !== null
   const [over, setOver] = useState(false)
   const [mode, setMode] = useState<'add' | 'merge' | 'replace'>('merge')
   const [reading, setReading] = useState(false)
   // Photos and other files that came with the tree, and who a person said each one is of.
   const [extra, setExtra] = useState<File[]>([])
   const [chosen, setChosen] = useState<Record<string, string>>({})
-  const [sending, setSending] = useState<{ done: number; total: number } | null>(null)
   const more = useRef<HTMLInputElement>(null)
 
   const reset = () => { setLoaded(null); setMapping([]); setChoices({}); setError(''); setMode('merge'); setExtra([]); setChosen({}) }
-  useEffect(() => { if (open) reset() }, [open])
+  useEffect(() => { if (open) { reset(); store.reset() } }, [open, store])
 
   const read = async (f: File) => {
     reset()
@@ -64,7 +69,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
       const head = detectKind(f.name, '') === 'xlsx' ? '' : await f.slice(0, 4000).text()
       const kind = detectKind(f.name, head)
       if (kind === 'xlsx') {
-        const { readSheet } = await import('read-excel-file/browser')
+        const { readSheet } = await importRetry(() => import('read-excel-file/browser'))
         const sheet = (await readSheet(f)).map((r) => r.map(sheetCell)).filter((r) => r.some(Boolean))
         if (sheet.length < 2) throw new Error(t('The table has no rows with people'))
         setMapping(guessMapping(sheet[0]))
@@ -83,7 +88,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
       setMapping(guessMapping(table.headers))
       setLoaded({ kind, name: f.name, ...table })
     } catch (e) {
-      setError(`${t('Could not read the file')}: ${(e as Error).message}`)
+      setError(isStaleChunk(e) ? t('This did not load. Check the connection.') : `${t('Could not read the file')}: ${(e as Error).message}`)
     } finally {
       setReading(false)
     }
@@ -98,6 +103,8 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
   useEffect(() => { if (open && files?.length) take(files) }, [open, files]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tree = loaded?.kind === 'gedcom' ? loaded.preview : null
+  // The people of the file, not yet of the archive: a name and a year, no face.
+  const filePeople = useMemo(() => (tree?.people ?? []).map((p) => ({ id: p.xref, name: p.name, years: p.year ? String(p.year) : '', search: `${p.name} ${p.year ?? ''}` })), [tree])
   const key = (f: File) => `${f.name}:${f.size}`
   const matches = useMemo(() => (tree ? matchFiles(extra.map((f) => ({ name: f.name, path: (f as File & { webkitRelativePath?: string }).webkitRelativePath || undefined })), tree.people, tree.media, lang) : []), [extra, tree, lang])
   /** Who each file goes to: the match, or what a person chose. */
@@ -120,16 +127,19 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
   const ready = loaded?.kind === 'gedcom' ? true : !!plan && !plan.errors.length && !plan.ambiguous.length && plan.ops.length > 0
 
   /** Files go up after the tree, three at a time, each to the people it belongs to. Returns the names that failed. */
-  const sendFiles = async (ids: Record<string, string>) => {
+  const sendFiles = async (ids: Record<string, string>, { signal, step }: ExportRun) => {
     const jobs = extra.flatMap((f, i) => { const who = owners(i).map((x) => ids[x]).filter(Boolean); return who.length ? [{ f, who }] : [] })
     if (!jobs.length) return []
     const failed: string[] = []
     let done = 0
-    setSending({ done, total: jobs.length })
+    // The tree is in by now; only the sending of the files after it can be stopped.
+    const say = () => step({ label: t('Uploading files'), done, total: jobs.length }, { cancellable: true })
+    say()
     let next = 0
     const worker = async () => {
       while (next < jobs.length) {
         const { f, who } = jobs[next++]
+        if (signal.aborted) { failed.push(f.name); continue }
         try {
           const form = new FormData()
           form.set('file', f)
@@ -137,11 +147,11 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
           const m = await api<{ id: string }>('media', { body: form })
           for (const other of who.slice(1)) await api(`media/${m.id}/tags`, { json: { personId: other } })
         } catch { failed.push(f.name) }
-        setSending({ done: ++done, total: jobs.length })
+        done++
+        if (!signal.aborted) say()
       }
     }
     await Promise.all([worker(), worker(), worker()])
-    setSending(null)
     return failed
   }
 
@@ -149,36 +159,40 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
     // Replacing the tree takes every card away, so it is asked once more with the count, as a delete is.
     if (loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'replace'
       && !(await confirm(t('Replace the tree? {n} will be deleted.').replace('{n}', () => peopleWords(loaded.preview.inArchive, lang)), t('Replace the tree'), t('Only what is in the file will remain. You can bring it back in History.')))) return
-    setBusy(true)
     setError('')
-    try {
-      let ids: Record<string, string> = {}
-      if (loaded?.kind === 'gedcom') ids = (await api<{ ids?: Record<string, string> }>(`gedcom/import?mode=${loaded.preview.inArchive ? mode : 'add'}`, { method: 'POST', body: loaded.text })).ids ?? {}
-      else await api('text/import', { json: { text, resolutions: choices } })
-      const failed = await sendFiles(ids)
-      if (failed.length) {
+    const first = { label: t('Adding people from the file…') }
+    // Failures are said by the dialog's own line: only the progress of this one is drawn by the shared panel.
+    await store.run(async (job) => {
+      try {
+        let ids: Record<string, string> = {}
+        let made: string | null = null
+        if (loaded?.kind === 'gedcom') {
+          const done = await apiMade<{ ids?: Record<string, string> }>(`gedcom/import?mode=${loaded.preview.inArchive ? mode : 'add'}`, { method: 'POST', body: loaded.text })
+          ids = done.data.ids ?? {}
+          made = done.historyId
+        } else made = (await apiMade('text/import', { json: { text, resolutions: choices } })).historyId
+        const failed = await sendFiles(ids, job)
         await qc.invalidateQueries()
-        setError(`${t('The tree is loaded, but these files failed')}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` (+${failed.length - 5})` : ''}`)
-        return
+        if (failed.length) setError(`${t('The tree is loaded, but these files failed')}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` (+${failed.length - 5})` : ''}`)
+        else {
+          onOpenChange(false)
+          notify(t('Import finished'), made ? [{ label: t('Undo'), run: () => void undoEntry(made) }] : [])
+        }
+      } catch (e) {
+        setError((e as Error).message)
       }
-      await qc.invalidateQueries()
-      onOpenChange(false)
-      notify(t('Import finished'), [{ label: t('Undo'), run: () => void undoLast() }])
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+      return {}
+    }, { key: 'import', first, cancellable: false })
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(1000px,calc(var(--app-w)-32px))] sm:max-w-[min(1000px,calc(var(--app-w)-32px))] max-h-[calc(100vh-64px)] overflow-auto flex flex-col gap-3 text-sm">
+      <DialogContent className="max-w-[min(1000px,calc(var(--app-w)-32px))] sm:max-w-[min(1000px,calc(var(--app-w)-32px))] max-h-[calc(var(--app-h)-64px)] overflow-auto flex flex-col gap-3 text-sm">
         <DialogTitle className="font-serif font-medium text-lg">{t('Add people from a file')}</DialogTitle>
         <FileInput ref={input} multiple onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) take(list) }} />
         <FileInput ref={more} multiple onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) setExtra((x) => [...x, ...list]) }} />
 
-        {reading && <Loader className="flex-col gap-3 text-ink-soft py-6 justify-center">{t('Reading the file…')}</Loader>}
+        {reading && <Loader className="flex-col gap-3 text-ink-soft py-6 justify-center" label={t('Reading the file…')} />}
 
         {!loaded && !reading && (
           <Button variant="bare"
@@ -246,7 +260,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
                     <li key={key(f) + i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1">
                       <span className="truncate" title={f.name}>{f.name}</span>
                       {who.length ? <span className="truncate text-ink-soft">→ {who.map(name).join(', ')}</span> : (
-                        <Select size="sm" aria-label={f.name} value={chosen[key(f)] ?? ''} onChange={(v) => setChosen({ ...chosen, [key(f)]: v })} options={[{ value: '', label: t('Choose a person…') }, ...(tree?.people ?? []).map((p) => ({ value: p.xref, label: `${p.name}${p.year ? ` · ${p.year}` : ''}` }))]} />
+                        <PersonPicker size="sm" aria-label={f.name} placeholder={t('Choose a person…')} value={chosen[key(f)] ?? ''} onChange={(v) => setChosen({ ...chosen, [key(f)]: v })} items={filePeople} extra={[{ id: '', label: '—' }]} />
                       )}
                       <CloseButton size="inline" action="remove" className="text-ink-faint hover:text-ink" label={t('Remove')} onClick={() => setExtra(extra.filter((_, j) => j !== i))} />
                     </li>
@@ -265,11 +279,12 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
         )}
 
         {error && <p className="text-xs text-destructive">{error}</p>}
+        {busy && <ExportProgress store={store} t={t} lang={lang} />}
         {loaded && (
           <div className="flex items-center justify-end gap-2">
             <span className="mr-auto text-xs text-ink-faint">{t('One action undoes the import')}</span>
             <Button variant="secondary" onClick={() => onOpenChange(false)}>{t('Cancel')}</Button>
-            <Button variant="primary" disabled={!ready || busy} aria-busy={busy} onClick={apply}>{busy ? (sending ? `${t('Uploading files')} ${sending.done} ${t('of')} ${sending.total}` : t('Working…')) : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'replace' ? t('Replace the tree') : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'merge' ? t('Merge') : t('Import')}</Button>
+            <ExportButton store={store} id="import" variant="primary" disabled={!ready} busy={t('Working…')} onClick={() => void apply()}>{loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'replace' ? t('Replace the tree') : loaded?.kind === 'gedcom' && loaded.preview.inArchive && mode === 'merge' ? t('Merge') : t('Import')}</ExportButton>
           </div>
         )}
       </DialogContent>

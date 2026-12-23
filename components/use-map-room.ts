@@ -48,7 +48,7 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
   // The locate card stands on the rail's own axis, as wide as it is: where the rail is, it is read from the page.
   useEffect(() => {
     const root = document.documentElement
-    const names = ['--rail-right', '--rail-w', '--rail-above', '--rail-below']
+    const names = ['--rail-right', '--rail-w', '--rail-btn', '--rail-above', '--rail-below']
     let ro: ResizeObserver | undefined, mo: MutationObserver | undefined, raf = 0, tries = 0
     const rail = () => document.querySelector<HTMLElement>('.view-tools')
     const set = () => {
@@ -58,6 +58,8 @@ export function useMapRoom(box: RefObject<HTMLDivElement | null>, { assistantSho
       const host = (box.current ?? (el.offsetParent as HTMLElement | null) ?? root).getBoundingClientRect()
       root.style.setProperty('--rail-right', `${Math.round(host.right - er.right)}px`)
       root.style.setProperty('--rail-w', `${Math.round(er.width)}px`)
+      // The side of one button of the rail: its thickness. A rail laid along the top (a phone) is wide, never a button as wide.
+      root.style.setProperty('--rail-btn', `${Math.round(Math.min(er.width, er.height))}px`)
       root.style.setProperty('--rail-above', `${Math.round(host.bottom - er.top + 8)}px`)
       root.style.setProperty('--rail-below', `${Math.round(er.bottom - host.top + 8)}px`)
     }

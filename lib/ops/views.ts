@@ -20,7 +20,8 @@ export const viewInput = z.object({
   collapsed: z.array(z.string().max(40)).max(MAX_PINS),
   pins: z.record(z.string().max(40), z.number().finite()).optional(),
 })
-const pinInput = z.object({ personId: z.string().max(40), x: z.number().finite().nullable() })
+/** `quiet`: a card placed as part of another change (a person added at a point on the chart) is not a step of its own to take back. */
+const pinInput = z.object({ personId: z.string().max(40), x: z.number().finite().nullable(), quiet: z.boolean().optional() })
 
 const shape = (r: typeof schema.views.$inferSelect): ChartView => ({ id: r.id, name: r.name, scope: r.scope as Scope, focusId: r.focusId, collapsed: JSON.parse(r.collapsed), pins: JSON.parse(r.pins), updatedAt: r.updatedAt })
 
@@ -34,28 +35,42 @@ export function listViews(actor: Actor): ChartView[] {
   return rows.filter((v) => !v.focusId || !hidden.has(v.focusId))
 }
 
+// What a hand changes on the chart is written through the history, like everything else on it: Ctrl+Z, the History panel and
+// the notice's Undo all take it back, and Redo brings it back. (A card moved is one entry however many small drags it took.)
 export function createView(actor: Actor, input: unknown) {
   requireRole(actor, 'editor')
   const v = viewInput.parse(input)
   // A branch with no person to start from would quietly show everyone.
   if (v.scope !== 'all' && !v.focusId) throw new OpError(400, tell('A branch needs a person to start from'))
   const id = newId()
-  getDb().insert(schema.views).values({ id, name: v.name, scope: v.scope, focusId: v.focusId, collapsed: JSON.stringify(v.collapsed), pins: JSON.stringify(v.pins ?? {}), createdBy: actor.userId, updatedAt: Date.now() }).run()
-  announceChange()
+  mutate(actor, { summary: `${say('Chart view')}: ${v.name}` }, (c) => { c.insert('views', { id, name: v.name, scope: v.scope, focusId: v.focusId, collapsed: JSON.stringify(v.collapsed), pins: JSON.stringify(v.pins ?? {}), createdBy: actor.userId, updatedAt: Date.now() }) })
   return { id }
 }
 
 export function deleteView(actor: Actor, id: string) {
   requireRole(actor, 'editor')
   if (id === MAIN_VIEW) throw new OpError(400, 'the main chart cannot be deleted')
-  getDb().delete(schema.views).where(eq(schema.views.id, id)).run()
-  announceChange()
+  const row = getDb().select().from(schema.views).where(eq(schema.views.id, id)).get()
+  if (!row) return
+  mutate(actor, { summary: `${say('Delete')}: ${say('Chart view')} ${row.name}` }, (c) => c.remove('views', id))
 }
 
 /** One card at a time and read inside the write, so two people moving different cards both keep their change. */
-export function setPin(actor: Actor, viewId: string, input: unknown) {
-  requireRole(actor, 'editor')
-  const { personId, x } = pinInput.parse(input)
+function writePin(actor: Actor, viewId: string, personId: string, x: number | null) {
+  const db = getDb()
+  mutate(actor, { summary: `${say('Chart view')}: ${x === null ? say('Put the cards back in place') : say('The card moved. The family links did not change')}`, personIds: [personId], silentWhenUnchanged: true }, (c) => {
+    const row = db.select().from(schema.views).where(eq(schema.views.id, viewId)).get()
+    if (!row && viewId !== MAIN_VIEW) throw new OpError(404, `view ${viewId} not found`)
+    const pins = row ? (JSON.parse(row.pins) as Record<string, number>) : {}
+    if (x === null) delete pins[personId]
+    else pins[personId] = x
+    if (Object.keys(pins).length > MAX_PINS) throw new OpError(400, 'too many placed by hand')
+    if (row) c.update('views', viewId, { pins: JSON.stringify(pins), updatedAt: Date.now() })
+    else c.insert('views', { id: MAIN_VIEW, name: '', scope: 'all', focusId: null, collapsed: '[]', pins: JSON.stringify(pins), createdBy: actor.userId, updatedAt: Date.now() })
+  })
+}
+
+function pinQuietly(viewId: string, actor: Actor, personId: string, x: number | null) {
   const db = getDb()
   db.transaction(() => {
     const row = db.select().from(schema.views).where(eq(schema.views.id, viewId)).get()
@@ -70,14 +85,22 @@ export function setPin(actor: Actor, viewId: string, input: unknown) {
   announceChange()
 }
 
-export function clearPins(actor: Actor, viewId: string) {
+export function setPin(actor: Actor, viewId: string, input: unknown) {
   requireRole(actor, 'editor')
-  getDb().update(schema.views).set({ pins: '{}', updatedAt: Date.now() }).where(eq(schema.views.id, viewId)).run()
-  announceChange()
+  const { personId, x, quiet } = pinInput.parse(input)
+  if (quiet) return pinQuietly(viewId, actor, personId, x)
+  // Each pointer release is a distinct destination, even for the same card.
+  writePin(actor, viewId, personId, x)
 }
 
-// What an agent changes on the chart. The same rows as above, but written through the history, so each answer can be
-// taken back like any other edit (a hand on the screen moves a card without an entry).
+export function clearPins(actor: Actor, viewId: string) {
+  requireRole(actor, 'editor')
+  const row = getDb().select().from(schema.views).where(eq(schema.views.id, viewId)).get()
+  if (!row) return
+  mutate(actor, { summary: `${say('Chart view')}: ${say('Put the cards back in place')}`, silentWhenUnchanged: true }, (c) => { if (row.pins !== '{}') c.update('views', viewId, { pins: '{}', updatedAt: Date.now() }) })
+}
+
+// What an agent changes on the chart: the same rows, with the checks an agent's input needs.
 const MAX_X = 100_000
 
 /** What a viewer may be told about a view: no card hidden from them, and no name that could say who. */
@@ -115,16 +138,7 @@ export function agentPinCard(actor: Actor, viewId: string, personId: string, x: 
   if (x !== null && (!Number.isFinite(x) || Math.abs(x) > MAX_X)) throw new OpError(400, `x must be a number between -${MAX_X} and ${MAX_X}`)
   const db = getDb()
   if (!db.select({ id: schema.persons.id }).from(schema.persons).where(eq(schema.persons.id, personId)).get()) throw new OpError(404, `person ${personId} not found`)
-  mutate(actor, { summary: `${say('Chart view')}: ${x === null ? say('Put the cards back in place') : say('The card moved. The family links did not change')}`, personIds: [personId], silentWhenUnchanged: true }, (c) => {
-    const row = db.select().from(schema.views).where(eq(schema.views.id, viewId)).get()
-    if (!row && viewId !== MAIN_VIEW) throw new OpError(404, `view ${viewId} not found`)
-    const pins = row ? (JSON.parse(row.pins) as Record<string, number>) : {}
-    if (x === null) delete pins[personId]
-    else pins[personId] = x
-    if (Object.keys(pins).length > MAX_PINS) throw new OpError(400, 'too many placed by hand')
-    if (row) c.update('views', viewId, { pins: JSON.stringify(pins), updatedAt: Date.now() })
-    else c.insert('views', { id: MAIN_VIEW, name: '', scope: 'all', focusId: null, collapsed: '[]', pins: JSON.stringify(pins), createdBy: actor.userId, updatedAt: Date.now() })
-  })
+  writePin(actor, viewId, personId, x)
 }
 
 export function agentClearPins(actor: Actor, viewId: string) {

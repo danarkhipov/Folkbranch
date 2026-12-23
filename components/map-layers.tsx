@@ -12,7 +12,7 @@ import { SwitchRow } from '@/components/ui/switch'
 import { SHELL_ID } from '@/lib/app-box'
 import { api, useApp } from '@/lib/client'
 import type { ChronicleSwitches } from '@/lib/chronicle'
-import { GLYPH } from '@/lib/map-glyphs'
+import { glyphSvg } from '@/lib/map-glyphs'
 import { isChanged, KINDS, resetLayers, setLayers, useLayers } from '@/lib/map-layers'
 import type { EventKind } from '@/lib/map-timeline'
 import { useLegendOpen } from '@/lib/legend-open'
@@ -39,14 +39,14 @@ export function MapLayers({ phone }: { phone: boolean }) {
     setTopPad(Math.max(8, Math.ceil((shell?.top ?? 0) + 8)))
   }
   return (
-    <Popover onOpenChange={(open) => { if (open) measureTop() }}>
+    <Popover surface="view" onOpenChange={(open) => { if (open) measureTop() }}>
       <PopoverTrigger asChild>
         <Button type="button" variant="bar" className="relative" aria-label={t('Map layers')} title={changed ? t('Map layers: something is turned off') : t('Map layers')}>
           <Layers size={16} />
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side={phone ? "bottom" : "left"} align="start" collisionPadding={{ top: topPad, bottom: 12, left: 8, right: 8 }} className="map-key max-h-[min(68dvh,var(--radix-popover-content-available-height),calc(100dvh-24px))] w-72 max-w-[min(calc(var(--app-w)-72px),calc(100vw-24px))] overflow-y-auto overscroll-contain p-3 pt-0 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="start" collisionPadding={{ top: topPad, bottom: 12, left: 8, right: 8 }} className="map-key max-h-[min(calc(var(--app-h)*.68),var(--radix-popover-content-available-height),calc(var(--app-h)-24px))] w-72 max-w-[min(calc(var(--app-w)-72px),calc(100vw-24px))] overflow-y-auto overscroll-contain p-3 pt-0 text-sm">
         {/* The title and the way out stay in view while the rows scroll: a phone has no click outside to close by. */}
         <div className="sticky top-0 z-10 -mx-3 mb-1 flex items-center justify-between gap-2 bg-popover px-3 pb-1 pt-2">
           <h3 className="font-serif text-base text-ink">{t('Map layers')}</h3>
@@ -72,7 +72,7 @@ export function MapLayers({ phone }: { phone: boolean }) {
               <li key={k}>
                 <Button variant="bare" type="button" role="checkbox" aria-checked={on} disabled={last} title={last ? t('At least one kind must stay on') : undefined} onClick={() => toggleKind(k)} className={`flex w-full items-center gap-2 py-1.5 text-left ${last ? 'opacity-60' : ''}`}>
                   <CheckMark checked={on} />
-                  <b className="map-key-glyph" aria-hidden>{GLYPH[k]}</b>
+                  <b className="map-key-glyph" aria-hidden dangerouslySetInnerHTML={{ __html: glyphSvg(k) }} />
                   <span className={on ? 'text-ink' : 'text-ink-soft'}>{t(KIND_TEXT[k])}</span>
                 </Button>
               </li>
@@ -97,7 +97,7 @@ export function MapLegend() {
     <LegendPanel open={open} view="map" className="map-legend !z-[15]" summary={t('What the marks on the map mean')}>
       {layers.events && (
         <LegendGroup title={t('Places')}>
-          {kinds.map((k) => <LegendRow key={k} mark={<b className="map-key-glyph" aria-hidden>{GLYPH[k]}</b>} label={t(KIND_TEXT[k])} />)}
+          {kinds.map((k) => <LegendRow key={k} mark={<b className="map-key-glyph" aria-hidden dangerouslySetInnerHTML={{ __html: glyphSvg(k) }} />} label={t(KIND_TEXT[k])} />)}
         </LegendGroup>
       )}
       <LegendGroup title={t('Lines and people')}>

@@ -27,6 +27,8 @@ const config: NextConfig = {
   // The About card's version and website, read from package.json once, at build time.
   env: { NEXT_PUBLIC_FOLKBRANCH_ABOUT: JSON.stringify(buildAbout(process.cwd())), NEXT_PUBLIC_FOLKBRANCH_BUILD: BUILD },
   deploymentId: BUILD.replace(/[^a-zA-Z0-9_-]/g, '-'),
+  // Fewer round trips on high-latency connections (11 initial scripts instead of 31 on the chart).
+  experimental: { turbopackChunking: { minChunkSize: 180000, maxMergeChunkSize: 400000, maxChunkSize: 600000 } },
   poweredByHeader: false,
   output: 'standalone',
   devIndicators: false,

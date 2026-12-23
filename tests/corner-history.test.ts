@@ -274,3 +274,21 @@ describe('replacing the whole tree and taking it back', () => {
     expect(getDb().select().from(schema.user).where(eq(schema.user.id, 'u-replace')).get()!.personId).toBe(p.id)
   })
 })
+
+it('shows the first and last paragraph of a burst only to editors and keeps it one undo step', () => {
+  const p = people.createPerson(owner, { givenName: 'Анна', deathDate: '1950' })
+  const page = pages.createPage(owner, { personId: p.id, title: 'Биография' })
+  const write = (actor: Actor, text: string) => pages.updatePage(actor, page.id, { content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+  write(owner, 'Начало')
+  write(editor, 'Черновик')
+  const id = lastId()
+  write(editor, 'Итог')
+  expect(listHistory(owner, 10, p.id)[0]).toMatchObject({ id, pageId: page.id, details: [{ before: 'Начало', after: 'Итог' }] })
+  const publicEntry = listHistory({ ...editor, role: 'reader' }, 10, p.id)[0]
+  expect(publicEntry.id).toBe(id)
+  expect(publicEntry).not.toHaveProperty('details')
+  expect(publicEntry).not.toHaveProperty('pageId')
+  expect(JSON.stringify(publicEntry)).not.toMatch(/Начало|Черновик|Итог/)
+  undo(owner, id, 'Отменено')
+  expect(getDb().select().from(schema.pages).where(eq(schema.pages.id, page.id)).get()!.content).toContain('Начало')
+})

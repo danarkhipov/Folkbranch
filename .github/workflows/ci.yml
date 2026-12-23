@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FOLKBRANCH_TELEMETRY: 'off'
+
 # A new push to the same branch or pull request makes the older run pointless.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -121,24 +124,10 @@ jobs:
       - name: Installs with --server on the Linux people rent, and survives a reboot
         run: node tests/e2e/server-install.mjs
 
-  # Keep the required "ui" status stable across matrix changes.
+  # Run the full browser suite on the release Mac, with frame budgets measured in isolation.
   ui:
-    needs: ui-shard
-    if: always()
     runs-on: ubuntu-latest
-    steps:
-      - run: test "${{ needs.ui-shard.result }}" = success
-
-  ui-shard:
-    # The app as a person sees it, on an invented family: every browser check of tests/ui/checks.mjs, in eight shards that run at
-    # once, through `pnpm verify` (a failed check runs once more alone: a pass then is reported as flaky in the job summary, two
-    # failures fail the job). Playwright's own Chromium, cached. The screenshots and every check's log are kept.
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    timeout-minutes: 20
     env:
       FG_CHANNEL: bundled
     steps:
@@ -149,22 +138,15 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Cache Playwright's Chromium
-        id: browsers
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Playwright's Chromium and the libraries it needs
-        run: ${{ steps.browsers.outputs.cache-hit == 'true' && 'pnpm exec playwright-core install-deps chromium' || 'pnpm exec playwright-core install --with-deps chromium' }}
+      - run: pnpm exec playwright-core install --with-deps chromium
       - run: pnpm build
-      - name: Browser checks, shard ${{ matrix.shard }} of 8
-        run: pnpm verify --only ui --shard ${{ matrix.shard }}/8
+      - name: Smoke test the live channel, chart, saving and export
+        run: pnpm verify --only ui --ui smoke,layout,save-indicator,release-112
       - name: Keep the screenshots of every state it looked at
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: ui-screenshots-${{ matrix.shard }}
+          name: ui-screenshots
           path: ui-shots
           retention-days: 14
           if-no-files-found: ignore
@@ -172,7 +154,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
-          name: verify-logs-ui-${{ matrix.shard }}
+          name: verify-logs-ui
           path: .local/verify
           retention-days: 14
           if-no-files-found: ignore

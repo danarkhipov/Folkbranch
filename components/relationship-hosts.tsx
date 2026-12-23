@@ -1,11 +1,12 @@
 'use client'
-import dynamic from 'next/dynamic'
+import { lazyPart } from './lazy'
+import { FRAMES } from './window-frames'
 import { useSyncExternalStore } from 'react'
 import { openTieEditor, useOpenedTie } from './tie-controls'
 import type { LinkPanelOpen } from './link-panel'
 
-const TieEditor = dynamic(() => import('./genogram-ties').then(m => m.TieEditor))
-const LinkPanel = dynamic(() => import('./link-panel').then(m => m.LinkPanel))
+const TieEditor = lazyPart(() => import('./genogram-ties').then(m => m.TieEditor), { rank: 18, name: 'tie', frame: FRAMES.tie })
+const LinkPanel = lazyPart(() => import('./link-panel').then(m => m.LinkPanel), { rank: 19, name: 'tie', frame: 'none' })
 
 /** The one place the relationship editor is shown: mounted once in the app. */
 export function TieEditorHost() {

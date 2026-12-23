@@ -1,8 +1,11 @@
 import { genogramRoutes } from './shared-genogram'
+import { createHash } from 'node:crypto'
+import { lookRoutes } from './shared-look'
 import { z } from 'zod'
 import { DATE_FORMATS } from '@/lib/dates-format'
 import { setFocus } from '@/lib/live'
-import { OpError } from '@/lib/ops/core'
+import { OpError, requireRole } from '@/lib/ops/core'
+import { avatarSize } from '@/lib/avatar-sizes'
 import * as media from '@/lib/ops/media'
 import { mergePeople, previewMerge } from '@/lib/ops/merge-people'
 import { duplicateRoutes } from './shared-discovery'
@@ -11,7 +14,7 @@ import * as people from '@/lib/ops/people'
 import * as settings from '@/lib/ops/settings'
 import { viewRoutes } from './shared-views'
 import * as places from '@/lib/ops/places'
-import { applyPointGuess, placePointGuesses } from '@/lib/ops/place-guesses'
+import { applyPointGuess, loadGazetteer, placePointGuesses } from '@/lib/ops/place-guesses'
 import { getContacts, saveContacts } from '@/lib/ops/contacts'
 import { get, human, op, open, type Route } from '../router'
 
@@ -21,9 +24,10 @@ export const familyRoutes: Route[] = [
   human('PUT', 'places/:id', 'Change a place', async ({ actor, params, body }) => places.savePlace(actor, params.id, await body())),
   human('DELETE', 'places/:id', 'Delete a place; what was inside it moves up', ({ actor, params }) => places.deletePlace(actor, params.id)),
   human('POST', 'places/:id/merge', 'Merge another record of the same place into this one', async ({ actor, params, body }) => places.mergePlaces(actor, params.id, String(((await body()) as { from?: unknown })?.from ?? ''))),
-  get('place-guesses', 'Places without a map point, each with up to three candidates from the GeoNames extract shipped with the app (matched on this server; editors only)', ({ actor }) => placePointGuesses(actor)),
-  human('POST', 'place-guesses', 'Set a place\'s point from a GeoNames candidate: { placeId or text, geonameId }', async ({ actor, body }) => applyPointGuess(actor, await body())),
+  get('place-guesses', 'Places without a map point, each with up to three candidates from the GeoNames extract shipped with the app (matched on this server; editors only)', async ({ actor }) => { requireRole(actor, 'editor'); await loadGazetteer(); return placePointGuesses(actor) }),
+  human('POST', 'place-guesses', 'Set a place\'s point from a GeoNames candidate: { placeId or text, geonameId }', async ({ actor, body }) => { requireRole(actor, 'editor'); await loadGazetteer(); return applyPointGuess(actor, await body()) }),
   ...genogramRoutes,
+  ...lookRoutes,
   op('PUT', 'tie-kinds/:id', 'set_tie_kind_hidden', ({ params }, b) => ({ ...b, id: params.id })),
   open('repositories', 'Archives and other places sources are kept', ({ actor }) => places.listRepositories(actor)),
   human('POST', 'repositories', 'Add an archive', async ({ actor, body }) => places.saveRepository(actor, null, await body())),
@@ -55,13 +59,47 @@ export const familyRoutes: Route[] = [
   op('POST', 'persons', 'create_person'),
   op('PATCH', 'persons/:id', 'update_person', ({ params }, { seen, ...patch }) => ({ id: params.id, patch, seen })),
   op('DELETE', 'persons/:id', 'delete_person', ({ params }) => ({ id: params.id })),
-  open('persons/:id/avatar', 'Avatar image', async ({ actor, params, req }) => {
+  open('persons/:id/avatar', 'Avatar image; s=32, 64, 128, 256 or 512 for its size in px, tone=past for the quieter colours of those who have died', async ({ actor, params, query, req }) => {
     const p = people.getPersonRow(params.id)
+    // The same check for every size: a copy already cut is never given to someone who may not see the photo.
     if (people.hiddenFor(actor, p) || !p.avatarMediaId || !media.canSeeMedia(actor, p.avatarMediaId)) throw new OpError(404, 'no avatar')
     // Asked about each time, like photos: see media/:id/file.
-    const etag = `"${p.avatarMediaId}-${p.updatedAt}"`
-    if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'private, no-cache' } })
-    return new Response(new Uint8Array(await media.readAvatar(p.avatarMediaId, p.avatarCrop)), { headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-cache', ETag: etag } })
+    const size = avatarSize(query.get('s'))
+    const past = query.get('tone') === 'past'
+    const accept = req.headers.get('accept') ?? ''
+    // Only a browser that names the pictures it reads, and WebP not among them, is given JPEG.
+    const format = /image\/(?!webp)/.test(accept) && !accept.includes('image/webp') ? 'jpeg' : 'webp'
+    const etag = `"${p.avatarMediaId}-${p.updatedAt}${size ? `-${size}` : ''}${past ? '-past' : ''}${format === 'jpeg' ? '-j' : ''}"`
+    const headers = { 'Cache-Control': 'private, no-cache', Vary: 'Accept', ETag: etag }
+    if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers })
+    return new Response(new Uint8Array(await media.readAvatar(p.avatarMediaId, p.avatarCrop, size, format, past)), { headers: { ...headers, 'Content-Type': `image/${format}` } })
+  }),
+  // Many portraits in one answer, for the chart: a request each, on a slow line, waited a round trip per six. The same check and
+  // the same copies as one by one; tone=past for those who have died, by the archive. The answer: a 4-byte length, the index in
+  // JSON ([[id, bytes], …], in the order asked, only those this person may see), then the pictures one after another.
+  open('avatars', 'Avatar images of many people at once; s=32, 64, 128, 256 or 512, ids=comma-separated (at most 400)', async ({ actor, query, req }) => {
+    const size = avatarSize(query.get('s'))
+    if (!size) throw new OpError(400, 's is one of 32, 64, 128, 256, 512')
+    const ids = [...new Set((query.get('ids') ?? '').split(',').filter(Boolean))]
+    if (!ids.length || ids.length > 400) throw new OpError(400, 'ids: 1 to 400')
+    const accept = req.headers.get('accept') ?? ''
+    const format = /image\/(?!webp)/.test(accept) && !accept.includes('image/webp') ? 'jpeg' : 'webp'
+    const rows = ids.flatMap((id) => {
+      let p: ReturnType<typeof people.getPersonRow> | undefined
+      try { p = people.getPersonRow(id) } catch { p = undefined }
+      return p && !people.hiddenFor(actor, p) && p.avatarMediaId && media.canSeeMedia(actor, p.avatarMediaId) ? [p] : []
+    })
+    const etag = `"pack-${createHash('sha1').update(rows.map((p) => `${p.id}:${p.avatarMediaId}:${p.updatedAt}:${p.living ? 1 : 0}`).join(',')).digest('hex').slice(0, 20)}-${size}${format === 'jpeg' ? '-j' : ''}"`
+    const headers = { 'Cache-Control': 'private, no-cache', Vary: 'Accept', ETag: etag }
+    if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers })
+    // One picture that cannot be read leaves only itself out (the page asks for it alone, and is told why), not the whole answer.
+    const read = await Promise.all(rows.map((p) => media.readAvatar(p.avatarMediaId!, p.avatarCrop, size, format, !p.living).catch(() => null)))
+    const kept = rows.flatMap((p, i) => (read[i] ? [[p, read[i]!] as const] : []))
+    const parts = kept.map(([, b]) => b)
+    const index = new TextEncoder().encode(JSON.stringify(kept.map(([p], i) => [p.id, parts[i].length])))
+    const head = new Uint8Array(4)
+    new DataView(head.buffer).setUint32(0, index.length)
+    return new Response(new Blob([head, index, ...parts.map((b) => new Uint8Array(b))]), { headers: { ...headers, 'Content-Type': 'application/octet-stream', 'X-Avatar-Format': format } })
   }),
   op('PUT', 'persons/:id/avatar', 'set_avatar', ({ params }, b) => ({ ...b, personId: params.id })),
   open('persons/:id/pages', 'Pages about a person', ({ actor, params }) => pages.listPages(actor, params.id)),

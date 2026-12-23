@@ -62,8 +62,18 @@ export function decorateBlocks<T>(blocks: T[]): T[] {
   return blocks.map((block) => {
     const b = block as Record<string, any>
     const next = { ...b }
-    if (Array.isArray(b.content)) next.content = decorateInline(b.content)
-    else if (b.content?.type === 'tableContent') next.content = { ...b.content, rows: b.content.rows.map((r: { cells: any[] }) => ({ ...r, cells: r.cells.map((c) => (Array.isArray(c) ? decorateInline(c) : { ...c, content: decorateInline(c.content ?? []) })) })) }
+    if (b.type !== 'codeBlock' && Array.isArray(b.content)) next.content = decorateInline(b.content)
+    else if (b.content?.type === 'tableContent') {
+      const rows = b.content.rows.map((r: { cells: any[] }) => {
+        const cells = r.cells.map((c) => {
+          if (typeof c === 'string') return c
+          if (Array.isArray(c)) return decorateInline(c)
+          return Array.isArray(c.content) ? { ...c, content: decorateInline(c.content) } : c
+        })
+        return { ...r, cells }
+      })
+      next.content = { ...b.content, rows }
+    }
     if (Array.isArray(b.children)) next.children = decorateBlocks(b.children)
     return next as T
   })

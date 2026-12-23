@@ -29,7 +29,7 @@ export function SuggestDialog({ person, onClose }: { person: Person; onClose: ()
   const [error, setError] = useState('')
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-lg max-h-[calc(100dvh-32px)] overflow-auto">
+      <DialogContent className="max-w-lg max-h-[calc(var(--app-h)-32px)] overflow-auto">
         <DialogTitle className="font-serif text-lg font-medium">{t('Suggest a correction')}: {personName(person)}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault()

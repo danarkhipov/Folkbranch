@@ -8,6 +8,7 @@ import { lifeYears, personName, yearOf, type ClaimField, type Person } from '../
 import { Actor, newId, OpError } from './core'
 import { markerInput } from './genogram'
 import * as people from './people'
+import { getPage } from './pages'
 import { tell } from './app-config'
 import { assertAgentKeepsVisibility } from './privacy'
 
@@ -25,7 +26,7 @@ export const personInput = z.object({
     date: z.string().max(60), place: z.string().max(120), placeId: z.string().max(40).nullable().optional(), note: z.string().max(800), source: z.string().max(300).optional(),
     fields: z.record(z.string().max(40), z.string().max(200)).optional(),
     people: z.array(z.object({ personId: z.string().max(40).nullable(), name: z.string().max(120), role: z.string().max(60) })).max(20).optional(),
-  })).max(100),
+  })).max(1000),
   sources: z.array(z.object({
     title: z.string().max(200).describe('Archive, book or who told it'), ref: z.string().max(120).describe('Fond, inventory, file'),
     page: z.string().max(40), url: z.string().max(500), id: z.string().max(40).optional(),
@@ -44,10 +45,17 @@ export const personInput = z.object({
 
 export const claimField = z.enum(['birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'givenName', 'patronymic', 'surname', 'maidenName'])
 
+const factShape = personInput.shape.facts.unwrap().element.shape
+export const factDetails = {
+  fields: factShape.fields.describe('Extra fields by stored key, e.g. Часть and Звание for Воинская служба'),
+  people: factShape.people.describe('Participants with role and name. Use a card id from search_people or null for a name only.'),
+}
+
 export const sourceInput = z.object({
   title: z.string().min(1).max(200).describe('Archive, book or who told it'), ref: z.string().max(120).optional().describe('Fond, inventory, file'),
   page: z.string().max(40).optional(), url: z.string().max(500).optional(),
   reliability: z.enum(['original', 'copy', 'transcript', 'witness', 'hearsay', 'guess']).default('copy'),
+  ...personInput.shape.sources.unwrap().element.pick({ record: true, date: true, transcription: true }).shape,
   repositoryId: z.string().max(40).optional().describe('The archive this source is kept in: an id from list_archives'),
 })
 
@@ -58,7 +66,7 @@ export const relationType = z.enum(['father', 'mother', 'son', 'daughter', 'spou
 // Links to place records are not offered either: a model names the right one by writing what it belongs to
 // ("Ivanovka, Tver Governorate"), the server links it, and the tools stay small.
 const notForAgents = { claims: true, sources: true, keepPrivate: true, noChildren: true, neverMarried: true, birthPlaceId: true, deathPlaceId: true, markers: true } as const
-const agentFacts = personInput.shape.facts.unwrap().element.omit({ placeId: true, fields: true, people: true }).array().max(100).optional()
+const agentFacts = personInput.shape.facts.unwrap().element.omit({ placeId: true }).array().max(100).optional()
 export const agentCreate = personInput.omit(notForAgents).extend({ facts: agentFacts }).strict()
 
 export const agentPatch = personInput.omit(notForAgents).extend({ facts: agentFacts.describe('Replaces the whole list: include the facts to keep. To add one fact, use add_fact.') }).strict()
@@ -69,7 +77,7 @@ export const updatePersonInput = z.object({ id: z.string(), patch: personInput, 
 
 export const box = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), w: z.number().min(0).max(1), h: z.number().min(0).max(1) })
 
-export const blocks = z.array(z.record(z.string(), z.unknown()))
+export const blocks = z.array(z.record(z.string(), z.unknown())).describe('BlockNote blocks: type paragraph, heading (props.level 1–3), bulletListItem, numberedListItem, checkListItem, toggleListItem (children), quote, codeBlock (props.language), divider, image, table or pageLink (props.pageId). Read get_page raw before editing to preserve structure.')
 
 export const markdown = z.string().describe('Page text in Markdown. Mention a person as [@Name](person:ID), a photo as ![caption](/api/v1/media/ID/file?size=medium). End a paragraph with [not verified](unverified:) to mark it unverified, or cite a source of the person as [label](source:SOURCE_ID).')
 export const createPageInput = z.object({ personId: z.string(), title: z.string().optional(), parentPageId: z.string().nullish(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional() })
@@ -286,7 +294,7 @@ function assertSafeBlocks(actor: Actor, content: unknown) {
 }
 
 /** A mention names a person who is in the archive and a citation a source that is on some card: a link to nothing is refused in words. Ids a draft has yet to create (tmp_) are checked when it is applied. */
-function assertLinksExist(content: unknown) {
+function pageLinks(content: unknown) {
   const people = new Set<string>(), sources = new Set<string>()
   const walk = (n: unknown) => {
     if (Array.isArray(n)) return n.forEach(walk)
@@ -298,22 +306,30 @@ function assertLinksExist(content: unknown) {
     Object.values(o).forEach(walk)
   }
   walk(content)
+  return { people, sources }
+}
+
+function assertLinksExist(actor: Actor, content: unknown, pageId?: string) {
+  const { people, sources } = pageLinks(content)
+  // A deleted source or person must not lock a page. Only grandfather references on this very page.
+  let previous: ReturnType<typeof pageLinks> | undefined
+  const existing = () => previous ??= pageLinks(pageId && !isTemp(pageId) ? JSON.parse(getPage(actor, pageId).content) : [])
   if (people.size) {
     const known = new Set(getDb().select({ id: schema.persons.id }).from(schema.persons).where(inArray(schema.persons.id, [...people])).all().map((r) => r.id))
-    const missing = [...people].find((id) => !known.has(id))
+    const missing = [...people].find((id) => !known.has(id) && !existing().people.has(id))
     if (missing) throw new OpError(404, `person ${missing} not found: mention only people in the archive, as [@Name](person:ID) with an id from search_people`)
   }
   if (sources.size) {
     const known = new Set(getDb().select({ sources: schema.persons.sources }).from(schema.persons).all().flatMap((r) => (JSON.parse(r.sources ?? '[]') as { id?: string }[]).map((x) => x.id)))
-    const missing = [...sources].find((id) => !known.has(id))
+    const missing = [...sources].find((id) => !known.has(id) && !existing().sources.has(id))
     if (missing) throw new OpError(404, `source ${missing} not found: cite a source of the person as [label](source:ID) with an id from get_person (sources), or add it with add_source first`)
   }
 }
 
-export function pageContent(actor: Actor, args: { markdown?: string; content?: unknown[] }) {
+export function pageContent(actor: Actor, args: { id?: string; markdown?: string; content?: unknown[] }) {
   const { markdown: md, ...rest } = args
   const content = md !== undefined ? markdownToBlocks(md) : args.content
-  if (content !== undefined) { assertSafeBlocks(actor, content); assertLinksExist(content) }
+  if (content !== undefined) { assertSafeBlocks(actor, content); assertLinksExist(actor, content, args.id) }
   return { ...rest, ...(content !== undefined ? { content } : {}) }
 }
 

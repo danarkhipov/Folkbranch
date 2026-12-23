@@ -9,6 +9,7 @@ import { demoOn } from '@/lib/demo-mode'
 import { DemoShell } from '@/components/demo-banner'
 import { updateUrl } from '@/lib/site-version'
 import { LOADER_CSS } from '@/components/ui/loader-css'
+import { PROGRESS_CSS, PROGRESS_JS } from '@/components/ui/loader-progress'
 
 export const metadata: Metadata = { title: 'Folkbranch', applicationName: 'Folkbranch', robots: { index: false, follow: false } }
 export const viewport: Viewport = { themeColor: '#f7f3ea' }
@@ -24,7 +25,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head>
         {/* Where the About card's "Check for updates" asks: empty hides the button (a public demo, an install with no outside access). */}
         <meta name="folkbranch-update-url" content={demoOn() ? '' : updateUrl()} />
-        <style id="fb-loader-css" dangerouslySetInnerHTML={{ __html: LOADER_CSS }} /></head>
+        <style id="fb-loader-css" dangerouslySetInnerHTML={{ __html: LOADER_CSS }} />
+        {/* And how far the opening has come: counted from the first frame, while the app's own files are still on their way. */}
+        <style id="fb-progress-css" dangerouslySetInnerHTML={{ __html: PROGRESS_CSS }} />
+        <script id="fb-progress-js" dangerouslySetInnerHTML={{ __html: PROGRESS_JS }} /></head>
       <body spellCheck={false}><Providers>{demoOn() ? <DemoShell lang={lang}>{children}</DemoShell> : children}</Providers></body>
     </html>
   )

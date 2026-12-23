@@ -203,7 +203,9 @@ export function planPicture(i: { layout: Layout; persons: Map<string, Person>; m
   const size = PICTURE_SIZE[i.legendSize]
   const bare: PicturePlan = { width: cw0, height: bh, chartAt: { x: slack, y: 0 }, legend: null, legendBox: null, placement: 'none' }
   if (!i.model || i.placement === 'none') return bare
-  const side: Side = i.placement === 'auto' || i.placement === 'corner' ? (bw >= bh * 1.3 ? 'bottom' : 'right') : i.placement
+  const automatic = i.placement === 'auto' || i.placement === 'corner'
+  // Keep a horizontal family broad and put its key underneath; give a tall family its width back by using the right side.
+  const side: Side = automatic ? (bw >= bh ? 'bottom' : 'right') : i.placement as Side
   if (i.placement === 'corner') {
     const laid = packLegend(i.model, { size, fit: 'width', limit: cw0 * 0.42, measure: i.measure })
     if (laid) {
@@ -216,15 +218,14 @@ export function planPicture(i: { layout: Layout; persons: Map<string, Person>; m
   const vertical = side === 'left' || side === 'right'
   const laid = packLegend(i.model, vertical ? { size, fit: 'height', limit: Math.max(bh, 380), measure: i.measure } : { size, fit: 'width', limit: cw0, measure: i.measure })
   if (!laid) return bare
-  const real: Side = side
   if (vertical) {
     const ch = Math.max(bh, laid.height), cw = cw0 + laid.width + PICTURE_GAP
-    const chartX = real === 'left' ? laid.width + PICTURE_GAP + slack : slack
-    return { width: cw, height: ch, chartAt: { x: chartX, y: (ch - bh) / 2 }, legend: laid, legendBox: { x: real === 'left' ? 0 : cw0 + PICTURE_GAP, y: (ch - laid.height) / 2, w: laid.width, h: laid.height }, placement: real }
+    const chartX = side === 'left' ? laid.width + PICTURE_GAP + slack : slack
+    return { width: cw, height: ch, chartAt: { x: chartX, y: (ch - bh) / 2 }, legend: laid, legendBox: { x: side === 'left' ? 0 : cw0 + PICTURE_GAP, y: (ch - laid.height) / 2, w: laid.width, h: laid.height }, placement: side }
   }
   const cw = Math.max(cw0, laid.width), ch = bh + laid.height + PICTURE_GAP
-  const chartY = real === 'top' ? laid.height + PICTURE_GAP : 0
-  return { width: cw, height: ch, chartAt: { x: (cw - bw) / 2, y: chartY }, legend: laid, legendBox: { x: (cw - laid.width) / 2, y: real === 'top' ? 0 : bh + PICTURE_GAP, w: laid.width, h: laid.height }, placement: real }
+  const chartY = side === 'top' ? laid.height + PICTURE_GAP : 0
+  return { width: cw, height: ch, chartAt: { x: (cw - bw) / 2, y: chartY }, legend: laid, legendBox: { x: (cw - laid.width) / 2, y: side === 'top' ? 0 : bh + PICTURE_GAP, w: laid.width, h: laid.height }, placement: side }
 }
 
 /** Height kept at the top of the page for the title block, on the same steps as the margins. */

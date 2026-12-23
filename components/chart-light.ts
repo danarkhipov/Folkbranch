@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
 import type { Layout } from '@/lib/graph/layout'
+import { lineageFlow } from '@/lib/graph/lineage-flow'
 import { useApp } from '@/lib/client'
 import { lineageOf, nearFamily } from '@/lib/graph/select'
 import { pairKey, type LightMode } from './graph-parts'
@@ -44,6 +45,8 @@ export function useChartLight(layout: Layout, pathIds: string[] | null, groupIds
     else if (familyActive) layout.edges.filter((e) => e.familyKey === hoverFamily).forEach((e) => e.parentIds.forEach((p) => out.add(pairKey(p, e.childId))))
     return out
   }, [kin, pathIds, lineage, hoverKin, hoverId, familyActive, hoverFamily, layout])
+  const source = pathIds ? null : focusId ?? (lineage && hoverId)
+  const wave = useMemo(() => source ? lineageFlow(layout, source, hotPairs) : null, [layout, source, hotPairs])
   const lightMode: LightMode = pathIds || kin || lineage ? 'pairs' : hoverKin || familyActive || groupIds ? 'both-ends' : 'none'
   const active = useMemo(() => (pathIds ? new Set(pathIds) : kin ? new Set([focusId!, ...kin.keys()]) : lineage ? new Set([...lineage.depth.keys(), ...(hoverKin?.keys() ?? [])]) : hoverKin ? new Set([hoverId!, ...hoverKin.keys()]) : familyActive ?? groupIds), [pathIds, kin, focusId, lineage, hoverKin, hoverId, familyActive, groupIds])
   /** With several marriages, say which one a child comes from. */
@@ -55,5 +58,5 @@ export function useChartLight(layout: Layout, pathIds: string[] | null, groupIds
   }
   const fromMe = useMemo(() => (me.personId && byId.has(me.personId) && !focusId && !pathIds ? family.relatives(me.personId, lang) : null), [me.personId, focusId, pathIds, family, lang, byId])
 
-  return { kin, near: hoverKin, wave: lineage, fromMe, active, hotPairs, lightMode, childNote, hoverSoon, setHoverId, setHoverFamily }
+  return { kin, near: hoverKin, wave, fromMe, active, hotPairs, lightMode, childNote, hoverSoon, setHoverId, setHoverFamily }
 }

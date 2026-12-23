@@ -49,7 +49,14 @@ function spanish(text) {
   if (!value) throw new Error('Missing Spanish release translation: ' + text)
   return value
 }
+const catalan = JSON.parse(readFileSync(path.join(root, 'scripts/landing-releases-ca.json'), 'utf8'))
 const LANGS = {
+  ca: {
+    dir: 'ca/', locale: 'ca-ES', html: 'ca', title: 'Historial de canvis de Folkbranch',
+    description: 'Novetats de cada versió de Folkbranch amb exemples, dates de publicació i enllaços a les instruccions per actualitzar a GitHub.',
+    kicker: 'Historial de canvis', h1: 'Novetats de Folkbranch', lead: 'Busca la teva versió i consulta els canvis. Abans d’actualitzar, desa una còpia completa de l’arxiu.',
+    crumb: 'Inici', crumbs: 'Fil d’Ariadna',
+  },
   es: {
     dir: 'es/', locale: 'es-ES', html: 'es', title: 'Historial de cambios de Folkbranch: novedades de cada versión',
     description: 'Novedades de Folkbranch con ejemplos, fechas de publicación y enlaces a instrucciones de actualización en GitHub.',
@@ -68,29 +75,48 @@ const LANGS = {
   },
 }
 
+// Use the same opening sections as the localized release notes, up to the upgrade instructions.
+function releaseDetails(version, lang, summary) {
+  if (version !== '1.12.0') return `<p>${esc(summary)}</p>`
+  const notes = readFileSync(path.join(root, 'docs/releases', version, lang + '.md'), 'utf8')
+  return notes.split(/^### /m).slice(1, 4).map((section) => {
+    const [title, ...blocks] = section.trim().split('\n\n')
+    const content = blocks.map((block) => block.startsWith('- ')
+      ? `<ul>${block.slice(2).split('\n- ').map((line) => `<li>${inline(line)}</li>`).join('')}</ul>`
+      : `<p>${inline(block)}</p>`)
+    return [`<h3>${esc(title)}</h3>`, ...content].join('\n')
+  }).join('\n')
+}
+
 function page(lang, sections) {
   const L = LANGS[lang]
-  const tpl = readFileSync(path.join(site, L.dir, 'privacy/index.html'), 'utf8')
+  const tpl = readFileSync(path.join(site, lang === 'ca' ? '' : L.dir, 'privacy/index.html'), 'utf8')
   const style = '<link rel="stylesheet" href="/assets/guides.css">'
   const fonts = [...tpl.matchAll(/<link rel="preload"[^>]*>/g)].map((m) => m[0]).join('\n')
   const cover = /<meta property="og:image" content="([^"]+)">/.exec(tpl)[1]
-  const header = /<header class="top">[\s\S]*?<\/header>/.exec(tpl)[0]
-  const footer = /<footer>[\s\S]*?<\/footer>/.exec(tpl)[0]
-  const toOther = (h) => h.replace(lang === 'en' ? /href="\/ru\/privacy\/"/g : /href="\/privacy\/"/g, `href="${lang === 'en' ? '/ru/' : '/'}changelog/"`)
+  let header = /<header class="top">[\s\S]*?<\/header>/.exec(tpl)[0]
+  let footer = /<footer>[\s\S]*?<\/footer>/.exec(tpl)[0]
+  if (lang === 'ca') {
+    const home = readFileSync(path.join(site, 'ca/index.html'), 'utf8')
+    const menu = home.match(/<details class="directory">.*?<\/details>/s)[0].replace(' aria-current="page"', '').replace('href="/ca/changelog/"', 'href="/ca/changelog/" aria-current="page"')
+    header = header.replace('href="/"', 'href="/ca/"').replace(/<nav class="nav" .*?<\/nav>/s, '').replace(/<details class="directory">.*?<\/details>/s, () => menu)
+    footer = home.match(/<footer>.*?<\/footer>/s)[0]
+  }
+  const toOther = (h) => lang === 'ca' ? h : h.replace(lang === 'en' ? /href="\/ru\/privacy\/"/g : /href="\/privacy\/"/g, `href="${lang === 'en' ? '/ru/' : '/'}changelog/"`)
   const url = `${SITE}/${L.dir}changelog/`
   const fmt = new Intl.DateTimeFormat(L.locale, { dateStyle: 'long', timeZone: 'UTC' })
   const body = sections.map((s) => {
     const id = `v${s.version.replace(/\./g, '-')}`
     const entry = highlights[s.version]
     if (!entry) throw new Error('Add English and Russian release highlights for ' + s.version)
-    const [heading, summary] = lang === 'es' ? entry.slice(1, 3).map(spanish) : lang === 'ru' ? entry.slice(1, 3) : entry.slice(3)
+    const [heading, summary] = lang === 'ca' ? catalan[s.version] : lang === 'es' ? entry.slice(1, 3).map(spanish) : lang === 'ru' ? entry.slice(1, 3) : entry.slice(3)
     const date = fmt.format(new Date(`${s.date}T12:00:00Z`))
     return `<section class="release" id="${id}">
 <div class="when"><a href="#${id}">${icon(entry[0])}v${s.version}</a><time datetime="${s.date}">${date}</time></div>
 <h2>${esc(heading)}</h2>
 ${illustration(s.version)}
-<p>${esc(summary)}</p>
-<a class="release-link" href="https://github.com/danarkhipov/folkbranch/releases/tag/v${s.version}">${lang === 'ru' ? 'Версия' : lang === 'es' ? 'Versión' : 'Release'} ${s.version} ${lang === 'ru' ? 'на GitHub' : lang === 'es' ? 'en GitHub' : 'on GitHub'} <span aria-hidden="true">↗</span></a>
+${releaseDetails(s.version, lang, summary)}
+<a class="release-link" href="https://github.com/danarkhipov/folkbranch/releases/tag/v${s.version}">${lang === 'ru' ? 'Версия' : lang === 'es' ? 'Versión' : lang === 'ca' ? 'Versió' : 'Release'} ${s.version} ${lang === 'ru' ? 'на GitHub' : lang === 'es' ? 'en GitHub' : lang === 'ca' ? 'a GitHub' : 'on GitHub'}<span class="fb-ext" aria-hidden="true"></span></a>
 </section>`
   }).join('\n')
   const latest = sections[0]
@@ -109,6 +135,7 @@ ${illustration(s.version)}
 <meta name="description" content="${esc(L.description)}">
 <link rel="canonical" href="${url}">
 ${alt('en', `${SITE}/changelog/`)}
+${alt('ca', `${SITE}/ca/changelog/`)}
 ${alt('es', `${SITE}/es/changelog/`)}
 ${alt('ru', `${SITE}/ru/changelog/`)}
 ${alt('x-default', `${SITE}/changelog/`)}
@@ -132,7 +159,7 @@ ${style}
 <link rel="stylesheet" href="/assets/releases.css">
 </head>
 <body>
-<a class="skip" href="#main">${lang === 'en' ? 'Skip to content' : lang === 'es' ? 'Saltar al contenido' : 'Перейти к содержимому'}</a>
+<a class="skip" href="#main">${lang === 'en' ? 'Skip to content' : lang === 'es' ? 'Saltar al contenido' : lang === 'ca' ? 'Ves al contingut' : 'Перейти к содержимому'}</a>
 ${toOther(header).replace('href="/es/privacy/" aria-current="page"', 'href="/es/privacy/"').replace('href="/es/changelog/"', 'href="/es/changelog/" aria-current="page"')}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="${L.crumbs}"><ol><li><a href="/${L.dir}">${L.crumb}</a></li><li aria-current="page">${L.kicker}</li></ol></nav>
@@ -154,15 +181,15 @@ function sitemap(sections) {
   const file = path.join(site, 'sitemap.xml')
   let xml = readFileSync(file, 'utf8')
   const lastmod = sections[0]?.date ?? ''
-  const entry = (dir) => `  <url><loc>${SITE}/${dir}changelog/</loc><lastmod>${lastmod}</lastmod><xhtml:link rel="alternate" hreflang="en" href="${SITE}/changelog/"/><xhtml:link rel="alternate" hreflang="es" href="${SITE}/es/changelog/"/><xhtml:link rel="alternate" hreflang="ru" href="${SITE}/ru/changelog/"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/changelog/"/></url>\n`
-  xml = xml.replace(/  <url><loc>https:\/\/folkbranch\.com\/(?:(?:ru|es)\/)?changelog\/<\/loc>.*<\/url>\n/g, '')
-  return xml.replace('</urlset>', `${entry('')}${entry('es/')}${entry('ru/')}</urlset>`)
+  const entry = (dir) => `  <url><loc>${SITE}/${dir}changelog/</loc><lastmod>${lastmod}</lastmod><xhtml:link rel="alternate" hreflang="en" href="${SITE}/changelog/"/><xhtml:link rel="alternate" hreflang="ca" href="${SITE}/ca/changelog/"/><xhtml:link rel="alternate" hreflang="es" href="${SITE}/es/changelog/"/><xhtml:link rel="alternate" hreflang="ru" href="${SITE}/ru/changelog/"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/changelog/"/></url>\n`
+  xml = xml.replace(/  <url><loc>https:\/\/folkbranch\.com\/(?:(?:ru|es|ca)\/)?changelog\/<\/loc>.*<\/url>\n/g, '')
+  return xml.replace('</urlset>', `${entry('')}${entry('ca/')}${entry('es/')}${entry('ru/')}</urlset>`)
 }
 
 export function build() {
   const sections = parseChangelog(readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'))
   if (!sections.length) throw new Error('CHANGELOG.md has no released version')
-  return { 'es/changelog/index.html': addMenu(page('es', sections),'es/changelog/'), 'changelog/index.html': addMenu(page('en', sections),'changelog/'), 'ru/changelog/index.html': addMenu(page('ru', sections),'ru/changelog/'), 'sitemap.xml': sitemap(sections) }
+  return { 'ca/changelog/index.html': addMenu(page('ca', sections),'ca/changelog/'), 'es/changelog/index.html': addMenu(page('es', sections),'es/changelog/'), 'changelog/index.html': addMenu(page('en', sections),'changelog/'), 'ru/changelog/index.html': addMenu(page('ru', sections),'ru/changelog/'), 'sitemap.xml': sitemap(sections) }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

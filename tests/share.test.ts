@@ -1,3 +1,4 @@
+import { CHART_LOOK } from '../lib/release-flags'
 import { familyRoutes } from '../lib/api/routes/family'
 import { contentRoutes } from '../lib/api/routes/content'
 import { exchangeRoutes } from '../lib/api/routes/exchange'
@@ -37,7 +38,7 @@ describe('who a route lets in with a link', () => {
     const allowed = [...familyRoutes, ...contentRoutes, ...exchangeRoutes, ...accessRoutes, ...chronicleRoutes].filter((r) => r.guest)
     expect(allowed.every((r) => r.method === 'GET')).toBe(true)
     const open = allowed.map((r) => r.path)
-    expect(open.sort()).toEqual(['chronicle', 'chronicle/:key/shape', 'chronicle/switches', 'genogram', 'graph', 'marker-kinds', 'me', 'media/:id', 'media/:id/file', 'pages/:id', 'persons/:id/avatar', 'persons/:id/media', 'persons/:id/pages', 'persons/:id/stories', 'places', 'repositories', 'search', 'stories/:id/audio', 'tie-kinds', 'views'])
+    expect(open.sort()).toEqual(['avatars', ...(CHART_LOOK ? ['chart-look'] : []), 'chronicle', 'chronicle/:key/shape', 'chronicle/switches', 'genogram', 'graph', 'marker-kinds', 'me', 'media/:id', 'media/:id/file', 'pages/:id', 'persons/:id/avatar', 'persons/:id/media', 'persons/:id/pages', 'persons/:id/stories', 'places', 'repositories', 'search', 'stories/:id/audio', 'tie-kinds', 'views'])
   })
 })
 

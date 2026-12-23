@@ -48,8 +48,9 @@ export function MarkerDetailList({ value: m }: { value: DetailValue }) {
  * The details as an editor fills them in, for a marker and a relationship line alike. `set` changes what is shown (with
  * `now`, a choice from a list, also saves); `commit` saves typed text when its field loses focus. `byDefault`: the kind
  * is kept from readers unless an editor shows it, and `hiddenNote` says so.
+ * `editorsOnly`: no choice opens this kind to readers (the server never sends it), so none is offered, and why is said.
  */
-export function MarkerDetailFields({ value: m, set, commit, byDefault, hiddenNote, start, hintId }: { hintId?: string; value: DetailValue; set: (patch: Partial<DetailValue>, now?: boolean) => void; commit: () => void; byDefault: boolean; hiddenNote: string; /** The year a first step in the dates begins from, as a person's birth. */ start?: number }) {
+export function MarkerDetailFields({ value: m, set, commit, byDefault, editorsOnly, hiddenNote, start, hintId }: { editorsOnly?: boolean; hintId?: string; value: DetailValue; set: (patch: Partial<DetailValue>, now?: boolean) => void; commit: () => void; byDefault: boolean; hiddenNote: string; /** The year a first step in the dates begins from, as a person's birth. */ start?: number }) {
   const { t } = useApp()
   const field = (key: 'source', label: string, placeholder: string) => (
     <Field label={label}>
@@ -77,12 +78,13 @@ export function MarkerDetailFields({ value: m, set, commit, byDefault, hiddenNot
         </Field>
       </div>
       <Field label={t('Who sees it')}>
-        <Select size="sm" aria-label={t('Who sees it')} value={m.visibility ?? ''} onChange={(v) => set({ visibility: (v || undefined) as MarkerVisibility | undefined }, true)} options={[
+        <Select size="sm" aria-label={t('Who sees it')} disabled={editorsOnly} value={editorsOnly ? '' : m.visibility ?? ''} onChange={(v) => set({ visibility: (v || undefined) as MarkerVisibility | undefined }, true)} options={[
           { value: '', label: byDefault ? t('Editors only, as for this kind') : t('Everyone who may see the card') },
-          ...(byDefault ? [{ value: 'readers', label: t('Readers too: I have checked it is safe to show') }] : [{ value: 'editors', label: t('Editors only') }]),
+          ...(editorsOnly ? [] : byDefault ? [{ value: 'readers', label: t('Readers too: I have checked it is safe to show') }] : [{ value: 'editors', label: t('Editors only') }]),
         ]} />
       </Field>
-      {byDefault && m.visibility !== 'readers' && <p className="flex items-start gap-1.5 text-xs leading-snug text-ink-soft"><Lock size={12} className="mt-0.5 flex-none" aria-hidden />{hiddenNote}</p>}
+      {editorsOnly && <p className="flex items-start gap-1.5 text-xs leading-snug text-ink-soft"><Lock size={12} className="mt-0.5 flex-none" aria-hidden />{t('This kind is never shown to readers or view links.')}</p>}
+      {!editorsOnly && byDefault && m.visibility !== 'readers' && <p className="flex items-start gap-1.5 text-xs leading-snug text-ink-soft"><Lock size={12} className="mt-0.5 flex-none" aria-hidden />{hiddenNote}</p>}
     </>
   )
 }

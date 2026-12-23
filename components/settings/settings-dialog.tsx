@@ -1,14 +1,18 @@
 'use client'
+import { CHART_LOOK } from '@/lib/release-flags'
 import { useDeferredValue, useRef, useState, type ComponentType } from 'react'
-import { AudioLines, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Shapes, Sparkles, ListChecks, SlidersHorizontal, UserRound, Users } from 'lucide-react'
+import { AudioLines, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Shapes, Sparkles, ListChecks, Palette, SlidersHorizontal, UserRound, Users } from 'lucide-react'
 import { AssistantIcon } from '../assistant-icon'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/lib/client'
 import { cn } from '@/lib/utils'
+import { frameUp } from '@/components/ui/window-swap'
+import { Settled } from '@/components/ui/settled'
 import { Account } from './account'
 import { Access } from './access'
 import { Archive } from './archive'
 import { Files } from './files'
+import { LookSettings } from './look'
 import { MapSettings } from './map'
 import { FeatureGuide } from '../feature-guide'
 import { CloudSpeech } from './cloud-speech'
@@ -26,7 +30,7 @@ import { Button } from '@/components/ui/button'
 import { CloseButton } from '@/components/ui/icon-button'
 import { ActionIcon } from '@/components/ui/action-button'
 
-export type Section = 'ai' | 'speech' | 'faces' | 'tips' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data' | 'map' | 'genogram'
+export type Section = 'ai' | 'speech' | 'faces' | 'tips' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data' | 'map' | 'genogram' | 'look'
 
 /** Each screen says what it is for, so nobody has to work it out from the fields. */
 const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }>]> = {
@@ -44,6 +48,7 @@ const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }
   agents: ['MCP server and access tokens', 'The archive is an MCP server: Claude, ChatGPT, Cursor and other clients connect with an access token.', KeyRound],
   data: ['Data and backups', 'Add people from a file, download data, make a copy of the archive.', DatabaseBackup],
   map: ['Map', 'History on the family map and dated entries.', MapIcon],
+  look: ['Chart style', 'Lines, portraits and paper: how the chart looks for the whole family.', Palette],
   genogram: ['Genogram', 'Markers on cards and the chart: roles, events, health, losses. Your own markers, and which ones the family uses.', Shapes],
 }
 
@@ -52,15 +57,17 @@ const AI_PAGES: Section[] = ['assistant', 'speech', 'faces', 'agents', 'smart']
 
 export function SettingsDialog({ open, onOpenChange, familyName, providers, onText, initial, browserDemo = false }: { open: boolean; onOpenChange: (v: boolean) => void; familyName: string; providers: Methods; onText: () => void; initial?: Section; browserDemo?: boolean }) {
   const { t, me, archiveLang, canEdit } = useApp()
+  // The deferred section may mount several frames after the dialog has replaced its stand-in.
+  const [fromFrame, setFromFrame] = useState(frameUp)
   const filled = useDeferredValue(true, false)
   const isOwner = me.role === 'owner'
   const [section, setSectionNow] = useState<Section>(browserDemo ? 'map' : initial ?? (isOwner ? 'setup' : 'account'))
   // On a phone the list and a section take turns on the screen; a row of tabs there hid most of the sections.
   const [inside, setInside] = useState(!!initial)
   const content = useRef<HTMLDivElement>(null)
-  const setSection = (next: Section) => { if (browserDemo && next !== 'map') return; setSectionNow(next); setInside(true) }
-  const groups: [string, Section[]][] = browserDemo ? [['', ['map']]] : isOwner
-    ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', 'map', 'genogram', 'data', 'ai']]]
+  const setSection = (next: Section) => { if (browserDemo && next !== 'map' && next !== 'look') return; setFromFrame(false); setSectionNow(next); setInside(true) }
+  const groups: [string, Section[]][] = browserDemo ? [['', CHART_LOOK ? ['map', 'look'] : ['map']]] : isOwner
+    ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', ...(CHART_LOOK ? ['look' as const] : []), 'map', 'genogram', 'data', 'ai']]]
     : [['', ['account', 'tips', 'smart', ...(canEdit ? ['genogram' as const] : []), 'data']]]
   const [title, description] = SECTIONS[section]
   // For the owner the AI pages open from the AI screen: the list shows only "AI", and each page has a way back to it.
@@ -72,7 +79,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent ref={content} showCloseButton={false}
-        className="settings-window @container/dialog flex h-[min(680px,calc(100dvh-32px))] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(100dvh-16px)] max-[480px]:max-h-[calc(100dvh-16px)] max-[480px]:w-[calc(100%-1rem)]"
+        className="settings-window @container/dialog flex h-[min(680px,calc(var(--app-h)-32px))] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(var(--app-h)-16px)] max-[480px]:max-h-[calc(var(--app-h)-16px)] max-[480px]:w-[calc(100%-1rem)]"
         onEscapeKeyDown={(event) => {
           // Radix sees Escape before React key handlers. Cancel the focused editor first, or the last open one.
           const buttons = Array.from(content.current?.querySelectorAll<HTMLButtonElement>('[data-settings-cancel]') ?? [])
@@ -84,7 +91,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
         }}>
         <DialogTitle className="sr-only">{t('Settings')}</DialogTitle>
         <div className="flex min-h-0 flex-1 flex-col @[35rem]/dialog:flex-row">
-          <nav aria-label={t('Settings')} className={cn('flex shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-2 @max-[35rem]/dialog:min-h-0 @max-[35rem]/dialog:flex-1 @[35rem]/dialog:w-14 @[35rem]/dialog:items-center @[35rem]/dialog:border-r @[35rem]/dialog:border-border @[35rem]/dialog:bg-muted/40 @[35rem]/dialog:px-2 @[45rem]/dialog:w-[216px] @[45rem]/dialog:items-stretch', inside && '@max-[35rem]/dialog:hidden')}>
+          <nav aria-label={t('Settings')} className={cn('flex shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain p-2 @max-[35rem]/dialog:min-h-0 @max-[35rem]/dialog:flex-1 @[35rem]/dialog:w-14 @[35rem]/dialog:items-center @[35rem]/dialog:border-r @[35rem]/dialog:border-border @[35rem]/dialog:bg-muted/40 @[35rem]/dialog:px-2 @[45rem]/dialog:w-[230px] @[45rem]/dialog:items-stretch', inside && '@max-[35rem]/dialog:hidden')}>
             <div className="sticky -top-2 z-20 -mx-2 flex shrink-0 items-center justify-between gap-2 bg-background pr-2 pl-[18px] @[35rem]/dialog:hidden">
               <h2 className="font-serif text-lg font-medium">{t('Settings')}</h2>
               {closeButton}
@@ -98,7 +105,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
                   const name = t(SECTIONS[id][0])
                   // On the rail the name is read out and shown on hover; beside the icon a long name takes two lines, never a cut word.
                   return (
-                    <Button key={id} variant="ghost" title={name} className={cn('settings-item h-auto w-full justify-start whitespace-normal rounded-lg px-2.5 min-h-11 text-left font-normal text-sm @[35rem]/dialog:size-10 @[35rem]/dialog:min-h-0 @[35rem]/dialog:justify-center @[35rem]/dialog:px-0 @[45rem]/dialog:h-auto @[45rem]/dialog:min-h-8 @[45rem]/dialog:w-full @[45rem]/dialog:justify-start @[45rem]/dialog:px-2 @[45rem]/dialog:py-1.5', current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink')} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}>
+                    <Button key={id} variant="ghost" title={name} className={cn('settings-item h-auto w-full justify-start whitespace-normal rounded-lg px-2.5 min-h-11 text-left font-normal text-sm @[35rem]/dialog:size-10 @[35rem]/dialog:min-h-0 @[35rem]/dialog:justify-center @[35rem]/dialog:px-0 @[45rem]/dialog:h-auto @[45rem]/dialog:min-h-8 @[45rem]/dialog:w-full @[45rem]/dialog:justify-start @[45rem]/dialog:gap-1.5 @[45rem]/dialog:px-2 @[45rem]/dialog:py-1.5', current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink')} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}>
                       <span className="flex-none" aria-hidden><Icon size={15} /></span>
                       <span className="min-w-0 flex-1 line-clamp-2 @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only">{name}</span>
                       <ChevronRight size={15} className="flex-none text-ink-faint @[35rem]/dialog:hidden" aria-hidden />
@@ -113,7 +120,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
               <Button variant="ghost" data-settings-back className="-ml-1 h-auto min-h-10 shrink-0 gap-0.5 px-2 font-normal text-ink-soft hover:bg-transparent hover:text-ink @[35rem]/dialog:hidden" onClick={() => {
                 setInside(false)
                 requestAnimationFrame(() => content.current?.querySelector<HTMLButtonElement>('nav [aria-current="page"]')?.focus())
-              }}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('Settings')}</Button>
+              }}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> <span className="@max-[22rem]/dialog:sr-only">{t('Settings')}</span></Button>
               <h2 className="min-w-0 flex-1 font-serif text-lg font-medium leading-tight wrap-break-word">{t(title)}</h2>
               {closeButton}
             </header>
@@ -121,7 +128,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
             <div key={section} data-settings-scroll className="@container [&_p]:max-w-[40em] min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 after:block after:h-3 has-[[data-marker-actions]]:scroll-pb-14 @[35rem]/dialog:px-5 @[35rem]/dialog:pt-4 @[35rem]/dialog:after:h-4 @[45rem]/dialog:px-6">
               {underAi && <Button variant="link" tone="accent" className="-ml-1 mb-1 gap-0.5 no-underline" onClick={() => setSectionNow('ai')}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('AI')}</Button>}
               <DialogDescription className="mb-4 text-sm text-ink-soft @[35rem]/dialog:mb-5">{t(description)}</DialogDescription>
-              {filled && <>
+              {filled && <Settled fromFrame={fromFrame}>
               {section === 'ai' && isOwner && <AiOverview onGo={setSection} />}
               {section === 'setup' && isOwner && <SetupGuide onGo={setSection} />}
               {section === 'tips' && <FeatureGuide onGo={setSection} />}
@@ -135,9 +142,10 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
               {section === 'assistant' && isOwner && <AssistantSettings />}
               {section === 'agents' && isOwner && <TokensTab />}
               {section === 'map' && isOwner && <MapSettings />}
+              {CHART_LOOK && section === 'look' && isOwner && <LookSettings onOpen={() => onOpenChange(false)} />}
               {section === 'genogram' && canEdit && <GenogramSettings />}
               {section === 'data' && <Files onText={() => { onOpenChange(false); onText() }} />}
-              </>}
+              </Settled>}
             </div>
           </section>
         </div>

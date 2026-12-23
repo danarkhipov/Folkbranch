@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PDFPage } from 'pdf-lib'
 import { describe, expect, it, vi } from 'vitest'
-import { chartToPng, imagePixels, imageScale } from '../lib/chart-image'
+import { chartToPng, encodeChartCanvas, imagePixels, imageScale } from '../lib/chart-image'
 import { markPill, PILL, pillOf, type PrintMark } from '../lib/chart-style'
 import { tieKinds } from '../lib/genogram-ties'
 import { AVATAR_CY, layoutFamily } from '../lib/graph/layout'
@@ -36,11 +36,35 @@ describe('the size of the chart picture', () => {
   })
 })
 
+describe('the image encoder and real file format', () => {
+  it('uses the browser-reported MIME and extension when a requested format is unsupported', async () => {
+    const png = new Blob(['png'], { type: 'image/png' })
+    let requested = '', quality = -1
+    const toBlob = vi.fn((done: (blob: Blob) => void, type?: string, q?: number) => { requested = type ?? ''; quality = q ?? -1; done(png) })
+    const result = await encodeChartCanvas({ toBlob } as unknown as HTMLCanvasElement, 'webp', 0.8)
+    expect(result).toEqual({ blob: png, mime: 'image/png', extension: 'png' })
+    expect(requested).toBe('image/webp')
+    expect(quality).toBe(0.8)
+  })
+
+  it.each([
+    ['image/jpeg', 'jpg'], ['image/webp', 'webp'], ['image/png', 'png'],
+  ] as const)('returns %s with matching .%s extension', async (mime, extension) => {
+    const blob = new Blob(['encoded'], { type: mime })
+    const result = await encodeChartCanvas({ toBlob: (done: (blob: Blob) => void) => done(blob) } as unknown as HTMLCanvasElement, extension === 'jpg' ? 'jpeg' : extension)
+    expect(result).toEqual({ blob, mime, extension })
+  })
+
+  it('does not claim a format when the browser returns an unrecognized MIME', async () => {
+    await expect(encodeChartCanvas({ toBlob: (done: (blob: Blob) => void) => done(new Blob(['?'], { type: 'application/octet-stream' })) } as unknown as HTMLCanvasElement, 'webp')).rejects.toThrow('unsupported-image-format')
+  })
+})
+
 it('paints relationship rails, dash patterns and arrowheads into the PNG and its legend', async () => {
   class Path { constructor(readonly d: string) {} }
   const stroke = vi.fn(), fill = vi.fn(), setLineDash = vi.fn(), fillText = vi.fn()
   const noop = () => {}
-  const ctx = { stroke, fill, setLineDash, fillText, beginPath: noop, moveTo: noop, lineTo: noop, fillRect: noop, scale: noop, translate: noop, save: noop, restore: noop, measureText: (text: string) => ({ width: text.length * 7 }) }
+  const ctx = { stroke, fill, setLineDash, fillText, beginPath: noop, moveTo: noop, lineTo: noop, fillRect: noop, scale: noop, setTransform: noop, translate: noop, save: noop, restore: noop, measureText: (text: string) => ({ width: text.length * 7 }) }
   const png = new Blob(['picture'], { type: 'image/png' })
   const canvas = { getContext: () => ctx, toBlob: (done: (blob: Blob) => void) => done(png) }
   const kinds = new Map(tieKinds([]).map((k) => [k.id, k]))
@@ -55,10 +79,13 @@ it('paints relationship rails, dash patterns and arrowheads into the PNG and its
   vi.stubGlobal('FontFace', class { load() { return Promise.resolve(this) } })
   vi.stubGlobal('document', { createElement: () => canvas, fonts: { add: noop } })
   try {
-    expect(await chartToPng({ layout, persons: [], title: 'Family', subtitle: '', hiddenLabel: '', madeWith: '',
+    expect(await chartToPng({ layout, persons: [], title: 'Family', subtitle: '', hiddenLabel: '', madeWith: 'Сделано в Folkbranch',
       ties: [{ ...close, color }, { ...support, color }],
       plan: { width: 700, height: 400, chartAt: { x: 270, y: 0 }, placement: 'left', legendBox: { x: 0, y: 0, w: 230, h: 100 }, legend: packLegend(printLegendModel({ symbolsTitle: 'Lines', symbols: [], markers: [], ties: { title: 'Relationships', items: [{ ink: { ...swatch, color }, label: 'Emotional support' }] } }), { size: 12, fit: 'height', limit: 400, measure: (text: string) => text.length * 7 }) },
     })).toBe(png)
+    // The whole line in the reader's language, held to the picture's width; never the bare name.
+    expect(fillText).toHaveBeenCalledWith('Сделано в Folkbranch', expect.any(Number), expect.any(Number), expect.any(Number))
+    expect(fillText.mock.calls.some(([text]) => text === 'Folkbranch')).toBe(false)
     expect(close.strokes).toHaveLength(2)
     for (const { d } of [...close.strokes, ...support.strokes, ...swatch.strokes]) expect(stroke).toHaveBeenCalledWith(new Path(d))
     expect(setLineDash.mock.calls.filter(([dash]) => dash.length)).toEqual([[[7, 4]], [[7, 4]]])

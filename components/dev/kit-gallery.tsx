@@ -3,11 +3,12 @@
 // the route answers 404 in a production build unless KIT_GALLERY=1. tests/ui/kit-gallery.mjs measures what is drawn here.
 // `data-force-focus` draws the real focus ring on an element without moving focus, so the focused look sits next to the resting one.
 import { useState, type ReactNode } from 'react'
-import { Download, Plus, Trash2, Pencil, MoreHorizontal, History, Star, Search, List, Network } from 'lucide-react'
+import { Download, Plus, Trash2, Pencil, MoreHorizontal, History, Star, List, Network } from 'lucide-react'
 import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/button'
 import { IconButton, DialogControl } from '@/components/ui/icon-button'
 import { Chip } from '@/components/ui/chip'
 import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/ui/search-field'
 import { Textarea } from '@/components/ui/textarea'
 import { PickerButton, Select } from '@/components/ui/select'
 import { Switch, SwitchRow } from '@/components/ui/switch'
@@ -50,6 +51,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function KitGallery() {
+  const [search, setSearch] = useState('')
   const [tab, setTab] = useState('a')
   const [on, setOn] = useState(true)
   const [pick, setPick] = useState('x')
@@ -173,7 +175,7 @@ export function KitGallery() {
         <Row label="Input: sizes md 36 and sm 32, search icon, mono, focus ring">
           <Input aria-label="Medium" defaultValue="md" className="w-32" />
           <Input aria-label="Small" size="sm" defaultValue="sm" className="w-32" />
-          <Input aria-label="Search" type="search" leading={<Search />} placeholder="Search" className="w-44" />
+          <SearchField aria-label="Search" value={search} onValueChange={setSearch} placeholder="Search" className="w-44" />
           <Input aria-label="Key" mono defaultValue="sk-0000-0000" className="w-44" />
           <Input aria-label="Small, focused" size="sm" defaultValue="sm" className="w-32" {...FORCE} />
         </Row>

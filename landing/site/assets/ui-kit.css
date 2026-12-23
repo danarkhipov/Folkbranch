@@ -10,6 +10,7 @@
  --fb-control:11px;--fb-group:16px;--fb-card:20px;--fb-round:50%;--fb-hit:44px;
  --fb-lift:0 4px 12px #55341d12;--fb-float:0 12px 32px #100c0938;
  --fb-surface:var(--fb-paper);--fb-text:var(--fb-ink);--fb-border:var(--fb-rule);
+ --fb-ext:url(/assets/external.svg);
  --fb-action:var(--fb-clay);--fb-over:var(--fb-clay-hover);--fb-on:var(--fb-leaf)
 }
 body{--paper:var(--fb-paper);--ink:var(--fb-ink);--line:var(--fb-rule);--soft:var(--fb-muted);--accent:var(--fb-clay);--accent-d:var(--fb-clay-hover);--card:var(--fb-leaf)}
@@ -112,3 +113,63 @@ footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:4
 @container view (width >= 900px){
  .canvas :is(.m6,.genogram,.railway-install) a.guideLink{margin-inline:auto}
 }
+
+/* Keep expanded marker categories together without empty grid rows. */
+.canvas .badgePanel #badges.expanded{display:block;column-count:2;column-gap:16px;overflow:visible}
+.canvas .badgePanel #badges.expanded .badgeTopic{display:inline-block;width:100%;break-inside:avoid;margin:0 0 16px;vertical-align:top}
+@container view (min-width:900px){.canvas .badgePanel #badges.expanded{column-count:3}}
+@container view (max-width:599px){.canvas .badgePanel #badges.expanded{column-count:1}}
+.canvas .badgePanel .badgeNote{max-width:68ch;margin:0 auto 22px;font:400 14px/1.5 var(--fb-sans);color:inherit;opacity:.82;text-wrap:pretty}
+.canvas .badgePanel #badges .badgeRule{margin:0 0 14px;font:400 13px/1.45 var(--fb-sans);color:#6b5646;text-align:left;hyphens:none}
+.canvas .badgePanel #badges:not(.expanded) .badgeRule{display:none}
+.canvas .badgePanel #badges.expanded{column-gap:14px}
+.canvas .badgePanel #badges.expanded .badgeTopic{padding:0;margin-bottom:14px}
+.canvas .badgePanel #badges.expanded.packed{display:grid;grid-template-columns:repeat(var(--packed-columns),minmax(0,1fr));grid-auto-rows:1px;row-gap:0;align-items:stretch}
+.canvas .badgePanel #badges.expanded.packed .badgeTopic{display:flex;flex-direction:column;width:auto;min-width:0}
+.canvas .badgePanel #badges.expanded.packed .badgeTopic article{flex:1;height:auto}
+.canvas .badgePanel #badges.expanded.packed.measuring{grid-auto-rows:max-content}
+.canvas .badgePanel #badges.expanded.packed.measuring .badgeTopic{align-self:start;margin:0}
+.railway-install a strong{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+
+/* The mark for a link that leaves the page. It is drawn, not typed: iPadOS shows the arrow character as a colour emoji. */
+/* To the line breaker it is text (a word joiner), so it never leaves the last word of its label. The drawing sits on an
+   out-of-flow box of its own: Safari leaves stray bars round a mask put straight on an inline box. */
+.fb-ext{position:relative;padding-inline-start:1.2em;white-space:nowrap}
+.fb-ext::before{content:"\2060"}
+.fb-ext::after{content:"";position:absolute;inset-inline-end:0;top:50%;width:.9em;height:.9em;margin-top:-.45em;background:currentColor;-webkit-mask:var(--fb-ext) center/contain no-repeat;mask:var(--fb-ext) center/contain no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* Buttons that end in the mark lay their label out as text: as flex items the mark would stand beside a two-line label. */
+.release .release-link,.canvas #install .manual>a{display:inline-block;line-height:24px}
+@media(forced-colors:active){.fb-ext::after{background:LinkText}}
+
+/* Buttons and links never split a word. A label longer than its box wraps between words, in even lines. */
+:where(a,button,summary){hyphens:none;overflow-wrap:normal;word-break:normal}
+.fb-button,.btn,.canvas a.guideLink,.canvas .badgePanel .catalog,.canvas .m12 .founder .contributors,.release .release-link,.canvas .manual>a{text-wrap:balance}
+header a,footer a,.install-direct{white-space:nowrap}
+/* With larger text the guide header takes a second row instead of pushing the language switch off the screen. */
+header.top{flex-wrap:wrap}
+.fbfaq-v3 .fbfaq-num{white-space:nowrap}
+.fbfaq-v3 .fbfaq-list summary{grid-template-columns:minmax(24px,max-content) minmax(0,1fr) 24px}
+.fbfaq-v3 .fbfaq-q{overflow-wrap:break-word}
+/* Two footer columns as wide as their longest link, so "Agents and MCP" keeps to one line. */
+footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-content,1fr))}
+@media(max-width:389px){
+ .canvas a.guideLink,.canvas .badgePanel .catalog,.release .release-link{gap:6px;padding-inline:10px}
+}
+/* Words stay whole on every width the home pages are drawn at. The story's player counts its padding in its width:
+   Safari keeps a media element content-box, so the width says it. */
+.canvas .chatBar strong{white-space:nowrap}
+@media(min-width:768px){.canvas .chatBar{gap:9px}}
+.canvas audio#listen{box-sizing:content-box;width:calc(100% - 24px);max-width:446px;min-width:0}
+/* Three figures side by side on a tablet: the number goes under its word, not beside it. */
+@container view (min-width:810px) and (max-width:930px){
+ .canvas .tech .numbers div{grid-template-columns:24px minmax(0,1fr)}
+ .canvas .tech .numbers b{grid-area:auto;grid-column:2}
+}
+/* The narrow "take it with you" columns give their text the whole width, under the picture. */
+@container view (max-width:1100px){
+ .canvas .module .takeout .thirds article{flex-direction:column;align-items:flex-start;padding-inline:12px}
+ .canvas .module .takeout .thirds article>div:last-child{align-self:stretch}
+ .canvas .module .takeout a.guideLink{gap:4px;padding-inline:6px;font-size:14px}
+}
+@media(max-width:430px){.doc .more a{font-size:14px;padding-inline:6px;gap:4px}}
+@media(max-width:359px){.canvas a.guideLink{font-size:14px;padding-inline:8px;gap:6px}}

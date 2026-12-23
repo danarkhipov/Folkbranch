@@ -11,6 +11,7 @@ import { getActor, hasBearer } from '@/lib/api-auth'
 import { langOfRequest, withViewerDates, withViewerLang } from '@/lib/ops/app-config'
 import { tell } from '@/lib/ops/settings'
 import { DEMO_FULL, demoOn } from '@/lib/demo-mode'
+import { markActive, markError, markUsed } from '@/lib/stats-marks'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,6 +41,8 @@ async function answer(req: Request, h: Headers) {
   try {
     const body = await req.json()
     const res = await withViewerDates(actor.userId, () => assistantResponse(actor, body, { abortSignal: req.signal }))
+    markActive()
+    markUsed('assistant')
     if (!res.body) { release(); return res }
     // The place is also given back when the reader goes away or the stream breaks, which never reach flush.
     return new Response(res.body.pipeThrough(new TransformStream({ flush: release, cancel: release } as Transformer<Uint8Array, Uint8Array>)), res)
@@ -48,6 +51,7 @@ async function answer(req: Request, h: Headers) {
     if (e instanceof z.ZodError || e instanceof SyntaxError || TypeValidationError.isInstance(e)) return Response.json({ error: 'bad request' }, { status: 400 })
     if (e instanceof OpError) return Response.json({ error: errorFor(e.message, langOfRequest(h)), plain: true }, { status: e.status })
     if (['ENOSPC', 'SQLITE_FULL'].includes((e as { code?: string })?.code ?? '') && demoOn()) return Response.json({ error: DEMO_FULL, plain: true }, { status: 507 })
+    markError('assistant')
     console.error(e)
     return Response.json({ error: 'server error' }, { status: 500 })
   }

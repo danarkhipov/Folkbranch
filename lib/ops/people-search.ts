@@ -50,9 +50,9 @@ function buildDocs(actor: Actor): SearchDoc[] {
   for (const page of iterateReadablePages(actor)) {
     const doc = docs.get(page.personId)
     if (!doc) continue
-    if (page.title) doc.fields.push({ key: 'pageTitle', label: tell('Biography'), text: page.title, tab: 'pages', weight: 0.6, refId: page.id })
+    if (page.title) doc.fields.push({ key: 'pageTitle', label: tell('Biography'), text: page.title, tab: 'pages', weight: 0.6, refId: page.id, pageIcon: page.icon })
     const text = plain(blocksToMarkdown(JSON.parse(page.content)))
-    if (text) doc.fields.push({ key: 'page', label: tell('Biography'), text, tab: 'pages', weight: 0.5, refId: page.id })
+    if (text) doc.fields.push({ key: 'page', label: tell('Biography'), text, tab: 'pages', weight: 0.5, refId: page.id, pageIcon: page.icon })
   }
   for (const m of searchableMedia(actor)) {
     const text = noLinks([m.caption, m.date, m.place].filter(Boolean).join(', '))

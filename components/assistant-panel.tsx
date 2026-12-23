@@ -20,7 +20,7 @@ import { setLayers } from '@/lib/map-layers'
 import { stepDetail } from '@/lib/agent/labels'
 import { subjectOf } from '@/lib/agent/subject'
 import { personName } from '@/lib/types'
-import { avatarUrl } from '@/lib/client'
+import { Portrait } from './portrait'
 import { stampDetail, stampLine, stampOf } from '@/lib/agent/stamp'
 import { forgetChat, loadChats, saveChat, type SavedChat } from '@/lib/chat-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -184,7 +184,7 @@ export default function AssistantPanel({ open, width, dock, onWidth, onClose, on
                       // A picture would be fetched by itself and a link can be clicked: either address could carry family data out.
                       return <MessageResponse key={i} isAnimating={!finished} skipHtml disallowedElements={['img', 'a']} unwrapDisallowed>{p.text}</MessageResponse>
                     }
-                    if (p.type === 'file') return p.mediaType.startsWith('image/') ? <img key={i} loading="lazy" decoding="async" src={p.url} alt={p.filename ?? ''} className="max-h-40 rounded-md" /> : <a key={i} href={p.url} className="flex items-center gap-1 text-xs underline"><FileText size={13} /> {p.filename}</a>
+                    if (p.type === 'file') return p.mediaType.startsWith('image/') ? <img key={i} loading="lazy" decoding="async" src={p.url} alt={p.filename ?? ''} className="h-40 w-auto max-w-full self-start rounded-md object-contain" /> : <a key={i} href={p.url} className="flex items-center gap-1 text-xs underline"><FileText size={13} /> {p.filename}</a>
                     if (!isToolUIPart(p)) return null
                     const name = getToolName(p)
                     if (name === 'set_plan') return m.parts.findLast((x) => isToolUIPart(x) && getToolName(x) === 'set_plan') === p ? <Plan key={p.toolCallId} part={p as ToolUIPart} /> : null
@@ -357,7 +357,7 @@ function StepSubject({ part }: { part: ToolUIPart }) {
   if (!text) return null
   return (
     <span className="step-subject flex min-w-0 flex-none items-center gap-1 text-ink-soft" data-subject={sub.ids.join(',')} data-progress={sub.done !== undefined ? `${sub.done}/${sub.total}` : undefined}>
-      {shown && <Button variant="bare" type="button" className="size-4 flex-none overflow-hidden rounded-full" aria-label={personName(shown)} onClick={() => focus(shown.id)}><img src={avatarUrl(shown)} alt="" className="size-full object-cover" /></Button>}
+      {shown && <Button variant="bare" type="button" className="size-4 flex-none overflow-hidden rounded-full" aria-label={personName(shown)} onClick={() => focus(shown.id)}><Portrait person={shown} /></Button>}
       <span className="min-w-0 truncate">{text}</span>
     </span>
   )

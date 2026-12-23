@@ -1,1 +1,27 @@
-{ "_note": "Phrases that are the same in every language, or in the language named: a line equal to the English is a warning otherwise.", "*": ["GEDCOM", "Folkbranch", "OK", "Gramps XML", "JSON", "Telegram", "Claude Code", "Codex", "AI"] }
+{
+  "_note": "Phrases that are the same in every language, or in the language named: a line equal to the English is a warning otherwise.",
+  "*": [
+    "GEDCOM",
+    "Folkbranch",
+    "OK",
+    "Gramps XML",
+    "JSON",
+    "Telegram",
+    "Claude Code",
+    "Codex",
+    "AI"
+  ],
+  "Choose PNG for transparency, or JPEG and WebP for smaller files. The preview shows the background and texture.": "Choose PNG for transparency, or JPEG and WebP for smaller files. The preview shows the background and texture.",
+  "Custom color": "Custom color",
+  "Background color": "Background color",
+  "Texture": "Texture",
+  "Linen": "Linen",
+  "Fine grain": "Fine grain",
+  "Image format": "Image format",
+  "Image quality": "Image quality",
+  "Small file": "Small file",
+  "Balanced": "Balanced",
+  "High quality": "High quality",
+  "JPEG does not support transparency; white will be used.": "JPEG does not support transparency; white will be used.",
+  "None": "None"
+}

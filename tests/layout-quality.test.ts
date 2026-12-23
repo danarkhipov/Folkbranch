@@ -43,10 +43,11 @@ describe('lines on the chart', () => {
   })
 
   it('puts a partner on the side their lines run to when the crossings are the same', () => {
-    // The 27-person demo family was 1,689 px wide before partners were turned to their own side, 1,595 after.
+    // The 27-person demo family was 1,689 px wide before partners were turned to their own side, 1,595 after;
+    // 1,695 once every line that could run straight does (lib/graph/align.ts): straight lines take a little room.
     const m = lineMetrics(smallDemoGraph())
-    expect(m.widthPx).toBeLessThanOrEqual(1650)
-    expect(m.meanSpanCards).toBeLessThanOrEqual(0.75)
+    expect(m.widthPx).toBeLessThanOrEqual(1700)
+    expect(m.meanSpanCards).toBeLessThanOrEqual(0.85) // 0.83 once lines run straight
   })
 
   it('keeps someone added by hand, tied to no one, in the row and place they were put', () => {
@@ -158,6 +159,18 @@ describe('cards placed by hand', () => {
     expect(l.edges.length).toBe(plain.edges.length)
   })
 
+  it('separates conflicting saved columns without rewriting the saved positions or the automatic order', () => {
+    const g = buildGraph([['a', 'M'], ['b', 'M'], ['c', 'M']], [], [])
+    const auto = [...layoutFamily(g).cards.values()]
+    const pins = Object.freeze({ a: 100, b: 101, c: 102 })
+    for (const rootsBelow of [false, true]) {
+      const { cards } = layoutFamily(g, { pins, rootsBelow })
+      expect(cards.get('b')!.x - cards.get('a')!.x).toBeGreaterThanOrEqual(PITCH - 0.01)
+      expect(cards.get('c')!.x - cards.get('b')!.x).toBeGreaterThanOrEqual(PITCH - 0.01)
+    }
+    expect([...layoutFamily(g).cards.values()]).toEqual(auto)
+  })
+
   it('a card dragged past its neighbour stands on the other side', () => {
     const g = buildGraph([['a', 'M'], ['b', 'M'], ['c', 'M']], [], [])
     const base = layoutFamily(g)
@@ -194,7 +207,8 @@ describe('how tidy the lines are', () => {
   it('keeps lines short on a family with remarriages and cousins', () => {
     const m = lineMetrics(randomFamily(6, 600))
     expect(m.totalLengthPerPerson).toBeLessThanOrEqual(4.4)
-    expect(m.p95SpanCards).toBeLessThanOrEqual(15) // 23.7 before
+    // 23.7 before, 13 once settled, 19.3 after straightening: a couple is pushed aside to let a neighbour's line run straight.
+    expect(m.p95SpanCards).toBeLessThanOrEqual(20)
   }, 30_000)
 })
 
@@ -218,8 +232,9 @@ describe('the 82-person demo family', () => {
     expect(quality(l, g)).toMatchObject({ overlaps: 0, throughCards: 0 })
   })
 
-  it('keeps crossings and squeezed corners at the measured count, 9 and 2', () => {
-    expect(quality(l, g).crossings).toBeLessThanOrEqual(9)
+  it('keeps the demo crossing-free in both directions without squeezing more corners', () => {
+    expect(quality(l, g).crossings).toBe(0)
+    expect(quality(layoutFamily(g, { rootsBelow: true }), g).crossings).toBe(0)
     expect(lineMetrics(g).clampedCorners).toBeLessThanOrEqual(2)
   })
 })

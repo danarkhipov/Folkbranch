@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { layoutFamily, cardBox, CARD_W } from '../lib/graph/layout'
+import { CAPTION_W } from '../lib/graph/metrics'
+import { layoutFamily, cardBox } from '../lib/graph/layout'
 import { anchorShift, boxOf, nextView, touches, type Box } from '../lib/graph/visible'
 import type { Graph } from '../lib/types'
 
@@ -89,7 +90,7 @@ describe('what stays on the page', () => {
 
   it('a card is kept while any of it could show', () => {
     const c = { id: 'a', x: 0, y: 0 }
-    expect(touches(cardBox(c), [CARD_W / 2 - 1, 0, 500, 500])).toBe(true)
-    expect(touches(cardBox(c), [CARD_W / 2 + 1, 0, 500, 500])).toBe(false)
+    expect(touches(cardBox(c), [CAPTION_W / 2 - 1, 0, 500, 500])).toBe(true)
+    expect(touches(cardBox(c), [CAPTION_W / 2 + 1, 0, 500, 500])).toBe(false)
   })
 })

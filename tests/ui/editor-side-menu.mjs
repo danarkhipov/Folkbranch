@@ -50,7 +50,8 @@ const measure = (page, index, kind) => page.evaluate(([i, k]) => {
 }, [index, kind])
 
 const br = await browser()
-for (const [name, size] of [['914', { width: 914, height: 1000 }], ['390', { width: 390, height: 1000 }]]) {
+// Narrower than this the handle gives way to the bar over the keyboard (phone-card.mjs).
+for (const [name, size] of [['914', { width: 914, height: 1000 }], ['660', { width: 660, height: 1000 }]]) {
   const { page, errors } = await open(br, size)
   const panel = page.locator('aside.panel')
   await page.goto(`${O}/?p=${id}`)

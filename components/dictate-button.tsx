@@ -7,6 +7,7 @@ import { downloadPack, packSize, useModel } from '@/lib/smart/models'
 import { useSmart } from '@/lib/smart/settings'
 import { CloudError, useCloud } from '@/lib/smart/cloud'
 import { clock, useRecorder } from '@/lib/use-recorder'
+import { importRetry } from '@/lib/import-retry'
 
 const NO_MIC = { insecure: 'Voice recording only works on a secure address (https).', unsupported: 'This browser cannot record sound.', denied: 'No access to the microphone. Allow it in the browser.' }
 
@@ -38,7 +39,7 @@ export function DictateButton() {
       field.dispatchEvent(new Event('input', { bubbles: true }))
       field.focus()
     }
-    import('@/lib/smart/speech')
+    importRetry(() => import('@/lib/smart/speech'))
       .then(({ transcribe }) => transcribe(blob, archiveLang, () => {}, stop.signal))
       .then((text) => { if (text.trim()) write(text.trim()); else notify(t('No speech could be made out in the recording')) })
       .catch((e) => { if (e.name !== 'AbortError') { console.error(e); notify(e instanceof CloudError ? e.message : t('Could not transcribe the recording.')) } })

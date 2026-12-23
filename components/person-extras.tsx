@@ -101,7 +101,7 @@ export function ContactsBlock({ personId }: { personId: string }) {
     <section className="flex flex-col gap-1.5">
       <h4 className="text-base font-medium">{t('How to reach')}</h4>
       <p className="text-xs text-ink-soft">{t('Editors only. Never in files, exports or the assistant\'s answers.')}</p>
-      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-2 gap-y-1 items-baseline">
+      <div className="grid grid-cols-[var(--label,72px)_minmax(0,1fr)] gap-x-2 gap-y-1 items-baseline">
         {FIELDS.map(([k, label, hint]) => (
           <label key={k} className="contents">
             <span className="text-xs text-ink-faint">{t(label)}</span>

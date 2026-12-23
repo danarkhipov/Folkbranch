@@ -1,6 +1,7 @@
 'use client'
 import { CardRow, CardRowMain } from '@/components/ui/card-row'
-import dynamic from 'next/dynamic'
+import { lazyPart } from './lazy'
+import { FRAMES } from './window-frames'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, useApp } from '@/lib/client'
@@ -9,14 +10,16 @@ import { ScopeNote } from './scope-note'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { qk } from '@/lib/query-keys'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
-const MergeDialog = dynamic(() => import('./merge-dialog').then((m) => m.MergeDialog), { ssr: false })
+const MergeDialog = lazyPart(() => import('./merge-dialog').then((m) => m.MergeDialog), { rank: 17, name: 'merge', frame: FRAMES.merge })
 
 /** Cards that may be one person. Only a person decides: nothing here merges by itself. */
 export function SameList() {
   const { t, byId, inView } = useApp()
   const qc = useQueryClient()
-  const { data: all = [], isLoading } = useQuery({ queryKey: qk.duplicates, queryFn: () => api<{ a: string; b: string; why: string[] }[]>('duplicates') })
+  const asked = useQuery({ queryKey: qk.duplicates, queryFn: () => api<{ a: string; b: string; why: string[] }[]>('duplicates') })
+  const all = asked.data ?? []
   const data = inView ? all.filter((d) => inView.has(d.a) || inView.has(d.b)) : all
   const [pair, setPair] = useState<{ a: string; b: string } | null>(null)
   const person = (id: string) => { const p = byId.get(id); return p ? [personName(p) || t('Untitled'), lifeYearsShort(p)].join(', ') : '' }
@@ -25,7 +28,7 @@ export function SameList() {
   return (
     <div className="flex-1 overflow-auto px-1.5 pb-2">
       <ScopeNote />
-      {!isLoading && !data.length && <EmptyState className="px-2" title={t('No similar people found')} />}
+      {unanswered(asked) ? <NoAnswer query={asked} className="px-2" /> : !data.length && <EmptyState className="px-2" title={t('No similar people found')} />}
       {data.map((d) => (
         <div key={`${d.a}.${d.b}`} className="rounded-md px-2 py-1.5 text-sm flex flex-col gap-0.5">
           <span className="font-medium break-anywhere">{person(d.a)}</span>
@@ -47,12 +50,13 @@ const MISSING: Record<string, string> = { birthDate: 'Date of birth', birthPlace
 /** People whose record is unfinished, those with conflicting versions first. */
 export function GapsList() {
   const { t, byId, focus, inView } = useApp()
-  const { data: all = [] } = useQuery({ queryKey: qk.gaps, queryFn: () => api<{ id: string; missing: string[]; unsourced: number; conflicts: string[] }[]>('gaps') })
+  const asked = useQuery({ queryKey: qk.gaps, queryFn: () => api<{ id: string; missing: string[]; unsourced: number; conflicts: string[] }[]>('gaps') })
+  const all = asked.data ?? []
   const data = inView ? all.filter((r) => inView.has(r.id)) : all
   return (
     <div className="flex-1 overflow-auto px-1.5 pb-2">
       <ScopeNote />
-      {!data.length && <p className="px-2 text-sm text-ink-soft">{t('Everything is filled in')}</p>}
+      {unanswered(asked) ? <NoAnswer query={asked} className="px-2" /> : !data.length && <p className="px-2 text-sm text-ink-soft">{t('Everything is filled in')}</p>}
       {data.map((r) => {
         const p = byId.get(r.id)
         if (!p) return null

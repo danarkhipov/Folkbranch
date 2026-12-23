@@ -1,4 +1,5 @@
 import { genogramRoutes } from '../api/routes/shared-genogram'
+import { lookRoutes } from '../api/routes/shared-look'
 import * as ties from '../ops/ties'
 import { z } from 'zod'
 import { localSync } from './local-sync'
@@ -30,7 +31,7 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   const key = `${method} ${parts.join('/')}`
   if (key === 'POST local-sync') return localSync(actor, body)
   if (key === 'GET graph') return getGraph(actor)
-  const sharedRoute = match([...genogramRoutes, ...viewRoutes, searchRoute, gapsRoute, ...duplicateRoutes], method, parts)
+  const sharedRoute = match([...genogramRoutes, ...lookRoutes, ...viewRoutes, searchRoute, gapsRoute, ...duplicateRoutes], method, parts)
   if (sharedRoute) return sharedRoute.route.handler({ actor, params: sharedRoute.params, req: new Request(url), query: url.searchParams, body: async () => body })
   if (key === 'POST ties') return ties.addTie(actor, body)
   if (parts.length === 2 && parts[0] === 'ties') {

@@ -83,3 +83,37 @@ export async function revealChartActions(page) {
   await page.locator('nav.main-bar').getByRole('button', { name: 'More', exact: true }).click()
   await page.locator('.mobile-actions').waitFor()
 }
+
+/**
+ * Presses a button of the main bar by its name; on a phone, where Settings, History and the chart's actions are rows of the More
+ * menu and not places of the bar, it opens More first. `name` is a string (exact) or a pattern.
+ */
+export async function pressBar(page, name) {
+  const direct = page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first()
+  const phone = (await page.locator('nav.main-bar.phone-bar').count()) > 0
+  if (!phone || (await page.locator('nav.main-bar.phone-bar').getByRole('button', { name, exact: typeof name === 'string' }).count())) return direct.click()
+  await page.locator('nav.main-bar').getByRole('button', { name: /^(More|Ещё|Plus|Mehr)/ }).click()
+  await page.locator('.mobile-actions').waitFor()
+  await page.locator('.mobile-actions').getByRole('button', { name, exact: typeof name === 'string' }).first().click()
+  // The menu fades out first: a query for the one dialog must not meet it on its way.
+  await page.locator('.mobile-actions').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+}
+
+// On a phone the list opens from the page line. A narrow desktop card
+// groups it with the headings of this page under Contents.
+export async function showPageList(page) {
+  const direct = page.locator('[data-all-pages]')
+  if (await direct.isVisible()) return direct.click()
+  await page.locator('aside.panel [data-page-contents]').click()
+  await page.locator('[data-open-page-list]').click()
+}
+
+// The chart comes out in waves (1.12), the outer people last: it is left alone once its cards and badges stand where they will stay.
+export const openSettledChart = async (page, path = '/') => {
+  await page.goto(O + path); await page.locator('.pcard').first().waitFor({ timeout: 60000 })
+  const stands = () => page.evaluate(() => [...document.querySelectorAll('.pcard, .geno-mark')].map((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${getComputedStyle(el).opacity}` }).join(';'))
+  let last = '', same = 0
+  for (let i = 0; i < 50 && same < 4; i++) { await sleep(400); const now = await stands(); same = now === last ? same + 1 : 0; last = now }
+  if (same < 4) throw new Error("Chart failed to settle")
+  await sleep(300)
+}

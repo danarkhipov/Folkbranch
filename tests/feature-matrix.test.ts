@@ -30,7 +30,7 @@ describe('the owner\'s features are all in the tree', () => {
 describe('browser checks', () => {
   it('every check file is registered to run', () => {
     const registry = readFileSync(path.join(root, 'tests/ui/checks.mjs'), 'utf8')
-    const helpers = new Set(['lib.mjs', 'serve.mjs', 'checks.mjs', 'browser-guard.mjs', 'geo.mjs', 'model-stub.mjs', 'perf-lib.mjs'])
+    const helpers = new Set(['lib.mjs', 'serve.mjs', 'checks.mjs', 'browser-guard.mjs', 'geo.mjs', 'ink.mjs', 'model-stub.mjs', 'perf-lib.mjs', 'print-window.mjs', 'shift-probe.mjs'])
     const loose = readdirSync(path.join(root, 'tests/ui')).filter((f) => f.endsWith('.mjs') && !helpers.has(f) && !registry.includes(`tests/ui/${f}`))
     expect(loose, `not registered in tests/ui/checks.mjs: ${loose.join(', ')}`).toEqual([])
   })

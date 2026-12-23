@@ -1,7 +1,7 @@
 // Settings > AI, the Usage cards: no text is cut off by a card's edge at any width, with short and with very long
 // figures, and the assistant's daily tokens are not told twice. The server answers for the assistant are replaced
 // here, because the demo family has no model connected.
-import { browser, COOKIE, finish, ok, open, O, shot, sleep, SIZES } from './lib.mjs'
+import { browser, COOKIE, finish, ok, open, O, pressBar, shot, sleep, SIZES } from './lib.mjs'
 
 const provider = (month, tokensToday) => ({ connected: true, provider: 'openrouter', label: 'OpenRouter', model: 'a/very-long-model-name', auto: false, source: 'app', keyEnding: 'abcd', tokensToday, dailyLimit: 5_000_000, month: { dollars: month, unpriced: 0, input: 0, cached: 0, output: 0 } })
 const CASES = { priced: provider(1234567.89, 47194), unpriced: provider(0, 4_719_400_000) }
@@ -36,7 +36,7 @@ for (const [name, size] of Object.entries(SIZES)) {
     await page.route('**/api/**/assistant/provider', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: body }) : r.continue()))
     await page.goto(O + '/')
     await page.locator('.pcard').first().waitFor({ timeout: 60000 })
-    await page.getByRole('button', { name: /^Settings/ }).first().click()
+    await pressBar(page, /^Settings/)
     await page.getByRole('button', { name: /^AI$/ }).first().click()
     await page.locator('[role="meter"]').first().waitFor({ timeout: 20000 })
     await sleep(500)
@@ -60,15 +60,15 @@ await api('settings', { method: 'PATCH', body: JSON.stringify({ assistantEnabled
 const goAi = async (page, labels) => {
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
-  await page.getByRole('button', { name: labels.settings }).first().click()
+  await pressBar(page, labels.settings)
   await page.getByRole('button', { name: labels.ai }).first().click()
   await page.getByRole('button', { name: labels.add }).waitFor({ timeout: 20000 })
 }
 for (const [name, size, lang, labels] of [
   ['desktop-1440', SIZES['desktop-1440'], 'en', { settings: /^Settings/, ai: /^AI$/, add: /^Add your own provider/ }],
   ['phone-375', SIZES['phone-375'], 'en', { settings: /^Settings/, ai: /^AI$/, add: /^Add your own provider/ }],
-  ['desktop-1440', SIZES['desktop-1440'], 'ru', { settings: /^Настройки/, ai: /^ИИ$/, add: /^Добавить своего провайдера/ }],
-  ['phone-375', SIZES['phone-375'], 'ru', { settings: /^Настройки/, ai: /^ИИ$/, add: /^Добавить своего провайдера/ }],
+  ['desktop-1440', SIZES['desktop-1440'], 'ru', { settings: /^Настройки/, ai: /^AI$/, add: /^Добавить своего провайдера/ }],
+  ['phone-375', SIZES['phone-375'], 'ru', { settings: /^Настройки/, ai: /^AI$/, add: /^Добавить своего провайдера/ }],
 ]) {
   const { page, ctx, errors } = await open(br, size, { lang })
   const at = `${lang} @ ${name}`

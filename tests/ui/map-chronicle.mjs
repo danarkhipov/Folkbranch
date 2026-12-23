@@ -1,6 +1,6 @@
 // The chronicle on the map, on the invented entries of tests/fixtures/chronicle-demo.json: the rust marks and the chip
 // in the bar, the entry card on a phone, the front page on a wide screen. Geometry and behaviour, never pixels.
-import { browser, COOKIE, finish, ok, open, O, shot, sleep } from './lib.mjs'
+import { browser, COOKIE, finish, ok, open, O, pressBar, shot, sleep } from './lib.mjs'
 
 const CYR = /[А-Яа-яЁё]/
 const PHONES = { 'phone-375': { width: 375, height: 812 }, 'phone-390': { width: 390, height: 844 } }
@@ -68,8 +68,8 @@ for (const [name, size] of Object.entries(PHONES)) {
   await page.locator('aside.chronicle article h3 button').first().click()
   await page.locator('.map-follow').waitFor()
   const follow = await box(page, '.map-follow'), tools = await box(page, '.view-tools')
-  // The locate card is a square as wide as the rail, on its axis, under it on a phone (the rail is at the top there).
-  ok(`the camera button stands on the map tools' axis, as wide, clear of them @ ${name}`, !!follow && !!tools && Math.abs(follow.l - tools.l) <= 1 && Math.abs(follow.r - tools.r) <= 1 && Math.abs(follow.w - tools.w) <= 1 && (follow.t >= tools.b || follow.b <= tools.t), JSON.stringify({ follow, tools }))
+  // The locate button is a square as wide as the rail's narrow side (a row of tools on a phone, a column elsewhere), on the rail's far edge, clear of it.
+  ok(`the camera button stands on the map tools' edge, a square of their width, clear of them @ ${name}`, !!follow && !!tools && Math.abs(follow.r - tools.r) <= 1 && Math.abs(follow.w - follow.h) <= 1 && Math.abs(follow.w - Math.min(tools.w, tools.h)) <= 1 && (follow.t >= tools.b || follow.b <= tools.t), JSON.stringify({ follow, tools }))
   await page.locator('.map-follow').click()
   const all = page.locator('.chronicle-toolbar').getByRole('button', { name: 'All entries' })
   await all.click()
@@ -247,7 +247,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
 // carry no switch any more.
 /** Settings opened from the map, on the Map tab. */
 async function mapTab(page) {
-  await page.getByRole('button', { name: /^Settings/ }).first().click()
+  await pressBar(page, /^Settings/)
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('navigation', { name: 'Settings' }).getByRole('button', { name: /^Map$/ }).click()
   await dialog.getByRole('switch', { name: 'History on the map' }).waitFor({ timeout: 10000 })

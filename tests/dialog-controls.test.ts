@@ -26,7 +26,11 @@ const ALLOWED: Array<[string, string, string]> = [
 ]
 /** Dialogs that hide the kit's corner button, and what they show instead (a DialogControl or a Cancel button). */
 const NO_CLOSE: Array<[string, string]> = [
+  ['components/look-window.tsx', 'draws its own CloseButton in a header that stays in sight while the choices scroll'],
+  ['components/person-pages.tsx', 'the list of pages on a phone draws its own CloseButton in the row of its heading'],
   ['components/photo-dialog.tsx', 'draws its own DialogControl close beside full screen and delete'],
+  ['components/print-classic.tsx', 'keeps its CloseButton beside the title above the scrolling print controls'],
+  ['components/print-dialog.tsx', 'draws its own CloseButton in a header that stays in sight while the options scroll'],
   ['components/settings/settings-dialog.tsx', 'draws its own DialogControl close inside its header'],
 ]
 const allowed = (file: string, line: string) => ALLOWED.some(([f, needle]) => f === file && line.includes(needle))
@@ -34,6 +38,18 @@ const allowed = (file: string, line: string) => ALLOWED.some(([f, needle]) => f 
 const REMOVER = /(aria-label|title)=\{[^}]*t\((['"])(Remove|Delete|Remove participant|Remove the marks|Remove the recording|Remove this edit|Remove relation)\2\)/
 /** A button with a text label next to its icon ("Cancel", "Revoke") is a labelled action, not a corner control. */
 const LABELLED = /<(X|XIcon|Maximize2|Minimize2|Expand)\b[^>]*\/>\s*(\{|[A-Za-z])/
+
+// On a phone 100vh is the window with the browser's bars folded away, taller than what is on the screen (393 px against 283
+// on a sideways iPhone), so a window sized by it loses its bottom. Emulated engines have no such bars: only the source can tell.
+const TALL_VH: Array<[string, string]> = [
+  ['components/text-dialog.tsx', 'its height is also capped by the dialog\'s own max-h in dvh'],
+]
+describe('window heights', () => {
+  it('are measured against the part of the screen that is seen (dvh)', () => {
+    const found = sources.filter(({ file, lines }) => !TALL_VH.some(([f]) => f === file) && lines.some((l) => l.includes('100vh'))).map((s) => s.file)
+    expect(found, 'use 100dvh').toEqual([])
+  })
+})
 
 describe('window controls', () => {
   it('the scan can tell a corner control from an ad-hoc one', () => {

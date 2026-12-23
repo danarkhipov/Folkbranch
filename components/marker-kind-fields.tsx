@@ -4,8 +4,8 @@ import { FileInput } from '@/components/ui/file-input'
 // picture uploaded, and a colour, with a preview of the badge as the chart draws it. One component for Settings →
 // Genogram and for the card's «make your own marker» form, so both offer the same.
 import { useMemo, useRef, useState } from 'react'
-import { Search, Upload } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { Upload } from 'lucide-react'
+import { SearchField } from '@/components/ui/search-field'
 import { useApp } from '@/lib/client'
 import { colorOf, MARKER_COLORS, OWN_ICONS, type MarkerColor, type MarkerKind } from '@/lib/genogram'
 import { findIconsAnyLang, lucideName } from '@/lib/icon-search'
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ActionButton } from '@/components/ui/action-button'
 import { ColorSwatch, IconGrid, IconGridItem } from '@/components/ui/icon-grid'
 
-export const COLOR_NAMES: Record<MarkerColor, string> = { amber: 'Amber', indigo: 'Indigo', rose: 'Rose', brick: 'Brick', moss: 'Moss', teal: 'Teal', mauve: 'Mauve', stone: 'Stone', sky: 'Sky', graphite: 'Graphite' }
+export const COLOR_NAMES: Record<MarkerColor, string> = { amber: 'Amber', indigo: 'Indigo', rose: 'Rose', brick: 'Brick', moss: 'Moss', teal: 'Teal', mauve: 'Mauve', stone: 'Stone', sky: 'Sky', graphite: 'Graphite', olive: 'Olive', ochre: 'Ochre', violet: 'Violet' }
 
 export interface KindLook { color: MarkerColor; icon: string; image: string | null }
 
@@ -71,7 +71,7 @@ export function MarkerKindFields({ value, onChange, preview }: { value: KindLook
     if (check.ok) set({ image: url })
     else setImageError(check.reason === 'type' ? wrongType : check.reason === 'size' ? t('The file is larger than 64 KB. Make it smaller and try again.') : t('This file is not a picture that can be used as an icon. An SVG must hold a drawing only, without scripts or links.'))
   }
-  const badge: MarkerKind = { id: 'preview', builtin: false, label: preview?.label ?? '', description: '', category: '', color: draft.color, icon: draft.image ?? draft.icon, iconName: draft.icon, glyph: '•', sensitive: false, sensitiveWhileLiving: false, optIn: false, hidden: false, position: 0 }
+  const badge: MarkerKind = { id: 'preview', builtin: false, label: preview?.label ?? '', description: '', category: '', color: draft.color, icon: draft.image ?? draft.icon, iconName: draft.icon, glyph: '•', sensitive: false, sensitiveWhileLiving: false, optIn: false, editorsOnly: false, hidden: false, position: 0 }
   return (
     <>
       {preview && (
@@ -105,7 +105,7 @@ export function MarkerKindFields({ value, onChange, preview }: { value: KindLook
           <FileInput ref={file} accept={MARKER_IMAGE_TYPES.join(',')} aria-label={t('Upload an icon')} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
         </div>
         {imageError && <p role="alert" className="text-xs text-destructive">{imageError}</p>}
-        <Input type="search" size="sm" leading={<Search />} value={iconQuery} onChange={(e) => setIconQuery(e.target.value)} placeholder={t('Find an icon')} aria-label={t('Find an icon')} />
+        <SearchField value={iconQuery} onValueChange={setIconQuery} placeholder={t('Find an icon')} aria-label={t('Find an icon')} />
         <p className="text-xs text-ink-soft" aria-live="polite">
           {!found ? t('Suggested icons. Search to see all of them.')
             : !found.total ? t('No icons found. Try another word.')

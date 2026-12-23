@@ -8,6 +8,7 @@ import { ModelPrompt } from './model-prompt'
 import { useSmart } from '@/lib/smart/settings'
 import { CloudError, useCloud } from '@/lib/smart/cloud'
 import type { SpeechProgress } from '@/lib/smart/speech'
+import { importRetry } from '@/lib/import-retry'
 
 /** Turns a recording into text in this browser. The text lands in the field beside it, for a person to correct. */
 export function TranscribeButton({ getAudio, current, onText }: { getAudio: () => Promise<Blob>; current: string; onText: (text: string) => void }) {
@@ -37,7 +38,7 @@ export function TranscribeButton({ getAudio, current, onText }: { getAudio: () =
     const join = (text: string) => (before ? `${before}\n\n${text}` : text)
     setProgress({ stage: 'preparing' })
     try {
-      const { transcribe } = await import('@/lib/smart/speech')
+      const { transcribe } = await importRetry(() => import('@/lib/smart/speech'))
       const text = await transcribe(await getAudio(), archiveLang, (p) => { setProgress(p); if (p.stage === 'reading' && p.text) onText(join(p.text)) }, stop.current.signal)
       onText(join(text))
       if (!text.trim()) setProblem(t('No speech could be made out in the recording'))

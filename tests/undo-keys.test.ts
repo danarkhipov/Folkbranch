@@ -23,4 +23,28 @@ describe('Ctrl+Z and Ctrl+Shift+Z', () => {
     expect(undoTarget(list, true)).toBeNull()
     expect(undoTarget(list, false)?.id).toBe('C')
   })
+  it('three undos are three redos, one at a time, and a new change ends them', () => {
+    // Newest first: C, B and A were each taken back (UC, UB, UA).
+    const three = [e('UA', { undoOf: 'A' }), e('UB', { undoOf: 'B' }), e('UC', { undoOf: 'C' }), e('C', { undoneAt: 3 }), e('B', { undoneAt: 2 }), e('A', { undoneAt: 1 })]
+    expect(undoTarget(three, true)?.id).toBe('UA')
+    // UA was redone (R1): the next redo is UB, then UC.
+    const one = [e('R1', { undoOf: 'UA' }), ...three.map((x) => (x.id === 'UA' ? { ...x, undoneAt: 4 } : x))]
+    expect(undoTarget(one, true)?.id).toBe('UB')
+    const two = [e('R2', { undoOf: 'UB' }), ...one.map((x) => (x.id === 'UB' ? { ...x, undoneAt: 5 } : x))]
+    expect(undoTarget(two, true)?.id).toBe('UC')
+    const all = [e('R3', { undoOf: 'UC' }), ...two.map((x) => (x.id === 'UC' ? { ...x, undoneAt: 6 } : x))]
+    expect(undoTarget(all, true)).toBeNull()
+    // A new change after the undos leaves nothing to redo.
+    expect(undoTarget([e('N'), ...three], true)).toBeNull()
+  })
+  it('Ctrl+Z after a redo takes the redo back, and a second Ctrl+Z goes on backwards instead of going back and forth', () => {
+    // A was done after O; then undo, redo, undo.
+    const undone = [e('UA', { undoOf: 'A' }), e('A', { undoneAt: 1 }), e('O')]
+    expect(undoTarget(undone, false)?.id).toBe('O')
+    const redone = [e('R1', { undoOf: 'UA' }), e('UA', { undoOf: 'A', undoneAt: 2 }), e('A', { undoneAt: 1 }), e('O')]
+    expect(undoTarget(redone, false)?.id).toBe('R1')
+    const again = [e('UR', { undoOf: 'R1' }), e('R1', { undoOf: 'UA', undoneAt: 3 }), e('UA', { undoOf: 'A' }), e('A', { undoneAt: 1 }), e('O')]
+    expect(undoTarget(again, false)?.id).toBe('O')
+    expect(undoTarget(again, true)?.id).toBe('UR')
+  })
 })

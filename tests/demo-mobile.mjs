@@ -35,7 +35,8 @@ try {
    console.log(width,data)
    if(data.top<data.warning||data.rows!==1||data.ai||data.overflow)issues.push(width)
    if(!issues.length){
-     if(width<=640){
+     // A phone held sideways (max-height 500) gives the card the whole height and hides the tools while it is open (app/globals.css, 6a90d09a).
+     if(width<=640&&height>500){
        const legend=page.locator('.view-tools .legend-toggle')
        assert(await legend.isVisible(), 'Legend hidden with a person open at '+width)
        assert(await page.locator('.view-tools').evaluate(el=>{

@@ -17,7 +17,11 @@ const link = 'flex min-h-8 items-center gap-1.5 rounded px-1 text-[13px] underli
 /** The address to check, written into the page by the server (app/layout.tsx): empty hides the button (a demo, an air-gapped install). */
 const checkUrl = () => document.querySelector<HTMLMetaElement>('meta[name="folkbranch-update-url"]')?.content ?? ''
 
-export function AboutLogo({ folded }: { folded: boolean }) {
+/**
+ * The card, with whatever opens it: the logo in the main bar, or on a phone (where the bar has no logo) a row of the More menu.
+ * `trigger` is one button; the card opens beside it, below the bar on top, above it at the bottom.
+ */
+export function AboutCard({ trigger, side = 'bottom', align = 'start' }: { trigger: React.ReactNode; side?: 'top' | 'bottom'; align?: 'start' | 'center' | 'end' }) {
   const { t, lang } = useApp()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -32,13 +36,9 @@ export function AboutLogo({ folded }: { folded: boolean }) {
   }
   const Icon = result?.kind === 'offline' ? WifiOff : Check
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setResult(null); setBusy(false) } }}>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="bar" icon className="bar-logo bar-logo-btn flex-none" inert={folded} aria-label={t('About Folkbranch')} aria-haspopup="dialog" aria-expanded={open} title={t('About Folkbranch')}>
-          <Logo size={24} />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent side="bottom" align="start" collisionPadding={8} aria-label={t('About Folkbranch')}
+    <Popover surface="main" open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setResult(null); setBusy(false) } }}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent side={side} align={align} collisionPadding={8} aria-label={t('About Folkbranch')}
         className="about-popover flex w-72 max-w-[calc(100vw-16px)] flex-col gap-2.5 overflow-y-auto p-3 text-sm [max-height:var(--radix-popover-content-available-height)]">
         <div className="flex items-center gap-2">
           <Logo size={28} className="flex-none" />
@@ -73,5 +73,28 @@ export function AboutLogo({ folded }: { folded: boolean }) {
         </nav>
       </PopoverContent>
     </Popover>
+  )
+}
+
+export function AboutLogo({ folded }: { folded: boolean }) {
+  const { t } = useApp()
+  return (
+    <AboutCard trigger={
+      <Button type="button" variant="bar" icon className="bar-logo bar-logo-btn flex-none" inert={folded} aria-label={t('About Folkbranch')} aria-haspopup="dialog" title={t('About Folkbranch')}>
+        <Logo size={24} />
+      </Button>
+    } />
+  )
+}
+
+/** A phone's bar has no logo: "About Folkbranch" is a row of the More menu, and the same card opens above it. */
+export function AboutRow() {
+  const { t } = useApp()
+  return (
+    <AboutCard side="top" align="center" trigger={
+      <Button type="button" variant="bar" className="about-row" aria-label={t('About Folkbranch')} aria-haspopup="dialog" title={t('About Folkbranch')}>
+        <Logo size={16} /> <span className="nav-label">{t('About Folkbranch')}</span>
+      </Button>
+    } />
   )
 }

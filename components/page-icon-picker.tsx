@@ -3,8 +3,7 @@ import { IconGrid, IconGridItem } from '@/components/ui/icon-grid'
 // Choosing a page's icon: the suggestions for a family archive, or a search over the whole Lucide library (in the app's
 // language and English) the way the genogram's own-marker picker does it.
 import { useMemo, useState } from 'react'
-import { Input } from '@/components/ui/input'
-import { ActionIcon } from '@/components/ui/action-button'
+import { SearchField } from '@/components/ui/search-field'
 import { useApp } from '@/lib/client'
 import { findIconsAnyLang } from '@/lib/icon-search'
 import { iconName, iconValue, PAGE_ICON_CHOICES } from '@/lib/icons'
@@ -22,7 +21,7 @@ export function PageIconPicker({ value, onPick }: { value: string; onPick: (icon
   return (
     <div className="grid w-72 max-w-[calc(100vw-2rem)] gap-1.5">
       <div>
-        <Input type="search" size="sm" leading={<ActionIcon action="search" />} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder={t('Find an icon')} aria-label={t('Find an icon')} />
+        <SearchField value={query} onValueChange={setQuery} onKeyDown={(e) => e.stopPropagation()} placeholder={t('Find an icon')} aria-label={t('Find an icon')} />
       </div>
       <p className="text-xs text-ink-soft" aria-live="polite">
         {!found ? t('Suggested icons. Search to see all of them.')

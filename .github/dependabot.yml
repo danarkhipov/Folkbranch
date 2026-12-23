@@ -2,21 +2,28 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: monthly }
+    # GitHub’s daily interval skips weekends.
+    schedule: { interval: cron, cronjob: "17 4 * * *" }
     open-pull-requests-limit: 5
     target-branch: develop
-    # Small updates come as one pull request a month; security fixes still come at once, on their own.
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "chore(deps)" }
+    # Security updates target main independently of this version-update schedule.
     groups:
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
     target-branch: develop
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "chore(deps)" }
   - package-ecosystem: docker
     directory: /
-    schedule: { interval: monthly }
+    schedule: { interval: weekly }
     target-branch: develop
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "chore(deps)" }
     ignore:
       # Node moves only to a long-term release: 25 does not build the native SQLite driver here.
       - dependency-name: node

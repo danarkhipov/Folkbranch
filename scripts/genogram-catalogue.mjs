@@ -19,6 +19,8 @@ const tiesFile = tiesAt < 0 ? null : args[tiesAt + 1]
 const file = args.filter((_, i) => tiesAt < 0 || (i !== tiesAt && i !== tiesAt + 1))[0]
 if (!file || (tiesAt >= 0 && !tiesFile)) { console.error('usage: node scripts/genogram-catalogue.mjs <catalogue.json> [--ties <relationships.json>]'); process.exit(1) }
 const categories = JSON.parse(readFileSync(file, 'utf8'))
+// iPadOS may draw these two arrows as colour emoji; U+FE0E asks for the text form.
+const textGlyph = (g) => q(g).replace(/[↗↔]/u, '$&\\uFE0E')
 
 // The app's words for who sees what: "readers" and "view links", not "guests".
 const appTerms = (s, lang) => (lang === 'ru'
@@ -30,12 +32,23 @@ const CREDIT = {
   'born-after-loss': { en: "Born soon after the death of a sibling or another child in the family (a 'replacement child', after Schützenberger).", ru: 'Родился вскоре после смерти брата, сестры или другого ребёнка в семье («ребёнок-замена», по Шутценбергер).' },
 }
 // Sexuality and gender identity: off in the picker until the owner turns them on in Settings → Genogram.
-const OPT_IN = new Set(['lgbtq', 'transgender'])
+const OPT_IN = new Set(['lgbtq', 'transgender', 'lesbian', 'gay', 'bisexual', 'asexual', 'queer', 'nonbinary', 'intersex', 'came-out', 'persecuted-for-orientation'])
+// Never shown to readers, view links or a reader's export, whatever an editor chose on the card: the settings promise it.
+// Jehovah's Witnesses are banned in some countries, so a family's record of it can put relatives at risk.
+const EDITORS_ONLY = new Set([...OPT_IN, 'jehovahs-witness'])
+// An archive's own kind put in one of these categories is held to the same rule.
+const EDITORS_ONLY_CATEGORIES = new Set(['gender'])
 // Icons a person may give a marker of the archive's own: plain and harmless, in addition to the catalogue's.
 const OWN_ICONS = ['tag', 'bookmark', 'flag', 'star', 'heart', 'sparkles', 'sun', 'moon', 'leaf', 'tree-deciduous', 'flower-2', 'mountain', 'anchor', 'compass', 'map-pin', 'home', 'key-round', 'book-open', 'pen-tool', 'music', 'camera', 'hammer', 'wrench', 'tractor', 'ship', 'car', 'bike', 'coffee', 'utensils', 'gift', 'trophy', 'gem', 'puzzle', 'lightbulb', 'globe', 'languages', 'users', 'user-round', 'baby', 'dog', 'cat', 'bird', 'fish']
 
 const pascal = (kebab) => kebab.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('')
 const q = (s) => JSON.stringify(s)
+// Many plain symbols are emoji too (☮ ♂ ⚠), and iPadOS may draw them in colour: U+FE0E asks for the text form, written as
+// an escape so it can be seen. One that is emoji by default (⛺ ♿) may ignore it, so the catalogue must use another.
+const markerGlyph = (g) => {
+  if (/\p{Emoji_Presentation}/u.test(g)) throw new Error(`glyph ${g} is drawn as an emoji by default: choose another character`)
+  return /\p{Emoji}/u.test(g) ? `${q(g).slice(0, -1)}\\uFE0E"` : q(g)
+}
 
 const phrases = { ru: {} }
 // English is the key: locales/en.json holds only phrases whose English differs from it.
@@ -49,14 +62,15 @@ for (const c of categories) {
   const label = appTerms(c.labelEn, 'en'), description = appTerms(c.descriptionEn, 'en')
   say(label, appTerms(c.labelRu, 'ru'))
   say(description, appTerms(c.descriptionRu, 'ru'))
-  cats.push(`  { id: ${q(c.id)}, label: ${q(label)}, description: ${q(description)}, color: ${q(c.colorFamily)} },`)
+  cats.push(`  { id: ${q(c.id)}, label: ${q(label)}, description: ${q(description)}, color: ${q(c.colorFamily)}${EDITORS_ONLY_CATEGORIES.has(c.id) ? ', editorsOnly: true' : ''} },`)
   for (const m of c.markers) {
+    if (EDITORS_ONLY.has(m.id) && !m.sensitive) throw new Error(`Marker ${m.id} is for editors only and must stay sensitive`)
     const credit = CREDIT[m.id]
     const desc = credit?.en ?? m.descriptionEn
     say(m.labelEn, m.labelRu)
     say(desc, credit?.ru ?? m.descriptionRu)
-    const flags = [m.sensitive && 'sensitive: true', m.sensitiveWhileLiving && 'sensitiveWhileLiving: true', OPT_IN.has(m.id) && 'optIn: true'].filter(Boolean)
-    markers.push(`  { id: ${q(m.id)}, category: ${q(c.id)}, icon: ${q(m.icon)}, glyph: ${q(m.glyph)}${flags.length ? `, ${flags.join(', ')}` : ''}, label: ${q(m.labelEn)}, description: ${q(desc)} },`)
+    const flags = [m.sensitive && 'sensitive: true', m.sensitiveWhileLiving && 'sensitiveWhileLiving: true', OPT_IN.has(m.id) && 'optIn: true', EDITORS_ONLY.has(m.id) && 'editorsOnly: true'].filter(Boolean)
+    markers.push(`  { id: ${q(m.id)}, category: ${q(c.id)}, icon: ${q(m.icon)}, glyph: ${markerGlyph(m.glyph)}${flags.length ? `, ${flags.join(', ')}` : ''}, label: ${q(m.labelEn)}, description: ${q(desc)} },`)
   }
 }
 const palette = [...families].map(([name, c]) => `  ${name}: { light: ${JSON.stringify(c.light)}, dark: ${JSON.stringify(c.dark)} },`)
@@ -77,6 +91,8 @@ export interface MarkerCategory {
   label: string
   description: string
   color: MarkerColor
+  /** The archive's own kinds put here are never shown to readers or view links. */
+  editorsOnly?: boolean
 }
 
 export interface MarkerDef {
@@ -93,6 +109,8 @@ export interface MarkerDef {
   sensitiveWhileLiving?: boolean
   /** Offered in the picker only after the owner turns these on (Settings → Genogram). */
   optIn?: boolean
+  /** Readers, view links and their exports never see it: an editor cannot open it (sensitive kinds otherwise can be). */
+  editorsOnly?: boolean
   label: string
   description: string
 }
@@ -110,19 +128,30 @@ export const OWN_ICONS = ${JSON.stringify(OWN_ICONS)}
 `)
 
 const icons = [...new Set([...categories.flatMap((c) => c.markers.map((m) => m.icon)), ...OWN_ICONS])].sort()
+const lucideIcons = icons.filter((i) => !i.startsWith('tabler:') && !i.startsWith('own:'))
+const tablerIcons = icons.filter((i) => i.startsWith('tabler:'))
+const ownIcons = icons.filter((i) => i.startsWith('own:'))
+const tablerName = (i) => 'Icon' + pascal(i.slice('tabler:'.length))
+const iconValue = (i) => i.startsWith('tabler:') ? `asLucide(${tablerName(i)})` : i.startsWith('own:') ? `SPECIAL_MARKER_ICONS[${q(i)}]` : pascal(i)
 writeFileSync(path.join(root, 'components/genogram-icons.tsx'), `// Generated by scripts/genogram-catalogue.mjs: every icon a genogram marker can have, imported one by one so the
 // bundle carries only these. Any other Lucide icon loads when first shown; an uploaded icon is drawn as a picture.
-import { createElement, lazy, Suspense } from 'react'
-import { ${icons.map(pascal).join(', ')}, Tag as Fallback, type LucideIcon, type LucideProps } from 'lucide-react'
+import { createElement } from 'react'
+import { ${lucideIcons.map(pascal).join(', ')}, Tag as Fallback, type LucideIcon, type LucideProps } from 'lucide-react'
+${tablerIcons.length ? `import { ${tablerIcons.map(tablerName).join(', ')}, type TablerIcon } from '@tabler/icons-react'\n` : ''}${ownIcons.length ? "import { SPECIAL_MARKER_ICONS } from './genogram-special-icons'\n" : ''}
 import { isImageIcon } from '@/lib/marker-image'
+import { lazyPart } from './lazy'
 
+${tablerIcons.length ? 'const asLucide = (icon: TablerIcon): LucideIcon => icon as unknown as LucideIcon\n' : ''}
 export const MARKER_ICONS: Record<string, LucideIcon> = {
-${icons.map((i) => `  ${q(i)}: ${pascal(i)},`).join('\n')}
+${icons.map((i) => `  ${q(i)}: ${iconValue(i)},`).join('\n')}
 }
 
 export const markerIcon = (name: string): LucideIcon => MARKER_ICONS[name] ?? Fallback
 
-const AnyIcon = lazy(() => import('./lucide-icon'))
+const AnyIcon = lazyPart<LucideProps & { name: string }>(() => import('./lucide-icon').then((m) => m.default), {
+  // The plain tag stands in until the drawing comes, and stays if it does not.
+  stand: (p) => <Fallback {...{ ...p, name: undefined }} />,
+})
 
 /**
  * A marker's icon: a catalogue icon at once, any other Lucide icon once its drawing has loaded (a tag until then), or
@@ -136,7 +165,7 @@ export function MarkerIcon({ name, ...props }: LucideProps & { name: string }) {
   }
   const known = MARKER_ICONS[name]
   if (known) return createElement(known, props)
-  return <Suspense fallback={<Fallback {...props} />}><AnyIcon name={name} {...props} /></Suspense>
+  return <AnyIcon name={name} {...props} />
 }
 `)
 
@@ -164,7 +193,7 @@ if (tiesFile) {
       sayTie(t.labelEn, t.labelRu)
       sayTie(desc, appTerms(t.descriptionRu, 'ru'))
       const flags = [t.sensitive && 'sensitive: true', t.sensitiveWhileLiving && 'sensitiveWhileLiving: true'].filter(Boolean)
-      ties.push(`  { id: ${q(t.id)}, category: ${q(c.id)}, direction: ${q(t.direction)}, glyph: ${q(t.glyph)}${flags.length ? `, ${flags.join(', ')}` : ''}, line: ${lit(t.line)}, label: ${q(t.labelEn)}, description: ${q(desc)} },`)
+      ties.push(`  { id: ${q(t.id)}, category: ${q(c.id)}, direction: ${q(t.direction)}, glyph: ${textGlyph(t.glyph)}${flags.length ? `, ${flags.join(', ')}` : ''}, line: ${lit(t.line)}, label: ${q(t.labelEn)}, description: ${q(desc)} },`)
     }
   }
   if (clashes.length) { console.error(clashes.join('\n')); process.exit(1) }

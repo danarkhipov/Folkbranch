@@ -95,6 +95,7 @@ const WRITE: Record<string, [string, string]> = {
   add_version: ['Добавить версию факта', 'Add a version of a fact'],
   choose_version: ['Выбрать версию факта', 'Choose a version of a fact'],
   restore_version: ['Вернуть версию факта', 'Bring back a version of a fact'],
+  update_source: ['Изменить источник', 'Edit a source'],
   add_source: ['Добавить источник', 'Add a source'],
   revoke_story_request: ['Закрыть ссылку для рассказа', 'Close a story link'],
 }
@@ -179,6 +180,7 @@ const DOING: Record<string, [string, string]> = {
   add_version: ["Добавляет версию факта", "Adding a version of a fact"],
   choose_version: ["Выбирает версию факта", "Choosing a version of a fact"],
   restore_version: ["Возвращает версию факта", "Bringing back a version of a fact"],
+  update_source: ["Меняет источник", "Editing a source"],
   add_source: ["Добавляет источник", "Adding a source"],
   revoke_story_request: ["Закрывает ссылку для рассказа", "Closing a story link"],
   undo_person: ["Отменяет правку у одного человека", "Undoing a change for one person"],

@@ -17,7 +17,7 @@ const SEX: Record<string, string> = { M: 'Male', F: 'Female', U: 'Unknown' }
 
 /** Side by side, with a choice only where the two cards disagree. Nothing changes until the button is pressed. */
 export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: () => void }) {
-  const { t, byId, focus, notify } = useApp()
+  const { t, byId, focus, notify, undoEntry } = useApp()
   const qc = useQueryClient()
   const [ids, setIds] = useState([a, b])
   const [choose, setChoose] = useState<Record<string, 'keep' | 'drop'>>({})
@@ -37,7 +37,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
       const { keepId, historyId } = await api<{ keepId: string; historyId: string }>('merge', { json: { keepId: plan.keep.id, dropId: plan.drop.id, choose, seen: { keep: plan.keep.updatedAt, drop: plan.drop.updatedAt } } })
       await qc.invalidateQueries()
       focus(keepId, { center: true })
-      notify(t('Cards merged'), [{ label: t('Undo'), run: () => { api(`history/${historyId}/undo`, { json: {} }).then(() => qc.invalidateQueries()).catch((e) => notify(String(e.message))) } }])
+      notify(t('Cards merged'), historyId ? [{ label: t('Undo'), run: () => void undoEntry(historyId) }] : [])
       onClose()
     } catch (e) {
       setError(String((e as Error).message))
@@ -47,7 +47,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
   }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-xl max-h-[calc(100dvh-32px)] overflow-auto">
+      <DialogContent className="max-w-xl max-h-[calc(var(--app-h)-32px)] overflow-auto">
         <DialogTitle className="font-serif text-lg font-medium">{t('Merge the cards')}</DialogTitle>
         {plan && (
           <div className="flex min-w-0 flex-col gap-3 text-sm">

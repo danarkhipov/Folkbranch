@@ -56,6 +56,10 @@ describe('update check', () => {
     stub(() => release('v99.0.0/../../outside'))
     expect(await updateStatus(owner)).toEqual({ current: pkg.version, latest: null, newer: false })
   })
+  it('a release whose link is not https is announced without a link', async () => {
+    stub(() => new Response(JSON.stringify({ tag_name: bump(1), html_url: 'javascript:alert(1)' })))
+    expect(await updateStatus(owner)).toMatchObject({ newer: true, url: undefined })
+  })
   it('switched off, GitHub is not asked', async () => {
     process.env.FOLKBRANCH_UPDATE_CHECK = 'off'
     const f = stub(() => release(bump(0)))

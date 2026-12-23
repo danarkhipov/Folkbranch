@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { appLeft, appWidth } from '@/lib/app-box'
+import { appHeight, appLeft, appWidth } from '@/lib/app-box'
 import { CircleAlert, CircleCheck, Info, Loader2, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { translate } from '@/lib/i18n'
@@ -16,7 +16,7 @@ import { ACTIONS } from '@/components/ui/actions'
  * toast markup out of the rest of the app.
  *
  * Anatomy, a box of at most 26rem: [status icon] [message: wraps, up to 3 lines, then an ellipsis, the whole text in a
- * tooltip and on a click], and under it on its own row [action, a text button with an icon] | [✕ Dismiss]. The ✕ only closes: it never undoes,
+ * tooltip and on a click], then [action] [✕ Dismiss]. The ✕ only closes: it never undoes,
  * and says «Dismiss» in its tooltip and its label. 
  *
  * Rules:
@@ -140,7 +140,7 @@ function ToastItem({ item }: { item: Item }) {
       data-toast=""
       data-variant={variant}
       data-leaving={item.leaving ? '' : undefined}
-      data-bare={actions.length === 0 ? '' : undefined}
+      data-many={actions.length > 1 ? '' : undefined}
       className="float toast"
       onPointerEnter={() => setPaused(true)}
       onPointerLeave={() => setPaused(false)}
@@ -169,7 +169,6 @@ function ToastItem({ item }: { item: Item }) {
             </button>
           )
         })}
-        {actions.length > 0 && <span className="toast-sep" aria-hidden />}
         <CloseButton action="dismiss" onClick={() => hideToast(item.id)} />
       </div>
       {duration !== null && <span key={item.stamp} className="toast-clock" aria-hidden data-paused={paused ? '' : undefined} style={{ animationDuration: `${duration}ms` }} />}
@@ -189,7 +188,7 @@ export function ToastHost() {
   const host = React.useRef<HTMLElement>(null)
   const any = list.length > 0
   // The notices stand in the free gap between the open panels (cards, side sheets), never over one.
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const el = host.current
     if (!any || !el) return
     const place = () => {
@@ -197,20 +196,36 @@ export function ToastHost() {
       for (const a of document.querySelectorAll<HTMLElement>('aside.panel, aside.side-sheet')) {
         if (a.hidden) continue
         const r = a.getBoundingClientRect()
-        if (r.width < 40 || r.height < 40 || r.top > innerHeight - 60) continue
+        if (r.width < 40 || r.height < 40 || r.top > appHeight() - 60) continue
         // A sheet across the whole width (a card on a phone) leaves no gap beside it: the notice stands over it, not squeezed to nothing.
         if (r.width > innerWidth - 48) continue
         if (r.left + r.width / 2 < appLeft() + appWidth() / 2) left = Math.max(left, Math.round(r.right) + 12)
         else right = Math.max(right, Math.round(innerWidth - r.left) + 12)
       }
+      // Where the gap is narrower than a notice (a card and the map on an upright tablet), it would hang off the screen: it stands over the panels instead.
+      if (innerWidth - left - right < 264) { left = appLeft() + 12; right = 12 }
       el.style.setProperty('--toast-l', `${left}px`)
       el.style.setProperty('--toast-r', `${right}px`)
+      // The view's corner (zoom, tree or map) stands left of an open card: a notice that would reach it stands above it.
+      let lift = 0
+      const rail = document.querySelector('.view-tools:not(.folded)')?.getBoundingClientRect()
+      if (rail?.width && rail.bottom > appHeight() / 2) {
+        const width = Math.max(0, ...[...el.children].map((c) => (c as HTMLElement).offsetWidth))
+        const middle = (left + innerWidth - right) / 2
+        const above = Math.round(appHeight() - rail.top) + 8
+        // Not on a screen too short to hold the notice above it.
+        if (middle + width / 2 > rail.left - 8 && middle - width / 2 < rail.right + 8 && above + el.offsetHeight + 8 <= appHeight()) lift = above
+      }
+      el.style.setProperty('--toast-lift', `${lift}px`)
     }
     place()
     addEventListener('resize', place)
     const again = setTimeout(place, 300) // panels slide in
     const mo = new MutationObserver(place)
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] })
+    // The corner moves by its own style when a card opens or is resized.
+    const corner = document.querySelector('.view-tools')
+    if (corner) mo.observe(corner, { attributes: true, attributeFilter: ['style', 'class'] })
     return () => { removeEventListener('resize', place); clearTimeout(again); mo.disconnect() }
   }, [any])
   if (!any) return null

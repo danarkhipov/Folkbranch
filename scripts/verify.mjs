@@ -157,7 +157,7 @@ try {
     if (shard) {
       const [i, n] = shard.split('/').map(Number)
       if (i < 1 || i > n || !Number.isSafeInteger(n)) die('Invalid shard: ' + shard)
-      picked = uiShards(picked, n)[i - 1].checks
+      picked = uiShards(picked, n, value('--dedicated-ui'))[i - 1].checks
     }
     if (!picked.length) return { result: 'SKIP', note: 'no browser check concerns the changed files' }
     rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: true })

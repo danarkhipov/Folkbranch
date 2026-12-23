@@ -212,8 +212,8 @@ describe('years and direction words', () => {
   it('points from the person whose card it is', () => {
     expect(tieDirectionWords({ aId: 'a', bId: 'b', direction: 'forward' }, 'a')).toBe('→')
     expect(tieDirectionWords({ aId: 'a', bId: 'b', direction: 'forward' }, 'b')).toBe('←')
-    expect(tieDirectionWords({ aId: 'a', bId: 'b', direction: 'mutual' }, 'a')).toBe('↔')
-    expect(tieDirectionWords({ aId: 'a', bId: 'b', direction: 'mutual' }, 'b')).toBe('↔')
+    expect(tieDirectionWords({ aId: 'a', bId: 'b', direction: 'mutual' }, 'a')).toBe('↔\uFE0E')
+    expect(tieDirectionWords({ aId: 'a', bId: 'b', direction: 'mutual' }, 'b')).toBe('↔\uFE0E')
   })
   it('names the other end of a tie', () => {
     expect(tieOther({ aId: 'a', bId: 'b' }, 'a')).toBe('b')

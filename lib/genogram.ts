@@ -43,6 +43,8 @@ export interface MarkerKind {
   sensitiveWhileLiving: boolean
   /** Sexuality and gender identity: offered only when the owner has turned them on. */
   optIn: boolean
+  /** Never shown to readers or view links, whatever the card says. */
+  editorsOnly: boolean
   /** Left out of the picker; cards that have it keep it. */
   hidden: boolean
   position: number
@@ -71,17 +73,20 @@ export const catalogueCategory = (id: string) => CATEGORY.get(id)
 export const isColor = (c: string): c is MarkerColor => (MARKER_COLORS as readonly string[]).includes(c)
 export const colorOf = (c: MarkerColor) => MARKER_PALETTE[c].light
 
+/** Whether the archive's own kinds in this category are for editors alone, as the category's description says. */
+export const editorsOnlyCategory = (category: string) => !!CATEGORY.get(category)?.editorsOnly
+
 /** The catalogue with the archive's changes: catalogue kinds first, in catalogue order, then the archive's own in its order. */
 export function markerKinds(rows: MarkerKindRow[]): MarkerKind[] {
   const hiddenBuiltin = new Set(rows.filter((r) => r.builtin && r.hidden).map((r) => r.id))
   const builtin = MARKERS.map((m, i): MarkerKind => ({
     id: m.id, builtin: true, label: m.label, description: m.description, category: m.category, icon: m.icon, iconName: m.icon, glyph: m.glyph,
-    color: CATEGORY.get(m.category)?.color ?? OWN_COLOR, sensitive: !!m.sensitive, sensitiveWhileLiving: !!m.sensitiveWhileLiving, optIn: !!m.optIn,
+    color: CATEGORY.get(m.category)?.color ?? OWN_COLOR, sensitive: !!m.sensitive, sensitiveWhileLiving: !!m.sensitiveWhileLiving, optIn: !!m.optIn, editorsOnly: !!m.editorsOnly,
     hidden: hiddenBuiltin.has(m.id), position: i,
   }))
   const own = rows.filter((r) => !r.builtin).sort((a, b) => a.position - b.position).map((r): MarkerKind => ({
     id: r.id, builtin: false, label: r.label, description: r.description, category: r.category || OWN_CATEGORY, icon: isImageIcon(r.image) ? r.image : r.icon, iconName: r.icon, glyph: '•',
-    color: isColor(r.color) ? r.color : CATEGORY.get(r.category)?.color ?? OWN_COLOR, sensitive: r.sensitive, sensitiveWhileLiving: false, optIn: false,
+    color: isColor(r.color) ? r.color : CATEGORY.get(r.category)?.color ?? OWN_COLOR, sensitive: r.sensitive || editorsOnlyCategory(r.category), sensitiveWhileLiving: false, optIn: false, editorsOnly: editorsOnlyCategory(r.category),
     hidden: r.hidden, position: MARKERS.length + r.position,
   }))
   return [...builtin, ...own]
@@ -90,15 +95,18 @@ export function markerKinds(rows: MarkerKindRow[]): MarkerKind[] {
 /** What decides whether a reader may see a marker: the kind's sensitivity, and which kinds exist at all. */
 export interface MarkerRules {
   sensitive: Set<string>
+  /** Never shown to readers: no choice on a card opens them. */
+  editorsOnly: Set<string>
   whileLiving: Set<string>
   known: (kind: string) => boolean
 }
 
-export function markerRules(rows: Pick<MarkerKindRow, 'id' | 'builtin' | 'sensitive'>[]): MarkerRules {
+export function markerRules(rows: Pick<MarkerKindRow, 'id' | 'builtin' | 'sensitive' | 'category'>[]): MarkerRules {
   const own = rows.filter((r) => !r.builtin)
   const ownIds = new Set(own.map((r) => r.id))
   return {
-    sensitive: new Set([...MARKERS.filter((m) => m.sensitive).map((m) => m.id), ...own.filter((r) => r.sensitive).map((r) => r.id)]),
+    sensitive: new Set([...MARKERS.filter((m) => m.sensitive).map((m) => m.id), ...own.filter((r) => r.sensitive || editorsOnlyCategory(r.category)).map((r) => r.id)]),
+    editorsOnly: new Set([...MARKERS.filter((m) => m.editorsOnly).map((m) => m.id), ...own.filter((r) => editorsOnlyCategory(r.category)).map((r) => r.id)]),
     whileLiving: new Set(MARKERS.filter((m) => m.sensitiveWhileLiving).map((m) => m.id)),
     known: (kind) => BY_ID.has(kind) || ownIds.has(kind),
   }
@@ -107,12 +115,13 @@ export function markerRules(rows: Pick<MarkerKindRow, 'id' | 'builtin' | 'sensit
 /**
  * Whether someone who sees only what is public (a reader, a view link, a reader token) may see this marker on a card
  * they are allowed to see. Sensitive kinds stay with editors; kinds sensitive while the person lives stay with editors
- * until the card says they died. An editor may show one marker to readers on purpose, or keep any one back. A kind
- * nobody knows is kept back.
+ * until the card says they died. An editor may show one marker to readers on purpose, or keep any one back; the kinds
+ * for editors only (sexuality and gender identity, Jehovah's Witnesses) cannot be shown, not even one a card opened
+ * before. A kind nobody knows is kept back.
  */
 export function shownToReaders(m: Pick<Marker, 'kind' | 'visibility'>, person: { living: boolean }, rules: MarkerRules): boolean {
   if (m.visibility === 'editors') return false
-  if (!rules.known(m.kind)) return false
+  if (!rules.known(m.kind) || rules.editorsOnly.has(m.kind)) return false
   if (m.visibility === 'readers') return true
   if (rules.sensitive.has(m.kind)) return false
   return !(person.living && rules.whileLiving.has(m.kind))

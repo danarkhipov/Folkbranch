@@ -43,8 +43,11 @@ describe('a person kept private', () => {
     expect(seen(owner)).toMatchObject({ startDate: '1915', place: 'Тайный Посад' })
     expect(seen(reader)).toMatchObject({ startDate: '', endDate: '', place: '', placeId: null })
   })
-  it('keeps their pages from a reader', () => {
+  it('keeps their pages from a reader, and that there are any', () => {
     expect(() => pages.listPages(reader, ids.secret)).toThrow()
+    pages.createPage(owner, { personId: ids.open, title: 'Как жила', content: [] })
+    expect(people.getGraph(owner).withPages?.toSorted()).toEqual([ids.open, ids.secret].toSorted())
+    expect(people.getGraph(reader).withPages).toEqual([ids.open])
   })
   it('leaves them out of a reader\'s export and of the file for relatives', async () => {
     expect(gedcom.exportGedcom(reader, false)).not.toContain('Тайнов')

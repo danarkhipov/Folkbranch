@@ -19,7 +19,7 @@ README languages: **English** · [Русский](README.ru.md) · [Україн
 
 </div>
 
-![The Folkbranch family tree: relatives labelled from one person, with genogram markers beside the portraits and relationship lines between people, and the person's card open on its Genogram tab](docs/images/hero-en.png)
+[![Folkbranch 1.12.0 on a laptop and a phone](docs/images/release-1.12.0.png)](CHANGELOG.md#1120---2026-12-24)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
@@ -106,7 +106,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - All generations on one screen, with each relative labelled from the person you open.
 - Add a relative from any side of a card, or drag a line between two people. Drag either end of a line to move it, or drag a child's handle onto a parent, or onto the dot between two parents, to change whose child they are.
 - Unions and children drawn as in a genogram: unmarried partners dashed, a divorce two slashes, a separation one, and adopted, foster and step children each in their own style, with a legend on the chart.
-- Genogram markers on people, from a catalogue of 80 or your own with any icon, colour or picture, each with years, a note and a source, and relationship lines between two people (40 kinds: close, cut off, in conflict, care and more). Draw a line by holding Alt and dragging between two people. Sensitive ones stay hidden from readers, and one legend explains the chart and the map.
+- Genogram markers on people, from a catalogue of 128 or your own with any icon, colour or picture, each with years, a note and a source, and relationship lines between two people (40 kinds: close, cut off, in conflict, care and more). Draw a line by holding Alt and dragging between two people. Sensitive ones stay hidden from readers, and one legend explains the chart and the map.
 - Chart layers: turn markers, lines, the legend, photos, years and kinship words on and off. Print and the picture carry the markers, the lines and the legend, and can carry a small boxed key.
 - See how two people are related, and the path between them.
 - An ancestor fan for anyone: the whole line in one picture.
@@ -140,7 +140,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - Works in a browser on a phone or a computer. The interface is available in English, Spanish, Catalan and Russian, with Brazilian Portuguese, French, German, Italian, Ukrainian and Polish in beta. In the beta languages, relationship labels currently appear in English. [Help review a translation](docs/TRANSLATING.md). A short guide introduces the app on the first visit.
 
 **Your data stays yours**
-- One SQLite file and a folder of photos on your server. No telemetry unless you choose it, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it. Counting installs is off until the owner says **Count me** in Settings, sends eight small fields once a day (no names, places or archive content, no address stored), and `FOLKBRANCH_TELEMETRY=off` or `DO_NOT_TRACK=1` stops it for good: [what is sent](docs/PRIVACY.md).
+- One SQLite file and a folder of photos on your server. No telemetry, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it.
 - Import GEDCOM 5.5.1 and 7.0, Gramps files (.gramps and Gramps XML), Excel, CSV, JSON and plain text: add to the family, merge with the people already there, or replace it all, and bring the photos together with the file. Export GEDCOM or a full copy of the archive. [Moving from Gramps or webtrees](docs/MOVING.md) is checked on their own kind of files.
 - The server copies the database each day by itself, and the settings say when it last did.
 - Bring in a research case from the [ex-USSR kinship skill](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): what was proved goes on the chart, the rest stays a note.
@@ -241,7 +241,7 @@ Yes, if the service exports GEDCOM. Folkbranch shows what the file holds before 
 People you invite can sign in. A valid view-only link also grants access to the content permitted by that link, including photos. The site is closed to search engines, and readers do not see living relatives.
 
 **Does anything leave my server?**
-The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Anonymous install counting is off unless the owner switches it on ([exactly what it sends](docs/PRIVACY.md)). Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
+The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
 
 **What does it need to run?**
 A Mac or Linux computer, or a supported Linux server with systemd and 512 MB of memory. The app itself stayed near 130 MB in a test with a family of 1,000 and 20 concurrent viewers.

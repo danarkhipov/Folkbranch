@@ -7,11 +7,11 @@ import { pipeline } from 'node:stream/promises'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import yazl from 'yazl'
 import { DATA_DIR, getDb, MEDIA_DIR } from '../lib/db'
 import { applyPendingRestore, PENDING } from '../lib/db/restore'
-import { archiveStream, stageRestore, sweepArchiveLeftovers } from '../lib/ops/archive'
+import { archiveEstimate, archiveStream, stageRestore, sweepArchiveLeftovers } from '../lib/ops/archive'
 import type { Actor } from '../lib/ops/core'
 import * as people from '../lib/ops/people'
 import { putEntry } from '../lib/ops/chronicle'
@@ -262,5 +262,27 @@ describe('restoring twice', () => {
     const older = readdirSync(path.join(dir, 'backups')).filter((n) => n.startsWith('before-restore-'))
     expect(older).toHaveLength(1)
     expect(readFileSync(path.join(dir, 'backups', older[0], 'family.db'), 'utf8')).toBe('archive before the first restore')
+  })
+})
+
+describe('a download of the copy that the person cancels', () => {
+  it('lets the next one start at once, and leaves no snapshot behind', async () => {
+    const { stream } = await archiveStream(owner)
+    await expect(archiveStream(owner)).rejects.toThrow()
+    stream.destroy()
+    await new Promise((resolve) => stream.once('close', resolve))
+    await vi.waitFor(() => expect(readdirSync(DATA_DIR).filter((f) => f.startsWith('.archive-'))).toEqual([]))
+    await expect(saved('after-cancel.zip')).resolves.toBeTruthy()
+  })
+  it('the size said beforehand is the files it takes, to within the zip\'s own bytes', async () => {
+    const estimate = await archiveEstimate(owner)
+    const { stream, bytes } = await archiveStream(owner)
+    const chunks: Buffer[] = []
+    for await (const c of stream) chunks.push(c as Buffer)
+    const size = Buffer.concat(chunks).length
+    expect(size).toBeGreaterThanOrEqual(bytes)
+    expect(size - bytes).toBeLessThan(4096)
+    expect(Math.abs(estimate - bytes)).toBeLessThan(size * 0.25)
+    await expect(archiveEstimate(editor)).rejects.toThrow()
   })
 })

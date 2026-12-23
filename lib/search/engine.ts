@@ -5,9 +5,9 @@ import { distance, NAME_FORMS, normal, otherLayout, SIMILAR_WORDS, sound, stem, 
 import type { Lang } from '../types'
 
 export type CardTab = 'details' | 'pages' | 'family' | 'photos' | 'stories'
-export interface SearchField { key: string; label: string; text: string; tab: CardTab; weight: number; target?: string; refId?: string }
+export interface SearchField { key: string; label: string; text: string; tab: CardTab; weight: number; target?: string; refId?: string; pageIcon?: string }
 export interface SearchDoc { id: string; fields: SearchField[] }
-export interface SearchMatch { key: string; label: string; tab: CardTab; target?: string; refId?: string; text: string; ranges: [number, number][] }
+export interface SearchMatch { key: string; label: string; tab: CardTab; target?: string; refId?: string; pageIcon?: string; text: string; ranges: [number, number][] }
 export interface SearchResult { personId: string; score: number; partial: boolean; matches: SearchMatch[]; terms: string[] }
 
 const EXACT = 1, SAME_WORD = 0.92, START = 0.85, NAME_FORM = 0.8, SIMILAR = 0.6, SOUND = 0.62, TYPO = 0.5, INSIDE = 0.45
@@ -158,7 +158,7 @@ function describe(index: SearchIndex, doc: number, score: number, partial: boole
     const f = d.fields[field]
     const ranges = merge(list.map((h): [number, number] => [h.start, h.end]))
     for (const [a, b] of ranges) terms.add(f.text.slice(a, b))
-    return { order: Math.max(...list.map((h) => h.value)), match: { key: f.key, label: f.label, tab: f.tab, target: f.target, refId: f.refId, ...cut(f.text, ranges) } }
+    return { order: Math.max(...list.map((h) => h.value)), match: { key: f.key, label: f.label, tab: f.tab, target: f.target, refId: f.refId, pageIcon: f.pageIcon, ...cut(f.text, ranges) } }
   }).sort((a, b) => b.order - a.order).map((m) => m.match)
   return { personId: d.id, score: Math.round(score * 100) / 100, partial, matches, terms: [...terms] }
 }

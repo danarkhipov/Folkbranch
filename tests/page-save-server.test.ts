@@ -24,6 +24,20 @@ function fresh(text = LONG) {
 }
 
 describe('a save is checked before the stored page is touched', () => {
+  it('keeps an old citation after its source is gone, but rejects a new broken reference', async () => {
+    const { id } = fresh()
+    const citation = { type: 'citation', props: { sourceId: 'gone', label: 'Old record' } }
+    const content = [{ type: 'paragraph', content: [citation] }]
+    pages.updatePage(owner, id, { content })
+    const edited = [...content, ...para('more')]
+    await dispatch(owner, 'update_page', { id, title: 'Revised', content: edited })
+    expect(stored(id)).toMatchObject({ title: 'Revised', content: JSON.stringify(edited) })
+    await expect(dispatch(owner, 'update_page', { id, content: [...edited, { type: 'paragraph', content: [
+      { ...citation, props: { ...citation.props, sourceId: 'another' } },
+    ] }] })).rejects.toThrow(/source another not found/)
+    expect(stored(id).content).toBe(JSON.stringify(edited))
+  })
+
   it('refuses text that is not a list of blocks, and leaves the page as it was', () => {
     const { id } = fresh()
     const before = stored(id)

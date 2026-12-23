@@ -29,6 +29,9 @@ for(const lang of ['en','ru','es','ca']) {
   }
 }
 await cp('public/atlas',path.join(output,'atlas'),{recursive:true})
+await cp('public/textures',path.join(output,'textures'),{recursive:true})
+// The faces a saved picture or PDF of the chart is written in (lib/print-fonts.ts, lib/chart-svg.ts, lib/print-chart.ts).
+await cp('public/fonts',path.join(output,'fonts'),{recursive:true})
 await writeFile(path.join(output,'index.html'),`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Folkbranch demo</title></head><body><a href="/browser-demo/">Open the demo</a><script>location.replace('/browser-demo/'+location.search+location.hash)</script></body></html>`)
 await writeFile(path.join(output,'_headers'),`/*\n  Cache-Control: no-cache\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000\n  Cross-Origin-Opener-Policy: same-origin\n  Cross-Origin-Embedder-Policy: require-corp\n`)
 console.log(`Static demo ready at ${output}; seed checksums verified`)

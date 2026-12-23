@@ -46,7 +46,8 @@ export function packLegend(model: LegendModel, o: { size: number; fit: 'height' 
   const atoms = new Map<LegendBlock, Atom[]>()
   for (const b of blocks) {
     const list: Atom[] = []
-    if (headings && b.items.length >= 2 && b.title) list.push({ head: true, block: b, h: headH, w: measure(b.title.toUpperCase(), size * 0.78, 'bold') + (b.color ? size * 0.9 : 0) })
+    // A group of one row has its heading too: without it the row read as part of the group above.
+    if (headings && b.title) list.push({ head: true, block: b, h: headH, w: measure(b.title.toUpperCase(), size * 0.78, 'bold') + (b.color ? size * 0.9 : 0) })
     for (const item of b.items) {
       const lines = wrapText(item.label, maxText, (s) => measure(s, size, 'sans'))
       list.push({ head: false, item, lines: lines.length ? lines : [''], h: Math.max(rowMin, lines.length * lineH + size * 0.35), w: markW + gap + Math.max(...(lines.length ? lines : ['']).map((l) => measure(l, size, 'sans'))) })
@@ -64,8 +65,9 @@ export function packLegend(model: LegendModel, o: { size: number; fit: 'height' 
       const lead = col.atoms.length && bi ? between : 0
       if (col.h + lead + need > limit && need <= limit) next()
       list.forEach((a, i) => {
+        // A heading goes where its first row fits under it, the space above the group counted.
         const ahead = a.head ? a.h + (list[i + 1]?.h ?? 0) : a.h
-        if (col.atoms.length && col.h + ahead > limit) next()
+        if (col.atoms.length && col.h + (i === 0 ? between : 0) + ahead > limit) next()
         const gapBefore = i === 0 && col.atoms.length ? between : 0
         col.atoms.push({ atom: a, y: col.h + gapBefore, block: b })
         col.h += gapBefore + a.h

@@ -59,8 +59,9 @@ const zoomTo = (page, id, k) => page.evaluate(([id, k]) => {
   world.classList.toggle('far', k < 0.35)
   const s = canvas.style
   s.setProperty('--tx', `${x}px`); s.setProperty('--ty', `${y}px`); s.setProperty('--k', String(k))
-  s.setProperty('--lbl', String(Math.round(Math.min(1.3, Math.max(1, 1 / k)) * 20) / 20))
-  s.setProperty('--mk', String(Math.round(Math.min(1.7, Math.max(1, 0.95 / k)) * 10) / 10))
+  // The size of the words and of the badge stands on each card (components/chart-cards.tsx).
+  card.style.setProperty('--lbl', String(Math.round(Math.min(1.3, Math.max(1, 1 / k)) * 20) / 20))
+  card.style.setProperty('--mk', String(Math.round(Math.min(1.7, Math.max(1, 0.95 / k)) * 10) / 10))
 }, [id, k])
 
 const HALF_TOL = 0.5
@@ -76,13 +77,19 @@ for (const mode of ['mouse', 'touch']) {
     const label = `${mode}, ${name}, zoom ${k}`
     // A card far from the window is not drawn yet: the chart is told to bring it in view first.
     if (!(await page.locator(`[data-person="${id}"]`).count())) { await page.goto(`${O}/?p=${id}`); await page.locator(`[data-person="${id}"]`).waitFor({ timeout: 30000 }); await sleep(1200); if (await page.locator('.panel').count()) await page.locator('.panel header button[aria-label="Close"]').click().catch(() => {}); await sleep(500) }
+    if (mode === 'mouse') await page.mouse.move(2, 2)
     await zoomTo(page, id, k); await sleep(150)
     const cardEl = page.locator(`[data-person="${id}"]`)
-    if (mode === 'mouse') { const b = await cardEl.locator('.ava').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2) }
-    else { await cardEl.locator('.nm').tap({ force: true }).catch(() => {}); await sleep(500); if (await page.locator('.panel').count()) await page.locator('.panel header button[aria-label="Close"]').click().catch(() => {}) }
+    if (mode === 'mouse') await cardEl.locator('.ava').hover({ timeout: 5000 })
+    else {
+      // On touch the plus buttons belong to the opened card (a touch leaves no hover behind, since 1.12). Opening it by its address
+      // is what a finger's tap ends in, and does not depend on where the test's own zoom left the card on the screen.
+      if (!(await page.locator(`[data-person="${id}"].focus`).count())) { await page.goto(`${O}/?p=${id}`); await cardEl.waitFor({ timeout: 30000 }); await sleep(1200); await zoomTo(page, id, k); await sleep(150) }
+    }
     await page.locator(`[data-person="${id}"] .tool.top`).first().waitFor({ timeout: 4000 }).catch(() => {})
     await sleep(250)
     const m = await measure(page, id)
+    if (mode === 'touch' && await page.locator('.panel').count()) { await page.locator('.panel header button[aria-label="Close"]').click().catch(() => {}); await sleep(300) }
     const t = m.tools
     if (!t.top || !t.bottom || !t.left || !t.right) { ok(`${label}: four plus buttons`, false, Object.keys(t).join(',')); continue }
     const off = {

@@ -331,15 +331,21 @@ describe('9. cancelled half way', () => {
         if (first && step++ === 0) return first
         let ctl!: ReadableStreamDefaultController<any>
         const stream = new ReadableStream({ start(c) { ctl = c; c.enqueue({ type: 'stream-start', warnings: [] }); c.enqueue({ type: 'text-start', id: 'h' }); c.enqueue({ type: 'text-delta', id: 'h', delta: 'Сейчас…' }) } })
-        o.abortSignal?.addEventListener('abort', () => { try { ctl.close() } catch { /* already closed */ } })
+        // The first write can finish before the next stream has registered its listener.
+        const close = () => { try { ctl.close() } catch { /* already closed */ } }
+        if (o.abortSignal?.aborted) close()
+        else o.abortSignal?.addEventListener('abort', close, { once: true })
         return { stream }
       }) as never,
     })
   }
+  // Keep the request alive as the HTTP server does until the response has been read.
+  let request: Request
   const post = (body: unknown, signal?: AbortSignal, who: any = owner) => {
     st.who = who
     st.hdrs = new Headers({ host: 'localhost:3000', origin: 'http://localhost:3000', 'content-type': 'application/json' })
-    return import('../app/api/agent/route').then((route) => route.POST(new Request('http://localhost:3000/api/agent', { method: 'POST', headers: st.hdrs, body: JSON.stringify(body), signal })))
+    request = new Request('http://localhost:3000/api/agent', { method: 'POST', headers: st.hdrs, body: JSON.stringify(body), signal })
+    return import('../app/api/agent/route').then((route) => route.POST(request))
   }
   const free = (userId: string) => { const release = takeRun(userId); release?.(); return !!release }
 
@@ -353,7 +359,11 @@ describe('9. cancelled half way', () => {
     expect(free(owner.userId)).toBe(false)
     const reading = res.text()
     await vi.waitFor(() => expect(getGraph(owner).persons.some((p) => p.givenName === 'Отменённый')).toBe(true))
+    // Cancel during the pending response, once the model has received the completed write.
+    await vi.waitFor(() => expect(st.model.doStreamCalls).toHaveLength(2))
     ac.abort()
+    expect(request.signal.aborted).toBe(true)
+    await vi.waitFor(() => expect(st.model.doStreamCalls[1].abortSignal.aborted).toBe(true))
     await reading.catch(() => '')
     expect(getGraph(owner).persons.filter((p) => p.givenName === 'Отменённый')).toHaveLength(1)
     expect(peopleCount()).toBe(before + 1)
