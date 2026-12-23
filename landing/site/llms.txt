@@ -34,7 +34,7 @@ Official repository https://github.com/danarkhipov/folkbranch and website https:
 - Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`); a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
 - Builds: macOS and Linux on arm64 and x64; Docker image for amd64 and arm64.
 - Memory: about 70 MB in the project's own test, about 130 MB in a test with 1,000 people in the tree and 20 concurrent viewers.
-- GEDCOM 5.5.1 and 7.0 import, GEDCOM 5.5.1 export; Excel, CSV and plain-text import.
+- GEDCOM 5.5.1 and 7.0 import and export; Excel, CSV and plain-text import.
 - AI: MCP access for agents such as Claude Code and Codex (edits require approval by default); an optional in-app assistant with local and cloud options.
 - Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
