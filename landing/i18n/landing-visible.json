@@ -1,12 +1,4 @@
 {
-  "Folkbranch — бесплатное семейное древо и архив": {
-    "en": "Folkbranch — Free Self-Hosted Family Tree & Archive",
-    "es": "Folkbranch — Árbol genealógico y archivo familiar gratis"
-  },
-  "Составьте родословную на своём компьютере или сервере. Храните фото и документы. Родные смогут открыть древо по ссылке без регистрации.": {
-    "en": "Free, open-source family tree software for your own computer or server. Keep photos, documents and voice stories; relatives view the tree by link.",
-    "es": "Crea tu árbol genealógico en tu ordenador o servidor. Guarda fotos y documentos y comparte un enlace para que tu familia lo vea sin registrarse."
-  },
   "Семейное древо в Folkbranch": {
     "en": "Family tree in Folkbranch",
     "es": "Árbol genealógico en Folkbranch"
@@ -1673,5 +1665,13 @@
     "en": "“Only after losing my relatives did I realise how many stories, jokes and memories had gone with them. I wanted to gather what still could be gathered and keep this legacy for my children and their grandchildren.",
     "es": "«Solo al perder a mis familiares comprendí cuántas historias, bromas y recuerdos se habían ido con ellos. Quise reunir lo que todavía se podía y conservar este legado para los hijos y sus nietos.",
     "en_reviewed": true
+  },
+  "Бесплатное семейное древо и архив — Folkbranch": {
+    "en": "Free Self-Hosted Family Tree & Archive — Folkbranch",
+    "es": "Árbol genealógico y archivo familiar gratis — Folkbranch"
+  },
+  "Folkbranch — бесплатная программа для семейного древа и архива. Фото, документы и рассказы родных на своём компьютере или сервере, доступ по ссылке без регистрации.": {
+    "en": "Folkbranch is free, open-source family tree software for your own computer or server. Keep photos, documents and voice stories; relatives view the tree by link.",
+    "es": "Folkbranch es un programa gratuito de árbol genealógico para tu ordenador o servidor. Guarda fotos y documentos; tu familia lo ve con un enlace, sin registrarse."
   }
 }

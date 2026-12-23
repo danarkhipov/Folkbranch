@@ -66,7 +66,7 @@ describe('site pages', () => {
       expect(title.length, `${p.rel} title length`).toBeGreaterThan(20)
       expect(title.length, `${p.rel} title length`).toBeLessThanOrEqual(70)
       expect(titles.has(title), `${p.rel} repeats a title`).toBe(false)
-      if (homeFiles.includes(p.rel)) expect(title).toMatch(/^Folkbranch — /)
+      if (homeFiles.includes(p.rel)) expect(title).toMatch(/^[\p{Lu}].+ — Folkbranch$/u)
       else expect(title, `${p.rel} title separator is '·', not a dash`).not.toMatch(/ [—–-] /)
       titles.add(title)
       const d = tags(p.html, 'meta').filter((m) => attr(m, 'name') === 'description')
