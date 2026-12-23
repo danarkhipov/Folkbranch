@@ -297,3 +297,14 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .fcw .pickHint{color:var(--fb-ink)!important;opacity:1}
 @container view (max-width:420px){.canvas .fcw label b{font-size:9.5px;overflow-wrap:normal;letter-spacing:-.01em}}
 @container view (max-width:760px){.canvas .badgePanel #badges:not(.expanded){padding-inline:18px;box-sizing:border-box;width:100%}}
+
+/* Sources: one row of small cards, each with its logo. */
+.canvas .sources details{max-width:1400px;width:100%;margin-inline:auto}
+.canvas .sources summary{justify-content:center}
+.canvas .sources .srcRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;text-align:left;padding:4px 0}
+.canvas .sources .srcRow>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0;padding:6px 14px 6px 10px;min-height:48px;border:1px solid var(--fb-rule);border-radius:var(--fb-group);background:var(--fb-leaf);font-size:13px}
+.canvas .sources .srcRow img{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;margin-right:4px}
+.canvas .sources .srcRow img.own{background:#251f1a}
+.canvas .sources .srcRow a{display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0}
+.canvas .sources .srcRow a:first-of-type{font-weight:600}
+@container view (max-width:600px){.canvas .sources .srcRow>div{flex:1 1 100%}}
