@@ -365,3 +365,17 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .journey .atlas text{font-size:26px}
  .canvas .journey .atlas svg>text:last-of-type,.canvas .journey .atlas svg>line:last-of-type{display:none}
 }
+
+/* Exits from a section: one row. The demo is the filled button, installing sits beside it, a guide reads as a link. */
+.canvas .next-actions{flex-wrap:wrap;gap:12px;margin-top:24px}
+.canvas .next-actions a{justify-content:center;min-width:164px}
+.canvas .next-actions a[href*="demo.folkbranch.com"],.canvas :is(.m5,.m6,.m9) .next-actions a[href*="demo.folkbranch.com"]{order:-1;background:var(--fb-clay);border-color:var(--fb-clay)!important;color:var(--fb-leaf)!important;font-weight:600}
+.canvas .next-actions a[href*="demo.folkbranch.com"]:hover{background:var(--fb-clay-hover)!important}
+.canvas :is(.hero,.m4,.module:not(.m5,.m6,.m9)) .next-actions a[href*="demo.folkbranch.com"],.canvas .genogram~.next-actions a[href*="demo.folkbranch.com"],.canvas .badgePanel+.next-actions a[href*="demo.folkbranch.com"]{background:var(--fb-honey);border-color:var(--fb-honey)!important;color:var(--fb-night)!important}
+.canvas .next-actions a.guideLink{order:2;border:0!important;background:none;min-width:0;text-decoration:underline;text-underline-offset:4px;color:inherit;margin:0 0 0 12px}
+@container view (max-width:600px){
+ .canvas .next-actions a{flex:1 1 0;min-width:0}
+ .canvas .next-actions a.guideLink{flex:0 0 100%;margin:0}
+}
+.canvas .next-actions a svg{color:inherit!important;stroke:currentColor!important;fill:none!important;opacity:1!important;display:block}
+@container view (max-width:600px){.canvas .next-actions{box-sizing:border-box;width:100%;padding-inline:16px}}

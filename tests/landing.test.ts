@@ -313,7 +313,7 @@ describe('home pages', () => {
       const actions = [...p.html.matchAll(/<div class="next-actions">(.*?)<\/div>/g)]
       expect(actions, p.rel).toHaveLength(3)
       for (const [, pair] of actions) {
-        expect(tags(pair, 'a').map(a => attr(a, 'href')), p.rel).toEqual(['#install', `https://demo.folkbranch.com/?lang=${language(p.rel)}`])
+        expect(tags(pair, 'a').map(a => attr(a, 'href')).filter(href => !href?.endsWith('/map/')), p.rel).toEqual(['#install', `https://demo.folkbranch.com/?lang=${language(p.rel)}`])
       }
     }
   })
