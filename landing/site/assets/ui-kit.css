@@ -457,3 +457,4 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .tech .numbers.facts div{flex-wrap:wrap}.canvas .tech .numbers.facts strong{order:3;flex:1 0 100%;text-align:left}.canvas .tech .numbers.facts b{margin-inline-start:auto}}
 .canvas .tech .how article{display:block!important}
 .canvas .tech .how h3{margin:0 0 8px!important}
+.canvas .tech p.weigh{max-width:none!important;justify-self:stretch!important;text-align:center!important;margin-inline:auto!important}
