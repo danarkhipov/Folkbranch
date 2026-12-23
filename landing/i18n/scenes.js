@@ -408,7 +408,7 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
  // The line a person has travelled, in their colour, with a dot where each move began.
  const way=svgEl('g',{class:'way',style:'color:'+tones[n]})
  const lines=stops.slice(1).map(()=>{const l=svgEl('path',{class:'trail'});way.append(l);return l})
- const dots=stops.slice(1).map((_,k)=>{const d=svgEl('circle',{class:'from',r:6,cx:stops[k][2],cy:stops[k][3]});way.append(d);return d})
+ const dots=stops.slice(1).map((_,k)=>{const d=svgEl('circle',{class:'from',r:6,cx:cities[stops[k][1]][0],cy:cities[stops[k][1]][1]});way.append(d);return d})
  mapSvg.append(way)
  const face=pin.querySelector('i')
  face.style.setProperty('--tone',tones[n])
@@ -427,12 +427,13 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
   for(let k=1;k<stops.length;k++){
    const [to,destination,X,Y]=stops[k],[,origin,ox,oy]=stops[k-1]
    const raw=clamp(year-to+1),f=ease(raw)
-   dots[k-1].style.display=f>0&&(ox!==X||oy!==Y)?'':'none'
+   dots[k-1].style.display=f>0&&origin!==destination?'':'none'
    if(f<=0)break
    const south=origin===0||destination===0
-   if(ox!==X||oy!==Y){
-    let d='M'+ox+','+oy
-    for(let i=1;i<=16;i++)d+=' L'+arc(ox,oy,X,Y,south,f*i/16).map(v=>v.toFixed(1)).join(',')
+   if(origin!==destination){
+    const [fx,fy]=cities[origin],[tx,ty]=cities[destination]
+    let d='M'+fx+','+fy
+    for(let i=1;i<=16;i++)d+=' L'+arc(fx,fy,tx,ty,south,f*i/16).map(v=>v.toFixed(1)).join(',')
     lines[k-1].setAttribute('d',d)
     last?.classList.add('old')
     last=lines[k-1]
@@ -448,7 +449,7 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
   const alpha=Math.min(year<=1910?(birth<=1910?1:0):clamp((year-birth)*2+1),clamp((end+1-year)*2))
   const dim=focus<0||focus===n?1:.25
   pin.hidden=alpha<=0
-  pin.style.opacity=alpha*dim
+  pin.style.opacity=alpha*dim*(moving?.55:1)
   pin.classList.toggle('moving',moving)
   pin.setAttribute('aria-pressed',focus===n)
   way.style.display=focus<0||focus===n?'':'none'

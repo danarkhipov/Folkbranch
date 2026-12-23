@@ -512,3 +512,28 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .tech .how article{align-self:stretch!important;height:100%}
 @container view (max-width:600px){.canvas .tech .how p.figure{flex-direction:column;align-items:flex-start}.canvas .tech .how p.figure span{flex:0 0 auto}}
 .canvas .tech .how article p.figure{margin:auto 0 0!important}
+/* 2. On a wide page the agent's words and its diagram stand side by side, so all three tabs are about one height. */
+@container view (min-width:900px){
+ .canvas #models .ai-tabs .itab-panel.agentChoice{flex-direction:row!important;align-items:center}
+ .canvas #models .ai-tabs .agentChoice>div:first-child{flex:1 1 66%;min-width:0;width:auto}
+ .canvas #models .ai-tabs .agentChoice .marks{flex:1 1 34%;min-width:0;width:auto!important}
+}
+.canvas .pgrid img.pfull{padding:0;background:#000;object-fit:cover}
+/* 3. The comparison is the same card on a phone as on a wide screen. */
+.canvas .fcw table{border-collapse:separate;border-spacing:0;background:var(--fb-leaf);border-radius:var(--fb-group);box-shadow:0 8px 24px #0001}
+.canvas .fcw table thead th{background:var(--fb-parchment)}
+.canvas .fcw table thead th[data-s="0"]{background:var(--fb-clay)!important;color:var(--fb-leaf)!important}
+.canvas .fcw table thead th[data-s="0"] *{color:inherit}
+.canvas .fcw table thead th:first-child{border-top-left-radius:var(--fb-group)}
+.canvas .fcw table thead th:last-child{border-top-right-radius:var(--fb-group)}
+.canvas .fcw table tbody tr:last-child th{border-bottom-left-radius:var(--fb-group)}
+.canvas .fcw table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--fb-group)}
+.canvas .fcw table tbody th:first-child{padding-left:10px}
+/* 6. */
+.canvas .fbfaq-v3 .fbfaq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;align-items:start}
+.canvas .fbfaq-v3 .faqCol{display:grid;align-content:start;min-width:0}
+@container view (max-width:900px){
+ .canvas .fbfaq-v3 .fbfaq-list{grid-template-columns:minmax(0,1fr)}
+ .canvas .fbfaq-v3 .faqCol{display:contents}
+}
+.canvas .pgrid .plogo,.canvas .pgrid .pmono{align-self:start!important}
