@@ -150,3 +150,33 @@ for(const panel of document.querySelectorAll('header details.directory,header de
     audio.hidden = true
   }
 }
+
+// A row of choices that runs off the screen fades at that edge and offers an arrow to go there.
+for (const row of document.querySelectorAll('.canvas .itab-list, .canvas .fcw fieldset')) {
+  const rail = document.createElement('div')
+  rail.className = 'tabRail'
+  row.before(rail)
+  rail.append(row)
+  const arrows = [-1, 1].map(way => {
+    const arrow = document.createElement('button')
+    arrow.type = 'button'
+    arrow.className = way < 0 ? 'railArrow back' : 'railArrow on'
+    arrow.tabIndex = -1
+    arrow.setAttribute('aria-hidden', 'true')
+    arrow.onclick = () => row.scrollBy({ left: way * row.clientWidth * .7, behavior: 'smooth' })
+    rail.append(arrow)
+    return arrow
+  })
+  const mark = () => {
+    const room = row.scrollWidth - row.clientWidth
+    const back = room > 4 && row.scrollLeft > 4
+    const on = room > 4 && row.scrollLeft < room - 4
+    rail.classList.toggle('moreBack', back)
+    rail.classList.toggle('moreOn', on)
+    arrows[0].hidden = !back
+    arrows[1].hidden = !on
+  }
+  row.addEventListener('scroll', mark, { passive: true })
+  if ('ResizeObserver' in window) new ResizeObserver(mark).observe(row)
+  mark()
+}

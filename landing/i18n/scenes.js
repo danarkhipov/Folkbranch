@@ -9,15 +9,21 @@ $('header nav').addEventListener('click',()=>menu(false))
 const upcoming=document.querySelectorAll('.deferArt')
 function showArt(el){
  el.classList.remove('deferArt')
+ el.querySelectorAll('img[loading=lazy]').forEach(img=>{img.loading='eager'})
  const tree=el.querySelector('.shareTree')
  if(tree)tree.replaceWith(tree.content)
 }
 if('IntersectionObserver' in window){
  const near=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries)if(isIntersecting){showArt(target);near.unobserve(target)}
- },{rootMargin:'210px'})
+ },{rootMargin:'1800px 0px'})
  upcoming.forEach(e=>near.observe(e))
 }else upcoming.forEach(showArt)
+// Face recognition is many small pictures: fetch them once the page itself is in, unless traffic is being saved.
+addEventListener('load',()=>setTimeout(()=>{
+ const faces=$('#m5')
+ if(faces&&!navigator.connection?.saveData)showArt(faces)
+},600))
 const promptText=$('#promptText'),toggle=$('.showPrompt')
 toggle.onclick=()=>{
  promptText.hidden=!promptText.hidden

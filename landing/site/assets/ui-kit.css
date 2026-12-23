@@ -553,3 +553,20 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .tech .numbers.facts.weights strong{flex:0 0 auto!important;text-align:center!important}
 }
 @container view (max-width:600px){.canvas .tech .numbers.facts.weights div{flex-wrap:nowrap!important}.canvas .tech .numbers.facts.weights div>*{align-self:center!important;flex:0 0 auto!important}}
+/* More tabs to the side: that edge fades and carries an arrow. */
+.canvas .tabRail{position:relative;min-width:0;width:100%;max-width:100%}
+.canvas .itabs>.tabRail{grid-area:1/1}
+.canvas .tabRail.moreOn>:first-child{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 68px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 68px),transparent)}
+.canvas .tabRail.moreBack>:first-child{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 68px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 68px),transparent)}
+.canvas .tabRail.moreBack.moreOn>:first-child{-webkit-mask-image:linear-gradient(90deg,transparent,#000 68px,#000 calc(100% - 68px),transparent);mask-image:linear-gradient(90deg,transparent,#000 68px,#000 calc(100% - 68px),transparent)}
+.canvas .tabRail .railArrow{position:absolute;top:50%;translate:0 -50%;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:var(--fb-honey);color:var(--fb-night);box-shadow:0 3px 10px #0006;cursor:pointer;z-index:2}
+.canvas .tabRail .railArrow[hidden]{display:none}
+.canvas .tabRail .railArrow::before{content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;border:solid currentColor;border-width:2.5px 2.5px 0 0;translate:-70% -50%;rotate:45deg}
+.canvas .tabRail .railArrow.back::before{translate:-30% -50%;rotate:-135deg}
+.canvas .tabRail .railArrow.back{left:-8px}
+.canvas .tabRail .railArrow.on{right:-8px}
+/* One even grain over the whole home page; the blotched per-section paper is gone. */
+.canvas :is(.hero,.module,.badgePanel,#models .compact,.fcw,.sources,.fbfaq-shell,footer):before{display:none!important}
+body:has(.canvas){position:relative}
+body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-fine.31c25aea38.png) repeat;background-size:106px 106px}
+@media print{body:has(.canvas)::after{display:none}}
