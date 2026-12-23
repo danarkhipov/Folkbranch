@@ -368,6 +368,16 @@ const arc=(x,y,X,Y,south,f)=>{
  const cx=(x+X)/2-(south&&x>500&&X<300?120:0),cy=(y+Y)/2+(south?80:Math.min(y,Y)>340?-14:28),g=1-f
  return [g*g*x+2*g*f*cx+f*f*X,g*g*y+2*g*f*cy+f*f*Y]
 }
+// Newest first so each earlier portrait fades over an opaque older one.
+const portraits={
+ nikolay:[[55,'map-nikolay-middle.355974799d.webp'],[35,'map-nikolay-young.3a33936365.webp']],
+ varvara:[[55,'map-varvara-middle.87ad375a2c.webp'],[33,'map-varvara-young.f03ecfb9c1.webp']],
+ ivan:[[39,'map-ivan-young.7553f17ec7.webp'],[24,'map-ivan-teen.f74f23ebc4.webp'],[14,'map-ivan-child.46efbcf87e.webp'],[6,'map-ivan-small.084646e926.webp']],
+ anna:[[32,'map-anna-young.acdc9e3fe3.webp'],[20,'map-anna-teen.913f238b93.webp'],[14,'map-anna-child.779a326f86.webp'],[6,'map-anna-small.c62ecf1262.webp']],
+ elena:[[26,'map-elena-young.38dbbc5f11.webp'],[19,'map-elena-teen.844bd9150a.webp'],[14,'map-elena-child.636af7d0f7.webp'],[6,'map-elena-small.4711f54451.webp']],
+ sergey:[[35,'map-sergey-young.46a1cd0ee3.webp']],
+ olga:[[35,'map-olga-young.b520a06fb3.webp']],
+}
 const travelers=routes.map(([id,birth,end,stops],n)=>{
  const pin=document.createElement('button')
  pin.className='traveler'
@@ -381,8 +391,17 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
  way.append(line)
  const dots=stops.slice(1).map((_,k)=>{const d=svgEl('circle',{class:'from',r:6,cx:stops[k][2],cy:stops[k][3]});way.append(d);return d})
  mapSvg.append(way)
- pin.querySelector('i').style.setProperty('--tone',tones[n])
+ const face=pin.querySelector('i')
+ face.style.setProperty('--tone',tones[n])
+ const layers=portraits[id].map(([until,file])=>{
+  const photo=document.createElement('span')
+  photo.style.cssText='position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:center/cover url(/assets/family/'+file+')'
+  if(!reduced)photo.style.transition='opacity .28s'
+  face.append(photo)
+  return {until,photo}
+ })
  return year=>{
+  for(const {until,photo} of layers)photo.style.opacity=year-birth<until?'1':'0'
   let x=stops[0][2],y=stops[0][3],d='',moving=false,city=cities[stops[0][1]][2]
   for(let k=1;k<stops.length;k++){
    const [to,destination,X,Y]=stops[k],[,origin,ox,oy]=stops[k-1]
