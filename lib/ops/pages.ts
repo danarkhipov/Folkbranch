@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { getDb, schema } from '../db'
 import { normalizeIcon } from '../icons'
 import { announceChange } from '../live'
@@ -37,11 +37,19 @@ export function assertPageVisible(actor: Actor, id: string) {
   assertPersonVisible(actor, page.personId)
 }
 
+/** Only for the pictures already in the text: their ids are known to whoever reads it. */
+function pictureSizes(content: string): Page['pictures'] {
+  const ids = [...new Set([...content.matchAll(/\/media\/([A-Za-z0-9_-]+)\/file/g)].map((m) => m[1]))]
+  if (!ids.length) return {}
+  const m = schema.media
+  return Object.fromEntries(getDb().select({ id: m.id, width: m.width, height: m.height }).from(m).where(inArray(m.id, ids)).all().filter((r) => r.width && r.height).map((r) => [r.id, [r.width, r.height]]))
+}
+
 export function getPage(actor: Actor, id: string): Page {
   const page = row(id)
   assertPersonVisible(actor, page.personId)
   // An icon an older version stored (an emoji) is read as the Lucide icon it stands for; the row is rewritten only when the page is saved.
-  const read = { ...page, icon: normalizeIcon(page.icon) }
+  const read = { ...page, icon: normalizeIcon(page.icon), pictures: pictureSizes(page.content) }
   return seesOnlyPublic(actor) ? { ...read, content: scrubMentions(hiddenPeople(actor), page.content) } : read
 }
 

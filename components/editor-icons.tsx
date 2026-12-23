@@ -1,12 +1,14 @@
 'use client'
 import { forwardRef, isValidElement, type ComponentType, type ReactNode } from 'react'
-import { Button, Menu } from '@mantine/core'
+import { BLOCK_TYPES } from './ui/block-type-menu'
+import { keysLabel } from '@/components/ui/actions'
+import { Menu } from '@mantine/core'
 import { components as mantine } from '@blocknote/mantine'
 import { useDictionary, type Components, type DefaultReactSuggestionItem } from '@blocknote/react'
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, AudioLines, Bold, Captions, Check, ChevronDown, ChevronRight, Code, Download, ExternalLink, Eye, File, FileX,
-  GripVertical, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Image, ImageUp, IndentDecrease, IndentIncrease, Italic, Link2, List, ListCollapse,
-  ListOrdered, ListTodo, MessageSquarePlus, Minus, Pilcrow, Plus, Quote, SquareCode, Strikethrough, Table, TableCellsMerge, TextCursorInput, Trash2, Type,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, AudioLines, Bold, Captions, Check, ChevronRight, Code, Download, ExternalLink, Eye, File, FileX,
+  GripVertical, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Image, ImageUp, IndentDecrease, IndentIncrease, Italic, Link2,
+  MessageSquarePlus, Minus, Plus, Strikethrough, Table, TableCellsMerge, TextCursorInput, Trash2, Type,
   Underline, Unlink, Video, type LucideIcon, type LucideProps,
 } from 'lucide-react'
 
@@ -14,7 +16,7 @@ import {
  * The page editor's own interface (formatting toolbar, side menu, slash menu, block type list, colour picker, link toolbar,
  * table handles, menus) is BlockNote's, and BlockNote draws it with react-icons. The app has one icon set, Lucide, so every
  * icon BlockNote would draw is chosen here instead: the pieces that take an icon get a Lucide one (by what the control does,
- * never by what it was drawn with), and the three that draw one of their own (the list's tick and arrow, the select's arrow)
+ * never by what it was drawn with), and the menu's tick and arrow
  * are rebuilt. tests/ui/editor-icons.mjs opens every popup and fails on any svg that is not Lucide.
  * Sizes are the app's: 16 px, 2 px stroke (components/ui/icon-button.tsx).
  */
@@ -23,15 +25,17 @@ const draw = (Icon: LucideIcon, extra?: LucideProps & { 'data-test'?: string }) 
 
 /** What each slash-menu entry of BlockNote shows (the key is BlockNote's own). */
 const SLASH: Record<string, LucideIcon> = {
-  paragraph: Pilcrow, heading: Heading1, heading_2: Heading2, heading_3: Heading3, heading_4: Heading4, heading_5: Heading5, heading_6: Heading6,
-  toggle_heading: Heading1, toggle_heading_2: Heading2, toggle_heading_3: Heading3, quote: Quote, toggle_list: ListCollapse, bullet_list: List,
-  numbered_list: ListOrdered, check_list: ListTodo, code_block: SquareCode, divider: Minus, table: Table, image: Image, video: Video, audio: AudioLines, file: File, page_break: FileX,
+  ...Object.fromEntries(BLOCK_TYPES.map(k => [k.key, k.icon])),
+  heading_4: Heading4, heading_5: Heading5, heading_6: Heading6,
+  toggle_heading: Heading1, toggle_heading_2: Heading2, toggle_heading_3: Heading3,
+  divider: Minus, table: Table, image: Image, video: Video, audio: AudioLines, file: File, page_break: FileX,
 }
 /** The slash menu of BlockNote with Lucide icons, and without the emoji picker (the app has no emoji). */
 export const withLucide = (items: DefaultReactSuggestionItem[]) =>
   items.filter((item) => (item as { key?: string }).key !== 'emoji').map((item) => {
     const Icon = SLASH[(item as { key?: string }).key ?? '']
-    return Icon ? { ...item, icon: <Icon size={SIZE} strokeWidth={2} aria-hidden /> } : item
+    const badge = item.badge?.replace(/^(?:⌘|Ctrl|Mod)-(ALT|SHIFT)-([a-z0-9])$/i, (_, mod, n) => keysLabel(`mod+${mod.toLowerCase()}+${n}`))
+    return { ...item, key: (item as { key?: string }).key, badge, subtext: undefined, icon: Icon ? <Icon size={SIZE} strokeWidth={2} aria-hidden /> : item.icon }
   })
 
 const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : [])
@@ -71,40 +75,6 @@ const MantineButton = mantine.FormattingToolbar.Button as ComponentType<Any>
 const ToolbarButton = forwardRef<HTMLButtonElement, Any>(function ToolbarButton(props, ref) {
   const icon = useToolbarIcon(props as never)
   return <MantineButton {...props} icon={icon} ref={ref as never} />
-})
-
-const BLOCK_TYPES = (dict: ReturnType<typeof useDictionary>): [string, LucideIcon][] =>
-  (Object.keys(SLASH) as (keyof typeof dict.slash_menu)[]).filter((k) => k in dict.slash_menu).map((k) => [dict.slash_menu[k].title, SLASH[k as string]])
-
-/** The list that turns a block into a heading, a list, a quote: the same list as BlockNote's, with Lucide icons. */
-const ToolbarSelect = forwardRef<HTMLDivElement, { className?: string; items: { text: string; icon: ReactNode; onClick: () => void; isSelected: boolean; isDisabled?: boolean }[]; isDisabled?: boolean; portalElement: HTMLElement | null; preventFocusOnOpen?: boolean }>(function ToolbarSelect(
-  { className, items, isDisabled, portalElement, preventFocusOnOpen },
-  ref,
-) {
-  const dict = useDictionary()
-  const icons = new Map(BLOCK_TYPES(dict))
-  const shown = items.map((item) => ({ ...item, icon: icons.has(item.text) ? draw(icons.get(item.text)!) : item.icon }))
-  const current = shown.find((item) => item.isSelected)
-  if (!current) return null
-  return (
-    <Menu
-      withinPortal={!!portalElement}
-      portalProps={portalElement ? { target: portalElement } : undefined}
-      transitionProps={{ exitDuration: 0 }}
-      disabled={isDisabled}
-      trapFocus={!preventFocusOnOpen && undefined}
-      middlewares={{ flip: true, shift: true, inline: false, size: true }}
-    >
-      <Menu.Target>
-        <Button onMouseDown={(e) => e.preventDefault()} leftSection={current.icon} rightSection={draw(ChevronDown, { size: 14 })} size="xs" variant="subtle" disabled={isDisabled}>{current.text}</Button>
-      </Menu.Target>
-      <Menu.Dropdown className={className} ref={ref}>
-        {shown.map((item) => (
-          <Menu.Item key={item.text} onClick={item.onClick} leftSection={item.icon} rightSection={item.isSelected ? draw(Check, { size: 12, className: 'bn-tick-icon' }) : <div className="bn-tick-space" />} disabled={item.isDisabled}>{item.text}</Menu.Item>
-        ))}
-      </Menu.Dropdown>
-    </Menu>
-  )
 })
 
 /** A row of a menu: its own tick and, for a submenu, its own arrow. */
@@ -151,14 +121,14 @@ const FormInput = forwardRef<HTMLInputElement, Any>(function FormInput(props, re
 /** BlockNote's components (as the Mantine skin has them) with every icon from Lucide. */
 export const lucideComponents: Components = {
   ...mantine,
-  FormattingToolbar: { ...mantine.FormattingToolbar, Button: ToolbarButton as never, Select: ToolbarSelect as never },
-  LinkToolbar: { ...mantine.LinkToolbar, Button: ToolbarButton as never, Select: ToolbarSelect as never },
+  FormattingToolbar: { ...mantine.FormattingToolbar, Button: ToolbarButton as never },
+  LinkToolbar: { ...mantine.LinkToolbar, Button: ToolbarButton as never },
   SideMenu: { ...mantine.SideMenu, Button: SideButton as never },
   TableHandle: { ...mantine.TableHandle, Root: TableRoot as never, ExtendButton: ExtendButton as never },
   Generic: {
     ...mantine.Generic,
     Form: { ...mantine.Generic.Form, TextInput: FormInput as never },
     Menu: { ...mantine.Generic.Menu, Item: MenuItem as never },
-    Toolbar: { ...mantine.Generic.Toolbar, Button: ToolbarButton as never, Select: ToolbarSelect as never },
+    Toolbar: { ...mantine.Generic.Toolbar, Button: ToolbarButton as never },
   },
 }

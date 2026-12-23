@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Layout } from '@/lib/graph/layout'
-import { api, lastChangeId, useApp } from '@/lib/client'
+import { api, apiMade, useApp } from '@/lib/client'
 import { useTieWrites } from './tie-controls'
 import { qk } from '@/lib/query-keys'
 
@@ -41,16 +41,15 @@ export function useLineSelection(layout: Layout, onPick: () => void, anchorForEd
     const linkIds = selEdges.flatMap((e) => e.links.map((l) => l.id))
     const unionId = selUnion?.id
     setSel(null)
+    let id: string | null
     try {
-      if (unionId) await api(`relations/union/${unionId}`, { method: 'DELETE' })
-      else await api('relations/remove', { json: { ids: linkIds } })
+      id = (unionId ? await apiMade(`relations/union/${unionId}`, { method: 'DELETE' }) : await apiMade('relations/remove', { json: { ids: linkIds } })).historyId
     } catch (e) {
       return app.notify(`${t('Could not save')}: ${(e as Error).message}`)
     }
     await qc.invalidateQueries({ queryKey: qk.graph })
     qc.invalidateQueries({ queryKey: qk.history })
-    const id = await lastChangeId()
-    app.notify(t('Link removed_deleted'), [{ label: t('Undo'), run: async () => { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } }])
+    app.notify(t('Link removed_deleted'), id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
   }
   const patchSelected = async (patch: Record<string, string>) => {
     // The line's change re-lays the chart out: keep the person it belongs to (the child, or the first of a couple) where it is on the screen.

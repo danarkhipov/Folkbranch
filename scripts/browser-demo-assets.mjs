@@ -32,6 +32,13 @@ await build({
   format: 'esm',
   outfile: path.join(outdir, 'worker.js'),
   plugins: [{ name: 'browser-platform', setup(builder) {
+    // A namespace import lets esbuild remove unused Zod locales in the browser worker.
+    builder.onLoad({ filter: /\.tsx?$/ }, async (args) => {
+      if (!args.path.startsWith(root + '/lib/')) return
+      const source = await readFile(args.path, 'utf8')
+      const changed = source.replace(/import \{ z \} from (['"])zod\1/g, "import * as z from 'zod'")
+      if (changed !== source) return { contents: changed, loader: args.path.endsWith('.tsx') ? 'tsx' : 'ts', resolveDir: path.dirname(args.path) }
+    })
     builder.onResolve({ filter: /^node:crypto$/ }, () => ({ path: workerFile('worker-crypto.ts') }))
     builder.onResolve({ filter: /^node:async_hooks$/ }, () => ({ path: workerFile('worker-context.ts') }))
     builder.onResolve({ filter: /^\.\.?\// }, (args) => {

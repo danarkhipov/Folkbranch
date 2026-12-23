@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
+import { lazyPart } from './lazy'
+import { FRAMES } from './window-frames'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { EyeOff, Link2, Mic, ScrollText } from 'lucide-react'
 import { api, useApp, useDates } from '@/lib/client'
@@ -12,9 +13,10 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
-const StoryDialog = dynamic(() => import('./story-dialog').then((m) => m.StoryDialog), { ssr: false })
-const StoryFactDialog = dynamic(() => import('./story-dialog').then((m) => m.StoryFactDialog), { ssr: false })
+const StoryDialog = lazyPart(() => import('./story-dialog').then((m) => m.StoryDialog), { rank: 16, name: 'story', frame: FRAMES.story })
+const StoryFactDialog = lazyPart(() => import('./story-dialog').then((m) => m.StoryFactDialog), { rank: 16, name: 'story', frame: FRAMES.storyFact })
 
 /** A recording from a browser may not say how long it is until read to the end, and without that the player cannot jump. */
 function Voice({ id }: { id: string }) {
@@ -40,7 +42,8 @@ export function StoriesTab({ person }: { person: Person }) {
   const demo = !!activeApiTransport()
   const qc = useQueryClient()
   const key = qk.storiesOf(person.id)
-  const { data: stories = [] } = useQuery({ queryKey: key, queryFn: () => api<Story[]>(`persons/${person.id}/stories`) })
+  const asked = useQuery({ queryKey: key, queryFn: () => api<Story[]>(`persons/${person.id}/stories`) })
+  const stories = asked.data ?? []
   const [editing, setEditing] = useState<Story | 'new' | null>(null)
   const [asking, setAsking] = useState(false)
   const [fact, setFact] = useState<Story | null>(null)
@@ -64,13 +67,13 @@ export function StoriesTab({ person }: { person: Person }) {
     <div className="px-4 py-4 flex flex-col gap-3">
       {!me.guest && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="dashed" aria-haspopup="dialog" aria-expanded={editing === 'new'} onClick={() => setEditing('new')}>{demo ? <ScrollText size={14} /> : <Mic size={14} />} {t('Add a story')}</Button>
+          <Button variant="dashed" aria-haspopup="dialog" aria-expanded={editing === 'new'} data-warm="story" onClick={() => setEditing('new')}>{demo ? <ScrollText size={14} /> : <Mic size={14} />} {t('Add a story')}</Button>
           {canEdit && !demo && <Button variant="dashed" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</Button>}
         </div>
       )}
       {canEdit && !demo && <PersonRequests person={person} />}
       {<p className="text-xs text-ink-soft">{t('Stories are kept apart from the record: they are someone\'s words, not checked facts.')}</p>}
-      {!stories.length && <EmptyState title={t('No stories yet')} />}
+      {unanswered(asked) ? <NoAnswer query={asked} /> : !stories.length && <EmptyState title={t('No stories yet')} />}
       {stories.map((s) => {
         const who = teller(s)
         const line = [who && `${t('As told by')}: ${who}`, fmt.date(s.toldOn), s.createdBy && `${t('Added by')}: ${s.createdBy}`].filter(Boolean).join(' · ')

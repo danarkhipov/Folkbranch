@@ -77,3 +77,51 @@ export async function crowd() {
   }
   return { people, markers: m, ties: t }
 }
+
+/**
+ * Every control on the screen (in the open modal dialog, when there is one) hit at its own centre, and any two of different
+ * parts of the app lying on each other. The chart's cards and map marks are left out: they pan under the panels. So is what
+ * a scrolling box has scrolled away.
+ */
+export const collisions = (page) => page.evaluate(() => {
+  const SEL = 'button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=radio], [role=switch], [role=checkbox], summary'
+  const modal = [...document.querySelectorAll('[role=dialog][data-state=open]')].filter((d) => !d.closest('[data-radix-popper-content-wrapper]')).pop()
+  const PARTS = ['.main-bar', '.view-tools', '.bottom-row', 'aside.panel', '.side-sheet', '.legend-panel', '.map-bar', '[role=dialog]']
+  const controls = []
+  for (const el of (modal ?? document.body).querySelectorAll(SEL)) {
+    if (el.closest('.pcard, [data-tie-line], .map-face, .maplibregl-marker, [inert], nextjs-portal, .skip-link')) continue
+    // A closed section's contents still have boxes, but nothing shows them.
+    if (el.closest('details:not([open]) > :not(summary)')) continue
+    const s = getComputedStyle(el)
+    if (s.visibility === 'hidden' || s.pointerEvents === 'none') continue
+    let opacity = 1
+    for (let n = el; n; n = n.parentElement) opacity *= +getComputedStyle(n).opacity
+    const r = el.getBoundingClientRect()
+    if (opacity < 0.05 || r.width < 4 || r.height < 4) continue
+    let seen = { l: r.left, t: r.top, r: r.right, b: r.bottom }
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+      const o = getComputedStyle(n)
+      if (o.overflowX === 'visible' && o.overflowY === 'visible') continue
+      const c = n.getBoundingClientRect()
+      seen = { l: Math.max(seen.l, c.left), t: Math.max(seen.t, c.top), r: Math.min(seen.r, c.right), b: Math.min(seen.b, c.bottom) }
+      if (o.position === 'fixed') break
+    }
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
+    const part = PARTS.find((p) => el.closest(p)) ?? 'other'
+    const name = String(el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || el.className).trim().slice(0, 32)
+    controls.push({ el, seen, x, y, part, name, away: x < seen.l || x > seen.r || y < seen.t || y > seen.b })
+  }
+  const bad = []
+  for (const c of controls) {
+    if (c.away) continue
+    const hit = document.elementFromPoint(c.x, c.y)
+    if (!hit) bad.push(`outside the window: ${c.part} ${c.name}`)
+    else if (!c.el.contains(hit) && hit.closest('label')?.control !== c.el) bad.push(`covered: ${c.part} ${c.name} by ${String(hit.closest('[aria-label]')?.getAttribute('aria-label') ?? hit.className).slice(0, 40)}`)
+  }
+  for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
+    const a = controls[i], b = controls[j]
+    if (a.part === b.part || a.el.contains(b.el) || b.el.contains(a.el)) continue
+    if (Math.min(a.seen.r, b.seen.r) - Math.max(a.seen.l, b.seen.l) > 2 && Math.min(a.seen.b, b.seen.b) - Math.max(a.seen.t, b.seen.t) > 2) bad.push(`overlap: ${a.part} ${a.name} × ${b.part} ${b.name}`)
+  }
+  return bad
+})

@@ -4,7 +4,7 @@
 // page on the way a link, the page itself last (not a link), the middle folded into "…" with a menu on a narrow screen, with a four-level
 // nesting and very long names at 914 and 390. The title's focus is one thin ring; a page standing in the text has the same ring and no
 // blue box; the paragraph's marks are not in the slash menu.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { showPageList, browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -47,20 +47,22 @@ const s3 = await must('pages', { personId: short, title: 'Garden', parentPageId:
 const s4 = await must('pages', { personId: short, title: 'Roses', parentPageId: s3.id, icon: 'leaf' })
 
 const br = await browser()
-const panelOf = (page) => page.locator('aside.panel')
+// On a phone the list of pages is a sheet over the card, outside its box.
+const panelOf = (page) => page.locator('aside.panel, [data-pages-sheet]')
 const openTab = async (page, id) => {
   await page.goto(`${O}/?p=${id}`)
   await panelOf(page).getByRole('tab', { name: /^Biography$/ }).click({ timeout: 60000 })
   await sleep(1200)
 }
 const titleOf = (page) => panelOf(page).locator('[data-page-title]').first().inputValue()
-for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { width: 390, height: 844 }]]) {
+// A narrow card; a phone has one line for all of this instead (phone-card.mjs).
+for (const [label, size] of [['914', { width: 914, height: 900 }], ['660', { width: 660, height: 900 }]]) {
   const { page, ctx } = await open(br, size)
   const panel = panelOf(page)
 
   // The tree and the row of the root.
   await openTab(page, flat)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   const levels = await panel.locator('[role=treeitem]').evaluateAll((els) => els.map((el) => Number(el.getAttribute('aria-level'))))
   ok(`${label} tree: one root row, the others inside it`, levels.filter((n) => n === 1).length === 1 && levels.length === 4 && levels[0] === 1, levels.join(','))
   await panel.locator(`[data-tree-row="${first.id}"]`).click()
@@ -78,13 +80,14 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
   await ctx.close()
 }
 
-for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { width: 390, height: 844 }]]) {
+// A narrow card; a phone has one line for all of this instead (phone-card.mjs).
+for (const [label, size] of [['914', { width: 914, height: 900 }], ['660', { width: 660, height: 900 }]]) {
   const { page, ctx, errors } = await open(br, size)
   const panel = panelOf(page)
 
   // ---- Short path: everything shows, in order ---------------------------------------------------------------------
   await openTab(page, short)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   await panel.locator(`[data-tree-row="${s4.id}"]`).click()
   await sleep(900)
   let nav = panel.getByRole('navigation', { name: 'Where this page is' })
@@ -103,7 +106,7 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
 
   // ---- Four levels with very long names ---------------------------------------------------------------------------
   await openTab(page, deep)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   await panel.locator(`[data-tree-row="${l4.id}"]`).click()
   await sleep(1200)
   nav = panel.getByRole('navigation', { name: 'Where this page is' })
@@ -121,7 +124,7 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
   ok(`${label} crumb long: long names are cut with an ellipsis (text-overflow)`, cut && (await nav.locator('ol:not([aria-hidden]) [aria-current] > span').evaluate((el) => getComputedStyle(el).textOverflow)) === 'ellipsis')
   ok(`${label} crumb long: the page itself is last and not a link`, (await nav.locator('[aria-current=page]').getAttribute('title')) === (await titleOf(page)) && (await nav.locator('a[aria-current]').count()) === 0)
   const fold = nav.locator('[data-crumb-fold]')
-  if (label === '390') {
+  if (label === '660') {
     ok(`${label} crumb long: the middle folds into "…" with a menu of the hidden pages`, (await fold.count()) === 1)
     await fold.click()
     const items = page.locator('[data-crumb-menu]')
@@ -139,7 +142,7 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
   }
   // The keyboard: a link is reachable and Enter opens it.
   await openTab(page, deep)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   await panel.locator(`[data-tree-row="${l4.id}"]`).click()
   await sleep(1000)
   nav = panel.getByRole('navigation', { name: 'Where this page is' })
@@ -160,7 +163,7 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
   const { page, ctx } = await open(br, size)
   const panel = panelOf(page)
   await openTab(page, deep)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   await panel.locator(`[data-tree-row="${l4.id}"]`).click()
   await sleep(1000)
   const t = panel.locator('[data-page-title]').first()
@@ -169,16 +172,15 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
   await t.focus()
   const on = await look()
   ok(`${label} title ring: at rest there is no ring, no box`, rest.outline === 'none' && rest.shadow === 'none' && rest.bg === 'rgba(0, 0, 0, 0)' && rest.line === 'none', JSON.stringify(rest))
-  ok(`${label} title ring: in focus exactly one ring (an outline, no shadow ring), the app's one focus ring`, on.outline === 'solid' && on.ow === '2px' && on.shadow === 'none', JSON.stringify(on))
+  ok(`${label} title ring: the focused title has no frame`, on.outline === 'none' && on.shadow === 'none', JSON.stringify(on))
   ok(`${label} title ring: no fill, unchanged background, no decoration, no border`, on.bg === 'rgba(0, 0, 0, 0)' && on.line === 'none' && on.border === '0px0px', JSON.stringify(on))
-  ok(`${label} title ring: in the focus colour of the app (--focus-color, the one ring of the kit), a little off the text, a small radius`, on.oc === await t.evaluate((el, v) => { const p = document.createElement('i'); p.style.color = v; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c }, on.ring) && parseFloat(on.off) >= 3 && parseFloat(on.radius) >= 4 && parseFloat(on.radius) <= 8, JSON.stringify(on))
   // Not clipped: the ring lies inside the scrolling page area and the caret can be seen.
   const room = await t.evaluate((el) => { const r = el.getBoundingClientRect(); const a = el.closest('.\\@container\\/pages').getBoundingClientRect(); return { l: r.left - 5 - a.left, r: a.right - (r.right + 5), lines: Math.round(r.height / parseFloat(getComputedStyle(el).lineHeight)) } })
-  ok(`${label} title ring: a long title of several lines keeps the ring inside the page area`, room.l >= 0 && room.r >= 0 && room.lines >= 2, JSON.stringify(room))
+  ok(`${label} title ring: a long title of several lines stays inside the page area`, room.l >= 0 && room.r >= 0 && room.lines >= 2, JSON.stringify(room))
   await shot(page, `pages-root-title-focus-${label}`)
   await t.evaluate((el) => el.blur())
   await openTab(page, short)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   await panel.locator(`[data-tree-row="${s4.id}"]`).click()
   await sleep(1000)
   // Rename from the menu focuses the title programmatically: the same ring.
@@ -186,7 +188,7 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
   await page.locator('[data-page-menu-content]').getByRole('button', { name: 'Rename' }).click()
   await sleep(400)
   const renamed = await panel.locator('[data-page-title]').first().evaluate((el) => { const s = getComputedStyle(el); return { outline: s.outlineStyle, shadow: s.boxShadow, bg: s.backgroundColor, on: el === document.activeElement } })
-  ok(`${label} title ring: rename from the menu puts the cursor in the title, with the same one ring`, renamed.on && renamed.outline === 'solid' && renamed.shadow === 'none' && renamed.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(renamed))
+  ok(`${label} title ring: rename from the menu puts the cursor in the title, without a frame`, renamed.on && renamed.outline === 'none' && renamed.shadow === 'none' && renamed.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(renamed))
   await shot(page, `pages-root-title-rename-${label}`)
   await ctx.close()
 }
@@ -221,14 +223,14 @@ for (const [label, size] of [['914', { width: 914, height: 900 }], ['390', { wid
       return { selected: !!sel, outline: s.outlineStyle, ow: s.outlineWidth, oc: s.outlineColor, shadow: s.boxShadow, bg: s.backgroundColor, afterBg: after?.backgroundColor ?? null, afterShadow: after?.boxShadow ?? null, afterContent: after?.content ?? null, blueRow: blue(s.outlineColor) || blue(s.backgroundColor), blueAfter: after ? blue(after.backgroundColor) || /100, 160, 255|64a0ff/i.test(after.boxShadow) : false }
     })
     const st = await state()
-    ok(`${label} page link: selected as a block it has the one focus ring, no blue fill or frame`, st.selected && st.outline === 'solid' && st.ow === '2px' && st.shadow === 'none' && !st.blueRow && !st.blueAfter && (st.afterContent === null || st.afterContent === 'none' || st.afterBg === 'rgba(0, 0, 0, 0)'), JSON.stringify(st))
+    ok(`${label} page link: selected as a block it has the one focus ring, no blue fill or frame`, st.selected && st.outline === 'solid' && st.ow === '1px' && st.shadow === 'none' && !st.blueRow && !st.blueAfter && (st.afterContent === null || st.afterContent === 'none' || st.afterBg === 'rgba(0, 0, 0, 0)'), JSON.stringify(st))
     await shot(page, `pages-root-link-selected-${label}`)
     // Keyboard focus on the row itself: the same ring.
     await rows.first().focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
     const focused = await page.evaluate(() => { const row = document.querySelector('aside.panel [data-page-link]'); const s = getComputedStyle(row); return { on: document.activeElement === row, outline: s.outlineStyle, ow: s.outlineWidth, shadow: s.boxShadow } })
-    ok(`${label} page link: reached by the keyboard it has the same one ring`, focused.outline === 'solid' && focused.ow === '2px' && focused.shadow === 'none', JSON.stringify(focused))
+    ok(`${label} page link: reached by the keyboard it has the same one ring`, focused.outline === 'solid' && focused.ow === '1px' && focused.shadow === 'none', JSON.stringify(focused))
     // Hover is a soft tint like other rows.
     await rows.nth(1).hover()
     const hov = await rows.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor)

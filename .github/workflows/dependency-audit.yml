@@ -1,0 +1,51 @@
+name: Daily dependency audit
+on:
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: dependency-audit
+
+jobs:
+  audit:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+      - name: Report high and critical advisories
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          pnpm audit --json --audit-level high > audit.json && exit 0
+          # A registry error must fail the job without opening a vulnerability report.
+          jq -e '.metadata.vulnerabilities | .high + .critical > 0' audit.json
+          title='Dependency audit: high or critical vulnerabilities'
+          {
+            echo "Run [pnpm audit]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) on \`$GITHUB_SHA\`."
+            echo
+            jq -r '.advisories[] | select(.severity == "high" or .severity == "critical") |
+              "- \(.severity) · `\(.module_name)` · \(.url) · patched in `\(.patched_versions)`"' audit.json
+          } > report.md
+          number=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" |
+            jq -sr --arg title "$title" '[.[][] | select(.title == $title and (has("pull_request") | not))][0].number // empty')
+          endpoint="repos/$GITHUB_REPOSITORY/issues"
+          args=(--method POST)
+          if [[ -n "$number" ]]; then
+            endpoint="$endpoint/$number"
+            args=(--method PATCH -f state=open)
+          fi
+          gh api --silent "${args[@]}" "$endpoint" -f title="$title" -F body=@report.md \
+            -f 'assignees[]=danarkhipov'
+          exit 1

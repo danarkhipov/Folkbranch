@@ -72,7 +72,7 @@ in the row), **GAP** (not available; why).
 
 | # | What | Tool | Status |
 |---|---|---|---|
-| 39 | Marker kinds of the catalogue (80), kind, years from and to, ongoing, note, source, certainty | `list_markers`, `add_marker({ personId, marker })`, `update_marker`, `remove_marker` | COVERED |
+| 39 | Marker kinds of the catalogue (128), kind, years from and to, ongoing, note, source, certainty | `list_markers`, `add_marker({ personId, marker })`, `update_marker`, `remove_marker` | COVERED |
 | 40 | Change a marker's kind | `remove_marker` + `add_marker` | COVERED |
 | 41 | Order of markers on a card | **`reorder_markers({ personId, markerIds })`** | COVERED, closed |
 | 42 | Own marker kinds: add, rename, colour, Lucide icon, uploaded icon (PNG/SVG/WebP, 64 KB) | `create_marker_kind`, `update_marker_kind` (`image`, `imageType`), `delete_marker_kind` | COVERED |

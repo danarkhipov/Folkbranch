@@ -11,6 +11,7 @@ import { peopleWords } from '@/lib/names'
 import { Button } from '@/components/ui/button'
 import { CloseButton } from '@/components/ui/icon-button'
 import { useEscape } from '@/components/hooks/use-escape'
+import { useFloat } from '@/components/ui/float'
 export const GAP_LABEL: Record<Gap, string> = { 'no-place': 'place unknown', 'no-coords': 'place has no coordinates', 'bad-coords': 'place coordinates are out of range', 'unknown-place': 'no such place in the list of places', 'ambiguous-place': 'several places in the list have this name: choose one on the card', 'no-date': 'date unknown', 'outside-span': 'outside this person\'s life span', future: 'this year has not come yet', 'death-before-birth': 'death before birth' }
 
 /**
@@ -23,6 +24,7 @@ export function MapGaps({ data, only = null, open, onOpen }: { data: MapTimeline
   const [own, setOwn] = useState(false)
   const listOpen = open ?? own
   const setListOpen = (v: boolean) => { setOwn(v); onOpen?.(v) }
+  const float = useFloat(listOpen, () => setListOpen(false))
   // Escape closes the list, as it closes the other panels over the map.
   useEscape(() => { setOwn(false); onOpen?.(false) }, { enabled: listOpen })
   // The chip counts two different things: people with nowhere to stand, and events of people who are on the map.
@@ -34,7 +36,7 @@ export function MapGaps({ data, only = null, open, onOpen }: { data: MapTimeline
   return (
     <>
       {(data.absent.length > 0 || gapEvents > 0) && (
-        <div className="map-gaps fixed left-[calc(12px_+_var(--map-left,0px))] top-[calc(64px_+_var(--chronicle-tab,0px))] z-10 max-sm:top-[max(12px,env(safe-area-inset-top))] max-sm:max-w-[calc(var(--app-w)-80px)] flex max-h-[calc(100dvh-var(--map-timeline-clearance,160px)-72px)] max-sm:max-h-[calc(100dvh-var(--map-timeline-clearance,180px)-24px)] flex-col items-start gap-1">
+        <div data-float={float.id} className="map-gaps fixed left-[calc(12px_+_var(--map-left,0px))] top-[calc(64px_+_var(--chronicle-tab,0px))] z-10 max-sm:top-[max(12px,env(safe-area-inset-top))] max-sm:max-w-[calc(var(--app-w)-80px)] flex max-h-[calc(var(--app-h)-var(--map-timeline-clearance,160px)-72px)] max-sm:max-h-[calc(var(--app-h)-var(--map-timeline-clearance,180px)-24px)] flex-col items-start gap-1">
           <Button variant="ghost" className="float h-auto min-h-9 justify-start gap-1.5 whitespace-normal px-2.5 py-1.5 text-left text-sm font-normal text-ink-soft" aria-haspopup="true" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
             <MapPinOff size={13} className="flex-none" />
             <span>

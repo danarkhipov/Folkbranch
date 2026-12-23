@@ -82,7 +82,7 @@ if (mode === 'demo') {
   }
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), dialog.getByRole('button', { name: 'To calendar' }).click()])
   ok('"To calendar" saves the calendar file as before', !!download && download.suggestedFilename() === 'family-days.ics')
-  if (download) { const body = await (await import('node:fs/promises')).readFile(await download.path(), 'utf8'); ok('it holds the family\'s days', /BEGIN:VEVENT/.test(body)) }
+  if (download) { const saved = (await import('node:path')).join(await (await import('node:fs/promises')).mkdtemp((await import('node:path')).join((await import('node:os')).tmpdir(), 'overview-')), 'days.ics'); await download.saveAs(saved); const body = await (await import('node:fs/promises')).readFile(saved, 'utf8'); ok('it holds the family\'s days', /BEGIN:VEVENT/.test(body)) }
 
   // What the old tabs did stays reachable.
   await dialog.getByRole('button', { name: 'Manage places' }).click(); await sleep(600)

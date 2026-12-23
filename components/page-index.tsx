@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useApp } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import type { Heading } from '@/lib/page-tree'
+import { scrollerOf } from './card-scroll'
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -12,8 +13,9 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefe
 export function goToHeading(box: HTMLElement | null, id: string) {
   const el = box?.querySelector<HTMLElement>(`.bn-editor [data-id="${CSS.escape(id)}"]`)
   if (!box || !el) return
-  const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 12
-  box.scrollTo({ top, behavior: reduced() ? 'auto' : 'smooth' })
+  const { box: page, over } = scrollerOf(box)
+  const top = el.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop - over - 12
+  page.scrollTo({ top, behavior: reduced() ? 'auto' : 'smooth' })
   if (!reduced()) el.animate?.([{ backgroundColor: 'rgb(164 80 46 / .12)' }, { backgroundColor: 'transparent' }], { duration: 1400, easing: 'ease-out' })
 }
 

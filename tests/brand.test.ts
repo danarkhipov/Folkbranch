@@ -30,7 +30,7 @@ describe('the brand', () => {
     const execs = readFileSync('install.sh', 'utf8').split('\n').filter((l) => l.includes('compose exec'))
     expect(execs.length).toBeGreaterThan(0)
     for (const line of execs) expect(line).toContain('</dev/null')
-    const local = readFileSync('install.sh', 'utf8').split('\n').filter((l) => /\.\/folkbranch (start|stop|doctor)|runtime\/node -v/.test(l) && !l.startsWith('echo'))
+    const local = readFileSync('install.sh', 'utf8').split('\n').filter((l) => /\.\/folkbranch (start|stop|doctor)|runtime\/node -v/.test(l) && !l.trim().startsWith('echo'))
     expect(local.length).toBeGreaterThan(0)
     for (const line of local) expect(line).toContain('</dev/null')
   })

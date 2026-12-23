@@ -14,6 +14,7 @@ import { uploadDemoPhoto } from './photo-upload'
 import { demoApi } from './api'
 import { verifySeed } from './seed-integrity'
 import { getSetting } from '../ops/app-config'
+import { getChartLook } from '../ops/chart-look'
 import { isLang } from '../languages'
 import { DEMO_NAMES } from '../demo-names'
 import { storageOpenStatus } from './open-error'
@@ -26,7 +27,29 @@ let queue = Promise.resolve()
 function archiveDetails() {
   const language = getSetting('language')
   const archiveLang = isLang(language) ? language : 'en'
-  return { archiveLang, familyName: getSetting('familyName') ?? DEMO_NAMES[archiveLang === 'ru' ? 'ru' : 'en'].family }
+  return { archiveLang, chartLook: getChartLook(), familyName: getSetting('familyName') ?? DEMO_NAMES[archiveLang === 'ru' ? 'ru' : 'en'].family }
+}
+
+/** A step of opening the archive, told to the page's loader as it is done (a message with no id, which the client passes over). */
+const phase = (name: string) => self.postMessage({ phase: name })
+/** The family's files read as they come, how much of them so far told to the page's loader (a message with no id, as above). */
+const seedBytes = { got: 0, total: 0 }
+async function counted(response: Response): Promise<ArrayBuffer> {
+  const size = Number(response.headers.get('content-length')) || 0
+  if (!response.body || !size) return response.arrayBuffer()
+  seedBytes.total += size
+  const parts: Uint8Array[] = [], reader = response.body.getReader()
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    parts.push(value)
+    seedBytes.got += value.length
+    self.postMessage({ seed: [seedBytes.got, seedBytes.total] })
+  }
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of parts) { all.set(p, at); at += p.length }
+  return all.buffer
 }
 
 async function execute(command: DemoRequest): Promise<unknown> {
@@ -37,6 +60,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
     const response = await fetch('/browser-demo/migrations.json')
     if (!response.ok) throw new Error('Demo migrations are unavailable')
     const migrations = await response.json() as MigrationMeta[]
+    phase('migrations')
     const seed = (['en', 'ru', 'es', 'ca'] as const).find((supported) => supported === command.seed)
     const { db } = await openBrowserDatabase(migrations, seed ? async () => {
       const [database, media, manifest] = await Promise.all([
@@ -45,10 +69,14 @@ async function execute(command: DemoRequest): Promise<unknown> {
         fetch(`/browser-demo/seed/${seed}/manifest.json`, { cache: 'no-store' }),
       ])
       if (!database.ok || !media.ok || !manifest.ok) throw new Error('Demo family is unavailable')
-      const [databaseBytes, mediaBytes, seedManifest] = await Promise.all([database.arrayBuffer(), media.arrayBuffer(), manifest.json()])
+      phase('asked')
+      const [databaseBytes, mediaBytes, seedManifest] = await Promise.all([counted(database), counted(media), manifest.json()])
+      phase('fetched')
       await verifySeed(seedManifest, databaseBytes, mediaBytes)
+      phase('verified')
       return { database: databaseBytes, media: mediaBytes }
     } : undefined, command.temporary ? seed : undefined)
+    phase('opened')
     installBrowserDatabase(db)
     opened = true
     return archiveDetails()
@@ -76,6 +104,9 @@ async function execute(command: DemoRequest): Promise<unknown> {
 
 // Serializing the whole operation also keeps worker-local request contexts and
 // synchronous transaction groups from overlapping.
+// The worker's file has come and runs: the first step it tells.
+phase('up')
+
 self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
   // Dedicated workers receive their owner's messages with an empty origin and no source.
   if (event.source !== null || (event.origin !== '' && event.origin !== self.location.origin)) return

@@ -13,6 +13,7 @@ import { personName, type Box, type Media } from '@/lib/types'
 import { PersonRow } from '@/components/ui/person-row'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { importRetry } from '@/lib/import-retry'
 
 const PER_RUN = 20
 
@@ -51,7 +52,7 @@ export function FaceReview() {
     setFailed(false)
     setProgress(cloud.use ? t('Preparing faces to compare…') : t('Getting the recognition model ready…'))
     try {
-      const { learnCloudFaces, learnFaces, scanPhotos, scanPhotosCloud } = await import('@/lib/smart/face-id')
+      const { learnCloudFaces, learnFaces, scanPhotos, scanPhotosCloud } = await importRetry(() => import('@/lib/smart/face-id'))
       const tags = photos.flatMap((m) => m.tags.map((tag) => ({ tag, mediaId: m.id, url: mediaUrl(m.id) })))
       const shots = photos.map((m) => ({ id: m.id, url: mediaUrl(m.id), tags: m.tags }))
       const progress = (done: number, total: number) => setProgress(`${t('Looking through photos')}: ${done} ${t('of')} ${total}`)
@@ -85,12 +86,18 @@ export function FaceReview() {
   }
   const refuse = async (s: FaceSuggestion) => {
     setFound((all) => all.filter((x) => x.key !== s.key))
-    const { refuseFace } = await import('@/lib/smart/face-id')
-    await refuseFace(s)
+    try {
+      const { refuseFace } = await importRetry(() => import('@/lib/smart/face-id'))
+      await refuseFace(s)
+    } catch (e) {
+      notify(`${t('Could not save')}: ${(e as Error).message}`)
+    }
   }
   const again = async () => {
-    const { forgetScans } = await import('@/lib/smart/face-id')
-    await forgetScans()
+    try {
+      const { forgetScans } = await importRetry(() => import('@/lib/smart/face-id'))
+      await forgetScans()
+    } catch { setFailed(true); return }
     setFound([])
     setLeft(null)
     scan()
@@ -133,7 +140,7 @@ export function FaceReview() {
         return (
           <div key={s.key} className="flex items-center gap-2 border-t border-border pt-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img loading="lazy" decoding="async" src={s.thumb} alt="" className="size-12 flex-none rounded-md object-cover" />
+            <img loading="lazy" decoding="async" src={s.thumb} alt="" className="picture-wait tile size-12 flex-none rounded-md bg-muted object-cover" />
             <div className="min-w-0 flex-1">
               <div className="text-xs text-ink-soft">{t('This looks like')}</div>
               <div className="break-anywhere">{personName(p)}</div>

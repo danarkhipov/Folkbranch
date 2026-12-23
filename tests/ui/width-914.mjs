@@ -2,7 +2,7 @@
 // every tab, the history, a person's pages, the map with its legend and "Add event", and settings. At that width nothing
 // scrolls sideways, nothing lies beyond the window, and the legend, the marker tip, the card and the bars never lie on
 // each other (bounding boxes, not pixels). The marker tip stands above the legend.
-import { browser, finish, ok, open, O, shot, sleep, openMap } from './lib.mjs'
+import { openSettledChart as chart, showPageList, browser, finish, ok, open, shot, sleep, openMap } from './lib.mjs'
 import { api, box, clippedIn, crowd, layout, meet, RAILS, sideScroll } from './geo.mjs'
 
 const SIZE = { width: 914, height: 992 }
@@ -14,7 +14,6 @@ await api('pages', { personId: basil.id, title: 'Life in headings', markdown: '#
 const long = await api('pages', { personId: basil.id, title: LONG })
 
 const br = await browser()
-const chart = async (page, path = '/') => { await page.goto(O + path); await page.locator('.pcard').first().waitFor({ timeout: 60000 }); await sleep(1200) }
 const legend = (page) => page.locator('section.chart-legend')
 const legendBtn = (page) => page.locator('.view-tools .legend-toggle')
 const expanded = async (page) => (await legendBtn(page).getAttribute('aria-expanded')) === 'true'
@@ -93,6 +92,9 @@ const tip = (page) => page.locator('.geno-list')
   const target = free[Math.floor(free.length / 2)]
   await page.mouse.click(target.x, target.y)
   await tip(page).waitFor({ timeout: 5000 })
+  // The first ResizeObserver delivery positions the pinned list clear of the real legend.
+  await tip(page).evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished)) })
+  ok('tip: the pinned list clears the legend', !meet(await box(page, '.geno-list'), lg0))
   // Bring the legend onto the tip: the same place, the same sizes, as when a badge is close to it.
   await page.evaluate(() => {
     const t = document.querySelector('.geno-list').getBoundingClientRect()
@@ -179,7 +181,7 @@ const tip = (page) => page.locator('.geno-list')
   await ctx.close()
 }
 
-// A person's pages: a long title on one line, and the contents.
+// A person's pages: a long title on two lines, and the contents.
 {
   const { page, ctx, errors } = await open(br, SIZE)
   await chart(page, `/?p=${basil.id}`)
@@ -188,18 +190,17 @@ const tip = (page) => page.locator('.geno-list')
   await page.getByRole('button', { name: 'All pages', exact: true }).or(page.getByRole('tree', { name: 'Pages' })).or(page.locator('aside.panel [data-page-title]')).first().waitFor({ timeout: 20000 })
   await sleep(600)
   ok('pages: no sideways scroll', (await sideScroll(page)) <= 1)
-  // Open the list of pages, find the long title: one line in its row, not cut by the card.
-  const all = panel.getByRole('button', { name: 'All pages', exact: true })
-  if (await all.count()) { await all.click(); await sleep(500) }
+  // Open the list of pages, find the long title: two lines in its row, not cut by the card.
+  if (!(await page.locator('[role=treeitem]').count())) await showPageList(page)
   const row = page.locator('[role=treeitem]', { hasText: LONG.slice(0, 20) }).first()
   await row.waitFor({ timeout: 10000 })
   const r = await row.evaluate((el) => {
     const label = [...el.querySelectorAll('*')].find((c) => c.children.length === 0 && c.textContent.includes('Aleksei')) ?? el
     const s = getComputedStyle(label), lh = parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.4
     const pr = document.querySelector('aside.panel').getBoundingClientRect(), rr = label.getBoundingClientRect()
-    return { lines: Math.round(rr.height / lh), h: rr.height, lh, inCard: rr.right <= pr.right + 1 && rr.left >= pr.left - 1, wrap: s.whiteSpace }
+    return { fullTitle: label.title === label.textContent, lines: Math.round(rr.height / lh), h: rr.height, lh, inCard: rr.right <= pr.right + 1 && rr.left >= pr.left - 1, wrap: s.whiteSpace }
   })
-  ok('pages: a long title takes one line of its row, and the row stays in the card', r.lines <= 1 && r.inCard, JSON.stringify(r))
+  ok('pages: a long title uses two lines with a full tooltip, and the row stays in the card', r.lines === 2 && r.fullTitle && r.inCard, JSON.stringify(r))
   await row.click()
   await sleep(700)
   const title = page.locator('aside.panel [data-page-title]').first()
@@ -207,7 +208,7 @@ const tip = (page) => page.locator('.geno-list')
   ok('pages: the open page\'s title shows whole, inside the card', t.inCard && !t.cut, JSON.stringify(t))
   await shot(page, 'w914-pages-long-title')
   // The contents of a page with headings.
-  await panel.getByRole('button', { name: /All pages|Back/ }).first().click().catch(() => {})
+  if (!(await page.locator('[role=treeitem]').count())) await showPageList(page)
   await page.locator('[role=treeitem]', { hasText: 'Life in headings' }).first().click()
   await sleep(700)
   const contents = panel.getByRole('button', { name: 'Contents' })
@@ -253,11 +254,11 @@ const tip = (page) => page.locator('.geno-list')
   const d = await box(page, '[role=dialog]')
   ok('settings: the dialog is inside the window', d.l >= 0 && d.r <= 914 && d.t >= 0 && d.b <= 992, JSON.stringify(d))
   ok('settings: no sideways scroll, in the page or the dialog', (await sideScroll(page)) <= 1 && (await page.evaluate(() => { const el = document.querySelector('[role=dialog] [data-settings-scroll]'); return !el || el.scrollWidth <= el.clientWidth + 1 })))
-  const nav = dialog.locator('nav [role=tab], nav button')
+  const nav = dialog.locator('nav .settings-item')
   const n = await nav.count()
   const bad = []
   for (let i = 0; i < n; i++) {
-    await nav.nth(i).click().catch(() => {})
+    await nav.nth(i).click()
     await sleep(250)
     const side = await page.evaluate(() => { const el = document.querySelector('[role=dialog] [data-settings-scroll]'); return (el ? el.scrollWidth - el.clientWidth : 0) + (document.documentElement.scrollWidth - innerWidth) })
     if (side > 1) bad.push(`${(await nav.nth(i).innerText().catch(() => '')).trim() || i}: ${side}`)

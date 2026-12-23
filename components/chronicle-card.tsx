@@ -10,10 +10,12 @@ import { ChronicleText, paragraphs } from './chronicle-text'
 import { CloseButton, IconButton } from '@/components/ui/icon-button'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
+import type { Person } from '@/lib/types'
+import { Portrait } from './portrait'
 import { Row, RowMain } from '@/components/ui/card-row'
 import { useEscape } from '@/components/hooks/use-escape'
 /** A relative's face in an entry: small, in the entry's sepia so a photo does not outshine the text. */
-const FACE = 'size-6 flex-none rounded-full bg-muted object-cover ring-1 ring-ink [filter:grayscale(.6)_sepia(.35)_contrast(.95)]'
+const FACE = 'block size-6 flex-none rounded-full bg-muted ring-1 ring-ink [filter:grayscale(.6)_sepia(.35)_contrast(.95)]'
 
 /** Who sees the chronicle, for the owner: only them, or everyone who can open the archive. */
 export type ChronicleShow = 'owner' | 'all'
@@ -25,7 +27,7 @@ export interface ArticleActions {
   onPerson: (id: string, year?: number) => void
   /** A relative's line hovered: their face on the map looks as if hovered too. */
   onHover?: (id: string | null) => void
-  faceFor: (id: string) => string
+  personFor: (id: string) => Person | undefined
   nameOf: (id: string) => string
   /** Story focus: the entry whose relatives alone stay in full ink, or none; pressed again, the whole family. */
   story?: string | null
@@ -78,12 +80,12 @@ export function ChronicleArticle({ entry, shape, short = false, actions }: { ent
           <p className="chronicle-kicker">{t('In the family')}</p>
           {entry.people.map((l, i) => {
             const year = l.year === undefined ? undefined : Math.floor(l.year)
-            const face = actions.faceFor(l.personId)
+            const person = actions.personFor(l.personId)
             return (
               <Row as="div" density="sm" key={`${l.personId}-${l.at ?? ''}-${i}`} data-chronicle-line=""
                 onPointerEnter={() => actions.onHover?.(l.personId)} onPointerLeave={() => actions.onHover?.(null)} onFocus={() => actions.onHover?.(l.personId)} onBlur={() => actions.onHover?.(null)}>
                 <RowMain align="start" lines={1} onClick={() => actions.onPerson(l.personId, l.year)}
-                  lead={face ? <img src={face} alt="" className={FACE} /> : <span className={FACE} aria-hidden />}
+                  lead={person ? <Portrait person={person} className={FACE} /> : <span className={FACE} aria-hidden />}
                   title={actions.nameOf(l.personId)}
                   trail={year !== undefined && <span className="flex-none text-xs tabular-nums text-ink-faint">{year}</span>}
                   meta={<span className="block font-serif text-sm leading-5 text-ink-soft" lang={textLanguage(l.text, lang, archiveLang)}>{pick(l.text)}</span>} />

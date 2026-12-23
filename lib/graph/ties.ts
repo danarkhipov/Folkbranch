@@ -2,7 +2,7 @@
 import type { TieKind, TieLine } from '../genogram-ties'
 import type { Person, Tie, TieDirection } from '../types'
 import type { CardPos, Layout } from './layout'
-import { AVATAR_CY, AVATAR_R, CARD_H, CARD_W, cardHeight, PRINT_PITCH } from './metrics'
+import { AVATAR_CY, AVATAR_R, CARD_H, CAPTION_W, CARD_W, cardHeight, PRINT_PITCH } from './metrics'
 import { touches, type Box } from './visible'
 
 type Point = { x: number; y: number }
@@ -168,7 +168,7 @@ const lowerBound = <T,>(items: T[], value: number, key: (item: T) => number) => 
 }
 
 function cardObstacles(cards: Layout['cards'], people: ReadonlyMap<string, Person> | undefined, print: boolean) {
-  const half = print ? PRINT_PITCH / 2 - 2 : CARD_W / 2
+  const half = print ? PRINT_PITCH / 2 - 2 : CAPTION_W / 2
   let maxHeight = CARD_H
   const rows = [...Map.groupBy(cards.values(), (c) => c.y)].sort(([a], [b]) => a - b).map(([y, row]) => {
     let bottom = y
@@ -269,7 +269,8 @@ function bestRoute(routes: Candidate[], a: CardPos, b: CardPos, obstacles: Retur
   let best = routes[0], rank = Infinity
   for (const route of routes) {
     const { curve, penalty } = route
-    const steps = 24 * curve.length
+    // Fine enough that a curve leaving a portrait along a marriage line, for a few pixels only, is seen.
+    const steps = 64 * curve.length
     const points = Array.from({ length: steps + 1 }, (_, i) => pointAt(curve, i / steps))
     const boxes = obstacles.nearby(routeBox(curve, INK_PAD), a, b)
     // Lying along a structural line is worse than anything: the two could not be told apart. Then, a card in the way.

@@ -67,3 +67,22 @@ it('rechecks the people in an avatar before reusing a cached photo', async () =>
   await expect(avatar({ ...reader, guest: { viewId: 'branch', only: new Set([ivanId]) } })).rejects.toMatchObject({ status: 404 })
   expect((await avatar(editor)).status).toBe(200)
 })
+
+it('gives the chart seen from afar a 64 px face, under its own tag and the same privacy', async () => {
+  const route = familyRoutes.find((r) => r.method === 'GET' && r.path === 'persons/:id/avatar')!
+  const avatar = (actor: Actor, size = '', headers: Record<string, string> = {}) => route.handler({
+    actor, params: { id: ivanId }, query: new URLSearchParams(size ? { s: size } : {}), req: new Request('http://x/', { headers }), body: async () => ({}),
+  }) as Promise<Response>
+  const jpeg = await sharp({ create: { width: 400, height: 300, channels: 3, background: '#575' } }).jpeg().toBuffer()
+  const photo = await uploadMedia(owner, jpeg, 'face.jpg', ivanId)
+  setAvatar(owner, ivanId, photo.id, null)
+  const width = async (r: Response) => (await sharp(Buffer.from(await r.arrayBuffer())).metadata()).width
+  const full = await avatar(owner), small = await avatar(owner, '64')
+  const tags = [full.headers.get('etag')!, small.headers.get('etag')!]
+  expect(await width(full)).toBe(192)
+  expect(await width(small)).toBe(64)
+  expect(tags[0]).not.toBe(tags[1])
+  expect((await avatar(owner, '64', { 'if-none-match': tags[1] })).status).toBe(304)
+  expect((await avatar(owner, '64', { 'if-none-match': tags[0] })).status).toBe(200)
+  await expect(avatar({ ...reader, guest: { viewId: 'branch', only: new Set([livingId]) } }, '64')).rejects.toMatchObject({ status: 404 })
+})

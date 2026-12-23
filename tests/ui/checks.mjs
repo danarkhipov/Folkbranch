@@ -2,6 +2,7 @@
 // Each entry: its file, the port it prefers (another free one is taken when that is busy: scripts/stand-lib.mjs), the family it
 // needs, and whether it only runs with --perf. `name` is what --ui and scripts/verify-map.json use: the file's base name, with
 // `@variant` when one file runs more than once.
+import { CHART_LOOK, NEW_PRINT, STATS_CONSENT } from '../../lib/release-flags.ts'
 import { createServer } from 'node:http'
 import { createWriteStream, mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -24,6 +25,20 @@ const LIST = [
   { file: 'tests/ui/assistant-entry.mjs', port: 3725 },
   { file: 'tests/ui/assistant-toggle.mjs', port: 3987 },
   { file: 'tests/ui/toast.mjs', port: 3752 },
+  { file: 'tests/ui/chart-undo.mjs', port: 3888 },
+  { file: 'tests/ui/undo.mjs', port: 3754 },
+  { file: 'tests/ui/lost-files.mjs', port: 3761 },
+  { file: 'tests/ui/window-shell.mjs', port: 3772 },
+  { file: 'tests/ui/window-phones.mjs', port: 3586 },
+  { file: 'tests/ui/slow-media.mjs', port: 3763 },
+  { file: 'tests/ui/avatar-zoom.mjs', port: 4065 },
+  { file: 'tests/ui/zoom-frames.mjs', port: 4066 },
+  { file: 'tests/ui/zoom-large.mjs', port: 4067, demo: false, people: 600, variant: '600' },
+  { file: 'tests/ui/portrait-frames.mjs', port: 4068 },
+  { file: 'tests/ui/portrait-frames.mjs', port: 4069, demo: false, people: 600, variant: '600' },
+  { file: 'tests/ui/loader-reveal.mjs', port: 4070 },
+  { file: 'tests/ui/loader-reveal.mjs', port: 4071, demo: false, people: 600, variant: '600' },
+  { file: 'tests/ui/zoom-early.mjs', port: 4072 },
   { file: 'tests/ui/toast-placement.mjs', port: 3753 },
   { file: 'tests/ui/loader.mjs', port: 3690 },
   { file: 'tests/ui/loader-local-proof.mjs', port: 3759 },
@@ -31,12 +46,19 @@ const LIST = [
   { file: 'tests/ui/loader-smooth.mjs', port: 3742, people: 1500, variant: '1500' },
   { file: 'tests/ui/map-layers.mjs', port: 3591 },
   { file: 'tests/ui/languages.mjs', port: 3696 },
+  { file: 'tests/ui/chart-touch.mjs', port: 3797 },
   { file: 'tests/ui/chart-drag.mjs', port: 3694, demo: false },
   { file: 'tests/ui/chart-marks.mjs', port: 3695, demo: false },
+  { file: 'tests/ui/chart-look.mjs', port: 3740 },
+  { file: 'tests/ui/chart-look-large.mjs', port: 3739, people: 1000 },
+  { file: 'tests/ui/chart-zoom-paper.mjs', port: 3743 },
+  { file: 'tests/ui/chart-zoom-paper.mjs', port: 3744, people: 1000, variant: '1000' },
   { file: 'tests/ui/settings-ai.mjs', port: 3594, stubOnly: true, stubPort: 3794 },
   { file: 'tests/ui/settings-layout.mjs', port: 3596 },
-  { file: 'tests/ui/stats-choice.mjs', port: 3702, variant: '914', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', FG_SIZE: 'window-914', FOLKBRANCH_TELEMETRY: 'on' } },
-  { file: 'tests/ui/stats-choice.mjs', port: 3703, variant: '390', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', FG_SIZE: 'phone-390', FOLKBRANCH_TELEMETRY: 'on' } },
+  // The one question about the daily summary. Counting is switched on for these alone, to an address nothing listens at.
+  { file: 'tests/ui/stats-choice.mjs', port: 3702, variant: '1440', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', CI: '', FG_SIZE: 'desktop-1440', FOLKBRANCH_TELEMETRY: 'on' } },
+  { file: 'tests/ui/stats-choice.mjs', port: 3703, variant: '390', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', CI: '', FG_SIZE: 'phone-390', FOLKBRANCH_TELEMETRY: 'on' } },
+  { file: 'tests/ui/stats-choice.mjs', port: 3705, variant: '820', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', CI: '', FG_SIZE: 'tablet-820', FOLKBRANCH_TELEMETRY: 'on' } },
   { file: 'tests/ui/update-notice.mjs', port: 3697, releaseStub: true },
   { file: 'tests/ui/assistant-panel.mjs', port: 3595, stub: true },
   { file: 'tests/ui/assistant-dock.mjs', port: 3756, stub: true },
@@ -52,6 +74,9 @@ const LIST = [
   { file: 'tests/ui/own-marker.mjs', port: 3711 },
   { file: 'tests/ui/card-rows.mjs', port: 3790 },
   { file: 'tests/ui/card-tabs.mjs', port: 3707 },
+  { file: 'tests/ui/selects-tabs.mjs', port: 3721 },
+  { file: 'tests/ui/no-jumps.mjs', port: 3722 },
+  { file: 'tests/ui/card-head.mjs', port: 3713 },
   { file: 'tests/ui/marker-list.mjs', port: 3706 },
   { file: 'tests/ui/marker-hover.mjs', port: 3712 },
   { file: 'tests/ui/person-pages.mjs', port: 3698 },
@@ -67,15 +92,34 @@ const LIST = [
   { file: 'tests/ui/update-safety.mjs', port: 3973 },
   { file: 'tests/ui/editor-icons.mjs', port: 3881 },
   { file: 'tests/ui/editor-side-menu.mjs', port: 3883 },
+  { file: 'tests/ui/page-editor-touch.mjs', port: 3997 },
+  { file: 'tests/ui/editor-caret.mjs', port: 3885 },
   { file: 'tests/ui/fields-look.mjs', port: 3837 },
   { file: 'tests/ui/width-914.mjs', port: 3700 },
+  { file: 'tests/ui/tablet-hunt.mjs', port: 3768 },
   { file: 'tests/ui/gaps.mjs', port: 3701 },
   { file: 'tests/ui/fit-all.mjs', port: 3746, demo: false, people: 300, variant: '300' },
   { file: 'tests/ui/fit-all.mjs', port: 3749 },
   { file: 'tests/ui/tie-dialogs.mjs', port: 3704 },
   { file: 'tests/ui/names-full.mjs', port: 3733 },
   { file: 'tests/ui/plus-axis.mjs', port: 3734 },
+  { file: 'tests/ui/icon-centering.mjs', port: 3736 },
+  { file: 'tests/ui/chart-lines.mjs', port: 3737 },
+  { file: 'tests/ui/chart-lines.mjs', port: 3738, demo: false, people: 300, variant: '300' },
+  { file: 'tests/ui/paper-zoom.mjs', port: 3735 },
   { file: 'tests/ui/genogram-tab.mjs', port: 3745 },
+  { file: 'tests/ui/tablet-panels.mjs', port: 3761 },
+  { file: 'tests/ui/app-shell.mjs', port: 3776 },
+  { file: 'tests/ui/one-float.mjs', port: 3778 },
+  { file: 'tests/ui/float-room.mjs', port: 3779 },
+  ...['phone', 'phone-narrow', 'phone-412', 'tablet-portrait', 'tablet-800', 'tablet-landscape', 'laptop'].map((variant, i) => ({
+    file: 'tests/ui/panel-exclusivity.mjs', port: 4120 + i, variant, env: { FG_SIZE: variant },
+  })),
+  { file: 'tests/ui/phone-screens.mjs', port: 3766 },
+  { file: 'tests/ui/more-menu.mjs', port: 3767 },
+  { file: 'tests/ui/phone-bar.mjs', port: 3769 },
+  { file: 'tests/ui/phone-card.mjs', port: 3999 },
+  { file: 'tests/ui/panels-follow-card.mjs', port: 3764 },
   { file: 'tests/ui/link-panel.mjs', port: 3751 },
   { file: 'tests/ui/perf-sidebars.mjs', port: 3736, people: 600 },
   { file: 'tests/ui/date-format.mjs', port: 3754 },
@@ -84,13 +128,29 @@ const LIST = [
   { file: 'tests/ui/family-overview.mjs', port: 3943, people: 1000, variant: '1000' },
   { file: 'tests/ui/about-popover.mjs', port: 3877 },
   { file: 'tests/ui/legend-one.mjs', port: 3917, stub: true },
+  { file: 'tests/ui/release-112.mjs', port: 3898 },
   { file: 'tests/ui/print-legend.mjs', port: 3919 },
   { file: 'tests/ui/print-gallery.mjs', port: 3921 },
+  { file: 'tests/ui/print-image-options.mjs', port: 3925 },
+  { file: 'tests/ui/person-picker.mjs', port: 3927 },
+  { file: 'tests/ui/print-own-family.mjs', port: 3929, demo: false },
   { file: 'tests/ui/print-gallery.mjs', port: 3923, demo: false, people: 300, variant: '300' },
+  { file: 'tests/ui/print-preview-sharp.mjs', port: 3933 },
+  { file: 'tests/ui/print-i18n.mjs', port: 3935, language: 'ru' },
+  { file: 'tests/ui/export-progress.mjs', port: 3929 },
+  { file: 'tests/ui/export-progress.mjs', port: 3931, demo: false, people: 1000, variant: '1000' },
   { file: 'tests/ui/map-reload.mjs', port: 3593, people: 2000, perf: true, chronicle: true },
 ]
 
 /** Every check, with its name. */
+const enabled = ({ file }) => {
+  if (/\/(chart-look(-large)?|chart-zoom-paper)\.mjs$/.test(file)) return CHART_LOOK
+  if (file.endsWith('/stats-choice.mjs')) return STATS_CONSENT
+  if (/\/(print-|export-progress)/.test(file)) return NEW_PRINT
+  if (file.endsWith('/release-112.mjs')) return !NEW_PRINT && !CHART_LOOK
+  return true
+}
+
 export const CHECKS = LIST.map((c) => ({ ...c, base: path.basename(c.file, '.mjs'), name: path.basename(c.file, '.mjs') + (c.variant ? `@${c.variant}` : '') }))
 
 /**
@@ -98,7 +158,7 @@ export const CHECKS = LIST.map((c) => ({ ...c, base: path.basename(c.file, '.mjs
  * any other word picks every check whose file contains it (the old filter of ui-check.mjs). Empty: every check.
  */
 export function pickChecks(words, { perf = false } = {}) {
-  const pool = CHECKS.filter((c) => perf || !c.perf)
+  const pool = CHECKS.filter((c) => enabled(c) && (perf || !c.perf))
   if (!words?.length) return pool
   const exact = new Set(words.filter((w) => CHECKS.some((c) => c.name === w || c.base === w)))
   return pool.filter((c) => words.some((w) => (exact.has(w) ? c.name === w || c.base === w : c.file.includes(w))))
@@ -129,7 +189,7 @@ export async function runCheck(c, { shots, log, quiet = false, env: extraEnv = {
     }
     const env = { ...c.env, ...(stub && c.stub ? { AGENT_PROVIDER: 'local', AGENT_BASE_URL: stub.url, AGENT_MODEL: 'stub' } : {}) }
     if (release) env.FOLKBRANCH_RELEASES_API = `http://127.0.0.1:${release.address().port}/latest`
-    app = await startApp({ port: c.port + Number(process.env.UI_PORT_SHIFT ?? 0), demo: c.demo, people: c.people ?? 0, chronicle: !!c.chronicle, devLogin: !!c.devLogin, env })
+    app = await startApp({ port: c.port + Number(process.env.UI_PORT_SHIFT ?? 0), language: c.language, demo: c.demo, people: c.people ?? 0, chronicle: !!c.chronicle, devLogin: !!c.devLogin, env })
     say(`   app ${app.B}\n`)
     // The check must look at the build in .next, not at one a server kept in memory.
     stage = 'checking the running build'

@@ -2,10 +2,17 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { HistoryList } from '@/components/side-panels'
 import { App, type AppCtx } from '@/lib/client'
 import type { HistoryEntry, Person, Role } from '@/lib/types'
+
+// A real dropdown is portalled only after a click. Expose its children for the role checks in static markup.
+vi.mock('@/components/ui/menu', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/components/ui/menu')>(),
+  MenuContent: ({ children }: { children: React.ReactNode }) => createElement('div', { role: 'menu' }, children),
+  MenuItem: ({ children, title }: { children: React.ReactNode; title?: string }) => createElement('div', { role: 'menuitem', title }, children),
+}))
 
 const person = (id: string, givenName: string, surname: string) => ({ id, givenName, surname }) as Person
 const byId = new Map([person('a', 'Анна', 'Белова'), person('b', 'Борис', 'Белов')].map((p) => [p.id, p]))
@@ -35,29 +42,24 @@ describe('the history list', () => {
     expect(draw([entry('1', { summary: 'Белова А.: Рождение', personIds: ['a'] })])).toMatch(/<a href="\?p=a"[^>]*>Белова А\.: Рождение<\/a>/)
   })
 
-  it('gives the owner two named buttons, an editor one, a reader none', () => {
-    const count = (html: string, label: string) => html.split(`aria-label="${label}"`).length - 1
+  it('groups actions behind one trigger and reserves rolling back later edits for the owner', () => {
+    const items = (html: string) => [...html.matchAll(/<div role="menuitem"[^>]*>([^<]+)<\/div>/g)].map((m) => m[1])
     const owner = draw([link]), editor = draw([link], { role: 'editor' }), reader = draw([link], { role: 'reader' })
-    expect([count(owner, 'Roll back this change'), count(owner, 'Roll back to this point')]).toEqual([1, 1])
-    expect([count(editor, 'Roll back this change'), count(editor, 'Roll back to this point')]).toEqual([1, 0])
-    expect([count(reader, 'Roll back this change'), count(reader, 'Roll back to this point')]).toEqual([0, 0])
-    // The hint under the name says what the button does.
-    expect(owner).toContain('data-hint="Takes back this change and every change after it. You will be asked first."')
-  })
-
-  it('writes the ways back out for a finger, and the owner alone gets "to here"', () => {
-    const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1]).filter(Boolean)
-    expect(buttons(draw([link]))).toEqual(['Undo', 'Roll back to here'])
-    expect(buttons(draw([link], { role: 'editor' }))).toEqual(['Undo'])
-    expect(buttons(draw([link], { role: 'reader' }))).toEqual([])
+    expect(owner.match(/aria-haspopup="menu"/g)).toHaveLength(1)
+    expect(items(owner)).toEqual(['Roll back this change', 'Roll back to here'])
+    expect(items(editor)).toEqual(['Roll back this change'])
+    expect(reader).not.toContain('aria-haspopup="menu"')
+    expect(items(reader)).toEqual([])
+    expect(owner).toContain('title="Takes back this change and every change after it. You will be asked first."')
   })
 
   it('a change taken back is struck through and can be brought back; the line that took it back has no buttons', () => {
     const html = draw([entry('2', { kind: 'undo', summary: 'Отменено: Новая связь', undoOf: '1' }), { ...link, undoneAt: 5 }])
-    expect(html.split('aria-label="Bring this change back"').length - 1).toBe(1)
+    expect(html.match(/aria-haspopup="menu"/g)).toHaveLength(1)
+    expect(html).toContain('>Bring this change back</div>')
     expect(html).toContain('line-through')
     expect(html).toContain('Rolled back')
-    expect(html).not.toContain('aria-label="Roll back this change"')
+    expect(html).not.toContain('Roll back this change')
   })
 
   it('shows what changed under the line and folds a long list away', () => {
@@ -74,4 +76,11 @@ describe('the history list', () => {
     expect(html).toContain('agent')
     expect(html.split('<h4').length - 1).toBe(2)
   })
+})
+
+it('shows the changed words and omits the card owner in the page title', () => {
+  const html = draw([entry('1', { kind: 'page', pageIcon: 'lucide:book', summary: 'Анна Белова: «Биография»', personIds: ['a'], details: [{ label: 'Изменён абзац', before: 'Жила в Туле.', after: 'Жила в Москве.', prose: true }] })], { selfId: 'a' })
+  expect(html).not.toContain('Анна Белова')
+  expect(html).toContain('data-icon="book"')
+  expect(html).toMatch(/Жила в <del[^>]*>Туле<\/del><ins[^>]*>Москве<\/ins>\./)
 })

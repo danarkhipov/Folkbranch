@@ -10,7 +10,7 @@
 //   pnpm verify --keep-going         run every stage even after a failure
 //   pnpm verify --only tsc,eslint    only these stages (tsc, i18n, eslint, ratchets, unit, build, ui)
 //   pnpm verify --skip build         leave stages out
-//   pnpm verify --shard 2/4          the browser stage runs every 4th check from the 2nd (for a CI matrix)
+//   pnpm verify --shard 2/4          the second of four browser groups balanced by runtime
 //   pnpm verify --build              build even when .next is newer than every source (it is skipped then otherwise)
 //   pnpm verify --perf               the browser stage includes the speed budgets
 //   pnpm verify --verbose            stream every stage's output (otherwise it goes to .local/verify/<stage>.log)
@@ -19,6 +19,7 @@
 // fail the run; one that fails twice does. Browsers are always Playwright's own Chromium (FG_CHANNEL=bundled), never Google
 // Chrome. Ports come from scripts/stand-lib.mjs (free ones, UI_PORT_SHIFT honoured), and a lock in .local/locks/next.lock keeps a
 // second verify, a rehearsal or a review:restart build in this folder from replacing the .next this one is testing.
+import { uiShards } from './ui-shards.mjs'
 import { spawn } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -153,7 +154,11 @@ try {
       picked = CHECKS.filter((c) => picked.includes(c))
     }
     if (uiNames.length && !pickChecks(uiNames, { perf }).length) return { result: 'FAIL', note: `--ui ${uiNames.join(',')} names no check` }
-    if (shard) { const [i, n] = shard.split('/').map(Number); picked = picked.filter((_, k) => k % n === i - 1) }
+    if (shard) {
+      const [i, n] = shard.split('/').map(Number)
+      if (i < 1 || i > n || !Number.isSafeInteger(n)) die('Invalid shard: ' + shard)
+      picked = uiShards(picked, n, value('--dedicated-ui'))[i - 1].checks
+    }
     if (!picked.length) return { result: 'SKIP', note: 'no browser check concerns the changed files' }
     rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: true })
     console.log(`   ${picked.length} check(s): ${picked.map((c) => c.name).join(', ')}`)

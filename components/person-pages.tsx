@@ -2,11 +2,13 @@
 // The Biography tab: a person's pages the way writing apps with many pages keep them (Notion, Google Docs' tabs, Apple Notes).
 // Wide enough (an expanded card, or a wide one), it has two panes: the tree of pages on the left, always in sight, and the open
 // page on the right. Narrow, it is one pane at a time: the list of pages, and the page with a way back to the list and the path
-// to it. Either way the text stands in a reading column of its own width and never stretches across a wide card.
+// to it. On a phone the page is always there and the list is a sheet over it. Either way the text stands in a reading column of its own width and never stretches across a wide card.
+import { flushSync } from 'react-dom'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
+import { lazyPart } from './lazy'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, FilePlus2, List, PanelLeftClose, PanelLeftOpen, TableOfContents } from 'lucide-react'
+import { BookOpen, FilePlus2, FileText, PanelLeftClose, PanelLeftOpen, TableOfContents } from 'lucide-react'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, useApp } from '@/lib/client'
 import { announceRebase } from '@/lib/autosave'
@@ -20,20 +22,28 @@ import { goToHeading, Outline, useActiveHeading } from './page-index'
 import { PanelEdge, useStoredSize } from './panel-size'
 import { sync } from '@/lib/sync'
 import { usePendingIds } from '@/lib/sync/react'
-import { IconButton as KitIconButton } from '@/components/ui/icon-button'
+import { CloseButton, IconButton as KitIconButton } from '@/components/ui/icon-button'
 import { ActionIcon } from '@/components/ui/action-button'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/ui/search-field'
 import { qk } from '@/lib/query-keys'
 import { useEscape } from '@/components/hooks/use-escape'
-const PageEditor = dynamic(() => import('./page-editor'), { ssr: false, loading: () => <div className="h-40" /> })
+import { holdKeyboard, useKeyboardCover } from './editor-keyboard'
+import { isPhone, usePhone } from '@/components/hooks/use-phone'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { toTabs } from './card-scroll'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
+// Warm the editor on intent to open Biography. Keep its early rank for idle and offline preparation.
+const PageEditor = lazyPart(() => import('./page-editor').then((m) => m.default), { frame: 'fill', rank: 2, name: 'pages' })
 
 const NONE: Heading[] = []
-const TREE_HOME = 248
+const TREE_HOME = 280
+/** What the open page keeps for itself, however wide the list is dragged. */
+const PAGE_MIN = 440
 /** Narrower than this, two panes would squeeze the text: one pane at a time. */
 const ROOM_FOR_TWO = 720
 /** A rail at least this wide has room for the date of each page's last change. */
-const ROOM_FOR_DATES = 300
+const ROOM_FOR_DATES = 380
 /** With this many pages, the list offers a field to find one. */
 const FIND_FROM = 6
 
@@ -60,7 +70,7 @@ function IconButton({ label, pressed, onClick, children, className }: { label: s
 }
 
 /** A ref that also tells the element's width, known before the first paint, so the layout does not jump from one pane to two. */
-function useMeasured() {
+function useMeasured(full?: boolean) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [el, setEl] = useState<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
@@ -72,7 +82,9 @@ function useMeasured() {
     const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width))
     ro.observe(el)
     return () => ro.disconnect()
-  }, [el])
+    // Read anew as the card is opened to the full window, so its list of pages is there at once, not a frame after its text. (Drawing
+    // it from within the observer brings in others to watch in the middle of the browser's reports: an error of its own.)
+  }, [el, full])
   return { ref, attach, width }
 }
 
@@ -82,30 +94,59 @@ function useUntouched() {
   return useMemo(() => ({ get: () => held.current, set: (v: { id: string; back: Place } | null) => { held.current = v } }), [])
 }
 
+/**
+ * The "+" by the list's heading, the way Notion's sidebar has it: a small menu with "New page" (a page of its own, inside the main
+ * page, like every page) and "New subpage" inside the page that is open. With nothing open but the main page the two are one thing,
+ * and the "+" makes the page at once.
+ */
+function NewPageMenu({ pages, selected, actions }: { pages: PageMeta[]; selected?: string; actions: PageActions }) {
+  const { t } = useApp()
+  // After a choice the cursor goes to the new page's title, not back to this button (which would put a tablet's keyboard away).
+  const chose = useRef(false)
+  const make = (parent?: string) => { chose.current = true; actions.add(parent) }
+  const current = pages.find((p) => p.id === selected)
+  const inside = current && rootPage(pages)?.id !== current.id ? current : null
+  if (!inside) return <IconButton label={t('New page')} onClick={() => actions.add()}><ActionIcon action="add" /></IconButton>
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <KitIconButton aria-label={t('New page or subpage')} size="xs" data-new-page="" className="flex-none text-ink-soft data-[state=open]:bg-accent [&_svg]:size-[15px]"><ActionIcon action="add" /></KitIconButton>
+      </MenuTrigger>
+      <MenuContent align="start" data-new-page-menu="" className="min-w-56" onCloseAutoFocus={(e) => { if (chose.current) { e.preventDefault(); chose.current = false } }}>
+        <MenuItem icon={FileText} onSelect={() => make()}>{t('New page')}</MenuItem>
+        <MenuItem icon={FilePlus2} onSelect={() => make(inside.id)}>
+          <span className="flex flex-col">
+            {t('New subpage')}
+            <span className="truncate text-xs text-ink-faint">{t('inside «{name}»').replace('{name}', () => inside.title || t('Untitled'))}</span>
+          </span>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+}
+
 /** The list of pages: a heading with the count, a way to find a page and to see the latest changed first, and the tree. */
-function Overview({ pages, selected, actions, rail, dates, onHide }: { pages: PageMeta[]; selected?: string; actions: PageActions; rail: boolean; dates: boolean; onHide?: () => void }) {
+function Overview({ pages, selected, actions, rail, dates, onHide, onClose }: { pages: PageMeta[]; selected?: string; actions: PageActions; rail: boolean; /** Each page's last change; "recent": only while the list is ordered by it. */ dates: boolean | 'recent'; onHide?: () => void; onClose?: () => void }) {
   const { t, canEdit } = useApp()
   const [query, setQuery] = useState('')
   const [order, setOrder] = useStoredSize('pages-order', 0, (n) => (n === 1 ? 1 : 0))
   const recent = order === 1
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn('flex h-10 flex-none items-center gap-0.5', rail ? 'ps-3 pe-1.5' : 'px-3')}>
+      <div className={cn('flex min-h-10 flex-none items-center gap-0.5 pointer-coarse:min-h-11', rail ? 'ps-3 pe-1.5' : 'px-3', 'pointer-coarse:gap-1')}>
         <h2 className={cn('min-w-0 flex-1 truncate', rail ? 'text-xs font-medium text-ink-faint' : 'text-sm font-medium text-ink')}>
           {t('Pages')} <span className="ps-0.5 text-xs font-normal text-ink-faint tabular-nums">{pages.length}</span>
         </h2>
         <IconButton label={t('Recently changed')} pressed={recent} onClick={() => setOrder(recent ? 0 : 1)}><ActionIcon action="sort" /></IconButton>
-        {canEdit && <IconButton label={t('New page')} onClick={() => actions.add()}><ActionIcon action="add" /></IconButton>}
+        {canEdit && <NewPageMenu pages={pages} selected={selected} actions={actions} />}
         {onHide && <IconButton label={t('Hide the page list')} onClick={onHide}><PanelLeftClose size={15} /></IconButton>}
+        {onClose && <CloseButton onClick={onClose} />}
       </div>
       {pages.length >= FIND_FROM && (
         <div className={cn('flex-none pb-1.5', rail ? 'px-1.5' : 'px-2')}>
-          <Input
-            type="search"
-            size="sm"
-            leading={<ActionIcon action="search" />}
+          <SearchField
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onValueChange={setQuery}
             onKeyDown={(e) => {
               if (e.key === 'Escape' && query) { e.preventDefault(); e.stopPropagation(); setQuery('') }
               // Down from the field goes into the list.
@@ -117,7 +158,7 @@ function Overview({ pages, selected, actions, rail, dates, onHide }: { pages: Pa
         </div>
       )}
       <div className={cn('flex min-h-0 flex-1 flex-col overflow-auto pb-2', rail ? 'px-1.5' : 'px-2')}>
-        <PageTree pages={pages} selected={selected} actions={actions} label={t('Pages')} query={query} order={recent ? 'recent' : 'tree'} dates={dates} />
+        <PageTree pages={pages} selected={selected} actions={actions} label={t('Pages')} query={query} order={recent ? 'recent' : 'tree'} dates={dates === 'recent' ? recent : dates} />
         {!!query.trim() && !pages.some((p) => (p.title || t('Untitled')).toLowerCase().includes(query.trim().toLowerCase())) && (
           <p className="px-2 py-3 text-sm text-ink-faint">{t('No page has that in its title')}</p>
         )}
@@ -126,8 +167,37 @@ function Overview({ pages, selected, actions, rail, dates, onHide }: { pages: Pa
   )
 }
 
+/** On a phone, the list of pages: a sheet over the foot of the page, no taller than the pages it holds. */
+function ListSheet({ onClose, ...list }: { onClose: () => void; pages: PageMeta[]; selected?: string; actions: PageActions }) {
+  const { t } = useApp()
+  const cover = useKeyboardCover()
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
+      <DialogContent
+        data-pages-overview=""
+        data-pages-sheet=""
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="bottom-0 top-auto flex max-h-[min(75%,34rem)] w-full max-w-[36rem] translate-y-0 flex-col gap-0 overflow-hidden rounded-b-none rounded-t-2xl bg-card p-0 pb-[env(safe-area-inset-bottom)] pt-1 sm:max-w-[36rem]"
+        style={cover ? { bottom: cover, maxHeight: `calc(100% - ${cover}px - 8px)` } : undefined}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          const row = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-tree-row="${CSS.escape(list.selected ?? '')}"]`)
+          row?.focus({ preventScroll: true })
+          row?.scrollIntoView({ block: 'nearest' })
+        }}
+        // What was chosen decides where the cursor goes (a new page's title), not the button that opened the list.
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
+        <DialogTitle className="sr-only">{t('All pages')}</DialogTitle>
+        <Overview {...list} rail={false} dates="recent" onClose={onClose} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 /** The page before and after this one in the list, in one quiet bar at the foot of the page area, whatever the length of the text. */
-function Neighbours({ pages, page, onOpen }: { pages: PageMeta[]; page: PageMeta; onOpen: (id: string) => void }) {
+function Neighbours({ pages, page, onOpen, phone }: { pages: PageMeta[]; page: PageMeta; onOpen: (id: string) => void; /** On a phone it comes after the text instead of standing under it, and a name takes the room it needs. */ phone: boolean }) {
   const { t } = useApp()
   const order = flatten(pages).map((r) => r.page)
   const at = order.findIndex((p) => p.id === page.id)
@@ -136,52 +206,65 @@ function Neighbours({ pages, page, onOpen }: { pages: PageMeta[]; page: PageMeta
   if (!prev && !next) return null
   const side = (p: PageMeta | undefined, dir: 'prev' | 'next') => p
     ? (
-      <Button variant="ghost" size="xs" onClick={() => onOpen(p.id)} title={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} aria-label={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} className={cn('min-w-0 max-w-[48%] justify-start gap-1.5 font-normal text-ink-faint hover:text-ink', dir === 'next' && 'ms-auto')}>
+      <Button variant="ghost" size="xs" onClick={() => onOpen(p.id)} title={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} aria-label={`${dir === 'prev' ? t('Previous page') : t('Next page')}: ${p.title || t('Untitled')}`} className={cn('min-w-0 justify-start gap-1.5 font-normal text-ink-faint hover:text-ink', phone ? 'h-auto shrink whitespace-normal py-1.5 text-start' : 'max-w-[48%]', dir === 'next' && 'ms-auto')}>
         {dir === 'prev' && <ActionIcon action="previous" size={13} className="flex-none rtl:-scale-x-100" />}
-        <PageIcon icon={p.icon} size={13} />
-        <span className="min-w-0 truncate">{p.title || t('Untitled')}</span>
+        <PageIcon icon={p.icon} />
+        <span className={cn('min-w-0', phone ? 'line-clamp-2 break-words' : 'truncate')}>{p.title || t('Untitled')}</span>
         {dir === 'next' && <ActionIcon action="next" size={13} className="flex-none rtl:-scale-x-100" />}
       </Button>
     )
     : null
   return (
-    <nav aria-label={t('Pages nearby')} data-page-neighbours="" className="flex h-9 flex-none items-center justify-between gap-2 border-t border-border/70 bg-[#fffdf8] px-2 [@media(pointer:coarse)]:h-11">
+    <nav aria-label={t('Pages nearby')} data-page-neighbours="" className={cn('flex flex-none items-center justify-between gap-2 border-t border-border/70 bg-[#fffdf8] px-2', phone ? 'min-h-11 py-0.5' : 'h-9 [@media(pointer:coarse)]:h-11')}>
       {side(prev, 'prev')}
       {side(next, 'next')}
     </nav>
   )
 }
 
-export function Pages({ person, startAt }: { person: Person; full?: boolean; startAt?: string; onDetails?: () => void }) {
+const NO_PAGES: PageMeta[] = []
+
+export function Pages({ person, full, startAt }: { person: Person; full?: boolean; startAt?: string; onDetails?: () => void }) {
   const { t, canEdit, confirm, notify } = useApp()
   const key = qk.pagesOf(person.id)
-  const { data: listed = [], isFetched } = useQuery({ queryKey: key, queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`) })
+  const asked = useQuery({ queryKey: key, queryFn: () => api<PageMeta[]>(`persons/${person.id}/pages`) })
+  const { isFetched } = asked
+  const listed = asked.data ?? NO_PAGES
   // A page deleted on this device and not yet on the server (offline) is gone from the list already, with the pages inside it.
   const deleting = usePendingIds('page', 'delete')
-  const pages = useMemo(() => (deleting.size ? listed.filter((p) => ![...deleting].some((d) => p.id === d || isWithin(listed, d, p.id))) : listed), [listed, deleting])
   const [last] = useState(() => (startAt ? {} : readLast(person.id)))
   const [openId, setOpenId] = useState<string | null>(startAt ?? last.id ?? null)
+  /** The open page's title as it stands in its editor: the list and the path follow it letter by letter, before it is saved. */
+  const [typed, setTyped] = useState<{ id: string; title: string } | null>(null)
+  const pages = useMemo(() => {
+    const kept = deleting.size ? listed.filter((p) => ![...deleting].some((d) => p.id === d || isWithin(listed, d, p.id))) : listed
+    return typed && (openId === null || openId === typed.id) && kept.some((p) => p.id === typed.id && p.title !== typed.title) ? kept.map((p) => (p.id === typed.id ? { ...p, title: typed.title } : p)) : kept
+  }, [listed, deleting, typed, openId])
   /** Which pane is in front when there is room for one only; unset until the pages are known. */
-  const [chosenView, setView] = useState<View | null>(startAt ? 'page' : last.view ?? null)
-  /** Which way the panes slide on the last change: forward into a page, or back to the list. */
+  const [chosenView, setView] = useState<View | null>(startAt ? 'page' : last.view === 'list' && isPhone() ? 'page' : last.view ?? null)
+  /** Whether the pane on show came by a press (into a page, or back to the list): it fades in, in its place. */
   const [motion, setMotion] = useState<'in' | 'back' | null>(null)
   const [fresh, setFresh] = useState<string | null>(null)
   /** A page made with "New page" that nobody has typed in yet, and the place to return to if it is left as it is. */
   const untouched = useUntouched()
   const [headings, setHeadings] = useState<Heading[]>(NONE)
   const [railState, setRailState] = useStoredSize('pages-sidebar', 1, (n) => (n === 2 ? 2 : 1))
-  const [treeW, setTreeW] = useStoredSize('pages-tree-width', TREE_HOME, (w) => Math.round(Math.max(180, Math.min(w, 440))))
+  const [treeW, setTreeW] = useStoredSize('pages-tree-width', TREE_HOME, (w) => Math.round(Math.max(200, Math.min(w, 520))))
   const [contentsOpen, setContentsOpen] = useState(false)
-  const { ref: root, attach, width } = useMeasured()
+  const { ref: root, attach, width } = useMeasured(full)
   const box = useRef<HTMLDivElement>(null)
   const focusRowAfter = useRef<string | null>(null)
-  const roomForTwo = width >= ROOM_FOR_TWO
+  const phone = usePhone()
+  const roomForTwo = !phone && width >= ROOM_FOR_TWO
   const twoPane = roomForTwo && railState === 1
+  const railW = Math.min(treeW, Math.max(200, Math.round(width) - PAGE_MIN))
   const order = flatten(pages)
   const selected = pages.find((p) => p.id === openId) ?? order[0]?.page
   // The tab opens on a page, the first of the biography unless the person was left elsewhere; the list is one step away.
   const view: View = twoPane ? 'page' : chosenView ?? 'page'
-  const shown = view === 'page' ? headings : NONE
+  // On a phone the list is a sheet over the page, which stays where it is.
+  const pageThere = view === 'page' || phone
+  const shown = pageThere ? headings : NONE
   const active = useActiveHeading(box, shown)
   const qc = useQueryClient()
   const refresh = () => { qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: qk.history }) }
@@ -192,6 +275,10 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
     if (!isFetched || !pages.length) return
     writeLast(person.id, { id: selected?.id ?? null, view: chosenView ?? view })
   }, [isFetched, pages.length, person.id, selected?.id, chosenView, view])
+
+  // On a phone the card scrolls as a whole: another page is read from its title.
+  const openedId = selected?.id
+  useEffect(() => { if (phone) toTabs(root.current?.closest<HTMLElement>('aside.panel')) }, [phone, openedId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Back on the list, the page just left is where the keyboard is.
   useEffect(() => {
@@ -229,7 +316,9 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
   }, { enabled: !!fresh, capture: true, ignoreHandled: true })
 
   const open = (id: string) => {
-    if (untouched.get()?.id !== id) dropUntouched()
+    // With the list in sight, a page just made stays in it when another is opened: it must not vanish from under the finger.
+    if (twoPane) untouched.set(null)
+    else if (untouched.get()?.id !== id) dropUntouched()
     if (view === 'list') setMotion('in')
     setOpenId(id)
     setView('page')
@@ -241,13 +330,20 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
     setMotion('back')
     setView('list')
   }
+  const adding = useRef(false)
   const add = async (parentPageId?: string) => {
+    // A second tap while the first page is still being made is the same tap.
+    if (adding.current) return
+    adding.current = true
+    // Within the tap itself: an iPad shows its keyboard only for a field focused by the finger, and the title is not there yet.
+    const release = holdKeyboard(t('Title_name'))
     try {
-      const back: Place = untouched.get()?.back ?? { id: selected?.id ?? null, view }
-      // A page made inside the blank new page makes it a page with something in it: it is kept.
-      if (parentPageId && untouched.get()?.id === parentPageId) untouched.set(null)
-      dropUntouched()
+      const back: Place = { id: selected?.id ?? null, view }
+      // Asking for one more page keeps the blank one made before it: two taps on "+" are two pages.
+      untouched.set(null)
       const p = await api<PageMeta>('pages', { json: { personId: person.id, title: '', parentPageId } })
+      // In the list at once, so the page opens without the first page showing through while the list is read again.
+      qc.setQueryData<PageMeta[]>(key, (old) => (old?.some((x) => x.id === p.id) ? old : [...(old ?? []), p]))
       refresh()
       untouched.set({ id: p.id, back })
       if (view === 'list') setMotion('in')
@@ -255,7 +351,10 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
       setView('page')
       setFresh(p.id)
     } catch {
+      release()
       notify(t('Could not save'))
+    } finally {
+      adding.current = false
     }
   }
   const remove = async (p: PageMeta) => {
@@ -329,10 +428,11 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
   }
   const actions: PageActions = { open, add, remove, move, rename, duplicate, icon: setIcon, focusTitle }
 
+  if (!pages.length && unanswered(asked)) return <div ref={attach} className="h-full min-h-0 p-4"><NoAnswer query={asked} shape="text" /></div>
   if (!pages.length) {
     if (!isFetched) return <div ref={attach} className="h-full min-h-0" />
     return (
-      <div ref={attach} className="flex h-full min-h-0 flex-col items-center justify-center gap-3 px-6 pb-16 text-center" data-pages-empty="">
+      <div ref={attach} className="flex h-full min-h-0 flex-col items-center justify-center gap-3 px-6 pb-16 phone:py-6 text-center" data-pages-empty="">
         <span aria-hidden className="grid size-12 place-items-center rounded-full bg-muted text-ink-soft"><BookOpen size={22} /></span>
         {canEdit
           ? (
@@ -349,58 +449,76 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
 
   const crumbs = selected ? ancestors(pages, selected.id) : []
   const goTo = (id: string) => { setContentsOpen(false); goToHeading(box.current, id) }
-  const slide = motion === 'in' ? 'motion-safe:slide-in-from-end-6' : motion === 'back' ? 'motion-safe:slide-in-from-start-6' : ''
-  const animate = motion && 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:ease-out'
+  const animate = !phone && motion && 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200 motion-safe:ease-out'
 
-  // The way to the list and the path to a nested page stand over the page only when there is something to say: a first page
-  // with nothing above it opens clean, its title at the top.
-  const listWay = !twoPane && (pages.length > 1 || canEdit)
-  const showHeader = !!selected && (crumbs.length > 0 || (!twoPane && roomForTwo) || listWay || shown.length >= 2)
-  const header = selected && showHeader && (
-    <div data-page-header="" className="flex h-10 flex-none items-center gap-0.5 px-2">
-      {!twoPane && roomForTwo && <IconButton label={t('Show the page list')} onClick={() => setRailState(1)}><PanelLeftOpen size={16} /></IconButton>}
-      {crumbs.length > 0 ? <PageCrumbs pages={pages} page={selected} onOpen={open} /> : <div className="min-w-0 flex-1" />}
-      {listWay && <IconButton label={t('All pages')} onClick={toList}><List size={16} /></IconButton>}
-      {shown.length >= 2 && (
+  // The path to a nested page stands over the page, with the way to the list and the contents beside it. A first page has nothing
+  // above it: the same buttons stand in the row of its title, and no empty row pushes the title down.
+  // One way to the list at a time: where there is room for it beside the page it comes back there, otherwise it takes the page's place.
+  const listWay = !phone && !twoPane && !roomForTwo && pages.length > 1
+  // On a phone the path is the first thing in the line of pages under the title, and the page's "…" holds its contents.
+  const showHeader = !phone && !!selected && crumbs.length > 0
+  const contentsInMenu = phone && canEdit
+  const railWay = !twoPane && roomForTwo && <IconButton label={t('Show the page list')} onClick={() => setRailState(1)}><PanelLeftOpen size={16} /></IconButton>
+  const tools = (
+    <>
+      {!contentsInMenu && (shown.length > 0 || listWay) && (
         <Popover open={contentsOpen} onOpenChange={setContentsOpen}>
           <PopoverTrigger asChild>
-            <KitIconButton icon={TableOfContents} size="sm" aria-label={t('Contents')} className="flex-none data-[state=open]:bg-accent @5xl/pages:hidden" />
+            <KitIconButton data-page-contents="" icon={TableOfContents} size="sm" aria-label={t('Contents')} className="flex-none data-[state=open]:bg-accent @5xl/pages:hidden" />
           </PopoverTrigger>
-          <PopoverContent align="end" className="max-h-[min(60dvh,26rem)] w-[min(18rem,calc(var(--app-w)-2rem))] overflow-auto p-1.5">
-            <p className="px-2 pb-1 pt-0.5 text-xs text-ink-faint">{t('Contents')}</p>
-            <Outline headings={shown} active={active} onGo={goTo} />
+          <PopoverContent align="end" className="max-h-[min(calc(var(--app-h)*.6),26rem,var(--radix-popover-content-available-height))] w-[min(18rem,calc(var(--app-w)-2rem))] overflow-auto p-1.5">
+            {shown.length > 0 && <>
+              <p className="px-2 pb-1 pt-0.5 text-xs text-ink-faint">{t('Contents')}</p>
+              <Outline headings={shown} active={active} onGo={goTo} />
+            </>}
+            {listWay && <div className="mt-1 border-t pt-1">
+              <p className="px-2 py-1 text-xs text-ink-faint">{t('Pages')}</p>
+              {pages.filter(p => p.id !== selected?.id).map(p => <Button key={p.id} variant="ghost" className="w-full justify-start" onClick={() => { setContentsOpen(false); open(p.id) }}><PageIcon icon={p.icon} /><span className="truncate">{p.title || t('Untitled')}</span></Button>)}
+              <Button data-open-page-list="" variant="ghost" className="w-full justify-start" onClick={() => { setContentsOpen(false); toList() }}>{t('All pages')}</Button>
+            </div>}
           </PopoverContent>
         </Popover>
       )}
+    </>
+  )
+  const header = selected && showHeader && (
+    <div data-page-header="" className="flex min-h-10 flex-none items-center gap-0.5 px-2 pointer-coarse:min-h-11 pointer-coarse:gap-2">
+      {railWay}
+      <PageCrumbs pages={pages} page={selected} onOpen={open} />
+      {tools}
     </div>
   )
 
   return (
     <div ref={attach} className="flex h-full min-h-0">
       {twoPane && (
-        <div data-pages-overview="" className="relative flex min-h-0 flex-none flex-col border-e border-border bg-muted/35" style={{ width: treeW }}>
-          <Overview pages={pages} selected={selected?.id} actions={actions} rail dates={treeW >= ROOM_FOR_DATES} onHide={() => setRailState(2)} />
-          <PanelEdge edge="right" label="Page list width" width={treeW} home={TREE_HOME} onWidth={setTreeW} />
+        <div data-pages-overview="" className="relative flex min-h-0 flex-none flex-col border-e border-border bg-muted/35" style={{ width: railW }}>
+          <Overview pages={pages} selected={selected?.id} actions={actions} rail dates={railW >= ROOM_FOR_DATES} onHide={() => setRailState(2)} />
+          <PanelEdge edge="right" label="Page list width" width={railW} home={TREE_HOME} onWidth={setTreeW} className="pages-edge" />
         </div>
       )}
-      {view === 'list' && (
-        <div key="list" data-pages-overview="" className={cn('flex min-h-0 min-w-0 flex-1 flex-col', animate, slide)}>
+      {phone && view === 'list' && (
+        // The sheet goes within the tap that asks for a new page: while it is there it keeps the focus, and the keyboard would not come.
+        <ListSheet pages={pages} selected={selected?.id} actions={{ ...actions, add: (parent) => { flushSync(() => setView('page')); void add(parent) } }} onClose={() => setView('page')} />
+      )}
+      {!phone && view === 'list' && (
+        <div key="list" data-pages-overview="" className={cn('flex min-h-0 min-w-0 flex-1 flex-col', animate)}>
           <div className="mx-auto flex min-h-0 w-full max-w-(--reading-width) flex-1 flex-col">
             <Overview pages={pages} selected={selected?.id} actions={actions} rail={false} dates />
           </div>
         </div>
       )}
-      {view === 'page' && selected && (
-        <div key="page" className={cn('@container/pages flex min-w-0 flex-1 flex-col', !twoPane && animate, !twoPane && slide)}>
+      {pageThere && selected && (
+        <div key="page" className={cn('@container/pages flex min-w-0 flex-1 flex-col', !twoPane && animate)}>
           {header}
-          <div ref={box} className="min-h-0 flex-1 overflow-auto">
-            <div className="flex justify-center gap-8 @[40rem]/pages:px-6">
-              <article data-page-column="" className="min-w-0 max-w-(--reading-width) flex-1 pb-16">
-                <PageEditor key={selected.id} pageId={selected.id} personId={person.id} onChanged={refresh} onHeadings={setHeadings} focusTitle={fresh === selected.id} onEdited={() => { if (untouched.get()?.id === selected.id) untouched.set(null) }} pages={pages} actions={actions} />
+          <div ref={box} className={cn('relative min-h-0 flex-1', !phone && 'overflow-auto')}>
+            <div className="flex justify-center gap-8 @[60rem]/pages:px-6">
+              <article data-page-column="" className="min-w-0 max-w-(--page-width) flex-1 pb-16 phone:pb-6">
+                <PageEditor key={selected.id} pageId={selected.id} personId={person.id} onChanged={refresh} onHeadings={setHeadings} focusTitle={fresh === selected.id} onEdited={() => { if (untouched.get()?.id === selected.id) untouched.set(null) }} pages={pages} actions={actions} pageMenu={!twoPane} phone={phone} onList={phone ? toList : undefined} contents={contentsInMenu && shown.length > 0 ? <Outline headings={shown} active={active} onGo={goTo} /> : undefined} tools={header ? null : <>{railWay}{tools}</>} onTitle={(title) => setTyped((was) => (was?.id === selected.id && was.title === title ? was : { id: selected.id, title }))} />
               </article>
               {shown.length >= 2 && (
                 <aside className="hidden w-52 flex-none @5xl/pages:block">
-                  <div className="sticky top-0 max-h-[calc(100dvh-12rem)] overflow-auto pb-6 pt-3">
+                  <div className="sticky top-0 max-h-[calc(var(--app-h)-12rem)] overflow-auto pb-6 pt-3">
                     <p className="px-2 pb-1 text-xs font-medium text-ink-faint">{t('Contents')}</p>
                     <Outline headings={shown} active={active} onGo={goTo} />
                   </div>
@@ -408,7 +526,7 @@ export function Pages({ person, startAt }: { person: Person; full?: boolean; sta
               )}
             </div>
           </div>
-          <Neighbours pages={pages} page={selected} onOpen={open} />
+          <Neighbours pages={pages} page={selected} onOpen={open} phone={phone} />
         </div>
       )}
     </div>

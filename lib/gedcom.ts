@@ -1,3 +1,4 @@
+import { finishGedcom, textLines } from './gedcom-write'
 // GEDCOM 5.5.1 and 7.0: a deterministic parser and writer. No model is involved.
 import type { Certainty, Fact, Graph, Lang, Marker, MarkerVisibility, Person, Place, PlaceName, Source, Tie } from './types'
 import { catalogueMarker } from './genogram'
@@ -57,7 +58,7 @@ function longText(l: GedLine) {
     if (c.tag === 'CONT') out += '\n' + c.value
     if (c.tag === 'CONC') out += c.value
   }
-  return out.replace(/@@/g, '@').trim()
+  return out.trim()
 }
 
 /** The text of a tag with its CONT and CONC lines: a long value is written over several lines, and each of them counts. */
@@ -214,11 +215,24 @@ const HOUSEKEEPING = new Set(['CHAN', 'RIN', 'REFN', 'UID', '_UID', 'CREA', 'RFN
 /** What a file holds that will not come across: said before importing, so nothing is lost silently. */
 export function unreadTags(text: string) {
   const counts = new Map<string, number>()
+  const count = (tag: string) => counts.set(tag, (counts.get(tag) ?? 0) + 1)
   for (const root of parseLines(text)) {
     if (root.tag !== 'INDI' && root.tag !== 'FAM') continue
+    // Family citations have no destination in the imported model. Name them by
+    // their context so a preview does not silently imply that SOUR was retained.
+    if (root.tag === 'FAM') {
+      const familySources = (line: GedLine, path: string) => {
+        for (const c of line.children) {
+          const next = `${path}.${c.tag}`
+          if (c.tag === 'SOUR') count(`${next}`)
+          else familySources(c, next)
+        }
+      }
+      familySources(root, 'FAM')
+    }
     for (const c of root.children) {
       if (READ_TAGS.has(c.tag) || c.tag in FACT_TAGS || HOUSEKEEPING.has(c.tag)) continue
-      counts.set(c.tag, (counts.get(c.tag) ?? 0) + 1)
+      count(c.tag)
     }
   }
   return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count)
@@ -228,6 +242,21 @@ export function parseGedcom(text: string, lang: Lang = 'ru'): Imported {
   const roots = parseLines(text)
   const head = roots.find((r) => r.tag === 'HEAD')
   const version = (head && val(child(head, 'GEDC'), 'VERS')) || '?'
+  // GEDCOM 7 escapes only a leading @ in a line string. Pointer payloads and xrefs stay untouched.
+  const pointers = new Set(['FAMC', 'FAMS', 'HUSB', 'WIFE', 'CHIL', 'ASSO', 'SOUR', 'SNOTE', 'REPO', 'OBJE', 'SUBM', '_WITH'])
+  if (!version.startsWith('7.')) pointers.add('NOTE')
+  const unescape = (line: GedLine) => {
+    const isPointer = pointers.has(line.tag) && /^@[^@]+@$/.test(line.value)
+    if (!isPointer) {
+      // GEDCOM 7 escapes only a leading @ in each line string. Earlier versions
+      // use @@ for literal @ throughout the line value.
+      if (version.startsWith('7.')) {
+        if (line.value.startsWith('@@')) line.value = line.value.slice(1)
+      } else if (line.value.includes('@@')) line.value = line.value.replace(/@@/g, '@')
+    }
+    line.children.forEach(unescape)
+  }
+  roots.forEach(unescape)
   const notes = new Map(roots.filter((r) => r.tag === 'SNOTE' || (r.tag === 'NOTE' && r.xref)).map((r) => [r.xref!, longText(r)]))
   // The archive a source is kept in travels with its title: Gramps and webtrees put it in a REPO record.
   const repos = new Map(roots.filter((r) => r.tag === 'REPO' && r.xref).map((r) => [r.xref!, val(r, 'NAME')]))
@@ -290,7 +319,7 @@ export function parseGedcom(text: string, lang: Lang = 'ru'): Imported {
         const certainty = val(c, '_CERT'), visibility = val(c, '_VIS')
         return {
           kind: val(c, 'TYPE'), label: c.value.trim(), note: c.children.filter((x) => x.tag === 'NOTE').map(noteOf).filter(Boolean).join('\n'),
-          from: span?.[1] ? fromGedDate(span[1]) : '', to: span?.[2] ? fromGedDate(span[2]) : '', source: val(c, 'SOUR'),
+          from: span?.[1] ? fromGedDate(span[1]) : '', to: span?.[2] ? fromGedDate(span[2]) : '', source: sourceTitles.get(val(c, 'SOUR')) ?? val(c, 'SOUR'),
           ...(certainty === 'documented' || certainty === 'family' || certainty === 'assumed' ? { certainty } : {}),
           ...(visibility === 'readers' || visibility === 'editors' ? { visibility } : {}),
         }
@@ -300,7 +329,7 @@ export function parseGedcom(text: string, lang: Lang = 'ru'): Imported {
         const certainty = val(c, '_CERT'), visibility = val(c, '_VIS'), dir = val(c, '_DIR').toLowerCase()
         return {
           kind: val(c, 'TYPE'), label: c.value.trim(), with: val(c, '_WITH').trim(), note: c.children.filter((x) => x.tag === 'NOTE').map(noteOf).filter(Boolean).join('\n'),
-          from: span?.[1] ? fromGedDate(span[1]) : '', to: span?.[2] ? fromGedDate(span[2]) : '', source: val(c, 'SOUR'),
+          from: span?.[1] ? fromGedDate(span[1]) : '', to: span?.[2] ? fromGedDate(span[2]) : '', source: sourceTitles.get(val(c, 'SOUR')) ?? val(c, 'SOUR'),
           ...(dir === 'forward' || dir === 'mutual' || dir === 'backward' ? { direction: dir } : {}),
           ...(certainty === 'documented' || certainty === 'family' || certainty === 'assumed' ? { certainty } : {}),
           ...(visibility === 'readers' || visibility === 'editors' ? { visibility } : {}),
@@ -388,12 +417,6 @@ export function placeholders(g: Imported): number {
   return g.families.filter((f) => !(f.husb && known.has(f.husb)) && !(f.wife && known.has(f.wife)) && f.children.length > 1).length
 }
 
-/** A tag with a text that may run over several lines. */
-function textLines(level: number, tag: string, text: string) {
-  const [first, ...rest] = text.split('\n')
-  return [`${level} ${tag} ${first}`, ...rest.map((l) => `${level + 1} CONT ${l}`)]
-}
-
 /** GEDCOM writes a point as a hemisphere letter and an absolute value: N55.7558, W0.73585. */
 const coordText = (v: number, pos: string, neg: string) => `${v < 0 ? neg : pos}${Math.abs(v).toFixed(6).replace(/\.?0+$/, '')}`
 
@@ -451,9 +474,13 @@ function tieLines(t: Tie, label: string, withRef: string, lang: Lang) {
 }
 
 /** `lang` is the archive's: a Spanish or Catalan one has its own words for dates and kinds of fact. */
-export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: string; pageWord?: string; lang?: Lang; places?: Place[]; markerLabel?: (kind: string) => string; tieLabel?: (kind: string) => string }): string {
+export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: string; version?: '5.5.1' | '7.0'; pageWord?: string; lang?: Lang; places?: Place[]; markerLabel?: (kind: string) => string; tieLabel?: (kind: string) => string }): string {
   const lang = opts.lang ?? 'ru'
-  const out = ['0 HEAD', `1 SOUR ${opts.source}`, '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8']
+  const version = opts.version ?? '5.5.1'
+  const out = ['0 HEAD', `1 SOUR ${opts.source}`, '1 GEDC', `2 VERS ${version}`]
+  if (version === '5.5.1') out.push('2 FORM LINEAGE-LINKED', '1 CHAR UTF-8')
+  else out.push('1 SCHMA', '2 TAG _GENOGRAM https://folkbranch.com/terms/gedcom/GENOGRAM', '2 TAG _GENOTIE https://folkbranch.com/terms/gedcom/GENOTIE', '2 TAG _WITH https://folkbranch.com/terms/gedcom/WITH', '2 TAG _DIR https://folkbranch.com/terms/gedcom/DIR', '2 TAG _CERT https://folkbranch.com/terms/gedcom/CERT', '2 TAG _VIS https://folkbranch.com/terms/gedcom/VIS')
+  out.push('1 SUBM @U1@', '0 @U1@ SUBM', '1 NAME Folkbranch')
   const hide = (p: Person) => opts.hideLiving && (p.living || !!p.keepPrivate)
   const xref = new Map(graph.persons.map((p, i) => [p.id, `@I${i + 1}@`]))
   const people = new Map(graph.persons.map((p) => [p.id, p]))
@@ -544,5 +571,5 @@ export function writeGedcom(graph: Graph, opts: { hideLiving: boolean; source: s
     }
   })
   out.push('0 TRLR')
-  return out.join('\n') + '\n'
+  return finishGedcom(out, version)
 }

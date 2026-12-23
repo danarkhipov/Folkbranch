@@ -431,8 +431,18 @@ install_local() {
     prepare_server </dev/null
   fi
 
-  # A failed update keeps the previous version next to it, in app.old.
-  ./folkbranch start </dev/null || exit 1
+  # A failed update keeps the previous version next to it, in app.old, and says how to go back to it. The app's own
+  # update notice shows the same line (lib/self-update.ts).
+  if ! ./folkbranch start </dev/null; then
+    if [ -d app.old ]; then
+      s=""
+      [ -n "$SERVER" ] && s="sudo "
+      echo
+      echo "The new version did not start. The previous one is still here, and your data was not moved. To go back:"
+      echo "  cd \"$DIR\" && test -d app.old && ${s}./folkbranch stop && ${s}mv app app.failed && ${s}mv app.old app && ${s}cp app/folkbranch . && ${s}./folkbranch start"
+    fi
+    exit 1
+  fi
   rm -rf app.old
   if [ -n "$SERVER" ]; then wait_https </dev/null; fi
 }

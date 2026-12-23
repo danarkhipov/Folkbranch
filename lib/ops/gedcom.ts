@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { parseGedcom, placeholders, unreadTags, writeGedcom } from '../gedcom'
 import type { Certainty, Fact, Marker, Source } from '../types'
+import { agentMarkerFilter } from './marker-check'
 import { markerImporter, ownMarkerKinds } from './genogram'
 import { currentTieRules, tieImporter, tieKindRows } from './ties'
 import { tieDef, tieShownToReaders } from '../genogram-ties'
@@ -232,8 +233,10 @@ function filePoints(c: Changes, points: Imported['places'], credit: string) {
 
 const isHidden = (g: { persons: { id: string; hidden?: boolean }[] }, id: string) => !!g.persons.find((p) => p.id === id)?.hidden
 
-export function exportGedcom(actor: Actor, hideLiving: boolean) {
-  const full = getGraph(actor)
+export function exportGedcom(actor: Actor, hideLiving: boolean, version: '5.5.1' | '7.0' = '5.5.1') {
+  const original = getGraph(actor)
+  const allowed = actor.assistant || actor.tokenId ? agentMarkerFilter() : null
+  const full = allowed ? { ...original, persons: original.persons.map((p) => ({ ...p, markers: p.markers?.filter((m) => allowed(m, p.living)) })) } : original
   // A reader's file has no card at all for someone they may not see, not even an unnamed one: a "Living" record with its family links would say who is there.
   const seen = seesOnlyPublic(actor) ? { ...full, persons: full.persons.filter((p) => !p.hidden), parentChild: full.parentChild.filter((l) => !isHidden(full, l.parentId) && !isHidden(full, l.childId)), unions: full.unions.filter((u) => !isHidden(full, u.aId) && !isHidden(full, u.bId)) } : full
   // A file with living relatives hidden is meant to be passed on, as the printed chart is: it keeps only the markers a
@@ -251,5 +254,5 @@ export function exportGedcom(actor: Actor, hideLiving: boolean) {
   const markerLabel = (kind: string) => { const c = catalogueMarker(kind); return c ? translate(archiveLang(), c.label) : own.get(kind) ?? kind }
   const ownTies = new Map(tieKindRows().filter((k) => !k.builtin).map((k) => [k.id, k.label ?? k.id]))
   const tieLabel = (kind: string) => { const d = tieDef(kind); return d ? translate(archiveLang(), d.label) : ownTies.get(kind) ?? kind }
-  return writeGedcom(graph, { hideLiving: hideLiving || seesOnlyPublic(actor), source: 'Folkbranch', pageWord: say('p.'), lang: archiveLang(), places: listPlaces(actor), markerLabel, tieLabel })
+  return writeGedcom(graph, { hideLiving: hideLiving || seesOnlyPublic(actor), version, source: 'Folkbranch', pageWord: say('p.'), lang: archiveLang(), places: listPlaces(actor), markerLabel, tieLabel })
 }

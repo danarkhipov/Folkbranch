@@ -1,9 +1,11 @@
 // The public site in landing/site: plain HTML, no build step. These checks keep the pages searchable and consistent:
 // one title, one canonical and a reciprocal hreflang set per page, every page in the sitemap, JSON-LD that parses and
 // carries the current version, and no link or image that points at a file that is not there.
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { MARKERS, MARKER_CATEGORIES } from '../lib/genogram-catalogue'
 
 const ROOT = path.resolve(__dirname, '../landing/site')
 const ORIGIN = 'https://folkbranch.com'
@@ -48,6 +50,7 @@ const byUrl = new Map(pages.map((p) => [p.url, p]))
 describe('site pages', () => {
   it('has the home pages, release notes and guides in all three languages', () => {
     const urls = pages.map((p) => p.url)
+    expect(urls).toContain(`${ORIGIN}/ca/changelog/`)
     for (const base of ['', 'ru/', 'es/']) {
       expect(urls).toContain(`${ORIGIN}/${base}`)
       for (const g of ['alternatives', 'gedcom', 'install', 'privacy', 'stories', 'map', 'genogram', 'mcp', 'changelog']) expect(urls).toContain(`${ORIGIN}/${base}${g}/`)
@@ -102,7 +105,7 @@ describe('site pages', () => {
       const lang = p.html.match(/<html lang="([^"]+)"/)![1]
       const alt = alternates(p.html)
       expect(alt[lang], `${p.rel} names itself`).toBe(p.url)
-      expect(Object.keys(alt).sort(), p.rel).toEqual(homeFiles.includes(p.rel) ? ['ca', 'en', 'es', 'ru', 'x-default'] : ['en', 'es', 'ru', 'x-default'])
+      expect(Object.keys(alt).sort(), p.rel).toEqual(homeFiles.includes(p.rel) || p.rel.includes('changelog/') ? ['ca', 'en', 'es', 'ru', 'x-default'] : ['en', 'es', 'ru', 'x-default'])
       expect(alt['x-default'], p.rel).toBe(alt.en)
       for (const [code, href] of Object.entries(alt)) {
         const target = byUrl.get(href)
@@ -157,7 +160,7 @@ describe('structured data', () => {
         const crumbs = nodes.find((n) => n['@type'] === 'BreadcrumbList')
         expect(crumbs.itemListElement.at(-1).item, p.rel).toBe(p.url)
         // the visible breadcrumb says the same
-        expect(p.html, p.rel).toMatch(/<nav class="crumbs"[^>]*><ol><li><a href="\/(ru\/|es\/)?">/)
+        expect(p.html, p.rel).toMatch(/<nav class="crumbs"[^>]*><ol><li><a href="\/(ru\/|es\/|ca\/)?">/)
       }
     }
   })
@@ -242,14 +245,13 @@ describe('links and images', () => {
 
   it('makes every page in each locale reachable from the shared menu', () => {
     for (const p of byUrl.values()) {
-      const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : p.url.startsWith(ORIGIN + '/es/') ? '/es/' : '/'
+      const prefix = p.url.startsWith(ORIGIN + '/ca/') ? '/ca/' : p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : p.url.startsWith(ORIGIN + '/es/') ? '/es/' : '/'
       const menu = p.html.match(/<details class="directory"[\s\S]*?<\/details>/)?.[0]
       expect(menu, p.rel).toBeTruthy()
       const hrefs = tags(menu!, 'a').map(a => attr(a, 'href'))
       for (const url of sitemapUrls) {
         const route = new URL(url).pathname
-        if (route === '/ca/') continue // The Catalan home has no translated guides yet.
-        const locale = route.startsWith('/ru/') ? '/ru/' : route.startsWith('/es/') ? '/es/' : '/'
+        const locale = route.startsWith('/ca/') ? '/ca/' : route.startsWith('/ru/') ? '/ru/' : route.startsWith('/es/') ? '/es/' : '/'
         if (locale === prefix) expect(hrefs, p.rel).toContain(route === '/' && homeFiles.includes(p.rel) ? new URL(p.url).pathname : route)
       }
     }
@@ -261,6 +263,30 @@ describe('links and images', () => {
       const footer = p.html.match(/<footer[\s\S]*?<\/footer>/)![0]
       for (const g of ['alternatives', 'gedcom', 'install', 'privacy']) expect(footer, p.rel).toContain(`href="${prefix}/${g}/"`)
     }
+  })
+})
+
+describe('marks in page text', () => {
+  // Characters with an emoji form whose default is text: iPadOS may still draw them in colour, the arrow of external
+  // links did. A drawn icon (.fb-ext) takes their place; where only text will do, U+FE0E follows the character.
+  const risky = /(?!\p{Emoji_Presentation})(?![0-9#*©®])(?:\p{Extended_Pictographic}|[\u2194-\u2199\u21a9\u21aa])(?!\ufe0e)/gu
+  const textFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name)
+    return e.isDirectory() ? textFiles(p) : /\.(html|js|css|txt|xml|json|svg)$/.test(e.name) ? [p] : []
+  })
+
+  it('has no character that may turn into an emoji anywhere on the site', () => {
+    const found = textFiles(ROOT).flatMap((f) => [...decode(fs.readFileSync(f, 'utf8')).matchAll(risky)].map((m) => `${rel(f)}: ${m[0]}`))
+    expect(found).toEqual([])
+  })
+
+  it('draws the external-link icon for the eye only', () => {
+    let seen = 0
+    for (const p of pages) for (const t of tags(p.html, 'span').filter((x) => attr(x, 'class') === 'fb-ext')) {
+      seen++
+      expect(attr(t, 'aria-hidden'), p.rel).toBe('true')
+    }
+    expect(seen).toBeGreaterThan(0)
   })
 })
 
@@ -294,7 +320,7 @@ describe('home pages', () => {
       const links = tags(direct, 'a')
       expect(links.map(a => attr(a, 'href')), p.rel).toContain('https://github.com/danarkhipov/folkbranch')
       const page = new URL(p.url).pathname.replace(/^\/(?:ru|ca|es)\//, '/')
-      for (const lang of homeFiles.includes(p.rel) ? ['ru','en','ca','es'] : ['ru','en']) {
+      for (const lang of homeFiles.includes(p.rel) || p.rel.includes('changelog/') ? ['ru','en','ca','es'] : ['ru','en']) {
         const choice = links.find(a => attr(a, 'hreflang') === lang)
         expect(choice && attr(choice, 'href'), p.rel).toBe((lang === 'en' ? '' : '/' + lang) + page)
       }
@@ -346,4 +372,20 @@ describe('demo links', () => {
     }
     expect(seen).toBeGreaterThan(0)
   })
+})
+
+describe('genogram markers on the home pages', () => {
+  it('lists every group and marker of the app catalogue, in its order, and states how many there are', () => {
+    for (const file of homeFiles) {
+      const html = fs.readFileSync(path.join(ROOT, file), 'utf8')
+      expect([...html.matchAll(/data-group="([^"]+)"/g)].map((m) => m[1]), file).toEqual(MARKER_CATEGORIES.map((c) => c.id))
+      expect([...html.matchAll(/data-kind="([^"]+)"><i style=/g)].map((m) => m[1]), file).toEqual(MARKER_CATEGORIES.flatMap((c) => MARKERS.filter((m) => m.category === c.id).map((m) => m.id)))
+      for (const tag of [/<h3 data-marker-counts>([^<]*)/, /class="catalog"[^>]*>([^<]*)/]) expect(html.match(tag)?.[1], file).toMatch(new RegExp(`\\b${MARKERS.length}\\b`))
+    }
+  })
+
+  // Names, icons, colours and translations as well: the generator writes them, so a page it would change is stale.
+  it('is what the generator writes from the catalogue, icons and locales', () => {
+    execFileSync('node', ['landing/i18n/build-markers.mjs', '--check'], { cwd: path.resolve(__dirname, '..'), stdio: 'pipe' })
+  }, 60_000)
 })

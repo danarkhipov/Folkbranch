@@ -5,7 +5,7 @@ import { z } from 'zod'
 import type { Fact, Marker } from '../types'
 import { OpError } from './core'
 import * as genogram from './genogram'
-import { def, isTemp, personFor, type Def } from './op-defs'
+import { def, factDetails, isTemp, personFor, type Def } from './op-defs'
 import * as people from './people'
 import * as places from './places'
 import { tell } from './settings'
@@ -14,6 +14,7 @@ import { getDb, schema } from '../db'
 import { eq } from 'drizzle-orm'
 
 const factPatch = z.strictObject({
+  ...factDetails,
   kind: z.string().trim().min(1).max(80).optional(),
   date: z.string().max(60).optional(),
   place: z.string().max(120).optional(),
@@ -37,7 +38,7 @@ const viewName = (id: string) => (id === views.MAIN_VIEW ? tell('Chart view') : 
 export const CHART_OPS: Record<string, Def> = {
   update_fact: def({
     risk: 'write',
-    description: 'Change one fact or event on a person (a move, a job, a service): its kind, date, place, note or source. Only the given fields change; "" clears one. Ids from get_person (facts). A place must be one from list_places with a point to show on the map.',
+    description: 'Change one fact or event on a person (a move, a job, a service): its kind, date, place, note, source, fields or participants (people). Only the given fields change; "" clears one. Ids from get_person (facts). A place must be one from list_places with a point to show on the map.',
     input: z.strictObject({ personId: z.string(), factId: z.string(), patch: factPatch }),
     refs: { personId: 'persons' },
     prepare: (a, x) => {
@@ -158,7 +159,7 @@ export const CHART_OPS: Record<string, Def> = {
       if (isTemp(x.personId)) return x
       const have = (personFor(a, x.personId).markers ?? []) as Marker[]
       const same = x.markerIds.length === have.length && new Set(x.markerIds).size === have.length && have.every((m) => x.markerIds.includes(m.id))
-      if (!same) throw new OpError(400, `markerIds must list each of the person's ${have.length} markers once: ${have.map((m) => m.id).join(', ')}`)
+      if (!same) throw new OpError(400, `markerIds must list each of the person's ${have.length} markers once; use get_person`)
       return x
     },
     apply: (a, x) => {

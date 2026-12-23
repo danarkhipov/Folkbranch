@@ -121,6 +121,7 @@ The page holds only what is visible, plus about 0.4 of a screen on each side (`l
 `components/graph-canvas.tsx` only puts the parts together:
 
 - `chart-view.ts`: pan, zoom, what to keep on the page;
+- `chart-paper.tsx`: the dotted paper, moved by the chart's own transform (`lib/graph/paper.ts`: its levels);
 - `chart-light.ts`: highlighting relatives, paths and groups;
 - `chart-links.ts`: dragging a link;
 - `chart-selection.ts`: selecting and deleting a line.

@@ -22,6 +22,7 @@ Checked on files written the way Gramps 6 and webtrees 2.2 write them, in `tests
 
 - **Photos and other files inside the file.** A GEDCOM file only names them. Choose the photos and documents together with the tree file in the import window: a file goes to a person if the tree names it, or if its name holds the person's number from the tree or their given name and surname, and the others can be chosen by hand. The preview says how many links to files it found. Photos you add later can be uploaded on each person's card.
 - **Places as records** with their old names and coordinates, and archives with an address, live only in Folkbranch and its full copy. GEDCOM carries the place name.
+- **Some citation detail.** A person's direct citation keeps its title, reference, page and URL. Source-record author, publication text, transcription, media and repository address have no matching fields; only the repository name is added to the title. A fact citation keeps its source title, but not its page, URL or QUAY. Family and marriage citations have no matching field and appear in the preview as unread.
 - **Research notes kept outside people and families,** such as Gramps tasks or webtrees' stories and news.
 
 The preview lists any other part of the file it will not read, by its GEDCOM name, before you decide.

@@ -4,7 +4,7 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
-import { catalogueMarker, IDENTITY_SETTING, MARKER_COLORS, OWN_CATEGORY, OWN_COLOR, OWN_PREFIX, type MarkerKindRow } from '../genogram'
+import { catalogueMarker, editorsOnlyCategory, IDENTITY_SETTING, MARKER_COLORS, OWN_CATEGORY, OWN_COLOR, OWN_PREFIX, type MarkerKindRow } from '../genogram'
 import { knownIcon } from '../icon-search'
 import { checkMarkerImage, MARKER_IMAGE_URL_MAX } from '../marker-image'
 import type { Marker } from '../types'
@@ -75,7 +75,7 @@ export function listMarkerKinds(actor: Actor): MarkerKindRow[] {
   const all = rows().map(toRow)
   if (!seesOnlyPublic(actor)) return all
   const shown = new Set(getGraph(actor).persons.flatMap((p) => (p.markers ?? []).map((m) => m.kind)))
-  return all.filter((r) => !r.sensitive || shown.has(r.id))
+  return all.filter((r) => !(r.sensitive || editorsOnlyCategory(r.category)) || shown.has(r.id))
 }
 
 export function setIdentityMarkers(actor: Actor, on: boolean) {
@@ -92,7 +92,7 @@ export function saveMarkerKind(actor: Actor, id: string | null, raw: unknown) {
     const position = Math.max(-1, ...rows().filter((r) => !r.builtin).map((r) => r.position)) + 1
     const created = `${OWN_PREFIX}${newId()}`
     return mutate(actor, { summary: `${say('Genogram marker')}: ${v.label}` }, (c) => {
-      c.insert('markerKinds', { id: created, builtin: false, ...v, position, updatedAt: Date.now() })
+      c.insert('markerKinds', { id: created, builtin: false, ...v, sensitive: v.sensitive || editorsOnlyCategory(v.category), position, updatedAt: Date.now() })
       return { id: created }
     })
   }
@@ -110,7 +110,7 @@ export function saveMarkerKind(actor: Actor, id: string | null, raw: unknown) {
   if (!was || was.builtin) throw new OpError(404, 'not found')
   const v = kindPatch.parse(raw)
   return mutate(actor, { summary: `${say('Genogram marker')}: ${v.label ?? was.label}` }, (c) => {
-    c.update('markerKinds', id, { ...v, updatedAt: Date.now() })
+    c.update('markerKinds', id, { ...v, ...(editorsOnlyCategory(v.category ?? was.category) ? { sensitive: true } : {}), updatedAt: Date.now() })
     return { id }
   })
 }
@@ -144,7 +144,7 @@ export function deleteMarkerKind(actor: Actor, id: string) {
   if (!was || was.builtin) throw new OpError(404, 'not found')
   const cards = cardsWith(id)
   // The summary is what readers of those cards see in the history: a sensitive kind's name stays out of it.
-  const named = was.sensitive ? say('Genogram marker') : `${say('Genogram marker')} ${was.label}`
+  const named = was.sensitive || editorsOnlyCategory(was.category) ? say('Genogram marker') : `${say('Genogram marker')} ${was.label}`
   mutate(actor, { summary: `${say('Delete')}: ${named}`, personIds: cards.map((p) => p.id) }, (c) => {
     for (const p of cards) c.update('persons', p.id, { markers: JSON.stringify((JSON.parse(p.markers) as Marker[]).filter((m) => m.kind !== id)), updatedAt: Date.now() })
     c.remove('markerKinds', id)
@@ -176,7 +176,7 @@ export function markerImporter(c: Changes) {
   // What the file says beside the kind, without the empty fields.
   const extras = (m: ImportedMarker) => Object.fromEntries((['note', 'from', 'to', 'source', 'certainty', 'visibility'] as const).map((k) => [k, m[k]]).filter(([, v]) => v))
   // A file cannot open a sensitive kind to readers: that choice is made on the card, by a person, one marker at a time.
-  const sensitive = (kind: string) => { const c = catalogueMarker(kind); return c ? !!c.sensitive : own.find((r) => r.id === kind)?.sensitive ?? true }
+  const sensitive = (kind: string) => { const c = catalogueMarker(kind); if (c) return !!c.sensitive; const r = own.find((x) => x.id === kind); return r ? r.sensitive || editorsOnlyCategory(r.category) : true }
   return (list: ImportedMarker[]): Marker[] => list.map((m) => {
     const kind = kindOf(m), more = extras(m)
     if (more.visibility === 'readers' && sensitive(kind)) delete more.visibility

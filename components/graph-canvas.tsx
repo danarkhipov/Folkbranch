@@ -1,12 +1,15 @@
 'use client'
-import { useOutsidePress } from '@/components/ui/overlay'
+import { FloatScope, useFloat } from '@/components/ui/float'
 import { Button } from '@/components/ui/button'
 import { useChangedCards } from './chart-changes'
-import { appWidth, inApp } from '@/lib/app-box'
-import { useEffect, forwardRef, memo, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { appHeight, appLeft, appRight, appWidth, inApp } from '@/lib/app-box'
+import { useCallback, useEffect, forwardRef, memo, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Baby, FileUp, FlipVertical2, UserPlus, UserRound, Users, Heart } from 'lucide-react'
-import { layoutFamily, CARD_W } from '@/lib/graph/layout'
-import { useApp } from '@/lib/client'
+import { cardBox, chartLayout, CARD_W } from '@/lib/graph/layout'
+import { sheetProps, useChartStyle } from './chart-style'
+import { frameProps } from './chart-frame'
+import { avatarUrl, useApp } from '@/lib/client'
+import { chartFaces } from '@/lib/chart-faces'
 import { yourTerm } from '@/lib/kinship'
 import { cn } from '@/lib/utils'
 import { personName, unionEnd } from '@/lib/types'
@@ -15,7 +18,10 @@ import { useCardMove } from './chart-move'
 import type { ChartScope } from './chart-scope'
 import { useLinkDrawing } from './chart-links'
 import { useLineSelection } from './chart-selection'
+import { ChartCards, IN_FULL } from './chart-cards'
 import { useChartView } from './chart-view'
+import { ChartPaper } from './chart-paper'
+import { useArrival } from './use-opening'
 import { TieAddButton, TieLinkbar } from './tie-linkbar'
 import { useChartFocusDom } from '@/lib/chart-focus'
 import { type ChartActions, Lines, PersonCard, HitAreas, HitTails, FamilyDots, UnionEndMarks, TieLines, pairKey, tieTitle } from './graph-parts'
@@ -35,14 +41,25 @@ import { ActionIcon } from '@/components/ui/action-button'
 import { useEscape } from '@/components/hooks/use-escape'
 const CHART_TIE_KINDS = new Map(tieKinds([]).map((k) => [k.id, k]))
 
+/** From this many people on, the chart is not kept as one layer (globals.css, .world.large). */
+const LARGE = 250
+
 /**
- * A press on the empty chart closes every menu and list that is open over it. The chart takes the press for panning,
- * and the menus' own way of noticing a press outside does not reach them from here.
+ * The bar of a family line stands over the line; by an edge of the screen it moves in, and at the top it goes under the
+ * line. It is inside the scaled chart, so a move of the screen's pixels is divided by the scale.
  */
-function closeOpenMenus() {
-  const open = document.querySelectorAll('[data-slot=popover-content][data-state=open]').length
-  // Each Escape closes the topmost one; a short gap lets it finish before the next.
-  for (let i = 0; i < open; i++) setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), i * 40)
+function keepOnScreen(bar: HTMLElement) {
+  bar.style.removeProperty('--dx')
+  bar.style.removeProperty('--dy')
+  const r = bar.getBoundingClientRect()
+  const k = Number(bar.style.getPropertyValue('--k')) || 1
+  const left = appLeft() + 8, right = appRight() - 8
+  // The line has been panned away: its bar goes with it, not stays at the edge.
+  if (r.right < left || r.left > right || r.bottom + r.height + 16 < 0 || r.top > appHeight()) return
+  const dx = r.left < left ? left - r.left : r.right > right ? right - r.right : 0
+  const dy = r.top < 8 ? Math.max(8 - r.top, r.height + 16) : r.bottom > appHeight() - 8 ? appHeight() - 8 - r.bottom : 0
+  if (dx) bar.style.setProperty('--dx', `${dx / k}px`)
+  if (dy) bar.style.setProperty('--dy', `${dy / k}px`)
 }
 
 export interface CanvasHandle {
@@ -52,25 +69,52 @@ export interface CanvasHandle {
   anchorForEdit: (id: string) => () => void
 }
 
-export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | null; groupIds: Set<string> | null; panelOpen: boolean; leftInset?: number; scope: ChartScope }>(
-  function GraphCanvas({ pathIds, groupIds, panelOpen, leftInset = 0, scope }, ref) {
+/** How many faces of those not on the page yet come ahead (see below). */
+const AHEAD = 2000
+
+export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | null; groupIds: Set<string> | null; panelOpen: boolean; leftInset?: number; scope: ChartScope; /** The app is opening: people come a few at a time, under the loader. */ opening?: boolean; onOpened?: () => void; /** The app has opened and the chart stands: the rest of the family may be drawn around the window. */ calm?: boolean }>(
+  function GraphCanvas({ pathIds, groupIds, panelOpen, leftInset = 0, scope, opening = false, onOpened, calm = true }, ref) {
     const app = useApp()
     const { graph, family, focusId, me, lang, t, byId } = app
     const drawn = scope.shown ?? graph
-    const layout = useMemo(() => layoutFamily(drawn, { rootsBelow: app.rootsBelow, pins: scope.pins }), [drawn, app.rootsBelow, scope.pins])
+    const chartStyle = useChartStyle()
+    const layout = useMemo(() => chartLayout(drawn, app.rootsBelow, scope.pins, chartStyle), [drawn, app.rootsBelow, scope.pins, chartStyle])
     // Genogram markers and the parts of a card this viewer chose to show: a choice of this device (lib/chart-layers.ts).
     const layers = useChartLayers()
     const tiesOn = layers.ties && layers.markers
     // Scope and folding only affect layout. The server-supplied graph still knows who is at the other end of a stub.
     const tiePositions = useMemo(() => layoutTies(layout, tiesOn ? (graph.ties ?? []).filter((tie) => CHART_TIE_KINDS.has(tie.kind)) : [], CHART_TIE_KINDS, { knownPeople: byId }), [layout, graph.ties, byId, tiesOn])
-    const view = useChartView(layout, panelOpen, leftInset, focusId, tiePositions, () => app.notify(t('The chart is too large to fit even at the smallest zoom')))
+    const view = useChartView(layout, scope.pins, panelOpen, leftInset, focusId, tiePositions, () => app.notify(t('The chart is too large to fit even at the smallest zoom')))
     const { byId: kindById } = useMarkerKinds()
     const tieWords = useTieWords()
     const marks = useMemo(() => chartMarks(drawn.persons, kindById, layers), [drawn, kindById, layers])
-    const { canvas, world, clipped, shown, center } = view
+    const { canvas, world, clipped, shown, center, repaper } = view
+    // Another pattern is drawn where the chart stands; a zoom only moves it.
+    const pattern = layout.style.sheet?.pattern ?? 'dots'
+    useLayoutEffect(repaper, [pattern]) // eslint-disable-line react-hooks/exhaustive-deps
+    // Nothing is pressed while the chart moves, so what takes the press is drawn anew only when it stands.
+    const [pressed, setPressed] = useState(shown)
+    if (pressed !== shown && (!shown.settling || pressed.layout !== layout)) setPressed(shown)
     // Keep keyboard order stable across pans. Hover and selection reuse the current window.
     const order = useMemo(() => new Map(graph.persons.map((p, i) => [p.id, i])), [graph.persons])
-    const cardIds = useMemo(() => [...shown.cards].sort((a, b) => order.get(a)! - order.get(b)!), [shown.cards, order])
+    const cardIds = useMemo(() => [...layout.cards.keys()].sort((a, b) => order.get(a)! - order.get(b)!), [layout, order])
+    // The app opens with the whole family on the page, so that no line is seen before its people. Of a large one only those in the
+    // window come under the loader; the rest have their places kept (ChartCards' seats) until they are drawn, once it has gone.
+    const firstIds = useMemo(() => (opening && cardIds.length > IN_FULL ? cardIds.filter((id) => view.motion.inWindow(cardBox(layout.cards.get(id)!))) : cardIds), [opening, cardIds, layout, view.motion, view.turn])  // eslint-disable-line react-hooks/exhaustive-deps -- the window is another after a jump
+    const arrived = useArrival(firstIds.length, opening, onOpened)
+    const cardsNow = useMemo(() => (arrived === Infinity ? cardIds : firstIds.slice(0, arrived)), [cardIds, firstIds, arrived])
+    const sexOf = useCallback((id: string) => byId.get(id)?.sex ?? 'U', [byId])
+    // Prepare the entire chart during opening. Later edits only need the nearby spare queue.
+    useEffect(() => {
+      if (!layers.photos) return
+      const { x, y } = view.motion.middle()
+      const ahead = cardIds.flatMap((id) => {
+        const p = byId.get(id), c = layout.cards.get(id), src = p?.avatarMediaId ? avatarUrl(p) : ''
+        return p && c && src.startsWith('/api/') ? [{ id, url: src + (p.living ? '' : '&tone=past'), x: c.x, y: c.y + 34, far: Math.hypot(c.x - x, c.y - y) }] : []
+      })
+      ahead.sort((a, b) => a.far - b.far)
+      chartFaces().expect(opening ? ahead : ahead.slice(0, AHEAD), opening)
+    }, [cardIds, layout, byId, layers.photos, view.motion, opening])
     const light = useChartLight(layout, pathIds, groupIds, view.isFar)
     const { kin, near: hoverKin, wave, fromMe, active: lit, hotPairs, lightMode, childNote, hoverSoon, setHoverFamily } = light
     // While a move takes the view to a person, much of a large chart is still on the page; the glow of their family waits for the
@@ -83,7 +127,6 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     const [hoveredTie, setHoveredTie] = useState<TiePos | null>(null)
     const { draft, startLink, startFromPerson, startEndMove, handlesFor } = useLinkDrawing(layout, view.toChart, () => light.setHoverId(null), view.anchorForEdit)
     const [menu, setMenu] = useState<{ x: number; y: number; id?: string; at?: { x: number; rank: number } } | null>(null)
-    useOutsidePress(!!menu, (target) => !!(target as HTMLElement | null)?.closest?.('[data-canvas-menu]'), () => setMenu(null))
     useEffect(() => {
       if (!menu) return
       const close = () => setMenu(null)
@@ -100,25 +143,31 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     const pinned = tip?.pinned
     // The words were taken when the badge was tapped: a change to the family (a marker removed, made private) closes them.
     useEffect(() => { setTip((now) => (now?.tieId ? null : now)) }, [graph])
-    useOutsidePress(!!pinned, (target) => !!(target as HTMLElement | null)?.closest?.('.geno-mark, .geno-list, .tie-hit'), () => setTip(null))
+    useFloat(!!pinned, () => setTip(null), { inside: (target) => !!target.closest('.tie-hit') })
     useEscape(() => setTip(null), { enabled: !!pinned })
     const barPress = useRef(0)
     const { sel, setSel, selIds, selEdges, selUnion, selTie, tiePair, hoverIds, setHoverIds, pick, removeSelected, patchSelected, linkbar } = useLineSelection(layout, () => setTip(null), view.anchorForEdit)
     const selectedTieId = sel?.kind === 'tie' ? sel.ids[0] : null
     // Opening a person's card puts the line's bar away: it belongs to the chart, the card is the thing being looked at now.
     useEffect(() => { if (app.focusId) setSel(null) }, [app.focusId, setSel])
-    // The bar stays only while the press is on it, on a line, or in a menu it opened: any other press puts it away.
-    useOutsidePress(selectedTieId !== null, (target) => !!(target as HTMLElement | null)?.closest?.('.tie-bar, .line-hit, [data-radix-popper-content-wrapper], [role=menu], [role=listbox]'), () => setSel(null))
+    // The chosen line and its bar stay only while the press is on them, on a line or an end's handle, or in a list they
+    // opened; another floating thing puts them away (lib/floats.ts).
+    const selFloat = useFloat(!!sel, () => setSel(null), { underWindow: true, inside: (target) => !!target.closest('.tie-bar, .linkbar, .line-hit, .link-handle') })
     // The bar over a family line keeps one size on the screen: the chart's scale is not inherited (a pan would restyle
     // every card), so the bar is handed it as the chart moves.
     useEffect(() => {
       const bar = linkbar.current, w = world.current
       if (!sel || sel.kind === 'tie' || !bar || !w) return
-      const set = () => bar.style.setProperty('--k', canvas.current?.style.getPropertyValue('--k') || '1')
+      const set = () => {
+        bar.style.setProperty('--k', canvas.current?.style.getPropertyValue('--k') || '1')
+        keepOnScreen(bar)
+      }
       set()
       const mo = new MutationObserver(set)
       mo.observe(w, { attributes: true, attributeFilter: ['style'] })
-      return () => mo.disconnect()
+      w.addEventListener('transitionend', set)
+      addEventListener('resize', set)
+      return () => { mo.disconnect(); w.removeEventListener('transitionend', set); removeEventListener('resize', set) }
     }, [sel, linkbar, world, canvas])
     const visibleTies = shown.ties
     const selectedTie = selectedTieId ? visibleTies.find((pos) => pos.id === selectedTieId && !pos.stub) : undefined
@@ -144,7 +193,7 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     const parentKinds = new Set(selEdges.flatMap((e) => e.links.map((l) => l.kind)))
     const parentKind = parentKinds.size === 1 ? parentKinds.values().next().value ?? '' : ''
 
-    const { moving, startMove } = useCardMove(layout, scope.pins, view.zoom, scope.pin)
+    const { moving, startMove } = useCardMove(layout, scope, view.zoom, view.panBy)
     const changed = useChangedCards(graph)
 
     // Said once for a few seconds: it covers people's names, and after that everyone knows.
@@ -219,9 +268,11 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
     }
 
     return (
-      <div ref={canvas} className="canvas" onPointerDownCapture={(e) => { if ((e.target as Element).closest?.('.linkbar, .tie-bar')) barPress.current = Date.now(); if (e.button === 0 && (e.target === canvas.current || e.target === world.current || (e.target as HTMLElement).closest?.('.pcard,svg.links'))) closeOpenMenus() }} onContextMenu={(e) => {
+      <div ref={canvas} className="canvas" {...sheetProps(layout.style.sheet)} onPointerDownCapture={(e) => { if ((e.target as Element).closest?.('.linkbar, .tie-bar')) barPress.current = Date.now(); }} onContextMenu={(e) => {
         const card = (e.target as HTMLElement).closest?.('.pcard') as HTMLElement | null
         const id = card?.dataset.person
+        const pointer = (e.nativeEvent as PointerEvent).pointerType
+        if (card && (pointer === 'touch' || pointer === 'pen')) { e.preventDefault(); return }
         if (!id && e.target !== canvas.current && e.target !== world.current) return
         if (id && byId.get(id)?.hidden) return
         e.preventDefault(); setTip(null)
@@ -230,19 +281,23 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
         const tops = [...new Set([...layout.cards.values()].map((c) => c.y))].sort((a, b) => a - b)
         const nearest = tops.length ? tops.reduce((best, y, i) => (Math.abs(y + 40 - point.y) < Math.abs(tops[best] + 40 - point.y) ? i : best), 0) : 0
         const rank = app.rootsBelow ? tops.length - 1 - nearest : nearest
-        setMenu({ x: Math.min(inApp(e.clientX), appWidth() - 250), y: Math.min(e.clientY, window.innerHeight - (id ? 320 : 260)), id, at: id ? undefined : { x: point.x, rank } })
+        setMenu({ x: Math.min(inApp(e.clientX), appWidth() - 250), y: Math.min(e.clientY, appHeight() - (id ? 320 : 260)), id, at: id ? undefined : { x: point.x, rank } })
       }} onClick={(e) => {
         // A press that began on a line's bar (its menu opening under the finger) is not a click on the empty chart.
         if (Date.now() - barPress.current < 600) return
         if (e.target === canvas.current || e.target === world.current) { app.focus(null); setSel(null) }
       }}>
-        <div ref={world} className={cn('world', view.overview && 'far', (active || litTie) && 'focused', draft && 'linking', !layers.dates && 'no-dates', !layers.kinship && 'no-kin')}>
+        <ChartPaper ref={view.paper} pattern={pattern} />
+        {/* The window onto the chart: what grows out of the loader as the app opens (components/chart-reveal.ts), and only what is in
+            the window, so the browser has the window to paint for it and not the whole family at every size of the growing. */}
+        <div className="world-stage">
+        <div ref={world} {...frameProps(layout.style)} className={cn('world', layout.cards.size >= LARGE && 'large', view.overview && 'far', (active || litTie) && 'focused', draft && 'linking', !layers.dates && 'no-dates', !layers.kinship && 'no-kin')}>
           <svg className="links" width="1" height="1">
-            <Lines families={shown.families} unions={shown.unions} active={active} hotPairs={hotPairs} lightMode={lightMode} selIds={selIds} hoverIds={hoverIds} wave={wave} />
+            <Lines families={shown.families} unions={shown.unions} active={active} hotPairs={hotPairs} lightMode={lightMode} selIds={selIds} hoverIds={hoverIds} wave={wave} chart={layout.style} />
             <TieLines ties={visibleTies} hotPairs={litPairs} hoverId={hoveredPerson} selected={selectedTieId ?? null} people={byId} />
-            <HitTails edges={shown.edges} acts={acts} />
+            <HitTails edges={pressed.edges} acts={acts} />
           </svg>
-          {cardIds.map((id) => {
+          <ChartCards ids={cardsNow} sexOf={sexOf} anchor={view.anchor} calm={calm} order={order} layout={layout} turn={view.turn} gradual={arrived === Infinity} motion={view.motion} card={(id, look) => {
             const p = byId.get(id)
             const c = layout.cards.get(id)
             if (!p || !c) return null
@@ -258,7 +313,7 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
                 p={p}
                 left={c.x - CARD_W / 2 + (moving?.id === p.id ? moving.dx : 0)}
                 top={c.y}
-                wait={wave?.depth.get(p.id)}
+                wait={wave?.arrival.get(p.id)}
                 selected={p.id === focusId}
                 className={cn('pcard', `sex-${p.sex}`, !p.living && 'dead', p.certainty === 'assumed' && 'assumed', p.hidden && 'hidden-p', p.id === focusId && 'focus', p.id === me.personId && 'isme', (active || litTie) && !isActive && 'dim', tieEnd && 'tie-end-lit', draft?.target === p.id && 'drop-target', moving?.id === p.id && 'moving', changed.has(p.id) && 'just-changed')}
                 folded={scope.folded.get(p.id)}
@@ -270,21 +325,27 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
                 dates={app.dates}
                 acts={acts}
                 marks={marks.get(p.id)}
-                overview={view.overview}
+                detail={look.detail}
+                lbl={look.lbl}
+                mk={look.mk}
+                face={look.face}
                 photo={layers.photos}
+                faces={layout.style.faces}
               />
             )
-          })}
+          }} />
           {/* Above the cards, or a card's box would take the click meant for a line passing through it. */}
           <svg className="hits" width="1" height="1">
-            <HitAreas layout={layout} edges={shown.edges} unions={shown.unions} ties={visibleTies} groupHeads={shown.groupHeads} acts={acts} canEdit={app.canEdit} people={byId} lang={lang} />
-            <FamilyDots unions={shown.unions} active={active} canEdit={app.canEdit} acts={acts} drop={draft?.targetUnion ?? null} />
+            {/* Nothing is pressed under the loader: what takes the press comes last. */}
+            {arrived === Infinity && <HitAreas layout={layout} edges={pressed.edges} unions={pressed.unions} ties={pressed.ties} groupHeads={pressed.groupHeads} acts={acts} canEdit={app.canEdit} people={byId} lang={lang} />}
+            <g className="dots"><FamilyDots wave={wave} unions={shown.unions} dotR={layout.style.dotR} active={active} canEdit={app.canEdit} acts={acts} drop={draft?.targetUnion ?? null} /></g>
             {sel && handlesFor(selEdges, selUnion).map((h) => (
               <circle key={h.key} cx={h.x} cy={h.y} r={7} className="link-handle link-start" data-link-handle={h.key} onPointerDown={(e) => startEndMove(e, h)}><title>{h.title}</title></circle>
             ))}
             {draft && <path d={`M${draft.x1} ${draft.y1}L${draft.x2} ${draft.y2}`} className="link-draft" />}
           </svg>
-          <svg className="union-marks" width="1" height="1" aria-hidden="true"><UnionEndMarks unions={shown.unions} canEdit={app.canEdit} acts={acts} /></svg>
+          <svg className="union-marks" width="1" height="1" aria-hidden="true"><UnionEndMarks unions={shown.unions} scale={layout.style.endMarkScale} canEdit={app.canEdit} acts={acts} /></svg>
+          <FloatScope node={selFloat}>
           {app.canEdit && selTie && selectedTie && <TieLinkbar ref={linkbar} tie={selTie} pos={selectedTie} world={world} onRemove={removeSelected} />}
           {sel && (selEdges.length > 0 || selUnion) && (
             <div ref={linkbar} className="float linkbar" style={{ left: sel.ax, top: sel.ay }} onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -305,12 +366,14 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
               <Button variant="bare" className="linkbar-del" title={t('Remove relation (Delete)')} aria-label={t('Remove relation')} onClick={removeSelected}><ActionIcon action="delete" size={14} /></Button>
             </div>
           )}
+          </FloatScope>
         </div>
-        {draft && <div className="fixed z-50 pointer-events-none float px-2 py-1 text-xs" style={{ left: inApp(draft.cx) + 14, top: draft.cy + 14 }}>{t(draft.label)}</div>}
+        </div>
+        {draft && <div className="fixed z-50 pointer-events-none float max-w-[280px] px-2 py-1 text-xs" style={{ left: Math.max(8, Math.min(inApp(draft.cx) + 14, appWidth() - 288)), top: Math.min(draft.cy + 14, appHeight() - 48) }}>{t(draft.label)}</div>}
         {clipped && !hintSeen && !panelOpen && !leftInset && <div className="float chart-hint fixed left-1/2 -translate-x-1/2 bottom-[68px] z-10 px-3 py-1.5 text-xs text-ink-soft pointer-events-none whitespace-nowrap">{t('The chart is wider than the screen: drag to move it')}</div>}
-        {tip && <div role={tip.tieId ? 'tooltip' : undefined} className="fixed z-50 pointer-events-none float px-2 py-1 text-xs" style={tip.tieId ? { left: Math.max(8, Math.min(inApp(tip.x) + 12, appWidth() - 288)), top: Math.max(8, Math.min(tip.y + 12, innerHeight - 120)), maxWidth: 280, overflowWrap: 'anywhere' } : { left: inApp(tip.x) + 12, top: tip.y + 12 }}>{tip.text}</div>}
+        {tip && <div role={tip.tieId ? 'tooltip' : undefined} className="fixed z-50 pointer-events-none float px-2 py-1 text-xs" style={{ left: Math.max(8, Math.min(inApp(tip.x) + 12, appWidth() - 288)), top: Math.max(8, Math.min(tip.y + 12, appHeight() - 120)), maxWidth: 280, overflowWrap: 'anywhere' }}>{tip.text}</div>}
         {/* On the page itself, not in the chart's layer: the legend and the bars, which sit above the chart, stay under it. */}
-        <MarkerList open={markList} onClose={closeMarks} t={t} onPick={(personId, kind) => {
+        <MarkerList panBy={view.panBy} open={markList} onClose={closeMarks} t={t} onPick={(personId, kind) => {
           closeMarks({ picked: true })
           requestCardTab({ personId, tab: 'genogram', markerKind: kind })
           app.focus(personId)
@@ -335,9 +398,9 @@ export const GraphCanvas = memo(forwardRef<CanvasHandle, { pathIds: string[] | n
               </>
             ) : menu && (
               <>
-                {app.canEdit && <MenuItem icon={UserPlus} onSelect={() => { const at = menu.at; setMenu(null); app.commands.addPerson(at) }}>{t('Add a person with no relation')}</MenuItem>}
-                {app.canEdit && <MenuItem icon={FileUp} onSelect={() => { setMenu(null); app.commands.importFile() }}>{t('Add people from a file')}</MenuItem>}
-                <MenuItem action="search" onSelect={() => { setMenu(null); app.commands.search() }}>{t('Find a person')}</MenuItem>
+                {app.canEdit && <MenuItem icon={UserPlus} data-warm="add" onSelect={() => { const at = menu.at; setMenu(null); app.commands.addPerson(at) }}>{t('Add a person with no relation')}</MenuItem>}
+                {app.canEdit && <MenuItem icon={FileUp} data-warm="import" onSelect={() => { setMenu(null); app.commands.importFile() }}>{t('Add people from a file')}</MenuItem>}
+                <MenuItem action="search" data-warm="search" onSelect={() => { setMenu(null); app.commands.search() }}>{t('Find a person')}</MenuItem>
                 <MenuItem action="fit" onSelect={() => { setMenu(null); view.refit() }}>{t('Show everyone')}</MenuItem>
                 <MenuItem icon={FlipVertical2} onSelect={() => { setMenu(null); app.commands.flip() }}>{t('Flip the chart')}</MenuItem>
                 {me.role === 'owner' && graph.persons.length > 0 && (

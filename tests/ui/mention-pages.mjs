@@ -1,7 +1,7 @@
 // The "@" popup of the page editor lists this person's pages after the people: a "Pages" section (icon, title, the path above),
 // filtered by the same words, at most five with a line asking to keep typing, the arrows going on from the people to the pages,
 // and a chosen page becoming the same page link "Link to page" puts in. A reader has no popup. Invented people only.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
+import { showPageList, browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -20,13 +20,14 @@ for (let i = 1; i <= 6; i++) await api('pages', { personId: host, title: `Zebrap
 
 const br = await browser()
 const toEnd = (loc) => loc.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r) })
-const panelOf = (page) => page.locator('aside.panel')
+// On a phone the list of pages is a sheet over the card, outside its box.
+const panelOf = (page) => page.locator('aside.panel, [data-pages-sheet]')
 const openBio = async (page) => {
   await page.goto(`${O}/?p=${host}`)
   await panelOf(page).getByRole('tab', { name: /^Biography$/ }).click({ timeout: 60000 })
   await sleep(1200)
   const tree = panelOf(page).getByRole('tree')
-  if (!(await tree.isVisible())) { await panelOf(page).getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await tree.isVisible())) { await showPageList(page); await sleep(500) }
   await tree.locator('[role=treeitem]', { hasText: 'Biography' }).first().click()
   await panelOf(page).locator('.bn-editor').first().waitFor()
   await sleep(800)

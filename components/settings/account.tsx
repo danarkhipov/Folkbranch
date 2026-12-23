@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { Select, PickerButton } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
+import { serverUp } from '@/lib/http'
 import { hasUnsentText, signOut } from '@/lib/sign-out'
-import { LANGS, langLabel, setLangCookie, setPageLang } from '@/lib/languages'
+import { LANGS, langOption, setLangCookie, setPageLang } from '@/lib/languages'
 import { personName, type Lang } from '@/lib/types'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import { MailCode, OAuthButtons, TelegramButton, authPost } from '../sign-in-buttons'
@@ -24,7 +26,10 @@ export function Account({ providers }: { providers: SignInMethods }) {
   const { t, me, byId, notify, confirm, lang } = useApp()
   const router = useRouter()
   const mine = me.personId ? byId.get(me.personId) : null
-  const chooseLang = (next: Lang) => {
+  const chooseLang = async (next: Lang) => {
+    // The server draws the page again in the new language: asked without it, the browser would leave the app for the
+    // "no connection" page. The demo has no server and draws its own.
+    if (!activeApiTransport() && !(await serverUp())) return notify(t('That did not work. Check the connection and try again.'))
     setLangCookie(next)
     setPageLang(next)
     router.refresh()
@@ -54,7 +59,7 @@ export function Account({ providers }: { providers: SignInMethods }) {
     <div className="flex min-w-0 flex-col gap-7 text-sm">
       <Section title={`${me.name} · ${t(roleName[me.role])}`} description={t(roleHelp[me.role])} />
       <Section title={t('Interface language')} description={t('For you on this device only. The archive keeps its own language.')}>
-        <Select aria-label={t('Interface language')} value={lang} onChange={(next) => chooseLang(next as Lang)} options={LANGS.map((l) => ({ value: l, label: langLabel(l) }))} />
+        <Select aria-label={t('Interface language')} value={lang} onChange={(next) => void chooseLang(next as Lang)} options={LANGS.map(langOption)} />
       </Section>
       {!me.guest && <DateFormatChoice own />}
       {!me.guest && <AssistantShownChoice />}

@@ -64,9 +64,9 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
           </div>
           {tabs && tabs.length > 1 && (
             <Tabs value={shown?.id} onValueChange={(id) => setLegendTab(view, id as LegendTab)} className="gap-0">
-              <TabsList aria-label={t('Legend_panel')} className="mx-3 mt-2 flex">
+              <TabsList aria-label={t('Legend_panel')} className="mx-3 mt-2 flex h-auto flex-wrap">
                 {tabs.map((x) => (
-                  <TabsTrigger key={x.id} value={x.id} id={`legend-tab-${view}-${x.id}`} aria-controls={`legend-tabpanel-${view}`} className="legend-tab h-auto min-h-(--h-xs) min-w-0 flex-1 basis-0 px-2 py-1 text-sm leading-snug font-normal whitespace-normal [overflow-wrap:anywhere]">{x.label}</TabsTrigger>
+                  <TabsTrigger key={x.id} value={x.id} id={`legend-tab-${view}-${x.id}`} aria-controls={`legend-tabpanel-${view}`} className="legend-tab h-auto min-h-(--h-xs) min-w-0 flex-auto px-2 py-1 text-sm leading-snug font-normal whitespace-nowrap">{x.label}</TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>

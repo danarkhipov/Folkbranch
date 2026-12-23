@@ -3,7 +3,7 @@
 // the tree. Either way the text keeps to its reading column, nothing scrolls sideways, the keyboard walks the tree, pages
 // can be dragged, the place is remembered, and someone reading sees the same layout without the means to change anything.
 // A person with no pages, one page, and twelve pages on three levels with long, unbroken, right-to-left and emoji titles.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
+import { showPageList, browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -23,7 +23,7 @@ const ports = await api('pages', { personId: many, title: PORTS, parentPageId: l
 const LONGWORD = 'Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherungsbescheid'
 const word = await api('pages', { personId: many, title: LONGWORD, parentPageId: life.id, icon: '⚓' })
 const ARABIC = 'سيرة العائلة في المدينة القديمة'
-const arabic = await api('pages', { personId: many, title: ARABIC, parentPageId: ports.id })
+await api('pages', { personId: many, title: ARABIC, parentPageId: ports.id })
 await api('pages', { personId: many, title: 'AVeryLongTitleWithoutAnySpacesAtAllThatGoesOnAndOnForNinetyCharactersOrSoUntilItEnds', parentPageId: ports.id, icon: '🎖️' })
 await api('pages', { personId: many, title: '', parentPageId: word.id })
 const letters = await api('pages', { personId: many, title: 'Letters from the front', icon: '✉️', markdown: 'Dear mother,\n\nWe are well.' })
@@ -35,9 +35,11 @@ await api('pages', { personId: many, title: 'Grandfather’s workshop 🛠️ an
 const pagesOf = (id) => api(`persons/${id}/pages`)
 ok('setup: twelve pages on three levels', (await pagesOf(many)).length === 12)
 
-const READING = 44 * 16
+// --page-width: the text with the margin its handles stand in.
+const READING = 52 * 16
 const br = await browser()
-const panelOf = (page) => page.locator('aside.panel')
+// On a phone the list of pages is a sheet over the card, outside its box.
+const panelOf = (page) => page.locator('aside.panel, [data-pages-sheet]')
 const row = (scope, title) => scope.locator('[role=treeitem]', { hasText: title }).first()
 const openTab = async (page, id) => {
   await page.goto(`${O}/?p=${id}`)
@@ -45,11 +47,11 @@ const openTab = async (page, id) => {
   await sleep(900)
 }
 const noSideScroll = (page) => page.evaluate(() => {
-  // Inside the tab: the row of tabs above it scrolls sideways on purpose.
+  // Inside the tab: the row of tabs above it, and a phone's line of pages, scroll sideways on purpose.
   const tab = document.querySelector('aside.panel [role=tabpanel]')
   return document.documentElement.scrollWidth <= innerWidth + 1 && [tab, ...(tab?.querySelectorAll('*') ?? [])].every((el) => {
     const s = getComputedStyle(el)
-    return !(s.overflowX === 'auto' || s.overflowX === 'scroll') || el.scrollWidth <= el.clientWidth + 1 || el.closest('.bn-editor table, pre')
+    return !(s.overflowX === 'auto' || s.overflowX === 'scroll') || el.scrollWidth <= el.clientWidth + 1 || el.closest('.bn-editor table, pre, .page-line')
   })
 })
 /** The widest the text of the page gets, and the width of its column. */
@@ -67,17 +69,17 @@ const title = (page) => panelOf(page).locator('[data-page-title]').first().input
 
   await openTab(page, one)
   ok('one page: the tab opens on the page itself', await panel.locator('[data-page-title]').first().isVisible())
-  ok('one page: with the way back to the list of pages', await panel.getByRole('button', { name: 'All pages', exact: true }).isVisible())
+  ok('one page without headings: no empty contents button', await panel.locator('[data-page-contents]').count() === 0)
 
   await openTab(page, many)
   const tree = panel.getByRole('tree', { name: 'Pages' })
   ok('many pages: the tab opens on a page, the list is one step back', (await panel.locator('[data-page-title]').first().isVisible()) && !(await tree.isVisible()))
-  await panel.getByRole('button', { name: 'All pages', exact: true }).click()
+  await showPageList(page)
   await sleep(600)
   ok('many pages: the list and a page are never on screen together', (await tree.isVisible()) && (await panel.locator('[data-page-title]').count()) === 0)
   ok('many pages: the count stands by the heading', /12/.test(await panel.getByRole('heading', { name: /^Pages/ }).innerText()))
   const heights = await tree.locator('[role=treeitem]').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
-  ok('list: every row is one line of 36 px, long titles included', heights.every((h) => Math.abs(h - 36) <= 1), heights.join(','))
+  ok('list: a row is 36 px, and a long title takes a second line at most', heights.filter((h) => Math.abs(h - 36) <= 1).length >= 6 && heights.every((h) => h >= 35 && h <= 48), heights.join(','))
   const listBox = await tree.boundingBox()
   const panelBox = await panel.boundingBox()
   ok('list: the tree uses the width of the card', listBox.width >= panelBox.width - 40, `${listBox.width} of ${panelBox.width}`)
@@ -106,7 +108,7 @@ const title = (page) => panelOf(page).locator('[data-page-title]').first().input
   ok('path: a step of the path opens that page', (await title(page)) === PORTS)
   ok('page: the pages inside it are listed under its title', await panel.getByRole('region', { name: 'Pages inside this one' }).getByRole('button', { name: ARABIC }).isVisible())
   ok('page: and the next page is offered in the bar at the foot', await panel.getByRole('navigation', { name: 'Pages nearby' }).getByRole('button', { name: /Next page/ }).isVisible())
-  await panel.getByRole('button', { name: 'All pages', exact: true }).click()
+  await showPageList(page)
   await sleep(600)
   ok('back: the list returns', await tree.isVisible())
   ok('back: the page just left is where the keyboard is', await row(tree, PORTS).evaluate((el) => el === document.activeElement))
@@ -143,7 +145,7 @@ const title = (page) => panelOf(page).locator('[data-page-title]').first().input
   ok('wide: a click in the tree opens the page beside it', (await title(page)) === LIFE && (await row(tree, LIFE).getAttribute('aria-selected')) === 'true')
   const wide = await column(page)
   const paneW = await panel.locator('[data-page-column]').evaluate((el) => el.parentElement.getBoundingClientRect().width)
-  ok('wide: the page keeps to a reading column, not the width of the card', wide.column <= READING + 1 && wide.text <= READING + 1 && paneW > READING + 200, `${JSON.stringify(wide)} in ${paneW}`)
+  ok('wide: the page keeps to a reading column, not the width of the card', wide.column <= READING + 1 && wide.text <= READING + 1 && paneW > READING + 100, `${JSON.stringify(wide)} in ${paneW}`)
   await panel.locator('[data-page-column]').evaluate((el) => el.closest('.overflow-auto').scrollBy(0, 2000))
   await sleep(300)
   ok('wide: a long page still keeps to its column further down', (await column(page)).text <= READING + 1)
@@ -166,7 +168,7 @@ const title = (page) => panelOf(page).locator('[data-page-title]').first().input
   // The tree can be put away: the page gets the whole width and the way back.
   await panel.getByRole('button', { name: 'Hide the page list' }).click()
   await sleep(500)
-  ok('rail hidden: one pane, with the way back and a way to bring the tree back', (await tree.count()) === 0 && (await panel.getByRole('button', { name: 'All pages', exact: true }).isVisible()) && (await panel.getByRole('button', { name: 'Show the page list' }).isVisible()))
+  ok('rail hidden: one pane, with one way to bring the tree back', (await tree.count()) === 0 && (await panel.getByRole('button', { name: 'All pages', exact: true }).count()) === 0 && (await panel.getByRole('button', { name: 'Show the page list' }).isVisible()))
   ok('rail hidden: the text still keeps to its column', (await column(page)).column <= READING + 1)
   await panel.getByRole('button', { name: 'Show the page list' }).click()
   await sleep(400)
@@ -200,7 +202,7 @@ for (const lang of ['en', 'ru', 'de']) {
   const tree = panel.getByRole('tree', { name: 'Pages' })
   if (!(await tree.isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).tap(); await sleep(600) }
   const h = await row(tree, LIFE).evaluate((el) => el.getBoundingClientRect().height)
-  ok('phone: rows are 44 px for a finger', Math.abs(h - 44) <= 1, `${h}`)
+  ok('phone: rows are at least 44 px for a finger', h >= 43.5 && h <= 52, `${h}`)
   ok('phone: no horizontal scroll on the list', await noSideScroll(page))
   await row(tree, LONGWORD).locator('span[dir=auto]').tap()
   await sleep(1200)
@@ -227,7 +229,7 @@ for (const lang of ['en', 'ru', 'de']) {
   await openTab(page, many)
   const panel = panelOf(page)
   const tree = panel.getByRole('tree', { name: 'Pages' })
-  if (!(await tree.isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(600) }
+  if (!(await tree.isVisible())) { await showPageList(page); await sleep(600) }
   ok('reader: the list of pages, as for the owner', await tree.isVisible())
   ok('reader: no way to add a page', (await panel.getByRole('button', { name: 'New page', exact: true }).count()) === 0)
   ok('reader: no row menus', (await tree.getByRole('button', { name: 'More' }).count()) === 0)

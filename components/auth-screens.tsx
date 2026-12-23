@@ -2,7 +2,7 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { translate } from '@/lib/i18n'
 import { useTable } from '@/lib/i18n-load'
-import { LANGS, SOURCE_LANG, langLabel, setLangCookie, setPageLang } from '@/lib/languages'
+import { LANGS, SOURCE_LANG, langOption, setLangCookie, setPageLang } from '@/lib/languages'
 import type { Lang } from '@/lib/types'
 import { MailCode, OAuthButtons, TelegramButton, authPost } from './sign-in-buttons'
 import type { SignInMethods } from '@/lib/sign-in-methods'
@@ -10,12 +10,13 @@ import { Logo } from './logo'
 import { RestoreForm } from './settings/restore-form'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Select } from './ui/select'
 import { Field } from '@/components/ui/field'
 import { CheckRow } from '@/components/ui/checkbox'
 import { Disclosure } from '@/components/ui/section'
 
-const shell = 'canvas !overflow-auto !cursor-default grid place-items-center p-4'
-const card = 'float w-full max-w-sm p-6 flex flex-col gap-3'
+export const shell = 'canvas !overflow-auto !cursor-default !touch-auto grid place-items-center p-4'
+export const card = 'float w-full max-w-sm p-6 flex flex-col gap-3'
 
 const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
@@ -46,11 +47,9 @@ export function SetupScreen({ needsCode, initialCode = '', initialLang, wrongAdd
         <h1 className="font-serif text-2xl font-medium">{t('Family archive')}</h1>
         <p className="text-ink-soft -mt-2 text-sm">{t('You will become the owner of this archive.')}</p>
         {wrongAddress && <p role="alert" className="rounded-lg bg-muted px-3 py-2 text-sm text-destructive break-anywhere">{t('This is not the address in the settings, and sign-in will not work. The settings say')}: <b>{wrongAddress}</b>. {t('Open that address or change BETTER_AUTH_URL.')}</p>}
-        <div className="flex gap-1">
-          {/* A transition: the old words stay on screen while a Spanish or Catalan table arrives. */}
-          {/* English first, as before the language registry: a newcomer's first screen leads with it. */}
-          {[SOURCE_LANG, ...LANGS.filter((l) => l !== SOURCE_LANG)].map((l) => <Button type="button" key={l} onClick={() => { setLangCookie(l); startTransition(() => setLang(l)) }} variant="bar" on={lang === l}>{langLabel(l)}</Button>)}
-        </div>
+        <Select aria-label={t('Interface language')} value={lang} searchPlaceholder={t('Search')} emptyText={t('Nothing found.')}
+          options={[SOURCE_LANG, ...LANGS.filter((l) => l !== SOURCE_LANG)].map(langOption)}
+          onChange={(next) => { setLangCookie(next as Lang); startTransition(() => setLang(next as Lang)) }} />
         <Field label={t('Your name')}><Input required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label={t('Family name')}><Input required value={familyName} onChange={(e) => setFamilyName(e.target.value)} /></Field>
         {needsCode && <Field label={t('Setup code')}><Input required value={code} onChange={(e) => setCode(e.target.value)} /></Field>}

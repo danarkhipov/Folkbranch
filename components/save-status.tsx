@@ -152,7 +152,7 @@ export function CompareDialog({ open, onOpenChange, mine, theirs, mineLabel, the
   const same = !!theirs && rows.every((r) => r.kind === 'same')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] gap-3 sm:max-w-3xl" onCloseAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="max-h-[calc(var(--app-h)*.85)] gap-3 sm:max-w-3xl" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DialogTitle className="text-base">{t('Compare the two versions')}</DialogTitle>
         <DialogDescription className="text-xs text-ink-soft">{t('Lines only in {mine} are marked left, lines only in {theirs} right.').replace('{mine}', mineLabel).replace('{theirs}', theirsLabel)}</DialogDescription>
         {!theirs
@@ -160,7 +160,7 @@ export function CompareDialog({ open, onOpenChange, mine, theirs, mineLabel, the
           : same
             ? <p className="text-sm text-ink-soft">{t('The two texts are the same.')}</p>
             : (
-              <div data-compare="" className="max-h-[60dvh] overflow-auto rounded-md border border-border text-sm">
+              <div data-compare="" className="max-h-[calc(var(--app-h)*.6)] overflow-auto rounded-md border border-border text-sm">
                 <div className="grid grid-cols-2 border-b border-border bg-muted/50 text-xs font-medium text-ink-soft"><span className="px-2 py-1">{mineLabel}</span><span className="border-s border-border px-2 py-1">{theirsLabel}</span></div>
                 {rows.map((r, i) => (
                   <div key={i} className="grid grid-cols-2">

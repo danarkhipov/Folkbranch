@@ -5,6 +5,7 @@
     "app/layout.tsx",
     "app/page.tsx",
     "components/family-app.tsx",
+    "components/use-bar-room.ts",
     "components/providers.tsx",
     "components/ui/**",
     "lib/i18n*.ts",
@@ -50,6 +51,52 @@
   "map": [
     {
       "paths": [
+        "lib/panel-surface.ts",
+        "lib/floats.ts",
+        "components/chart-bars.tsx",
+        "components/chart-view-menu.tsx",
+        "components/about-popover.tsx",
+        "components/map-layers.tsx"
+      ],
+      "checks": [
+        "panel-exclusivity",
+        "one-float",
+        "float-room",
+        "more-menu",
+        "phone-bar"
+      ]
+    },
+    {
+      "paths": [
+        "components/lazy.tsx",
+        "components/warm-windows.ts",
+        "components/offline-session.ts",
+        "lib/hands-off.ts",
+        "components/window-frames.tsx"
+      ],
+      "checks": [
+        "window-shell",
+        "window-phones",
+        "lost-files",
+        "zoom-frames",
+        "zoom-large",
+        "portrait-frames",
+        "dialog-controls",
+        "layout"
+      ]
+    },
+    {
+      "paths": [
+        "components/assistant-setup.tsx",
+        "components/assistant-dock.ts"
+      ],
+      "checks": [
+        "window-phones",
+        "assistant-entry"
+      ]
+    },
+    {
+      "paths": [
         "components/ui/**",
         "app/kit/**",
         "app/kit-gallery/**"
@@ -92,11 +139,21 @@
         "chart-marks",
         "fit-all",
         "plus-axis",
+        "paper-zoom",
+        "avatar-zoom",
+        "zoom-frames",
+        "zoom-large",
+        "portrait-frames",
+        "icon-centering",
         "tie-dialogs",
         "names-full",
         "layout",
         "width-914",
-        "perf-sidebars"
+        "perf-sidebars",
+        "tablet-panels",
+        "phone-screens",
+        "more-menu",
+        "phone-bar"
       ]
     },
     {
@@ -117,13 +174,21 @@
         "marker-hover",
         "legend-one",
         "chart-marks",
-        "perf-sidebars"
+        "perf-sidebars",
+        "tablet-panels",
+        "phone-screens"
       ]
     },
     {
       "paths": [
         "components/person-*",
         "components/card-host.tsx",
+        "components/card-tab-strip.tsx",
+        "components/card-tabs.ts",
+        "components/ui/strip.tsx",
+        "components/ui/select.tsx",
+        "components/ui/settled.tsx",
+        "components/card-name.tsx",
         "lib/card-tab.ts",
         "components/side-panels.tsx",
         "components/panel-size.tsx"
@@ -131,11 +196,16 @@
       "checks": [
         "card-rows",
         "card-tabs",
+        "selects-tabs",
+        "no-jumps",
+        "card-head",
         "perf-sidebars",
         "gaps",
         "names-full",
         "rail-hint",
-        "link-panel"
+        "link-panel",
+        "tablet-panels",
+        "phone-screens"
       ]
     },
     {
@@ -161,6 +231,7 @@
         "mention-pages",
         "editor-icons",
         "editor-side-menu",
+        "editor-caret",
         "editor-save",
         "editor-save-leaving",
         "sync-collab"
@@ -180,6 +251,7 @@
       ],
       "checks": [
         "sync-collab",
+        "phone-bar",
         "update-safety",
         "editor-save",
         "editor-save-leaving",
@@ -213,7 +285,10 @@
       "checks": [
         "map",
         "map-layers",
-        "layout"
+        "icon-centering",
+        "layout",
+        "tablet-panels",
+        "phone-screens"
       ]
     },
     {
@@ -265,14 +340,38 @@
     {
       "paths": [
         "components/print-dialog.tsx",
-        "lib/print-*",
+        "components/print-classic.tsx",
+        "components/print-model.ts",
+        "lib/release-flags.ts",
+        "components/print-preview.tsx",
+        "components/person-picker.tsx",
+        "lib/chart-paper.ts",
         "lib/chart-image.ts",
+        "lib/print-*",
         "lib/chart-svg.ts"
       ],
       "checks": [
+        "release-112",
         "print-legend",
         "print-gallery",
-        "legend-one"
+        "print-image-options",
+        "person-picker",
+        "print-own-family",
+        "legend-one",
+        "export-progress"
+      ]
+    },
+    {
+      "paths": [
+        "components/ui/export-progress.tsx",
+        "components/server-download.tsx",
+        "components/waiting-page.ts",
+        "lib/export/**",
+        "app/api/archive/**",
+        "app/api/family-file/**"
+      ],
+      "checks": [
+        "export-progress"
       ]
     },
     {
@@ -290,7 +389,8 @@
         "lib/about-*"
       ],
       "checks": [
-        "about-popover"
+        "about-popover",
+        "phone-bar"
       ]
     },
     {
@@ -307,12 +407,31 @@
     {
       "paths": [
         "components/loader*",
+        "components/use-opening.ts",
         "components/ui/loader*",
-        "app/loading.tsx"
+        "app/loading.tsx",
+        "components/chart-reveal.ts"
       ],
       "checks": [
         "loader",
-        "loader-smooth"
+        "loader-smooth",
+        "zoom-frames",
+        "zoom-large",
+        "portrait-frames",
+        "loader-reveal",
+        "zoom-early"
+      ]
+    },
+    {
+      "paths": [
+        "components/chart-view.ts",
+        "lib/chart-faces.ts",
+        "components/offline-session.ts"
+      ],
+      "checks": [
+        "zoom-early",
+        "zoom-frames",
+        "avatar-zoom"
       ]
     },
     {
@@ -330,6 +449,10 @@
     {
       "paths": [
         "lib/stats.ts",
+        "lib/stats-marks.ts",
+        "app/page.tsx",
+        "components/stats-consent.tsx",
+        "components/stats-payload.tsx",
         "components/settings/stats.tsx"
       ],
       "checks": [

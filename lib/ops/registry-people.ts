@@ -11,7 +11,7 @@ import { OpError } from './core'
 import * as people from './people'
 
 import { say, sayDate, tell } from './settings'
-import { certainty, personInput, relationType, agentPatch, type Def, def, personFor, isAgent, isTemp, assertLink, assertSpouses, checkPatch, REL, nameOfReal } from './op-defs'
+import { certainty, personInput, relationType, agentPatch, factDetails, type Def, def, personFor, isAgent, isTemp, assertLink, assertSpouses, checkPatch, REL, nameOfReal } from './op-defs'
 export const PEOPLE_OPS: Record<string, Def> = {
   update_people: def({
     risk: 'danger',
@@ -46,6 +46,7 @@ export const PEOPLE_OPS: Record<string, Def> = {
     input: z.object({
       personIds: z.array(z.string()).min(1).max(200),
       fact: z.strictObject({
+        ...factDetails,
         kind: z.string().max(80).min(1, 'say what happened: "Occupation", "Move", "Service"'),
         date: z.string().max(60).default(''), place: z.string().max(120).default(''), note: z.string().max(800).default(''), source: z.string().max(300).optional(),
       }),

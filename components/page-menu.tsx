@@ -2,12 +2,11 @@
 // The menu of one page: the same in the tree beside each row and in the open page's own header, so the two never differ.
 // Rename, change the icon, add a page inside, duplicate, the four moves, move to another page (picked from a list with a search,
 // the main page at its head), delete (not for the main page while there are others). The menu is as wide as its longest line (up to the window); a label wraps rather than being cut.
-import { useRef, useState, type ComponentProps } from 'react'
-import { ArrowDown, ArrowUp, CopyPlus, CornerDownRight, IndentDecrease, IndentIncrease, Smile } from 'lucide-react'
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, CopyPlus, CornerDownRight, IndentDecrease, IndentIncrease, List, Smile, TableOfContents } from 'lucide-react'
 import { ACTIONS } from '@/components/ui/actions'
-import { ActionIcon } from '@/components/ui/action-button'
 import { IconButton } from '@/components/ui/icon-button'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/ui/search-field'
 import { MenuRow } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp } from '@/lib/client'
@@ -15,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { normal } from '@/lib/search/words'
 import { ancestors, flatten, isWithin, placement, rootPage, shift, type Move, type Placement } from '@/lib/page-tree'
 import type { PageMeta } from '@/lib/types'
+import { usePhone } from '@/components/hooks/use-phone'
 import { PageIcon } from './page-icon'
 import { PageIconPicker } from './page-icon-picker'
 
@@ -34,12 +34,15 @@ const INDENT = 16
 const shortcut = (key: string) => (typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? `⌥⇧${key}` : `Alt+Shift+${key}`)
 
 function Item({ icon, label, hint, onClick, disabled, danger }: { icon: ComponentProps<typeof MenuRow>['icon']; label: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean }) {
-  return <MenuRow icon={icon} hint={hint} tone={danger ? 'danger' : undefined} disabled={disabled} onClick={onClick}>{label}</MenuRow>
+  // A phone shows what can be done now, and no shortcuts of a keyboard.
+  const phone = usePhone()
+  if (phone && disabled) return null
+  return <MenuRow icon={icon} hint={phone ? undefined : hint} tone={danger ? 'danger' : undefined} disabled={disabled} onClick={onClick}>{label}</MenuRow>
 }
 
-type View = 'menu' | 'icon' | 'move'
+type View = 'menu' | 'icon' | 'move' | 'contents'
 
-export function PageMenu({ page, pages, actions, onRename, tabbable = true, className, align = 'start' }: { page: PageMeta; pages: PageMeta[]; actions: PageActions; onRename: () => void; tabbable?: boolean; className?: (open: boolean) => string; align?: 'start' | 'end' }) {
+export function PageMenu({ page, pages, actions, onRename, tabbable = true, className, align = 'start', onList, contents }: { page: PageMeta; pages: PageMeta[]; actions: PageActions; onRename: () => void; tabbable?: boolean; className?: (open: boolean) => string; align?: 'start' | 'end'; /** On a phone, where the title has no room for more buttons: the way to the list of pages, and the page's contents. */ onList?: () => void; contents?: ReactNode }) {
   const { t } = useApp()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>('menu')
@@ -73,15 +76,20 @@ export function PageMenu({ page, pages, actions, onRename, tabbable = true, clas
       </PopoverTrigger>
       <PopoverContent
         align={align}
+        collisionPadding={8}
         data-page-menu-content=""
-        className="flex w-max min-w-60 max-w-[min(26rem,calc(100vw-1rem))] flex-col gap-0.5 p-1.5 text-sm"
+        className="flex max-h-[min(var(--radix-popover-content-available-height),calc(var(--app-h)-1rem))] w-max min-w-60 max-w-[min(26rem,calc(100vw-1rem))] flex-col gap-0.5 overflow-y-auto overscroll-contain p-1.5 text-sm [&>[data-kit=menu-item]]:shrink-0"
         onClick={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
+        onOpenAutoFocus={(e) => { if (window.matchMedia('(pointer: coarse)').matches) e.preventDefault() }}
         onCloseAutoFocus={(e) => { if (chose.current) { e.preventDefault(); chose.current = false } }}
       >
         {view === 'menu' && (
           <>
+            {onList && <Item icon={List} label={t('All pages')} onClick={run(onList)} />}
+            {contents && <Item icon={TableOfContents} label={t('Contents')} onClick={() => setView('contents')} />}
+            {(onList || contents) && <div className="my-1 h-px bg-border" />}
             <Item icon={ACTIONS.edit.icon} label={t('Rename')} hint="F2" onClick={run(onRename)} />
             <Item icon={Smile} label={t('Change icon')} onClick={() => setView('icon')} />
             <Item icon={ACTIONS.add.icon} label={t('Add a page inside')} onClick={run(() => actions.add(page.id))} />
@@ -96,6 +104,13 @@ export function PageMenu({ page, pages, actions, onRename, tabbable = true, clas
             <Item icon={ACTIONS.delete.icon} label={t('Delete')} hint="Del" danger disabled={isRoot && pages.length > 1} onClick={run(() => actions.remove(page))} />
           </>
         )}
+        {view === 'contents' && contents && (
+          <>
+            <MenuRow action="back" className="text-ink-faint" onClick={() => setView('menu')}>{t('Contents')}</MenuRow>
+            {/* A press on a heading goes there and closes the menu. */}
+            <div onClick={run(() => {})}>{contents}</div>
+          </>
+        )}
         {view === 'icon' && (
           <>
             <MenuRow action="back" className="text-ink-faint" onClick={() => setView('menu')}>{t('Change icon')}</MenuRow>
@@ -106,13 +121,10 @@ export function PageMenu({ page, pages, actions, onRename, tabbable = true, clas
           <div className="flex min-w-0 flex-col gap-0.5">
             <MenuRow action="back" className="text-ink-faint" onClick={() => { setView('menu'); setQuery('') }}>{t('Move «{name}» to').replace('{name}', () => page.title || t('Untitled'))}</MenuRow>
             <div className="mx-1 mb-1">
-              <Input
-                size="sm"
-                leading={<ActionIcon action="search" />}
+              <SearchField
                 autoFocus
-                type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onValueChange={setQuery}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') { e.preventDefault(); choose(firstEnabled())() }
                   if (e.key === 'ArrowDown') { e.preventDefault(); e.currentTarget.closest('[data-page-menu-content]')?.querySelector<HTMLElement>('[data-move-target]:not(:disabled)')?.focus() }
@@ -121,7 +133,7 @@ export function PageMenu({ page, pages, actions, onRename, tabbable = true, clas
                 aria-label={t('Find a page')}
               />
             </div>
-            <div role="listbox" aria-label={t('Move «{name}» to').replace('{name}', () => page.title || t('Untitled'))} className="flex max-h-[min(320px,50dvh)] flex-col gap-0.5 overflow-auto">
+            <div role="listbox" aria-label={t('Move «{name}» to').replace('{name}', () => page.title || t('Untitled'))} className="flex max-h-[min(320px,calc(var(--app-h)*.5))] flex-col gap-0.5 overflow-auto">
               {shown.map((r) => {
                 const to = placement(pages, page.id, r.page, 'inside')
                 return (

@@ -1,23 +1,33 @@
 'use client'
+import { CHART_LOOK, NEW_PRINT, STATS_CONSENT } from '@/lib/release-flags'
+import { preload } from 'react-dom'
 import { setPageLang, collator } from '@/lib/languages'
-import { UndoKeys } from './undo-keys'
+import { translate } from '@/lib/i18n'
+import { takeBack, undoStep, UndoKeys, type UndoEnv } from './undo-keys'
+import { recordView } from '@/lib/view-undo'
 import { SaveTrouble } from './save-trouble'
 import type { SignInMethods } from '@/lib/sign-in-methods'
-import dynamic from 'next/dynamic'
-import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazyPart } from './lazy'
+import { FRAMES } from './window-frames'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp, UserPlus, type LucideIcon } from 'lucide-react'
-import { App, Presence, api, undoFailure, useProposals, useTr, useWrite, type AppCtx, type QuickType } from '@/lib/client'
+import { App, Presence, api, apiMade, useProposals, useTr, useWrite, type AppCtx, type QuickType } from '@/lib/client'
 import { Family } from '@/lib/kinship'
 import type { DateFormat, DateStyle } from '@/lib/dates-format'
-import { personName, shownTags, type Graph, type HistoryEntry, type Lang, type Me, type Person } from '@/lib/types'
+import { personName, shownTags, type Graph, type Lang, type Me, type Person } from '@/lib/types'
 import { GraphCanvas, type CanvasHandle } from './graph-canvas'
 import { GenogramLegend } from './genogram-chart'
 import { setLegendOpen, useLegendOpen } from '@/lib/legend-open'
+import { ViewMenu } from './chart-view-menu'
 import { ConnectionNotice, MainBar, AssistantEntry, BottomRow, PendingWrites, ViewBar, ViewTools, type Side } from './chart-bars'
 import { useChartScope } from './chart-scope'
+import { sheetProps, useChartStyle, type useChartLook } from './chart-style'
+import { LookHost } from './look-host'
 import { loadMap } from './load-map'
-import { CardHost, loadPanel } from './card-host'
+import { loadViewer } from './load-viewer'
+import { CardHost } from './card-host'
+import { spareLine, waitForWindow, startWarm, warmData, type WindowData } from './warm-windows'
 import { SettingsDialog } from './settings/settings-host'
 import { selectPerson } from '@/lib/selection'
 import type { GuideSection } from './feature-guide'
@@ -28,13 +38,24 @@ import type { SearchHit } from './person-pickers'
 import type { AssistantState } from '@/lib/types'
 import { useLive } from '@/lib/use-live'
 import { useTable } from '@/lib/i18n-load'
-import { useAssistantWidth } from './panel-size'
-import { APP_MIN, DOCK_GAP, DOCK_MIN, SHELL_ID, appAtLeast, appWidth } from '@/lib/app-box'
+import { useAssistantDock } from './panel-size'
+import { useAppViewport } from './use-app-viewport'
+import { useExclusivePanel } from '@/lib/panel-surface'
+import { useOnePanel } from './use-one-panel'
+import { DOCK_GAP, SHELL_ID, appAtLeast } from '@/lib/app-box'
+import { sideRoom, useBarRoom, useLegendRoom } from './use-bar-room'
 import { LoaderScreen } from './ui/loader'
+import { handsOff } from '@/lib/hands-off'
+import { Waiting } from './ui/window-skeleton'
+import { useOpening } from './use-opening'
+import { readyToReveal, revealChart } from './chart-reveal'
+import { progress, progressNames, STEP } from './ui/loader-progress'
+import { startOrderWorker } from '@/lib/graph/order-ahead'
 import { showToast, hideToast, type ToastAction, type ToastVariant } from '@/components/ui/toast'
 import { startSync, sync } from '@/lib/sync'
 import { UpdateBanner } from './update-banner'
 import { useGraphWithPending } from '@/lib/sync/react'
+import { statsSeen } from '@/lib/stats-seen'
 import type { BrowserDemoAssistant } from '@/lib/browser-demo/chat-transport'
 
 interface Props {
@@ -49,6 +70,7 @@ interface Props {
   /** How dates are shown: the archive's choice, and this person's own when they made one. */
   dateFormats: { archive: DateFormat; mine: DateFormat | null }
   familyName: string
+  chartLook?: Parameters<typeof useChartLook>[0]
   providers: SignInMethods
   assistant: AssistantState
   /** This person's own preference: the assistant on their screen (absent: shown). */
@@ -60,32 +82,57 @@ import { useChartKeys } from './use-chart-keys'
 import { useFileDrop } from './use-file-drop'
 import { useFocusReturn } from './use-focus-return'
 import { qk } from '@/lib/query-keys'
-import { useEscape } from '@/components/hooks/use-escape'
-const AssistantPanel = dynamic(() => import('./assistant-panel'), { ssr: false })
-const AssistantSetup = dynamic(() => import('./assistant-setup'), { ssr: false })
-// Opened now and then, and they bring the photo viewer, the importers and the settings along.
-const PhotoDialog = dynamic(() => import('./photo-dialog').then((m) => m.PhotoDialog), { ssr: false })
-const QuickAdd = dynamic(() => import('./quick-add').then((m) => m.QuickAdd), { ssr: false })
-const SearchDialog = dynamic(() => import('./person-pickers').then((m) => m.SearchDialog), { ssr: false })
-const FamilyOverview = dynamic(() => import('./family-overview').then((m) => m.FamilyOverview), { ssr: false })
-const ImportDialog = dynamic(() => import('./import-dialog').then((m) => m.ImportDialog), { ssr: false })
-const HistoryPanel = dynamic(() => import('./side-panels').then((m) => m.HistoryPanel), { ssr: false })
-const ReviewPanel = dynamic(() => import('./review-panel').then((m) => m.ReviewPanel), { ssr: false })
-const PrintDialog = dynamic(() => import('./print-dialog').then((m) => m.PrintDialog), { ssr: false })
-// The card opens on a press, so its tabs need not come with the first screen.
-const MapView = dynamic(loadMap, { ssr: false })
-const FeatureTour = dynamic(() => import('./feature-tour').then((m) => m.FeatureTour), { ssr: false })
-const TextDialog = dynamic(() => import('./text-dialog').then((m) => m.TextDialog), { ssr: false })
+const ownerSetup: WindowData[] = [
+  { queryKey: qk.setup, queryFn: () => api('setup/status') },
+  ...(STATS_CONSENT ? [{ queryKey: qk.stats, queryFn: () => api('stats'), staleTime: 60_000 }] : []),
+]
+const AssistantPanel = lazyPart(() => import('./assistant-panel').then((m) => m.default), { rank: 10, name: 'assistant', frame: FRAMES.assistant })
+const AssistantSetup = lazyPart(() => import('./assistant-setup').then((m) => m.default), { rank: 11, name: 'assistant', frame: FRAMES.assistant })
+// Opened now and then, and they bring the photo viewer, the importers and the settings along. `rank` is the order in which
+// they are fetched ahead, by how often they are pressed: card 1, its pages 2, search 3, settings 4, adding 5, print 6,
+// history 7, review 8, map 9, assistant 10, then the rest (components/warm-windows.ts).
+const PhotoDialog = lazyPart(loadViewer, { rank: 12, name: 'photo', frame: FRAMES.photo })
+const QuickAdd = lazyPart(() => import('./quick-add').then((m) => m.QuickAdd), { rank: 5, name: 'add', frame: FRAMES.quickAdd })
+const SearchDialog = lazyPart(() => import('./person-pickers').then((m) => m.SearchDialog), { rank: 3, name: 'search', frame: FRAMES.search })
+const FamilyOverview = lazyPart(() => import('./family-overview').then((m) => m.FamilyOverview), { rank: 13, name: 'overview', frame: FRAMES.overview })
+const ImportDialog = lazyPart(() => import('./import-dialog').then((m) => m.ImportDialog), { rank: 14, name: 'import', frame: FRAMES.importFile })
+const HistoryPanel = lazyPart(() => import('./side-panels').then((m) => m.HistoryPanel), { rank: 7, name: 'history', frame: FRAMES.history })
+const ReviewPanel = lazyPart(() => import('./review-panel').then((m) => m.ReviewPanel), { rank: 8, name: 'review', frame: FRAMES.review })
+const PrintDialog = lazyPart(() => (NEW_PRINT ? import('./print-dialog') : import('./print-classic')).then((m) => m.PrintDialog), { rank: 6, name: 'print', frame: FRAMES.print })
+const MapView = lazyPart(() => loadMap().then((m) => m.default), { rank: 9, name: 'map', frame: FRAMES.map })
+
+// The same mark spans both waits, for the map's code and for its first fitted view.
+function MapScreen({ opened, ...props }: Omit<React.ComponentProps<typeof MapView>, 'onShown'> & { opened: boolean }) {
+  const [shown, setShown] = useState(false)
+  const onShown = useCallback(() => setShown(true), [])
+  return <>
+    <MapView {...props} onShown={onShown} />
+    {opened && !shown && <div className="map-wait fixed inset-0 grid place-items-center pointer-events-none"><Waiting /></div>}
+  </>
+}
+
+const FeatureTour = lazyPart(() => import('./feature-tour').then((m) => m.FeatureTour), { rank: 21, frame: 'none' })
+const TextDialog = lazyPart(() => import('./text-dialog').then((m) => m.TextDialog), { rank: 15, name: 'text', frame: FRAMES.text })
 
 /** Below this, the chat and the card do not fit side by side. */
-const NARROW = 960
-/** Long enough to read and to reach the button in it from the keyboard; it stays while in use. */
+const NARROW = 1000
+/** How long the loader waits at most for the faces in sight once the chart is drawn: the chart grows with them (chart-reveal.ts); past this, over their silhouettes. */
+const FACES_MS = 8000
 
-export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, providers, assistant, assistantShown: assistantPref = true, browserDemo = false, browserAssistant }: Props) {
+// Fetch the layout worker alongside the translation table, before useTr suspends hydration.
+if (typeof window !== 'undefined' && new URLSearchParams(location.search).get('view') !== 'map') startOrderWorker()
+
+export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, chartLook: lookAtFirst, providers, assistant, assistantShown: assistantPref = true, browserDemo = false, browserAssistant }: Props) {
+  // The authenticated page needs both responses. Let the browser fetch them alongside the scripts.
+  if (!browserDemo && typeof window === 'undefined') {
+    preload('/api/v1/graph', { as: 'fetch', crossOrigin: 'anonymous' })
+    preload('/api/v1/views', { as: 'fetch', crossOrigin: 'anonymous' })
+  }
   const t = useTr(lang)
   // Data written here keeps the archive's language, so its table is at hand even when it differs from the interface.
   useTable(archiveLang)
-  const { data: serverGraph, dataUpdatedAt } = useQuery({ queryKey: qk.graph, queryFn: () => api<Graph>('graph') })
+  const { data: serverGraph, dataUpdatedAt } = useQuery({ queryKey: qk.graph, queryFn: () => { progress(STEP.data, 0, 1); return api<Graph>('graph').then((g) => { progress(STEP.data, 1, 1); return g }) } })
+  const ground = sheetProps(useChartStyle(lookAtFirst).sheet)
   // What the server sent, with this device's changes still on their way on top (lib/sync).
   const graph = useGraphWithPending(serverGraph, dataUpdatedAt)
   const canvas = useRef<CanvasHandle>(null)
@@ -95,8 +142,12 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     selectPerson(id)
     return id
   })
-  const present = useLive(focusId, !me.guest && !browserDemo)
+  // Leave the connections to visible portraits. The live handshake catches changes since the initial GET.
+  const [drawn, setDrawn] = useState(false)
+  const present = useLive(focusId, drawn && !me.guest && !browserDemo)
+  useAppViewport()
   const [search, setSearch] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [overview, setOverview] = useState(false)
   // Nothing of the bars is drawn before the data comes, so reading this here cannot differ from the server's page.
   const [barsHidden, setBarsHidden] = useState(() => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('bars-hidden') === '1' } catch { return false } })
@@ -121,48 +172,11 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   }, [setSide])
   const aiOnRef = useRef(aiOn)
   useEffect(() => { aiOnRef.current = aiOn }, [aiOn])
-  const [assistantWidth, setAssistantWidth] = useAssistantWidth()
-  // On a wide window the chat docks: a column at the left that pushes the whole app right, so the two stand side by side.
-  const [compact, setCompact] = useState(false)
-  const [vw, setVw] = useState(() => (typeof window === 'undefined' ? 1280 : window.innerWidth))
-  useEffect(() => {
-    const on = () => {
-      setVw(window.innerWidth)
-      setCompact(window.innerWidth <= 640 || (window.innerWidth < 1000 && window.innerHeight <= 500))
-    }
-    on(); window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
-  // The chat's width as a docked column (0: the window is too narrow, the chat is a sheet over the app), never leaving the app less than APP_MIN.
-  const docked = vw >= DOCK_MIN ? Math.max(340, Math.min(assistantWidth, vw - APP_MIN - DOCK_GAP)) : 0
-  const fullChat = compact && aiOn && side === 'assistant'
-  useLayoutEffect(() => {
-    if (!fullChat) return
-    const viewport = window.visualViewport
-    const root = document.documentElement
-    const update = () => {
-      root.style.setProperty('--chat-height', (viewport?.height ?? innerHeight) + 'px')
-      root.style.setProperty('--chat-top', (viewport?.offsetTop ?? 0) + 'px')
-    }
-    update()
-    viewport?.addEventListener('resize', update)
-    viewport?.addEventListener('scroll', update)
-    return () => {
-      viewport?.removeEventListener('resize', update)
-      viewport?.removeEventListener('scroll', update)
-      root.style.removeProperty('--chat-height')
-      root.style.removeProperty('--chat-top')
-    }
-  }, [fullChat])
-  const dock = aiOn && side === 'assistant' ? docked : 0
-  useLayoutEffect(() => {
-    // The strip the app steps aside for: the floating chat and its margin (12 at the window's edge, 12 to the app).
-    document.documentElement.style.setProperty('--dock-w', `${dock ? dock + DOCK_GAP : 0}px`)
-    return () => { document.documentElement.style.removeProperty('--dock-w') }
-  }, [dock])
-  const setDockWidth = (w: number) => setAssistantWidth(docked ? Math.min(w, vw - APP_MIN - DOCK_GAP) : w)
+  const { assistantWidth, compact, vw, docked, fullChat, setDockWidth } = useAssistantDock(aiOn && side === 'assistant')
   const toggleAssistant = useCallback(() => {
     if (!aiOnRef.current) return
+    setSearch(false)
+    setSettings(false)
     setAssistantUsed(true)
     // A narrow window holds one panel at a time.
     if (window.innerWidth < NARROW) { selectPerson(null); setFocusIdNow(null) }
@@ -183,13 +197,19 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     // The offline page has no server to ask: it reads the archive's language from here when the browser names none.
     try { localStorage.setItem('folkbranch-archive-lang', archiveLang) } catch {}
   }, [lang, archiveLang])
-  useEffect(() => { if (focusId && window.innerWidth < NARROW) setSide((s) => (s === 'assistant' ? null : s)) }, [focusId])
+  useEffect(() => { if (focusId && window.innerWidth < NARROW) setSide(null) }, [focusId])
   const [textOpen, setTextOpen] = useState(false)
-  const { data: drafts = [] } = useProposals(me.role !== 'reader' && !browserDemo)
+  const { data: drafts = [] } = useProposals(drawn && me.role !== 'reader' && !browserDemo)
   const draftOps = drafts.reduce((n, d) => n + d.ops.length, 0)
-  const [settings, setSettings] = useState(false)
   const [settingsAt, setSettingsAt] = useState<GuideSection | 'genogram' | undefined>(undefined)
-  const openSettings = (section?: GuideSection | 'genogram') => { setSettingsAt(section); setSettings(true) }
+  const openSettings = (section?: GuideSection | 'genogram') => {
+    // The first settings page can ask in parallel with its code, even before background preparation.
+    if (!section && !browserDemo && me.role === 'owner' && matchMedia('(min-width: 35rem)').matches) {
+      for (const query of ownerSetup) void queries.prefetchQuery(query)
+    }
+    setSearch(false); setSide(null); setSettingsAt(section); setSettings(true)
+  }
+  const openSearch = () => { setSide(null); setSettings(false); setSearch(true) }
   // Someone who has just come in is shown what the archive can do, once on this device.
   const [tour, setTour] = useState(false)
   useEffect(() => {
@@ -226,23 +246,19 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   // On the map, `p` is who is followed and the card is apart from it: a phone follows with the map left clear, and
   // closing the card goes on following. A link to a person on the map opens a phone on the map, not on the sheet.
   const [mapCard, setMapCard] = useState(() => typeof location === 'undefined' || !(new URLSearchParams(location.search).get('view') === 'map' && matchMedia('(max-width: 640px)').matches))
+  // Turned upright with the card and a side panel both open: a narrow window holds one, and the card, with what is typed in it, stays.
+  const narrow = vw < NARROW
+  useEffect(() => { if (narrow && focusId && (!mapOn || mapCard)) setSide(null) }, [narrow]) // eslint-disable-line react-hooks/exhaustive-deps
   const [groups, setGroups] = useState<string[]>([])
   const [importing, setImporting] = useState(false)
   const [printing, setPrinting] = useState(false)
   const [dropped, setDropped] = useState<File[] | null>(null)
-  // Wait for interest in a card. A visitor looking at the chart need not download the editor.
+  // For the daily summary, if the owner agreed to one: the server keeps only the date each of these was last opened.
   useEffect(() => {
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return
-    const controller = new AbortController()
-    const warm = (event: Event) => {
-      if (!(event.target instanceof Element) || !event.target.closest('.pcard')) return
-      controller.abort()
-      void loadPanel()
-    }
-    for (const type of ['pointerover', 'focusin']) document.addEventListener(type, warm, { signal: controller.signal })
-    return () => controller.abort()
-  }, [])
+    if (browserDemo || me.guest) return
+    if (mapOn) statsSeen({ used: 'map' })
+    if (printing) statsSeen({ used: 'print' })
+  }, [mapOn, printing, browserDemo, me.guest])
   useFileDrop(me.role !== 'reader', (files) => { setDropped(files); setImporting(true) })
   const [rootsBelow, setRootsBelow] = useState(true)
   const rootsBelowRef = useRef(rootsBelow)
@@ -255,10 +271,13 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     try { localStorage.setItem('chart-direction', next ? 'up' : 'down') } catch {}
     requestAnimationFrame(() => requestAnimationFrame(() => canvas.current?.fit()))
   }
-  const flipChart = () => directChart(!rootsBelow)
+  // Turned over by hand: Ctrl+Z turns it back (lib/view-undo.ts); the button does the same.
+  const flipChart = () => { const was = rootsBelow; recordView(t('Flip the chart'), () => directChart(was), () => directChart(!was)); directChart(!was) }
+  const pickGroups = (next: string[]) => { const was = groups; recordView(t('Groups'), () => setGroups(was), () => setGroups(next)); setGroups(next) }
   const [photo, setPhoto] = useState<{ id: string; list?: string[] } | null>(null)
   const [quick, setQuick] = useState<{ type: QuickType; to: string; otherParent?: string } | { type: null; to: null; at?: { x: number; rank: number } } | null>(null)
   const [confirmState, setConfirm] = useState<{ text: string; action: string; note?: string; plain?: boolean; resolve: (v: boolean) => void } | null>(null)
+  useOnePanel({ side, setSide, search, setSearch, settings, setSettings, overview, setOverview, printing, setPrinting, importing, setImporting, others: [focusId, mapOn, mapCard, textOpen, !!quick, !!photo] })
 
   const focus = useCallback((id: string | null, opts?: { center?: boolean }) => {
     // The card opens from the selection at once. The rest, which has a great deal to redraw for a new person, takes it in a
@@ -276,23 +295,18 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     const h = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
+        setSide(null)
+        setSettings(false)
         setSearch((s) => !s)
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j' && aiOnRef.current) {
         e.preventDefault()
         toggleAssistant()
       }
-      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=true], [role=dialog]')
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing && me.role !== 'reader') {
-        e.preventDefault()
-        undoRef.current()
-      }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])
-  // Esc closes the assistant, unless something opened over it (a dialog, a menu) has its own use for the key.
-  useEscape(() => setSide((s) => (s === 'assistant' ? null : s)), { ignoreHandled: true, unlessOpen: '[role=dialog], [role=menu], [role=listbox], [data-radix-popper-content-wrapper]' })
 
   const lookupsRef = useRef<{ family: Family; byId?: Map<string, Person> } | null>(null)
   useChartKeys(canvas, lookupsRef, rootsBelowRef)
@@ -313,20 +327,11 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   const notify = useCallback((text: string, actions: ToastAction[] = [], how: boolean | { stay?: boolean; variant?: ToastVariant; icon?: LucideIcon } = false) => {
     setToast({ text, actions, ...(typeof how === 'boolean' ? { stay: how } : how) })
   }, [setToast])
-  const undoLast = useCallback(async () => {
-    const rows = await api<HistoryEntry[]>('history?limit=20')
-    const last = rows.find((r) => !r.undoneAt && !r.undoOf)
-    if (!last) return notify(t('No changes yet'))
-    try {
-      await api(`history/${last.id}/undo`, { json: {} })
-    } catch (e) {
-      return notify(undoFailure(e, t))
-    }
-    await qc.invalidateQueries()
-    notify(`${t('Undone')}: ${last.summary}`)
-  }, [notify, qc]) // eslint-disable-line react-hooks/exhaustive-deps
-  const undoRef = useRef(undoLast)
-  undoRef.current = undoLast
+  // Every way of undoing ends in one place (components/undo-keys.ts): the keys, the notices' Undo, the History panel.
+  const undoEnv = useRef<UndoEnv>({ me, notify, t, qc })
+  undoEnv.current = { me, notify, t, qc }
+  const undoEntry = useCallback((id: string, opts?: { summary?: string; redo?: boolean }) => takeBack(undoEnv.current, id, opts), [])
+  const undoStepOf = useCallback((redo: boolean) => undoStep(undoEnv.current, redo), [])
 
   // The outbox of this account: started once, it sends what an earlier visit left, and its answers refresh what they touched.
   useEffect(() => {
@@ -351,7 +356,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       }
       if (r.overwrote?.length && r.historyId) {
         const id = r.historyId
-        notify(by ? t('{name} changed this a moment earlier. Yours is kept.').replace('{name}', by) : t('Someone changed this a moment earlier. Yours is kept.'), [{ label: t('Undo'), run: async () => { try { await api(`history/${id}/undo`, { json: {} }); await qc.invalidateQueries() } catch (e) { notify(undoFailure(e, t)) } } }])
+        notify(by ? t('{name} changed this a moment earlier. Yours is kept.').replace('{name}', by) : t('Someone changed this a moment earlier. Yours is kept.'), [{ label: t('Undo'), run: () => void undoEntry(id) }])
       }
     })
     // The archive was restored or replaced while this page was away: what it had not saved is kept in Settings, Recovery, and the page reads the archive again.
@@ -365,7 +370,11 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   // Rebuilt when the family changes, not on each click.
   const lookups = useMemo(() => (graph ? { byId: new Map(graph.persons.map((p) => [p.id, p])), family: new Family(graph) } : null), [graph])
   lookupsRef.current = lookups
-  const scope = useChartScope(graph, lookups?.family, focusId, () => requestAnimationFrame(() => requestAnimationFrame(() => canvas.current?.fit())))
+  // The app runs: half of starting it (the other half is asking for the archive, just below).
+  useEffect(() => { progress(STEP.start, 1, 2) }, [])
+  // `t` is a new function at every render; with it in the scope's callbacks the whole context would be new as often.
+  const words = useMemo(() => translate.bind(null, lang), [lang])
+  const scope = useChartScope(graph, lookups?.family, focusId, () => requestAnimationFrame(() => requestAnimationFrame(() => canvas.current?.fit())), words)
   // What the other screens list: the part of the family the chart is showing, so a relative of one side is not buried in the other's.
   const viewGraph = scope.shown ?? graph
   const inView = useMemo(() => (graph && viewGraph && viewGraph !== graph ? new Set(viewGraph.persons.map((p) => p.id)) : null), [graph, viewGraph])
@@ -383,34 +392,75 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       view: viewGraph!,
       inView,
       viewInfo: inView ? { label: viewLabel, reset: scope.showAll } : null,
-      commands: { addPerson: (at) => setQuick({ type: null, to: null, at }), importFile: () => { setDropped(null); setImporting(true) }, search: () => setSearch(true), flip: flipChart, deletePerson: (id) => void deleteAsked(id), clearAll: () => void clearAsked(), settings: (section) => openSettings(section) },
+      commands: { addPerson: (at) => setQuick({ type: null, to: null, at }), importFile: () => { setDropped(null); setImporting(true) }, search: openSearch, flip: flipChart, deletePerson: (id) => void deleteAsked(id), clearAll: () => void clearAsked(), settings: (section) => openSettings(section) },
       notify,
-      undoLast,
+      undoEntry,
+      undoStep: undoStepOf,
     }
   }, [graph, lookups, me, lang, archiveLang, dates, dateFormats, familyName, aiOn, setAssistantShown, focusId, focus, rootsBelow, viewGraph, inView, viewLabel, scope.showAll]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [drawn, setDrawn] = useState(false)
+  // The order worker's script comes beside the archive, so it is there when the archive is.
+  useEffect(() => { if (!mapOn) startOrderWorker() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const come = useOpening({ graph: viewGraph, pins: scope.known ? scope.pins : undefined, rootsBelow, chart: !mapOn })
+  // The chart's people are all here (the map has its own mark while it opens).
+  const [chartHere, setChartHere] = useState(false)
+  const onChartHere = useCallback(() => setChartHere(true), [])
+  // The loader is off the screen and the chart has come in. What is fetched ahead waits for that: it must cost neither a frame.
+  const [opened, setOpened] = useState(false)
+  const reveal = useCallback((ms: number) => revealChart(ms, () => setOpened(true)), [])
+  // Once the first screen is drawn a press or a hover on what opens a window asks for its file at once, and once the loader has
+  // gone every window's file is fetched ahead (what this person cannot open is left out; components/warm-windows.ts).
+  // Not a file of its own: asked for at this moment on a slow line, it waited behind every face on the screen.
+  useEffect(() => {
+    if (drawn) return startWarm(new Set([...(aiOn ? [] : ['assistant']), ...(me.role === 'reader' ? ['add', 'import', 'merge', 'tie'] : [])]), { background: opened && !browserDemo })
+  }, [drawn, opened, aiOn, me.role, browserDemo])
+  // The other main view should not wait behind the editor or a service worker. The demo
+  // serves its own files but needs the same imports to have run before the first switch.
+  useEffect(() => {
+    if (!opened || mapOn || !spareLine()) return
+    let stopped = false
+    void handsOff({ wait: waitForWindow, stop: () => stopped }).then(() => {
+      if (!stopped && spareLine() && navigator.onLine) void MapView.preload().catch(() => {})
+    })
+    return () => { stopped = true }
+  }, [opened, mapOn])
+  // And what History, Review and Settings read as they open (the demo answers from this browser and needs none of it).
+  useEffect(() => {
+    if (!opened || browserDemo || me.guest) return
+    const read = (queryKey: readonly string[], path: string) => ({ queryKey, queryFn: () => api(path) })
+    return warmData(queries, [
+      // The places of a life, read by every card: without them its lines grew under the reader.
+      read(qk.places, 'places'), read(qk.chronicleSwitches, 'chronicle/switches'), read(qk.repositories, 'repositories'),
+      read(qk.history, 'history'),
+      ...(me.role === 'reader' ? [] : [read(qk.gaps, 'gaps')]),
+      ...(me.role === 'owner' ? ownerSetup : []),
+    ])
+  }, [opened, browserDemo, me.guest, me.role, queries])
   // Prepare authenticated tabs after the first paint, on desktop and touch devices.
   useEffect(() => {
-    if (!drawn || browserDemo || me.guest || !navigator.serviceWorker) return
+    if (!opened || browserDemo || me.guest) return
+    // Absent over plain HTTP: there is nothing to wait for then (components/offline-session.ts).
+    const worker = 'serviceWorker' in navigator ? navigator.serviceWorker : null
     const warm = () => {
-      if (navigator.onLine && navigator.serviceWorker.controller)
-        void import('./offline-session').then(m => m.prepareSession(lang)).catch(() => {})
+      if (!spareLine() || !navigator.onLine || (worker && !worker.controller)) return
+      void import('./offline-session').then(m => m.prepareSession(lang)).catch(() => {})
     }
     const timer = setTimeout(warm, 3000)
     window.addEventListener('online', warm)
-    navigator.serviceWorker.addEventListener('controllerchange', warm)
+    worker?.addEventListener('controllerchange', warm)
     return () => {
       clearTimeout(timer)
       window.removeEventListener('online', warm)
-      navigator.serviceWorker.removeEventListener('controllerchange', warm)
+      worker?.removeEventListener('controllerchange', warm)
     }
-  }, [drawn, browserDemo, me.guest, lang])
+  }, [opened, browserDemo, me.guest, lang])
   useEffect(() => {
-    if (!ctx || drawn) return
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => setDrawn(true)) })
-    return () => cancelAnimationFrame(frame)
-  }, [ctx, drawn])
+    if (!come('all') || drawn || !(chartHere || mapOn)) return
+    const stop = new AbortController()
+    // The faces come under the loader too, so they are not seen to arrive one by one over a chart that stands already.
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => void readyToReveal(FACES_MS, stop.signal).then(() => { if (!stop.signal.aborted) setDrawn(true) })) })
+    return () => { stop.abort(); cancelAnimationFrame(frame) }
+  }, [come, drawn, chartHere, mapOn])
 
   // Through the outbox (docs/UPDATE-SAFETY.md): kept on this device, sent when it can, and applied only to the card as it was seen
   // here; a card changed or linked meanwhile comes back as a question instead of being deleted blindly.
@@ -427,10 +477,10 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   const clearAsked = async () => {
     if (!(await ctx?.confirm(t('Delete the whole chart?'), t('Delete everything'), t('All cards and links will be deleted. Photos stay. You can bring it back in History.')))) return
     try {
-      await api('gedcom/import?mode=replace', { method: 'POST', body: '0 HEAD\n0 TRLR' })
+      const { historyId } = await apiMade('gedcom/import?mode=replace', { method: 'POST', body: '0 HEAD\n0 TRLR' })
       await qc.invalidateQueries()
       focus(null)
-      notify(t('The chart is cleared'), [{ label: t('Undo'), run: () => void undoLast() }])
+      notify(t('The chart is cleared'), historyId ? [{ label: t('Undo'), run: () => void undoEntry(historyId) }] : [])
     } catch (e) { notify((e as Error).message, [], true) }
   }
 
@@ -444,46 +494,13 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
     return on.length ? new Set((graph?.persons ?? []).filter((p) => p.tags.some((tag) => on.includes(tag))).map((p) => p.id)) : null
   }, [groups, allGroups, graph])
 
-  // When the card leaves too little room, the family name goes first and the labels last.
-  const nav = useRef<HTMLElement>(null)
-  const barFull = useRef(720)
-  const barName = useRef(90)
-  const [barMode, setBarMode] = useState<'full' | 'no-name' | 'compact'>('full')
-  useEffect(() => {
-    let card = document.querySelector<HTMLElement>('aside.panel')
-    const measure = () => {
-      const bar = nav.current
-      if (bar && !bar.classList.contains('compact') && !bar.classList.contains('no-name') && !bar.classList.contains('folded') && !bar.style.width) {
-        barFull.current = bar.offsetWidth
-        barName.current = (bar.querySelector<HTMLElement>('.family-name')?.offsetWidth ?? 90) + 30 // the name, its divider, tighter buttons
-      }
-      const room = appWidth() - (card?.offsetWidth ?? 0) - 32
-      setBarMode(room >= barFull.current ? 'full' : room >= barFull.current - barName.current ? 'no-name' : 'compact')
-    }
-    // With a card already in the page it is read in the next frame, not as the card is attached (the page would be laid out for it twice).
-    let first = 0
-    if (card) first = requestAnimationFrame(measure)
-    else measure()
-    const seen = new ResizeObserver(measure)
-    if (card) seen.observe(card)
-    // The docked chat narrows the app without the window changing.
-    const shell = document.getElementById(SHELL_ID)
-    if (shell) seen.observe(shell)
-    // The card is loaded after the page (a link with ?p=, a first click): wait for it, so the bar yields to it at once.
-    let frame = 0, tries = 0
-    const wait = () => {
-      if (card || tries++ > 120) return
-      card = document.querySelector<HTMLElement>('aside.panel')
-      if (card) { seen.observe(card); measure() } else frame = requestAnimationFrame(wait)
-    }
-    if (focusId) wait()
-    window.addEventListener('resize', measure)
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(frame); seen.disconnect(); window.removeEventListener('resize', measure) }
-  }, [focusId, ctx, mapCard])
+  const { nav, cardWidth } = useBarRoom([ctx, come('bar')])
   // On a phone the card is a sheet over the whole screen: opening the legend puts the card away, as opening the chat does.
   const legendShown = useLegendOpen(mapOn ? 'map' : 'chart')
+  useExclusivePanel('legend', 'view', 'side', legendShown, () => { setLegendOpen('chart', false); setLegendOpen('map', false) })
   const legendWas = useRef(legendShown)
   useEffect(() => { if (legendShown && !legendWas.current && window.innerWidth <= 640) focus(null); legendWas.current = legendShown }, [legendShown]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLegendRoom({ shown: legendShown, side, cardWidth, closeSide: () => setSide(null) })
   // The legend sits beside the rail, which keeps left of an open card: where the screen is not wide it would crowd the people, so a card opening closes it.
   useEffect(() => {
     const f = focusId ? ctx?.byId.get(focusId) : undefined
@@ -492,10 +509,10 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   // The chart is handed the same scope object until something it draws changes (it skips renders that are none of its business).
   const chartScope = useMemo(() => scope, [scope.shown, scope.pins, scope.folded, scope.toggleCollapse, scope.pin]) // eslint-disable-line react-hooks/exhaustive-deps
   // The layout of the tree runs as it is drawn, so the mark stays until its first frame is on the screen, not just its data.
-  const opening = <LoaderScreen key="opening" ready={drawn} first cover label={t('Loading')} />
-  if (!ctx) return <><div className="canvas" />{opening}</>
+  const opening = <LoaderScreen key="opening" ready={drawn} onLeaving={reveal} first cover label={t('Loading')} steps={progressNames(t)} />
+  if (!ctx || !come('bar')) return <><div className="canvas" {...ground} />{opening}</>
   const focused = focusId ? ctx.byId.get(focusId) : undefined
-  const barsLeft = side === 'history' ? 440 : side === 'review' ? 408 : 12
+  const barsLeft = sideRoom(side)
   const panelOpen = !!focused && !focused.hidden && (!mapOn || mapCard)
 
   const onDelete = async (id: string) => {
@@ -507,7 +524,11 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
   }
 
   const assistantButton = aiOn && <AssistantEntry open={side === 'assistant'} folded={barsHidden} onClick={toggleAssistant} />
-  const chartTools = !mapOn && <ViewBar folded={barsHidden} onHide={() => hideBars(true)} onOverview={() => setOverview(true)} onPrint={() => setPrinting(true)} overviewOpen={overview} printOpen={printing} scope={scope} rootsBelow={rootsBelow} onFlip={flipChart} groups={groups} onGroups={setGroups} allGroups={allGroups} crowded={panelOpen || (!!side && side !== 'assistant')} />
+  const phone = vw <= 640
+  const whoButton = !mapOn && <ViewMenu scope={scope} phoneBar />
+  const chartTools = !mapOn && <ViewBar phone={phone} folded={barsHidden} onHide={() => hideBars(true)} onOverview={() => setOverview(true)} onPrint={() => setPrinting(true)} overviewOpen={overview} printOpen={printing} scope={scope} rootsBelow={rootsBelow} onFlip={flipChart} groups={groups} onGroups={pickGroups} allGroups={allGroups} />
+  // The map has no flip, groups or who to show, but the overview and print are still wanted: they are in the menu of a narrow screen only (the wide bottom row stays as it was).
+  const menuTools = mapOn ? <ViewBar map phone={phone} folded={barsHidden} onHide={() => hideBars(true)} onOverview={() => setOverview(true)} onPrint={() => setPrinting(true)} overviewOpen={overview} printOpen={printing} scope={scope} rootsBelow={rootsBelow} onFlip={flipChart} groups={groups} onGroups={pickGroups} allGroups={allGroups} /> : chartTools
   onDeleteRef.current = onDelete
   return (
     <>
@@ -515,32 +536,30 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       <Presence.Provider value={present}>
     {aiOn && assistantUsed && !assistant.ready && !(browserDemo && browserAssistant) && <AssistantSetup browserDemo={browserDemo} state={assistant} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} />}
     {aiOn && (assistant.ready || (browserDemo && browserAssistant)) && assistantUsed && <AssistantPanel browserAssistant={browserDemo ? browserAssistant : undefined} open={side === 'assistant'} width={assistantWidth} dock={docked} onWidth={setDockWidth} onClose={() => setSide(null)} onPath={setPath} onDirection={directChart} onBranch={(id, s) => { scope.show({ scope: s, rootId: s === 'all' ? null : id }); focus(id) }} />}
-      <div id={SHELL_ID} className="app-shell" inert={fullChat}>
+      <div id={SHELL_ID} data-settled={chartHere || mapOn ? '' : undefined} className="app-shell" inert={fullChat} style={{ '--lane-left': `${barsLeft}px` } as React.CSSProperties}>
       {!browserDemo && <ConnectionNotice t={t} />}
       <PendingWrites t={t} />
       <UndoKeys />
       <SaveTrouble />
       {!browserDemo && <UpdateBanner />}
       <a href="#chart" className="skip-link bar-btn float" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('.card-main')?.focus() }}>{t('Skip to the chart')}</a>
-      <MainBar compact={compact} assistantButton={assistantButton} chartTools={chartTools} folded={barsHidden} onHide={() => hideBars(true)} onShow={() => hideBars(false)} guest={!!me.guest} familyName={familyName} present={present} mode={barMode} navRef={nav} side={side} draftOps={draftOps} searchOpen={search} settingsOpen={settings} onSearch={() => setSearch(true)} onSide={(next) => { setSide(next); setPath(null) }} onSettings={() => openSettings()} />
-      <main id="chart" aria-label={t('Family chart')}>
-      {mapOn ? <MapView card={panelOpen} onCard={setMapCard} sideOpen={!!side} root={scope.scope === 'all' ? null : scope.rootId} /> : <>
-      <GraphCanvas ref={canvas} scope={chartScope} pathIds={path} groupIds={groupIds} panelOpen={panelOpen} leftInset={!fullChat && aiOn && side === 'assistant' ? (docked ? docked + DOCK_GAP : assistantWidth + 12) : 0}/>
+      <MainBar compact={compact} phone={phone} whoButton={whoButton} assistantButton={assistantButton} chartTools={menuTools} folded={barsHidden} onHide={() => hideBars(true)} onShow={() => hideBars(false)} guest={!!me.guest} familyName={familyName} present={present} navRef={nav} side={side} draftOps={draftOps} searchOpen={search} settingsOpen={settings} onSearch={openSearch} onSide={(next) => { setSearch(false); setSettings(false); if (next && window.innerWidth < NARROW) { focus(null); setMapCard(false) } setSide(next); setPath(null) }} onSettings={() => openSettings()} />
+      <main id="chart" data-opening={drawn ? undefined : ''} aria-label={t('Family chart')}>
+      {mapOn ? <MapScreen opened={opened} card={panelOpen} onCard={setMapCard} sideOpen={!!side} root={scope.scope === 'all' ? null : scope.rootId} /> : <>
+      {!come('all') ? <div className="canvas" {...ground} /> : <GraphCanvas ref={canvas} opening={!drawn} calm={opened} onOpened={onChartHere} scope={chartScope} pathIds={path} groupIds={groupIds} panelOpen={panelOpen} leftInset={!fullChat && aiOn && side === 'assistant' ? (docked ? docked + DOCK_GAP : assistantWidth + 12) : 0}/>}
 
       </>}
       </main>
-      <ViewTools phone={vw <= 640} map={mapOn} onChange={showMap} onZoom={zoomView} folded={barsHidden} card={panelOpen} />
-      {!compact && (!mapOn || aiOn) && <BottomRow left={barsLeft} onMap={mapOn}>
-        {assistantButton}
-        {chartTools}
-      </BottomRow>}
-      {!mapOn && !barsHidden && <GenogramLegend />}
+      {come('tools') && <ViewTools phone={vw <= 640} map={mapOn} onChange={showMap} onZoom={zoomView} folded={barsHidden} />}
+      {come('tools') && !compact && (!mapOn || aiOn) && <BottomRow left={barsLeft} onMap={mapOn} assistant={assistantButton} tools={chartTools} folded={barsHidden} />}
+      {/* After the rail it stands beside, so it is placed once. */}
+      {come('all') && !mapOn && !barsHidden && <GenogramLegend />}
 
       {!ctx.graph.persons.length && ctx.canEdit && (
         <div className="fixed inset-0 grid place-items-center pointer-events-none">
           <div className="flex flex-col items-stretch gap-2.5">
-            <Button variant="ghost" size="lg" leading={UserPlus} className="float pointer-events-auto h-12 gap-2 px-5 font-serif text-base font-normal" aria-haspopup="dialog" aria-expanded={!!quick} onClick={() => setQuick({ type: null, to: null })}>{t('First person in the archive')}</Button>
-            <Button variant="ghost" size="lg" leading={FileUp} className="float pointer-events-auto h-12 gap-2 px-5 font-serif text-base font-normal" aria-haspopup="dialog" aria-expanded={importing} onClick={() => { setDropped(null); setImporting(true) }}>{t('Load a family tree file')}</Button>
+            <Button variant="ghost" size="lg" leading={UserPlus} className="float pointer-events-auto h-12 gap-2 px-5 font-serif text-base font-normal" aria-haspopup="dialog" aria-expanded={!!quick} data-warm="add" onClick={() => setQuick({ type: null, to: null })}>{t('First person in the archive')}</Button>
+            <Button variant="ghost" size="lg" leading={FileUp} className="float pointer-events-auto h-12 gap-2 px-5 font-serif text-base font-normal" aria-haspopup="dialog" aria-expanded={importing} data-warm="import" onClick={() => { setDropped(null); setImporting(true) }}>{t('Load a family tree file')}</Button>
             <p className="text-center text-xs text-ink-faint">{t('GEDCOM, Gramps, Excel, CSV or text. You can also drop a file here.')}</p>
           </div>
         </div>
@@ -556,7 +575,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
         setQuick(null)
         if (!id) return
         // Stands where the chart was pressed: along the row by its x, and in the generation row that was nearest.
-        if (at) void scope.pin(id, at.x).then(() => scope.pin(`row:${id}`, at.rank)).catch(() => {})
+        if (at) void scope.pin(id, at.x, { quiet: true }).then(() => scope.pin(`row:${id}`, at.rank, { quiet: true })).catch(() => {})
         // On the chart, a relation changes the family around the person it was made for.
         if (!quick.to || mapOn) focus(id)
       }} />}
@@ -569,7 +588,7 @@ export function FamilyApp({ me, lang, archiveLang, dateFormats, familyName, prov
       <ConfirmDialog open={!!confirmState} title={confirmState?.text} note={confirmState?.note} action={confirmState?.action ?? ''} cancel={t('Cancel')} tone={confirmState?.plain ? 'plain' : 'danger'} onAnswer={(yes) => { confirmState?.resolve(yes); setConfirm(null) }} />
       {/* Relationship lines (genogram ties): the one editor the card, the chart's bars and an Alt-drag open. */}
       <TieEditorHost />
-      <LinkPanelHost />
+      <LinkPanelHost />{CHART_LOOK && <LookHost />}
       {settings && <SettingsDialog open initial={settingsAt} browserDemo={browserDemo} onOpenChange={setSettings} familyName={familyName} providers={providers} onText={() => setTextOpen(true)} />}
       </div>
       </Presence.Provider>

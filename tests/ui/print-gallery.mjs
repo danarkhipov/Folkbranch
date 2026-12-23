@@ -3,28 +3,23 @@
 // the block of key and chart, the key close to the chart and lined up with its edge, nothing outside the page.
 import { browser, finish, ok, open, O, SHOTS, sleep } from './lib.mjs'
 import path from 'node:path'
+import { choose, drawn, segment, state } from './print-window.mjs'
 const br = await browser()
 const { page } = await open(br, { width: 1440, height: 1000 }, { lang: 'en' })
 await page.goto(O); await page.locator('.pcard').first().waitFor({ timeout: 90000 }); await sleep(2500)
 await page.getByRole('button', { name: 'Print or picture' }).first().click()
 const d = page.getByRole('dialog'); await d.waitFor(); await sleep(2000)
 const big = parseInt((await d.innerText()).match(/(\d+) people/)?.[1] ?? '0', 10) >= 250
-const choose = async (label, option) => { await d.getByRole('combobox', { name: label, exact: true }).click(); await page.getByRole('option', { name: option, exact: true }).click(); await sleep(350) }
-const geo = () => page.evaluate(() => {
-  const svg = document.querySelector('svg[data-print=preview]'), r = (el) => { if (!el) return null; const q = el.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom } }
-  const cards = [...svg.querySelectorAll('[data-print=chart] rect')].map(r)
-  const chart = cards.reduce((a, c) => ({ l: Math.min(a.l, c.l), t: Math.min(a.t, c.t), r: Math.max(a.r, c.r), b: Math.max(a.b, c.b) }), { l: 1e9, t: 1e9, r: -1e9, b: -1e9 })
-  return { page: r(svg.querySelector('[data-print=page]')), area: r(svg.querySelector('[data-print=area]')), box: r(svg.querySelector('[data-print=legend] [data-legend-box]')), chart, cards, svg: r(svg) }
-})
-const shotPreview = async (name) => { const b = await page.locator('svg[data-print=preview]').boundingBox(); await page.screenshot({ path: path.join(SHOTS, `gallery-${name}.png`), clip: { x: b.x, y: b.y, width: b.width, height: b.height } }) }
+const geo = () => state(page)
+const shotPreview = async (name) => { await drawn(page); await page.locator('[data-print=preview]').screenshot({ path: path.join(SHOTS, `gallery-${name}.png`) }) }
 const apartRect = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5
 
 const cases = big ? [['A2', ['Landscape', 'Portrait']]] : [['A4', ['Landscape', 'Portrait']], ['A3', ['Landscape', 'Portrait']]]
-await choose('Legend', 'Automatic')
+await choose(page, 'Legend', 'Automatic')
 for (const [paper, orients] of cases) {
-  await choose('Paper', new RegExp(`^${paper},`))
+  await choose(page, 'Paper', new RegExp(`^${paper} ·`))
   for (const orientation of orients) {
-    await choose('Orientation', orientation)
+    await segment(page, 'Orientation', orientation)
     for (const place of ['Automatic', 'Left', 'Right', 'Top', 'Bottom', 'In a free corner']) {
       await d.getByRole('combobox', { name: 'Legend', exact: true }).click()
       const opt = page.getByRole('option', { name: place, exact: true })
@@ -32,8 +27,7 @@ for (const [paper, orients] of cases) {
       await opt.click(); await sleep(450)
       const g = await geo()
       const tag = `${big ? 'big' : 'demo'}-${paper}-${orientation}-${place.replace(/ /g, '-')}`
-      const pw = g.page.r - g.page.l, ph = g.page.b - g.page.t, unit = pw / (paper === 'A2' ? 1 : 1)
-      void unit
+      const pw = g.page.r - g.page.l, ph = g.page.b - g.page.t
       const inside = g.chart.l >= g.page.l - 1 && g.chart.r <= g.page.r + 1 && g.chart.t >= g.page.t - 1 && g.chart.b <= g.page.b + 1 && (!g.box || (g.box.l >= g.page.l - 1 && g.box.r <= g.page.r + 1 && g.box.t >= g.page.t - 1 && g.box.b <= g.page.b + 1))
       ok(`${tag}: everything inside the page`, inside)
       if (g.box && place !== 'In a free corner') {
@@ -42,7 +36,7 @@ for (const [paper, orients] of cases) {
         const mL = blk.l - g.page.l, mR = g.page.r - blk.r, mT = blk.t - g.page.t, mB = g.page.b - blk.b
         ok(`${tag}: the key and chart are apart, and the block is centred on the page (${[mL, mR, mT, mB].map((v) => Math.round(v)).join('/')})`, apartRect(g.box, g.chart) && (Math.abs(mL - mR) <= pw * 0.02 || Math.abs(mT - mB) <= ph * 0.02 || mL < pw * 0.15 && mR < pw * 0.15))
         const gap = Math.max(0, g.box.l >= g.chart.r - 0.5 ? g.box.l - g.chart.r : g.chart.l >= g.box.r - 0.5 ? g.chart.l - g.box.r : g.box.t >= g.chart.b - 0.5 ? g.box.t - g.chart.b : g.chart.t - g.box.b)
-        ok(`${tag}: the key is close to the chart (gap ${Math.round(gap)} px)`, gap <= Math.max(pw, ph) * 0.06)
+        ok(`${tag}: the key is close to the chart (gap ${Math.round(gap)} pt)`, gap <= Math.max(pw, ph) * 0.06)
       }
       if (paper === 'A3' || big || (paper === 'A4' && orientation === 'Landscape')) await shotPreview(tag)
     }
@@ -50,13 +44,13 @@ for (const [paper, orients] of cases) {
 }
 if (!big) {
   // A tiny tree on A5.
-  await choose('What to include', "A person's close family"); await sleep(800)
-  await choose('Paper', /^A5,/)
-  for (const orientation of ['Portrait', 'Landscape']) { await choose('Orientation', orientation); await choose('Legend', 'Automatic'); const g = await geo(); ok(`tiny A5 ${orientation}: inside the page`, g.chart.l >= g.page.l - 1 && g.chart.r <= g.page.r + 1 && (!g.box || (g.box.r <= g.page.r + 1 && g.box.b <= g.page.b + 1))); await shotPreview(`tiny-A5-${orientation}`) }
+  await segment(page, 'What to include', "A person's branch"); await segment(page, 'Which way', 'Ancestors')
+  await choose(page, 'Paper', /^A5 ·/)
+  for (const orientation of ['Portrait', 'Landscape']) { await segment(page, 'Orientation', orientation); await choose(page, 'Legend', 'Automatic'); const g = await geo(); ok(`tiny A5 ${orientation}: inside the page`, g.chart.l >= g.page.l - 1 && g.chart.r <= g.page.r + 1 && (!g.box || (g.box.r <= g.page.r + 1 && g.box.b <= g.page.b + 1))); await shotPreview(`tiny-A5-${orientation}`) }
   // Title block and margins.
-  await choose('Orientation', 'Landscape')
+  await segment(page, 'Orientation', 'Landscape')
   await d.getByRole('checkbox', { name: /Title block/ }).check(); await sleep(400)
-  ok('title block: shown in the preview, above the chart', (await page.locator('svg[data-print=preview] [data-print=title]').count()) === 1)
+  ok('title block: on the page', (await geo()).title)
   await shotPreview('tiny-A5-title')
 }
 await br.close()

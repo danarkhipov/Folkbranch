@@ -14,13 +14,18 @@ import { PersonPopover } from '../person-pickers'
 import { INVITE_ROLES, ROLES, roleHelp, roleName } from './roles'
 import { ActionButton, ActionIcon } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { NoAnswer, unanswered } from '@/components/ui/no-answer'
 
 export function Access() {
   const { t, me, byId, confirm: ask } = useApp()
   const origin = useLinkOrigin()
   const qc = useQueryClient()
-  const { data: users = [] } = useQuery({ queryKey: qk.users, queryFn: () => api<{ id: string; name: string; role: Role; personId: string | null }[]>('users') })
-  const { data: invites = [] } = useQuery({ queryKey: qk.invites, queryFn: () => api<{ id: string; name: string; role: Role }[]>('invites') })
+  const askedUsers = useQuery({ queryKey: qk.users, queryFn: () => api<{ id: string; name: string; role: Role; personId: string | null }[]>('users') })
+  const users = askedUsers.data ?? []
+  const askedInvites = useQuery({ queryKey: qk.invites, queryFn: () => api<{ id: string; name: string; role: Role }[]>('invites') })
+  const invites = askedInvites.data ?? []
+  // Both lists come in together: one after the other they pushed each other down the page.
+  const waiting = [askedUsers, askedInvites].find(unanswered)
   const [name, setName] = useState('')
   const [role, setRole] = useState<Role>('editor')
   const [personId, setPersonId] = useState<string | null>(null)
@@ -50,7 +55,7 @@ export function Access() {
         </form>
       </Section>
       <Section title={t('People with access')}>
-        <List>
+        {waiting ? <NoAnswer query={waiting} /> : <List>
           {users.map((u) => u.id === me.id
             ? <ListRow key={u.id} title={`${u.name} (${t('you')})`} meta={t(roleName[u.role])} />
             : <ListRow key={u.id} title={u.name} actions={<>
@@ -58,9 +63,9 @@ export function Access() {
               <Button size="sm" variant="secondary" title={t('New sign-in link')} data-hint={t('If they lost access or changed devices.')} onClick={() => makeLink({ name: u.name, role: u.role, userId: u.id })}><RefreshCw /> {t('New link')}</Button>
               <Button size="sm" icon variant="danger" title={t('Remove access')} aria-label={`${t('Remove access')}: ${u.name}`} data-hint={t('They can no longer sign in. Their edits stay.')} onClick={async () => { if (await ask(t('Remove access: {name}?').replace('{name}', () => u.name), t('Remove access'))) { await api(`users/${u.id}`, { method: 'DELETE' }); refresh() } }}><ActionIcon action="revoke" /></Button>
             </>} />)}
-        </List>
+        </List>}
       </Section>
-      {invites.length > 0 && (
+      {!waiting && invites.length > 0 && (
         <Section title={t('Invitations not used yet')}>
           <List>
             {invites.map((i) => <ListRow key={i.id} title={i.name} meta={t(roleName[i.role])} actions={<ActionButton action="revoke" size="sm" variant="secondary" tone={undefined} onClick={async () => { await api(`invites/${i.id}`, { method: 'DELETE' }); refresh() }}>{t('Cancel invitation')}</ActionButton>} />)}

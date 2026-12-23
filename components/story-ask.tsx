@@ -72,8 +72,8 @@ export function AskDialog({ person, preset, onClose }: { person: Person; preset?
   const about = personName(person)
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-md max-h-[calc(100dvh-32px)] overflow-auto">
-        <DialogTitle className="font-serif text-lg font-medium">{t('Ask to tell by a link')}</DialogTitle>
+      <DialogContent className="max-w-md max-h-[calc(var(--app-h)-32px)] overflow-auto">
+        <DialogTitle className="pr-9 font-serif text-lg font-medium">{t('Ask to tell by a link')}</DialogTitle>
         {link ? (
           <div className="flex flex-col gap-3">
             <p className="flex items-start gap-1.5 text-sm"><Check size={15} className="mt-0.5 flex-none" /> {t('The link is ready. Send it to the person: their story will appear on the card and wait for your review.')}</p>

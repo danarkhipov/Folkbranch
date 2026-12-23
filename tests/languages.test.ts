@@ -93,10 +93,11 @@ describe('GEDCOM and the assistant in Spanish and Catalan', () => {
     facts: [{ kind: 'Censo', date: '1930', place: '', note: '', source: '' }, { kind: 'Перепись', date: '1931', place: '', note: '', source: '' }, { kind: 'Census', date: '1932', place: '', note: '', source: '' }] }
   const file = (lang?: 'ru' | 'en' | 'es' | 'ca') => writeGedcom({ persons: [person], parentChild: [], unions: [] } as unknown as Graph, { hideLiving: false, source: 'Folkbranch', ...(lang ? { lang } : {}) })
 
-  it('writes a Russian or English archive\'s file exactly as before: no LANG, the same lines', () => {
+  it('writes Russian and English archives consistently with a submitter and no LANG', () => {
     expect(file('ru')).toBe(file())
     expect(file('en')).toBe(file())
-    expect(file().split('\n').slice(0, 7)).toEqual(['0 HEAD', '1 SOUR Folkbranch', '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8', '0 @I1@ INDI'])
+    expect(file().split('\n').slice(0, 8)).toEqual(['0 HEAD', '1 SOUR Folkbranch', '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8', '1 SUBM @U1@', '0 @U1@ SUBM'])
+    expect(file()).toContain('0 @I1@ INDI')
     expect(file('ru')).toContain('2 DATE (12 de marzo de 1890)')
     expect(file('ru')).toContain('1 EVEN\n2 TYPE Censo')
   })

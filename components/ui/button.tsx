@@ -35,7 +35,7 @@ const PAD_TIGHT: Record<ButtonSize, string> = { xs: "px-2", sm: "px-2.5", md: "p
 const PAD_PILL: Record<ButtonSize, string> = { xs: "px-3", sm: "px-3", md: "px-3", lg: "px-4" }
 
 const BASE = "inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-colors [&_svg]:pointer-events-none [&_svg]:shrink-0"
-const SOLID = "rounded-control font-medium gap-2 disabled:pointer-events-none disabled:opacity-40 aria-invalid:border-destructive"
+const SOLID = "rounded-control font-medium gap-2 disabled:pointer-events-none disabled:opacity-40 aria-disabled:cursor-default aria-disabled:opacity-40 aria-invalid:border-destructive"
 const SOLID_ICON = "[&_svg:not([class*='size-'])]:size-4"
 const SOLID_ICON_XS = "[&_svg:not([class*='size-'])]:size-3.5"
 

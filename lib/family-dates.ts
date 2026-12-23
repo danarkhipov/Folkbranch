@@ -51,16 +51,16 @@ export function comingDays(graph: Graph, today = new Date(), within = 60): Comin
 
 export type LifeKind = 'birth' | 'death' | 'union' | 'child' | 'fact'
 /** `place` is where it happened as written, '' when nobody wrote it, null when the event has no place of its own (a child's birth). */
-export interface LifeEvent { kind: LifeKind; date: string; year: number; age: number | null; title: string; note: string; otherId: string | null; place: string | null }
+export interface LifeEvent { factIndex?: number; kind: LifeKind; date: string; year: number; age: number | null; title: string; note: string; otherId: string | null; place: string | null }
 
 /** One life in order, from what the card and the family already say. Nothing here is stored or guessed. */
 export function lifeEvents(person: Person, graph: Graph): LifeEvent[] {
   const byId = new Map(graph.persons.map((p) => [p.id, p]))
   const born = yearOf(person.birthDate)
   const events: LifeEvent[] = []
-  const add = (kind: LifeKind, date: string, title: string, note = '', otherId: string | null = null, place: string | null = null) => {
+  const add = (kind: LifeKind, date: string, title: string, note = '', otherId: string | null = null, place: string | null = null, factIndex?: number) => {
     const year = yearOf(date)
-    if (year !== null) events.push({ kind, date, year, age: born !== null && year >= born && kind !== 'birth' ? year - born : null, title, note, otherId, place })
+    if (year !== null) events.push({ ...(factIndex === undefined ? {} : { factIndex }), kind, date, year, age: born !== null && year >= born && kind !== 'birth' ? year - born : null, title, note, otherId, place })
   }
   add('birth', person.birthDate, 'Birth', '', null, person.birthPlace)
   for (const u of graph.unions) {
@@ -73,7 +73,7 @@ export function lifeEvents(person: Person, graph: Graph): LifeEvent[] {
     const child = byId.get(l.childId)
     if (child && shown(child)) add('child', child.birthDate, 'Birth of a child', personName(child), child.id)
   }
-  for (const f of person.facts) add('fact', f.date, f.kind, f.note, null, f.place)
+  person.facts.forEach((f, i) => add('fact', f.date, f.kind, f.note, null, f.place, i))
   add('death', person.deathDate, 'Death', '', null, person.deathPlace)
   const order: Record<LifeKind, number> = { birth: 0, union: 1, child: 1, fact: 1, death: 2 }
   return events.sort((a, b) => a.year - b.year || order[a.kind] - order[b.kind])

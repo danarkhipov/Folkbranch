@@ -2,7 +2,7 @@
 // reload (offered, never put in silently), survives closing the card and switching pages (the queue goes on without the editor),
 // a closing tab sends what it has, a conflict between two windows keeps both versions, Ctrl/Cmd+Z works across saves, one burst of
 // typing is one history entry that can be taken back exactly, and a blank new page is not deleted once it has something in it.
-import { browser, faults, finish, ok, open, O, COOKIE, shot, sleep, textOf } from './lib.mjs'
+import { showPageList, browser, faults, finish, ok, open, O, COOKIE, shot, sleep, textOf } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -42,8 +42,7 @@ const MOD = process.platform === 'darwin' ? 'Meta' : 'Control'
 const END = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End'
 /** "New page" lives in the list of pages: the way there is the "All pages" button of a page. */
 const newPage = async (page) => {
-  const list = page.getByRole('button', { name: 'All pages', exact: true })
-  if (await list.isVisible()) { await list.click(); await sleep(500) }
+  if (!(await page.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   await page.getByRole('button', { name: 'New page' }).first().click({ timeout: 10000 })
 }
 const WIDE = { width: 914, height: 900 }, PHONE = { width: 390, height: 844 }
@@ -151,8 +150,7 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   await typeEnd(page, ' Unsaved on the parent.')
   await until(async () => (await kind(page)) === 'retrying', 5000)
   const goTo = async (title) => {
-    const back = page.getByRole('button', { name: 'All pages', exact: true })
-    if (await back.isVisible()) { await back.click(); await sleep(500) }
+    if (!(await page.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
     await page.getByRole('treeitem', { name: new RegExp(title) }).first().click()
     await sleep(900)
   }
@@ -278,7 +276,7 @@ for (const choice of ['keep', 'theirs']) {
 
 // ---- G. A blank new page is not kept - unless it has something in it ----------------------------------------------------------
 {
-  const s = await scenario('Root page.')
+  const s = await scenario('Root page.', { second: 'Child text.' })
   const { page } = await view(WIDE)
   await openPage(page, s)
   await newPage(page)
@@ -293,7 +291,7 @@ for (const choice of ['keep', 'theirs']) {
   await page.context().close()
 }
 {
-  const s = await scenario('Root page.')
+  const s = await scenario('Root page.', { second: 'Child text.' })
   const { page } = await view(WIDE)
   await openPage(page, s)
   await newPage(page)
@@ -320,9 +318,10 @@ for (const choice of ['keep', 'theirs']) {
   ok('H: after a reload the saved text is there, no draft is offered', (await shown(page)).includes('Still the same burst.') && (await page.locator('[data-draft-offer]').count()) === 0)
   await page.locator('aside.panel').getByRole('button', { name: 'More', exact: true }).first().click()
   await page.getByRole('menuitem', { name: 'Change history' }).first().click({ timeout: 8000 })
-  const row = page.locator('aside.panel').getByRole('button', { name: 'Roll back this change' }).first()
-  await row.waitFor({ timeout: 10000 })
-  await row.click({ force: true })
+  const row = page.locator('aside.panel [class~="group/row"]').first()
+  await row.hover({ timeout: 10000 })
+  await row.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Roll back this change', exact: true }).click()
   ok('H: the History panel brings back the text from before the burst, exactly', await until(async () => (await serverText(s.page.id)) === 'Original text of the page.', 8000), await serverText(s.page.id))
   await page.getByRole('tab', { name: 'Biography' }).click()
   await editor(page).waitFor({ timeout: 10000 })

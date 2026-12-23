@@ -1,7 +1,7 @@
 // Drawing a link on the chart: dropping a couple's dot on a child who has only one of them adds the other parent;
 // a child with a parent outside the couple is moved to the couple. A child's own handle dropped on a parent they already
 // have makes them that parent's only child; on the couple's dot, a child of both. Invented people only.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { openSettledChart, browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const call = async (path, json, method = 'POST') => {
   const r = await fetch(`${O}/api/v1/${path}`, { method, headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -73,7 +73,7 @@ const dragPlus = async (child, point) => {
   return { label, lit, done: async (name) => { await shot(page, name); await page.mouse.up(); await sleep(900) } }
 }
 const onCard = (id) => () => centre(`.pcard[data-person="${id}"] .card-main`)
-const onDot = () => centre(`.dot-group[data-union="${unionId}"] .dot`)
+const onDot = () => centre(`.dot-group[data-union="${unionId}"] .dot-hit`)
 await shot(page, 'chart-drag-before-one-parent')
 ok('Ilya has both parents before', (await parentsOf(ilya)).length === 2)
 const toPavel = await dragPlus(ilya, onCard(pavel))
@@ -144,7 +144,7 @@ await page.keyboard.press('Escape'); await sleep(400)
 const pan = async (...need) => {
   // Bring the child and what he is dropped on into the phone's view, as a person would by dragging the chart.
   await fit()
-  const sels = [ilya, ...need].map((x) => x === 'dot' ? `.dot-group[data-union="${unionId}"] .dot` : `.pcard[data-person="${x}"]`)
+  const sels = [ilya, ...need].map((x) => x === 'dot' ? `.dot-group[data-union="${unionId}"] .dot-hit` : `.pcard[data-person="${x}"]`)
   const boxes = () => Promise.all(sels.map((q) => page.locator(q).boundingBox({ timeout: 2000 })))
   const bounds = await boxes()
   if (bounds.some((b) => !b)) return false
@@ -160,7 +160,7 @@ ok('at 390 px a parent\'s card takes the drop', /only/.test(phoneOnly.label) && 
 await phoneOnly.done('chart-drag-phone-only')
 ok('Ilya is Pavel\'s only child link after the phone drag', (await parentsOf(ilya)).join() === pavel, (await parentsOf(ilya)).join())
 const reachable = await pan('dot')
-if (!reachable) { await shot(page, 'chart-drag-phone-stuck'); console.log(JSON.stringify(await Promise.all([`.pcard[data-person="${ilya}"]`, `.dot-group[data-union="${unionId}"] .dot`].map((q) => page.locator(q).first().boundingBox().catch(() => null))))) }
+if (!reachable) { await shot(page, 'chart-drag-phone-stuck'); console.log(JSON.stringify(await Promise.all([`.pcard[data-person="${ilya}"]`, `.dot-group[data-union="${unionId}"] .dot-hit`].map((q) => page.locator(q).first().boundingBox().catch(() => null))))) }
 ok('and the child and the couple\'s dot can be brought into view', reachable)
 const phoneDot = await dragPlus(ilya, onDot)
 const hit = await page.locator(`.dot-group[data-union="${unionId}"] .dot-hit`).boundingBox()
@@ -175,7 +175,7 @@ ok('and he is a child of both again', (await parentsOf(ilya)).join() === [pavel,
 // The Family tab links an unconnected person to a lower generation without losing their spot on screen.
 const anchor = await person('Anchor', 'F')
 await page.setViewportSize({ width: 1440, height: 900 })
-await page.goto(`${O}/?p=${anchor}`)
+await openSettledChart(page, `/?p=${anchor}`)
 const card = page.locator(`.pcard[data-person="${anchor}"]`)
 const panel = page.locator('.panel')
 await card.waitFor({ timeout: 30000 })

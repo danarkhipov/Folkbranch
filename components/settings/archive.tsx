@@ -1,4 +1,5 @@
 'use client'
+import { STATS_CONSENT } from '@/lib/release-flags'
 import { useState } from 'react'
 import { Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -6,7 +7,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
-import { LANGS, langLabel } from '@/lib/languages'
+import { LANGS, langOption } from '@/lib/languages'
 import { type Lang } from '@/lib/types'
 import { DateFormatChoice } from './date-format'
 import { StatsSettings } from './stats'
@@ -26,11 +27,11 @@ export function Archive({ familyName, lang }: { familyName: string; lang: Lang }
     <div className="flex min-w-0 max-w-md flex-col gap-7 text-sm">
       <div className="flex flex-col gap-3">
         <Field label={t('Family name')} hint={t('Everyone sees it in the top bar. It saves by itself.')}><Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name !== familyName && name && save({ familyName: name })} /></Field>
-        <Field label={t('Archive language')} hint={t('The archive\'s data language: dates, kinds of fact and the assistant\'s answers. Each person chooses their own interface language.')}><Select aria-label={t('Archive language')} value={lang} onChange={(language) => save({ language })} options={LANGS.map((l) => ({ value: l, label: langLabel(l) }))} /></Field>
+        <Field label={t('Archive language')} hint={t('The archive\'s data language: dates, kinds of fact and the assistant\'s answers. Each person chooses their own interface language.')}><Select aria-label={t('Archive language')} value={lang} onChange={(language) => save({ language })} options={LANGS.map(langOption)} /></Field>
         {saved && <p role="status" className="flex items-center gap-1 text-xs text-ink-soft"><Check size={13} /> {t('Saved')}</p>}
       </div>
       <DateFormatChoice />
-      <StatsSettings />
+      {STATS_CONSENT && <StatsSettings />}
     </div>
   )
 }

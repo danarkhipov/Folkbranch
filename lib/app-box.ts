@@ -11,6 +11,13 @@ const shell = () => (typeof document === 'undefined' ? null : document.getElemen
 export const appLeft = () => shell()?.getBoundingClientRect().left ?? 0
 /** The app's width. */
 export const appWidth = () => shell()?.clientWidth ?? (typeof innerWidth === 'number' ? innerWidth : 0)
+/** The app's height: what is seen of the window (--app-h). A place counted from the foot of the screen uses it, not `innerHeight`. */
+export const appHeight = () => shell()?.clientHeight || (typeof innerHeight === 'number' ? innerHeight : 0)
+let whole = 0
+/** Told by the one who measures the window (components/use-app-viewport.ts). */
+export const setWholeHeight = (px: number) => { whole = px }
+/** The app's height with the on-screen keyboard down, also while the app stands above the keyboard. */
+export const wholeHeight = () => whole || appHeight()
 /** The app's right edge, as a window x. */
 export const appRight = () => appLeft() + appWidth()
 /** A window x as the app's own, for a `position: fixed` thing inside the shell (the shell is its containing block). */

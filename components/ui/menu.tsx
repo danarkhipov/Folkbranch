@@ -5,6 +5,7 @@
 // with the kit's tokens: the surface of a popover (radius --r-lg, --sh-pop), items 36 px tall (44 under a finger), the action's
 // icon from the registry (actions.ts) in front, a shortcut at the end, the single focus ring drawn inside the list.
 // Radix gives the keyboard model: arrows, Home/End, typeahead, Escape returns focus to the trigger, outside click closes.
+import { ListHeader } from "./list-header"
 import * as React from "react"
 import { Check, ChevronRight, type LucideIcon } from "lucide-react"
 import { ContextMenu as ContextPrimitive, DropdownMenu as MenuPrimitive } from "radix-ui"
@@ -12,12 +13,14 @@ import { cn } from "@/lib/utils"
 import { ACTIONS, actionLabel, type Action } from "@/components/ui/actions"
 import { ICON, ICON_STROKE } from "@/lib/ui-tokens"
 import { Kbd } from "@/components/ui/kbd"
+import { FloatScope, useFloat, useFloatId, useOpenState } from "@/components/ui/float"
+import { type Float } from "@/lib/floats"
 
 const SURFACE =
   "z-50 min-w-[12rem] max-w-[min(20rem,calc(100vw-1rem))] overflow-x-hidden overflow-y-auto rounded-surface border border-border bg-popover p-1 text-sm text-popover-foreground shadow-pop outline-none " +
-  "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-100"
+  "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-100"
 const ITEM =
-  "relative flex min-h-(--h-md) w-full cursor-pointer select-none items-center gap-2 rounded-control px-2 text-left text-ink outline-none " +
+  "relative flex min-h-(--menu-row) w-full cursor-pointer select-none items-center gap-2 rounded-control px-2 text-left text-ink outline-none " +
   "focus-visible:outline-offset-[-2px] data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-45 " +
   "data-[tone=danger]:text-destructive pointer-coarse:min-h-(--h-touch) [&>svg]:flex-none [&>svg:not([data-tone])]:text-ink-soft data-[tone=danger]:[&>svg]:text-destructive"
 
@@ -48,15 +51,42 @@ function ItemInside({ action, icon, keys, hint, children }: ItemOwn & { children
 const toneOf = (action: Action | undefined, tone: "danger" | undefined) => tone ?? (action && "tone" in ACTIONS[action] && ACTIONS[action].tone === "danger" ? "danger" : undefined)
 
 // ---------------------------------------------------------------- dropdown menu
-const Menu = MenuPrimitive.Root
-const MenuTrigger = MenuPrimitive.Trigger
+const OwnMenu = React.createContext<{ node: Float; toggle: () => void } | null>(null)
+
+/** Not modal unless asked: a modal menu eats the press that closes it, so the next button would need a second press. */
+function Menu({ open: held, defaultOpen, onOpenChange, modal = false, ...props }: React.ComponentProps<typeof MenuPrimitive.Root>) {
+  const [open, setOpen] = useOpenState(held, defaultOpen, onOpenChange)
+  const node = useFloat(open, () => setOpen(false))
+  return <OwnMenu.Provider value={{ node, toggle: () => setOpen(!open) }}><FloatScope node={node}><MenuPrimitive.Root open={open} onOpenChange={setOpen} modal={modal} {...props} /></FloatScope></OwnMenu.Provider>
+}
+function MenuTrigger(props: React.ComponentProps<typeof MenuPrimitive.Trigger>) {
+  const menu = React.useContext(OwnMenu)
+  const defer = React.useRef(false)
+  // A bottom sheet can cover its own trigger. Open on click so lifting a finger cannot pick an item.
+  return <MenuPrimitive.Trigger data-float={useFloatId()} {...props}
+    onPointerDown={(e) => {
+      props.onPointerDown?.(e)
+      defer.current = !e.defaultPrevented && e.button === 0 && !e.ctrlKey && (e.pointerType === 'touch' || matchMedia('(pointer: coarse)').matches)
+      if (defer.current) e.preventDefault()
+    }}
+    onClick={(e) => {
+      props.onClick?.(e)
+      if (defer.current && e.detail > 0 && !e.defaultPrevented) menu?.toggle()
+      defer.current = false
+    }}
+  />
+}
 const MenuGroup = MenuPrimitive.Group
 const MenuRadioGroup = MenuPrimitive.RadioGroup
 
-function MenuContent({ className, sideOffset = 4, align = "end", ...props }: React.ComponentProps<typeof MenuPrimitive.Content>) {
+function MenuContent({ children, className, sideOffset = 4, align = "end", onCloseAutoFocus, ...props }: React.ComponentProps<typeof MenuPrimitive.Content>) {
+  const node = React.useContext(OwnMenu)?.node
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Content data-kit="menu" sideOffset={sideOffset} align={align} collisionPadding={8} className={cn(SURFACE, "max-h-(--radix-dropdown-menu-content-available-height)", className)} {...props} />
+      <MenuPrimitive.Content data-list-sheet="" data-kit="menu" data-float={node?.id} onCloseAutoFocus={(e) => { if (node?.dismissed) e.preventDefault(); else onCloseAutoFocus?.(e) }} sideOffset={sideOffset} align={align} collisionPadding={8} className={cn(SURFACE, "max-h-(--radix-dropdown-menu-content-available-height)", className)} {...props}>
+        <ListHeader title={props['aria-label'] ?? actionLabel('more')} close={() => node?.close()} />
+        {children}
+      </MenuPrimitive.Content>
     </MenuPrimitive.Portal>
   )
 }

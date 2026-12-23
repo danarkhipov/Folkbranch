@@ -7,6 +7,7 @@ import * as React from "react"
 import { AlertDialog as AlertPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { WindowFloat } from "@/components/ui/float"
 
 const AlertDialog = AlertPrimitive.Root
 
@@ -17,12 +18,13 @@ function AlertDialogContent({ className, children, ...props }: React.ComponentPr
       <AlertPrimitive.Content
         data-kit="alert-dialog"
         className={cn(
-          "fixed top-[50%] left-[calc(var(--dock-w,0px)+var(--app-w)/2)] z-50 grid w-full max-w-[calc(var(--app-w)-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-100 sm:max-w-sm",
+          "fixed top-[50%] left-[calc(var(--dock-w,0px)+var(--app-w)/2)] z-50 grid w-full grid-cols-1 max-h-[calc(var(--app-h)-1rem)] overflow-y-auto max-w-[calc(var(--app-w)-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-100 sm:max-w-sm",
           className,
         )}
         {...props}
       >
         {children}
+        <WindowFloat ask />
       </AlertPrimitive.Content>
     </AlertPrimitive.Portal>
   )

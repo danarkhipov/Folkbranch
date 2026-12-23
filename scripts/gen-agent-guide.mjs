@@ -7,8 +7,18 @@ import { fileURLToPath } from 'node:url'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 // The Docker build context leaves docs/ out: the generated file is committed, and is what ships.
 const source = path.join(root, 'docs/AGENT_GUIDE.md')
-if (!fs.existsSync(source)) process.exit(0)
-const text = fs.readFileSync(source, 'utf8')
+function read(file) {
+  try { return fs.readFileSync(file, 'utf8') } catch (e) { if (e.code !== 'ENOENT') throw e }
+}
+const text = read(source)
+if (text === undefined) process.exit(0)
 const out = `// Generated from docs/AGENT_GUIDE.md by scripts/gen-agent-guide.mjs: edit the guide, not this file.\nexport const AGENT_GUIDE = ${JSON.stringify(text)}\n`
 const file = path.join(root, 'lib/ops/agent-guide-text.ts')
-if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== out) fs.writeFileSync(file, out)
+if (read(file) !== out) {
+  const dir = fs.mkdtempSync(path.join(path.dirname(file), '.guide-'))
+  try {
+    const next = path.join(dir, 'guide')
+    fs.writeFileSync(next, out, { flag: 'wx' })
+    fs.renameSync(next, file)
+  } finally { fs.rmSync(dir, { recursive: true, force: true }) }
+}

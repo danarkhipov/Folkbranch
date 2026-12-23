@@ -32,7 +32,7 @@ The `main` and `develop` rulesets require these checks. Each check guards the pa
 | Check | Guards |
 |---|---|
 | `test` | Types and ESLint, unit tests (vitest), `pnpm audit --audit-level high`, import cycles |
-| `ui` | Browser checks on a production build. Uploads the `ui-screenshots` artifact, kept 14 days |
+| `ui` | Browser checks on a production build. Aggregates the three `ui-shard` jobs, each with a screenshot artifact, kept 14 days |
 | `authorship` | No commit names an AI assistant as author or co-author |
 | `dependency-review` | No added dependency with a known vulnerability; no SSPL or BUSL licence |
 | `workflows` | Workflow files pass actionlint |
@@ -44,7 +44,7 @@ The `main` and `develop` rulesets require these checks. Each check guards the pa
 
 ## Reviewing a pull request
 
-1. Open the pull request's `ui` run and download the `ui-screenshots` artifact. It is kept for 14 days, so review within that time.
+1. Open the pull request's `ui-shard` runs and download the `ui-screenshots-*` artifacts. It is kept for 14 days, so review within that time.
 2. Read the before and after screenshots (laptop and phone) in the pull request, and compare them with the artifact.
 3. Read the Speed section. For a screen with many items, the author should say how it was checked on a large family.
 4. Read the `CHANGELOG.md` line under **Unreleased**. It should describe what people can do now, not which file changed.
@@ -55,7 +55,18 @@ The `main` and `develop` rulesets require these checks. Each check guards the pa
 
 ## Updating pinned actions
 
-Third-party actions are pinned to a full commit SHA, with the version in a comment next to it. Dependabot proposes updates for actions, npm and Docker once a month, into `develop`.
+Third-party actions are pinned to a full commit SHA, with the version in a comment next to it. Dependabot checks npm every day at 04:17 UTC and Actions and Docker weekly, targeting `develop`. Version updates wait three days after release. npm patches and minors share one PR. Security updates still target `main` independently.
+
+After CI succeeds, the auto-merge workflow checks the signed Dependabot commit for every update type and enables squash auto-merge only for patches and minors. Enable **Allow auto-merge** under Settings → General. Keep the required checks and code-owner review. An owner must still approve each PR under the current rules. The workflow never approves changes or bypasses protection.
+
+The daily audit runs on the default branch at 03:37 UTC, including weekends. High or critical findings reopen or update one issue assigned to danarkhipov. Check the failed run for registry errors. For email, watch the repository, enable Dependabot email alerts and enable email for participating notifications. Apply these settings as the intended recipient or repository administrator as appropriate.
+
+```sh
+gh repo edit danarkhipov/Folkbranch --enable-auto-merge
+gh api --method PUT repos/danarkhipov/Folkbranch/subscription -F subscribed=true
+```
+
+The workflows request write access to issues for reporting and to contents and pull requests for merging. The repository default can stay read-only. Both workflows and the Dependabot configuration must reach the default branch to take effect.
 
 For each Dependabot pull request that updates an action:
 
@@ -87,8 +98,6 @@ Replace `OWNER` and `REPO` with the repository's owner and name. `protection.jso
 ## Audit exceptions
 
 `pnpm.auditConfig.ignoreGhsas` in `package.json` lists advisories that `pnpm audit` skips. Keep it empty when possible. An entry needs a reason here and a removal condition.
-
-- `GHSA-fc5q-39xc-vjpf` (picomatch ReDoS, 17 Nov 2026): no patched version exists. The package is reached only through `better-auth` → `vitest` → `vite`, test tooling that the running app never loads. Remove the entry when picomatch publishes a fix above 4.0.7 and the lockfile takes it.
 
 ## The face of the project: README pictures, About text and social preview
 

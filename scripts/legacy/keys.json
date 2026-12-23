@@ -1,4 +1,6 @@
 [
+ ["Изменить источник", "Edit a source", "Edit a source"],
+ ["Меняет источник", "Editing a source", "Editing a source"],
  ["Смотрит значки генограммы", "Looking at genogram markers", "Looking at genogram markers"],
  ["Поставить значок генограммы", "Add a genogram marker", "Add a genogram marker"],
  ["Снять значок генограммы", "Remove a genogram marker", "Remove a genogram marker"],
@@ -1429,7 +1431,7 @@
   "Faces and voice on this device"
  ],
  [
-  "Это не файл настроек ИИ приложения",
+  "Это не файл настроек AI приложения",
   "This is not an AI settings file of the app",
   "This is not an AI settings file of the app"
  ],
@@ -1439,7 +1441,7 @@
   "What is connected"
  ],
  [
-  "Четыре места, где живёт ИИ. Нажмите на строку, чтобы изменить.",
+  "Четыре места, где живёт AI. Нажмите на строку, чтобы изменить.",
   "The four places where the AI lives. Press a line to change it.",
   "The four places where the AI lives. Press a line to change it."
  ],
@@ -1509,7 +1511,7 @@
   "There is nothing to change in the file."
  ],
  [
-  "ИИ и модели",
+  "AI и модели",
   "AI and models",
   "AI and models"
  ],
@@ -4729,7 +4731,7 @@
   "Sign out"
  ],
  [
-  "ИИ",
+  "AI",
   "AI",
   "AI"
  ],
@@ -7979,7 +7981,7 @@
   "Add a provider"
  ],
  [
-  "ИИ работает только на устройствах",
+  "AI работает только на устройствах",
   "AI runs on devices only",
   "AI runs on devices only"
  ],
@@ -7989,12 +7991,12 @@
   "Usage"
  ],
  [
-  "Использование, функции ИИ, провайдеры и MCP-сервер архива.",
+  "Использование, функции AI, провайдеры и MCP-сервер архива.",
   "Usage, AI features, providers and the archive's MCP server.",
   "Usage, AI features, providers and the archive's MCP server."
  ],
  [
-  "Конфигурация ИИ",
+  "Конфигурация AI",
   "AI configuration",
   "AI configuration"
  ],
@@ -8029,7 +8031,7 @@
   "Create an access token"
  ],
  [
-  "Функции ИИ",
+  "Функции AI",
   "AI features",
   "AI features"
  ],
@@ -8099,7 +8101,7 @@
   "Where everything is kept"
  ],
  [
-  "Люди, связи, биографии, фото, рассказы и история хранятся на вашем сервере, в папке данных. Наружу они уходят только в сервис ИИ, который вы подключили, и только то, что он читает.",
+  "Люди, связи, биографии, фото, рассказы и история хранятся на вашем сервере, в папке данных. Наружу они уходят только в сервис AI, который вы подключили, и только то, что он читает.",
   "People, links, biographies, photos, stories and history are kept on your server, in the data folder. They leave it only for the AI service you connected, and only what it reads.",
   "People, links, biographies, photos, stories and history are kept on your server, in the data folder. They leave it only for the AI service you connected, and only what it reads."
  ],
@@ -8144,7 +8146,7 @@
   "Kept in the database on the server, keys encrypted. Changes to settings are not in the history: the daily copies keep them. Keys are not in the full archive copy."
  ],
  [
-  "Расход ИИ",
+  "Расход AI",
   "AI usage",
   "AI usage"
  ],
@@ -8164,7 +8166,7 @@
   "The archive keeps working as it is. If a service removes the assistant or speech model, the app picks another tested one by itself (except a model set in the server settings). Changes in face services or sign-in methods may need an update. Services change their terms and prices over time: see their pages. Updating from the app first makes a copy of the database."
  ],
  [
-  "Все люди, биографии, фото и история в одном файле. Храните его как семейные документы: в нём есть данные живых родственников. Ключи к сервисам ИИ и способам входа в копию не входят: после восстановления их добавляют заново.",
+  "Все люди, биографии, фото и история в одном файле. Храните его как семейные документы: в нём есть данные живых родственников. Ключи к сервисам AI и способам входа в копию не входят: после восстановления их добавляют заново.",
   "All people, biographies, photos and history in one file. Keep it like family papers: it holds data of living relatives. Keys to AI services and sign-in methods are not in it: add them again after a restore.",
   "All people, biographies, photos and history in one file. Keep it like family papers: it holds data of living relatives. Keys to AI services and sign-in methods are not in it: add them again after a restore."
  ],
@@ -8494,7 +8496,7 @@
   "The key will be removed from the archive: to bring it back, paste it again."
  ],
  [
-  "Ключ останется в списке провайдеров на странице ИИ: там сервис можно выбрать снова, не вставляя ключ.",
+  "Ключ останется в списке провайдеров на странице AI: там сервис можно выбрать снова, не вставляя ключ.",
   "The key stays in the list of providers on the AI page: the service can be picked there again without pasting the key.",
   "The key stays in the list of providers on the AI page: the service can be picked there again without pasting the key."
  ],
@@ -8534,7 +8536,7 @@
   "Disconnect the assistant from this service?"
  ],
  [
-  "Ключ останется в списке провайдеров на странице ИИ, и его можно будет выбрать снова.",
+  "Ключ останется в списке провайдеров на странице AI, и его можно будет выбрать снова.",
   "The key stays in the list of providers on the AI page, and can be picked again.",
   "The key stays in the list of providers on the AI page, and can be picked again."
  ],
@@ -8899,7 +8901,7 @@
   "What the assistant reads goes to the model's provider. Each conversation uses your API key."
  ],
  [
-  "На сервере не задан ключ ИИ-провайдера, без него ассистент не работает.",
+  "На сервере не задан ключ AI-провайдера, без него ассистент не работает.",
   "No AI provider key is set on the server, so the assistant cannot run.",
   "No AI provider key is set on the server, so the assistant cannot run."
  ],
@@ -9789,7 +9791,7 @@
   "Remove this edit"
  ],
  [
-  "ИИ-ассистент",
+  "AI-ассистент",
   "AI assistant",
   "AI assistant"
  ],
@@ -10329,7 +10331,7 @@
   "Main settings"
  ],
  [
-  "ИИ и интеграции",
+  "AI и интеграции",
   "AI and integrations",
   "AI and integrations"
  ],
@@ -11029,7 +11031,7 @@
   "If off, faces stay on the device and are read by the model below."
  ],
  [
-  "Пять мест, где живёт ИИ. Нажмите на строку, чтобы изменить.",
+  "Пять мест, где живёт AI. Нажмите на строку, чтобы изменить.",
   "Five places where the AI lives. Tap a row to change it.",
   "Five places where the AI lives. Tap a row to change it."
  ],

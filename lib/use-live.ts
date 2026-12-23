@@ -7,7 +7,7 @@ import { sawServer } from './sync/version'
 export interface Present { id: string; name: string; focusId: string | null }
 
 /** What a change elsewhere can touch. An open page's text is read again too: its editor never replaces what is typed in it, and settles the rest by itself. */
-const FRESH = ['page', 'graph', 'history', 'gaps', 'pages', 'media', 'proposals', 'views', 'stories', 'story-requests', 'chronicle', 'chronicle-shape', 'marker-kinds', 'genogram']
+const FRESH = ['page', 'graph', 'history', 'gaps', 'pages', 'media', 'proposals', 'views', 'stories', 'story-requests', 'chronicle', 'chronicle-shape', 'marker-kinds', 'genogram', 'chart-look']
 const RETRY_MS = 2000
 const MAX_RETRY_MS = 60_000
 const SPREAD_MS = 3000

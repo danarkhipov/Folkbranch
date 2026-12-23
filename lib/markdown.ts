@@ -6,6 +6,7 @@ type Block = Record<string, any>
 const STYLE: [string, string][] = [['bold', '**'], ['italic', '*'], ['code', '`']]
 
 function inlineToMd(content: unknown): string {
+  if (typeof content === 'string') return content
   if (!Array.isArray(content)) return ''
   return (content as Inline[]).map((c) => {
     if (c.type === 'mention') return `[@${c.props?.label ?? ''}](person:${c.props?.personId ?? ''})`
@@ -27,7 +28,8 @@ export function blocksToMarkdown(blocks: Block[], indent = '', titleOf?: (pageId
     n = b.type === 'numberedListItem' ? n + 1 : 0
     const text = inlineToMd(b.content)
     if (b.type === 'heading') out.push(`${indent}${'#'.repeat(b.props?.level ?? 1)} ${text}`)
-    else if (b.type === 'bulletListItem') out.push(`${indent}- ${text}`)
+    else if (b.type === 'codeBlock') out.push(indent + '```' + (b.props?.language ?? ''), text, indent + '```')
+    else if (b.type === 'toggleListItem' || b.type === 'bulletListItem') out.push(`${indent}- ${text}`)
     else if (b.type === 'checkListItem') out.push(`${indent}- [${b.props?.checked ? 'x' : ' '}] ${text}`)
     else if (b.type === 'numberedListItem') out.push(`${indent}${n}. ${text}`)
     else if (b.type === 'quote') out.push(`${indent}> ${text}`)

@@ -146,7 +146,7 @@ describe('the key is small and the chart keeps the room', () => {
     }
   })
   it('automatically places the key beneath wide trees and to the right of tall trees', () => {
-    for (const [w, h, side] of [[2000, 600, 'bottom'], [600, 2000, 'right']] as const) {
+    for (const [w, h, side] of [[2000, 600, 'bottom'], [1200, 1000, 'bottom'], [600, 2000, 'right'], [1000, 1200, 'right']] as const) {
       const result = planPicture({ layout: chart(w, h, 2, 2), persons: new Map(), model: MODELS.tiny, placement: 'auto', legendSize: 'small', measure })
       expect(result.placement).toBe(side)
       const box = result.legendBox!
@@ -164,10 +164,28 @@ describe('the key is small and the chart keeps the room', () => {
     expect(one.columns).toBe(1)
     expect(packLegend({ blocks: [] }, { size: 7, fit: 'height', limit: 100, measure })).toBeNull()
   })
-  it('gives a group a heading only when the key is long and the group has more than one row', () => {
+  it('gives every group a heading when the key is long, a group of one row too, and none when it is short', () => {
     const texts = (m: LegendModel) => packLegend(m, { size: 8, fit: 'height', limit: 900, measure })!.ops.flatMap((op) => (op.k === 'text' ? [op.text] : []))
     expect(texts(model(3, 1, 2))).not.toContain('CATEGORY 0')
     expect(texts(model(13, 2, 2))).toContain('CATEGORY 0')
-    expect(texts(model(13, 4, 1))).not.toContain('CATEGORY 0')
+    expect(texts(model(13, 4, 1))).toEqual(expect.arrayContaining(['CATEGORY 0', 'CATEGORY 3']))
+  })
+})
+
+describe('a group of the key never starts at the foot of a column', () => {
+  it('keeps every heading with its first row, with long and short names at any height', () => {
+    const long = 'A longer marker name that wraps onto two lines here'
+    const orphans: string[] = []
+    for (const groups of [2, 5, 13]) for (let limit = 80; limit <= 900; limit += 3) {
+      const many: LegendModel = { blocks: Array.from({ length: groups }, (_, c) => ({ title: `Group ${c}`, items: Array.from({ length: 8 }, (_, i) => ({ label: (c + i) % 3 === 0 ? long : `Marker ${c}-${i}`, mark: { marker: mark } })) })) }
+      const laid = packLegend(many, { size: 10, fit: 'height', limit, measure })!
+      laid.ops.forEach((op, i) => {
+        if (op.k !== 'text' || op.face !== 'bold') return
+        const row = laid.ops.slice(i + 1).find((o) => o.k === 'marker')!
+        // The row after a heading sits under it, not at the top of the next column.
+        if (row.k === 'marker' && row.y <= op.y) orphans.push(`${groups} groups, ${limit}: ${op.text}`)
+      })
+    }
+    expect(orphans).toEqual([])
   })
 })

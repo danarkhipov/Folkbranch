@@ -192,7 +192,7 @@ for (const [name, size] of [['914', W914], ['390', SIZES['phone-390']]]) {
   const g = await sheet.evaluate((el, rowSel) => {
     const list = el.querySelector('.overflow-auto'), lr = list.getBoundingClientRect()
     const rows = [...el.querySelectorAll(rowSel)]
-    const text = rows.map((r) => r.querySelector('p')?.getBoundingClientRect().width ?? 0)
+    const text = rows.map((r) => r.querySelector(':scope > .flex-1')?.getBoundingClientRect().width ?? 0)
     const sr = el.getBoundingClientRect()
     return { list: Math.round(lr.width), sheet: Math.round(sr.width), rows: rows.length, narrowest: Math.round(Math.min(...text)), past: rows.filter((r) => r.getBoundingClientRect().right > lr.right + 1).length, side: list.scrollWidth - list.clientWidth, inside: sr.left >= 0 && sr.right <= innerWidth && sr.top >= 0 && sr.bottom <= innerHeight, listH: Math.round(lr.height) }
   }, rowSel)
@@ -200,14 +200,14 @@ for (const [name, size] of [['914', W914], ['390', SIZES['phone-390']]]) {
   ok(`${name}: the entries' text is not squeezed by the buttons beside it (at least 60% of the list)`, g.narrowest >= g.list * 0.6, JSON.stringify(g))
   ok(`${name}: nothing runs past the list, no sideways scroll`, g.past === 0 && g.side <= 1 && (await sideScroll(page)) <= 1, JSON.stringify(g))
   await shot(page, `gaps-history-${name}`)
+  const more = sheet.locator(rowSel).getByRole('button', { name: 'More', exact: true }).first()
+  await more.click()
+  const undo = page.getByRole('menuitem', { name: 'Roll back this change', exact: true })
+  await undo.waitFor({ timeout: 5000 })
   if (name === '914') {
     const hint = page.locator('#hint-box')
-    const undo = sheet.getByRole('button', { name: 'Roll back this change' }).first()
-    await undo.waitFor({ timeout: 5000 })
-    ok('914: a small button has a name, a title and a line of explanation', !!(await undo.getAttribute('aria-label')) && !!(await undo.getAttribute('title')) && /Puts things back/.test(await undo.getAttribute('data-hint')))
-    await sheet.locator(rowSel).first().hover()
-    const at = await undo.boundingBox()
-    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2)
+    ok('914: the action has a name, a title and a line of explanation', (await undo.innerText()).includes('Roll back this change') && !!(await undo.getAttribute('title')) && /Puts things back/.test(await undo.getAttribute('data-hint')))
+    await undo.hover()
     await hint.waitFor({ state: 'visible', timeout: 5000 })
     const said = await hint.innerText()
     ok('914: hovering it shows the tooltip: its name and what it does', /Roll back this change/.test(said) && /Puts things back as they were/.test(said), said)
@@ -219,26 +219,35 @@ for (const [name, size] of [['914', W914], ['390', SIZES['phone-390']]]) {
     await page.mouse.move(600, 500)
     await hint.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {})
     ok('914: it goes with the pointer', !(await hint.isVisible().catch(() => false)))
+    await page.keyboard.press('Escape')
+    await undo.waitFor({ state: 'detached' })
+    await more.evaluate((el) => el.focus())
+    await sleep(350)
     // From the keyboard: Tab from the search field to the first small button.
     await sheet.getByRole('searchbox').or(sheet.getByPlaceholder('Search the history')).first().focus()
     let reached = false
     for (let i = 0; i < 12 && !reached; i++) {
       await page.keyboard.press('Tab')
-      reached = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Roll back this change')
+      reached = await more.evaluate((el) => el === document.activeElement)
     }
     ok('914: Tab reaches the small button', reached)
-    await hint.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
+    await page.keyboard.press('Enter')
+    await undo.waitFor()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Home')
+    await hint.filter({ hasText: 'Roll back this change' }).waitFor({ state: 'visible', timeout: 5000 })
     ok('914: on focus the same tooltip shows', /Roll back this change/.test(await hint.innerText().catch(() => '')) && (await hint.isVisible().catch(() => false)))
     await shot(page, 'gaps-history-tooltip-focus')
-    await page.keyboard.press('Tab')
-    await sleep(300)
+    await page.keyboard.press('ArrowDown')
+    await hint.filter({ hasText: 'Roll back this change' }).waitFor({ state: 'hidden', timeout: 5000 })
     ok('914: moving on takes it away or changes it', !/Roll back this change/.test(await hint.innerText().catch(() => '')) || !(await hint.isVisible().catch(() => false)))
+    await page.keyboard.press('Escape')
     const close = sheet.getByRole('button', { name: 'Close' })
     await close.hover()
     await hint.waitFor({ state: 'visible', timeout: 5000 })
     ok('914: the sheet\'s Close button tells its name too', /Close/.test(await hint.innerText()))
   } else {
-    ok('390: on a touch screen the actions are words, not small icons', (await sheet.locator('button:visible', { hasText: /Roll back|Undo/i }).count()) >= 1)
+    ok('390: on a touch screen the actions are words, not small icons', (await undo.innerText()).includes('Roll back this change') && (await undo.boundingBox()).height >= 44)
   }
   ok(`${name}: no script errors`, errors.length === 0, errors.join(' | '))
   await ctx.close()
@@ -260,7 +269,7 @@ const loaderState = (page) => page.getByRole('dialog').locator('.fb-loader-inlin
   // First opening of the map in a browser that has never opened the app: its mark, slowly loaded, shows and ends.
   const { page, ctx, errors } = await open(br, W914)
   await ctx.addInitScript(() => {
-    const fb = (window.__map = { seen: 0, shown: 0, rest: null, role: null })
+    const fb = (window.__map = { seen: 0, shown: 0, role: null })
     const look = () => {
       const s = document.querySelector('.fb-loader-screen')
       if (s) {
@@ -268,7 +277,7 @@ const loaderState = (page) => page.getByRole('dialog').locator('.fb-loader-inlin
         const svg = s.querySelector('.fb-loader'), op = +getComputedStyle(svg).opacity
         if (op > 0.5) fb.shown++
         fb.role ??= s.getAttribute('role'); fb.label ??= s.getAttribute('aria-label')
-        if (s.classList.contains('leaving')) fb.rest ??= getComputedStyle(svg).transform
+        if (s.classList.contains('leaving')) fb.turning ??= svg.getAnimations().some((a) => a.animationName === 'fb-turn' && a.playState === 'running')
       } else if (fb.seen) fb.goneAt ??= performance.now()
       if (document.querySelector('.map-face')) fb.facesAt ??= performance.now()
       requestAnimationFrame(look)
@@ -286,7 +295,7 @@ const loaderState = (page) => page.getByRole('dialog').locator('.fb-loader-inlin
   const m = await page.evaluate(() => window.__map)
   ok('map loader: the first opening shows the mark, named «Loading», as a status', m.seen > 5 && m.role === 'status' && /Loading/.test(m.label ?? ''), JSON.stringify({ ...m, mid }))
   ok('map loader: the mark was really visible', m.shown > 3, JSON.stringify(m))
-  ok('map loader: it left at rest, not mid-turn', m.rest === 'none' || m.rest === null, String(m.rest))
+  ok('map loader: it went while it still turned, never standing still', m.turning !== false, String(m.turning))
   ok('map loader: then it is gone and the map is there', (await page.locator('.fb-loader-screen').count()) === 0 && (await page.locator('.map-face').count()) > 0)
   ok('map loader: no script errors', errors.length === 0, errors.join(' | '))
   await ctx.close()
@@ -300,6 +309,8 @@ const openSettingsOn = async (page, button) => {
   const dialog = page.getByRole('dialog')
   await dialog.waitFor()
   const nav = dialog.locator('.settings-item')
+  // The window's own file may still be on its way: its frame stands first.
+  await nav.first().waitFor()
   const n = await nav.count()
   for (let i = 0; i < n; i++) {
     if (await dialog.getByRole('button', { name: button }).count()) return dialog
@@ -319,14 +330,14 @@ const openSettingsOn = async (page, button) => {
     await dialog.getByRole('button', { name: 'Choose a file' }).click()
     const gedcom = '0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Loader /Probe/\n1 SEX M\n0 TRLR\n'
     await page.locator('[role=dialog] input[type=file]:not([webkitdirectory]):not([accept])').first().setInputFiles({ name: 'probe.ged', mimeType: 'text/plain', buffer: Buffer.from(gedcom) })
-    const reading = page.getByRole('dialog').getByText('Reading the file…')
+    const reading = page.getByRole('dialog').getByRole('status', { name: 'Reading the file…' })
     await reading.waitFor({ timeout: 5000 })
     await sleep(700)
     const st = await loaderState(page)
-    ok('import loader: «Reading the file…» stands beside a turning mark', !!st && st.role === 'status' && st.busy === 'true' && st.opacity > 0.9 && st.turning && /Reading the file/.test(st.text), JSON.stringify(st))
+    ok('import loader: «Reading the file…» names a turning mark', !!st && st.role === 'status' && st.busy === 'true' && st.opacity > 0.9 && st.turning && /Reading the file/.test(st.label), JSON.stringify(st))
     ok('import loader: the 34 px inline mark stays inside the window', st?.w === 34 && st.h === 34 && st.inside, JSON.stringify(st))
     await shot(page, 'gaps-loader-import')
-    await page.getByRole('dialog').getByText('Reading the file…').waitFor({ state: 'detached', timeout: 20000 })
+    await page.getByRole('dialog').getByRole('status', { name: 'Reading the file…' }).waitFor({ state: 'detached', timeout: 20000 })
     ok('import loader: when the file is read the mark is gone', (await page.locator('[role=dialog] .fb-loader-inline').count()) === 0)
   }
   ok('import loader: no script errors', errors.length === 0, errors.join(' | '))
@@ -350,10 +361,10 @@ const openSettingsOn = async (page, button) => {
   if (dialog) {
     await dialog.locator('input[type=file][accept*=zip]').setInputFiles({ name: 'copy.zip', mimeType: 'application/zip', buffer: Buffer.from('PK\u0003\u0004 not a real copy') })
     await dialog.getByRole('button', { name: 'Restore from this file' }).click()
-    ok('restore loader: the restart step appears', await waitFor(page, () => [...document.querySelectorAll('[role=dialog] .fb-loader-inline')].some((e) => /server is restarting/.test(e.textContent)), 15000))
+    ok('restore loader: the restart step appears', await waitFor(page, () => [...document.querySelectorAll('[role=dialog] .fb-loader-inline')].some((e) => /server is restarting/.test(e.getAttribute('aria-label'))), 15000))
     await sleep(700)
     const wait = await loaderState(page)
-    ok('restore loader: the restart step has the mark too, with its words', !!wait && /The copy is fine\. The server is restarting/.test(wait.text) && wait.turning && wait.opacity > 0.9, JSON.stringify(wait))
+    ok('restore loader: the restart step has the mark too, with its words', !!wait && /The copy is fine\. The server is restarting/.test(wait.label) && wait.turning && wait.opacity > 0.9, JSON.stringify(wait))
     await shot(page, 'gaps-loader-restore-wait')
     ok('restore loader: the copy was sent once, to the test\'s own answer', sent === 1)
     ok('restore loader: nothing sideways in the dialog', (await sideScroll(page)) <= 1)

@@ -22,6 +22,7 @@ const status = (page) => page.locator('[data-sync-status]').first().getAttribute
 const openCard = async (page, p, tab = 'Details') => {
   await page.goto(`${O}/?p=${p.id}`)
   await page.getByRole('tab', { name: tab }).click({ timeout: 60000 })
+  if (tab === 'Details' && page.viewportSize().width <= 1024) await page.locator('[data-test=edit-basics]').click()
 }
 /** Every answer from /api says it comes from another build of the server (a deploy), or answers some writes with a status. */
 async function fakeServer(page, { build, protocol = 2, refuse } = {}) {
@@ -30,10 +31,13 @@ async function fakeServer(page, { build, protocol = 2, refuse } = {}) {
     if (refuse && req.method() !== 'GET' && refuse.match.test(req.url())) {
       return route.fulfill({ status: refuse.status, contentType: 'application/json', headers: { 'retry-after': '1', 'x-folkbranch-server': `${build ?? 'fake'}/${protocol}/1/${protocol}` }, body: JSON.stringify(refuse.body ?? {}) })
     }
-    const res = await route.fetch()
-    const headers = { ...res.headers() }
-    if (build) headers['x-folkbranch-server'] = `${build}/${protocol}/1/${protocol}`
-    return route.fulfill({ response: res, headers })
+    // A request still on its way when its page closes has nobody left to answer.
+    try {
+      const res = await route.fetch()
+      const headers = { ...res.headers() }
+      if (build) headers['x-folkbranch-server'] = `${build}/${protocol}/1/${protocol}`
+      return await route.fulfill({ response: res, headers })
+    } catch {}
   })
 }
 
@@ -101,14 +105,17 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   const { page, ctx } = await open(br, WIDE)
   await page.goto(O)
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
-  // From now on, any file of this build not yet loaded is gone (the server runs a new one).
+  // From now on, any file of this build not yet loaded is gone, and the server says it runs another build. (A file lost on
+  // the same build is a bad line, not an update: tests/ui/lost-files.mjs.)
   await page.route('**/_next/static/**', (route) => route.fulfill({ status: 404, body: 'not found' }))
+  await page.route('**/api/version', (route) => route.fulfill({ json: { build: 'just-deployed', protocol: 2, minClientProtocol: 1, maxClientProtocol: 2 } }))
   // A part of the app that loads only when used asks for its file of the old build (the service worker had not kept it).
   await page.evaluate(() => { void import(/* webpackIgnore: true */ `/_next/static/chunks/old-build-${Date.now()}.js`) })
   ok('D: a file that cannot load offers a reload', await until(async () => (await page.getByText(/Folkbranch was updated\. Reload to continue\./).count()) > 0 || (await page.getByText(/updating or unreachable/).count()) > 0, 15000))
   ok('D: the page is not white', ((await page.locator('body').innerText()).trim().length) > 20)
   await snap(page, 'update-stale-files-914')
   await page.unroute('**/_next/static/**')
+  await page.unroute('**/api/version')
   await page.reload()
   ok('D: after the reload the app works', await until(async () => (await page.locator('.pcard').count()) > 0, 60000))
   await ctx.close()
@@ -188,7 +195,7 @@ const measure = (page, pattern) => page.evaluate((src) => {
   if (!t) return null
   const box = r(t)
   const kids = [...t.children].filter((c) => !c.classList.contains('toast-clock'))
-  const rows = kids.map((c) => ({ cls: c.className, h: r(c).height, w: r(c).width, top: r(c).top, bottom: r(c).bottom, text: (c.textContent ?? '').trim().length, buttons: c.querySelectorAll('button').length }))
+  const rows = kids.map((c) => ({ cls: c.className, left: r(c).left, right: r(c).right, h: r(c).height, w: r(c).width, top: r(c).top, bottom: r(c).bottom, text: (c.textContent ?? '').trim().length, buttons: c.querySelectorAll('button').length }))
   const buttons = [...t.querySelectorAll('button')].map((b) => ({ label: b.textContent.trim() || b.getAttribute('aria-label'), w: r(b).width, h: r(b).height }))
   const bar = [...document.querySelectorAll('.bottom-row')].flatMap((row) => [row, ...row.querySelectorAll('button')]).map(r).filter((x) => x.width > 0 && x.height > 0)
   const hitsBar = bar.some((x) => box.left < x.right && box.right > x.left && box.top < x.bottom && box.bottom > x.top)
@@ -208,8 +215,10 @@ async function tidy(page, label, pattern) {
   const note = JSON.stringify({ h: Math.round(g.h), rows: g.rows.map((x) => `${x.cls.split(' ')[0]}:${Math.round(x.h)}`), buttons: g.buttons })
   ok(`${label}: no empty row (every part has height, the text has words, the actions hold a button)`, g.rows.every((x) => x.h > 0 && (!/toast-text/.test(x.cls) || x.text > 0) && (!/toast-actions/.test(x.cls) || x.buttons > 0)), note)
   const text = g.rows.find((x) => /toast-text/.test(x.cls)), acts = g.rows.find((x) => /toast-actions/.test(x.cls))
-  const alone = g.buttons.length === 1 // only the close button: it shares the first row, no row of its own
-  ok(`${label}: ${alone ? 'the close button stands beside the text' : 'the buttons are one row under the text'}`, alone ? acts.top < text.bottom - 1 : acts.top >= text.bottom - 1, note)
+  // A single action shares a row with the message and Dismiss. Two actions get their own row.
+  const stacked = g.buttons.length > 2
+  const beside = acts.left >= text.right && Math.abs(acts.top + acts.bottom - text.top - text.bottom) < 2
+  ok(`${label}: ${stacked ? 'the buttons are one row under the text' : 'the controls sit beside the text without overlap'}`, (stacked ? acts.top >= text.bottom - 1 : beside) && acts.h <= 45, note)
   ok(`${label}: a sensible height`, g.h >= 48 && g.h <= 190, `${Math.round(g.h)} px`)
   ok(`${label}: buttons are 44 px`, g.buttons.length > 0 && g.buttons.every((b) => b.h >= 43.5 && b.w >= 43.5), note)
   ok(`${label}: inside the screen`, g.left >= 0 && g.right <= g.vw, `${g.left}..${g.right} of ${g.vw}`)
@@ -258,6 +267,7 @@ for (const width of [320, 390, 430]) {
     await page.goto(O)
     await page.locator('.pcard').first().waitFor({ timeout: 60000 })
     await page.route('**/_next/static/**', (route) => route.fulfill({ status: 404, body: 'not found' }))
+    await page.route('**/api/version', (route) => route.fulfill({ json: { build: 'just-deployed', protocol: 2, minClientProtocol: 1, maxClientProtocol: 2 } }))
     await page.evaluate(() => { void import(/* webpackIgnore: true */ `/_next/static/chunks/old-build-${Date.now()}.js`) })
     await tidy(page, `G ${label} stale`, /Folkbranch was updated\. Reload to continue\./)
     await snap(page, `update-stale-${label}`)

@@ -1,11 +1,11 @@
 'use client'
 import { Row, RowBadge, RowMain, RowMeta } from '@/components/ui/card-row'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { appLeft, appRight } from '@/lib/app-box'
-import { Portal, useOutsidePress } from '@/components/ui/overlay'
-import { ChevronRight } from 'lucide-react'
+import { appHeight, appLeft, appRight, appWidth } from '@/lib/app-box'
+import { Portal } from '@/components/ui/overlay'
+import { useFloat } from '@/components/ui/float'
 import { Panel } from '@/components/ui/panel'
-import { CloseButton } from '@/components/ui/icon-button'
+import { ListHeader } from './ui/list-header'
 import { colorOf } from '@/lib/genogram'
 import { cn } from '@/lib/utils'
 import { MarkerIcon } from './genogram-icons'
@@ -23,7 +23,7 @@ export interface MarkerListOpen {
   personId: string
   name: string
   lines: MarkTipLine[]
-  /** The badge on the card. The list grows out of it and covers it, so the pointer is already over the list. */
+  /** The badge on the card. */
   pill: HTMLElement
   mode: MarkerListMode
   /** Opened from the keyboard: the row that takes the focus. */
@@ -31,7 +31,7 @@ export interface MarkerListOpen {
 }
 
 /** Whatever sits over the chart: the list keeps clear of it rather than lie on it. */
-const OBSTACLES = '.main-bar, .view-bar, .view-tools, .bottom-row, .map-bar, section.chart-legend, aside.panel'
+const OBSTACLES = '.main-bar, .view-bar, .view-tools, .bottom-row, .map-bar, section.chart-legend[data-open], aside.panel, .side-sheet'
 const MARGIN = 8
 const EASE = 'cubic-bezier(.2, .8, .3, 1)'
 const OPEN_MS = 200
@@ -39,79 +39,69 @@ const OPEN_MS = 200
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const center = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 
-/**
- * Puts the list where the badge is: its first icon over the badge's first dot, growing down, or up from the badge when
- * there is clearly more room there. Never past the window's edges, the bars, the rail, the legend or the card; when the
- * room is short it is as tall as the room and scrolls.
- */
-function place(list: HTMLElement, pill: HTMLElement) {
-  const P = pill.getBoundingClientRect()
-  // The chart's zoom: a badge drawn larger gets a list as large, up to a point; never smaller than its normal size.
-  const s = Math.min(1.4, Math.max(1, P.height / 24))
-  list.style.setProperty('--s', String(Math.round(s * 20) / 20))
-  list.style.left = '0px'; list.style.top = '0px'; list.style.maxHeight = 'none'
-  const W = list.offsetWidth, H = list.offsetHeight
-  const L0 = list.getBoundingClientRect()
-  const icon = list.querySelector('.crow-badge')?.getBoundingClientRect()
-  const dot = pill.querySelector('.geno-dot')?.getBoundingClientRect() ?? P
-  const io = icon ? { x: center(icon).x - L0.left, y: center(icon).y - L0.top } : { x: 16, y: 16 }
-  const at = center(dot)
-  const vw = appRight(), vl = appLeft() + MARGIN, vh = innerHeight
-  let x = Math.max(vl, Math.min(at.x - io.x, vw - MARGIN - W))
-  const obstacles = [...document.querySelectorAll(OBSTACLES)].map((el) => el.getBoundingClientRect()).filter((b) => b.width && b.height)
-  const across = (b: DOMRect) => b.right > x && b.left < x + W
-  // Something beside the badge (the rail by a card at the right edge, the card on a wide screen): move off it sideways.
-  for (const b of obstacles) {
-    if (!across(b) || b.bottom <= P.top || b.top >= P.bottom) continue
-    const left = b.left - MARGIN - W, right = b.right + MARGIN
-    // Off it on the side away from the badge; when that side is too narrow (the open legend, with the badge at the
-    // window's edge beyond it), on the other side, rather than lie on it.
-    const sides = center(b).x > at.x ? [left, right] : [right, left]
-    x = sides.find((nx) => nx >= vl && nx + W <= vw - MARGIN) ?? x
-  }
-  // Above and below: whatever spans the list's width sets how far it may reach.
-  let ceil = MARGIN, floor = vh - MARGIN
-  for (const b of obstacles) {
-    if (!across(b)) continue
-    if (b.bottom <= at.y) ceil = Math.max(ceil, b.bottom + MARGIN)
-    else if (b.top >= at.y) floor = Math.min(floor, b.top - MARGIN)
-  }
-  const downTop = Math.max(ceil, at.y - io.y), roomDown = floor - downTop
-  const upBottom = Math.min(floor, P.bottom + (io.y - (icon ? icon.height / 2 : 10))), roomUp = upBottom - ceil
-  let top: number, room: number
-  if (H <= roomDown || roomDown >= roomUp) { top = downTop; room = roomDown }
-  else { room = roomUp; top = Math.max(ceil, upBottom - H) }
-  list.style.left = `${Math.round(x)}px`
-  list.style.top = `${Math.round(top)}px`
-  list.style.maxHeight = `${Math.max(64, Math.floor(room))}px`
-  if (top < at.y - io.y - 1) list.dataset.up = ''
-  else delete list.dataset.up
-}
+type PanBy = (dx: number, dy: number) => void
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
 
-/** The badge's shape inside the list's box, as a clip: the list starts as the badge and grows to its full size. */
-function pillClip(list: HTMLElement, pill: HTMLElement) {
-  const L = list.getBoundingClientRect(), P = pill.getBoundingClientRect()
-  const c = (v: number) => `${Math.max(0, Math.round(v))}px`
-  return `inset(${c(P.top - L.top)} ${c(L.right - P.right)} ${c(L.bottom - P.bottom)} ${c(P.left - L.left)} round ${c(P.height / 2)})`
-}
-
-/** The badge's dots fly to their rows; markers beyond the first three come out of the count. */
-function growFrom(list: HTMLElement, pill: HTMLElement) {
-  list.animate([{ clipPath: pillClip(list, pill) }, { clipPath: 'inset(0 round 14px)' }], { duration: OPEN_MS, easing: EASE })
-  const dots = [...pill.querySelectorAll('.geno-dot')], count = pill.querySelector('.geno-count') ?? dots.at(-1)
-  list.querySelectorAll<HTMLElement>('.crow-badge').forEach((icon, i) => {
-    const from = (dots[i] ?? count)?.getBoundingClientRect(), to = icon.getBoundingClientRect()
-    if (!from || !to.width) return
-    const a = center(from), b = center(to)
-    icon.animate([
-      { transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${Math.min(from.width, from.height) / to.width})`, opacity: dots[i] ? 1 : 0 },
-      { transform: 'none', opacity: 1 },
-    ], { duration: OPEN_MS, easing: EASE })
-  })
-  list.querySelectorAll<HTMLElement>('.crow-text, .geno-list-close').forEach((el) => el.animate(
-    [{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 160, delay: 60, easing: EASE, fill: 'backwards' },
-  ))
+function place(list: HTMLElement, pill: HTMLElement, panBy: PanBy) {
+  const card = pill.closest('.pcard') ?? pill
+  const badge = pill.getBoundingClientRect()
+  // The caption, the count and the add buttons can all extend past the card.
+  const parts = [card, ...card.querySelectorAll('.ava, .cap, .geno-mark, .tool')]
+    .map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)
+  const left = Math.min(...parts.map(r => r.left)), right = Math.max(...parts.map(r => r.right))
+  const top = Math.min(...parts.map(r => r.top)), bottom = Math.max(...parts.map(r => r.bottom))
+  const phone = appWidth() <= 640
+  const scale = phone ? 1 : clamp(Math.round(badge.height / 24 * 20) / 20, 1, 1.4)
+  list.style.setProperty('--s', String(scale))
+  let minX = appLeft() + MARGIN, maxX = appRight() - MARGIN
+  let minY = MARGIN, maxY = appHeight() - MARGIN
+  for (const el of document.querySelectorAll(OBSTACLES)) {
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height || getComputedStyle(el).visibility === 'hidden') continue
+    if (!phone && el.matches('.view-tools, .chart-legend, aside.panel, .side-sheet')) {
+      if (center(r).x < appLeft() + appWidth() / 2) minX = Math.max(minX, r.right + MARGIN)
+      else maxX = Math.min(maxX, r.left - MARGIN)
+    } else if (center(r).y < appHeight() / 2) minY = Math.max(minY, r.bottom + MARGIN)
+    else maxY = Math.min(maxY, r.top - MARGIN)
+  }
+  const room = maxX - minX
+  list.style.width = (phone ? room : Math.min(332, room)) + 'px'
+  list.style.maxHeight = 'none'
+  const { width, height: naturalHeight } = list.getBoundingClientRect()
+  if (phone && naturalHeight > appHeight() * .48) {
+    list.style.left = minX + 'px'
+    list.style.top = 'auto'
+    list.style.bottom = 'var(--list-bottom)'
+    list.style.maxHeight = 'var(--list-height)'
+    return
+  }
+  list.style.bottom = ''
+  const height = Math.min(naturalHeight, appHeight() * .5)
+  const gap = 10
+  let x: number, y: number
+  if (phone) {
+    // Leave room above the sheet for the whole person, even for a scrolling group.
+    x = minX
+    y = Math.max(maxY - height, minY + bottom - top + gap)
+    const dx = clamp(left, minX, maxX - (right - left)) - left
+    const dy = clamp(top, minY, y - gap - (bottom - top)) - top
+    if (Math.abs(dx) > .1 || Math.abs(dy) > .1) panBy(dx, dy)
+  } else if (right + gap + width <= maxX || left - gap - width >= minX) {
+    x = right + gap + width <= maxX ? right + gap : left - gap - width
+    y = clamp(badge.top, minY, maxY - height)
+  } else {
+    x = clamp(center(badge).x - width / 2, minX, maxX - width)
+    const below = maxY - bottom - gap, above = top - gap - minY
+    if (height <= below || below >= above) y = bottom + gap
+    else {
+      maxY = top - gap
+      y = Math.max(minY, maxY - height)
+    }
+  }
+  // A badge can be beyond the open legend, in the strip between it and the rail.
+  list.style.left = clamp(x, minX, maxX - width) + 'px'
+  list.style.top = y + 'px'
+  list.style.maxHeight = Math.min(maxY - y, height) + 'px'
 }
 
 /** A list that scrolls, fading at the edge where there is more to see. */
@@ -130,13 +120,14 @@ function useMore(box: React.RefObject<HTMLDivElement | null>) {
  * A card's markers in words, grown out of the badge that was pointed at, focused or tapped: each marker a row with its
  * icon, name, years, note and category. A row opens the card on its Genogram tab at that marker.
  */
-export function MarkerList({ open, onClose, onPick, t }: {
+export function MarkerList({ panBy, open, onClose, onPick, t }: {
+  panBy: PanBy
   open: MarkerListOpen | null
   onClose: (opts?: { refocus?: boolean }) => void
   onPick: (personId: string, kind: string) => void
   t: (phrase: string) => string
 }) {
-  // Kept while it shrinks back into the badge, after the chart has let it go.
+  // Kept while it fades out, after the chart has let it go.
   const [shown, setShown] = useState(open)
   if (open && open !== shown) setShown(open)
   const closing = !open && !!shown
@@ -150,13 +141,25 @@ export function MarkerList({ open, onClose, onPick, t }: {
     if (!el || !open) return
     const fresh = last.current?.pill !== open.pill || !last.current
     last.current = open
-    place(el, open.pill)
-    measure()
-    if (fresh && !still()) growFrom(el, open.pill)
+    const position = () => {
+      if (!open.pill.isConnected) return
+      place(el, open.pill, panBy)
+      measure()
+    }
+    if (fresh && scroll.current) scroll.current.scrollTop = 0
+    position()
+    if (fresh && !still()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: OPEN_MS, easing: EASE })
     if (open.focusRow) {
       const rows = el.querySelectorAll<HTMLElement>('[data-card-row-main]')
       ;(open.focusRow === 'first' ? rows[0] : rows[rows.length - 1])?.focus({ preventScroll: false })
     }
+    // Panning can bring a relationship label into view and make the card taller.
+    const card = open.pill.closest('.pcard')
+    if (!card) return
+    const observer = new ResizeObserver(position)
+    observer.observe(card)
+    observer.observe(document.documentElement)
+    return () => observer.disconnect()
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The badge says its list is open, to a screen reader and to the eye. Set here, not in the card's markup, which
@@ -168,19 +171,21 @@ export function MarkerList({ open, onClose, onPick, t }: {
     return () => openPill.removeAttribute('aria-expanded')
   }, [openPill])
 
-  // Letting go: back into the badge, quickly, then gone.
+  // Letting go: fade out quickly.
   useEffect(() => {
     if (!closing) return
     last.current = null
     const el = list.current, pill = shown?.pill
     if (!el || !pill?.isConnected || still()) { setShown(null); return }
-    const a = el.animate([{ clipPath: 'inset(0 round 14px)', opacity: 1 }, { clipPath: pillClip(el, pill), opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' })
+    const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'ease-in', fill: 'forwards' })
     a.onfinish = () => setShown(null)
-    return () => { a.onfinish = null }
+    // Another badge's list takes this box over mid-way: the closing must not go on holding it invisible.
+    return () => { a.onfinish = null; a.cancel() }
   }, [closing, shown])
 
-  // A press elsewhere, the wheel over the chart (it moves the badge), a new window size, or Escape: closed.
-  useOutsidePress(!!open, (target) => !!(target as Element | null)?.closest?.('.geno-list') || !!open?.pill.contains(target as Node), () => onClose())
+  // A press elsewhere or another floating thing opening (lib/floats.ts), the wheel over the chart (it moves the badge), a
+  // new window size, or Escape: closed.
+  const float = useFloat(!!open, () => onClose(), { name: 'marks', inside: (target) => !!open?.pill.contains(target) })
   useEffect(() => {
     if (!open) return
     const inside = (target: EventTarget | null) => !!(target as Element | null)?.closest?.('.geno-list') || open.pill.contains(target as Node)
@@ -191,7 +196,7 @@ export function MarkerList({ open, onClose, onPick, t }: {
       if (here) e.stopPropagation()
       onClose({ refocus: here })
     }
-    const resize = () => onClose()
+    const resize = () => { if (appWidth() > 640) onClose() }
     window.addEventListener('wheel', wheel, { passive: true, capture: true })
     window.addEventListener('keydown', key, true)
     window.addEventListener('resize', resize)
@@ -219,6 +224,7 @@ export function MarkerList({ open, onClose, onPick, t }: {
       ref={list as React.Ref<HTMLElement>}
       label={name}
       data-mode={mode}
+      data-float={float.id}
       data-person={personId}
       className={cn('geno-list', closing && 'is-closing', pill.matches(':focus-visible') && 'is-focus')}
       onKeyDown={keys}
@@ -228,6 +234,7 @@ export function MarkerList({ open, onClose, onPick, t }: {
         if (to && !e.currentTarget.contains(to) && !pill.contains(to)) onClose()
       }}
     >
+      <ListHeader marker title={name} close={() => onClose({ refocus: true })} />
       <div ref={scroll} className="geno-list-scroll" onScroll={measure} data-more-up={more.up || undefined} data-more-down={more.down || undefined}>
         {lines.map((l) => {
           const c = colorOf(l.color)
@@ -242,18 +249,23 @@ export function MarkerList({ open, onClose, onPick, t }: {
                 align="start"
                 lines="all"
                 lead={<RowBadge size="calc(20px * var(--s, 1))" color={c}><MarkerIcon name={l.icon} size={12} strokeWidth={2.25} /></RowBadge>}
-                title={<span className="font-semibold">{l.label}{one?.years && <span className="font-normal tabular-nums text-ink-soft"> · {one.years}</span>}</span>}
-                trail={<ChevronRight className="mt-0.5 size-[1.05em] flex-none text-ink-faint opacity-0 pointer-coarse:opacity-70 [.crow:hover_&]:opacity-100 [.crow:has(:focus-visible)_&]:opacity-100" aria-hidden />}
+                title={<span className="font-semibold break-anywhere">{l.label}</span>}
               >
-                {one ? one.note && <span className="line-clamp-3 break-anywhere text-[.93em]">{one.note}</span>
-                  : l.items.map((x, i) => <span key={i} className="line-clamp-3 break-anywhere text-[.93em]">{[x.years, x.note].filter(Boolean).join(' · ')}</span>)}
-                <RowMeta className="text-ink-faint">{l.category}</RowMeta>
+                <RowMeta className="flex-wrap">
+                  {one?.years && <span className="whitespace-nowrap tabular-nums">{one.years}</span>}
+                  <span className="text-ink-faint">{l.category}</span>
+                </RowMeta>
+                {l.items.map(({ years, note }, i) => (note || (!one && years)) && (
+                  <span key={i} className="line-clamp-3 break-anywhere text-[.93em]">
+                    {!one && years && <span className="whitespace-nowrap tabular-nums">{years}</span>}
+                    {!one && years && note && ' · '}{note}
+                  </span>
+                ))}
               </RowMain>
             </Row>
           )
         })}
       </div>
-      {mode !== 'hover' && <CloseButton className="geno-list-close" onClick={() => onClose({ refocus: true })} />}
     </Panel></Portal>
   )
 }

@@ -25,6 +25,13 @@ describe('how a child is linked shows on the chart', () => {
 })
 
 describe('an ended union', () => {
+  it('centres the mark between the portraits when no child branches off', () => {
+    for (const print of [false, true]) {
+      const u = layoutFamily(graph({}, '1990'), { print }).unions[0]
+      expect(u.endAt).toEqual([(u.x1 + u.x2) / 2, u.y])
+    }
+  })
+
   it('has a point on its line, beside the dot, to cross out', () => {
     const u = layoutFamily(graph({ kid: 'birth' }, '1990')).unions[0]
     expect(u.union.endDate).toBe('1990')

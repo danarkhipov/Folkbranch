@@ -9,8 +9,10 @@ const placeNote = z.object({ name: text, problem: z.enum(['unknown', 'no-coords'
 const ok = z.object({ ok: z.literal(true), places: z.array(placeNote).optional() })
 
 const brief = z.object({ id, hidden: z.literal(true).optional(), name: text.optional(), years: text.optional(), sex: text.optional(), living: z.boolean().optional(), place: text.optional() })
-const fact = z.object({ id, kind: text, date: text, place: text, note: text, source: text }).partial()
-const source = z.object({ id, title: text, ref: text, page: text, url: text, reliability: text, repositoryId: id }).partial()
+const fact = z.object({ id, kind: text, date: text, place: text, note: text, source: text,
+  fields: z.record(text, text), people: z.array(z.object({ personId: id.nullable(), name: text, role: text })),
+}).partial()
+const source = z.object({ id, title: text, ref: text, page: text, url: text, record: text, date: text, transcription: text, reliability: text, repositoryId: id }).partial()
 const claim = z.object({ id, field: text, value: text, sourceId: id.nullable(), status: text, reason: text, at: z.number() })
 const marker = z.object({ id, kind: text, note: text, from: text, to: text, source: text, certainty: text, visibility: text }).partial()
 /** A relationship line as the person asking may see it; `direction` forward runs from aId to bId. */
@@ -23,7 +25,7 @@ const fullPerson = z.object({
 /** A write answers with what was written, short: the model already knows the rest. */
 const written = z.object({ id, givenName: text, surname: text, birthDate: text, deathDate: text, living: z.boolean(), factId: id.optional(), markerId: id.optional(), places: z.array(placeNote).optional() })
 const relative = z.object({ name: text.optional() })
-const pageMeta = z.object({ id, personId: id, parentPageId: id.nullable(), title: text, icon: text, updatedAt: z.number() })
+const pageMeta = z.object({ id, personId: id, parentPageId: id.nullable(), title: text, icon: text, position: z.number().optional(), updatedAt: z.number() })
 const photo = z.object({ id, kind: text, originalName: text, caption: text, date: text, place: text, tags: z.array(z.object({ id, personId: id.nullable(), label: text.nullable() })).optional() })
 const proposal = z.object({
   id, status: text, error: text.nullable(), authorName: text, authorKind: text, createdAt: z.number(),
@@ -79,7 +81,7 @@ export const OUTPUTS: Record<string, z.ZodType> = {
   preview_text: z.object({ creates: z.array(text), updates: z.array(z.unknown()), relations: z.number(), ambiguous: z.array(z.unknown()), errors: z.array(z.unknown()), operations: z.number() }),
   export_gedcom: text,
   preview_gedcom: z.object({ version: text, persons: z.number(), families: z.number(), sample: z.array(text), existing: z.number() }),
-  get_history: z.array(z.object({ id, at: z.number(), actorName: text, byAgent: z.boolean(), summary: text, details: z.array(z.object({ label: text, before: text.nullable(), after: text.nullable() })).optional(), people: z.array(z.object({ id, name: text, change: z.enum(['added', 'updated', 'removed']) })).optional(), personIds: z.array(id), undoOf: id.nullable(), undoneAt: z.number().nullable() })),
+  get_history: z.array(z.object({ id, at: z.number(), actorName: text, byAgent: z.boolean(), summary: text, kind: text.optional(), pageId: id.optional(), pageIcon: text.optional(), details: z.array(z.object({ label: text, before: text.nullable(), after: text.nullable(), personId: id.optional(), prose: z.boolean().optional() })).optional(), people: z.array(z.object({ id, name: text, change: z.enum(['added', 'updated', 'removed']) })).optional(), personIds: z.array(id), undoOf: id.nullable(), undoneAt: z.number().nullable() })),
   my_proposals: z.array(proposal),
   query_people: z.object({ notes: z.array(text).optional(), total: z.number(), people: z.array(brief.extend({ birthPlace: text.optional(), deathPlace: text.optional() })), groups: z.array(z.object({ key: text, count: z.number() })).optional() }),
   search_archive: z.object({ total: z.number(), results: z.array(z.object({ kind: text, id, personId: id.nullish(), title: text, snippet: text })) }),
@@ -135,6 +137,7 @@ export const OUTPUTS: Record<string, z.ZodType> = {
   update_place: write(z.object({ id })),
   add_version: write(written.extend({ claimId: id.optional() })),
   add_source: write(z.object({ sourceId: id })),
+  update_source: write(z.object({ sourceId: id })),
   remove_source: write(ok),
   restore_version: write(written),
   choose_version: write(written),

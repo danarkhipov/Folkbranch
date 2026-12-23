@@ -3,7 +3,8 @@
 // empty card. At a phone, the 914 window and a laptop: nothing scrolls sideways, nothing cut short without a tooltip
 // or a tap that opens it whole, no control on another, a finger's targets at least 40 px, the list scrolls inside the
 // card with its add button in reach; and it works from the keyboard. Invented people only.
-import { readFileSync } from 'node:fs'
+import { MARKERS } from '../../lib/genogram-catalogue.ts'
+import { TIES as tieKinds } from '../../lib/genogram-ties-catalogue.ts'
 import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const call = async (path, json, method = 'POST') => {
@@ -12,8 +13,8 @@ const call = async (path, json, method = 'POST') => {
   return r.json()
 }
 const person = async (givenName, surname, extra = {}) => (await call('persons', { person: { givenName, surname, sex: 'F', living: false, birthDate: '1901', ...extra } })).id
-const CATALOGUE = [...readFileSync(new URL('../../lib/genogram-catalogue.ts', import.meta.url), 'utf8').matchAll(/\{ id: "([a-z0-9.-]+)", category: "/g)].map((m) => m[1])
-const TIES = [...readFileSync(new URL('../../lib/genogram-ties-catalogue.ts', import.meta.url), 'utf8').matchAll(/\{ id: "([a-z0-9.-]+)", category: "/g)].map((m) => m[1])
+const CATALOGUE = MARKERS.map(m => m.id)
+const TIES = tieKinds.map(t => t.id)
 
 // Own kinds at the longest name the archive takes (40): one word with no spaces, an accented pseudo-locale-like phrase.
 const own = async (label, extra = {}) => (await call('marker-kinds', { label, description: '', category: 'own', color: 'graphite', icon: 'tag', sensitive: false, hidden: false, ...extra })).id
@@ -104,15 +105,16 @@ for (const [view, size] of Object.entries(VIEWS)) {
       if (phone) ok(`${L} ${name}: every target is at least 40 px for a finger`, !a.small.length, a.small.slice(0, 6).join(' | '))
       await shot(page, `${SHOT}-${view}${lang === 'en' ? '' : '-' + lang}-${name}`)
       if (name === 'forty' && lang === 'en') {
-        const s = await tabpanel(page).evaluate((el) => ({ inner: el.scrollHeight > el.clientHeight + 20, page: document.scrollingElement.scrollHeight - innerHeight }))
+        const scroller = phone ? page.locator('aside.panel') : tabpanel(page)
+        const s = await scroller.evaluate((el) => ({ inner: el.scrollHeight > el.clientHeight + 20, page: document.scrollingElement.scrollHeight - innerHeight }))
         ok(`${L} forty: the list scrolls inside the card, not the page`, s.inner && s.page <= 1, JSON.stringify(s))
-        await tabpanel(page).evaluate((el) => { el.scrollTop = el.scrollHeight / 2 })
+        await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight / 2 })
         await sleep(300)
         const add = page.locator('aside.panel').getByRole('button', { name: 'Add markers' })
-        const vis = await add.evaluate((b) => { const r = b.getBoundingClientRect(), p = b.closest('[role=tabpanel]').getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1 }).catch(() => false)
-        ok(`${L} forty: half-way down the list, adding a marker is still in reach`, vis)
+        const vis = await add.evaluate((b, phone) => { const r = b.getBoundingClientRect(), p = b.closest(phone ? 'aside.panel' : '[role=tabpanel]').getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1 }, phone).catch(() => false)
+        ok(`${L} forty: half-way down the list, adding a marker is still in reach`, vis && await scroller.evaluate((el) => el.scrollTop > 0))
         await shot(page, `${SHOT}-${view}-forty-scrolled`)
-        await tabpanel(page).evaluate((el) => { el.scrollTop = el.scrollHeight })
+        await scroller.evaluate((el) => { el.scrollTop = el.scrollHeight })
         await sleep(300)
         await shot(page, `${SHOT}-${view}-forty-bottom`)
       }

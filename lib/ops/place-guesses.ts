@@ -4,7 +4,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
-import { gazPlace, guessPlace, parseGazetteer, prepare, type Candidate, type Gazetteer } from '../place-guess'
+import { gazPlace, guessPlace, parseGazetteer, prepare, prepareInSlices, type Candidate, type Gazetteer } from '../place-guess'
+import { promisify } from 'node:util'
 import { findPlace, onMap, placeChain, placeMatches } from '../places'
 import { yearOf, type Graph, type Place } from '../types'
 import { type Actor, OpError, requireRole } from './core'
@@ -15,14 +16,15 @@ import { collator } from '../languages'
 
 let loaded: Gazetteer | null | undefined
 let release: ReturnType<typeof setTimeout> | undefined
+let loading: Promise<void> | null = null
+const extract = () => path.join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'gazetteer', 'places.tsv.gz')
 /** How long the extract stays in memory after the last use: it is large, and most days nobody asks for a point. */
 const KEEP_MS = 10 * 60_000
 /** The extract, read when first asked for and let go after ten idle minutes; null when the file is missing. */
 export function gazetteer(): Gazetteer | null {
   if (loaded === undefined) {
     try {
-      const file = path.join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'gazetteer', 'places.tsv.gz')
-      loaded = parseGazetteer(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'))
+      loaded = parseGazetteer(zlib.gunzipSync(fs.readFileSync(extract())).toString('utf8'))
       prepare(loaded)
     } catch {
       loaded = null
@@ -34,6 +36,23 @@ export function gazetteer(): Gazetteer | null {
     release.unref?.()
   }
   return loaded
+}
+/**
+ * Reads the extract without holding up the server: unpacked off the main thread, and indexed a slice at a time, with other
+ * requests answered in between. A request that needs it waits for this; `gazetteer` then has it at once.
+ */
+export function loadGazetteer(): Promise<void> {
+  if (loaded !== undefined) return Promise.resolve()
+  return (loading ??= (async () => {
+    try {
+      const text = (await promisify(zlib.gunzip)(await fs.promises.readFile(extract()))).toString('utf8')
+      const g = parseGazetteer(text)
+      await prepareInSlices(g)
+      loaded ??= g
+    } catch {
+      loaded ??= null
+    }
+  })().finally(() => { loading = null }))
 }
 /** For tests: a small extract in place of the shipped one. */
 export const useGazetteer = (g: Gazetteer | null) => { clearTimeout(release); loaded = g }

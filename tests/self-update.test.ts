@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import pkg from '../package.json'
 import { DATA_DIR } from '../lib/db'
 import { applyUpdate, backupBeforeUpdate, installKind, updateHow } from '../lib/self-update'
 import { forgetUpdateCache } from '../lib/update-check'
@@ -29,7 +30,31 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs() })
 describe('what kind of install this is', () => {
   it('an install without Docker on a computer', () => { asInstall(['.local', 'folkbranch']); expect(installKind({})).toBe('local') })
   it('a server install, run by a service account', () => { asInstall(['.local', 'folkbranch', '.server']); expect(installKind({})).toBe('server') })
+  it('an install without Docker on Windows gets PowerShell, for its own folder, and no button', () => {
+    asInstall(['.local', 'folkbranch.cmd', 'folkbranch.ps1'])
+    expect(installKind({})).toBe('windows')
+    const how = updateHow('windows', '9.9.9')
+    expect(how).toMatchObject({ button: false, command: `$env:FOLKBRANCH_DIR='${install}'; irm https://raw.githubusercontent.com/danarkhipov/folkbranch/v9.9.9/install.ps1 | iex` })
+    // The way back installs the running version's own archive, then forgets it, so the next update is not held to it.
+    expect(how.back!.command).toContain(`/releases/download/v${pkg.version}/folkbranch-win32-x64.zip'; irm https://raw.githubusercontent.com/danarkhipov/folkbranch/v${pkg.version}/install.ps1 | iex; Remove-Item env:FOLKBRANCH_BUNDLE`)
+  })
+  it('Docker gets one command that copies whole, and never the installer, which from another folder would install a second archive', () => {
+    expect(updateHow('docker', '9.9.9')).toMatchObject({ command: 'docker compose pull && docker compose up -d', steps: expect.stringContaining('docker-compose.yml') })
+  })
   it('a hosting platform', () => { asInstall([]); expect(installKind({ RAILWAY_PROJECT_ID: 'x' })).toBe('railway') })
+  it('a host is never told to repeat the deploy it has: the code or the image has to be newer first', () => {
+    // The archive of these tests speaks Russian, so only the names of buttons and commands are looked for.
+    const fromRepo = updateHow('railway', '9.9.9', { RAILWAY_GIT_COMMIT_SHA: 'abc' }).steps
+    expect(fromRepo).toContain('9.9.9')
+    expect(fromRepo).toContain('Sync fork')
+    expect(fromRepo).not.toContain('railway up')
+    const imageOrUpload = updateHow('railway', '9.9.9', {}).steps
+    expect(imageOrUpload).toContain('railway up')
+    expect(imageOrUpload).not.toContain('Sync fork')
+    const render = updateHow('render', '9.9.9', {}).steps
+    expect(render).toContain('Sync fork')
+    expect(render).toContain('Deploy latest reference')
+  })
   it('only a computer install gets the button, and it can be switched off', () => {
     expect(updateHow('local', '1.6.0').button).toBe(true)
     expect(updateHow('server', '1.6.0')).toMatchObject({ button: false, command: expect.stringContaining('sudo sh -s -- --server') })
@@ -77,6 +102,18 @@ describe('starting an update', () => {
     await applyUpdate(owner, fakeRun())
     await expect(applyUpdate(owner, fakeRun())).rejects.toMatchObject({ status: 409 })
   })
+  it('takes the update lock before awaiting the backup, even after an expired lock', async () => {
+    asInstall(['.local', 'folkbranch'])
+    release('v9.9.9')
+    const lock = path.join(install, 'update.lock')
+    fs.writeFileSync(lock, 'old')
+    fs.utimesSync(lock, 0, 0)
+    const run = fakeRun()
+    const results = await Promise.allSettled([applyUpdate(owner, run), applyUpdate(owner, run)])
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(results.find(r => r.status === 'rejected')?.reason).toMatchObject({ status: 409 })
+    expect(fs.readFileSync(lock, 'utf8')).toBe('9.9.9')
+  })
   it('does not start without a good copy', async () => {
     asInstall(['.local', 'folkbranch'])
     release('v9.9.9')
@@ -87,6 +124,7 @@ describe('starting an update', () => {
     const run = fakeRun()
     await expect(applyUpdate(owner, run)).rejects.toBeTruthy()
     expect(run).not.toHaveBeenCalled()
+    expect(fs.existsSync(path.join(install, 'update.lock'))).toBe(false)
     fs.rmSync(blocked)
   })
   it('refuses when there is nothing newer, so it never goes back to an older version', async () => {

@@ -1,7 +1,7 @@
 'use client'
 import { CloseButton, DialogControl, IconButton } from '@/components/ui/icon-button'
 import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ScanFace, UserRound } from 'lucide-react'
 import Lightbox from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
@@ -20,7 +20,11 @@ import { Mini, PersonPopover } from './person-pickers'
 import { DateField } from './person-fields'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { importRetry } from '@/lib/import-retry'
+import { NoAnswer } from '@/components/ui/no-answer'
+import { Loader } from '@/components/ui/loader'
 
 export function PhotoDialog({ state, onClose }: { state: { id: string; list?: string[] } | null; onClose: () => void }) {
   const [index, setIndex] = useState(0)
@@ -40,7 +44,19 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
   const demo = !!activeApiTransport()
   const canEdit = canWrite && !demo
   const qc = useQueryClient()
-  const { data: m } = useQuery({ queryKey: qk.photo(id), queryFn: () => api<Media>(`media/${id}`) })
+  // The gallery's list already says how big the photo is, and what is written under it: the frame is drawn at its final size
+  // at once, and the photo's own answer only brings it up to date.
+  const asked = useQuery({ queryKey: qk.photo(id), queryFn: () => api<Media>(`media/${id}`), placeholderData: () => listed(qc, id) })
+  const m = asked.data
+  /** The picture itself: on its way, on the screen, or lost (with a retry; each try is a new element). */
+  const [shot, setShot] = useState<'loading' | 'here' | 'lost'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  const again = () => { setShot('loading'); setAttempt((n) => n + 1) }
+  useEffect(() => {
+    if (shot !== 'lost') return
+    addEventListener('online', again)
+    return () => removeEventListener('online', again)
+  }, [shot])
   const [localImage, setLocalImage] = useState('')
   useEffect(() => {
     if (!demo || !m) return
@@ -85,7 +101,7 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
   const scanFaces = async () => {
     setScan('busy')
     try {
-      const { findFaces } = await import('@/lib/smart/face-client')
+      const { findFaces } = await importRetry(() => import('@/lib/smart/face-client'))
       const found = (await findFaces(img.current!)).filter((f) => !m?.tags.some((tag) => tag.x !== null && overlap(f, tag as Box) > 0.3))
       setFaces(found)
       setGuesses([])
@@ -103,7 +119,7 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
     setLearnFailed(false)
     setLearning({ stage: 'model' })
     try {
-      const { learnFaces, guessFaces } = await import('@/lib/smart/face-id')
+      const { learnFaces, guessFaces } = await importRetry(() => import('@/lib/smart/face-id'))
       const all = await api<Media[]>('media')
       const known = await learnFaces(all.flatMap((x) => x.tags.map((tag) => ({ tag, mediaId: x.id, url: mediaUrl(x.id) }))), setLearning, stop.signal)
       const here = new Set(m?.tags.flatMap((tag) => (tag.x !== null && tag.personId) || []))
@@ -114,17 +130,33 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
     setLearning(null)
   }
 
-  if (!m) return <div className="h-96" />
+  if (!m) {
+    return (
+      <div className="relative flex min-h-96 items-center justify-center p-12">
+        <DialogTitle className="sr-only">{t('photo')}</DialogTitle>
+        <CloseButton className="absolute top-3 right-3" onClick={onClose} />
+        <NoAnswer query={asked} shape="text" className="w-64 max-w-full" />
+      </div>
+    )
+  }
+  // The size the photo will take, known before a byte of it has come: nothing jumps when it does.
+  const sized = m.width > 0 && m.height > 0
+  const frame: React.CSSProperties | undefined = sized
+    ? { width: `min(100%, max(${m.width}px, 240px), calc((var(--app-h) - 96px) * ${m.width / m.height}))`, aspectRatio: `${m.width} / ${m.height}`, ...(shot === 'here' ? {} : { backgroundImage: `url("${mediaUrl(id, 'thumb')}")`, backgroundSize: '100% 100%' }) }
+    : undefined
   const boxes = m.tags.filter((tag) => tag.x !== null)
 
+  // A phone held sideways is too low to stack the two: the words go beside the photo, as on a wide screen.
   return (
-    <div className="grid md:grid-cols-[1fr_280px] max-h-[calc(100vh-48px)]">
+    <div className="grid md:grid-cols-[1fr_280px] md:pointer-coarse:grid-cols-[1fr_320px] max-h-[calc(var(--app-h)-48px)] [@media(max-height:500px)_and_(min-width:520px)]:grid-cols-[minmax(0,1fr)_280px] [@media(max-height:500px)_and_(min-width:520px)]:grid-rows-[minmax(0,1fr)]">
       <DialogTitle className="sr-only">{m.caption || m.originalName}</DialogTitle>
-      <div className="bg-[#26221c] flex items-center justify-center relative min-h-[50vh] p-4">
+      <div className="bg-[#26221c] flex items-center justify-center relative min-h-[calc(var(--app-h)*.5)] p-4">
         <div
-          className={cn('photo-stage relative inline-block select-none', canEdit && 'cursor-crosshair touch-none')}
+          className={cn('photo-stage relative inline-block select-none', sized ? 'bg-white/5' : 'min-h-40 min-w-40', canEdit && 'cursor-crosshair touch-none')}
+          style={frame}
+          aria-busy={shot === 'loading'}
           onPointerDown={(e) => {
-            if (!canEdit || (e.target as HTMLElement).closest('.tagbox')) return
+            if (!canEdit || shot !== 'here' || (e.target as HTMLElement).closest('.tagbox, button')) return
             e.currentTarget.setPointerCapture(e.pointerId)
             setDrag(frac(e))
             setDraft(null)
@@ -140,7 +172,19 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
             else setDraft(null)
           }}
         >
-          <img ref={img} src={imageSource} alt={m.caption} draggable={false} className="max-h-[calc(100vh-96px)] max-w-full block rounded-sm" />
+          <img key={attempt} ref={img} data-own-errors="" src={imageSource} alt={m.caption} draggable={false} onLoad={() => setShot('here')} onError={() => setShot('lost')}
+            className={cn('block rounded-sm', sized ? 'size-full' : 'max-h-[calc(var(--app-h)-96px)] max-w-full', shot !== 'here' && 'opacity-0')} />
+          {shot === 'loading' && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center" style={{ '--fb-a': '#f7f3ea', '--fb-b': '#d98b68' } as React.CSSProperties}>
+              <Loader label={t('Loading…')} />
+            </div>
+          )}
+          {shot === 'lost' && (
+            <div data-photo-lost="" className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-sm bg-black/60 p-3 text-center text-sm text-white">
+              <p role="alert">{t('This did not load. Check the connection.')}</p>
+              <ActionButton action="retry" variant="secondary" size="sm" onClick={again}>{t('Try again')}</ActionButton>
+            </div>
+          )}
           {boxes.map((tag) => {
             const p = tag.personId ? byId.get(tag.personId) : undefined
             return (
@@ -165,7 +209,8 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
       </div>
 
       <div className="flex flex-col p-4 gap-3 text-sm overflow-auto">
-        <div className="flex justify-end -mt-1 -mr-1 gap-0.5">
+        {/* Stays while the words are scrolled: on a phone it is the only way to close the window. */}
+        <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 justify-end gap-0.5 bg-background px-3 pt-3">
           <DialogControl kind="fullscreen" label={t('Full screen')} aria-haspopup="dialog" aria-expanded={full} onClick={() => setFull(true)} />
           {canEdit && <DialogControl action="delete" label={t('Delete')} onClick={async () => { if (await confirm(t('Delete this photo? You can undo it in History.'), t('Delete'))) { await del.mutateAsync(); qc.invalidateQueries({ queryKey: qk.pages }); onClose() } }} />}
           <CloseButton onClick={onClose} />
@@ -226,7 +271,7 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
                 <Button variant="secondary" disabled={!caption.trim()}>{t('Add caption')}</Button>
               </form>
             )}
-            {findOn && findModel.status === 'ready' && <Button variant="secondary" className="self-start" disabled={scan === 'busy'} onClick={scanFaces}><ScanFace size={14} /> {t('Find faces')}{scan === 'busy' && '…'}</Button>}
+            {findOn && findModel.status === 'ready' && <Button variant="secondary" className="self-start" disabled={scan === 'busy' || shot !== 'here'} onClick={scanFaces}><ScanFace size={14} /> {t('Find faces')}{scan === 'busy' && '…'}</Button>}
             {findOn && <ModelPrompt pack="faces">{t('To have the app find faces in photos, download the model. It runs in this browser, and photos go nowhere.')}</ModelPrompt>}
             {learning && (
               <p role="status" className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
@@ -264,6 +309,14 @@ function Photo({ id, list, index, setIndex, onClose }: { id: string; list?: stri
       />
     </div>
   )
+}
+
+/** What a list already on this device says of this photo. */
+function listed(qc: QueryClient, id: string): Media | undefined {
+  for (const [, list] of qc.getQueriesData<Media[]>({ queryKey: qk.media })) {
+    const found = Array.isArray(list) ? list.find((x) => x.id === id) : undefined
+    if (found) return found
+  }
 }
 
 const pos = (b: Box): React.CSSProperties => ({ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` })

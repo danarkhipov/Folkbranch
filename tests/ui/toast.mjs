@@ -62,8 +62,7 @@ const ready = async (page) => { await page.goto(O); await page.locator('.pcard')
   await ctx.close()
 }
 
-// 2. Layout: the buttons on their own row, at most 26rem wide, above the bottom bar group, at three widths in three languages.
-const a_below = (g) => g.aTop >= g.tBottom - 1
+// 2. Layout: the buttons beside the message, at most 26rem wide, above the bottom bar group, at three widths in three languages.
 const MSG = { en: ['Relationship removed', 'Undo'], ru: ['Связь удалена', 'Отменить'], de: ['Beziehung entfernt', 'Rückgängig'] }
 const LONG = { en: 'The chart could not be saved because the connection to the server dropped while the change was being sent, so the edit is waiting', ru: 'Не удалось сохранить схему: соединение с сервером оборвалось, пока отправлялась правка, поэтому она ждёт связи', de: 'Das Diagramm konnte nicht gespeichert werden, weil die Verbindung zum Server während des Sendens abbrach; die Änderung wartet' }
 for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries({ phone: { width: 390, height: 844 }, tablet: { width: 914, height: 992 }, laptop: { width: 1440, height: 900 }, small: { width: 360, height: 740 } })) {
@@ -83,7 +82,7 @@ for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries({
     })
     const tag = `${lang}/${size}/${kind}`
     ok(`layout ${tag}: at least 48 px tall, inside the window, the page does not scroll sideways`, g.h >= 47.5 && g.card[0] >= 0 && g.card[2] <= g.w && g.card[3] <= g.hh && g.sw <= g.w, JSON.stringify(g))
-    ok(`layout ${tag}: the buttons sit on their own row under the message and the box is at most 26rem wide`, g.ac >= g.tc && a_below(g) && g.card[2] - g.card[0] <= 416.5, JSON.stringify(g))
+    ok(`layout ${tag}: the buttons are centred beside the message and the box is at most 26rem wide`, Math.abs(g.ac - g.tc) < 1 && g.card[2] - g.card[0] <= 416.5, JSON.stringify(g))
     ok(`layout ${tag}: the action fits inside the card with its word whole`, g.btnIn && g.btnClip)
     ok(`layout ${tag}: the notice stands above the bottom bar group and does not touch it`, g.bar && (g.card[3] <= g.bar[1] - 4 || g.card[2] < g.bar[0] || g.card[0] > g.bar[2]), JSON.stringify([g.card, g.bar]))
     if (lang !== 'de' || kind === 'long' || size === 'laptop') await shot(page, `toast-${lang}-${size}-${kind}`)

@@ -265,7 +265,7 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
             tabIndex={current === p.id ? 0 : -1}
             data-tree-row={p.id}
             className={cn(
-              'group/row relative flex h-9 flex-none cursor-pointer select-none items-center [-webkit-touch-callout:none] gap-0.5 rounded-md pe-1.5 text-sm transition-colors duration-100 motion-reduce:transition-none [@media(pointer:coarse)]:h-11',
+              'group/row relative flex min-h-9 flex-none cursor-pointer select-none items-center [-webkit-touch-callout:none] gap-0.5 rounded-md py-0.5 pe-1.5 text-sm transition-colors duration-100 motion-reduce:transition-none pointer-coarse:min-h-11 pointer-coarse:pe-0.5',
               selected === p.id ? 'bg-accent font-medium text-ink' : 'bg-transparent text-ink-soft hover:bg-muted hover:text-ink focus-within:bg-muted has-[[data-state=open]]:bg-muted',
               dragging === p.id && 'opacity-40',
               into && '!bg-rust/10 text-ink',
@@ -282,16 +282,22 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
             {Array.from({ length: depth }, (_, d) => <span key={d} aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-border" style={{ insetInlineStart: pad(d) + 10 }} />)}
             {children
               ? (
-                <IconButton size="xs" tabIndex={-1} aria-label={open ? t('Collapse') : t('Expand')} className="size-6 pointer-coarse:size-8 flex-none rounded hover:bg-border" onClick={(e) => { e.stopPropagation(); toggle(p.id) }}>
+                <IconButton size="xs" tabIndex={-1} aria-label={open ? t('Collapse') : t('Expand')} className="size-6 flex-none rounded hover:bg-border before:absolute before:-inset-2.5 before:hidden pointer-coarse:relative pointer-coarse:min-h-0 pointer-coarse:min-w-0 pointer-coarse:before:block" onClick={(e) => { e.stopPropagation(); toggle(p.id) }}>
                   <ChevronRight size={14} className={cn('transition-transform duration-150 motion-reduce:transition-none', open ? 'rotate-90' : 'rtl:-scale-x-100')} />
                 </IconButton>
               )
-              : <span className="size-6 pointer-coarse:size-8 flex-none" />}
-            <PageIconButton icon={p.icon} canEdit={mayEdit} onPick={(icon) => actions.icon(p, icon)} />
+              : <span className="size-6 flex-none" />}
+            {/* Under a finger the icon is part of the row (a tap opens the page); its icon is changed from the row's menu or by the title. */}
+            <PageIconButton icon={p.icon} canEdit={mayEdit} onPick={(icon) => actions.icon(p, icon)} className="pointer-coarse:pointer-events-none pointer-coarse:min-h-0 pointer-coarse:min-w-0" />
             {renaming === p.id
               ? <RenameInput page={p} onDone={(title) => { setRenaming(null); if (title !== null && title !== p.title) actions.rename(p, title); focusRow(p.id) }} />
-              : <span dir="auto" className="min-w-0 truncate" title={p.title || undefined}>{p.title || <span className="text-ink-faint">{t('Untitled')}</span>}</span>}
-            {flat && path(p) && <span className="min-w-0 max-w-[40%] flex-none truncate ps-2 text-xs font-normal text-ink-faint" title={path(p)}>{path(p)}</span>}
+              : (
+                // A long title goes on to a second line rather than being cut after a few letters; the whole of it is in the tooltip.
+                <span className="min-w-0 ps-0.5 leading-[1.3]">
+                  <span dir="auto" className="line-clamp-2 break-words hyphens-auto" title={p.title || undefined}>{p.title || <span className="text-ink-faint">{t('Untitled')}</span>}</span>
+                  {flat && path(p) && <span className="block truncate text-xs font-normal text-ink-faint" title={path(p)}>{path(p)}</span>}
+                </span>
+              )}
             {/* The title takes its own width, so a title written right to left still starts where the others do. */}
             {renaming !== p.id && <span aria-hidden className="min-w-0 flex-1" />}
             {dates && renaming !== p.id && (
@@ -308,7 +314,7 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
                   className="size-6 min-h-0 min-w-0 rounded opacity-0 hover:bg-border group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:hidden"
                   onClick={(e) => { e.stopPropagation(); toggle(p.id, true); actions.add(p.id) }}
                 />
-                <PageMenu tabbable={current === p.id} page={p} pages={pages} actions={actions} onRename={() => rename(p)} className={(open) => cn('group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100', open ? 'opacity-100' : 'opacity-0')} />
+                <PageMenu tabbable={current === p.id} page={p} pages={pages} actions={actions} onRename={() => rename(p)} className={(open) => cn('pointer-coarse:size-9 pointer-coarse:min-h-0 pointer-coarse:min-w-0 relative before:absolute before:-inset-1 before:hidden pointer-coarse:before:block group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100', open ? 'opacity-100' : 'opacity-0')} />
               </span>
             )}
             {line && <span aria-hidden className={cn('pointer-events-none absolute end-1 h-[2px] rounded-full bg-rust/80', line === 'before' ? '-top-px' : '-bottom-px')} style={{ insetInlineStart: pad(drop!.depth) + 22 }} />}

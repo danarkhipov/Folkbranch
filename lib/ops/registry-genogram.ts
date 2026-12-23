@@ -93,7 +93,7 @@ const tieName = (kind: string) => {
 /** "A → B: Conflict, 1960–1975": who, which way, what, when. */
 const tieText = (t: { aId: string; bId: string; kind: string; direction?: string; from?: string; to?: string }, name: (id: string) => string) => {
   const n = normaliseTie({ aId: t.aId, bId: t.bId, kind: t.kind, direction: t.direction as 'forward' | 'mutual' | 'backward' | undefined })
-  return `${name(n.aId)} ${n.direction === 'forward' ? '→' : '↔'} ${name(n.bId)}: ${[tieName(t.kind), tieYears(t)].filter(Boolean).join(', ')}`
+  return `${name(n.aId)} ${n.direction === 'forward' ? '→' : '↔\uFE0E'} ${name(n.bId)}: ${[tieName(t.kind), tieYears(t)].filter(Boolean).join(', ')}`
 }
 
 const tieRowOr404 = (id: string) => {

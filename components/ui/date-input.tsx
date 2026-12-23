@@ -57,7 +57,7 @@ export function DateInput({ value, onChange, label, start = 1900, max, disabled,
 
   return (
     <div role="group" data-kit="date-input" aria-label={label} aria-invalid={problem || undefined} className={cn('min-w-0', className)} onFocus={() => setInside(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInside(false) }}>
-      <div className={cn('inline-flex h-(--h-md) max-w-full items-center rounded-lg border bg-white px-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--focus-color)', problem ? 'border-destructive' : 'border-input', disabled && 'opacity-50')}>
+      <div className={cn('inline-flex h-(--h-md) max-w-full items-center rounded-control border bg-white px-1.5 text-sm', problem ? 'border-destructive' : 'border-input', disabled && 'opacity-50')}>
         {raw ? (
           <input
             className={cn(segClass, 'w-[8ch] text-left')}

@@ -1,413 +1,424 @@
 'use client'
 import { CheckRow } from '@/components/ui/checkbox'
-import { useEffect, useMemo, useState } from 'react'
-import { Ban, Download, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, Share2, WandSparkles } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { ArrowDown, ArrowUp, Ban, FileText, Grid2x2, Image as ImageIcon, PanelBottom, PanelLeft, PanelRight, PanelTop, PictureInPicture2, RectangleHorizontal, RectangleVertical, Type, WandSparkles } from 'lucide-react'
+import { ACTIONS } from '@/components/ui/actions'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useApp, useDates } from '@/lib/client'
-import { CARD_H, layoutFamily } from '@/lib/graph/layout'
-import { CUSTOM_LIMITS, MARGIN_PRESETS, PAPERS, readability, type MarginPreset, type Paper, type PaperLike } from '@/lib/graph/print-plan'
-import { compareNames, lifeYearsShort, personName, type Graph, type Person } from '@/lib/types'
+import { AVATAR_CY, CARD_H } from '@/lib/graph/layout'
+import { CUSTOM_LIMITS, MARGIN_PRESETS, PAPERS, type Paper } from '@/lib/graph/print-plan'
+import { personName, type Graph } from '@/lib/types'
 import type { Family } from '@/lib/kinship'
-import { peopleInScope, subgraph, type Scope } from '@/lib/graph/select'
-import { imagePixels } from '@/lib/chart-image'
-import { CIVIL_DASH, LINE_DASH, SYMBOLS, swatchShapes, usedSymbols } from '@/lib/legend-symbols'
-import { printLegendModel } from '@/lib/legend-layout'
-import { planPicture, planPrint, titleHeight, titleScale, META_PT, TITLE_PT, type LegendSize, type Orientation, type Placement } from '@/lib/print-legend'
-import { loadPrintFonts, measureLegendText } from '@/lib/print-fonts'
-import { LegendSvg } from './legend-svg'
+import { branchOf, subgraph, type Direction } from '@/lib/graph/select'
+import { AIR, HEADER, imageBox, imagePixels, imageScale, MARGIN } from '@/lib/chart-image'
+import { sheetsBox } from '@/lib/chart-paper'
+import { type Placement } from '@/lib/print-legend'
+import { PrintPreview, type PreviewJob } from './print-preview'
+import { PersonPicker, usePersonItems } from './person-picker'
+import { Segmented } from '@/components/ui/segmented'
+import { ExportButton, ExportProgress, useExportStore, useRunning } from '@/components/ui/export-progress'
+import type { ExportStep, ExportStore } from '@/lib/export/progress'
+import type { ChartPhase, PortraitCache } from '@/lib/export/chart'
+import { loadRenderJobs, warmRender } from '@/lib/export/render'
+import { painted } from '@/lib/export/pace'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/lib/i18n'
-import { useChartLayers } from '@/lib/chart-layers'
-import { chartMarks, colorOf, legendOf, markerRules, MARKS_ON_CARD, shownToReaders, type MarkerKind } from '@/lib/genogram'
-import { iconPaths } from '@/lib/genogram-paths'
-import { TIE_STUB_TEXT, type PrintMark, type PrintMarks, type PrintTie, type PrintTieLegend } from '@/lib/chart-style'
-import { tieKinds, tieRules, tieShownToReaders } from '@/lib/genogram-ties'
-import { layoutTies, tieLegendOf, tieSwatch } from '@/lib/graph/ties'
-import { useMarkerKinds, useMarkerWords } from './use-marker-kinds'
-import { useTieWords } from './tie-controls'
-import { MARKER_ICONS, markerIcon } from './genogram-icons'
-import { isImageIcon } from '@/lib/marker-image'
-import { Button } from '@/components/ui/button'
-import { Field } from '@/components/ui/field'
+import { type PrintMarks } from '@/lib/chart-style'
+import { CloseButton } from '@/components/ui/icon-button'
 import { saveBlob } from '@/lib/util/download'
+import { importRetry } from '@/lib/import-retry'
+import { isStaleChunk } from '@/lib/sync/version'
 
-const SIZES = [7, 8, 9, 10, 12]
-const TIE_KINDS = new Map(tieKinds([]).map((k) => [k.id, k]))
-// In v1 all relationship kinds are catalogue kinds; hiding one from the picker does not change its reader rules.
-const TIE_READER_RULES = tieRules([])
-const hide = (p: Person): Person => ({ ...p, givenName: '', surname: '', maidenName: '', patronymic: '', birthDate: '', birthYear: null, birthPlace: '', sex: 'U', avatarMediaId: null, avatarCrop: null, markers: [], hidden: true })
+import { usePrintModel, usePrintOptions, SIZES } from './print-model'
 
-// An uploaded icon, or a Lucide icon outside the catalogue, is drawn as a tag until lib/print-marks.ts has loaded it.
-const printMark = (k: MarkerKind): PrintMark => ({
-  paths: iconPaths(markerIcon(isImageIcon(k.icon) ? 'tag' : k.icon)), ...colorOf(k.color),
-  ...(isImageIcon(k.icon) ? { image: k.icon } : MARKER_ICONS[k.icon] ? {} : { icon: k.icon }),
-})
+// What saving needs, fetched when it is asked for; and by the preparation for use without a connection (lazy.tsx), which
+// calls this from here so that it fetches the very files these buttons will.
+const loadChartExport = () => importRetry(() => Promise.all([import('@/lib/export/chart'), import('@/lib/print-marks')]))
 
-const SAVED = 'folkbranch.print.settings'
-const oneOf = <T extends string>(v: unknown, list: readonly T[]): T | undefined => (list.includes(v as T) ? (v as T) : undefined)
-/** The last choices on this device; a key that is missing or no longer valid is left to its default. */
-function readSaved() {
-  try {
-    const j = JSON.parse(localStorage.getItem(SAVED) ?? '{}') ?? {}
-    return {
-      mode: oneOf(j.mode, ['one', 'sheets', 'image'] as const), paper: oneOf(j.paper, [...Object.keys(PAPERS), 'custom'] as (Paper | 'custom')[]), sheet: oneOf(j.sheet, Object.keys(PAPERS) as Paper[]),
-      namePt: SIZES.includes(j.namePt) ? (j.namePt as number) : undefined,
-      placement: oneOf(j.placement, ['auto', 'left', 'right', 'top', 'bottom', 'corner', 'none'] as const), legendSize: oneOf(j.legendSize, ['small', 'medium', 'large'] as const),
-      orientation: oneOf(j.orientation, ['auto', 'portrait', 'landscape'] as const), dpi: [150, 300, 600].includes(j.dpi) ? (j.dpi as number) : undefined, background: oneOf(j.background, ['white', 'paper', 'none'] as const),
-      fileType: oneOf(j.fileType, ['pdf', 'svg'] as const), margin: oneOf(j.margin, ['narrow', 'normal', 'wide'] as const), titleBlock: typeof j.titleBlock === 'boolean' ? j.titleBlock : undefined,
-      sheetLegend: oneOf(j.sheetLegend, ['every', 'first'] as const),
-      custom: j.custom && Number.isFinite(j.custom.w) && Number.isFinite(j.custom.h) && (j.custom.unit === 'mm' || j.custom.unit === 'in') ? { w: j.custom.w as number, h: j.custom.h as number, unit: j.custom.unit as 'mm' | 'in' } : undefined,
-    }
-  } catch { return {} as Record<string, never> }
+
+/** Settings beside the preview where there is width for both; under it on a narrow or upright screen. */
+const BESIDE = '(min-width: 900px), (min-width: 640px) and (orientation: landscape)'
+const useBeside = () => useSyncExternalStore(
+  (changed) => { const m = matchMedia(BESIDE); m.addEventListener('change', changed); return () => m.removeEventListener('change', changed) },
+  () => matchMedia(BESIDE).matches,
+  () => true,
+)
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-1.5">
+      <h3 className="text-xs font-medium text-ink-soft">{title}</h3>
+      {children}
+    </section>
+  )
 }
 
-/** What is on the chart now, on paper: the reader sees the real size of the text before anything is printed. */
-type Part = 'shown' | 'all' | Exclude<Scope, 'all'>
+/** A setting on one line: its short name, then the control. */
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="min-w-20 max-w-[40%] flex-none text-xs leading-tight break-anywhere text-ink-soft" aria-hidden>{label}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
+    </div>
+  )
+}
+
+const swatch = (background: string) => <span aria-hidden className="size-4 rounded-full border border-ink/25" style={{ background }} />
+
+/** The window stays while something is being made: Cancel is the way to stop it. */
+function CloseUnlessBusy({ store, onClick }: { store: ExportStore; onClick: () => void }) {
+  return <CloseButton disabled={useRunning(store) !== null} onClick={onClick} />
+}
 
 export function PrintDialog({ graph: shown, whole, family, focusId, onClose }: { graph: Graph; whole: Graph; family: Family; focusId: string | null; onClose: () => void }) {
-  const { t, familyName, rootsBelow, canEdit, me, notify, lang } = useApp()
+  const { t, familyName, canEdit, lang } = useApp()
   const fmt = useDates()
-  const [saved0] = useState(readSaved)
-  const [mode, setMode] = useState<'one' | 'sheets' | 'image'>(saved0.mode ?? 'one')
-  const [paper, setPaper] = useState<Paper | 'custom'>(saved0.paper ?? 'A3')
-  const [sheet, setSheet] = useState<Paper>(saved0.sheet ?? 'A4')
-  const [namePt, setNamePt] = useState(saved0.namePt ?? 8)
-  const [hideLiving, setHideLiving] = useState(me.role !== 'owner')
-  const [busy, setBusy] = useState<number | null>(null)
-  // The genogram (markers and relationship lines) starts as the chart shows it; the legend starts at the left when the chart has anything to explain.
-  const layers = useChartLayers()
-  const [genogram, setGenogram] = useState(layers.markers)
-  const saved = saved0
-  const [placement, setPlacement] = useState<Placement>(saved.placement ?? 'auto')
-  const [legendSize, setLegendSize] = useState<LegendSize>(saved.legendSize ?? 'small')
-  const [orientation, setOrientation] = useState<Orientation>(saved.orientation ?? 'auto')
-  const [dpi, setDpi] = useState<number>(saved.dpi ?? 300)
-  const [background, setBackground] = useState<'white' | 'paper' | 'none'>(saved.background ?? 'paper')
-  const [fileType, setFileType] = useState<'pdf' | 'svg'>(saved.fileType ?? 'pdf')
-  const [margin, setMargin] = useState<MarginPreset>(saved.margin ?? 'normal')
-  const [titleBlock, setTitleBlock] = useState<boolean>(saved.titleBlock ?? false)
-  const [sheetLegend, setSheetLegend] = useState<'every' | 'first'>(saved.sheetLegend ?? 'every')
-  const [custom, setCustom] = useState<{ w: number; h: number; unit: 'mm' | 'in' }>(saved.custom ?? { w: 250, h: 350, unit: 'mm' })
-  const [fontsReady, setFontsReady] = useState(false)
-  useEffect(() => { let live = true; loadPrintFonts().then(() => live && setFontsReady(true), () => undefined); return () => { live = false } }, [])
-  useEffect(() => { try { localStorage.setItem(SAVED, JSON.stringify({ mode, paper, sheet, namePt, placement, legendSize, orientation, dpi, background, fileType, margin, titleBlock, sheetLegend, custom })) } catch { /* private window */ } }, [mode, paper, sheet, namePt, placement, legendSize, orientation, dpi, background, fileType, margin, titleBlock, sheetLegend, custom])
-  // Which part of the family: what the chart shows now, all of it, or one person's branch.
-  const [part, setPart] = useState<Part>('shown')
-  const [rootId, setRootId] = useState(() => focusId ?? whole.persons[0]?.id ?? '')
-  const people = useMemo(() => [...whole.persons].filter((p) => !p.hidden).sort((a, b) => compareNames(a, b)), [whole])
-  const graph = useMemo(() => {
-    if (part === 'shown') return shown
-    if (part === 'all' || !rootId) return whole
-    const keep = peopleInScope(family, part, rootId)
-    return subgraph(whole, (id) => keep.has(id))
-  }, [part, rootId, shown, whole, family])
+  const store = useExportStore()
+  const options = usePrintOptions()
+  const { mode, setMode, paper, setPaper, sheet, setSheet, namePt, setNamePt, hideLiving, setHideLiving, genogram, setGenogram, placement, setPlacement, legendSize, setLegendSize, orientation, setOrientation, dpi, setDpi, background, setBackground, backgroundColor, setBackgroundColor, texture, setTexture, imageType, setImageType, encodeQuality, setEncodeQuality, fileType, setFileType, margin, setMargin, titleBlock, setTitleBlock, ground, setGround, sheetLegend, setSheetLegend, custom, setCustom, layers } = options
+  // Which part of the family: the whole tree (as the chart shows it, or with what it has folded away), or one person's branch.
+  const [part, setPart] = useState<'tree' | 'branch'>('tree')
+  const [everyone, setEveryone] = useState(false)
+  const [direction, setDirection] = useState<Direction>('both')
+  const [rootId, setRootId] = useState(() => focusId ?? whole.persons.find((p) => !p.hidden)?.id ?? '')
+  const people = usePersonItems({ persons: whole.persons })
+  const narrowed = shown.persons.length < whole.persons.length
+  const branch = useMemo(() => (part === 'branch' && rootId ? branchOf(family, direction, rootId) : null), [part, direction, rootId, family])
+  const graph = useMemo(() => (branch ? subgraph(whole, (id) => branch.keep.has(id)) : everyone && narrowed ? whole : shown), [branch, everyone, narrowed, shown, whole])
   const root = whole.persons.find((p) => p.id === rootId)
   // A living person hidden on the cards is not named in the title, the caption or the file name either.
-  const rootShown = root && !(hideLiving && (root.living || root.keepPrivate)) ? personName(root) : t('Living relative')
-  const partName = part === 'shown' || part === 'all' || !root ? '' : `${t(({ ancestors: 'Ancestors', descendants: 'Descendants', near: 'Closest family' } as const)[part])}: ${rootShown}`
-
-  const drawing = useMemo(() => ({ ...layers, markers: genogram }), [layers, genogram])
-  const { byId: kinds, rows: kindRows } = useMarkerKinds()
-  const words = useMarkerWords()
-  const tieWords = useTieWords()
-  // A file made with the living hidden is meant to be passed on: it carries only the markers a reader would see.
-  const forReaders = useMemo(() => markerRules(kindRows), [kindRows])
-  const persons = useMemo(() => new Map(graph.persons.map((p) => (hideLiving && (p.living || p.keepPrivate) ? hide(p) : hideLiving && p.markers?.length ? { ...p, markers: p.markers.filter((m) => shownToReaders(m, p, forReaders)) } : p)).map((p) => [p.id, p])), [graph, hideLiving, forReaders])
-  const printed = useMemo(() => ({ ...graph, persons: [...persons.values()] }), [graph, persons])
-  const familyLayout = useMemo(() => layoutFamily(printed, { rootsBelow, print: true }), [printed, rootsBelow])
-  const { ties, tieLegend, layout } = useMemo(() => {
-    const ties: PrintTie[] = []
-    if (!drawing.markers || !drawing.ties || !whole.ties?.length) return { ties, layout: familyLayout }
-    const known = new Map(whole.persons.map((p) => [p.id, p]))
-    // Check the original records, not the anonymised cards. No curve or stub reveals an excluded endpoint.
-    const unseen = new Set(whole.persons.filter((p) => p.hidden || p.living || p.keepPrivate).map((p) => p.id))
-    const eligible = whole.ties.filter((tie) => {
-      const kind = TIE_KINDS.get(tie.kind)
-      return kind
-        && (!hideLiving || tieShownToReaders(tie, unseen, known, TIE_READER_RULES))
-    })
-    const positions = layoutTies(familyLayout, eligible, TIE_KINDS, { print: true, knownPeople: known })
-    const b = familyLayout.bounds
-    let left = b.x, top = b.y, right = b.x + b.w, bottom = b.y + b.h
-    for (const { strokes, fills, kind, box, stub } of positions) {
-      const missing = stub && known.get(stub.missing)
-      const stubLabel = missing && (missing.hidden ? t('Living relative') : personName(missing) || t('Untitled'))
-      const stubAt = stub && { x: stub.at.x, y: stub.at.y - 11 }
-      const extent = [...box] as typeof box
-      if (stubAt) {
-        extent[0] = Math.min(extent[0], stubAt.x - TIE_STUB_TEXT / 2 - 6)
-        extent[2] = Math.max(extent[2], stubAt.x + TIE_STUB_TEXT / 2 + 6)
-        extent[1] = Math.min(extent[1], stubAt.y - 14)
-      }
-      left = Math.min(left, extent[0]); top = Math.min(top, extent[1]); right = Math.max(right, extent[2]); bottom = Math.max(bottom, extent[3])
-      ties.push({ strokes, fills, color: colorOf(kind.color).fg, box: extent, stubLabel, stubAt })
-    }
-    const items = tieLegendOf(positions).map(({ kind, direction, count }) => ({ ink: { ...tieSwatch(kind.line, direction), color: colorOf(kind.color).fg }, label: tieWords.label(kind), count }))
-    const tieLegend: PrintTieLegend | undefined = items.length ? { title: t('Relationships'), items } : undefined
-    return { ties, tieLegend, layout: { ...familyLayout, bounds: { x: left, y: top, w: right - left, h: bottom - top } } }
-  }, [familyLayout, hideLiving, drawing, t, tieWords, whole])
-  // The markers as the chart's layers show them, and their legend when it is on.
-  const marks = useMemo((): PrintMarks => {
-    const drawn = chartMarks([...persons.values()], kinds, drawing)
-    const legend = legendOf(drawn)
-    return {
-      byPerson: new Map([...drawn].map(([id, list]) => { const shown = list.slice(0, MARKS_ON_CARD); return [id, { shown: shown.map(printMark), more: list.length - shown.length }] })),
-      legend: legend.length ? { title: t('Genogram markers'), groups: legend.map((g) => ({ name: words.category(g.category), color: colorOf(g.color).fg, items: g.kinds.map(({ kind, cards }) => ({ mark: printMark(kind), label: words.label(kind), cards })) })) } : null,
-    }
-  }, [persons, kinds, drawing, words, t])
-  const { x, y, w, h } = layout.bounds
-
-  // The key: the chart's symbols that are on the page, then the markers and relationship lines that are drawn, in a word or two each, laid out once for the preview, the PDF and the picture.
-  // The title block's date is the moment the dialog opened: a stable value, not a clock read on every render.
-  const [openedAt] = useState(() => Date.now())
-  const symbols = useMemo(() => usedSymbols({ persons: printed.persons, edges: familyLayout.edges, unions: familyLayout.unions }), [printed, familyLayout])
-  const plain = ['man', 'woman', 'marriage', 'birth']
-  const special = !!marks.legend || !!tieLegend || symbols.some((id) => !plain.includes(id))
-  // A custom size is held to what a printer or a screen can use, in millimetres.
-  const customMm = useMemo((): [number, number] => { const k = custom.unit === 'in' ? 25.4 : 1; const c = (v: number) => Math.min(CUSTOM_LIMITS.max, Math.max(CUSTOM_LIMITS.min, (Number.isFinite(v) ? v : CUSTOM_LIMITS.min) * k)); return [c(custom.w), c(custom.h)] }, [custom])
-  const paperLike: PaperLike = mode === 'sheets' ? sheet : paper === 'custom' ? customMm : paper
-  const paperName = mode === 'sheets' ? sheet : paper === 'custom' ? `${Math.round(customMm[0])}x${Math.round(customMm[1])}mm` : paper
-  const block = useMemo(() => (titleBlock && mode === 'one' ? { name: partName ? `${familyName}. ${partName}` : familyName, meta: `${printed.persons.length} ${t('people')} · ${fmt.moment(openedAt)}`, scale: titleScale(paperLike) } : null), [titleBlock, mode, partName, familyName, printed, t, fmt, paperLike])
-  const compute = (m: PrintMarks, want: Placement) => {
-    const model = printLegendModel({
-      symbolsTitle: t('Lines & symbols'), markers: m.legend?.groups ?? [], ties: tieLegend,
-      symbols: symbols.map((id) => { const d = SYMBOLS.find((x) => x.id === id)!; return { label: t(d.short), shapes: swatchShapes(d.swatch) } }),
-    })
-    const obstacles = ties.flatMap((x) => (x.box ? [x.box] : []))
-    const shown: Placement = want === 'auto' && !special ? 'none' : want
-    const input = { layout, persons, model, legendSize, measure: measureLegendText, obstacles }
-    return mode === 'image'
-      ? { picture: planPicture({ ...input, placement: shown }), print: null, cornerFree: planPicture({ ...input, placement: 'corner' }).placement === 'corner' }
-      : (() => { const r = planPrint({ ...input, paper: paperLike, mode, namePt, margin, title: block ? titleHeight(paperLike) : 0, placement: shown === 'corner' && mode === 'sheets' ? 'auto' : shown, orientation }); return { picture: null, print: r, cornerFree: mode === 'one' && r.cornerFree } })()
+  const rootShown = root && !root.hidden && !(hideLiving && (root.living || root.keepPrivate)) ? personName(root) : t('Living relative')
+  const partName = !branch || !root ? '' : `${({ up: t('Ancestors'), down: t('Descendants'), both: t('Branch') } as const)[direction]}: ${rootShown}`
+  const { openedAt, printed, chartStyle, pageSheet, pictureSheet, ties, layout, marks, x, y, w, h, counted, customMm, paperName, block, compute, planned, plan, legend, quality } = usePrintModel(graph, whole, partName, options)
+  const many = () => `${t('Laying out the chart')}: ${counted}…`
+  const sheetLabels = (sheets: typeof plan) => sheets.sheets.map((one, i) => `${familyName}. ${t('Page_sheet')} ${i + 1} ${t('of')} ${sheets.sheets.length}, ${t('row')} ${one.row + 1}, ${t('place')} ${one.col + 1}`)
+  const onPhase = (step: (s: ExportStep) => void, picture: boolean) => (phase: ChartPhase, done?: number, total?: number) => step(
+    phase === 'portraits' ? { label: t('Drawing portraits'), done, total }
+      : phase === 'load' ? { label: t('Getting ready…') }
+      : phase === 'draw' ? { label: !picture && mode === 'sheets' ? t('Drawing the sheets') : t('Drawing the chart'), done, total }
+        : { label: picture ? t('Compressing the picture…') : t('Compressing the file…') })
+  const reason = (picture: boolean) => (e: unknown) => {
+    const said = (e as Error).message
+    if (isStaleChunk(e)) return t('This did not load. Check the connection.')
+    if (picture && (said === 'too-large' || said === 'out-of-room')) return t('The chart is too large for one picture. Take one branch under “What to include”, or save a PDF.')
+    return said === 'out-of-room' ? t('The browser ran out of memory. Take one branch under “What to include”.') : said
   }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const planned = useMemo(() => compute(marks, placement), [marks, placement, mode, paperLike, namePt, legendSize, orientation, margin, block, layout, persons, symbols, tieLegend, ties, t, fontsReady, special])
-  const fallback = useMemo(() => planPrint({ layout, persons, model: null, paper: paperLike, mode: 'one', namePt, margin, title: block ? titleHeight(paperLike) : 0, placement: 'none', legendSize, orientation, measure: measureLegendText }).plan, [layout, persons, paperLike, namePt, legendSize, orientation, margin, block])
-  const plan = planned.print?.plan ?? fallback
-  const legend = planned.print ? planned.print.legend : planned.picture?.legend ?? null
-  const quality = readability(plan.namePt)
-  // Where the key and the page stand in the preview, in the chart's own units: the preview is the print.
-  const view = useMemo(() => {
-    const at = { x: x - 10, y: y - 10, r: x + w + 10, b: y + h + 10 }
-    let legendAt: { x: number; y: number; unit: number } | null = null, page: { x: number; y: number; w: number; h: number } | null = null
-    const grow = (bx: number, by: number, bw: number, bh: number) => { at.x = Math.min(at.x, bx); at.y = Math.min(at.y, by); at.r = Math.max(at.r, bx + bw); at.b = Math.max(at.b, by + bh) }
-    if (planned.picture) {
-      const pp = planned.picture
-      if (pp.legend && pp.legendBox) legendAt = { x: x - pp.chartAt.x + pp.legendBox.x, y: y - pp.chartAt.y + pp.legendBox.y, unit: 1 }
-      page = { x: x - pp.chartAt.x, y: y - pp.chartAt.y, w: pp.width, h: pp.height }
-    } else if (planned.print && plan.sheets.length) {
-      const s = plan.scale, x0 = Math.min(...plan.sheets.map((c) => c.x0)), y0 = Math.min(...plan.sheets.map((c) => c.y0))
-      const box = planned.print.legendBox
-      if (planned.print.legend && box) legendAt = { x: x0 + (box.x - plan.area.x) / s, y: y0 + (box.y - plan.area.y) / s, unit: 1 / s }
-      if (mode === 'one') page = { x: x0 - plan.area.x / s, y: y0 - plan.area.y / s, w: plan.widthPt / s, h: plan.heightPt / s }
-    }
-    if (legendAt && legend) grow(legendAt.x, legendAt.y, legend.width * legendAt.unit, legend.height * legendAt.unit)
-    if (page) grow(page.x, page.y, page.w, page.h)
-    let title: { x: number; y: number } | null = null
-    if (block && planned.print && plan.sheets.length) { const s0 = plan.scale, x0 = Math.min(...plan.sheets.map((c) => c.x0)), y0 = Math.min(...plan.sheets.map((c) => c.y0)); title = { x: x0 + (plan.marginPt - plan.area.x) / s0, y: y0 + (plan.marginPt - plan.area.y) / s0 } }
-    return { x: at.x, y: at.y, w: at.r - at.x, h: at.b - at.y, legend: legendAt, page, title }
-  }, [mode, legend, plan, planned, block, x, y, w, h])
-
-  const save = async () => {
-    setBusy(0)
-    try {
-      const [{ chartToPdf }, { readyMarks }] = await Promise.all([import('@/lib/print-chart'), import('@/lib/print-marks')])
-      const readied = await readyMarks(marks)
-      const next = compute(readied, placement)
-      if (mode === 'one' && fileType === 'svg') {
-        const { chartToSvg } = await import('@/lib/chart-svg')
-        const svg = await chartToSvg({ layout, persons: printed.persons, plan: next.print?.plan ?? plan, title: partName ? `${familyName}. ${partName}` : familyName, hiddenLabel: t('Living relative'), marks: readied, ties, legend: next.print?.legend, legendBox: next.print?.legendBox, block, photos: layers.photos, dates: layers.dates, onProgress: (done, total) => setBusy(Math.round((done / Math.max(1, total)) * 100)) })
-        saveBlob(svg, `${familyName}-${paperName}.svg`, { type: 'image/svg+xml' })
-        return
-      }
-      const bytes = await chartToPdf({
-        layout, persons: printed.persons, plan: next.print?.plan ?? plan, legendOn: sheetLegend, block, title: partName ? `${familyName}. ${partName}` : familyName, hiddenLabel: t('Living relative'), marks: readied, ties, legend: next.print?.legend, legendBox: next.print?.legendBox, photos: layers.photos, dates: layers.dates,
-        sheetLabel: (n, of, row, col) => `${familyName}. ${t('Page_sheet')} ${n} ${t('of')} ${of}, ${t('row')} ${row}, ${t('place')} ${col}`,
-        onProgress: (done, total) => setBusy(Math.round((done / Math.max(1, total)) * 100)),
-      })
-      saveBlob(bytes as BlobPart, `${familyName}-${mode === 'one' ? paperName : `${sheet}-${plan.sheets.length}`}.pdf`, { type: 'application/pdf' })
-    } catch (e) {
-      notify(`${t('Could not prepare the file')}: ${(e as Error).message}`)
-    } finally {
-      setBusy(null)
-    }
+  /** What both formats start with: the step shown, then the key laid out with the marker pictures in place. */
+  const prepare = async (step: (s: ExportStep) => void) => {
+    step({ label: many() })
+    const [{ exportChart }, { readyMarks }] = await loadChartExport()
+    const readied = await readyMarks(marks)
+    // Laying out holds the page: the words are on the screen first.
+    await painted()
+    return { exportChart, readied, next: compute(readied, placement) }
   }
+
+  const save = () => store.run(async ({ signal, step }) => {
+    const { exportChart, readied, next } = await prepare(step)
+    const svg = mode === 'one' && fileType === 'svg'
+    const title = partName ? `${familyName}. ${partName}` : familyName
+    const sheets = next.print?.plan ?? plan
+    const common = { layout, persons: printed.persons, plan: sheets, title, hiddenLabel: t('Living relative'), marks: readied, ties, legend: next.print?.legend, legendBox: next.print?.legendBox, block, dates: layers.dates, sheet: pageSheet }
+    const { blob } = await exportChart(svg ? { kind: 'svg', input: common } : {
+      kind: 'pdf', input: { ...common, legendOn: sheetLegend },
+      sheetLabels: sheetLabels(sheets),
+    }, { photos: layers.photos, signal, onPhase: onPhase(step, false) })
+    const name = svg ? `${familyName}-${paperName}.svg` : `${familyName}-${mode === 'one' ? paperName : `${sheet}-${sheets.sheets.length}`}.pdf`
+    saveBlob(blob, name)
+    return { name, bytes: blob.size }
+  }, { key: 'file', first: { label: many() }, reason: reason(false) })
+
   // The picture's size in pixels, as the browser will make it.
   const pixels = imagePixels(planned.picture?.width ?? w, planned.picture?.height ?? h, dpi / 100)
   // A phone can hand the picture straight to a messenger; elsewhere it is downloaded.
   const canShare = typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] })
-  const picture = async (share: boolean) => {
-    setBusy(0)
-    try {
-      const [{ chartToPng }, { readyMarks }] = await Promise.all([import('@/lib/chart-image'), import('@/lib/print-marks')])
-      const readied = await readyMarks(marks)
-      const next = compute(readied, placement)
-      const blob = await chartToPng({
-        layout, persons: printed.persons, title: familyName, hiddenLabel: t('Living relative'), madeWith: t('Made with Folkbranch'), marks: readied, ties, plan: next.picture ?? undefined, wanted: dpi / 100, background, photos: layers.photos, dates: layers.dates,
-        subtitle: [partName || t('Family tree'), `${printed.persons.length} ${t('people')}`, fmt.moment(Date.now())].join(' · '),
-        onProgress: (done, total) => setBusy(Math.round((done / Math.max(1, total)) * 100)),
-      })
-      const file = new File([blob], `${partName ? `${familyName} - ${partName}` : familyName}.png`.replace(/[\\/:*?"<>|]/g, ''), { type: 'image/png' })
-      if (share) {
-        await navigator.share({ files: [file], title: familyName }).catch((e: Error) => { if (e.name !== 'AbortError') throw e })
-        return
-      }
-      const url = URL.createObjectURL(file)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = file.name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 30_000)
-    } catch (e) {
-      notify((e as Error).message === 'too-large' ? t('The chart is too large for one picture. Take one branch under “What to include”, or save a PDF.') : `${t('Could not make the picture')}: ${(e as Error).message}`)
-    } finally {
-      setBusy(null)
+  const pictureInput = (readied: PrintMarks, next: ReturnType<typeof compute>, at: number) => ({
+    layout, persons: printed.persons, title: familyName, subtitle: [partName || t('Family tree'), counted, fmt.moment(at)].join(' · '), hiddenLabel: t('Living relative'), madeWith: t('Made with Folkbranch'), marks: readied, ties, plan: next.picture ?? undefined, wanted: dpi / 100, background: imageType === 'jpeg' && background === 'none' ? 'white' as const : background, backgroundColor, sheet: pictureSheet, texture, format: imageType, quality: encodeQuality / 100, dates: layers.dates,
+  })
+  const picture = (share: boolean) => store.run(async ({ signal, step }) => {
+    const { exportChart, readied, next } = await prepare(step)
+    const result = await exportChart({ kind: 'picture', input: pictureInput(readied, next, Date.now()) }, { photos: layers.photos, signal, onPhase: onPhase(step, true) })
+    const file = new File([result.blob], `${partName ? `${familyName} - ${partName}` : familyName}.${result.extension}`.replace(/[\\/:*?"<>|]/g, ''), { type: result.mime })
+    const made = { name: file.name, bytes: file.size }
+    if (!share) {
+      saveBlob(file, file.name)
+      return made
     }
+    // The share menu opens only soon after a tap: after a long drawing the browser refuses, and the person taps once more.
+    const send = () => navigator.share({ files: [file], title: familyName })
+    step({ label: t('Opening the share menu…') }, { cancellable: false })
+    try {
+      await send()
+      return made
+    } catch (e) {
+      if (!['AbortError', 'NotAllowedError'].includes((e as Error).name)) throw e
+      return { ...made, action: { label: t('Send'), run: () => send().catch((x: Error) => { if (x.name !== 'AbortError') saveBlob(file, file.name) }) } }
+    }
+  }, { key: share ? 'share' : 'picture', first: { label: many() }, reason: reason(true) })
+  // The preview: the file in small, made by the code that makes the file. A new job for every change that shows.
+  const faces = useRef<PortraitCache>(new Map())
+  useEffect(() => () => { for (const one of faces.current.values()) one.then((b) => b.close(), () => undefined) }, [])
+  const job = useMemo((): PreviewJob => {
+    const run = async (signal: AbortSignal, chart: (readied: PrintMarks, next: ReturnType<typeof compute>) => Parameters<Awaited<ReturnType<typeof loadChartExport>>[0]['exportChart']>[0]) => {
+      const [{ exportChart }, { readyMarks }] = await loadChartExport()
+      const readied = await readyMarks(marks)
+      const result = await exportChart(chart(readied, compute(readied, placement)), { photos: layers.photos, signal, onPhase: () => undefined, cache: faces.current })
+      return result.blob
+    }
+    if (mode === 'image') {
+      const size = planned.picture ?? { width: w, height: h }
+      const full = imageBox(size.width, size.height)
+      return {
+        of: [printed, mode], width: full.w, height: full.h, maxScale: imageScale(size.width, size.height, dpi / 100), transparent: background === 'none' && imageType !== 'jpeg',
+        draw: (scale, signal, view) => run(signal, (readied, next) => ({ kind: 'picture', input: { ...pictureInput(readied, next, openedAt), scale, view } })),
+      }
+    }
+    const full = sheetsBox(plan)
+    return {
+      of: [printed, mode], width: full.w, height: full.h, maxScale: 6,
+      draw: (scale, signal, view) => run(signal, (readied, next) => {
+        const sheets = next.print?.plan ?? plan
+        return { kind: 'sheets', input: { layout, persons: printed.persons, plan: sheets, title: partName ? `${familyName}. ${partName}` : familyName, sheetLabels: sheetLabels(sheets), hiddenLabel: t('Living relative'), marks: readied, ties, legend: next.print?.legend, legendBox: next.print?.legendBox, legendOn: sheetLegend, block, dates: layers.dates, sheet: pageSheet, scale, view } }
+      }),
+    }
+    // `planned` stands for the layout, the key and the paper; the rest is what else the drawing is made of.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, pageSheet, pictureSheet, planned, plan, marks, ties, layout, printed, block, sheetLegend, partName, familyName, lang, layers.photos, layers.dates, dpi, background, backgroundColor, texture, imageType, encodeQuality])
+
+  // Where the page, the chart and the key stand, in the page's own units (the first sheet when there are many).
+  const geometry = useMemo(() => {
+    const cards = [...layout.cards.values()]
+    let page: number[], at: (cx: number, cy: number) => [number, number], key: number[] | null = null, drawn = cards
+    if (mode === 'image') {
+      const pp = planned.picture
+      const size = pp ?? { width: w, height: h, chartAt: { x: 0, y: 0 } }
+      const full = imageBox(size.width, size.height)
+      page = [full.w, full.h]
+      at = (cx, cy) => [MARGIN + size.chartAt.x + cx - x, MARGIN + HEADER + AIR + size.chartAt.y + cy - y]
+      if (pp?.legendBox) key = [MARGIN + pp.legendBox.x, MARGIN + HEADER + AIR + pp.legendBox.y, pp.legendBox.w, pp.legendBox.h]
+    } else {
+      const sheet = plan.sheets[0]
+      page = [plan.widthPt, plan.heightPt]
+      at = (cx, cy) => [plan.area.x + (cx - (sheet?.x0 ?? 0)) * plan.scale, plan.area.y + (cy - (sheet?.y0 ?? 0)) * plan.scale]
+      if (sheet && plan.sheets.length > 1) drawn = cards.filter((c) => c.x >= sheet.x0 && c.x < sheet.x1 && c.y >= sheet.y0 - 1 && c.y < sheet.y1)
+      const box = planned.print?.legendBox
+      if (planned.print?.legend && box) key = [box.x, box.y, box.w, box.h]
+    }
+    const rects = drawn.map((c) => [...at(c.x - 40, c.y + AVATAR_CY - 33), ...at(c.x + 40, c.y + CARD_H - 30)])
+    const round = (v: number[]) => v.map((n) => Math.round(n * 10) / 10)
+    const chart = rects.length ? [Math.min(...rects.map((r) => r[0])), Math.min(...rects.map((r) => r[1])), Math.max(...rects.map((r) => r[2])), Math.max(...rects.map((r) => r[3]))] : null
+    const keyBox = key && [key[0], key[1], key[0] + key[2], key[1] + key[3]]
+    return JSON.stringify({
+      page: round(page), chart: chart && round(chart), key: keyBox && round(keyBox), title: !!block, sheets: mode === 'sheets' ? plan.sheets.length : 1,
+      markers: legend?.ops.filter((o) => o.k === 'marker').length ?? 0,
+      words: legend?.ops.flatMap((o) => (o.k === 'text' ? [o.text] : [])) ?? [],
+      cardsUnderKey: keyBox ? rects.filter((r) => r[2] > keyBox[0] && r[0] < keyBox[2] && r[3] > keyBox[1] && r[1] < keyBox[3]).length : 0,
+      background: mode === 'image' ? (background === 'paper' ? chartStyle.sheet?.paper ?? '#fbf8f1' : background === 'color' ? backgroundColor : background === 'none' && imageType !== 'jpeg' ? 'none' : '#fff') : '#fff',
+    })
+  }, [mode, planned, plan, legend, block, layout, x, y, w, h, background, backgroundColor, imageType, chartStyle])
+
+  const beside = useBeside()
+  const tooLarge = !printed.persons.length
+  const sentence = () => {
+    if (!branch) return ''
+    const list = [branch.ancestors && translate(lang, 'ancestors ({count})', { count: branch.ancestors }), branch.descendants && translate(lang, 'descendants ({count})', { count: branch.descendants }), branch.partners && translate(lang, 'their partners ({count})', { count: branch.partners })].filter(Boolean)
+    return list.length
+      ? translate(lang, 'In the file: {list}. {total} in all.', { list: [rootShown, ...list].join(', '), total: counted })
+      : translate(lang, 'Only {name}: the tree has no one in this direction.', { name: rootShown })
   }
-  return (
-    <Dialog open onOpenChange={(o) => !o && busy === null && onClose()}>
-      <DialogContent className="max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-w-4xl">
-        <DialogTitle className="font-serif font-medium text-lg">{t('Print or picture')}</DialogTitle>
-        <div className="flex flex-wrap items-end gap-2 text-sm">
-          <Field label={t('What to include')}>
-            <Select aria-label={t('What to include')} value={part} onChange={(v) => setPart(v as Part)} options={[
-              { value: 'shown', label: t('As the chart shows it now') }, { value: 'all', label: t('The whole family_nominative') },
-              { value: 'ancestors', label: t('A person\'s ancestors') }, { value: 'descendants', label: t('A person\'s descendants') }, { value: 'near', label: t('A person\'s close family') },
-            ]} />
-          </Field>
-          {part !== 'shown' && part !== 'all' && (
-            <Field label={t('Whose branch')} className="flex-1">
-              <Select aria-label={t('Whose branch')} value={rootId} onChange={setRootId} options={people.map((p) => ({ value: p.id, label: [personName(p) || t('Untitled'), lifeYearsShort(p)].filter(Boolean).join(', ') }))} />
-            </Field>
+
+  const scope = (
+    <Section title={t('What to include')}>
+      <Segmented dense fill label={t('What to include')} value={part} onChange={setPart} options={[{ value: 'tree', label: t('Whole tree') }, { value: 'branch', label: t('A person\'s branch') }]} />
+      {part === 'branch' ? (
+        <>
+          <PersonPicker aria-label={t('Whose branch')} value={rootId} onChange={setRootId} items={people} />
+          <Segmented dense fill label={t('Which way')} value={direction} onChange={setDirection} options={[
+            { value: 'up', label: t('Ancestors'), icon: <ArrowUp aria-hidden /> },
+            { value: 'down', label: t('Descendants'), icon: <ArrowDown aria-hidden /> },
+            { value: 'both', label: t('Both_directions') },
+          ]} />
+          <p data-print="included" className="text-xs leading-snug text-ink-soft">{sentence()}</p>
+        </>
+      ) : (
+        <>
+          <p data-print="included" className="text-xs text-ink-soft">{everyone && narrowed ? t('The whole family_nominative') : t('As the chart shows it now')}: {counted}</p>
+          {narrowed && <CheckRow align="start" checked={everyone} onChange={(e) => setEveryone(e.target.checked)} label={t('Also what is hidden on the chart now')} />}
+        </>
+      )}
+      {canEdit && <CheckRow align="start" checked={hideLiving} onChange={(e) => setHideLiving(e.target.checked)} label={t('Hide living relatives')} />}
+    </Section>
+  )
+
+  const paperOptions = (mode === 'sheets' ? (['A4', 'A3', 'Letter', 'Tabloid'] as Paper[]) : (Object.keys(PAPERS) as Paper[])).map((p) => ({ value: p as string, label: `${p} · ${PAPERS[p][0]}×${PAPERS[p][1]}` }))
+  const turn = (
+    <Segmented dense fill iconOnly label={t('Orientation')} value={orientation} onChange={setOrientation} options={[
+      { value: 'auto', label: t('Automatic'), title: t('Automatic'), icon: <WandSparkles aria-hidden /> },
+      { value: 'portrait', label: t('Portrait'), title: t('Portrait'), icon: <RectangleVertical aria-hidden /> },
+      { value: 'landscape', label: t('Landscape'), title: t('Landscape'), icon: <RectangleHorizontal aria-hidden /> },
+    ]} />
+  )
+  const sheetSettings = (
+    <Section title={t('How to save')}>
+      <Segmented dense fill label={t('How to save')} value={mode} onChange={setMode} options={[
+        { value: 'one', label: t('One sheet'), title: t('On one sheet'), icon: <FileText aria-hidden /> },
+        { value: 'sheets', label: t('Sheets_taped'), title: t('Tape sheets together'), icon: <Grid2x2 aria-hidden /> },
+        { value: 'image', label: t('Picture_short'), title: t('A picture to send'), icon: <ImageIcon aria-hidden /> },
+      ]} />
+      {mode !== 'image' && (
+        <>
+          <Line label={t('Paper')}>
+            <Select size="sm" className="min-w-0 flex-1" aria-label={t('Paper')} value={mode === 'sheets' ? sheet : paper} onChange={(v) => (mode === 'sheets' ? setSheet(v as Paper) : setPaper(v as Paper | 'custom'))} options={mode === 'sheets' ? paperOptions : [...paperOptions, { value: 'custom', label: t('Custom size') }]} />
+          </Line>
+          <Line label={t('Orientation')}>{turn}</Line>
+          {mode === 'one' && paper === 'custom' && (
+            <div className="flex flex-col gap-1 text-xs text-ink-soft" data-print="custom">
+              <div className="flex items-center gap-1.5">
+                <Input size="sm" type="number" inputMode="decimal" aria-label={t('Width')} className="min-w-0 flex-1" value={String(custom.w)} min={custom.unit === 'in' ? CUSTOM_LIMITS.min / 25.4 : CUSTOM_LIMITS.min} max={custom.unit === 'in' ? CUSTOM_LIMITS.max / 25.4 : CUSTOM_LIMITS.max} onChange={(e) => setCustom({ ...custom, w: Number(e.target.value) })} />
+                <span>×</span>
+                <Input size="sm" type="number" inputMode="decimal" aria-label={t('Height')} className="min-w-0 flex-1" value={String(custom.h)} min={custom.unit === 'in' ? CUSTOM_LIMITS.min / 25.4 : CUSTOM_LIMITS.min} max={custom.unit === 'in' ? CUSTOM_LIMITS.max / 25.4 : CUSTOM_LIMITS.max} onChange={(e) => setCustom({ ...custom, h: Number(e.target.value) })} />
+                <Select size="sm" aria-label={t('Unit')} className="w-18 flex-none" value={custom.unit} onChange={(v) => { const u = v as 'mm' | 'in'; if (u !== custom.unit) setCustom({ w: u === 'in' ? +(custom.w / 25.4).toFixed(2) : Math.round(custom.w * 25.4), h: u === 'in' ? +(custom.h / 25.4).toFixed(2) : Math.round(custom.h * 25.4), unit: u }) }} options={[{ value: 'mm', label: t('mm') }, { value: 'in', label: t('in') }]} />
+              </div>
+              <span data-print="aspect">{Math.round(customMm[0])} × {Math.round(customMm[1])} {t('mm')} · 1 : {(Math.max(...customMm) / Math.min(...customMm)).toFixed(2)}{custom.w * (custom.unit === 'in' ? 25.4 : 1) < CUSTOM_LIMITS.min || custom.h * (custom.unit === 'in' ? 25.4 : 1) < CUSTOM_LIMITS.min || custom.w * (custom.unit === 'in' ? 25.4 : 1) > CUSTOM_LIMITS.max || custom.h * (custom.unit === 'in' ? 25.4 : 1) > CUSTOM_LIMITS.max ? ` · ${translate(lang, 'Sizes from {min} to {max} mm are used.', { min: CUSTOM_LIMITS.min, max: CUSTOM_LIMITS.max })}` : ''}</span>
+            </div>
           )}
-          <span className="pb-2 text-ink-soft">{printed.persons.length} {t('people')}</span>
+          {mode === 'sheets' && (
+            <Line label={t('Name size')}>
+              <Select size="sm" className="min-w-0 flex-1" aria-label={t('Name size')} value={String(namePt)} onChange={(v) => setNamePt(Number(v))} options={SIZES.map((n) => ({ value: String(n), label: `${n} ${t('pt')}` }))} />
+            </Line>
+          )}
+          <Line label={t('Margins')}>
+            <Segmented dense fill label={t('Margins')} value={margin} onChange={setMargin} options={[
+              { value: 'narrow', label: t('Narrow'), title: `${MARGIN_PRESETS.narrow} ${t('mm')}` },
+              { value: 'normal', label: t('Normal'), title: `10 ${t('mm')}` },
+              { value: 'wide', label: t('Wide'), title: `${MARGIN_PRESETS.wide} ${t('mm')}` },
+            ]} />
+          </Line>
+        </>
+      )}
+      {mode === 'image' && (
+        <Line label={t('Resolution')}>
+          <Segmented dense fill label={t('Resolution')} value={String(dpi)} onChange={(v) => setDpi(Number(v))} options={[150, 300, 600].map((n) => ({ value: String(n), label: `${n}`, title: `${n} ${t('dpi')}` }))} />
+        </Line>
+      )}
+    </Section>
+  )
+
+  const looks = (
+    <Section title={t('Look_noun')}>
+      <Line label={t('Legend_panel')}>
+        <Select size="sm" className="min-w-0 flex-1" aria-label={t('Legend_panel')} value={placement === 'corner' && !planned.cornerFree ? 'auto' : placement} onChange={(v) => setPlacement(v as Placement)} options={[
+          { value: 'auto', label: <span className="flex items-center gap-2"><WandSparkles size={14} /> {t('Automatic')}</span> },
+          { value: 'left', label: <span className="flex items-center gap-2"><PanelLeft size={14} /> {t('Left')}</span> },
+          { value: 'right', label: <span className="flex items-center gap-2"><PanelRight size={14} /> {t('Right')}</span> },
+          { value: 'top', label: <span className="flex items-center gap-2"><PanelTop size={14} /> {t('Top')}</span> },
+          { value: 'bottom', label: <span className="flex items-center gap-2"><PanelBottom size={14} /> {t('Bottom')}</span> },
+          { value: 'corner', label: <span className="flex items-center gap-2"><PictureInPicture2 size={14} /> {t('In a free corner')}</span>, disabled: !planned.cornerFree },
+          { value: 'none', label: <span className="flex items-center gap-2"><Ban size={14} /> {t('No legend')}</span> },
+        ]} />
+      </Line>
+      {placement !== 'none' && (
+        <Line label={t('Size')}>
+          <Segmented dense fill iconOnly label={t('Legend size')} value={legendSize} onChange={setLegendSize} options={[
+            { value: 'small', label: t('Small'), title: t('Small'), icon: <Type className="!size-3" aria-hidden /> },
+            { value: 'medium', label: t('Medium'), title: t('Medium'), icon: <Type className="!size-4" aria-hidden /> },
+            { value: 'large', label: t('Large'), title: t('Large'), icon: <Type className="!size-5" aria-hidden /> },
+          ]} />
+        </Line>
+      )}
+      {mode === 'image' && (
+        <>
+          <Line label={t('Background')}>
+            <Segmented dense iconOnly label={t('Background')} value={background} onChange={setBackground} options={[
+              { value: 'white', label: t('White'), title: t('White'), icon: swatch('#fff') },
+              { value: 'paper', label: t('Paper tone'), title: t('Paper tone'), icon: swatch(chartStyle.sheet?.paper ?? '#f3ead6') },
+              { value: 'color', label: t('Custom color'), title: t('Custom color'), icon: swatch('conic-gradient(#e8a0a0, #e8d9a0, #a8d8a8, #a0c4e8, #c8a8e0, #e8a0a0)') },
+              { value: 'none', label: t('Transparent'), title: t('Transparent'), icon: swatch('repeating-conic-gradient(#b9b2a3 0 25%, #fff 0 50%) 0 0 / 8px 8px') },
+            ]} />
+            {background === 'color' && <Input size="sm" type="color" aria-label={t('Background color')} className="min-w-0 flex-1 p-1" value={backgroundColor} onChange={(e) => setBackgroundColor(e.target.value)} />}
+          </Line>
+          <Line label={t('Texture')}>
+            <Segmented dense fill label={t('Texture')} value={texture} onChange={setTexture} options={[{ value: 'none', label: t('None') }, { value: 'linen', label: t('Linen') }, { value: 'speckle', label: t('Grain') }]} />
+          </Line>
+        </>
+      )}
+      <CheckRow align="start" checked={genogram} onChange={(e) => setGenogram(e.target.checked)} label={t('Genogram: markers and relationship lines')} />
+      {mode === 'sheets' && placement !== 'none' && <CheckRow align="start" checked={sheetLegend === 'every'} onChange={(e) => setSheetLegend(e.target.checked ? 'every' : 'first')} label={t('Legend on every sheet')} />}
+      {(mode === 'image' ? background === 'paper' && chartStyle.sheet?.tile : chartStyle.sheet) && <CheckRow align="start" checked={ground} onChange={(e) => setGround(e.target.checked)} label={t('Print the chart\'s paper and pattern too')} />}
+      {mode === 'one' && <CheckRow align="start" checked={titleBlock} onChange={(e) => setTitleBlock(e.target.checked)} label={t('Title block: family, people, date')} />}
+      {planned.print?.squeezed && <p className="text-xs text-rust">{t('The legend is long, so its text is small.')}</p>}
+    </Section>
+  )
+
+  const file = mode !== 'sheets' && (
+    <Section title={t('File_noun')}>
+      {mode === 'one' ? (
+        <Segmented dense fill label={t('File type')} value={fileType} onChange={setFileType} options={[{ value: 'pdf', label: 'PDF' }, { value: 'svg', label: 'SVG' }]} />
+      ) : (
+        <>
+          <Segmented dense fill label={t('Image format')} value={imageType} onChange={setImageType} options={[{ value: 'png', label: 'PNG' }, { value: 'jpeg', label: 'JPEG' }, { value: 'webp', label: 'WebP' }]} />
+          {imageType !== 'png' && (
+            <Line label={t('Image quality')}>
+              <Segmented dense fill label={t('Image quality')} value={String(encodeQuality)} onChange={(v) => setEncodeQuality(Number(v))} options={[{ value: '65', label: '65%', title: t('Small file') }, { value: '80', label: '80%', title: t('Balanced') }, { value: '92', label: '92%', title: t('High quality') }]} />
+            </Line>
+          )}
+          {imageType === 'jpeg' && background === 'none' && <p className="text-xs text-ink-soft">{t('JPEG does not support transparency; white will be used.')}</p>}
+        </>
+      )}
+    </Section>
+  )
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && store.get().status !== 'running' && onClose()}>
+      <DialogContent showCloseButton={false} aria-describedby={undefined} data-print="dialog" className="flex h-[calc(var(--app-h)-1rem)] max-w-[calc(var(--app-w)-1rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1280px,calc(var(--app-w)-1rem))]">
+        <div className="flex flex-none items-center gap-2 border-b border-border py-1.5 pl-4 pr-2">
+          <DialogTitle className="min-w-0 flex-1 font-serif font-medium text-lg">{t('Print or picture')}</DialogTitle>
+          <CloseUnlessBusy store={store} onClick={onClose} />
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-4 max-sm:grid-cols-1">
-          <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} role="img" aria-label={t('How the chart fits on paper')} className="w-full max-h-[50vh] rounded-lg border border-border bg-white" data-print="preview">
-            {view.page && <rect x={view.page.x} y={view.page.y} width={view.page.w} height={view.page.h} fill={mode === 'image' ? (background === 'paper' ? '#fbf8f1' : background === 'white' ? '#fff' : 'none') : '#fff'} stroke="#d8d0be" strokeDasharray={mode === 'image' && background === 'none' ? `${w / 100} ${w / 150}` : undefined} strokeWidth={Math.max(1, w / 700)} data-print="page" />}
-            {mode === 'one' && plan.sheets[0] && <rect data-print="area" x={plan.sheets[0].x0} y={plan.sheets[0].y0} width={plan.sheets[0].x1 - plan.sheets[0].x0} height={plan.sheets[0].y1 - plan.sheets[0].y0} fill="none" />}
-            <g data-print="chart">
-              {layout.edges.map((e) => <path key={e.id} d={e.path} fill="none" stroke="#948b7a" strokeWidth={Math.max(1, w / 500)} strokeDasharray={LINE_DASH[e.style]?.map((n) => n * Math.max(1, w / 500)).join(' ')} />)}
-              {layout.unions.map((u) => <path key={u.id} d={u.path} fill="none" stroke="#948b7a" strokeWidth={Math.max(1, w / 500)} strokeDasharray={u.union.kind === 'civil' ? CIVIL_DASH.map((n) => n * Math.max(1, w / 500)).join(' ') : undefined} />)}
-              {ties.map(({ strokes, fills, color }, i) => <g key={i}>
-                {strokes.map(({ d, dash, width }, j) => <path key={j} d={d} fill="none" stroke={color} strokeWidth={Math.max(width, w / 600)} strokeDasharray={dash?.join(' ')} />)}
-                {fills.map((d, j) => <path key={j} d={d} fill={color} />)}
-              </g>)}
-              {[...layout.cards.values()].map((c) => <rect key={c.id} x={c.x - 40} y={c.y} width={80} height={CARD_H - 30} rx={8} fill="#e7dfcd" />)}
-            </g>
-            {block && view.title && <g data-print="title" fontFamily="'FB Serif', Georgia, serif" fill="#2a2620"><text x={view.title.x} y={view.title.y + TITLE_PT * block.scale / plan.scale} fontSize={TITLE_PT * block.scale / plan.scale} fontWeight={600}>{block.name}</text><text x={view.title.x} y={view.title.y + (TITLE_PT * block.scale * 1.25 + META_PT * block.scale * 1.2) / plan.scale} fontSize={META_PT * block.scale / plan.scale} fill="#5c564a" fontFamily="'FB Sans', system-ui, sans-serif">{block.meta}</text></g>}
-            {legend && view.legend && <LegendSvg legend={legend} x={view.legend.x} y={view.legend.y} unit={view.legend.unit} />}
-            {mode === 'sheets' && plan.sheets.map((s) => <rect key={`${s.row}.${s.col}`} x={s.x0} y={s.y0} width={s.x1 - s.x0} height={s.y1 - s.y0} fill="none" stroke="#a4502e" strokeDasharray={`${w / 100} ${w / 150}`} strokeWidth={Math.max(1, w / 400)} />)}
-          </svg>
-          <div className="flex flex-col gap-3 text-sm">
-            <div role="radiogroup" aria-label={t('How to save')} className="flex flex-col gap-1">
-              <CheckRow kind="radio" name="print-mode" checked={mode === 'one'} onChange={() => setMode('one')} label={t('On one sheet')} />
-              <CheckRow kind="radio" name="print-mode" checked={mode === 'sheets'} onChange={() => setMode('sheets')} label={t('Tape sheets together')} />
-              <CheckRow kind="radio" name="print-mode" checked={mode === 'image'} onChange={() => setMode('image')} label={t('A picture to send')} />
+        <div className={beside ? 'flex min-h-0 flex-1 flex-row' : 'flex min-h-0 flex-1 flex-col'}>
+          <PrintPreview
+            job={job} geometry={geometry} label={t('How the chart fits on paper')}
+            words={{ drawing: t('Drawing the preview…'), failed: t('This did not load. Check the connection.'), zoomIn: t('Zoom in_near'), zoomOut: t('Zoom out_far'), whole: t('Show it whole') }}
+            // Under each other the preview takes the drawing's own shape, up to a share of the screen: the settings get the rest.
+            className={beside ? 'm-2 min-w-0 flex-1' : 'm-2 mb-0 w-[calc(100%-1rem)] max-h-[38dvh] min-h-44 flex-none sm:max-h-[46dvh]'} fitHeight={!beside}
+          />
+          <div className={beside ? 'flex w-[300px] min-h-0 flex-none flex-col border-l border-border min-[900px]:w-[348px]' : 'flex min-h-0 flex-1 flex-col'}>
+            <div data-print="settings" className={beside ? 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 text-sm' : 'grid min-h-0 flex-1 grid-cols-1 content-start gap-x-5 gap-y-4 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 text-sm sm:grid-cols-2'}>
+              <div className="flex min-w-0 flex-col gap-4">{scope}{sheetSettings}</div>
+              <div className="flex min-w-0 flex-col gap-4">{looks}{file}</div>
             </div>
-            {mode === 'image' ? (
-              <p className="text-ink-soft">{t('One PNG picture, as large as the chart: send it in a messenger, open and zoom it on a phone. For a page of a given paper size, save a PDF or an SVG.')}</p>
-            ) : mode === 'one' ? (
-              <>
-                <Field label={t('File type')}>
-                  <Select aria-label={t('File type')} value={fileType} onChange={(v) => setFileType(v as 'pdf' | 'svg')} options={[{ value: 'pdf', label: 'PDF' }, { value: 'svg', label: 'SVG' }]} />
-                </Field>
-                <Field label={t('Paper')}>
-                  <Select aria-label={t('Paper')} value={paper} onChange={(v) => setPaper(v as Paper | 'custom')} options={[...(Object.keys(PAPERS) as Paper[]).map((p) => ({ value: p, label: `${p}, ${PAPERS[p][0]} × ${PAPERS[p][1]} ${t('mm')}` })), { value: 'custom', label: t('Custom size') }]} />
-                </Field>
-                {paper === 'custom' && (
-                  <div className="flex flex-col gap-1 text-xs text-ink-soft" data-print="custom">
-                    <div className="flex items-center gap-1.5">
-                      <Input type="number" inputMode="decimal" aria-label={t('Width')} className="min-w-0 flex-1" value={String(custom.w)} min={custom.unit === 'in' ? CUSTOM_LIMITS.min / 25.4 : CUSTOM_LIMITS.min} max={custom.unit === 'in' ? CUSTOM_LIMITS.max / 25.4 : CUSTOM_LIMITS.max} onChange={(e) => setCustom({ ...custom, w: Number(e.target.value) })} />
-                      <span>×</span>
-                      <Input type="number" inputMode="decimal" aria-label={t('Height')} className="min-w-0 flex-1" value={String(custom.h)} min={custom.unit === 'in' ? CUSTOM_LIMITS.min / 25.4 : CUSTOM_LIMITS.min} max={custom.unit === 'in' ? CUSTOM_LIMITS.max / 25.4 : CUSTOM_LIMITS.max} onChange={(e) => setCustom({ ...custom, h: Number(e.target.value) })} />
-                      <Select aria-label={t('Unit')} className="w-20 flex-none" value={custom.unit} onChange={(v) => { const u = v as 'mm' | 'in'; if (u !== custom.unit) setCustom({ w: u === 'in' ? +(custom.w / 25.4).toFixed(2) : Math.round(custom.w * 25.4), h: u === 'in' ? +(custom.h / 25.4).toFixed(2) : Math.round(custom.h * 25.4), unit: u }) }} options={[{ value: 'mm', label: t('mm') }, { value: 'in', label: t('in') }]} />
-                    </div>
-                    <span data-print="aspect">{Math.round(customMm[0])} × {Math.round(customMm[1])} {t('mm')} · 1 : {(Math.max(...customMm) / Math.min(...customMm)).toFixed(2)}{custom.w * (custom.unit === 'in' ? 25.4 : 1) < CUSTOM_LIMITS.min || custom.h * (custom.unit === 'in' ? 25.4 : 1) < CUSTOM_LIMITS.min || custom.w * (custom.unit === 'in' ? 25.4 : 1) > CUSTOM_LIMITS.max || custom.h * (custom.unit === 'in' ? 25.4 : 1) > CUSTOM_LIMITS.max ? ` · ${translate(lang, 'Sizes from {min} to {max} mm are used.', { min: CUSTOM_LIMITS.min, max: CUSTOM_LIMITS.max })}` : ''}</span>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <Field label={t('Paper')}>
-                  <Select aria-label={t('Paper')} value={sheet} onChange={(v) => setSheet(v as Paper)} options={(['A4', 'A3', 'Letter', 'Tabloid'] as Paper[]).map((p) => ({ value: p, label: p }))} />
-                </Field>
-                <Field label={t('Name size')}>
-                  <Select aria-label={t('Name size')} value={String(namePt)} onChange={(v) => setNamePt(Number(v))} options={SIZES.map((n) => ({ value: String(n), label: `${n} ${t('pt')}` }))} />
-                </Field>
-              </>
-            )}
-            {mode !== 'image' && (
-              <Field label={t('Orientation')}>
-                <Select aria-label={t('Orientation')} value={orientation} onChange={(v) => setOrientation(v as Orientation)} options={[{ value: 'auto', label: t('Automatic') }, { value: 'portrait', label: t('Portrait') }, { value: 'landscape', label: t('Landscape') }]} />
-              </Field>
-            )}
-            {mode !== 'image' && (
-              <Field label={t('Margins')}>
-                <Select aria-label={t('Margins')} value={margin} onChange={(v) => setMargin(v as MarginPreset)} options={[{ value: 'narrow', label: `${t('Narrow')}, ${MARGIN_PRESETS.narrow} ${t('mm')}` }, { value: 'normal', label: `${t('Normal')}, 10 ${t('mm')}` }, { value: 'wide', label: `${t('Wide')}, ${MARGIN_PRESETS.wide} ${t('mm')}` }]} />
-              </Field>
-            )}
-            {mode === 'one' && <CheckRow align="start" checked={titleBlock} onChange={(e) => setTitleBlock(e.target.checked)} label={t('Title block: family, people, date')} />}
-            <Field label={t('Legend_panel')}>
-              <Select aria-label={t('Legend_panel')} value={placement === 'corner' && !planned.cornerFree ? 'auto' : placement} onChange={(v) => setPlacement(v as Placement)} options={[
-                { value: 'auto', label: <span className="flex items-center gap-2"><WandSparkles size={14} /> {t('Automatic')}</span> },
-                { value: 'left', label: <span className="flex items-center gap-2"><PanelLeft size={14} /> {t('Left')}</span> },
-                { value: 'right', label: <span className="flex items-center gap-2"><PanelRight size={14} /> {t('Right')}</span> },
-                { value: 'top', label: <span className="flex items-center gap-2"><PanelTop size={14} /> {t('Top')}</span> },
-                { value: 'bottom', label: <span className="flex items-center gap-2"><PanelBottom size={14} /> {t('Bottom')}</span> },
-                { value: 'corner', label: <span className="flex items-center gap-2"><PictureInPicture2 size={14} /> {t('In a free corner')}</span>, disabled: !planned.cornerFree },
-                { value: 'none', label: <span className="flex items-center gap-2"><Ban size={14} /> {t('No legend')}</span> },
-              ]} />
-            </Field>
-            {mode === 'sheets' && placement !== 'none' && (
-              <Field label={t('Legend on the sheets')}>
-                <Select aria-label={t('Legend on the sheets')} value={sheetLegend} onChange={(v) => setSheetLegend(v as 'every' | 'first')} options={[{ value: 'every', label: t('Repeated on every sheet') }, { value: 'first', label: t('On the first sheet only') }]} />
-              </Field>
-            )}
-            {placement !== 'none' && (
-              <Field label={t('Legend size')}>
-                <Select aria-label={t('Legend size')} value={legendSize} onChange={(v) => setLegendSize(v as LegendSize)} options={[{ value: 'small', label: t('Small') }, { value: 'medium', label: t('Medium') }, { value: 'large', label: t('Large') }]} />
-              </Field>
-            )}
-            {mode === 'image' && (
-              <>
-                <Field label={t('Resolution')}>
-                  <Select aria-label={t('Resolution')} value={String(dpi)} onChange={(v) => setDpi(Number(v))} options={[150, 300, 600].map((n) => ({ value: String(n), label: `${n} ${t('dpi')}` }))} />
-                </Field>
-                <Field label={t('Background')}>
-                  <Select aria-label={t('Background')} value={background} onChange={(v) => setBackground(v as 'white' | 'paper' | 'none')} options={[{ value: 'white', label: t('White') }, { value: 'paper', label: t('Paper tone') }, { value: 'none', label: t('Transparent') }]} />
-                </Field>
-              </>
-            )}
-            <CheckRow align="start" checked={genogram} onChange={(e) => setGenogram(e.target.checked)} label={t('Genogram: markers and relationship lines')} />
-            {planned.print?.squeezed && <p className="text-rust">{t('The legend is long, so its text is small.')}</p>}
-            {canEdit && <CheckRow align="start" checked={hideLiving} onChange={(e) => setHideLiving(e.target.checked)} label={t('Hide living relatives')} />}
-            {mode === 'image' ? (
-              <div role="status" className="rounded-lg bg-muted p-2">
-                <p>{t('Size')}: <b>{pixels.w.toLocaleString(lang)} × {pixels.h.toLocaleString(lang)} {t('px')}</b></p>
-                {pixels.lowered && <p className="text-rust">{part === 'shown' || part === 'all' ? t('The family is large, so the picture is smaller. Take one branch above, under “What to include”.') : t('The branch is large, so the picture is smaller. For larger names take a smaller branch, or save a PDF.')}</p>}
-              </div>
-            ) : (
-            <div role="status" className="rounded-lg bg-muted p-2">
-              <p>{t('Names on paper')}: <b>{plan.namePt.toFixed(1)} {t('pt')}</b></p>
-              {mode === 'sheets' && <p>{t('Sheets')}: <b>{plan.sheets.length}</b></p>}
-              {quality === 'tiny' && <p className="text-destructive">{t('Too small to read. Take larger paper or print one branch.')}</p>}
-              {quality === 'small' && <p className="text-rust">{t('Rather small, but readable up close.')}</p>}
-              {plan.cutsCard && <p className="text-destructive">{t('At this size some cards are cut between sheets. Choose another size.')}</p>}
+            <div data-print="actions" className="flex max-h-[60%] flex-none flex-col gap-2 overflow-y-auto border-t border-border px-3 py-2 text-sm">
+              {mode === 'image' ? (
+                <div role="status" className="text-xs leading-snug text-ink-soft">
+                  <p>{t('Size')}: <b className="font-medium text-ink">{pixels.w.toLocaleString(lang)} × {pixels.h.toLocaleString(lang)} {t('px')}</b></p>
+                  {pixels.lowered && <p className="text-rust">{part === 'tree' ? t('The family is large, so the picture is smaller. Take one branch above, under “What to include”.') : t('The branch is large, so the picture is smaller. For larger names take a smaller branch, or save a PDF.')}</p>}
+                </div>
+              ) : (
+                <div role="status" className="text-xs leading-snug text-ink-soft">
+                  <p>{t('Names on paper')}: <b className="font-medium text-ink">{plan.namePt.toFixed(1)} {t('pt')}</b>{mode === 'sheets' && <> · {t('Sheets')}: <b className="font-medium text-ink">{plan.sheets.length}</b></>}</p>
+                  {quality === 'tiny' && <p className="text-destructive">{t('Too small to read. Take larger paper or print one branch.')}</p>}
+                  {quality === 'small' && <p className="text-rust">{t('Rather small, but readable up close.')}</p>}
+                  {plan.cutsCard && <p className="text-destructive">{t('At this size some cards are cut between sheets. Choose another size.')}</p>}
+                </div>
+              )}
+              {mode === 'image' ? (
+                <div className="flex gap-2">
+                  <ExportButton store={store} id="picture" variant="primary" className="flex-1" disabled={tooLarge} busy={t('Preparing…')} leading={ACTIONS.download.icon} onClick={() => void picture(false)}>{t('Download the picture')}</ExportButton>
+                  {canShare && <ExportButton store={store} id="share" variant="secondary" disabled={tooLarge} busy={t('Preparing…')} leading={ACTIONS.share.icon} onClick={() => void picture(true)}>{t('Send')}</ExportButton>}
+                </div>
+              ) : (
+                <ExportButton store={store} id="file" variant="primary" disabled={tooLarge} busy={t('Preparing…')} leading={ACTIONS.download.icon} onClick={() => void save()}>{mode === 'one' && fileType === 'svg' ? t('Download SVG') : t('Download PDF')}</ExportButton>
+              )}
+              <ExportProgress store={store} t={t} lang={lang} />
             </div>
-            )}
-            {mode === 'image' ? (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" disabled={busy !== null || !printed.persons.length} onClick={() => void picture(false)}><Download size={14} /> {busy === null ? t('Download the picture') : `${t('Making the picture')}: ${busy}%`}</Button>
-                {canShare && <Button variant="bar" disabled={busy !== null || !printed.persons.length} onClick={() => void picture(true)}><Share2 size={14} /> {t('Send')}</Button>}
-              </div>
-            ) : (
-              <Button variant="primary" className="self-start" disabled={busy !== null || !printed.persons.length} onClick={save}><Download size={14} /> {busy === null ? (mode === 'one' && fileType === 'svg' ? t('Download SVG') : t('Download PDF')) : `${t('Preparing the file')}: ${busy}%`}</Button>
-            )}
           </div>
         </div>
       </DialogContent>
     </Dialog>
   )
 }
+
+PrintDialog.prepare = () => Promise.all([loadChartExport(), loadRenderJobs()])
+/** What the preview is drawn with (lazy.tsx): asked for with the window itself, so a press does not wait for it. */
+PrintDialog.look = () => Promise.all([loadChartExport(), warmRender()])
