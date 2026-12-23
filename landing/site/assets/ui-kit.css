@@ -568,5 +568,5 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 /* One even grain over the whole home page; the blotched per-section paper is gone. */
 .canvas :is(.hero,.module,.badgePanel,#models .compact,.fcw,.sources,.fbfaq-shell,footer):before{display:none!important}
 body:has(.canvas){position:relative}
-body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-fine.31c25aea38.png) repeat;background-size:106px 106px}
+body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-tooth.a27fab5f7d.png) repeat;background-size:256px 256px}
 @media print{body:has(.canvas)::after{display:none}}
