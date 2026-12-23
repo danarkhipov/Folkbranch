@@ -14,7 +14,6 @@ It needs nothing installed first, on macOS or Linux. The command picks the light
 | No suitable Node | Brings its own, checked against Node's published checksums and kept inside the folder | about 48 MB | about 210 MB |
 | Anything, with `--docker` | Runs the Docker image, as on a server | about 130 MB to download, about 560 MB unpacked | more, with Docker itself |
 
-
 Everything goes to `~/folkbranch` (`--dir` for another folder): the app in `app`, your archive in `data`, settings in `.env`, the log in `logs`. Add `--port 8080` for another port: `... | sh -s -- --port 8080`. If the port is taken the command says so, and running it again with `--port` moves the app. The app listens on this computer only.
 
 The first install opens the browser by itself; `--no-open` leaves that out. Without Docker it runs as your own user and keeps itself going through a crash and a restore, but it does not start when the computer does. After a reboot:
@@ -161,7 +160,7 @@ A link made at home opens only at home. `./folkbranch share` gives the app an ad
 
 ## Backups
 
-**From the app.** Settings → Import and export → Download a full copy: one file with the database, photos and files, and a checksum for each. It leaves out sign-in sessions and can be restored on a clean install from the setup screen, or over an archive from the same place in settings. The previous archive stays in `backups/before-restore` on the volume. An assistant key set in the app has to be entered again unless the server keeps the same secret.
+**From the app.** Settings → Import and export → Download a full copy: one file with the database, photos and files, and a checksum for each. It leaves out sign-in sessions and can be restored on a clean install from the setup screen, or over an archive from the same place in settings. The previous archive stays in `backups/before-restore` on the volume. Set up sign-in methods and service keys again after restoring. The ZIP excludes these settings even when the server secret stays the same.
 
 Restoring restarts the process, so something must start it again: the install without Docker, Docker Compose and Railway all do. Under plain `pnpm dev` start it by hand.
 
