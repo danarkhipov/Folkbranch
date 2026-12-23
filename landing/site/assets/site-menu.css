@@ -245,3 +245,6 @@ body>footer a{margin:0;padding:0}
 @media(max-width:599px){header.top a.demo-direct,.canvas header.n1>a.demo-direct{display:none}}
 /* The mark stays beside the name on narrow phones too. */
 @media(max-width:379px){header.top .brand img,.canvas header.n1>strong .mark{display:inline-block!important}.canvas header.n1>strong .mark{width:26px;height:30px;margin-right:5px}}
+
+.doc .srcLine h2{font-size:18px}
+.doc .srcLine ul{list-style:none;padding:0;margin:0;font-size:14px;line-height:2}
