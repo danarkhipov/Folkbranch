@@ -12,7 +12,7 @@ It needs nothing installed first, on macOS or Linux. The command picks the light
 |---|---|---|---|
 | Node 24 or newer | Uses that Node | 23 MB | about 90 MB |
 | No suitable Node | Brings its own, checked against Node's published checksums and kept inside the folder | about 48 MB | about 210 MB |
-| Anything, with `--docker` | Runs the Docker image, as on a server | 115 MB | more, with Docker itself |
+| Anything, with `--docker` | Runs the Docker image, as on a server | about 130 MB to download, about 560 MB unpacked | more, with Docker itself |
 
 With Node at hand, `npx folkbranch` runs the same installer, and later `npx folkbranch` opens the app and `npx folkbranch stop` stops it.
 
@@ -28,7 +28,7 @@ To remove it, `./folkbranch stop`, then delete the folder. That deletes the arch
 
 A folder stays the kind of install it is, so an update cannot leave your data behind. To move between them, download a full copy in the app, install into another folder and restore it there. Alpine Linux and other systems with no ready build use `--docker`.
 
-**Windows, not proven yet.** In PowerShell: `irm https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.ps1 | iex`. It works the same way, with `.\\folkbranch` for the commands, except `share`. It is checked on a Windows machine only when a release is built, and has not been through one yet. Docker Desktop is the proven way on Windows.
+**Windows, not proven yet.** In PowerShell: `irm https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.ps1 | iex`. It works the same way, with `.\\folkbranch` for the commands, except `share`. The archive and the installer are built and started on a Windows build server with every release, but nobody has tried them on a real Windows computer yet. Docker Desktop is the proven way on Windows.
 
 ## On a server
 
@@ -60,7 +60,7 @@ runcmd:
 
 To get the link afterwards, sign in over SSH and run `sudo /opt/folkbranch/folkbranch open`, or read `/var/log/cloud-init-output.log`.
 
-**With Docker.** On a server that already has it, `--domain family.example.com` runs the image with Caddy next to it, in a 115 MB image. Do not expose the app over plain HTTP: passwords do not exist here, but sign-in links and sessions would travel in the open.
+**With Docker.** On a server that already has it, `--domain family.example.com` runs the image with Caddy next to it, in an image of about 130 MB to download. Do not expose the app over plain HTTP: passwords do not exist here, but sign-in links and sessions would travel in the open.
 
 Already have a reverse proxy? Run `./install.sh --port 3000`, set `BETTER_AUTH_URL=https://your.domain` in `.env`, run `docker compose up -d`, and proxy to `127.0.0.1:3000`.
 
@@ -89,6 +89,44 @@ The logs print the link that claims the empty archive. Open it and create the ow
 **Locked out or need a copy.** `railway ssh --service folkbranch`, then `node folkbranch.mjs login-link` or `node folkbranch.mjs backup`. Backups land in `/data/backups`, on the same volume, so also take one off the server or turn on volume backups in Railway.
 
 **Memory.** With a family of 1000 and 20 people looking at it, the app stays near 130 MB, and 256 MB is enough for a family of this size including uploads and an import. It holds one parsed copy of the family, rebuilt only after a change. The image limits the JavaScript heap to 256 MB through `NODE_OPTIONS`; an archive with very many people or very large uploads may need more.
+
+## Slow first start after an update
+
+A new version migrates the database before it answers, in the one Node process: on a large archive (many thousands of pages or history rows) that can take a minute or more. While it runs, the app answers nothing, so a health probe sees a refused connection or a timeout. It is not a crash; if the platform kills the container then, the migration is rolled back and starts over, and may never finish. So every shipped setting gives the first start room, and `/api/health` itself is unchanged: `200 {"ok":true,"state":"ready"}` once the archive is open, `503 {"ok":false,"state":...}` with `Retry-After: 10` when opening it failed.
+
+| Where | Setting | Value |
+| --- | --- | --- |
+| Docker (`Dockerfile`, also under Compose) | `HEALTHCHECK --start-period` | 180 s: a probe that fails in this time does not count, the first success ends it |
+| Fly.io (`fly.toml`) | `grace_period` of the health check | 180 s |
+| Railway (`.railway/railway.ts`) | `healthcheckTimeout` | 300 s (Railway's own default) |
+| Render (`render.yaml`) | none to set: Render waits for `/api/health` to answer 200 on a deploy | measure first (below) |
+| Your own proxy or orchestrator | readiness or startup probe | allow 3 minutes before the first failure counts |
+
+Measure before you rely on it: `pnpm rehearse --fixture all` migrates copies of every released version's archive and prints the time of each step, and your own archive copy can be rehearsed the same way (`docs/TESTING.md`). Before a big update, `backups/before-migration-<time>/` appears first; if a start does loop, stop the app, restore that copy and start the old image.
+
+## Live streams behind a proxy
+
+An open page keeps two kinds of long-lived streams (Server-Sent Events): `/api/events` (who is here, what changed) and `/api/v1/sync/doc/<page>` (what others typed in a page). A proxy that compresses or buffers them holds events back: no presence chip, "Saving…" that never ends, cursors that arrive late. The app sends `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` on both, and pings every 25 s. Your proxy must also leave them alone:
+
+- **Caddy** (the shipped `Caddyfile`, and the one `install.sh` writes): the streams are left out of `encode` and `reverse_proxy` flushes at once (`flush_interval -1`):
+
+  ```
+  @live path /api/events /api/events/* /api/v1/sync/doc/*
+  @compressible not path /api/events /api/events/* /api/v1/sync/doc/*
+  encode @compressible zstd gzip
+  reverse_proxy @live folkbranch:3000 { flush_interval -1 }
+  reverse_proxy folkbranch:3000
+  ```
+
+  If you keep your own Caddyfile, add the same lines. Caddy's `encode` must not apply to them; newer Caddy versions flush `text/event-stream` anyway, older ones may hold it.
+- **nginx**: `location ~ ^/api/(events|v1/sync/doc/) { proxy_pass http://127.0.0.1:3000; proxy_buffering off; proxy_cache off; gzip off; proxy_read_timeout 1h; proxy_http_version 1.1; proxy_set_header Connection ""; }`. The app's `X-Accel-Buffering: no` already switches buffering off per response; the rest makes it explicit.
+- **Traefik**: do not put the compress middleware on these paths (a router for `PathPrefix(`/api/events`) || PathPrefix(`/api/v1/sync/doc/`)` without it), and keep `flushInterval` negative or `-1ms` in its transport settings.
+- **Cloudflare**: the proxy read timeout is 100 to 125 s; the app pings every 25 s and reconnects every 10 minutes, so it fits. Do not enable "Rocket Loader", response transformations or caching rules for `/api/*`.
+- **Fly.io, Render, Railway**: no proxy setting is needed; their edges pass the stream, and the pings keep it under their idle limits (Fly 60 s, Railway 5 min).
+
+Check it: `SMOKE_COOKIE='<a session cookie of yours>' pnpm smoke https://your.address` opens the stream through your proxy and fails when it comes back compressed, without `no-transform`, or when its first event is held back more than 5 s (`docs/TESTING.md`).
+
+One account may hold at most 6 live lines at once. A tab opened beyond that closes the account's oldest line (it tells the page, which comes back after a pause or when its tab is shown again). It stops one person from filling the 300 places a server has for everyone.
 
 ## Other platforms
 
@@ -142,9 +180,13 @@ Restore by stopping the app and putting `family.db` and `media/` back into the d
 
 Run the install command again, in any kind of install. From a clone with Docker: `git pull && ./install.sh`.
 
-Settings and data are kept, and the database migrates on start. Take a backup first. If an update without Docker fails to start, the previous version stays next to it in `app.old`.
+Settings and data are kept, and the database migrates on start. Take a backup first.
 
-When a new release is out, the owner sees a dot on **Settings** and the notice on **Getting started**. On an install without Docker on one's own computer it has an **Update now** button. The button first saves a copy of the database to `backups/before-update/` in the data folder, opens it again and checks it (`integrity_check` and the number of people), and does not start without a good copy. It then runs the installer of that release, which stops the app, swaps only the program folder and starts it again; the data folder is not touched. The page comes back by itself on the new version. Elsewhere the notice shows the one command or step that updates that kind of install. `FOLKBRANCH_SELF_UPDATE=off` hides the button; `FOLKBRANCH_UPDATE_CHECK=off` stops the check altogether.
+Pages people have open while you update keep working: what they type is kept in their browser and sent once the new version answers; a page too old to write, or newer than the server after a rollback, says so and waits; nothing is lost (details: [UPDATE-SAFETY.md](UPDATE-SAFETY.md)). `curl https://your-host/api/version` shows which build runs. The Docker image keeps the files of earlier builds on the volume for two weeks so open pages can still load their parts; behind a CDN, do not cache HTML. Set `FOLKBRANCH_BUILD_ID` if your pipeline names its builds. If an update without Docker fails to start, the previous version stays next to it in `app.old`.
+
+When a new release is out, the owner sees a dot on **Settings** and the notice on **Getting started**. On an install without Docker on one's own computer it has an **Update now** button. The button first saves a copy of the database to `backups/before-update/` in the data folder, opens it again and checks it (`integrity_check` and the number of people), and does not start without a good copy. It then runs the installer of that release, which stops the app, swaps only the program folder and starts it again; the data folder is not touched. The page comes back by itself on the new version. Elsewhere the notice shows the one command or step that updates that kind of install. `FOLKBRANCH_SELF_UPDATE=off` hides the button; `FOLKBRANCH_UPDATE_CHECK=off` stops the check altogether. The About card's **Check for updates** button is separate: it reads `https://folkbranch.com/version.json` from the browser, only when pressed; `FOLKBRANCH_UPDATE_URL=` (empty) hides it, and set the same value when building, because the page's security policy names that origin.
+
+Anonymous install counting is off until the owner chooses it in **Settings → General settings**. `FOLKBRANCH_TELEMETRY=off` or `DO_NOT_TRACK=1` turns it off for the whole server, and `FOLKBRANCH_STATS_URL` sends it to a collector of your own. Every field is in [PRIVACY.md](PRIVACY.md).
 
 ## Limits
 

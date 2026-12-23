@@ -94,5 +94,7 @@ export function subgraph(g: Graph, keep: (id: string) => boolean): Graph {
     persons: g.persons.filter((p) => keep(p.id)),
     parentChild: g.parentChild.filter((l) => keep(l.parentId) && keep(l.childId)),
     unions: g.unions.filter((u) => keep(u.aId) && keep(u.bId)),
+    // A link to one branch never says that someone in it was close to, or cut off from, a person outside it.
+    ...(g.ties ? { ties: g.ties.filter((t) => keep(t.aId) && keep(t.bId)) } : {}),
   }
 }

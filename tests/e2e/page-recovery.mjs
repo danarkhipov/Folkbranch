@@ -12,9 +12,7 @@ const proxy = http.createServer((q, s) => {
 const B = `http://localhost:${PUB}`
 const { cookie } = await boot('fg-cl', INNER, img, { pub: B, people: 1000 })
 const h = { cookie, origin: B, 'content-type': 'application/json' }
-const g = await (await fetch(B + '/api/v1/graph', { headers: { cookie } })).json()
 const br = await chromium.launch({ channel: 'chrome', headless: true }); const ctx = await br.newContext({ viewport: { width: 1440, height: 900 } })
-const [n, v] = cookie.split('=').length ? [cookie.split('=')[0], cookie.slice(cookie.indexOf('=') + 1)] : []
 await ctx.addCookies(cookie.split('; ').map((c) => ({ name: c.split('=')[0], value: c.slice(c.indexOf('=') + 1), domain: 'localhost', path: '/', httpOnly: true })))
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 150)))
 await p.goto(B + '/'); await p.waitForSelector('.pcard'); await sleep(800)
@@ -61,7 +59,7 @@ const round = async () => {
   if (await p.locator('[role=dialog]').count()) console.log('stray dialog after pan', await p.locator('[role=dialog]').first().innerText())
   for (let i = 0; i < 10; i++) { await p.mouse.wheel(0, i < 5 ? 150 : -150); await sleep(15) }
   await p.keyboard.press('Meta+k'); await sleep(150); await p.keyboard.type('Имя1'); await sleep(150); await p.keyboard.press('Escape'); await sleep(150)
-  for (const label of ['История', 'Настройки']) { const b = p.locator(`nav button[aria-label="${label}"], nav button[aria-label="${label}?"], nav button[aria-label="Кем приходится?"]`).first(); await p.keyboard.press('Escape'); await sleep(250); if (await p.locator('[role=dialog]').count()) { console.log('Escape left a dialog open:', (await p.locator('[role=dialog]').first().innerText()).slice(0, 80)); errs.push('stuck dialog'); await p.keyboard.press('Escape'); await sleep(250) } await b.click({ timeout: 5000 }).catch(async (e) => { await p.screenshot({ path: '/tmp/page-recovery-fail.png' }); throw e }); await sleep(180); await p.keyboard.press('Escape'); await sleep(100); const open = p.locator('.side-panel button[aria-label="Закрыть"], aside button[aria-label="Закрыть"]').first(); if (await open.count()) await open.click({ timeout: 1000 }).catch(() => {}); await sleep(80) }
+  for (const label of ['История', 'Настройки']) { const b = p.locator(`nav button[aria-label="${label}"], nav button[aria-label="${label}?"], nav button[aria-label="Кем приходится?"]`).first(); await p.keyboard.press('Escape'); await sleep(250); if (await p.locator('[role=dialog]').count()) { console.log('Escape left a dialog open:', (await p.locator('[role=dialog]').first().innerText()).slice(0, 80)); errs.push('stuck dialog'); await p.keyboard.press('Escape'); await sleep(250) } await b.click({ timeout: 5000 }).catch(async (e) => { await p.screenshot({ path: '.local/e2e/page-recovery-fail.png' }); throw e }); await sleep(180); await p.keyboard.press('Escape'); await sleep(100); const open = p.locator('.side-panel button[aria-label="Закрыть"], aside button[aria-label="Закрыть"]').first(); if (await open.count()) await open.click({ timeout: 1000 }).catch(() => {}); await sleep(80) }
   // Leaves the screen as a round found it, or the next one presses on what is lying over the chart.
   await p.keyboard.press('Escape'); await sleep(250)
   for (const close of await p.locator('aside.side-sheet button[aria-label="Закрыть"]').all()) await close.click().catch(() => {})

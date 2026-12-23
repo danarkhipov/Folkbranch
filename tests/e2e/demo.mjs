@@ -138,7 +138,7 @@ try {
   await one.page.getByRole('button', { name: /Users and access/ }).first().click()
   await one.page.getByPlaceholder('For example, Aunt Helen').fill('Aunt')
   await one.page.getByRole('button', { name: 'Create link' }).click()
-  const notice = one.page.locator('[data-demo-notice]')
+  const notice = one.page.locator('[data-toast][data-variant=error]')
   await notice.waitFor({ timeout: 10_000 }).catch(() => {})
   ok('on the Users and access screen, inviting someone says it is not available in the demo', (await notice.innerText().catch(() => '')) === 'Not available in the demo: install your own copy to use this.')
   await one.page.screenshot({ path: path.join(data, 'refused.png') })

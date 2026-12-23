@@ -1,0 +1,66 @@
+{
+ "tag": "v1.5.1",
+ "size": "small",
+ "schemaMigrations": 15,
+ "counts": {
+  "persons": 3,
+  "parent_child": 2,
+  "unions": 0,
+  "pages": 12,
+  "media": 2,
+  "stories": 1,
+  "story_people": 1,
+  "history": 28
+ },
+ "ids": {
+  "persons": [
+   "BCgeb7YYZ3d7",
+   "M3pFvhAsUPpq",
+   "ZVldwU-AFRbM"
+  ],
+  "pages": [
+   "1dpSgPpmmnB0",
+   "5X1vKjnWZTuB",
+   "84rxzgNyiKne",
+   "AJtX7tY5hYbn",
+   "I5d-qZkbnDag",
+   "KTdgYT8YEfhv",
+   "Lw6kPtOR96ys",
+   "NC41s2i9lzBU",
+   "QS-NGIGMMiaf",
+   "bZ4ymC_EjlJC",
+   "hMXrh18Hf1Pi",
+   "mfGigEtCdg27"
+  ],
+  "media": [
+   "fixture-photo-0",
+   "fixture-photo-1"
+  ],
+  "stories": [
+   "fixture-story"
+  ]
+ },
+ "pageIcons": {
+  "plain text": 1,
+  "⚓": 1,
+  "✉️": 1,
+  "❤️": 1,
+  "🌾": 1,
+  "🎖️": 1,
+  "🏭": 1,
+  "📖": 2,
+  "📜": 2,
+  "🛠️": 1
+ },
+ "iconChange": {
+  "pageId": "I5d-qZkbnDag",
+  "historyId": "Mh_xzJkwE0h0",
+  "before": "📖",
+  "after": "🎖️"
+ },
+ "mediaFiles": {
+  "fixture-photo-0.jpg": "bm90IGEgcmVhbCBwaG90byAw",
+  "fixture-photo-1.jpg": "bm90IGEgcmVhbCBwaG90byAx"
+ },
+ "contentSha256": "9d30125844805c36f5c21800a3328a15f6a424a0bff97a07d3469eb21bbe2f0c"
+}

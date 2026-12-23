@@ -64,12 +64,14 @@ describe('pages belong to one person', () => {
 
   it('a page moved inside the same person comes back on undo', () => {
     const p = person('Пётр')
+    const main = pages.createPage(owner, { personId: p.id, title: 'Главная' })
     const a = pages.createPage(owner, { personId: p.id, title: 'А' })
     const b = pages.createPage(owner, { personId: p.id, title: 'Б' })
+    expect(pages.getPage(owner, b.id).parentPageId).toBe(main.id)
     pages.updatePage(owner, b.id, { parentPageId: a.id })
     expect(pages.getPage(owner, b.id).parentPageId).toBe(a.id)
     core.undo(owner, listHistory(owner)[0].id, 'undo')
-    expect(pages.getPage(owner, b.id).parentPageId).toBeNull()
+    expect(pages.getPage(owner, b.id).parentPageId).toBe(main.id)
   })
 })
 

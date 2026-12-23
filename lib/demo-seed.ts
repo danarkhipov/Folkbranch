@@ -4,8 +4,8 @@ import { getAuth } from './auth'
 import { loadDemo } from './demo'
 import { setSetting } from './ops/app-config'
 import { hasUsers } from './ops/settings'
-
-const WORDS = { en: { owner: 'Demo owner', family: 'Whitlock' }, ru: { owner: 'Владелец демо', family: 'Соколовы' } } as const
+import { archiveEpoch } from './sync-server/epoch'
+import { DEMO_NAMES } from './demo-names'
 
 /** The language of the family a copy starts with: DEMO_LANG, English unless it says ru. */
 export const demoLang = (): 'en' | 'ru' =>(process.env.DEMO_LANG === 'ru' ? 'ru' : 'en')
@@ -13,7 +13,7 @@ export const demoLang = (): 'en' | 'ru' =>(process.env.DEMO_LANG === 'ru' ? 'ru'
 export async function seedDemo() {
   if (hasUsers()) return
   const lang = demoLang()
-  const w = WORDS[lang]
+  const w = DEMO_NAMES[lang]
   const context = await getAuth().$context
   // The same stand-in address as an invited relative's: Better Auth wants one, and nobody can use it.
   const adapter = context.internalAdapter as unknown as { createUser(user: Record<string, unknown>): Promise<{ id: string }> }
@@ -22,4 +22,6 @@ export async function seedDemo() {
   setSetting('language', lang)
   setSetting('assistantEnabled', '1')
   await loadDemo(owner.id, w.owner, lang)
+  // Create the sync epoch before the first visitor races the graph request and live handshake.
+  archiveEpoch()
 }

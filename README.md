@@ -15,17 +15,17 @@ Invite relatives by link. They look at the tree on a phone and send a story with
 
 [Website](https://folkbranch.com) · [Get started](#install) · [Watch the walkthrough](docs/images/demo.gif) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
 
-README languages: **English** · [Русский](README.ru.md) · [Help translate](docs/TRANSLATING.md)
+README languages: **English** · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Help translate](docs/TRANSLATING.md)
 
 </div>
 
-![The Folkbranch family tree: relatives labelled from one person, with a biography and an illustrated biography open beside it](docs/images/hero-en.png)
+![The Folkbranch family tree: relatives labelled from one person, with genogram markers beside the portraits and relationship lines between people, and the person's card open on its Genogram tab](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 | Build the family tree | Collect the stories | Keep your history |
 |:--|:--|:--|
-| Generations, relationships, portraits and the places where relatives lived, on one screen or on a map year by year. | Send a relative a link with your questions. They tap Record, you review the story before it joins the archive. | Biographies, scanned documents, sources and photos in one SQLite file and a folder you own, with a history of changes. |
+| Generations, relationships and portraits, with genogram markers and relationship lines, and the places where relatives lived, on one screen or on a map year by year. | Send a relative a link with your questions. They tap Record, you review the story before it joins the archive. | Biographies, scanned documents, sources and photos in one SQLite file and a folder you own, with a history of changes. |
 
 **Jump to:** [Install](#install) · [Features](#features) · [Compare](#how-it-compares) · [What it does not do](#what-it-does-not-do) · [AI agents](#ai-agents) · [FAQ](#faq)
 
@@ -80,7 +80,7 @@ In **Claude Code** you can also add the plugin, then ask *"Install Folkbranch"*:
 
 Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It runs in about 70 MB of memory.
 
-![Opening a relative's page, adding a son on the chart, and seeing the change in history](docs/images/demo.gif)
+![Opening a relative's card, marking him with a marker, drawing a relationship line on the chart, seeing both in history, and the family on a map](docs/images/demo.gif)
 
 ## A look inside
 
@@ -96,6 +96,8 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - **A grandmother can tell a story with one button.** Send her a link: no account, one big button, and her voice waits for your review before it joins the archive.
 - **Relatives get a copy that needs nothing.** One file with the chart, cards and photos opens in any browser, with no server and no internet, and the living stay hidden.
 - **The living stay private.** Readers, guests and read-only agents never see living relatives, or anyone and any story you choose to keep private. The server enforces it, not the page.
+- **Mark what a family carries, the way a genogram does.** Markers on people and lines for how two people get on, with their own privacy rules, and one legend that explains them.
+- **Write a page together.** Two or more people can type in the same page and see each other's cursors, and nothing typed is lost when the network drops.
 - **Review the history.** Browse changes and undo supported edits. Disagreeing dates keep their sources side by side.
 
 ## Features
@@ -104,17 +106,22 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - All generations on one screen, with each relative labelled from the person you open.
 - Add a relative from any side of a card, or drag a line between two people. Drag either end of a line to move it, or drag a child's handle onto a parent, or onto the dot between two parents, to change whose child they are.
 - Unions and children drawn as in a genogram: unmarried partners dashed, a divorce two slashes, a separation one, and adopted, foster and step children each in their own style, with a legend on the chart.
+- Genogram markers on people, from a catalogue of 80 or your own with any icon, colour or picture, each with years, a note and a source, and relationship lines between two people (40 kinds: close, cut off, in conflict, care and more). Draw a line by holding Alt and dragging between two people. Sensitive ones stay hidden from readers, and one legend explains the chart and the map.
+- Chart layers: turn markers, lines, the legend, photos, years and kinship words on and off. Print and the picture carry the markers, the lines and the legend, and can carry a small boxed key.
 - See how two people are related, and the path between them.
 - An ancestor fan for anyone: the whole line in one picture.
 - Places with what they were part of, their old names and a point on a map, so a search for a historical place name can find people associated with its later name.
 - The family on a map, year by year: press Play and people move between the places of their lives, follow one person's whole route, or the line from an ancestor down to you. The map comes with the app, so it asks nothing of another server.
 - A chronicle adds dated entries alongside the family map. Entries can include places, routes and changing regions.
-- Dates and numbers: birthdays and anniversaries of the coming two months, the family in figures, and a file for the calendar on a phone.
+- Family overview: the next birthdays and anniversaries with a month strip, the family at a glance (a decade chart, generations, surnames), places and archives, and a file for the calendar on a phone.
 - Save views of a branch. Print the chart to PDF on one sheet or across several.
 - Right-click the chart: on a person to open, add a parent, a spouse or a child, or delete; on an empty place to add someone there or load a file. Hover a person and their whole line lights up.
 
 **A page for every relative**
-- A block editor with headings, photos in the text and links to other relatives.
+- A notebook: one main page per person with the other pages inside it, a breadcrumb over a nested page, `@` for people and pages, and marks (unverified, source) in a paragraph's menu.
+- A block editor with headings, photos in the text and links to other relatives, pages kept in a tree you can drag, a contents list and an index of all pages.
+- Edit a page together and keep working offline: two or more people type in the same page, nothing typed is lost when the network drops, and it is saved by itself when the network returns.
+- Saving you can trust: one indicator in the main bar, a Recovery list in Settings, and a page left open while the server updates keeps everything typed.
 - A life in order, read from the card: birth, marriage, children, facts and death, and its places on a map.
 - Disagreeing versions of a date or place, each with its source, so nothing is overwritten.
 - Facts with fields of their own (a unit and rank for military service), and the people at an event in their roles: godparents, witnesses, a priest.
@@ -126,13 +133,14 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 **For the whole family**
 - Ask for a story with up to five questions, from the card of the person it is about. The relative picks one, answers, and goes on to the next, and the recording waits on the card for you to accept.
 - Owner, editor and reader roles. Readers suggest corrections for you to accept.
+- The assistant slides in beside the chart, and can be turned off per person.
 - Sign in with Google, email code, Telegram, Yandex ID or VK ID, each switched on in the settings with its steps on the screen. See [ways to sign in](docs/SIGN_IN.md).
 - Keep a person who died, or a single story, from readers. Addresses and phones of the living are for editors only.
 - A view-only link, with an optional password and an expiry date.
 - Works in a browser on a phone or a computer. The interface is available in English, Spanish, Catalan and Russian, with Brazilian Portuguese, French, German, Italian, Ukrainian and Polish in beta. In the beta languages, relationship labels currently appear in English. [Help review a translation](docs/TRANSLATING.md). A short guide introduces the app on the first visit.
 
 **Your data stays yours**
-- One SQLite file and a folder of photos on your server. No telemetry, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it.
+- One SQLite file and a folder of photos on your server. No telemetry unless you choose it, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it. Counting installs is off until the owner says **Count me** in Settings, sends eight small fields once a day (no names, places or archive content, no address stored), and `FOLKBRANCH_TELEMETRY=off` or `DO_NOT_TRACK=1` stops it for good: [what is sent](docs/PRIVACY.md).
 - Import GEDCOM 5.5.1 and 7.0, Gramps files (.gramps and Gramps XML), Excel, CSV, JSON and plain text: add to the family, merge with the people already there, or replace it all, and bring the photos together with the file. Export GEDCOM or a full copy of the archive. [Moving from Gramps or webtrees](docs/MOVING.md) is checked on their own kind of files.
 - The server copies the database each day by itself, and the settings say when it last did.
 - Bring in a research case from the [ex-USSR kinship skill](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): what was proved goes on the chart, the rest stays a note.
@@ -143,7 +151,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - The owner can connect a speech service so editors can choose to dictate with it. Audio is sent to the selected provider, whose retention policies apply.
 - Face recognition and transcription can run locally. If an editor selects a configured cloud service, photos or audio are sent to that provider. See [AI and formats](docs/AI_AND_FORMATS.md).
 
-![The whole family chart on one screen, showing relatives and their connections](docs/images/chart-en.png)
+![The whole family chart on one screen, with genogram markers beside the portraits, relationship lines between people and the legend open](docs/images/chart-en.png)
 
 ## How it compares
 
@@ -152,7 +160,7 @@ Folkbranch is for a family keeping its history together on a server of its own. 
 | | Folkbranch | Gramps Web | webtrees |
 |---|---|---|---|
 | **Running it** | | | |
-| What it takes | One command on Mac or Linux, no Docker. One process with SQLite, about 70 MB of memory¹ | Docker Compose: the app, Celery and Valkey | PHP and a web server, with SQLite or another database |
+| What it takes | One command on Mac or Linux, no Docker. One process with SQLite, about 70 MB of memory¹ | Docker Compose: the app, Celery and Valkey, or paid hosting from Grampshub (from €4 a month) | PHP and a web server, with SQLite or another database |
 | **The family** | | | |
 | Relatives join | ✓ With a link, no password or email. Then Google, email code, Telegram, Yandex ID or VK ID, whichever you switch on | A password, or a sign-in service you set up | A user name and password |
 | Read without an account | ✓ A link, with a password and an expiry if you want | ✗ Every reader signs in | ✓ Public pages, open to anyone |
@@ -164,21 +172,21 @@ Folkbranch is for a family keeping its history together on a server of its own. 
 | A copy that needs nothing | ✓ One HTML file with the chart, cards and photos, the living left out | Reports in PDF and HTML | Reports in PDF and HTML |
 | **AI, on your terms** | | | |
 | AI agents over MCP | ✓ Built in. Edits wait for review by default; owners can grant direct-write access | A third-party server, reads and writes | A third-party module, writes are moderated |
-| An assistant in the app | ✓ Reads and edits after you confirm. Your key or a local model | ✓ A chat that only reads. Your key or a local model | ✗ |
+| An assistant in the app | ✓ Reads and edits after you confirm. Your key or a local model | ✓ Answers questions, and proposes edits you apply with one click when the admin turns that on. Your key or a local model | ✗ |
 | Faces in photos | ✓ Found and matched locally or with a configured cloud service. You confirm each name | ✓ Found on the server, named by hand | Tagged by hand, with a module |
 | Speech to text | ✓ On your device: GigaAM for Russian, Whisper for others, or a speech service you pay for | ✗ | ✗ |
 | **Where they go further** | | | |
 | Charts | Whole family on one screen, or a person's ancestors or descendants. Ancestor fan, relationship path, PDF | ✓ Ancestors, descendants, hourglass, fan, relationships | ✓ Fan, hourglass, relationships and more |
 | Reports and books | The chart and a person's page in PDF. The assistant drafts a life story from the sources, for you to review | ✓ Many reports | ✓ Many reports |
 | Maps and timelines | ✓ The family on a map through the years, people moving between the places of their lives, and each life's places in order. That map comes with the app; the Places map shows once this device allows OpenStreetMap | ✓ Maps and timelines | ✓ Maps and timelines |
-| Reading documents | ✓ The assistant reads scans, handwriting included, and proposes what they show with the document as the source. Needs a model that sees pictures | ✓ Tesseract on the server | ✗ |
+| Reading documents | ✓ The assistant reads scans, handwriting included, and proposes what they show with the document as the source. Needs a model that sees pictures | ✓ Text from scans (OCR) on the server. The assistant can also read a screenshot of a source and propose records, when the admin enables a model that sees pictures | ✗ |
 | DNA | ✗ | ✓ Matches, chromosome browser, Y-DNA | Stores DNA notes only |
 
-Checked on 8 November 2026 against the code and official documentation: Gramps Web 26.11.1 with its API 3.25.2, and webtrees 2.2.6. Third-party servers and modules are named as such. "—" means we have not checked, not that it is missing. Each project's own documentation is the authority.
+Checked on 6 December 2026 against the code and official documentation: Gramps Web 26.11.3 with its API 3.26, and webtrees 2.2.6. Third-party servers and modules are named as such. "—" means we have not checked, not that it is missing. Each project's own documentation is the authority.
 
 ¹ Our own measurement, under a 256 MB limit with 8 uploads, 40 page views and an import. We have not measured the others on the same work, so no figures are given for them.
 
-**Choose Gramps Web** if you use Gramps Desktop, need DNA or many kinds of reports, or want someone to host it for you.
+**Choose Gramps Web** if you use Gramps Desktop, need DNA or many kinds of reports, or want someone to host it for you (Grampshub, a separate paid service).
 **Choose webtrees** if you publish your research for others, need fine access rules, several trees, modules or many languages.
 **Choose Folkbranch** if the archive is for the family: running on a small machine in one command, relatives joining from their phones without passwords, and agent edits reviewed by default.
 
@@ -233,7 +241,7 @@ Yes, if the service exports GEDCOM. Folkbranch shows what the file holds before 
 People you invite can sign in. A valid view-only link also grants access to the content permitted by that link, including photos. The site is closed to search engines, and readers do not see living relatives.
 
 **Does anything leave my server?**
-The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
+The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Anonymous install counting is off unless the owner switches it on ([exactly what it sends](docs/PRIVACY.md)). Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
 
 **What does it need to run?**
 A Mac or Linux computer, or a supported Linux server with systemd and 512 MB of memory. The app itself stayed near 130 MB in a test with a family of 1,000 and 20 concurrent viewers.
@@ -248,6 +256,7 @@ The server copies the database by itself each day and keeps the last seven, and 
 - [Self-hosting](docs/SELF_HOSTING.md): install, servers, domains, Railway, backups, updates
 - [Ways to sign in](docs/SIGN_IN.md): Google, email code, Telegram, Yandex ID and VK ID
 - [Agents](docs/AGENTS.md): keys, roles, the assistant
+- [Guide for agents](docs/AGENT_GUIDE.md): what an agent can do in an archive and how, tool by tool
 - [AI and formats](docs/AI_AND_FORMATS.md): MCP tools, REST API, the text format, GEDCOM
 - [Model tests](docs/MODEL_BENCHMARK.md): which assistant models were tried, and how they did
 - [Architecture](docs/ARCHITECTURE.md): how it is built, and why

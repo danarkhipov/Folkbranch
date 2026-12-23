@@ -3,12 +3,14 @@ import { useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { api, useApp, useWrite, type QuickType } from '@/lib/client'
 import { childSurname, parseTypedName as parseName, splitPatronymic } from '@/lib/names'
-import { lifeYears, personName, type Person } from '@/lib/types'
-import { cn } from '@/lib/utils'
-import { Mini } from './person-mini'
+import { personName, type Person } from '@/lib/types'
+
+import { PersonRow } from '@/components/ui/person-row'
 import { Select } from '@/components/ui/select'
-import { inputClass } from '@/components/ui/input'
+import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { Field } from '@/components/ui/field'
+import { Segmented } from '@/components/ui/segmented'
 
 /** "1920 – 1985", "1920-", "~1876": birth and death as typed. */
 function parseYears(s: string) {
@@ -30,7 +32,7 @@ const TITLE: Record<Concrete, string> = { father: 'Add father', mother: 'Add mot
 type State = { type: QuickType; to: string; otherParent?: string } | { type: null; to: null; at?: { x: number; rank: number } } | null
 
 /** One window for adding a relative: type a name, pick an existing person or press Enter. */
-export function QuickAdd({ state, onClose }: { state: State; onClose: (createdId?: string) => void }) {
+export function QuickAdd({ state, onClose, anchorForEdit }: { state: State; onClose: (createdId?: string) => void; anchorForEdit: (id: string) => (() => void) | undefined }) {
   const { t, byId, family, graph } = useApp()
   // The closing animation still draws the window, so it keeps showing the last request.
   const held = useRef<State>(state)
@@ -52,6 +54,11 @@ export function QuickAdd({ state, onClose }: { state: State; onClose: (createdId
 
   const reset = (id?: string) => { setName(''); setYears(''); setOther(undefined); setPicked(null); onClose(id) }
 
+  const writeRelation = async <T,>(write: () => Promise<T>) => {
+    const cancelAnchor = shown?.to ? anchorForEdit(shown.to) : undefined
+    try { return await write() } catch (err) { cancelAnchor?.(); throw err }
+  }
+
   const create = useWrite(async () => {
     const { givenName: typed, surname: typedSurname } = parseName(name)
     // "Oleg Petrovich Petrov": the patronymic goes to its own field, not into the given name.
@@ -67,9 +74,9 @@ export function QuickAdd({ state, onClose }: { state: State; onClose: (createdId
       ...(type === 'spouse' && target?.sex === 'M' ? { sex: 'F' } : type === 'spouse' && target?.sex === 'F' ? { sex: 'M' } : {}),
     }
     const body = type ? { person, relation: { type, to: shown!.to!, otherParentId: isChild ? otherParent : null } } : { person }
-    return api<Person>('persons', { json: body })
+    return writeRelation(() => api<Person>('persons', { json: body }))
   })
-  const linkExisting = useWrite((id: string) => api('relations', { json: { type, to: shown!.to, other: id, otherParentId: isChild ? otherParent : null } }))
+  const linkExisting = useWrite((id: string) => writeRelation(() => api('relations', { json: { type, to: shown!.to, other: id, otherParentId: isChild ? otherParent : null } })))
 
   const matches = useMemo(() => {
     const q = name.trim().toLowerCase().replace(/ё/g, 'е')
@@ -91,29 +98,23 @@ export function QuickAdd({ state, onClose }: { state: State; onClose: (createdId
           {target && <span className="block font-sans font-normal text-xs text-ink-soft mt-0.5">{personName(target)}</span>}
         </DialogTitle>
         {choices && (
-          <div className="flex gap-1 rounded-lg bg-muted p-1" role="radiogroup">
-            {choices.map(([value, label]) => (
-              <button key={value} type="button" role="radio" aria-checked={type === value} className={cn('flex-1 h-9 rounded-md text-sm', type === value ? 'bg-background shadow-sm font-medium' : 'text-ink-soft')} onClick={() => setPicked(value)}>{t(label)}</button>
-            ))}
-          </div>
+          <Segmented fill label={t('Relationship')} value={type ?? choices[0][0]} onChange={setPicked} options={choices.map(([value, label]) => ({ value, label: t(label) }))} />
         )}
         <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex flex-col gap-2">
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} aria-label={t('Full name')} className={inputClass} />
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} aria-label={t('Full name')} />
           {matches.length > 0 && (
             <div className="flex flex-col rounded-lg border border-border overflow-hidden">
               <span className="px-2 pt-1 text-xs text-ink-soft">{t('Already in the archive_exists')}</span>
               {matches.map((m) => (
-                <button type="button" key={m.id} className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted text-left" onClick={async () => { await linkExisting.mutateAsync(m.id); reset(m.id) }}>
-                  <Mini person={m} size={22} /> <span className="truncate">{personName(m)}</span> <span className="ml-auto text-xs text-ink-faint">{lifeYears(m)}</span>
-                </button>
+                <PersonRow key={m.id} person={m} size={22} onClick={async () => { await linkExisting.mutateAsync(m.id); reset(m.id) }} />
               ))}
             </div>
           )}
-          <input value={years} onChange={(e) => setYears(e.target.value)} placeholder={t('e.g. 1920 – 1985')} aria-label={t('Years of life_years')} title={t('Years of life_years')} className={inputClass} />
+          <Input value={years} onChange={(e) => setYears(e.target.value)} placeholder={t('e.g. 1920 – 1985')} aria-label={t('Years of life_years')} title={t('Years of life_years')} />
           {isChild && spouses.length > 0 && (
-            <label className="flex items-center gap-2 text-xs text-ink-soft">{t('Other parent')}
+            <Field label={t('Other parent')} layout="inline">
               <Select className="flex-1" aria-label={t('Other parent')} value={otherParent ?? ''} onChange={(v) => setOther(v || null)} options={[...spouses.map((s) => ({ value: s, label: personName(byId.get(s)!) || t('Hidden_neuter') })), { value: '', label: '—' }]} />
-            </label>
+            </Field>
           )}
           {(create.error || linkExisting.error) && <p className="text-xs text-destructive">{t('Could not save')}: {String((create.error ?? linkExisting.error)?.message)}</p>}
           <Button size="lg" className="mt-1" disabled={!name.trim()} loading={create.isPending}>

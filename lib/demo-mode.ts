@@ -38,7 +38,7 @@ const REFUSED_ROUTES = [
   /^(POST) tokens$/, /^(PATCH) tokens\/[^/]+$/,
   /^(POST) invites$/, /^(POST) backups\/now$/,
   /^(PUT|DELETE) sign-in-methods\/[^/]+$/,
-  /^(GET|POST) update$/,
+  /^(GET|POST) update$/, /^(GET|PUT|POST) stats(\/.*)?$/,
   /^(PUT|DELETE) transcription$/, /^(POST) transcription\/test$/, /^(POST) transcribe$/,
   /^(PUT|DELETE) faces$/, /^(POST) faces\/(test|scan)$/,
 ]

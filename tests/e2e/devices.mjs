@@ -1,15 +1,16 @@
 // One person on two devices, two accounts in one browser, and what signing out leaves on the device.
+import { docker, IMAGE } from './lib.mjs'
 import { chromium } from 'playwright-core'
 import { execSync as sh } from 'node:child_process'
 import fs from 'node:fs'
 const PORT = 3488, B = `http://127.0.0.1:${PORT}`
 const q = (c) => { try { return sh(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim() } catch (e) { return 'ERR ' + e.stderr } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-q('docker rm -fv fg-dev'); q(`docker run -d --name fg-dev -p 127.0.0.1:${PORT}:3000 -e BETTER_AUTH_URL=${B} -e BETTER_AUTH_SECRET=${'d'.repeat(64)} ${process.env.FG_IMAGE ?? 'folkbranch:check'}`)
+q('docker rm -fv fg-dev'); docker('run', '-d', '--name', 'fg-dev', '-p', `127.0.0.1:${PORT}:3000`, '-e', `BETTER_AUTH_URL=${B}`, '-e', `BETTER_AUTH_SECRET=${'d'.repeat(64)}`, IMAGE)
 for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/api/health')).ok) break } catch {} await sleep(500) }
 await sleep(1000)
-const ok = (n, c, x = '') => console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x && !c ? '  ' + x : ''}`)
-const info = () => {}
+const ok = (n, c, x = '') => { if (!c) process.exitCode = 1; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x && !c ? '  ' + x : ''}`) }
+const checkStatus = (label, status) => ok(label, status >= 200 && status < 300, String(status))
 const br = await chromium.launch({ channel: 'chrome', headless: true })
 const mk = () => br.newContext({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } })
 const errs = []
@@ -18,7 +19,7 @@ const j = async (r) => { const t = await r.text(); try { return JSON.parse(t) } 
 
 const A = await mk()
 const code = q('docker logs fg-dev').match(/setup\?code=(\S+)/)[1]
-info('setup', (await A.request.post(B + '/api/auth/family/setup', { headers: { origin: B }, data: { name: 'Анна', familyName: 'Проба', language: 'ru', demo: true, code } })).status())
+checkStatus('setup', (await A.request.post(B + '/api/auth/family/setup', { headers: { origin: B }, data: { name: 'Анна', familyName: 'Проба', language: 'ru', demo: true, code } })).status())
 const graph = async (ctx) => j(await ctx.request.get(B + '/api/v1/graph'))
 const g0 = await graph(A)
 const users = await j(await A.request.get(B + '/api/v1/users'))
@@ -26,13 +27,12 @@ const owner = (users.users ?? users).find((u) => u.role === 'owner')
 const invite = async (body) => (await j(await A.request.post(B + '/api/v1/invites', { headers: { origin: B }, data: body }))).token
 const accept = async (ctx, token) => (await ctx.request.post(B + '/api/auth/family/accept', { headers: { origin: B }, data: { token } })).status()
 const Bd = await mk()
-info('device B signs in as the owner', await accept(Bd, await invite({ name: 'Анна', role: 'owner', userId: owner.id })))
+checkStatus('device B signs in as the owner', await accept(Bd, await invite({ name: 'Анна', role: 'owner', userId: owner.id })))
 
 // ---------- 1. one person, two devices, the same card at once ----------
 const dead = g0.persons.filter((p) => !p.living).at(3)
 const P = dead ?? g0.persons[3]
 const name = [P.givenName, P.surname].filter(Boolean).join(' ')
-info('card', name)
 const pa = await page(A), pb = await page(Bd)
 const open = async (p) => {
   await p.goto(`${B}/?p=${P.id}`); await p.locator('.pcard').first().waitFor(); await p.waitForTimeout(800)
@@ -78,9 +78,9 @@ const ea = await bio(pa), eb = await bio(pb)
 await ea.click(); await pa.keyboard.press('End'); await pa.keyboard.type(' Текст с телефона.'); await pa.waitForTimeout(400)
 await eb.click(); await pb.keyboard.press('End'); await pb.keyboard.type(' Текст с ноутбука.'); await pb.waitForTimeout(3000)
 const pages = await j(await A.request.get(`${B}/api/v1/persons/${P.id}/pages`))
-const ptxt = JSON.stringify(pages)
+// The list has only headings. Verify the actual saved page after the collaborative flush.
+const ptxt = JSON.stringify(await Promise.all(pages.map(async ({ id }) => j(await A.request.get(`${B}/api/v1/pages/${id}`)))))
 const conflictShown = (await pb.getByText(/изменил|другом устройстве|новее|Кто-то/).count()) + (await pa.getByText(/изменил|другом устройстве|новее|Кто-то/).count())
-info('biography on server has phone:', ptxt.includes('с телефона'), 'laptop:', ptxt.includes('с ноутбука'), 'conflict shown:', conflictShown)
 ok('biography: nothing silently lost', (ptxt.includes('с телефона') && ptxt.includes('с ноутбука')) || conflictShown > 0)
 
 // ---------- 2. sign out on other devices ----------
@@ -93,30 +93,30 @@ await Bd.close()
 
 // ---------- 3. one browser, two accounts, and sign-out ----------
 const C = await mk()
-info('owner signs in on a shared browser', await accept(C, await invite({ name: 'Анна', role: 'owner', userId: owner.id })))
+checkStatus('owner signs in on a shared browser', await accept(C, await invite({ name: 'Анна', role: 'owner', userId: owner.id })))
 const readerToken = await invite({ name: 'Читатель', role: 'reader' })
 const g = await graph(C)
 const living = g.persons.find((p) => p.living && p.avatarMediaId) ?? g.persons.find((p) => p.living)
-info('living person with a photo:', !!living?.avatarMediaId, living && [living.givenName, living.surname].join(' '))
 const pc = await page(C)
 await pc.goto(`${B}/?p=${living.id}`); await pc.locator('.pcard').first().waitFor(); await pc.waitForTimeout(1500)
 const png = fs.readFileSync(new URL('../../public/icon-512.png', import.meta.url))
 const up = await C.request.post(B + '/api/v1/media', { headers: { origin: B }, multipart: { file: { name: 'secret.png', mimeType: 'image/png', buffer: png }, personId: living.id } })
-const media = await j(up); info('photo of the living uploaded', up.status(), media.id ?? JSON.stringify(media).slice(0, 120))
+const media = await j(up)
+ok('photo of the living uploaded', up.ok() && !!(media.id ?? media.media?.id))
 const avatar = `/api/v1/media/${media.id ?? media.media?.id}/file?size=medium`
-info('photo loads for the owner', await pc.evaluate((u) => fetch(u).then((r) => r.status), avatar))
+checkStatus('photo loads for the owner', await pc.evaluate((u) => fetch(u).then((r) => r.status), avatar))
 // a draft that could not be sent: the server is unreachable for page saves
+await pc.route('**/api/v1/sync/doc/**', (r) => r.request().method() === 'POST' ? r.abort() : r.continue())
 await pc.route('**/api/v1/pages/**', (r) => (r.request().method() === 'GET' ? r.continue() : r.abort()))
 await pc.goto(`${B}/?p=${P.id}`); await pc.locator('.pcard').first().waitFor(); await pc.waitForTimeout(1200)
 await pc.getByRole('tab', { name: 'Биография' }).click(); await pc.waitForTimeout(600)
 if (!(await pc.locator('[contenteditable="true"]').count())) { await pc.getByRole('button', { name: /Новая страница/ }).first().click({ timeout: 5000 }).catch(() => {}); await pc.waitForTimeout(1200) }
 const ed = pc.locator('[contenteditable="true"]').first()
-if (await ed.count()) { await ed.click(); await pc.keyboard.type(' Секретный адрес: улица Тайная, 7.'); await pc.waitForTimeout(1500) } else info('no editor for the living person biography')
+if (await ed.count()) { await ed.click(); await pc.keyboard.type(' Секретный адрес: улица Тайная, 7.'); await pc.waitForTimeout(1500) } else ok('living person biography editor is available', false)
 await pc.unroute('**/api/v1/pages/**')
 // the page must not save it behind the test's back before sign-out
 await pc.route('**/api/v1/pages/**', (r) => (r.request().method() === 'GET' ? r.continue() : r.abort()))
 const before = await pc.evaluate(async () => ({ ls: Object.keys(localStorage), idb: (await indexedDB.databases?.())?.map((d) => d.name) ?? [], caches: await caches.keys() }))
-info('before sign-out', JSON.stringify(before))
 // sign out the way a person does
 await pc.goto(B + '/'); await pc.locator('.pcard').first().waitFor(); await pc.waitForTimeout(500)
 await pc.getByRole('button', { name: 'Настройки' }).first().click(); await pc.waitForTimeout(500)
@@ -124,7 +124,11 @@ await pc.getByRole('button', { name: /Мой аккаунт/ }).or(pc.getByRole(
 await pc.getByRole('button', { name: 'Выйти с этого устройства' }).click(); await pc.waitForTimeout(600)
 const warned = await pc.getByText(/ещё не дошёл до сервера/).count()
 ok('signing out with unsent text asks first', warned > 0)
-if (warned) await pc.getByRole('alertdialog').or(pc.getByRole('dialog')).getByRole('button', { name: 'Выйти' }).click()
+await pc.keyboard.press('Escape')
+await pc.getByRole('button', { name: 'Выйти с этого устройства' }).waitFor()
+ok('cancelling keeps the unsent edit', await pc.evaluate(() => Object.keys(localStorage).some((key) => key.endsWith(':dirty'))))
+await pc.getByRole('button', { name: 'Выйти с этого устройства' }).click()
+await pc.getByRole('alertdialog').getByRole('button', { name: 'Выйти', exact: true }).click()
 // Someone who came in by an invitation and linked no other way is asked once more before the way back is closed.
 await pc.getByRole('alertdialog').or(pc.getByRole('dialog')).getByRole('button', { name: 'Всё равно выйти' }).click({ timeout: 3000 }).catch(() => {})
 await pc.waitForURL(/login/, { timeout: 8000 }).catch(() => {})
@@ -132,15 +136,16 @@ await pc.waitForTimeout(800)
 const after = await pc.evaluate(async (u) => {
   const draft = Object.keys(localStorage).filter((k) => k.startsWith('page-draft')).map((k) => localStorage.getItem(k))
   let photo = null
-  if (u) { try { const r = await fetch(u, { cache: 'only-if-cached', mode: 'same-origin' }); photo = r.status } catch (e) { photo = 'not cached' } }
+  if (u) { try { const r = await fetch(u, { cache: 'only-if-cached', mode: 'same-origin' }); photo = r.status } catch { photo = 'not cached' } }
   return { url: location.pathname, ls: Object.keys(localStorage), draft, idb: (await indexedDB.databases?.())?.map((d) => d.name) ?? [], caches: await caches.keys(), photo }
 }, avatar)
-info('after sign-out', JSON.stringify(after))
+ok('this account had a local biography', before.idb.some((name) => name.startsWith(`fb-page:${owner.id}:`)))
+ok('sign-out removes the cached biography and its markers', ![...after.idb, ...after.ls].some((name) => name.startsWith(`fb-page:${owner.id}:`)))
 ok('sign-out leads to the sign-in page', after.url.startsWith('/login'), after.url)
 ok('no unsent family text left in the browser', !after.draft.some((d) => d?.includes('Тайная')), after.draft.join('|').slice(0, 200))
 ok('a living relative\'s photo is not left in the browser cache', after.photo !== 200, String(after.photo))
 // a reader signs in on the same browser
-info('reader signs in on the same browser', await accept(C, readerToken))
+checkStatus('reader signs in on the same browser', await accept(C, readerToken))
 const rg = await graph(C)
 ok('the reader does not see the living person', rg.persons.find((p) => p.id === living.id)?.hidden === true)
 await pc.goto(`${B}/`); await pc.locator('.pcard').first().waitFor(); await pc.waitForTimeout(1000)
@@ -149,11 +154,11 @@ ok('the reader is not shown the owner\'s unsent text', !seen.text)
 ok('the reader cannot open the living person\'s photo, even from the cache', seen.photo !== 200, String(seen.photo))
 // a session that ran out without a sign-out, then someone else signs in
 const D = await mk(); const pd = await page(D)
-info('owner signs in on a second shared browser', await accept(D, await invite({ name: 'Анна', role: 'owner', userId: owner.id })))
+checkStatus('owner signs in on a second shared browser', await accept(D, await invite({ name: 'Анна', role: 'owner', userId: owner.id })))
 await pd.goto(B + '/'); await pd.locator('.pcard').first().waitFor()
-info('owner views the photo', await pd.evaluate((u) => fetch(u).then((r) => r.status), avatar))
+checkStatus('owner views the photo', await pd.evaluate((u) => fetch(u).then((r) => r.status), avatar))
 await D.clearCookies()
-info('reader signs in after the session ran out', await accept(D, await invite({ name: 'Читатель 2', role: 'reader' })))
+checkStatus('reader signs in after the session ran out', await accept(D, await invite({ name: 'Читатель 2', role: 'reader' })))
 await pd.goto(B + '/'); await pd.locator('.pcard').first().waitFor()
 const expired = await pd.evaluate((u) => fetch(u).then((r) => r.status), avatar)
 ok('after a session ran out, the next person cannot open a photo the first one saw', expired !== 200, String(expired))

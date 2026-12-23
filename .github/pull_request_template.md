@@ -29,3 +29,4 @@
 - [ ] A test that fails without the fix (unit in `tests/`, browser in `tests/ui/`); I checked it fails without the fix
 - [ ] A line under **Unreleased** in `CHANGELOG.md`, written for people who use the app (or not needed, and why)
 - [ ] No real family data in code, tests, screenshots or issues
+- [ ] A change to stored data, formats, settings or what the UI expects of a stored value: old versions' data still reads (fixtures), an idempotent migration with a backup, a fixture and test, a line under Compatibility in `CHANGELOG.md`, `tests/migration-published-versions.test.ts` passes (see `docs/MIGRATIONS.md`), or not applicable

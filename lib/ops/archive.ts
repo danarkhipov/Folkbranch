@@ -17,6 +17,8 @@ import { Actor, OpError, requireRole } from './core'
 import { tell } from './settings'
 import { entryInput } from './chronicle'
 import { refuseInDemo } from '../demo-mode'
+import { writeOut } from '../live'
+import { EPOCH_KEY } from '../sync-server/epoch'
 
 const FORMAT = 1
 const STAGING = 'restore-staging'
@@ -60,6 +62,8 @@ export async function archiveStream(actor: Actor): Promise<{ stream: Readable; f
     await fs.rm(snapshot, { force: true })
   }
   try {
+    // Pages being edited together are written first, so the copy holds what everyone has typed so far.
+    writeOut()
     await getDb().$client.backup(snapshot)
     const copy = new Database(snapshot)
     // A session in the file could sign someone in on this very server. Vacuum, or the pages would keep them.
@@ -209,6 +213,10 @@ async function inspectDatabase(file: string, newestKnown: number, inCopy: Set<st
         .run(nanoid(12), createHash('sha256').update(token).digest('hex'), owner.name, 'owner', owner.id, 'restore', now, now + 24 * 60 * 60 * 1000)
       login = `${publicUrl()}/invite/${token}`
     }
+    // The shared editing state of the pages and the archive's epoch belong to the browsers of before: the copy starts a new epoch, so
+    // a page left open or kept offline cannot merge what it typed back over the restored text (it keeps it in its recovery list).
+    for (const t of ['page_yupdates', 'page_ydocs']) if (tables.has(t)) db.prepare(`delete from ${t}`).run()
+    if (tables.has('settings')) db.prepare('insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value').run(EPOCH_KEY, nanoid(12))
     return { people: count('persons'), photos: count('media'), login }
   } finally {
     db.close()

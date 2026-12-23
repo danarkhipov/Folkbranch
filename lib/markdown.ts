@@ -19,7 +19,8 @@ function inlineToMd(content: unknown): string {
   }).join('')
 }
 
-export function blocksToMarkdown(blocks: Block[], indent = ''): string {
+/** `titleOf` names the pages that page-link blocks point at; without it they stand as plain "page". */
+export function blocksToMarkdown(blocks: Block[], indent = '', titleOf?: (pageId: string) => string | undefined): string {
   const out: string[] = []
   let n = 0
   for (const b of blocks) {
@@ -33,8 +34,9 @@ export function blocksToMarkdown(blocks: Block[], indent = ''): string {
     else if (b.type === 'divider') out.push(`${indent}---`)
     else if (b.type === 'image') out.push(`${indent}![${b.props?.caption ?? ''}](${b.props?.url ?? ''})`)
     else if (b.type === 'paragraph') out.push(`${indent}${text}`)
+    else if (b.type === 'pageLink') out.push(`${indent}[${titleOf?.(b.props?.pageId ?? '') || 'page'}](page:${b.props?.pageId ?? ''})`)
     else out.push(`${indent}<!-- ${b.type} -->`)
-    if (b.children?.length) out.push(blocksToMarkdown(b.children, `${indent}  `))
+    if (b.children?.length) out.push(blocksToMarkdown(b.children, `${indent}  `, titleOf))
   }
   return out.join('\n')
 }
@@ -70,6 +72,7 @@ export function markdownToBlocks(md: string): Block[] {
     if ((m = line.match(/^(#{1,3})\s+(.*)$/))) blocks.push({ type: 'heading', props: { level: m[1].length }, content: mdToInline(m[2]) })
     else if (/^(---+|\*\*\*+)$/.test(line)) blocks.push({ type: 'divider' })
     else if ((m = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/))) blocks.push({ type: 'image', props: { url: m[2], caption: m[1] } })
+    else if ((m = line.match(/^\[[^\]]*\]\(page:([^)\s]+)\)$/))) blocks.push({ type: 'pageLink', props: { pageId: m[1] } })
     else if ((m = line.match(/^>\s?(.*)$/))) blocks.push({ type: 'quote', content: mdToInline(m[1]) })
     else if ((m = line.match(/^[-*]\s+\[([ x])\]\s+(.*)$/))) blocks.push({ type: 'checkListItem', props: { checked: m[1] === 'x' }, content: mdToInline(m[2]) })
     else if ((m = line.match(/^[-*]\s+(.*)$/))) blocks.push({ type: 'bulletListItem', content: mdToInline(m[1]) })

@@ -1,6 +1,6 @@
 import { OpError } from './core'
 
-const LISTS = new Set(['tags', 'facts', 'sources', 'claims'])
+export const LISTS = new Set(['tags', 'facts', 'sources', 'claims', 'markers'])
 const text = (v: unknown) => String(v ?? '')
 function parsed(v: unknown): unknown[] {
   if (v === null || v === undefined || v === '') return []

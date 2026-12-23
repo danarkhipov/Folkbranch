@@ -79,7 +79,12 @@ const scan = (rootSel) => {
   const scroller = (e) => { let p = e.parentElement; while (p && p !== root.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX)) return p; p = p.parentElement } return null }
   const mobile = innerWidth < 640
   const tabs = root.querySelector('[role=tablist]')
-  if (tabs && innerWidth >= 375 && tabs.scrollWidth > tabs.clientWidth + 1) out.tabsCut.push(`${tabs.scrollWidth}>${tabs.clientWidth}`)
+  if (tabs) {
+    const strip = tabs.getBoundingClientRect()
+    const active = tabs.querySelector('[role=tab][aria-selected=true]')?.getBoundingClientRect()
+    if (!active?.width || active.left < strip.left - 1 || active.right > strip.right + 1) out.tabsCut.push('selected tab outside the strip')
+    if (tabs.scrollWidth > tabs.clientWidth + 1 && !/^(auto|scroll)$/.test(getComputedStyle(tabs).overflowX)) out.tabsCut.push('cannot scroll to other tabs')
+  }
   if (tabs && Math.max(...[...tabs.children].map((t) => t.getBoundingClientRect().height)) > tabs.getBoundingClientRect().height) out.tabsCut.push('tab taller than its row')
   // However long the name, there is room left to read what the tab holds.
   const content = root.querySelector('[role=tabpanel]:not([hidden])')
@@ -91,7 +96,9 @@ const scan = (rootSel) => {
     if (e.matches('input:not([type=radio]):not([type=checkbox]):not([type=file])')) { if (e.value && e.scrollWidth > e.clientWidth + 1) out.cutInput.push(label(e)) }
     else if (e.matches('textarea')) { if (e.value && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)) out.cutInput.push(label(e)) }
     else if (e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
-      if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !/(auto|scroll)/.test(s.overflowX) && !e.title) out.cutText.push(label(e))
+      // Page chips and family rows put the complete label on the enclosing control.
+      const fullLabel = e.closest('[title]')?.title.includes(e.textContent.trim())
+      if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !/(auto|scroll)/.test(s.overflowX) && !fullLabel) out.cutText.push(label(e))
       if (s.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && !e.title) out.cutText.push(label(e))
       if (parseFloat(s.fontSize) < 11) out.tiny.push(`${label(e)} ${s.fontSize}`)
     }
@@ -155,7 +162,11 @@ for (const role of ['owner', 'reader']) {
     const page = await ctx.newPage()
     page.on('pageerror', (e) => errors.push(`${role}/${W.name}: ${e.message.slice(0, 150)}`))
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(`${role}/${W.name}: ${m.text().slice(0, 150)}`) })
-    if (role === 'reader') { const { token } = await call('POST', 'invites', { name: 'Читатель', role: 'reader' }); await page.goto(`${B}/invite/${token}`); await page.getByRole('button', { name: 'Принять приглашение' }).click(); await page.waitForURL(`${B}/`); await page.locator('.pcard').first().waitFor() }
+    if (role === 'reader') {
+      const { token } = await call('POST', 'invites', { name: 'Читатель', role: 'reader' })
+      const response = await ctx.request.post(`${B}/api/auth/family/accept`, { headers: { origin: B }, data: { token } })
+      if (!response.ok()) throw new Error(`Reader sign-in failed: ${response.status()}`)
+    }
     if (W.panel) await page.addInitScript((p) => { try { localStorage.setItem('person-panel-width', String(p)) } catch {} }, W.panel)
     for (const [name, id] of Object.entries(cases)) {
       await page.goto(`${B}/?p=${id}`)
@@ -173,13 +184,15 @@ for (const role of ['owner', 'reader']) {
         if (SHOTS.has(W.name) && (role === 'owner' || name === 'heavy')) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-${tab}.png`) })
         // The value versions: the popover that opens from a field.
         if (tab === 'Сведения' && name === 'heavy' && role === 'owner') {
-          const v = page.locator('aside.panel button', { hasText: /⚠/ }).first()
-          if (await v.count()) {
-            await v.click(); await sleep(250)
-            note(`${key}/версии`, await page.evaluate(scan, '[data-slot=popover-content]'))
-            if (SHOTS.has(W.name)) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-версии.png`) })
-            await page.keyboard.press('Escape'); await sleep(150)
-          }
+          const v = page.locator('aside.panel button', { has: page.locator('svg.lucide-triangle-alert') }).first()
+          await v.click(); await sleep(250)
+          note(`${key}/версии`, await page.evaluate(scan, '[data-slot=popover-content]'))
+          if (SHOTS.has(W.name)) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-версии.png`) })
+          // The archive-wide chooser also lists the source belonging only to the unbroken-name fixture.
+          await page.locator('[data-slot=popover-content] form [role=combobox]').click()
+          await page.getByRole('option', { name: WORD, exact: true }).waitFor({ timeout: 5000 })
+          await page.keyboard.press('Escape')
+          await page.keyboard.press('Escape'); await sleep(150)
         }
         // Scrolled half way: what sits on top of the text.
         if (tab === 'Биография' && name === 'heavy' && SHOTS.has(W.name)) {
@@ -208,7 +221,7 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   await open(cases.heavy, 'Биография'); await sleep(1500)
   const link = panel.locator('.bn-editor a', { hasText: 'archive.example.org' }).first()
   ok('an address in a biography is a link', (await link.getAttribute('href'))?.startsWith('https://archive.example.org/'))
-  ok('and shows short', (await link.innerText()).length < 60)
+  ok('and shows short', await link.evaluate((a) => a.scrollWidth > a.clientWidth && getComputedStyle(a).textOverflow === 'ellipsis'))
   ok('a file name is quiet', await panel.locator('.bn-editor code', { hasText: 'result.json#message=2000' }).count() === 1)
   ok('and in the same typeface as the text', !/mono|courier|consolas/i.test(await panel.locator('.bn-editor code').first().evaluate((e) => getComputedStyle(e).fontFamily)))
   // The handles beside a paragraph show only on hover, and were once cut by the edge of the card.
@@ -219,12 +232,16 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   const handles = await page.evaluate(() => { const edge = document.querySelector('aside.panel').getBoundingClientRect().left; return [...document.querySelectorAll('.bn-side-menu button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width).map((r) => Math.round(r.left - edge)) })
   ok('the handles beside a paragraph are whole', handles.length >= 2 && handles.every((x) => x >= 0), JSON.stringify(handles))
   ok('opening a page writes nothing', (await call('GET', `persons/${cases.heavy}/pages`))[0].updatedAt === before.updatedAt)
-  ok('the marks stay away while reading', await panel.getByText('Отметить абзац').count() === 0)
-  await panel.locator('.bn-editor p', { hasText: 'Служил писарем' }).first().click(); await sleep(200)
-  ok('and come when writing', await panel.getByText('Отметить абзац').count() === 1)
-  await panel.getByRole('button', { name: /Не проверено/ }).click(); await sleep(200)
-  ok('the mark says it is on', await panel.getByRole('button', { name: '✓ Не проверено' }).count() === 1)
-  await panel.getByRole('button', { name: /Не проверено/ }).click(); await sleep(300)
+  const mark = page.locator('.bn-formatting-toolbar [data-paragraph-mark=unverified]')
+  ok('the marks stay away while reading', !(await mark.isVisible()))
+  await para.dblclick()
+  await mark.waitFor()
+  await mark.click()
+  await panel.locator('.mark-chip.unverified').waitFor()
+  await para.dblclick()
+  ok('the mark says it is on', await mark.getAttribute('data-selected') === 'true')
+  await mark.click()
+  await panel.locator('.mark-chip.unverified').waitFor({ state: 'detached' })
   // Menus of the editor float over the page, and the card must not shift them away from the cursor.
   const caret = panel.locator('.bn-editor p', { hasText: 'Служил писарем' }).first()
   await caret.click(); await page.keyboard.press('Meta+ArrowRight'); await page.keyboard.press('Enter'); await page.keyboard.type('/'); await sleep(500)
@@ -242,13 +259,13 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   await place.click(); await page.keyboard.press('Meta+A'); await page.keyboard.type('Тула'); await page.keyboard.press('Enter'); await sleep(600)
   ok('Enter saves and adds no line break', (await fresh(cases.typical)).birthPlace === 'Тула')
   await panel.getByRole('button', { name: 'Добавить факт' }).click(); await sleep(150)
-  ok('adding a fact opens a list with nothing ticked', await page.locator('[data-slot=popover-content] button', { hasText: 'Профессия' }).count() === 1 && await page.locator('aside.panel select[aria-label="Добавить факт"]').count() === 0)
-  await page.locator('[data-slot=popover-content] button', { hasText: 'Профессия' }).click(); await sleep(400)
+  ok('adding a fact opens a list with nothing ticked', await page.getByRole('menuitem', { name: 'Профессия' }).count() === 1 && await page.locator('aside.panel select[aria-label="Добавить факт"]').count() === 0)
+  await page.getByRole('menuitem', { name: 'Профессия' }).click(); await sleep(400)
   ok('the fact is added with the cursor in it', (await fresh(cases.typical)).facts.at(-1)?.kind === 'Профессия' && await page.evaluate(() => document.activeElement?.tagName) === 'TEXTAREA')
   await page.keyboard.type('1912'); await page.keyboard.press('Enter'); await sleep(500)
   ok('its fields save', (await fresh(cases.typical)).facts.at(-1)?.date === '1912')
   await panel.getByRole('button', { name: 'Добавить источник' }).click(); await sleep(150)
-  await page.locator('[data-slot=popover-content] button', { hasText: 'Перепись' }).click(); await sleep(400)
+  await page.getByRole('menuitem', { name: 'Перепись' }).click(); await sleep(400)
   await panel.getByLabel('https://…').last().fill('https://example.org/x'); await page.keyboard.press('Tab'); await sleep(500)
   ok('a source with an address gets a way to open it', await panel.getByRole('link', { name: 'Открыть ссылку' }).count() === 1)
   const text = panel.getByLabel('например, Пермь').first()
@@ -258,7 +275,7 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   await open(cases.longName)
   const name = await panel.getByLabel('Имя').inputValue()
   ok('a long name is all there', name.endsWith('старшего брата'))
-  const [nameBox, bin] = await Promise.all([panel.getByLabel('Имя').boundingBox(), panel.getByRole('button', { name: 'Ещё' }).boundingBox()])
+  const [nameBox, bin] = await Promise.all([panel.getByLabel('Имя').boundingBox(), panel.locator('.dlg-ctl[data-action=more]').boundingBox()])
   ok('and clear of the buttons', nameBox.x + nameBox.width <= bin.x || nameBox.y >= bin.y + bin.height)
   await open(cases.heavy, 'Семья')
   ok('a big family shows its first few', await panel.getByRole('button', { name: /Показать всех: 30/ }).count() === 1)

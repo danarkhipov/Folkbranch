@@ -389,4 +389,27 @@ export const DEMO_FAMILY: DemoFamilyData = {
     { id: 'ph09', year: '2020', place: 'bos', occasion: { en: 'vacation', ru: 'отдых' }, caption: { en: 'Young cousins gather for a winter vacation', ru: 'Молодые родственники собрались на зимних каникулах' }, people: ['son', 'tim', 'kai', 'ali', 'iri', 'dmi'] },
     { id: 'ph10', year: '1992', place: 'yar', occasion: { en: 'reunion', ru: 'встреча родственников' }, caption: { en: 'Whitlock cousins reunite in Portland after the Far East years', ru: 'Соколовы собрались в Ярославле после лет на Дальнем Востоке' }, people: ['ser', 'gal', 'mak', 'ale', 'dar', 'kon', 'lar', 'pav', 'nin'] },
   ],
+  markers: [
+    // Genogram markers: the family's roles, the wars and the losses, so the demo shows them on cards and the chart.
+    // All but one are seen by readers too; the illness is the one kept for editors, as health always is.
+    { person: 'bas', kind: 'patriarch', from: '1882', to: '1930', note: { en: 'Head of the Whitlock house; nothing was decided without him', ru: 'Глава дома Соколовых, без него ничего не решали' } },
+    { person: 'ana', kind: 'matriarch', from: '1930', to: '1941', note: { en: 'Kept the family together after Basil died', ru: 'Держала семью вместе после смерти Василия' } },
+    { person: 'ana', kind: 'caregiver', note: { en: 'Nursed the grandchildren and the sick', ru: 'Выхаживала внуков и больных' } },
+    { person: 'vas', kind: 'killed-in-action', from: '1916', note: { en: 'Killed in the First World War', ru: 'Погиб в Первую мировую' } },
+    { person: 'ark', kind: 'ww2-participant', from: '1941', to: '1945', note: { en: 'Served overseas the whole war', ru: 'На фронте всю войну' } },
+    { person: 'gri', kind: 'ww2-participant', from: '1941', to: '1945', note: { en: '', ru: '' } },
+    { person: 'don', kind: 'ww2-participant', from: '1940', to: '1945', note: { en: 'Royal Engineers', ru: 'Инженерные войска' } },
+    { person: 'har', kind: 'killed-in-action', from: '1942', note: { en: '', ru: '' } },
+    { person: 'pet', kind: 'killed-in-action', from: '1943', note: { en: '', ru: '' } },
+    { person: 'zin', kind: 'home-front-worker', from: '1941', to: '1945', note: { en: 'Worked at the mill during the war', ru: 'В войну работала на фабрике' } },
+    { person: 'jea', kind: 'evacuated', from: '1939', note: { en: 'Sent to the country with her school', ru: 'Вывезена со школой за город' } },
+    { person: 'jea', kind: 'chronic-illness', note: { en: 'Asthma all her life', ru: 'Астма всю жизнь' } },
+    { person: 'eli', kind: 'child-death', from: '1918', note: { en: 'Died in the flu epidemic', ru: 'Умерла в эпидемию гриппа' } },
+    { person: 'lyd', kind: 'child-death', from: '1932', note: { en: '', ru: '' } },
+    { person: 'iva', kind: 'first-higher-education', from: '1940', note: { en: 'Engineering degree', ru: 'Диплом инженера' } },
+    { person: 'vik', kind: 'entrepreneur', from: '1991', note: { en: 'Started a printing shop', ru: 'Открыл типографию' } },
+    { person: 'ser', kind: 'family-historian', from: '1990', note: { en: 'Gathered the letters and photos this archive began with', ru: 'Собрал письма и фото, с которых начался этот архив' } },
+    { person: 'kon', kind: 'twin', note: { en: 'Twin of Dana', ru: 'Близнец Дарьи' } },
+    { person: 'dar', kind: 'twin', note: { en: 'Twin of Konstantin', ru: 'Близнец Константина' } },
+  ],
 }

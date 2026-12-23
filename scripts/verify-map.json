@@ -1,0 +1,399 @@
+{
+  "$comment": "Which browser checks `pnpm verify --since <ref>` runs for the files changed since <ref>. Globs: * is any run of characters but /, ** any path. A changed file that matches an `all` glob runs every check; one that matches nothing runs `fallback`. Check names are the base names in tests/ui/checks.mjs (every variant of a base runs). A changed check file always runs itself.",
+  "all": [
+    "app/globals.css",
+    "app/layout.tsx",
+    "app/page.tsx",
+    "components/family-app.tsx",
+    "components/providers.tsx",
+    "components/ui/**",
+    "lib/i18n*.ts",
+    "lib/ui-tokens.ts",
+    "next.config.ts",
+    "proxy.ts",
+    "package.json",
+    "pnpm-lock.yaml",
+    "tests/ui/lib.mjs",
+    "tests/ui/serve.mjs",
+    "tests/ui/checks.mjs",
+    "tests/e2e/no-tour.mjs",
+    "tests/ui/browser-guard.mjs",
+    "scripts/dev-seed.mjs",
+    "scripts/stand-lib.mjs"
+  ],
+  "fallback": [
+    "layout",
+    "kit-gallery",
+    "open-state",
+    "dialog-controls"
+  ],
+  "ignore": [
+    "docs/**",
+    "*.md",
+    "README*",
+    "landing/**",
+    "tests/*.test.ts",
+    "tests/*.test.tsx",
+    "tests/fixtures/**",
+    ".github/**",
+    "scripts/verify*",
+    "scripts/rehearse-release.mjs",
+    "scripts/rehearse-worker.ts",
+    "scripts/smoke-deployed.mjs",
+    "scripts/review-restart.mjs",
+    "scripts/stale-build.mjs",
+    "scripts/audit-modules.mjs",
+    "scripts/ui-inventory.mjs",
+    "docs/*.json",
+    "eslint-suppressions.json"
+  ],
+  "map": [
+    {
+      "paths": [
+        "components/ui/**",
+        "app/kit/**",
+        "app/kit-gallery/**"
+      ],
+      "checks": [
+        "kit-gallery",
+        "layout",
+        "dialog-controls",
+        "open-state",
+        "fields-look",
+        "toast",
+        "toast-placement"
+      ]
+    },
+    {
+      "paths": [
+        "locales/**",
+        "lib/languages.ts"
+      ],
+      "checks": [
+        "languages",
+        "map-layers",
+        "chart-marks",
+        "settings-layout",
+        "date-format"
+      ]
+    },
+    {
+      "paths": [
+        "components/chart-*",
+        "components/graph-*",
+        "components/fan-chart.tsx",
+        "lib/graph/**",
+        "lib/chart-*",
+        "components/tie-*",
+        "lib/tie-edit.ts"
+      ],
+      "checks": [
+        "chart-drag",
+        "chart-marks",
+        "fit-all",
+        "plus-axis",
+        "tie-dialogs",
+        "names-full",
+        "layout",
+        "width-914",
+        "perf-sidebars"
+      ]
+    },
+    {
+      "paths": [
+        "components/genogram*",
+        "lib/genogram*",
+        "components/marker-*",
+        "components/use-marker-list.ts",
+        "lib/marker-*",
+        "lib/legend-*",
+        "components/legend-*"
+      ],
+      "checks": [
+        "genogram",
+        "genogram-tab",
+        "own-marker",
+        "marker-list",
+        "marker-hover",
+        "legend-one",
+        "chart-marks",
+        "perf-sidebars"
+      ]
+    },
+    {
+      "paths": [
+        "components/person-*",
+        "components/card-host.tsx",
+        "lib/card-tab.ts",
+        "components/side-panels.tsx",
+        "components/panel-size.tsx"
+      ],
+      "checks": [
+        "card-rows",
+        "card-tabs",
+        "perf-sidebars",
+        "gaps",
+        "names-full",
+        "rail-hint",
+        "link-panel"
+      ]
+    },
+    {
+      "paths": [
+        "components/page-*",
+        "components/person-pages.tsx",
+        "components/editor-*",
+        "components/mention-menu.tsx",
+        "lib/page-*",
+        "lib/icons.ts",
+        "lib/lucide-*",
+        "lib/icon-search.ts",
+        "lib/save-queue.ts",
+        "lib/autosave.ts",
+        "components/save-*"
+      ],
+      "checks": [
+        "person-pages",
+        "pages-layout",
+        "pages-ux",
+        "pages-root",
+        "page-icons",
+        "mention-pages",
+        "editor-icons",
+        "editor-side-menu",
+        "editor-save",
+        "editor-save-leaving",
+        "sync-collab"
+      ]
+    },
+    {
+      "paths": [
+        "lib/sync/**",
+        "lib/sync-server/**",
+        "components/sync-status.tsx",
+        "components/collaborators.tsx",
+        "lib/live.ts",
+        "lib/use-live.ts",
+        "app/api/events/**",
+        "app/api/version/**",
+        "drizzle/**"
+      ],
+      "checks": [
+        "sync-collab",
+        "update-safety",
+        "editor-save",
+        "editor-save-leaving",
+        "update-notice",
+        "story-ask"
+      ]
+    },
+    {
+      "paths": [
+        "components/update-banner.tsx",
+        "components/settings/update-notice.tsx",
+        "lib/update-check.ts",
+        "lib/self-update.ts",
+        "components/retry-screen.tsx"
+      ],
+      "checks": [
+        "update-notice",
+        "update-safety",
+        "loader"
+      ]
+    },
+    {
+      "paths": [
+        "components/map-*",
+        "lib/map-*",
+        "components/place-map.tsx",
+        "components/places-tab.tsx",
+        "lib/land.ts",
+        "lib/coords*"
+      ],
+      "checks": [
+        "map",
+        "map-layers",
+        "layout"
+      ]
+    },
+    {
+      "paths": [
+        "components/chronicle-*",
+        "lib/chronicle*",
+        "components/map-chronicle*"
+      ],
+      "checks": [
+        "map-chronicle",
+        "chronicle-editor",
+        "chronicle-playback",
+        "chronicle-layers"
+      ]
+    },
+    {
+      "paths": [
+        "components/assistant-*",
+        "components/model-prompt.tsx",
+        "lib/agent/**",
+        "lib/ai/**",
+        "lib/assistant-pref.ts",
+        "lib/chat-store.ts",
+        "app/api/agent/**"
+      ],
+      "checks": [
+        "assistant-entry",
+        "assistant-toggle",
+        "assistant-panel",
+        "assistant-dock",
+        "assistant-layers",
+        "assistant-chart-edits",
+        "legend-one"
+      ]
+    },
+    {
+      "paths": [
+        "components/settings/**"
+      ],
+      "checks": [
+        "settings-layout",
+        "settings-ai",
+        "stats-choice",
+        "open-state",
+        "genogram",
+        "date-format"
+      ]
+    },
+    {
+      "paths": [
+        "components/print-dialog.tsx",
+        "lib/print-*",
+        "lib/chart-image.ts",
+        "lib/chart-svg.ts"
+      ],
+      "checks": [
+        "print-legend",
+        "print-gallery",
+        "legend-one"
+      ]
+    },
+    {
+      "paths": [
+        "components/family-overview.tsx",
+        "lib/overview-stats.ts"
+      ],
+      "checks": [
+        "family-overview"
+      ]
+    },
+    {
+      "paths": [
+        "components/about-popover.tsx",
+        "lib/about-*"
+      ],
+      "checks": [
+        "about-popover"
+      ]
+    },
+    {
+      "paths": [
+        "components/story-*",
+        "components/tell-screen.tsx",
+        "lib/ops/stories.ts",
+        "lib/ops/story-requests.ts"
+      ],
+      "checks": [
+        "story-ask"
+      ]
+    },
+    {
+      "paths": [
+        "components/loader*",
+        "components/ui/loader*",
+        "app/loading.tsx"
+      ],
+      "checks": [
+        "loader",
+        "loader-smooth"
+      ]
+    },
+    {
+      "paths": [
+        "lib/dev-login.ts",
+        "app/dev-login/**",
+        "scripts/dev-local.mjs",
+        "lib/auth.ts",
+        "app/login/**"
+      ],
+      "checks": [
+        "dev-login"
+      ]
+    },
+    {
+      "paths": [
+        "lib/stats.ts",
+        "components/settings/stats.tsx"
+      ],
+      "checks": [
+        "stats-choice"
+      ]
+    },
+    {
+      "paths": [
+        "lib/dates-*",
+        "lib/date-*",
+        "components/ui/date-input.tsx"
+      ],
+      "checks": [
+        "date-format"
+      ]
+    },
+    {
+      "paths": [
+        "lib/ops/**",
+        "lib/db/**",
+        "app/api/**"
+      ],
+      "checks": [
+        "layout",
+        "sync-collab",
+        "card-rows",
+        "pages-root"
+      ]
+    },
+    {
+      "paths": [
+        "tests/ui/perf-lib.mjs"
+      ],
+      "checks": [
+        "perf-sidebars",
+        "map-reload"
+      ]
+    },
+    {
+      "paths": [
+        "tests/ui/model-stub.mjs"
+      ],
+      "checks": [
+        "assistant-entry",
+        "assistant-toggle",
+        "assistant-panel",
+        "assistant-dock",
+        "assistant-layers",
+        "assistant-chart-edits",
+        "legend-one",
+        "settings-ai"
+      ]
+    },
+    {
+      "paths": [
+        "scripts/chronicle-demo.mjs",
+        "tests/fixtures/chronicle-demo.json"
+      ],
+      "checks": [
+        "map-chronicle",
+        "chronicle-editor",
+        "chronicle-playback",
+        "chronicle-layers"
+      ]
+    }
+  ]
+}

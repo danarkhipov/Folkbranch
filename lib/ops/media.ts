@@ -5,14 +5,18 @@ import path from 'node:path'
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import sharp from 'sharp'
-import { desc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { getDb, schema } from '../db'
 import { listMediaFiles, mediaFile, removeMediaFiles, writeAtomic } from '../storage'
-import type { Box, Media } from '../types'
+import type { Box } from '../types'
 import { Actor, Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
-import { hiddenPeople, getPersonRow } from './people'
+import { getPersonRow } from './people'
 import { say, tell } from './settings'
 import { checkDemoUpload, refuseInDemo } from '../demo-mode'
+import { canSeeMedia } from './media-read'
+import { commitMediaUpload } from './media-metadata'
+
+export { canSeeMedia, getMedia, listAllMedia, listPersonMedia, searchableMedia } from './media-read'
 
 const MAX_SIZE = 40 * 1024 * 1024
 /** About three hours of speech as a browser records it. */
@@ -26,47 +30,6 @@ function row(id: string) {
   const r = getDb().select().from(schema.media).where(eq(schema.media.id, id)).get()
   if (!r) throw new OpError(404, 'not found')
   return r
-}
-
-const isModel = (a: Actor) => !!(a.assistant || a.tokenId)
-
-/** Readers lose access to any photo that shows a relative hidden from them. */
-export function canSeeMedia(actor: Actor, mediaId: string) {
-  // A voice is reached through its story, which has its own rules, and never by a model.
-  if ((seesOnlyPublic(actor) || isModel(actor)) && getDb().select({ kind: schema.media.kind }).from(schema.media).where(eq(schema.media.id, mediaId)).get()?.kind === 'audio') return false
-  const hidden = hiddenPeople(actor)
-  if (!hidden.size) return true
-  const tags = getDb().select().from(schema.mediaTags).where(eq(schema.mediaTags.mediaId, mediaId)).all()
-  return !tags.some((t) => t.personId && hidden.has(t.personId)) && (!actor.guest?.only || tags.some((t) => t.personId))
-}
-
-function withTags(rows: (typeof schema.media.$inferSelect)[], actor: Actor): Media[] {
-  if (!rows.length) return []
-  const tags = Map.groupBy(getDb().select().from(schema.mediaTags).where(inArray(schema.mediaTags.mediaId, rows.map((r) => r.id))).all(), (t) => t.mediaId)
-  return rows.map((r) => ({
-    id: r.id, kind: r.kind as Media['kind'], originalName: r.originalName, mime: r.mime, width: r.width, height: r.height,
-    caption: r.caption, date: r.date, place: r.place, createdAt: r.createdAt,
-    // A caption can name a living person, and a reader has no way to be told apart from one.
-    tags: (tags.get(r.id) ?? []).map((t) => (!seesOnlyPublic(actor) ? t : { ...t, label: t.label && '' })),
-  }))
-}
-
-function visible(actor: Actor, list: Media[]) {
-  const hidden = hiddenPeople(actor)
-  // A link to one branch shows photos of that branch, not the untagged rest of the archive.
-  return hidden.size ? list.filter((m) => !m.tags.some((t) => t.personId && hidden.has(t.personId)) && (!actor.guest?.only || m.tags.some((t) => t.personId))) : list
-}
-
-export function listPersonMedia(actor: Actor, personId: string): Media[] {
-  const db = getDb()
-  const ids = db.select({ id: schema.mediaTags.mediaId }).from(schema.mediaTags).where(eq(schema.mediaTags.personId, personId)).all().map((r) => r.id)
-  if (!ids.length) return []
-  return visible(actor, withTags(db.select().from(schema.media).where(inArray(schema.media.id, ids)).all(), actor))
-}
-
-export function getMedia(actor: Actor, id: string): Media {
-  if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
-  return withTags([row(id)], actor)[0]
 }
 
 // A big photo takes hundreds of megabytes to decode, so a batch on a small server waits its turn.
@@ -150,15 +113,8 @@ export async function storeAudio(buf: Buffer, originalName: string, uploadedBy: 
 
 export type StoredUpload = Awaited<ReturnType<typeof storeUpload>>
 
-export function commitUpload(actor: Actor, r: StoredUpload, personId?: string | null) {
-  requireRole(actor, 'editor')
-  // The person may have been deleted while the draft waited: a tag must not point at nobody.
-  if (personId) getPersonRow(personId)
-  mutate(actor, { summary: `${say('Upload photo')}: ${r.originalName}`, personIds: personId ? [personId] : [] }, (c) => {
-    c.insert('media', r)
-    if (personId) c.insert('mediaTags', { id: newId(), mediaId: r.id, personId })
-  })
-  return getMedia(actor, r.id)
+export function commitUpload(actor: Actor, row: StoredUpload, personId?: string | null) {
+  return commitMediaUpload(actor, row, personId, `${say('Upload photo')}: ${row.originalName}`)
 }
 
 export async function uploadMedia(actor: Actor, buf: Buffer, name: string, personId?: string | null) {
@@ -197,10 +153,6 @@ export async function sweepOrphanFiles(now = Date.now()) {
 
 /** Removes the files of an upload that was never accepted. */
 export const discardUpload = removeMediaFiles
-
-export function listAllMedia(actor: Actor, limit = 200): Media[] {
-  return visible(actor, withTags(getDb().select().from(schema.media).where(ne(schema.media.kind, 'audio')).orderBy(desc(schema.media.createdAt)).limit(limit).all(), actor))
-}
 
 /** Fetches a photo for an upload-by-link, refusing addresses inside our own network. */
 export async function fetchRemote(url: string): Promise<{ buf: Buffer; name: string }> {
@@ -244,14 +196,27 @@ export function isPrivateAddress(ip: string) {
   return low === '::' || low === '::1' || low.startsWith('fc') || low.startsWith('fd') || /^fe[89ab]/.test(low) || low.startsWith('ff')
 }
 
-export async function readMediaFile(actor: Actor, id: string, size: MediaSize) {
+/**
+ * Which bytes this person would get, as a short tag, after the same permission check as the file itself. A cached copy
+ * is confirmed only for the variant it holds: an editor's original keeps the camera's record, a reader's does not.
+ */
+export function prepareMediaFile(actor: Actor, id: string, size: MediaSize) {
   if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
   const r = row(id)
-  const file = r.kind === 'image' && size !== 'orig' ? `${id}.${size}.webp` : r.filename
+  const variant = r.kind === 'image' && size === 'orig' && seesOnlyPublic(actor) ? 'public' : 'full'
+  return { variant, read: () => readFileVariant(r, size, variant === 'public') }
+}
+
+export async function readMediaFile(actor: Actor, id: string, size: MediaSize) {
+  return prepareMediaFile(actor, id, size).read()
+}
+
+async function readFileVariant(r: typeof schema.media.$inferSelect, size: MediaSize, stripMetadata: boolean) {
+  const file = r.kind === 'image' && size !== 'orig' ? `${r.id}.${size}.webp` : r.filename
   return {
     // The camera's record of where a picture was taken stays with those who may edit the archive.
-    data: await fs.readFile(mediaFile(file)).then((b) => (r.kind === 'image' && file === r.filename && seesOnlyPublic(actor) ? sharp(b, { failOn: 'none' }).rotate().jpeg({ quality: 92 }).toBuffer() : b)).catch(() => { throw new OpError(404, 'the file is missing') }),
-    mime: file.endsWith('.webp') ? 'image/webp' : r.kind === 'image' && seesOnlyPublic(actor) ? 'image/jpeg' : r.mime,
+    data: await fs.readFile(mediaFile(file)).then((b) => (stripMetadata ? sharp(b, { failOn: 'none' }).rotate().jpeg({ quality: 92 }).toBuffer() : b)).catch(() => { throw new OpError(404, 'the file is missing') }),
+    mime: stripMetadata ? 'image/jpeg' : file.endsWith('.webp') ? 'image/webp' : r.mime,
     name: r.originalName,
     download: r.kind !== 'image',
   }

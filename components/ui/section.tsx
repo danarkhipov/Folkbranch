@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { CardRow, CardRowMain } from './card-row'
 
 /** One block of a settings screen: what it is, then what can be done. */
 export function Section({ title, description, danger, children }: { title: ReactNode; description?: ReactNode; danger?: boolean; children?: ReactNode }) {
@@ -14,19 +15,29 @@ export function Section({ title, description, danger, children }: { title: React
   )
 }
 
-/** A line of a list: the name is never squeezed by what stands beside it. */
+/**
+ * A part that is folded until someone wants it: the heading is the button, the body opens under it. It is the browser's own
+ * <details>: keyboard, find-in-page and the open state come for free. Give several the same `name` and opening one closes the
+ * others. `level="section"` has a heading's size (`text-base`); `quiet` is a small grey line for fine print and expert options.
+ */
+export function Disclosure({ title, children, level = 'quiet', open, defaultOpen, name, onToggle, className }: { title: ReactNode; children: ReactNode; level?: 'section' | 'quiet'; open?: boolean; defaultOpen?: boolean; name?: string; onToggle?: (open: boolean) => void; className?: string }) {
+  return (
+    <details data-kit="disclosure" name={name} open={open ?? defaultOpen} onToggle={onToggle ? (e) => onToggle((e.currentTarget as HTMLDetailsElement).open) : undefined} className={cn('min-w-0', className)}>
+      <summary className={cn('cursor-pointer select-none', level === 'section' ? 'min-h-6 text-base font-medium' : 'w-fit text-xs text-ink-soft')}>{title}</summary>
+      {children}
+    </details>
+  )
+}
+
+/** A line of a list of the settings screens: the kit's card row, the name never squeezed by what stands beside it. */
 export function ListRow({ title, meta, actions, dim }: { title: ReactNode; meta?: ReactNode; actions?: ReactNode; dim?: boolean }) {
   return (
-    <div className={cn('flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-2', dim && 'opacity-60')}>
-      <div className="min-w-40 flex-1 basis-40">
-        <div className="text-sm break-anywhere">{title}</div>
-        {meta && <div className="text-xs leading-snug text-ink-soft break-anywhere">{meta}</div>}
-      </div>
-      {actions && <div className="flex flex-none flex-wrap items-center gap-1.5">{actions}</div>}
-    </div>
+    <CardRow as="div" actions={actions} actionsAlways wrap className={cn(dim && 'opacity-60')}>
+      <CardRowMain as="div" lines="all" title={title} meta={meta && <span className="crow-meta wrap-break-word">{meta}</span>} />
+    </CardRow>
   )
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-col divide-y divide-border">{children}</div>
+  return <div className="flex min-w-0 flex-col gap-0.5">{children}</div>
 }

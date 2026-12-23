@@ -14,6 +14,8 @@ export async function POST(req: Request) {
   return withViewerLang(langOfRequest(h), async () => {
     if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
     if (!fromOurPages(h)) return Response.json({ error: 'bad origin' }, { status: 403 })
+    // A body of unstated length could be any size: it is refused rather than counted in memory.
+    if (h.get('transfer-encoding')?.includes('chunked')) return Response.json({ error: 'length required' }, { status: 411 })
     if (Number(h.get('content-length') ?? 0) > 41 * 1024 * 1024) return Response.json({ error: 'file too large' }, { status: 413 })
     const actor = await getActor(h)
     if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })

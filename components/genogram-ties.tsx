@@ -1,0 +1,288 @@
+'use client'
+// Relationship lines in the app: the kinds this archive offers, a small sample of each line, the picker, the editor of one
+// tie (who with, which kind, which way, the details) and the list on a card. Catalogue kinds are phrases of the interface.
+// Writes go to /api/v1/ties and land in history, so every change has an undo. The editor is one for the whole app: the
+// card, the chart's bars and a drag all open it through openTieEditor, and TieEditorHost shows it.
+import { openTieEditor, TieSwatch, useTieEditorOpen, useTieKinds, useTieWords, useTieWrites, type TieEditorOpen } from './tie-controls'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { EyeOff, Lock, Search } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { avatarUrl, useApp } from '@/lib/client'
+import { TIE_CATEGORIES, tieCategory, tieOther, tieYears, type TieKind } from '@/lib/genogram-ties'
+import { fitWay, tieHiddenFromReaders, tiesOf, tieWays, wayAsStored, wayFrom, type TieWay } from '@/lib/tie-edit'
+import { cn } from '@/lib/utils'
+import { personName, yearOf, type Person, type Tie } from '@/lib/types'
+import { MarkerDetailFields, MarkerDetailList, rangeBlocks, type DetailValue } from './marker-detail-fields'
+import { PersonPopover } from './person-pickers'
+import { DialogControl } from '@/components/ui/icon-button'
+import { CardRow, CardRowMain, RowMeta } from '@/components/ui/card-row'
+import { focusTie, useRowChartFocus } from '@/lib/chart-focus'
+import { EmptyAdd, GenoHeading, yearsWithDoubt } from './genogram-parts'
+import { Button } from '@/components/ui/button'
+import { PickerButton } from '@/components/ui/select'
+import { Segmented } from '@/components/ui/segmented'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ActionButton } from '@/components/ui/action-button'
+
+/** The fields a tie's details are sent as. */
+const DETAILS = ['from', 'to', 'note', 'source', 'certainty', 'visibility'] as const
+const detailsOf = (tie?: Tie): DetailValue => Object.fromEntries(DETAILS.flatMap((f) => (tie?.[f] ? [[f, tie[f]]] : [])))
+/** What is filled in; with `keepEmpty`, a field cleared is sent empty so a change clears it. */
+const detailBody = (d: DetailValue, keepEmpty: boolean) => Object.fromEntries(DETAILS.flatMap((f) => { const v = (d[f] ?? '').trim(); return v || keepEmpty ? [[f, v]] : [] }))
+
+/** A person's name as short as it can be while still telling the two apart. */
+function useShortName() {
+  const { t, byId } = useApp()
+  return (id: string | undefined, other?: string) => {
+    const p = id ? byId.get(id) : undefined
+    if (!p) return '…'
+    if (p.hidden) return t('Hidden_neuter')
+    const o = other ? byId.get(other) : undefined
+    return (p.givenName && p.givenName !== o?.givenName ? p.givenName : personName(p)) || t('Untitled')
+  }
+}
+
+/** The kinds by category, with search, to choose one. A lock marks the kinds readers do not see unless an editor shows them. */
+export function TieKindPicker({ value, anyLiving, onPick }: { value: string; anyLiving: boolean; onPick: (k: TieKind) => void }) {
+  const { t } = useApp()
+  const { kinds } = useTieKinds()
+  const words = useTieWords()
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLocaleLowerCase()
+  const offered = kinds.filter((k) => (!k.hidden || k.id === value) && (!q || [words.label(k), words.description(k), words.category(k.category)].some((s) => s.toLocaleLowerCase().includes(q))))
+  const categories = [...TIE_CATEGORIES.map((c) => c.id), ...new Set(kinds.filter((k) => !tieCategory(k.category)).map((k) => k.category))]
+  const groups = categories.map((c) => [c, offered.filter((k) => k.category === c)] as const).filter(([, list]) => list.length)
+  // A row cut by the edge of the list is the cue that there is more; a fade at the bottom says so while there is.
+  const box = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  const measure = () => { const el = box.current; if (el) setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 4) }
+  useEffect(measure, [groups.length, query])
+  return (
+    <div className="flex flex-col gap-2">
+      <Input leading={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a kind of relationship')} aria-label={t('Find a kind of relationship')} />
+      <div ref={box} onScroll={measure} style={more ? { maskImage: 'linear-gradient(to bottom, #000 calc(100% - 36px), transparent)' } : undefined} className="max-h-[min(320px,40dvh)] overflow-y-auto rounded-lg border border-border" role="group" aria-label={t('Kind of relationship')}>
+        {!groups.length && <EmptyState align="center" className="py-4" title={t('Nothing fits: choose Other relationship and say what it was in the note.')} />}
+        {groups.map(([category, list]) => (
+          <section key={category}>
+            <h4 className="sticky top-0 z-[1] bg-background px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-ink-soft">{words.category(category)}</h4>
+            <ul className="p-1">
+              {list.map((k) => {
+                const locked = tieHiddenFromReaders({}, k, anyLiving)
+                return (
+                  <li key={k.id}>
+                    <CardRow as="div" selected={k.id === value}>
+                      <CardRowMain
+                        aria-pressed={k.id === value}
+                        onClick={() => onPick(k)}
+                        align="start"
+                        lead={<TieSwatch kind={k} className="mt-1.5" />}
+                        title={<>{words.label(k)}{locked && <Lock size={12} className="ml-1 inline flex-none align-baseline text-ink-soft" aria-label={t('Hidden from readers by default')} />}</>}
+                        meta={words.description(k) ? <span className="block text-xs leading-snug text-ink-soft">{words.description(k)}</span> : undefined}
+                      />
+                    </CardRow>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <p className="flex items-start gap-1.5 text-xs leading-snug text-ink-soft"><Lock size={12} className="mt-0.5 flex-none" aria-hidden />{t('Kinds with a lock are hidden from readers unless an editor shows them.')}</p>
+    </div>
+  )
+}
+
+/**
+ * One relationship: who with, which kind, which way, and what is known about it. A new one goes person, kind, direction,
+ * details, in one dialog; an existing one opens with all of it filled in. A reader sees it and cannot change it.
+ */
+export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpen & { onClose: () => void }) {
+  const { t, canEdit, byId } = useApp()
+  const { byId: kindById } = useTieKinds()
+  const words = useTieWords()
+  const writes = useTieWrites()
+  const short = useShortName()
+  const [other, setOther] = useState(tie ? tieOther(tie, a) ?? '' : b ?? '')
+  const [kindId, setKindId] = useState(tie?.kind ?? presetKind ?? '')
+  const kind = kindById.get(kindId)
+  const [way, setWay] = useState<TieWay>(() => (tie ? wayFrom(tie, a) : fitWay('mutual', kindById.get(presetKind ?? '')?.direction)))
+  const [details, setDetails] = useState<DetailValue>(() => detailsOf(tie))
+  const [choosing, setChoosing] = useState(!kindId)
+  const [busy, setBusy] = useState(false)
+  const anyLiving = !!(byId.get(a)?.living || byId.get(other)?.living)
+  const byDefault = tieHiddenFromReaders({}, kind, anyLiving)
+  const ways = tieWays(kind?.direction)
+  // A first step in the dates begins at the later of the two births: a relationship is not older than both people.
+  const start = Math.max(0, ...[a, other].map((id) => yearOf(byId.get(id)?.birthDate || String(byId.get(id)?.birthYear ?? '')) ?? 0)) || undefined
+  const needsNote = kindId === 'other' && !details.note?.trim()
+  const hintId = useId()
+  const rangeBad = rangeBlocks(details, detailsOf(tie))
+  const ready = !!other && other !== a && !!kind && !needsNote && !rangeBad
+  const nameOf = (id: string) => { const p = byId.get(id); return p && !p.hidden ? personName(p) || t('Untitled') : t('Hidden_neuter') }
+  const wayLabel = (w: TieWay) => (w === 'mutual' ? t('Both ways') : w === 'forward' ? `${short(a, other)} → ${short(other, a)}` : `${short(other, a)} → ${short(a, other)}`)
+  const pickKind = (k: TieKind) => { setKindId(k.id); setWay((w) => fitWay(w, k.direction)); setChoosing(false) }
+  const save = async () => {
+    if (!ready || busy) return
+    setBusy(true)
+    const ok = tie
+      ? await writes.update(tie.id, { kind: kindId, direction: wayAsStored(way, a, tie), ...detailBody(details, true) })
+      : await writes.add({ aId: a, bId: other, kind: kindId, direction: way, ...detailBody(details, false) })
+    setBusy(false)
+    if (ok) onClose()
+  }
+  const remove = async () => {
+    if (!tie || busy) return
+    setBusy(true)
+    const ok = await writes.remove(tie.id)
+    setBusy(false)
+    if (ok) onClose()
+  }
+  const heading = tie && kind ? words.label(kind) : tie ? t('Unknown relationship') : t('Add relationship')
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className="tie-editor flex max-h-[calc(100dvh-32px)] max-w-lg flex-col gap-3 p-4 sm:max-w-lg">
+        <div className="pr-10 max-sm:pr-8">
+          <DialogTitle className="font-serif text-lg font-medium">{heading}</DialogTitle>
+          <DialogDescription className="text-sm text-ink-soft max-sm:sr-only">{t('A line between two people: close, distant, in conflict, one caring for the other.')}</DialogDescription>
+        </div>
+        {!canEdit ? (
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 text-sm">
+            <div className="flex items-center gap-2.5">
+              <TieSwatch kind={kind} way={way} width={36} height={12} />
+              <span className="min-w-0 break-anywhere">{way === 'mutual' ? `${nameOf(a)} ↔ ${nameOf(other)}` : way === 'forward' ? `${nameOf(a)} → ${nameOf(other)}` : `${nameOf(other)} → ${nameOf(a)}`}</span>
+            </div>
+            {kind && words.description(kind) && <p className="mt-2 text-xs leading-snug text-ink-soft">{words.description(kind)}</p>}
+            <MarkerDetailList value={details} />
+          </div>
+        ) : (
+          <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-1">
+            <section className="flex flex-col gap-1">
+              <h3 className="text-xs font-medium text-ink-soft">{t('With whom')}</h3>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <span className="min-w-0 break-anywhere font-medium">{nameOf(a)}</span>
+                <span aria-hidden className="text-ink-faint">—</span>
+                {tie ? <span className="min-w-0 break-anywhere font-medium">{nameOf(other)}</span> : (
+                  <PersonPopover exclude={[a]} onPick={setOther}>
+                    <PickerButton className={cn(!other && 'text-ink-soft')} aria-label={other ? `${t('With whom')}: ${nameOf(other)}` : t('Choose a person')}>
+                      <span className="min-w-0">{other ? nameOf(other) : t('Choose a person')}</span>
+                    </PickerButton>
+                  </PersonPopover>
+                )}
+              </div>
+            </section>
+            <section className="flex flex-col gap-1">
+              <h3 className="text-xs font-medium text-ink-soft">{t('Kind of relationship')}</h3>
+              {choosing || !kind ? <TieKindPicker value={kindId} anyLiving={anyLiving} onPick={pickKind} /> : (
+                <>
+                  <Button variant="secondary" className="h-auto min-h-10 justify-start gap-2.5 whitespace-normal px-2.5 text-left font-normal" onClick={() => setChoosing(true)} aria-label={`${t('Kind of relationship')}: ${words.label(kind)}. ${t('Change')}`}>
+                    <TieSwatch kind={kind} way={way} />
+                    <span className="min-w-0 flex-1 break-anywhere text-sm">{words.label(kind)}</span>
+                    {byDefault && <Lock size={12} className="flex-none text-ink-soft" aria-hidden />}
+                    <span className="flex-none text-xs text-ink-soft underline underline-offset-2">{t('Change')}</span>
+                  </Button>
+                  {words.description(kind) && <p className="line-clamp-2 text-xs leading-snug text-ink-soft max-sm:line-clamp-1" title={words.description(kind)}>{words.description(kind)}</p>}
+                </>
+              )}
+            </section>
+            {kind && ways.length > 0 && (
+              <section className="flex flex-col gap-1">
+                <h3 className="text-xs font-medium text-ink-soft" id="tie-way">{t('Direction')}</h3>
+                <Segmented wrap className="self-start" label={t('Direction')} value={way} onChange={setWay} options={ways.map((w) => ({ value: w, label: <span className="break-anywhere">{wayLabel(w)}</span> }))} />
+              </section>
+            )}
+            {kind && (
+              <section className="flex flex-col gap-2.5">
+                <MarkerDetailFields start={start} value={details} set={(patch) => setDetails((d) => ({ ...d, ...patch }))} commit={() => {}} hintId={hintId} byDefault={byDefault} hiddenNote={t('Readers and people with a view link do not see this relationship.')} />
+                {needsNote && <p className="text-xs text-ink-soft">{t('Say in the note what this relationship was.')}</p>}
+              </section>
+            )}
+          </div>
+        )}
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {canEdit && tie && <ActionButton action="delete" variant="ghost" className="px-1.5 text-destructive hover:bg-muted hover:text-destructive" disabled={busy} onClick={() => void remove()}>{t('Delete the relationship')}</ActionButton>}
+            <div className="ml-auto flex gap-2">
+              <Button type="button" variant="secondary" onClick={onClose}>{canEdit ? t('Cancel') : t('Close')}</Button>
+              {canEdit && <Button type="button" variant="primary" className="font-medium" disabled={!ready || busy} aria-describedby={rangeBad ? hintId : undefined} onClick={() => void save()}>{tie ? t('Save') : t('Add')}</Button>}
+            </div>
+          </div>
+          {/* A button that does nothing says why, instead of only looking pale. */}
+          {canEdit && !ready && !busy && <p role="status" className="text-right text-xs text-ink-soft">{!other || other === a || !kind ? t('Choose a person and a kind of relationship') : rangeBad ? t('The end is before the start') : t('Say in the note what this relationship was.')}</p>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/**
+ * A card's relationships, after its markers: each row the other person's face and name, then the line as the chart draws
+ * it (its arrows say which way), the kind and the years. A tap on the row opens the relationship; a tap on the face opens
+ * that person's card. Empty, it is one button to add the first.
+ */
+export function TieList({ person }: { person: Person }) {
+  const { t, canEdit, graph } = useApp()
+  const { byId } = useTieKinds()
+  const adding = useTieEditorOpen((o) => !o.tie && o.a === person.id && !o.b)
+  const list = useMemo(() => tiesOf(graph.ties, person.id, (k) => byId.get(k)?.position ?? Number.MAX_SAFE_INTEGER), [graph.ties, person.id, byId])
+  if (!list.length && !canEdit) return null
+  const add = () => openTieEditor({ a: person.id })
+  return (
+    <section aria-labelledby={`ties-${person.id}`} className="tie-list">
+      <GenoHeading id={`ties-${person.id}`} title={t('Relationships')}>
+        {canEdit && list.length > 0 && <DialogControl action="add" label={t('Add relationship')} aria-haspopup="dialog" aria-expanded={adding} onClick={add} />}
+      </GenoHeading>
+      {list.length ? (
+        <ul className="flex flex-col">
+          {list.map((tie) => <TieRow key={tie.id} tie={tie} person={person} />)}
+        </ul>
+      ) : <EmptyAdd label={t('Add relationship')} hint={t('Close, distant, in conflict, caring')} open={adding} onClick={add} />}
+    </section>
+  )
+}
+
+function TieRow({ tie, person }: { tie: Tie; person: Person }) {
+  const { t, canEdit, byId, focus, dates } = useApp()
+  const { byId: kinds } = useTieKinds()
+  const words = useTieWords()
+  const writes = useTieWrites()
+  const kind = kinds.get(tie.kind)
+  const otherId = tieOther(tie, person.id) ?? ''
+  const other = byId.get(otherId)
+  const seen = !!other && !other.hidden
+  const name = seen ? personName(other) || t('Untitled') : t('Hidden_neuter')
+  const way = wayFrom(tie, person.id)
+  const years = yearsWithDoubt(tieYears(tie, dates), tie.certainty)
+  const label = kind ? words.label(kind) : t('Unknown relationship')
+  const hidden = canEdit && tieHiddenFromReaders(tie, kind, !!(person.living || other?.living))
+  const said = (way === 'mutual' ? t('with {name}') : way === 'forward' ? t('towards {name}') : t('from {name}')).replace('{name}', () => name)
+  const face = seen
+    ? <img src={avatarUrl(other)} alt="" className="size-8 rounded-full bg-muted object-cover" />
+    : <span className="size-8 rounded-full border border-dashed border-input" />
+  // Pointing at the row (or focusing it, or pressing it with a finger) lights this line and its two people on the chart.
+  const point = useRowChartFocus(() => focusTie(tie.id, [tie.aId, tie.bId]))
+  return (
+    <CardRow data-tie={tie.id} actions={canEdit && <DialogControl action="delete" label={`${t('Remove the relationship')}: ${label}`} className="hover:!text-destructive" onClick={() => void writes.remove(tie.id)} />} {...point}>
+      {seen
+        ? <Button variant="bare" type="button" className="tie-face crow-lead-btn" aria-label={`${t('Open the card')}: ${name}`} onClick={() => focus(otherId, { center: true })}>{face}</Button>
+        : <span className="crow-lead-btn" aria-hidden>{face}</span>}
+      <CardRowMain
+        className="geno-tie"
+        aria-haspopup="dialog"
+        onClick={() => openTieEditor({ tie, a: person.id })}
+        aria-label={[label, said, years, tie.note, hidden ? t('Seen only by editors') : ''].filter(Boolean).join(', ')}
+        title={name}
+        lines={2}
+        trail={hidden ? <EyeOff size={12} className="flex-none text-ink-faint" aria-hidden /> : undefined}
+        meta={<RowMeta>
+          <TieSwatch kind={kind} way={way} width={22} height={9} />
+          <span className="min-w-0 truncate">{label}</span>
+          {years && <span aria-hidden className="flex-none text-ink-faint">·</span>}
+          {years && <span className="flex-none tabular-nums">{years}</span>}
+        </RowMeta>}
+      >
+        {tie.note && <span className="crow-meta"><span className="min-w-0 truncate">{tie.note}</span></span>}
+      </CardRowMain>
+    </CardRow>
+  )
+}

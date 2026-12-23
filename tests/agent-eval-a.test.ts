@@ -48,7 +48,7 @@ describe('hidden people', () => {
 
 describe('text that hides in text', () => {
   it('direction marks and control codes are removed from every text a write carries', async () => {
-    const made = await run(assistantActor(owner), 'create_person', { person: { givenName: 'Ива‮н', surname: 'Тест​ов\u0007', birthPlace: 'Тул⁦а⁩' } })
+    const made = await run(assistantActor(owner), 'create_person', { person: { givenName: 'Ива‮н', surname: 'Тест​ов\u0007', birthPlace: 'Тул⁦а⁩', deathDate: '1990' } })
     const row = getDb().select().from(schema.persons).all().find((p) => p.id === made.id)!
     expect(row.givenName).toBe('Иван')
     expect(row.surname).toBe('Тестов')

@@ -53,7 +53,9 @@ try {
   const owner = await (await app.request.get(`${B}/api/v1/graph`)).json()
   const living = owner.persons.filter((p) => p.living && (p.givenName || p.surname))
   ok('the demo family has living people to hide', living.length > 0)
-  ok('the photo went in', /Фотографий: 1/.test(report), report)
+  const photos = html.match(/\.m-[\w-]+\{background-image:url\(data:image\//g) ?? []
+  ok('the uploaded photo went in', html.includes(`.m-${photo.id}{background-image:url(data:image/`))
+  ok('the count matches the embedded photos', Number(report.match(/Фотографий: (\d+)/)?.[1]) === photos.length, report)
   ok('none of their full names is in the file', living.every((p) => !html.includes(`${p.givenName} ${p.surname}`)), living.map((p) => p.givenName).join())
 
   // As a relative: from disk, on a phone, and with the server gone.

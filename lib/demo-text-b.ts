@@ -5,7 +5,7 @@ export const TEXTS_B: Texts = {
   ser: {
     pages: [
       {
-        id: 'bio', icon: '⚓', title: { en: 'Stephen Whitlock: ships and home', ru: 'Сергей Соколов: корабли и дом' }, blocks: {
+        id: 'bio', icon: 'lucide:anchor', title: { en: 'Stephen Whitlock: ships and home', ru: 'Сергей Соколов: корабли и дом' }, blocks: {
           en: [
             { h: 'Childhood' },
             { p: ['Stephen was born in Portland on 3 September 1946. His father, ', { m: 'iva' }, ', was an engineer at the shipyard, and his mother, ', { m: 'ann' }, ', taught the little ones at the local elementary school.'] },
@@ -57,7 +57,7 @@ export const TEXTS_B: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '⚓', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:anchor', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Shipyard' },
             { p: ['John was born in Salem in 1918, the son of ', { m: 'nik' }, ' and ', { m: 'var' }, '. In 1936 he went to study naval architecture in Cambridge, and he drew hulls at night to pay for his lodgings.'] },
@@ -75,7 +75,7 @@ export const TEXTS_B: Texts = {
         },
       },
       {
-        id: 'notebook', parent: 'bio', icon: '📓', title: { en: "John's shipyard notebook", ru: 'Записная книжка Ивана с верфи' }, blocks: {
+        id: 'notebook', parent: 'bio', icon: 'lucide:notebook', title: { en: "John's shipyard notebook", ru: 'Записная книжка Ивана с верфи' }, blocks: {
           en: [
             { h: 'Cambridge, 1936' },
             { p: ['October. Lines of a hull on squared paper: the sheer, the bilge, the curve that makes a boat turn. The professor says the curve is the ship. I think he is right, but I keep the other curve for myself.'] },
@@ -106,7 +106,7 @@ export const TEXTS_B: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '🍎', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:apple', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Teaching' },
             { p: ['Anne was born in Concord in 1921, the daughter of ', { m: 'fed' }, ' and ', { m: 'olg' }, '. She trained as a teacher in Portland in 1939.'] },
@@ -126,7 +126,7 @@ export const TEXTS_B: Texts = {
         },
       },
       {
-        id: 'notebook', parent: 'bio', icon: '📔', title: { en: "Anne's wartime notebook", ru: 'Записная книжка Анны об эвакуации' }, blocks: {
+        id: 'notebook', parent: 'bio', icon: 'lucide:notebook', title: { en: "Anne's wartime notebook", ru: 'Записная книжка Анны об эвакуации' }, blocks: {
           en: [
             { h: '1942, Concord' },
             { p: ['March. With the war on and the coast dark at night, I left Portland on the early train with one suitcase and the school register under my arm, bound for Concord. Mother has a cold house, a good stove and a long table, and she had already found me a room.'] },
@@ -159,7 +159,7 @@ export const TEXTS_B: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '🎖️', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:medal', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Peter was born in Salem in 1922, the third of four children of ', { m: 'nik' }, ' and ', { m: 'var' }, '.'] },
             { p: ['He was apprenticed to an electrician in 1938 and liked wires, lamps and the small motors that ran on them.'] },
@@ -173,7 +173,7 @@ export const TEXTS_B: Texts = {
         },
       },
       {
-        id: 'war', parent: 'bio', icon: '🕯️', title: { en: "Peter's last letters", ru: 'Последние письма Петра' }, blocks: {
+        id: 'war', parent: 'bio', icon: 'lucide:flame', title: { en: "Peter's last letters", ru: 'Последние письма Петра' }, blocks: {
           en: [
             { h: 'The war' },
             { p: ['Went overseas in 1941. His last letter home is dated spring 1943.'] },
@@ -187,7 +187,7 @@ export const TEXTS_B: Texts = {
         },
       },
       {
-        id: 'letters', parent: 'war', icon: '✉️', title: { en: 'Letters', ru: 'Письма' }, blocks: {
+        id: 'letters', parent: 'war', icon: 'lucide:mail', title: { en: 'Letters', ru: 'Письма' }, blocks: {
           en: [
             { p: ['Each letter began with the same words, and the family kept them in a shoebox under the bed.'] },
             { q: 'Mother, all is well here, do not worry.' },
@@ -210,7 +210,7 @@ export const TEXTS_B: Texts = {
   mik: {
     pages: [
       {
-        id: 'bio', icon: '🔑', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:key', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Matthew was born in Salem in 1928. His parents were ', { m: 'vsl' }, ' and ', { m: 'marf' }, '. In 1945 he began as an apprentice to a locksmith, and he loved the small exact work: springs, keys and the click of a good lock.'] },
@@ -229,7 +229,7 @@ export const TEXTS_B: Texts = {
   gal: {
     pages: [
       {
-        id: 'bio', icon: '🧵', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:spool', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Grace worked at the textile mill in Bangor from 1968, first at the looms and later at the cutting tables, where she was known for her quick hands.'] },
@@ -252,7 +252,7 @@ export const TEXTS_B: Texts = {
   lud: {
     pages: [
       {
-        id: 'bio', icon: '📚', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:library', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'The library' },
             { p: ['Lucy was born in Portland in 1948. From 1966 she worked as a library assistant, stamping the cards and finding the right book for everyone who came to the desk.'] },
@@ -277,7 +277,7 @@ export const TEXTS_B: Texts = {
   gle: {
     pages: [
       {
-        id: 'bio', icon: '🔧', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:wrench', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Gleb was born in Boston in August 1970 and finished school there in 1987. He did his army service from 1989, and he remembered it mainly for the cold and for the friends.'] },
@@ -300,7 +300,7 @@ export const TEXTS_B: Texts = {
   kon: {
     pages: [
       {
-        id: 'bio', icon: '📦', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:package', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Growing up' },
             { p: ['Konstantin was born in Portland on 14 March 1976, with his twin sister, ', { m: 'dar' }, '. His mother, ', { m: 'lud' }, ', died when he was four, and he grew up with his father, ', { m: 'ser' }, ', and his older brother, ', { m: 'ale' }, '.'] },
@@ -321,7 +321,7 @@ export const TEXTS_B: Texts = {
   dar: {
     pages: [
       {
-        id: 'bio', icon: '💊', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:pill', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Pharmacy' },
             { p: ['Dana was born in Portland on 14 March 1976. Her twin brother, ', { m: 'kon' }, ', was born the same day.'] },
@@ -342,7 +342,7 @@ export const TEXTS_B: Texts = {
   mak: {
     pages: [
       {
-        id: 'bio', icon: '⚡', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:zap', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Max was born in Bangor in October 1985, the son of ', { m: 'ser' }, ' and ', { m: 'gal' }, '. He started elementary school there in 1992 and went on to a vocational college in 2003.'] },
@@ -361,7 +361,7 @@ export const TEXTS_B: Texts = {
   ale: {
     pages: [
       {
-        id: 'bio', icon: '📖', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:book-open', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Studies and service' },
             { p: ['Alex was born in Portland in October 1972, the son of ', { m: 'ser' }, ' and ', { m: 'lud' }, '.'] },
@@ -379,7 +379,7 @@ export const TEXTS_B: Texts = {
         },
       },
       {
-        id: 'ports', parent: 'bio', icon: '🚢', title: { en: 'Alex at the ports', ru: 'Алексей в портах' }, blocks: {
+        id: 'ports', parent: 'bio', icon: 'lucide:ship', title: { en: 'Alex at the ports', ru: 'Алексей в портах' }, blocks: {
           en: [
             { h: 'Glasgow, 1996' },
             { img: 'ph07', caption: 'Alex leaves for port logistics work abroad, 1996' },
@@ -406,7 +406,7 @@ export const TEXTS_B: Texts = {
   mia: {
     pages: [
       {
-        id: 'bio', icon: '🎒', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:backpack', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'School' },
             { p: ['Mia was born in Boston in June 1995. Her adoptive parents are ', { m: 'ale' }, ' and ', { m: 'eka' }, ', and she is the older sister of ', { m: 'ali' }, ' and ', { m: 'kai' }, '.'] },
@@ -427,7 +427,7 @@ export const TEXTS_B: Texts = {
   kai: {
     pages: [
       {
-        id: 'bio', icon: '🧸', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:toy-brick', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Kai was born in Boston in March 2009. His adoptive parents are ', { m: 'ale' }, ' and ', { m: 'eka' }, ', and his older sisters are ', { m: 'mia' }, ' and ', { m: 'ali' }, '.'] },
             { img: 'ph09', caption: 'Young cousins gather for a winter vacation, 2020' },
@@ -448,7 +448,7 @@ export const TEXTS_B: Texts = {
   ali: {
     pages: [
       {
-        id: 'bio', icon: '🎼', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:eighth-note', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Music' },
             { p: ['Alice was born in Boston in December 2005, the daughter of ', { m: 'ale' }, ' and ', { m: 'eka' }, '. She started elementary school in 2012 and joined the music school in 2023, where she plays the piano.'] },
@@ -469,7 +469,7 @@ export const TEXTS_B: Texts = {
   eka: {
     pages: [
       {
-        id: 'bio', icon: '🏛️', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:landmark', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Studies and work' },
             { p: ['Kate was born in Boston in January 1974, the daughter of ', { m: 'don' }, ' and ', { m: 'gre' }, '. She went to art school in 1992 and took her university degree in 1996.'] },
@@ -489,7 +489,7 @@ export const TEXTS_B: Texts = {
         },
       },
       {
-        id: 'letters', parent: 'bio', icon: '📮', title: { en: "Kate's letters from Boston", ru: 'Письма Екатерины из Москвы' }, blocks: {
+        id: 'letters', parent: 'bio', icon: 'lucide:mails', title: { en: "Kate's letters from Boston", ru: 'Письма Екатерины из Москвы' }, blocks: {
           en: [
             { h: 'Boston, 1982' },
             { q: 'Dear Mom, Rob and I are fine. Dad has taken the car and the good armchairs, but we have the apartment and the cat, so please do not worry. Write soon and tell me what you have been reading.' },

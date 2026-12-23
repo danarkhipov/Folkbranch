@@ -3,13 +3,17 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { PersonRow } from '@/components/ui/person-row'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { api, useApp } from '@/lib/client'
 import type { SearchMatch, SearchResult } from '@/lib/search/engine'
 import { markParts } from '@/lib/search/mark'
-import { compareNames, lifeYears, personName, shownTags, type Person } from '@/lib/types'
+import { compareNames, personName, shownTags, type Person } from '@/lib/types'
 import { Mini } from './person-mini'
-
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { qk } from '@/lib/query-keys'
+import { useEscape } from '@/components/hooks/use-escape'
 export interface SearchHit { personId: string; query: string; matches: SearchMatch[]; terms: string[] }
 
 export { Mini }
@@ -32,9 +36,7 @@ function PeopleList({ onPick, exclude }: { onPick: (id: string) => void; exclude
         <CommandEmpty>{t('Nobody found_hint')}</CommandEmpty>
         {people.map((p) => (
           <CommandItem key={p.id} value={`${personName(p)} ${p.maidenName} ${p.birthYear ?? ''} ${shownTags(p.tags).join(' ')} ${p.id}`} onSelect={() => onPick(p.id)}>
-            <Mini person={p} />
-            <span className="truncate">{personName(p) || t('Untitled')}</span>
-            <span className="ml-auto text-xs text-ink-faint whitespace-nowrap">{lifeYears(p)}</span>
+            <PersonRow person={p} />
           </CommandItem>
         ))}
       </CommandList>
@@ -71,14 +73,9 @@ function SearchRow({ result, person, onPick }: { result: SearchResult; person: P
   const lines = result.matches.filter((m) => !NAME_KEYS.has(m.key)).slice(0, 3)
   return (
     <CommandItem value={person.id} onSelect={onPick} className="items-start">
-      <Mini person={person} size={32} />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-baseline gap-2">
-          <span className="min-w-0 truncate font-medium"><Marked text={personName(person) || t('Untitled')} terms={result.terms} /></span>
-          <span className="ml-auto text-xs text-ink-faint whitespace-nowrap">{lifeYears(person)}</span>
-        </span>
+      <PersonRow person={person} size={32} name={<span className="font-medium"><Marked text={personName(person) || t('Untitled')} terms={result.terms} /></span>}>
         {lines.map((m, i) => <span key={i} className="block text-xs leading-snug text-ink-soft"><MatchLine match={m} /></span>)}
-      </span>
+      </PersonRow>
     </CommandItem>
   )
 }
@@ -94,7 +91,7 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
   const [query, setQuery] = useState('')
   useEffect(() => { const timer = setTimeout(() => setQuery(typed.trim()), 120); return () => clearTimeout(timer) }, [typed])
   useEffect(() => { if (!open) { setTyped(''); setQuery(''); setWhole(false) } }, [open])
-  const { data, isFetching } = useQuery({ queryKey: ['search', query], queryFn: () => api<SearchResult[]>(`search?q=${encodeURIComponent(query)}`), enabled: !!query, placeholderData: keepPreviousData, staleTime: 0 })
+  const { data, isFetching } = useQuery({ queryKey: qk.search(query), queryFn: () => api<SearchResult[]>(`search?q=${encodeURIComponent(query)}`), enabled: !!query, placeholderData: keepPreviousData, staleTime: 0 })
   const results = query ? (data ?? []).filter((r) => byId.has(r.personId) && inside(r.personId)) : []
   const partial = results.some((r) => r.partial)
   // The list changes with each answer, so Enter is pointed at the first line again.
@@ -104,20 +101,18 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
   const pick = (r: SearchResult) => { onOpenChange(false); onPick(r.personId, { personId: r.personId, query, matches: r.matches, terms: r.terms }) }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 overflow-hidden gap-0 max-w-xl sm:max-w-xl max-sm:top-3 max-sm:translate-y-0" showCloseButton={false}>
+      <DialogContent className="p-0 overflow-hidden gap-0 max-w-xl sm:max-w-xl max-sm:top-3 max-sm:translate-y-0">
         <DialogTitle className="sr-only">{t('Search people')}</DialogTitle>
         <Command shouldFilter={false} value={active} onValueChange={setActive}>
-          <CommandInput value={typed} onValueChange={setTyped} placeholder={t('Name, date, place, job, "Ivan\'s wife"…')} aria-label={t('Search people')} />
-          {viewInfo && !whole && <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 break-anywhere">{t('Only:')} {viewInfo.label}</span><button className="pick underline hover:text-ink" onClick={() => setWhole(true)}>{t('Search the whole family')}</button></p>}
+          <CommandInput className="pr-10" value={typed} onValueChange={setTyped} placeholder={t('Name, date, place, job, "Ivan\'s wife"…')} aria-label={t('Search people')} />
+          {viewInfo && !whole && <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 break-anywhere">{t('Only:')} {viewInfo.label}</span><Button variant="link" onClick={() => setWhole(true)}>{t('Search the whole family')}</Button></p>}
           <CommandList className="max-h-[min(460px,60dvh)]">
             {!query && people.map((p) => (
               <CommandItem key={p.id} value={p.id} onSelect={() => { onOpenChange(false); onPick(p.id) }}>
-                <Mini person={p} />
-                <span className="truncate">{personName(p) || t('Untitled')}</span>
-                <span className="ml-auto text-xs text-ink-faint whitespace-nowrap">{lifeYears(p)}</span>
+                <PersonRow person={p} />
               </CommandItem>
             ))}
-            {query && !isFetching && !results.length && <p className="px-3 py-6 text-center text-sm text-ink-soft">{t('Nobody found. Try one word: a surname, a year or a place')}</p>}
+            {query && !isFetching && !results.length && <EmptyState align="center" title={t('Nobody found. Try one word: a surname, a year or a place')} />}
             {partial && <p className="px-3 pt-2 pb-1 text-xs text-ink-soft">{t('Nobody has all the words. Here is who has some')}</p>}
             {results.map((r) => <SearchRow key={r.personId} result={r} person={byId.get(r.personId)!} onPick={() => pick(r)} />)}
           </CommandList>
@@ -134,20 +129,16 @@ export function PersonPopover({ children, onPick, exclude, open, onOpenChange }:
   return (
     <Popover open={isOpen} onOpenChange={set}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent className="p-0 w-72" align="start">
+      <PopoverContent className="p-0 w-80 max-w-[calc(var(--app-w)-16px)]" align="start">
         <PeopleList exclude={exclude} onPick={(id) => { set(false); onPick(id) }} />
       </PopoverContent>
     </Popover>
   )
 }
 
-
 export function useEsc(fn: () => void) {
   const saved = useRef(fn)
   saved.current = fn
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role=dialog],[role=menu]') && saved.current()
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [])
+  // A dialog that closed on this very key has already called preventDefault: the card behind it stays.
+  useEscape(() => saved.current(), { ignoreHandled: true, unlessOpen: '[role=dialog],[role=menu]' })
 }

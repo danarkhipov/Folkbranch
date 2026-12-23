@@ -65,7 +65,7 @@ for (const [name, size] of Object.entries({ desktop: { width: 1440, height: 900 
   ok(`owner edits the entry without changing its period @ ${name}`, updated?.body.en === 'Updated note' && updated.from === '1948' && updated.to === '1950')
   await page.locator('.chronicle-article', { hasText: `Test entry ${name}` }).getByRole('button', { name: 'Edit' }).click()
   await dialog.getByRole('button', { name: 'Delete' }).click()
-  const confirmation = page.getByRole('dialog').filter({ hasText: `Delete Test entry ${name}?` })
+  const confirmation = page.getByRole('alertdialog').filter({ hasText: `Delete Test entry ${name}?` })
   await confirmation.getByRole('button', { name: 'Delete' }).click()
   await dialog.waitFor({ state: 'hidden' })
   const gone = await page.evaluate(async (key) => (await (await fetch('/api/v1/chronicle')).json()).entries.some((e) => e.key === key), entry.key)

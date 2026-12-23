@@ -7,6 +7,7 @@ import path from 'node:path'
 import { DATA_DIR, getDb } from '../db'
 import { Actor, requireRole } from './core'
 import { refuseInDemo } from '../demo-mode'
+import { writeOut } from '../live'
 
 const DAY = 24 * 3600 * 1000
 export const KEEP = 7
@@ -39,6 +40,7 @@ export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
   try {
     await fs.mkdir(target, { recursive: true })
     // A consistent copy, safe while people are writing.
+    writeOut()
     await getDb().$client.backup(path.join(/*turbopackIgnore: true*/ target, 'family.db'))
     problem = null
   } catch (e) {

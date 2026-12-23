@@ -10,7 +10,7 @@ export const TEXTS_C: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '⚓', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:anchor', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Stepan learned ship carpentry young on the Maine coast and worked on hulls and keels there. He did his military service in 1879, and in 1883, when he married ', { m: 'aga' }, ', he settled in Concord and took up house carpentry.'] },
@@ -34,7 +34,7 @@ export const TEXTS_C: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '🧵', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:spool', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Agatha Ward learned her letters at the district school and then sewed for the families of the street. She married ', { m: 'stp' }, ' in 1883 and kept the house while he framed barns and houses around Concord.'] },
             { p: ['Her younger son, ', { m: 'vas' }, ', was killed in 1916. She rarely spoke of him, but she kept his print-shop papers in a drawer until she died.'] },
@@ -54,7 +54,7 @@ export const TEXTS_C: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '🧾', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:receipt', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Timothy Ivanov kept the tallies at the grain warehouse and, by all accounts, was never once out by a penny. He married ', { m: 'jul' }, ' in 1885, and their daughter ', { m: 'olg' }, ' was born in 1892.'] },
             { q: 'Count it twice, then once more in front of the man who sold it.' },
@@ -70,7 +70,7 @@ export const TEXTS_C: Texts = {
   jul: {
     pages: [
       {
-        id: 'bio', icon: '🏪', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:store', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Julia Krylov was a store clerk in Concord until 1885, when she married ', { m: 'tmf' }, '. She counted change faster than anyone on the street for the rest of her life.'] },
             { p: ['Their daughter, ', { m: 'olg' }, ', remembered her saying: “A sum in your head is only half checked.”'] },
@@ -86,7 +86,7 @@ export const TEXTS_C: Texts = {
   hop: {
     pages: [
       {
-        id: 'bio', icon: '🎩', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:crown', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Hope Smith trained as a milliner in Portland and made hats for half the women on her street. She married ', { m: 'and' }, ' in 1912 and stayed in Portland for good.'] },
@@ -108,7 +108,7 @@ export const TEXTS_C: Texts = {
   and: {
     pages: [
       {
-        id: 'bio', icon: '🔨', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:hammer', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Andrew Harlan was apprenticed to a carpenter at sixteen and was a master by 1920. He married ', { m: 'hop' }, ' in 1912, and they settled in Portland, where he built stairs, window frames and two front doors that are still there.'] },
             { p: ['He died in 1946. His son, ', { m: 'gri' }, ', married two years later.'] },
@@ -124,7 +124,7 @@ export const TEXTS_C: Texts = {
   olk: {
     pages: [
       {
-        id: 'bio', icon: '🔧', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:wrench', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work' },
             { p: ['Oleg Kim began as an apprentice mechanic at eighteen and did two years of army service. In 1980 he became a foreman at a plant in Boston, a job he kept for the rest of his working life.'] },
@@ -142,7 +142,7 @@ export const TEXTS_C: Texts = {
   vrk: {
     pages: [
       {
-        id: 'bio', icon: '🧪', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:flask-conical', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Liubov Kim, née Lee, trained as a laboratory technician in 1972. A year earlier she had married ', { m: 'olk' }, '. She still lives in Boston and labels everything she keeps.'] },
             { q: '“Label everything, even the things you think you will never forget.”' },
@@ -158,7 +158,7 @@ export const TEXTS_C: Texts = {
   svt: {
     pages: [
       {
-        id: 'bio', icon: '✂️', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:scissors', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Svetlana, born Lysenko, trained as a hairdresser and worked in Portland from 1972. In 1978 she married ', { m: 'pav' }, ', and their son, ', { m: 'kir' }, ', was born in Portland in 1980.'] },
             { q: '“Everyone wants a change in the spring. Keep the scissors sharp and the chairs full.”' },
@@ -174,7 +174,7 @@ export const TEXTS_C: Texts = {
   vas: {
     pages: [
       {
-        id: 'bio', icon: '🎖️', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:medal', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'The war' },
             { p: ['Vladimir Bell learned printing as an apprentice at sixteen. He was called up in 1914 and was killed in 1916, at twenty-six. His parents were ', { m: 'stp' }, ' and ', { m: 'aga' }, '.'] },
@@ -192,7 +192,7 @@ export const TEXTS_C: Texts = {
   fed: {
     pages: [
       {
-        id: 'bio', icon: '🌲', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:tree-pine', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Frederick Bell worked carpentry with his father and then ran the foreman’s shed at the sawmill from 1919. He served in the First World War and came back quieter than he had left, as the family said.'] },
             { p: ['He married ', { m: 'olg' }, ' in 1916, and their three daughters were ', { m: 'ann' }, ', ', { m: 'tam' }, ' and ', { m: 'lyd' }, '.'] },
@@ -210,7 +210,7 @@ export const TEXTS_C: Texts = {
   olg: {
     pages: [
       {
-        id: 'bio', icon: '🧶', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:spool', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Olive Ivanov learned to sew young and took work at the textile mill in 1925, when money was tight. Her mother, ', { m: 'jul' }, ', had taught her to count change as well.'] },
             { p: ['She married ', { m: 'fed' }, ' in 1916 and raised three daughters on his foreman’s pay and her own, and she insisted on the Sunday dinner.'] },
@@ -228,7 +228,7 @@ export const TEXTS_C: Texts = {
   ksn: {
     pages: [
       {
-        id: 'bio', icon: '🛒', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:shopping-cart', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Pelagia Harlan was the eldest of the three Harlan children, and she clerked in a shop from 1933. She lived with her mother in Portland from 1950 and never married.'] },
             { p: ['Her sister, ', { m: 'mrn' }, ', could talk to anybody, while Pelagia kept the household accounts.'] },
@@ -244,7 +244,7 @@ export const TEXTS_C: Texts = {
   gri: {
     pages: [
       {
-        id: 'bio', icon: '🎖️', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:medal', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Work and the war' },
             { p: ['Gregory left school to work a lathe at sixteen and was called up in 1941. He was overseas until 1945, and he never talked much about the years in between.'] },
@@ -266,7 +266,7 @@ export const TEXTS_C: Texts = {
   mrn: {
     pages: [
       {
-        id: 'bio', icon: '📞', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:phone', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Marina Harlan worked as a telephone operator from 1948, putting through calls for the whole street, and she never forgot a voice. She lived in Portland all her life and never married.'] },
             { p: ['Her mother, ', { m: 'hop' }, ', lived to see her first grandchildren, and on Tuesdays Marina took her to the doctor.'] },
@@ -282,7 +282,7 @@ export const TEXTS_C: Texts = {
   dmi: {
     pages: [
       {
-        id: 'bio', icon: '⚡', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:zap', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Daniel Kim finished engineering college in 1991 and has worked as an electrical engineer since 1995. He married ', { m: 'iri' }, ' in 1999 and made his home in Boston, where he still lives.'] },
             { p: ['They have two children: ', { m: 'son' }, ', born in 2003, and ', { m: 'tim' }, ', whom they adopted in 2006.'] },
@@ -300,7 +300,7 @@ export const TEXTS_C: Texts = {
   ksi: {
     pages: [
       {
-        id: 'bio', icon: '🏦', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:landmark', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Xenia Kim finished business college in 1996 and started as a bank clerk in 2000. She is the middle of three children, and she still keeps the family’s birthdays in a notebook.'] },
             { p: ['Her older brother, ', { m: 'dmi' }, ', is an engineer, and her younger brother, ', { m: 'bor2' }, ', works in sales.'] },
@@ -318,7 +318,7 @@ export const TEXTS_C: Texts = {
   bor2: {
     pages: [
       {
-        id: 'bio', icon: '🤝', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:handshake', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Boris Kim did his army service in 2001 and in 2003 became a sales manager. He is the youngest of the three, and his mother, ', { m: 'vrk' }, ', says he calls every Sunday.'] },
           ],
@@ -332,7 +332,7 @@ export const TEXTS_C: Texts = {
   pav: {
     pages: [
       {
-        id: 'bio', icon: '🏭', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:factory', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['His parents were ', { m: 'gri' }, ' and ', { m: 'mar' }, '. He started at the factory in 1966, served in the army from 1969, and then stayed on in Portland.'] },
             { p: ['He married ', { m: 'svt' }, ' in 1978, and their son, ', { m: 'kir' }, ', was born in 1980.'] },
@@ -350,7 +350,7 @@ export const TEXTS_C: Texts = {
   nin: {
     pages: [
       {
-        id: 'bio', icon: '🌼', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:flower', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Nina Harlan joined the family by adoption. Her parents were ', { m: 'gri' }, ' and ', { m: 'mar' }, '. She worked in a shop from 1970, and her brother, ', { m: 'pav' }, ', lived in the same town.'] },
             { q: '“Nobody in our house ever said I did not belong here, so I never thought to wonder about it.”' },
@@ -368,7 +368,7 @@ export const TEXTS_C: Texts = {
   iri: {
     pages: [
       {
-        id: 'bio', icon: '🎓', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:graduation-cap', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Irene Frost, born in Augusta, studied at a university in Boston. In 1999 she married ', { m: 'dmi' }, ' and made Boston her home.'] },
             { p: ['Her children are ', { m: 'son' }, ' and ', { m: 'tim' }, '. She keeps the family photographs in order, which is more work than it sounds.'] },
@@ -386,7 +386,7 @@ export const TEXTS_C: Texts = {
   kir: {
     pages: [
       {
-        id: 'bio', icon: '🛠️', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:wrench', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Kyle Harlan finished vocational school in 1997 and has worked as a mechanic since 1999. He did his army service in 2000, and he still lives in Portland.'] },
             { p: ['His parents are ', { m: 'pav' }, ' and ', { m: 'svt' }, '.'] },
@@ -402,7 +402,7 @@ export const TEXTS_C: Texts = {
   son: {
     pages: [
       {
-        id: 'bio', icon: '🎒', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:backpack', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Sonia Kim finished elementary school in Boston and went on to university, which she completed in 2021. In 2024 she moved to Glasgow to start a master’s degree.'] },
             { p: ['Her parents are ', { m: 'dmi' }, ' and ', { m: 'iri' }, '. Her brother, ', { m: 'tim' }, ', is the most patient person she knows.'] },
@@ -422,7 +422,7 @@ export const TEXTS_C: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '📚', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:library', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Tim Kim was adopted by ', { m: 'dmi' }, ' and ', { m: 'iri' }, ' in 2006, and grew up in Boston. He finished school in 2024 with his high school diploma.'] },
             { p: ['His sister, ', { m: 'son' }, ', is almost three years older.'] },
@@ -438,7 +438,7 @@ export const TEXTS_C: Texts = {
   mar: {
     pages: [
       {
-        id: 'bio', icon: '🩺', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:stethoscope', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { p: ['Mary was born in Salem in 1925. Her father was the carpenter ', { m: 'nik' }, '. From 1942 she worked as a nurse’s aide in a hospital, and in 1948 she married ', { m: 'gri' }, ' and moved to Portland for good.'] },
             { p: ['She wrote most of the family’s letters and lived in Portland until her death in 2004.'] },
@@ -452,7 +452,7 @@ export const TEXTS_C: Texts = {
         },
       },
       {
-        id: 'album', icon: '📷', title: { en: 'Mary and Gregory’s wedding album', ru: 'Свадебный альбом Марии и Григория' }, blocks: {
+        id: 'album', icon: 'lucide:camera', title: { en: 'Mary and Gregory’s wedding album', ru: 'Свадебный альбом Марии и Григория' }, blocks: {
           en: [
             { h: 'The photograph' },
             { p: ['The wedding album has only one photograph left from that day, taken on the steps in Portland in 1948. ', { m: 'gri' }, ' stands in his one good suit, and Mary holds her flowers low, the way her mother taught her.'] },
@@ -480,7 +480,7 @@ export const TEXTS_C: Texts = {
   tam: {
     pages: [
       {
-        id: 'bio', icon: '🧮', title: { en: 'Biography', ru: 'Биография' }, blocks: {
+        id: 'bio', icon: 'lucide:calculator', title: { en: 'Biography', ru: 'Биография' }, blocks: {
           en: [
             { h: 'Childhood' },
             { p: ['Tamsin was the middle of three Bell daughters. She was a small girl when her youngest sister, ', { m: 'lyd' }, ', died in the hard winter of 1932, after a short illness.'] },
@@ -500,7 +500,7 @@ export const TEXTS_C: Texts = {
         },
       },
       {
-        id: 'recipes', icon: '📒', title: { en: 'Tamsin’s recipe book', ru: 'Книга рецептов Тамары' }, blocks: {
+        id: 'recipes', icon: 'lucide:notebook', title: { en: 'Tamsin’s recipe book', ru: 'Книга рецептов Тамары' }, blocks: {
           en: [
             { h: 'Ginger cookies' },
             { p: ['Two cups of flour, a cup of butter, a spoonful of molasses and ginger to taste. Roll the dough thin and bake until the edges go brown. The first tray is for the children and the second for the guests, as ', { m: 'olg' }, ' always said.'] },
@@ -532,7 +532,7 @@ export const TEXTS_C: Texts = {
     },
     pages: [
       {
-        id: 'bio', icon: '🕯️', title: { en: 'A short life', ru: 'Короткая жизнь' }, blocks: {
+        id: 'bio', icon: 'lucide:flame', title: { en: 'A short life', ru: 'Короткая жизнь' }, blocks: {
           en: [
             { p: ['Lydia Bell was born in Concord in March 1930 and died in February 1932, in the hard winter of the Depression, when she was not yet two. The family spoke only of an illness.'] },
             { p: ['Her sisters, ', { m: 'ann' }, ' and ', { m: 'tam' }, ', remembered only that she liked the blue cup.'] },

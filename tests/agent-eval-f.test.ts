@@ -21,8 +21,16 @@ describe('the list of tools', () => {
   it('stays near what it was with sixteen more tools in it, and has no ornament', async () => {
     const { tools } = await (await client(editor)).listTools()
     const size = JSON.stringify(tools).length
-    // Two chronicle tools add about 700 bytes to the previous 36.5 KB budget.
-    expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(37_500)
+    // Two chronicle tools add about 700 bytes to the previous 36.5 KB budget, three genogram tools about 1.1 KB, and
+    // four for relationship lines about 2 KB. Seven more so agents reach what the genogram, the map and pages added
+    // (update_marker, create/update/delete_marker_kind, set_tie_kind_hidden, duplicate_page, list_chronicle) measured
+    // 3.3 KB, about 475 bytes each, on 40.5 KB before them. An uploaded picture (image, imageType) on create_ and
+    // update_marker_kind adds about 250 bytes to each, so the limit moved by 500: no new tool, the same schema twice.
+    // describe_app (the guide for agents, with its list of topics) adds about 250 bytes: 44,950 measured.
+    // Fifteen tools for what the chart, a card's events, the places and archives lists and marker order showed but an
+    // agent could not change (update_fact, remove_fact, delete_place, add/update/delete_archive, list_views, list_archives,
+    // create/update/delete_view, set_card_position, reset_card_positions, reorder_markers, reorder_marker_kinds) add about 7.2 KB: 52,177 measured.
+    expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(52_600)
     const text = JSON.stringify(tools)
     expect(text).not.toContain('$schema')
     expect(text).not.toContain('taskSupport')

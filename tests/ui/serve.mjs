@@ -1,49 +1,55 @@
 // A built copy of the app on a throwaway data folder with an invented family, for browser checks that need no Docker:
 // `pnpm build` once, then `startApp()`. Nothing real is read or written; the folder is removed on stop.
-import { spawn, execFileSync } from 'node:child_process'
+// The server runs in a process group of its own and is recorded in .local/run: it is stopped with this process however it ends
+// (exit, Ctrl+C, SIGTERM), and one left behind by a process killed with -9 is stopped by the next startApp (scripts/stand-lib.mjs).
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadChronicleDemo } from '../../scripts/chronicle-demo.mjs'
+import { markDevSeed, setupArchive } from '../../scripts/dev-seed.mjs'
+import { onCleanup, reapOrphans, releasePort, removePidFile, signalGroup, spawnGroup, stopGroup, takePort, waitHealthy, writePidFile } from '../../scripts/stand-lib.mjs'
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const root = fileURLToPath(new URL('../..', import.meta.url))
-
-/** Waits for /api/health to answer. */
-async function waitUp(B, ms = 90000) {
-  const end = Date.now() + ms
-  while (Date.now() < end) {
-    if (await fetch(B + '/api/health').then((r) => r.ok).catch(() => false)) return
-    await sleep(200)
-  }
-  throw new Error('the app did not come up')
-}
+const NEXT = path.join(root, 'node_modules/next/dist/bin/next')
 
 /**
- * Starts `next start` on a free-ish port with the demo family (or an empty archive with `demo: false`).
+ * Starts `next start` with the demo family (or an empty archive with `demo: false`), on `port` or, when that one is taken or
+ * reserved by another run, the next free one (the address is in the result: use `B`, not the number asked for).
  * With `people`, adds invented people from gen-family.py.
  * With `chronicle`, the invented chronicle entries of tests/fixtures/chronicle-demo.json too, shown to everyone.
- * Returns the address, an owner's cookie, and `stop()`.
+ * With `devLogin`, the archive is marked as a test archive and the app accepts developer sign-in (/dev-login).
+ * Returns the address, an owner's cookie, the data folder, and `stop()` (a promise; the server and its folder are gone when it resolves).
  */
-export async function startApp({ port = 3590, language = 'en', demo = true, people = 0, chronicle = false, env = {} } = {}) {
+export async function startApp({ port = 3590, language = 'en', demo = true, people = 0, chronicle = false, devLogin = false, env = {} } = {}) {
+  await reapOrphans({ log: (m) => console.error(`startApp: ${m}`) })
+  port = await takePort(port)
   const data = mkdtempSync(path.join(tmpdir(), 'folkbranch-ui-'))
   const B = `http://127.0.0.1:${port}`
-  const child = spawn('pnpm', ['exec', 'next', 'start', '-H', '127.0.0.1', '-p', String(port)], {
+  // `next` itself, not `pnpm exec next`: a wrapper in between is what used to survive as an orphan holding the port.
+  const child = spawnGroup(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', String(port)], {
     cwd: root, stdio: ['ignore', 'ignore', 'pipe'],
-    env: { ...process.env, DATA_DIR: data, BETTER_AUTH_URL: B, SETUP_TOKEN: 'ui-check', BETTER_AUTH_SECRET: 'u'.repeat(64), NODE_ENV: 'production', ...env },
+    env: { ...process.env, DATA_DIR: data, BETTER_AUTH_URL: B, SETUP_TOKEN: 'ui-check', BETTER_AUTH_SECRET: 'u'.repeat(64), NODE_ENV: 'production', KIT_GALLERY: '1', ...(devLogin ? { FOLKBRANCH_DEV_LOGIN: '1', FOLKBRANCH_DEV_LOGIN_BOUND: '127.0.0.1', FOLKBRANCH_DEV_LOGIN_ALLOW_PRODUCT_BUILD: '1' } : {}), ...env },
   })
+  const pidName = `ui-${port}`
+  writePidFile(pidName, { pid: child.pid, port, kind: 'ui-check', data })
   let err = ''
   child.stderr.on('data', (d) => { err = (err + d).slice(-2000) })
-  const stop = () => { child.kill('SIGTERM'); rmSync(data, { recursive: true, force: true }) }
+  // The process is ending: no time to wait, so the group is killed outright and the folder removed.
+  const unhook = onCleanup(() => { signalGroup(child.pid, 'SIGKILL'); removePidFile(pidName); rmSync(data, { recursive: true, force: true }) })
+  let stopping = null
+  const stop = () => (stopping ??= (async () => {
+    await stopGroup(child.pid)
+    removePidFile(pidName)
+    releasePort(port)
+    rmSync(data, { recursive: true, force: true })
+    unhook()
+  })())
   try {
-    await waitUp(B)
-    const r = await fetch(B + '/api/auth/family/setup', {
-      method: 'POST', headers: { 'content-type': 'application/json', origin: B },
-      body: JSON.stringify({ name: 'Ann', familyName: 'Woods', language, demo, code: 'ui-check' }),
-    })
-    if (!r.ok) throw new Error('setup answered ' + r.status)
-    const cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+    await waitHealthy(B, { ms: 90000, child })
+    const cookie = await setupArchive(B, { name: 'Ann', familyName: 'Woods', language, demo, code: 'ui-check' })
+    if (devLogin) markDevSeed(data, 'u'.repeat(64))
     if (people) {
       // Towns with points first, so the people written with their names have somewhere to stand on the map.
       for (let k = 0; k < 300; k++) {
@@ -56,9 +62,9 @@ export async function startApp({ port = 3590, language = 'en', demo = true, peop
       if (!i.ok) throw new Error('import answered ' + i.status)
     }
     if (chronicle) await loadChronicleDemo(B, { cookie }, { show: 'all' })
-    return { B, cookie, stop }
+    return { B, port, cookie, data, pid: child.pid, stop }
   } catch (e) {
-    stop()
+    await stop()
     throw new Error(`${e.message}\n${err}`)
   }
 }

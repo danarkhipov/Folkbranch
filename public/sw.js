@@ -31,6 +31,25 @@ self.addEventListener('fetch', (event) => {
   // A worker's script is one file for every worker, told which one it is by what follows its #. A cache match leaves
   // that out, so a kept copy would start every later worker as the first one (the map's base map, every time).
   if (request.destination === 'worker' || request.destination === 'sharedworker') return
+  // The bundled map is public geography only. Revalidate online and reuse the
+  // previous geometry if a connection disappears while the archive is open.
+  if (/^\/atlas\/(land|lakes|rivers|borders|labels|names-ru|names-uk)\.json$/.test(url.pathname) && !url.search) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE).catch(() => null)
+      try {
+        const response = await fetch(request)
+        if (response.ok && !response.redirected && response.headers.get('content-type')?.includes('application/json')) {
+          await cache?.put(request, response.clone()).catch(() => {})
+        }
+        return response
+      } catch (error) {
+        const saved = await cache?.match(request)
+        if (saved) return saved
+        throw error
+      }
+    })())
+    return
+  }
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/fonts/')) {
     event.respondWith(caches.open(CACHE).then(async (cache) => {
       const kept = await cache.match(request)

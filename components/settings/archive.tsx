@@ -8,6 +8,8 @@ import { Select } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
 import { LANGS, langLabel } from '@/lib/languages'
 import { type Lang } from '@/lib/types'
+import { DateFormatChoice } from './date-format'
+import { StatsSettings } from './stats'
 
 export function Archive({ familyName, lang }: { familyName: string; lang: Lang }) {
   const { t } = useApp()
@@ -27,6 +29,8 @@ export function Archive({ familyName, lang }: { familyName: string; lang: Lang }
         <Field label={t('Archive language')} hint={t('The archive\'s data language: dates, kinds of fact and the assistant\'s answers. Each person chooses their own interface language.')}><Select aria-label={t('Archive language')} value={lang} onChange={(language) => save({ language })} options={LANGS.map((l) => ({ value: l, label: langLabel(l) }))} /></Field>
         {saved && <p role="status" className="flex items-center gap-1 text-xs text-ink-soft"><Check size={13} /> {t('Saved')}</p>}
       </div>
+      <DateFormatChoice />
+      <StatsSettings />
     </div>
   )
 }

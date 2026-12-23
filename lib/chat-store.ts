@@ -1,6 +1,7 @@
 // The assistant's conversations, kept in this browser for this person: the one open survives a reload, and earlier
 // ones can be opened again. They stay on this device only, like an unsent draft; nothing here goes to the server.
 import type { UIMessage } from 'ai'
+import { readStored, writeStored } from './util/stored'
 
 export interface SavedChat { id: string; title: string; at: number; messages: UIMessage[] }
 
@@ -10,7 +11,7 @@ const keyOf = (userId: string) => `folkbranch-chats:${userId}`
 
 export function loadChats(userId: string): SavedChat[] {
   try {
-    const list = JSON.parse(localStorage.getItem(keyOf(userId)) ?? '[]')
+    const list = JSON.parse(readStored(keyOf(userId)) ?? '[]')
     return Array.isArray(list) ? list.filter((c) => c && typeof c.id === 'string' && Array.isArray(c.messages)) : []
   } catch { return [] }
 }
@@ -27,9 +28,9 @@ export function saveChat(userId: string, id: string, messages: UIMessage[]) {
   if (!messages.length) return
   const rest = loadChats(userId).filter((c) => c.id !== id)
   const list = [{ id, title: chatTitle(messages), at: Date.now(), messages }, ...rest].slice(0, KEEP)
-  try { localStorage.setItem(keyOf(userId), JSON.stringify(list)) } catch {}
+  writeStored(keyOf(userId), JSON.stringify(list))
 }
 
 export function forgetChat(userId: string, id: string) {
-  try { localStorage.setItem(keyOf(userId), JSON.stringify(loadChats(userId).filter((c) => c.id !== id))) } catch {}
+  writeStored(keyOf(userId), JSON.stringify(loadChats(userId).filter((c) => c.id !== id)))
 }

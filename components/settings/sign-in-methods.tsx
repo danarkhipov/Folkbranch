@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Section } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { Brand } from '../brand-icons'
+import { qk } from '@/lib/query-keys'
 
 type MethodId = 'google' | 'yandex' | 'vk' | 'telegram' | 'email'
 interface Method { id: MethodId; on: boolean; source: 'server' | 'app' | null; values: Record<string, string>; returnAddress: string | null; env: string[] }
@@ -102,7 +103,7 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
     }
   }
   return (
-    <form className="flex flex-col gap-3 rounded-lg border border-border bg-white/60 p-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
+    <form className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-white/60 p-3 @max-[20rem]:p-2.5" onSubmit={(e) => { e.preventDefault(); void save() }}>
       <ol className="ml-4 flex list-decimal flex-col gap-1 text-sm leading-snug">
         {guide.steps.map((s, i) => <li key={i}><Rich text={t(s)} domain={status.domain} /></li>)}
       </ol>
@@ -111,12 +112,12 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
       {method.id === 'email' && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Email')}>
           {MAIL_PRESETS.map(([name, host, port]) => (
-            <Button key={host} type="button" size="sm" variant="outline" className={pressed} aria-pressed={values.host === host} onClick={() => setValues((x) => ({ ...x, host, port }))}>{t(name)}</Button>
+            <Button key={host} type="button" size="sm" variant="secondary" className={pressed} aria-pressed={values.host === host} onClick={() => setValues((x) => ({ ...x, host, port }))}>{t(name)}</Button>
           ))}
-          <Button type="button" size="sm" variant="outline" className={pressed} aria-pressed={!MAIL_PRESETS.some(([, h]) => h === values.host)} onClick={() => setValues((x) => ({ ...x, host: '' }))}>{t('Other_feminine')}</Button>
+          <Button type="button" size="sm" variant="secondary" className={pressed} aria-pressed={!MAIL_PRESETS.some(([, h]) => h === values.host)} onClick={() => setValues((x) => ({ ...x, host: '' }))}>{t('Other_feminine')}</Button>
         </div>
       )}
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 @md:grid-cols-2">
         {guide.fields.map(([key, label, kind]) => (
           <Field key={key} label={t(label)}>
             <Input value={values[key] ?? ''} onChange={(e) => set(key, e.target.value)} type={kind === 'secret' ? 'password' : key === 'user' ? 'email' : 'text'} autoComplete="off" spellCheck={false} required={key !== 'port'} inputMode={key === 'port' ? 'numeric' : undefined} />
@@ -126,7 +127,7 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
       {error && <p role="alert" className="text-sm text-destructive break-anywhere">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>{busy ? t('Checking…') : t('Check and turn on')}</Button>
-        <Button type="button" variant="ghost" onClick={onDone}>{t('Cancel')}</Button>
+        <Button type="button" data-settings-cancel variant="ghost" onClick={onDone}>{t('Cancel')}</Button>
       </div>
     </form>
   )
@@ -137,11 +138,11 @@ export function SignInMethods() {
   const { t, confirm: ask, lang } = useApp()
   const qc = useQueryClient()
   const router = useRouter()
-  const { data } = useQuery({ queryKey: ['sign-in-methods'], queryFn: () => api<Status>('sign-in-methods') })
+  const { data } = useQuery({ queryKey: qk.signInMethods, queryFn: () => api<Status>('sign-in-methods') })
   const [open, setOpen] = useState<MethodId | null>(null)
   if (!data) return null
   // The page was drawn with the old list of ways; My account and the sign-in page need the new one.
-  const done = () => { setOpen(null); void qc.invalidateQueries({ queryKey: ['sign-in-methods'] }); router.refresh() }
+  const done = () => { setOpen(null); void qc.invalidateQueries({ queryKey: qk.signInMethods }); router.refresh() }
   const off = async (m: Method) => {
     if (!await ask(t('Turn off sign-in: {name}?').replace('{name}', () => t(GUIDE[m.id].name)), t('Turn off'), t('Whoever signed in this way will sign in another way, or with a new link.'))) return
     await api(`sign-in-methods/${m.id}`, { method: 'DELETE' })
@@ -170,8 +171,8 @@ export function SignInMethods() {
                   </div>
                 </div>
                 {m.source !== 'server' && open !== id && (
-                  <div className="flex flex-none gap-1.5">
-                    <Button size="sm" variant="outline" onClick={() => setOpen(id)}>{m.on ? t('Replace the keys') : t('Turn on')}</Button>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button size="sm" variant="secondary" onClick={() => setOpen(id)}>{m.on ? t('Replace the keys') : t('Turn on')}</Button>
                     {m.on && <Button size="sm" variant="ghost" onClick={() => off(m)}>{t('Turn off')}</Button>}
                   </div>
                 )}

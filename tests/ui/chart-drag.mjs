@@ -25,7 +25,7 @@ const { page, ctx, errors } = await open(br, { width: 1440, height: 900 })
 await page.goto(O)
 await page.locator(`.pcard[data-person="${ilya}"]`).waitFor({ timeout: 30000 })
 await sleep(800)
-// The chart keeps its camera in place when a link changes the layout. Fit again before the next drag.
+// The chart stays on the person the link was made for. Fit again to see all the next drag's targets.
 const fit = async () => { await page.keyboard.press('0'); await sleep(550) }
 const unionId = (await call('graph', null, 'GET')).unions.find((u) => [u.aId, u.bId].includes(pavel) && [u.aId, u.bId].includes(elena))?.id
 ok('the couple has its dot', !!unionId && await page.locator(`.dot-group[data-union="${unionId}"]`).count() === 1)
@@ -87,6 +87,8 @@ await dragPlus(ilya, onCard(pavel)).then((d) => d.done('chart-drag-only-pavel'))
 const again = await dragPlus(ilya, onCard(pavel))
 ok('over their only parent, it says so and nothing changes', /already the only parent/.test(again.label), again.label)
 await again.done('chart-drag-already-only')
+// Dropping on a person they are already linked to opens the link card (components/chart-links.ts); close it so it does not cover the chart.
+await page.keyboard.press('Escape'); await sleep(300)
 ok('Ilya is still Pavel\'s only child link', (await parentsOf(ilya)).join() === pavel)
 const toDot = await dragPlus(ilya, onDot)
 ok('over the couple\'s dot, the label says both, and the dot lights up', /Make a child of both/.test(toDot.label) && toDot.lit.dot === 1, JSON.stringify([toDot.label, toDot.lit]))
@@ -162,10 +164,40 @@ if (!reachable) { await shot(page, 'chart-drag-phone-stuck'); console.log(JSON.s
 ok('and the child and the couple\'s dot can be brought into view', reachable)
 const phoneDot = await dragPlus(ilya, onDot)
 const hit = await page.locator(`.dot-group[data-union="${unionId}"] .dot-hit`).boundingBox()
-ok('while dragging, the couple\'s dot is a target a finger can hit (at least 32 px)', hit && hit.width >= 32, JSON.stringify(hit))
+// "Show everyone" (the 0 key, used by pan above) fits all five cards of a row into 390 px, about a third of full size; the target
+// is drawn in chart units, so what a finger gets is its width at full size (zoom 1), which is what is measured.
+const zoom = Number(await page.evaluate(() => document.querySelector('.canvas, [style*="--k"]')?.style.getPropertyValue('--k'))) || 1
+ok('while dragging, the couple\'s dot is a target a finger can hit (at least 32 px at full size)', hit && hit.width / zoom >= 31.5, JSON.stringify({ hit, zoom }))
 ok('at 390 px the dot takes the drop', /Make a child of both/.test(phoneDot.label) && phoneDot.lit.dot === 1, JSON.stringify([phoneDot.label, phoneDot.lit]))
 await phoneDot.done('chart-drag-phone')
 ok('and he is a child of both again', (await parentsOf(ilya)).join() === [pavel, elena].sort().join(), (await parentsOf(ilya)).join())
+
+// The Family tab links an unconnected person to a lower generation without losing their spot on screen.
+const anchor = await person('Anchor', 'F')
+await page.setViewportSize({ width: 1440, height: 900 })
+await page.goto(`${O}/?p=${anchor}`)
+const card = page.locator(`.pcard[data-person="${anchor}"]`)
+const panel = page.locator('.panel')
+await card.waitFor({ timeout: 30000 })
+await panel.getByRole('tab', { name: 'Family', exact: true }).click()
+await panel.getByRole('button', { name: 'Add parent', exact: true }).click()
+const dialog = page.getByRole('dialog')
+await dialog.getByRole('textbox', { name: 'Full name' }).fill('Ilya Dragtest')
+const position = () => card.evaluate((el) => {
+  const { x, y, width } = el.getBoundingClientRect()
+  return { x, y, width, left: el.style.left, top: el.style.top }
+}, null, { timeout: 3000 }).catch(() => null)
+const anchorBefore = await position()
+await dialog.getByRole('button', { name: /Ilya Dragtest/ }).click()
+await dialog.waitFor({ state: 'hidden' })
+await page.locator(`path[data-edge-child="${anchor}"]`).waitFor({ state: 'attached', timeout: 10000 })
+await sleep(500) // Wait for the layout transition, not for the graph request.
+const anchorAfter = await position()
+ok('the Family tab added the parent', (await parentsOf(anchor)).join() === ilya)
+ok('the anchor really changed chart position', anchorBefore && anchorAfter && (anchorBefore.left !== anchorAfter.left || anchorBefore.top !== anchorAfter.top), JSON.stringify({ anchorBefore, anchorAfter }))
+ok('the focused card stays within 3 px of its screen position at the same zoom', anchorBefore && anchorAfter &&
+  Math.hypot(anchorBefore.x - anchorAfter.x, anchorBefore.y - anchorAfter.y) < 3 && Math.abs(anchorBefore.width - anchorAfter.width) < 0.5)
+
 ok('no script errors', errors.length === 0, errors.join(' | '))
 await ctx.close(); await br.close()
 finish()

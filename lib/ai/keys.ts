@@ -46,10 +46,17 @@ export function readKeys(): Vault {
     if (text === null) throw new Error('unreadable')
     return JSON.parse(text) as Vault
   } catch {
-    // A damaged list is rebuilt from the old places where they still hold a key, rather than losing every key.
+    // A list that cannot be read (the server's secret changed, or the value is damaged) stays exactly as it is: it may
+    // open again with the old secret. Meanwhile the old places still holding a key are used, and nothing is written.
     console.error('ai keys: the list of keys could not be read')
-    return carryOver()
+    return fromOldPlaces()
   }
+}
+
+/** True when keys are stored but cannot be opened: the owner enters them again, or restores the old secret. */
+export function keysUnreadable() {
+  const sealed = getSetting(SETTING)
+  return sealed !== null && sealed !== '' && unseal(sealed, purpose) === null
 }
 
 export const vaultKey = (s: string): KeyEntry | null => readKeys()[s] ?? null
@@ -60,6 +67,8 @@ export function dropOldCopy() {
 }
 
 export function writeKey(s: string, entry: Omit<KeyEntry, 'addedAt'> | null) {
+  // Entering a key over a list that cannot be opened replaces it; the old blob is kept aside, so an old secret can still recover it.
+  if (keysUnreadable() && !getSetting('aiKeysUnreadable')) setSetting('aiKeysUnreadable', getSetting(SETTING) as string)
   const v = readKeys()
   if (getSetting('agentProvider') === s && getSetting('agentKey')) dropOldCopy()
   if (entry) v[s] = { ...entry, addedAt: v[s]?.addedAt ?? Date.now() }

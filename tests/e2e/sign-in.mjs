@@ -1,10 +1,11 @@
 // The owner switches ways to sign in on; the sign-in page and My account show them, on a computer and a phone.
+import { docker, IMAGE } from './lib.mjs'
 import { chromium } from 'playwright-core'
 import { execSync as sh } from 'node:child_process'
 const PORT = 3486, B = `http://127.0.0.1:${PORT}`
 const q = (c) => { try { return sh(c, { stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim() } catch (e) { return 'ERR ' + e.stderr } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-q('docker rm -fv fg-signin'); q(`docker run -d --name fg-signin -p 127.0.0.1:${PORT}:3000 -e BETTER_AUTH_URL=${B} -e BETTER_AUTH_SECRET=${'s'.repeat(64)} ${process.env.FG_IMAGE ?? 'folkbranch:check'}`)
+q('docker rm -fv fg-signin'); docker('run', '-d', '--name', 'fg-signin', '-p', `127.0.0.1:${PORT}:3000`, '-e', `BETTER_AUTH_URL=${B}`, '-e', `BETTER_AUTH_SECRET=${'s'.repeat(64)}`, IMAGE)
 for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/api/health')).ok) break } catch {} await sleep(500) }
 await sleep(1000)
 const ok = (n, c, x = '') => console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x && !c ? ' · ' + x : ''}`)

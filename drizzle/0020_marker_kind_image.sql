@@ -1,0 +1,1 @@
+ALTER TABLE `marker_kinds` ADD `image` text;

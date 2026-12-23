@@ -136,3 +136,19 @@ describe('the list of AI keys', () => {
     removeTranscription(owner)
   })
 })
+
+describe('a list of keys that cannot be read (the server’s secret changed)', () => {
+  const foreign = seal('{"openrouter":{"key":"sk-or-v1-old-1234","addedAt":1}}', 'ai-keys').split('.').map((p, i) => (i === 1 ? Buffer.alloc(16, 7).toString('base64') : p)).join('.')
+  it('is never overwritten by reading it', () => {
+    setSetting('aiKeys', foreign)
+    expect(readKeys()).toEqual({})
+    expect(getSetting('aiKeys')).toBe(foreign)
+  })
+  it('is kept aside when the owner enters a key again, so the old keys can be recovered with the old secret', async () => {
+    setSetting('aiKeys', foreign)
+    services()
+    await addKey(owner, { service: 'openrouter', key: KEY })
+    expect(readKeys().openrouter?.key).toBe(KEY)
+    expect(getSetting('aiKeysUnreadable')).toBe(foreign)
+  })
+})

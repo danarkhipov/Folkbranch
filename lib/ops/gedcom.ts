@@ -1,9 +1,15 @@
 import { eq } from 'drizzle-orm'
 import { parseGedcom, placeholders, unreadTags, writeGedcom } from '../gedcom'
-import type { Certainty, Fact, Source } from '../types'
+import type { Certainty, Fact, Marker, Source } from '../types'
+import { markerImporter, ownMarkerKinds } from './genogram'
+import { currentTieRules, tieImporter, tieKindRows } from './ties'
+import { tieDef, tieShownToReaders } from '../genogram-ties'
+import { catalogueMarker, markerRules, shownToReaders, uniteMarkers } from '../genogram'
+import { translate } from '../i18n'
 import { yearOf } from '../types'
 import { peopleWords } from '../names'
 import { Actor, type Changes, dropStoriesAboutNobody, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { assertAgentKeepsVisibility } from './privacy'
 import { addParent, addUnion, getGraph, insertPerson, normalize } from './people'
 import { accountsLetGo, matchPeople, matchReport } from './gedcom-match'
 import { getDb, schema } from '../db'
@@ -14,6 +20,8 @@ import { listPlaces, toPlace } from './places'
 import type { Imported } from '../gedcom'
 import { isGrampsXml, parseGramps } from '../gramps'
 import type { Lang } from '../types'
+import { pagesReplaced } from '../live'
+import { rotateArchiveEpoch } from '../sync-server/epoch'
 
 /** A GEDCOM file or Gramps' own XML: both arrive as text and are read into one shape. */
 const readTree = (text: string, lang?: Lang) => (isGrampsXml(text) ? parseGramps(text, lang) : parseGedcom(text, lang))
@@ -84,12 +92,15 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
       : ` · ${say('new')}: ${total}`
   const personIds: string[] = []
   const points = pointCount(g) ? ` · ${say('place points from the file')}: ${pointCount(g)}` : ''
-  return mutate(actor, { summary: `${say(verb)}: ${peopleWords(total, archiveLang())}${counts}${points}`, personIds }, (c) => {
+  const replacedPages = mode === 'replace' ? db.select({ id: schema.pages.id }).from(schema.pages).all().map((p) => p.id) : []
+  const done = mutate(actor, { summary: `${say(verb)}: ${peopleWords(total, archiveLang())}${counts}${points}`, personIds }, (c) => {
     const ids = new Map<string, string>()
+    const markers = markerImporter(c)
     if (mode === 'replace') {
       for (const [table, rows] of [
         ['parentChild', db.select({ id: schema.parentChild.id }).from(schema.parentChild).all()],
         ['unions', db.select({ id: schema.unions.id }).from(schema.unions).all()],
+        ['ties', db.select({ id: schema.ties.id }).from(schema.ties).all()],
         ['mediaTags', db.select({ id: schema.mediaTags.id }).from(schema.mediaTags).all()],
         ['pages', db.select({ id: schema.pages.id }).from(schema.pages).all()],
         ['storyPeople', db.select({ id: schema.storyPeople.id }).from(schema.storyPeople).all()],
@@ -108,8 +119,10 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
         for (const k of ['patronymic', 'maidenName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace'] as const) if (!row[k] && p[k]) gaps[k] = p[k]
         if (row.sex === 'U' && p.sex !== 'U') gaps.sex = p.sex
         const names = unite(row.otherNames ? row.otherNames.split(', ') : [], p.otherNames ? p.otherNames.split(', ') : [], (x) => x.toLowerCase()).join(', ')
+        // A file brought in by an agent cannot show a living card by giving it a death.
+        assertAgentKeepsVisibility(actor, row, { ...gaps, ...(p.dead ? { living: false } : {}) })
         c.update('persons', row.id, {
-          ...normalize({ ...gaps, otherNames: names, facts: unite(list<Fact>(row.facts), p.facts, sameFact), sources: unite(list<Source>(row.sources), p.sources, sameSource) }),
+          ...normalize({ ...gaps, otherNames: names, facts: unite(list<Fact>(row.facts), p.facts, sameFact), sources: unite(list<Source>(row.sources), p.sources, sameSource), markers: uniteMarkers(list<Marker>(row.markers), markers(p.markers ?? [])) }),
           ...(gaps.deathDate || p.dead ? { living: false } : {}),
         })
         ids.set(p.xref, row.id)
@@ -123,7 +136,7 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
       const id = insertPerson(c, {
         givenName: p.givenName, surname: p.surname, maidenName: p.maidenName, patronymic: p.patronymic, otherNames: p.otherNames, sex: p.sex, facts: p.facts, sources: p.sources,
         birthDate: p.birthDate, birthPlace: p.birthPlace, deathDate: p.deathDate, deathPlace: p.deathPlace, keepPrivate: p.keepPrivate, noChildren: p.noChildren, neverMarried: p.neverMarried,
-        living, certainty: certaintyOf(p.quality),
+        living, certainty: certaintyOf(p.quality), markers: markers(p.markers ?? []),
       })
       ids.set(p.xref, id)
       personIds.push(id)
@@ -157,9 +170,17 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
         if (b) safe(() => addParent(c, b, cid, ch.adopted ? 'adopted' : ch.foster ? 'foster' : 'birth', 'family'))
       }
     }
+    // Relationship lines once every person has a card: a line to someone the file does not have is left out and counted.
+    const { dropped } = tieImporter(c, { unite: mode === 'merge' })(g.persons.flatMap((p) => (p.ties ?? []).map((tie) => ({ from: p.xref, tie }))), (xref) => ids.get(xref))
     const placed = filePoints(c, g.places, say(gramps ? 'Point from the Gramps file' : 'Point from the GEDCOM file'))
-    return { persons: total, families: g.families.length, merged: found.size, ids: Object.fromEntries(ids), places: placed }
+    return { persons: total, families: g.families.length, merged: found.size, ids: Object.fromEntries(ids), places: placed, ...(dropped ? { droppedTies: dropped } : {}) }
   })
+  if (mode === 'replace') {
+    // Every page of the old tree is gone, and pages open in browsers (or kept offline) belong to it: a new epoch for the archive's changes and for each page's shared state, so none of it is merged into what the file brought.
+    rotateArchiveEpoch()
+    pagesReplaced(replacedPages)
+  }
+  return done
 }
 
 /**
@@ -214,8 +235,21 @@ const isHidden = (g: { persons: { id: string; hidden?: boolean }[] }, id: string
 export function exportGedcom(actor: Actor, hideLiving: boolean) {
   const full = getGraph(actor)
   // A reader's file has no card at all for someone they may not see, not even an unnamed one: a "Living" record with its family links would say who is there.
-  const graph = seesOnlyPublic(actor) ? { ...full, persons: full.persons.filter((p) => !p.hidden), parentChild: full.parentChild.filter((l) => !isHidden(full, l.parentId) && !isHidden(full, l.childId)), unions: full.unions.filter((u) => !isHidden(full, u.aId) && !isHidden(full, u.bId)) } : full
+  const seen = seesOnlyPublic(actor) ? { ...full, persons: full.persons.filter((p) => !p.hidden), parentChild: full.parentChild.filter((l) => !isHidden(full, l.parentId) && !isHidden(full, l.childId)), unions: full.unions.filter((u) => !isHidden(full, u.aId) && !isHidden(full, u.bId)) } : full
+  // A file with living relatives hidden is meant to be passed on, as the printed chart is: it keeps only the markers a
+  // reader may see (a reader's graph has nothing else already).
+  const rules = hideLiving ? markerRules(ownMarkerKinds()) : null
+  const marked = rules ? { ...seen, persons: seen.persons.map((p) => (p.markers?.length ? { ...p, markers: p.markers.filter((m) => shownToReaders(m, p, rules)) } : p)) } : seen
+  // And only the relationship lines a reader may see, between two people the file names.
+  const tieRules = hideLiving ? currentTieRules() : null
+  const unseen = new Set(marked.persons.filter((p) => p.living || p.keepPrivate || p.hidden).map((p) => p.id))
+  const graph = tieRules ? { ...marked, ties: (marked.ties ?? []).filter((t) => tieShownToReaders(t, unseen, marked.persons, tieRules)) } : marked
   // Readers never get living relatives, whatever the checkbox says.
   // Points go out with the places they belong to, as GEDCOM's MAP, so Gramps, webtrees or RootsMagic draw them too.
-  return writeGedcom(graph, { hideLiving: hideLiving || seesOnlyPublic(actor), source: 'Folkbranch', pageWord: say('p.'), lang: archiveLang(), places: listPlaces(actor) })
+  // A kind of the archive's own goes out under its label; the catalogue's in the archive's language.
+  const own = new Map(ownMarkerKinds().filter((k) => !k.builtin).map((k) => [k.id, k.label]))
+  const markerLabel = (kind: string) => { const c = catalogueMarker(kind); return c ? translate(archiveLang(), c.label) : own.get(kind) ?? kind }
+  const ownTies = new Map(tieKindRows().filter((k) => !k.builtin).map((k) => [k.id, k.label ?? k.id]))
+  const tieLabel = (kind: string) => { const d = tieDef(kind); return d ? translate(archiveLang(), d.label) : ownTies.get(kind) ?? kind }
+  return writeGedcom(graph, { hideLiving: hideLiving || seesOnlyPublic(actor), source: 'Folkbranch', pageWord: say('p.'), lang: archiveLang(), places: listPlaces(actor), markerLabel, tieLabel })
 }

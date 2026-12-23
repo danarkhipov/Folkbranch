@@ -2,6 +2,9 @@ node_modules/
 .next/
 data/
 public/ort/
+public/browser-demo/
+landing/.generated-browser-preview*/
+landing/.browser-preview-build-*/
 *.tsbuildinfo
 next-env.d.ts
 .env*
@@ -37,3 +40,6 @@ backups/
 .opencode/
 .cursor/
 ui-shots
+
+# Developer copy made by pnpm dev:local: an invented family, never shipped
+.local/

@@ -54,6 +54,9 @@ for (const [name, size] of Object.entries(PHONES)) {
   ok(`the chip is at least 40 px high @ ${name}`, (chip?.h ?? 0) >= 40, `${chip?.h}px`)
   ok(`the chronicle entry stays inside the screen @ ${name}`, !!chip && chip.r <= size.width && chip.l >= 0, JSON.stringify(chip))
   ok(`the bar is no wider than the screen @ ${name}`, (await overflowX(page)) <= 1 && !!bar && bar.r <= size.width && bar.l >= 0, JSON.stringify(bar))
+  const add = await box(page, '.map-chronicle-add')
+  ok(`the owner has an add-event button in the bar, inside it, a finger's size @ ${name}`, !!add && !!bar && add.l >= bar.l && add.r <= bar.r && add.h >= 40 && add.w >= 40, JSON.stringify({ add, bar }))
+  ok(`the add-event button is named @ ${name}`, (await page.locator('.map-chronicle-add').getAttribute('aria-label')) === 'Add event')
   await shot(page, `chronicle-bar-${name}`)
   const barBefore = bar
   await page.locator('.chronicle-tab').click(); await sleep(500)
@@ -65,7 +68,8 @@ for (const [name, size] of Object.entries(PHONES)) {
   await page.locator('aside.chronicle article h3 button').first().click()
   await page.locator('.map-follow').waitFor()
   const follow = await box(page, '.map-follow'), tools = await box(page, '.view-tools')
-  ok(`the camera button clears the map tools @ ${name}`, !!follow && !!tools && follow.r <= tools.l && follow.l >= 0)
+  // The locate card is a square as wide as the rail, on its axis, under it on a phone (the rail is at the top there).
+  ok(`the camera button stands on the map tools' axis, as wide, clear of them @ ${name}`, !!follow && !!tools && Math.abs(follow.l - tools.l) <= 1 && Math.abs(follow.r - tools.r) <= 1 && Math.abs(follow.w - tools.w) <= 1 && (follow.t >= tools.b || follow.b <= tools.t), JSON.stringify({ follow, tools }))
   await page.locator('.map-follow').click()
   const all = page.locator('.chronicle-toolbar').getByRole('button', { name: 'All entries' })
   await all.click()
@@ -143,7 +147,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
   const pageBox = await box(page, 'aside.chronicle')
   ok(`the front page is open on the left @ ${name}`, !!pageBox && pageBox.l <= 13 && pageBox.w === 360, JSON.stringify(pageBox))
   ok(`the page, the bar, the gaps chip and the view tools do not meet @ ${name}`, (await overlaps(page, PARTS)).length === 0, (await overlaps(page, PARTS)).join('; '))
-  ok(`the page shows the year's entry and its family @ ${name}`, (await page.locator('aside.chronicle article h3').first().innerText()).includes('The northern quarantine') && (await page.locator('.chronicle-line').count()) === 2)
+  ok(`the page shows the year's entry and its family @ ${name}`, (await page.locator('aside.chronicle article h3').first().innerText()).includes('The northern quarantine') && (await page.locator('[data-chronicle-line]').count()) === 2)
   await shot(page, `chronicle-page-${name}`)
   // The headline goes to the entry and frames it: the camera lets go, so "Follow" comes back; still nothing meets.
   await page.locator('aside.chronicle article h3 button').first().click(); await sleep(1400)
@@ -166,8 +170,8 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, 
   await previous.click(); await sleep(500)
   ok(`"before" goes back @ ${name}`, (await year(page)) === 1911, `year ${await year(page)}`)
   // Back to the quarantine: a relative's line opens their card and moves the year to theirs.
-  await page.goto(`${O}/?view=map&y=1948`); await page.locator('.chronicle-tab').click(); await page.locator('.chronicle-line').first().waitFor({ timeout: 30000 }); await sleep(1000)
-  await page.locator('.chronicle-line', { hasText: 'Gregory Harlan' }).click(); await sleep(1200)
+  await page.goto(`${O}/?view=map&y=1948`); await page.locator('.chronicle-tab').click(); await page.locator('[data-chronicle-line]').first().waitFor({ timeout: 30000 }); await sleep(1000)
+  await page.locator('[data-chronicle-line]', { hasText: 'Gregory Harlan' }).click(); await sleep(1200)
   const panel = await box(page, 'aside.panel')
   // The name is in the card's own fields.
   const panelText = panel ? await page.evaluate(() => { const a = document.querySelector('aside.panel'); return `${a.innerText} ${[...a.querySelectorAll('input, textarea')].map((i) => i.value).join(' ')}` }) : ''
@@ -208,7 +212,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
   if (size.width < 1100) { await page.locator('.chronicle-tab').click(); await sleep(500) }
   const scope = page.locator('aside.chronicle')
   const button = scope.getByRole('button', { name: 'Show only those it touched' })
-  ok(`the article offers story focus @ ${name}`, (await button.count()) === 1 && ((await box(page, '.chronicle-story'))?.h ?? 0) >= (size.width < 1100 ? 40 : 36))
+  ok(`the article offers story focus @ ${name}`, (await button.count()) === 1 && ((await box(page, 'aside.chronicle article > button[aria-pressed]'))?.h ?? 0) >= (size.width < 1100 ? 40 : 36))
   await button.click(); await sleep(1500)
   let faces = await faceLooks(page)
   const ids = await page.evaluate(async () => (await (await fetch('/api/v1/graph')).json()).persons.filter((p) => ['Gregory Harlan', 'Stephen Whitlock'].includes(`${p.givenName} ${p.surname}`)).map((p) => p.id))
@@ -221,7 +225,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) 
   await shot(page, `chronicle-story-${name}`)
   if (size.width >= 1100) {
     // Following a relative from the story: the follow look wins, the story waits under it.
-    await page.locator('.chronicle-line', { hasText: 'Gregory Harlan' }).click(); await sleep(1200)
+    await page.locator('[data-chronicle-line]', { hasText: 'Gregory Harlan' }).click(); await sleep(1200)
     ok(`following someone switches to the follow look @ ${name}`, (await mapHas(page, 'focusing')) && !(await mapHas(page, 'storying')))
     await page.getByRole('button', { name: 'Stop following' }).click(); await sleep(800)
     ok(`letting go brings the story back @ ${name}`, (await mapHas(page, 'storying')) && !(await mapHas(page, 'focusing')))

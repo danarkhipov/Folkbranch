@@ -4,6 +4,7 @@ services:
     runtime: docker
     plan: starter # 0.5 CPU, 512 MB; also written 0.5c-512mb
     dockerfilePath: ./Dockerfile
+    # Render waits for this to answer 200 on a new deploy; a first start after an update may migrate a large archive first (docs/SELF_HOSTING.md, "Slow first start").
     healthCheckPath: /api/health
     envVars:
       - key: BETTER_AUTH_URL

@@ -27,7 +27,7 @@ export type Block = { h: string } | { p: Inline[] } | { q: string } | { img: str
 /**
  * One page of a person's archive. `id` is local to the person (any short word, unique among that person's pages).
  * `parent` is the `id` of another page of the same person, which must come earlier in `pages`.
- * The FIRST page of a person is its biography. `icon` is one emoji.
+ * The FIRST page of a person is its biography. `icon` is a Lucide icon in the stored form, `lucide:name` (lib/icons.ts).
  */
 export type PageText = {
   id: string

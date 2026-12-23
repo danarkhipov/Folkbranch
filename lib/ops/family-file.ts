@@ -5,13 +5,16 @@ import { factWords } from '../fact-kinds'
 import { layoutFamily, AVATAR_CY } from '../graph/layout'
 import { translate } from '../i18n'
 import { blocksToMarkdown } from '../markdown'
+import { formatMoment } from '../dates-format'
 import { lifeYears, personName, type Graph, type Person } from '../types'
 import { Actor, requireRole } from './core'
 import { canSeeMedia, listPersonMedia, readAvatar, readMediaFile } from './media'
 import { readablePages } from './pages'
 import { getGraph } from './people'
-import { archiveLang, getSetting } from './settings'
+import { archiveLang, dateStyleNow, getSetting, sayDate } from './settings'
 import { listViews, MAIN_VIEW } from './views'
+import { escapeHtml as esc } from '../util/html'
+import { collator } from '../languages'
 
 /** Fits in a messenger and opens on an old phone. Past it photos get smaller, then stay out. */
 const PHOTO_BUDGET = 25 * 1024 * 1024
@@ -19,7 +22,6 @@ const PHOTOS_PER_PERSON = 8
 const PROJECT_URL = 'https://github.com/danarkhipov/Folkbranch'
 const AVATAR = 30
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const dataUri = (mime: string, data: Buffer) => `data:${mime};base64,${data.toString('base64')}`
 const webLink = (url: string) => (/^https?:\/\//i.test(url) ? url : '')
 
@@ -36,13 +38,28 @@ function lines(text: string, max = 14, most = 3) {
   return out.length > most ? [...out.slice(0, most - 1), `${out[most - 1].slice(0, max - 1)}…`] : out
 }
 
+// Omit even nested draft notes. An unfinished note stays private through the
+// end of this page. Text on either side is still HTML-escaped at rendering.
+function withoutNotes(md: string) {
+  const visible: string[] = []
+  let depth = 0
+  for (const part of md.split(/(<!--|--!?>)/)) {
+    if (part === '<!--') {
+      if (depth === 0) visible.push(' ')
+      depth++
+    } else if (depth > 0 && (part === '-->' || part === '--!>')) depth--
+    else if (depth === 0) visible.push(part)
+  }
+  return visible.join('')
+}
+
 /** A biography as plain paragraphs: pictures in the text are server addresses, and mean nothing in a file. */
 function pageHtml(content: string) {
   let md = ''
   try { md = blocksToMarkdown(JSON.parse(content)) } catch { return '' }
-  return md.split('\n').map((raw) => {
+  return withoutNotes(md).split('\n').map((raw) => {
     const line = raw.trim()
-      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^<!--.*-->$/, '').replace(/^---$/, '')
+      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^---$/, '')
       .replace(/\[@?([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/(^|\s)\*(\S)/g, '$1$2').replace(/(\S)\*(\s|$)/g, '$1$2')
     if (!line) return ''
     const heading = line.match(/^#+\s+(.*)/)
@@ -110,6 +127,8 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
   const reader: Actor = { userId: 'family-file', name: '', role: 'reader', personId: null }
   const lang = archiveLang()
   const t = (k: string) => translate(lang, k)
+  // Relationship lines (graph.ties, a reader's only) are not drawn in this file yet. Whoever adds them decides on purpose:
+  // the file travels beyond the archive, so even a reader's ties may say more than the family wants passed on.
   const graph: Graph = getGraph(reader)
   const familyName = getSetting('familyName') ?? ''
   const pins = listViews(reader).find((v) => v.id === MAIN_VIEW)?.pins ?? {}
@@ -187,7 +206,7 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
 
   // One card a person: plain HTML shown by the address, so it works where a viewer runs no scripts.
   const cardsHtml = seen.map((p) => {
-    const facts = p.facts.map((f) => `<p>${esc([f.kind, f.date, f.place].filter(Boolean).join(', '))}${factWords(f, t) ? `<br><span class="soft">${esc(factWords(f, t))}</span>` : ''}</p>`).join('')
+    const facts = p.facts.map((f) => `<p>${esc([f.kind, sayDate(f.date), f.place].filter(Boolean).join(', '))}${factWords(f, t) ? `<br><span class="soft">${esc(factWords(f, t))}</span>` : ''}</p>`).join('')
     const sources = p.sources.map((s) => {
       const text = [s.title, s.ref, s.page].filter(Boolean).join(', ') || s.url
       const url = webLink(s.url)
@@ -195,7 +214,7 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
     }).join('')
     const pages = (pagesOf.get(p.id) ?? []).map((page) => `${page.title ? `<h3>${esc(page.title)}</h3>` : ''}${pageHtml(page.content)}`).join('')
     const photos = (photosOf.get(p.id) ?? []).map((m) => {
-      const caption = [m.caption, m.date, m.place].filter(Boolean).join(', ')
+      const caption = [m.caption, sayDate(m.date), m.place].filter(Boolean).join(', ')
       return `<figure><div class="photo m-${esc(m.id)}" role="img" aria-label="${esc(caption || nameOf(p))}" style="aspect-ratio:${stored.get(m.id)!.ratio.toFixed(3)}"></div>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`
     }).join('')
     const places = [p.birthPlace && `${t('Birthplace')}: ${p.birthPlace}`, p.deathPlace && `${t('Place of death')}: ${p.deathPlace}`].filter(Boolean).map((s) => `<p>${esc(s as string)}</p>`).join('')
@@ -207,12 +226,11 @@ ${facts && `<h3>${esc(t('Events'))}</h3>${facts}`}${pages}${photos && `<h3>${esc
 ${sources && `<h3>${esc(t('Sources_plural'))}</h3><ul class="links">${sources}</ul>`}</div></article>`
   }).join('\n')
 
-  const collator = new Intl.Collator(lang)
-  const list = [...seen].sort((a, b) => collator.compare(`${a.surname} ${a.givenName}`, `${b.surname} ${b.givenName}`))
+  const list = [...seen].sort((a, b) => collator(lang).compare(`${a.surname} ${a.givenName}`, `${b.surname} ${b.givenName}`))
     .map((p) => `<li><a href="#p-${esc(p.id)}">${esc(nameOf(p))}</a>${lifeYears(p, '?', t('now')) ? `<span>${esc(lifeYears(p, '?', t('now')))}</span>` : ''}</li>`).join('')
   const hiddenCount = graph.persons.length - seen.length
   const photoCss = [...stored].map(([id, m]) => `.m-${id}{background-image:url(${m.uri})}`).join('\n')
-  const today = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())
+  const today = formatMoment(Date.now(), dateStyleNow(), { local: true })
   const title = familyName || t('Family archive')
 
   const html = `<!doctype html>

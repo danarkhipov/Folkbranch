@@ -20,7 +20,9 @@ const clipped = (page) => page.evaluate(() => {
       const range = document.createRange(); range.selectNodeContents(n)
       for (const r of range.getClientRects()) if (r.right > box.right + 0.5 || r.left < box.left - 0.5) cut.push(`${s} (${Math.round(r.right - box.right)}px over)`)
       const el = n.parentElement
-      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') cut.push(`${s} (hidden)`)
+      const style = getComputedStyle(el)
+      const ellipsis = style.textOverflow === 'ellipsis' && el.title === el.textContent.trim()
+      if (el.scrollWidth > el.clientWidth + 1 && style.overflow !== 'visible' && !ellipsis) cut.push(`${s} (hidden)`)
       text.push(s)
     }
   }

@@ -17,13 +17,14 @@ for (const l of languages.filter((l) => !l.hidden && (!only || only.includes(l.c
     await sleep(800)
     const m = await page.evaluate(() => ({
       lang: document.documentElement.lang, dir: document.documentElement.dir, over: document.documentElement.scrollWidth - innerWidth,
-      unnamed: [...document.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0 && !(b.getAttribute('aria-label') || b.getAttribute('title') || b.innerText.trim())).length,
+      // Only buttons a person can reach: a closed panel (the legend, the docked assistant) stays in the page inert and `visibility: hidden`, where text reads as empty.
+      unnamed: [...document.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().width > 0 && b.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !b.closest('[inert]') && !(b.getAttribute('aria-label') || b.getAttribute('title') || b.innerText.trim())).map((b) => b.outerHTML.slice(0, 200)),
       // A phrase still in plain English among words of another language is checked by the pseudo-language; here only that something rendered.
       text: document.body.innerText.length,
     }))
     ok(`the page says its language and direction: ${at}`, m.lang === l.code && m.dir === l.dir, `${m.lang} ${m.dir}`)
     ok(`nothing is wider than the screen: ${at}`, m.over <= 1, `${m.over}px over`)
-    ok(`every button has a name: ${at}`, m.unnamed === 0, `${m.unnamed} without`)
+    ok(`every button has a name: ${at}`, m.unnamed.length === 0, `${m.unnamed.length} without: ${m.unnamed.join(' | ')}`)
     ok(`no page error: ${at}`, errors.length === 0, errors.join('; '))
     await shot(page, `lang-${l.code}-${name}-tree`)
     if (name === 'laptop') { await openMap(page); ok(`the map opens: ${at}`, (await page.locator('.map-face').count()) > 0); await shot(page, `lang-${l.code}-${name}-map`) }

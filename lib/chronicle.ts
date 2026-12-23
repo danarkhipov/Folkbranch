@@ -2,7 +2,9 @@
 // Shared by the server and the browser, and pure: dates, the order entries stand in, the text in a reader's language,
 // and how a zone's dated outlines blend from one to the next.
 
-import { LANGS, type Lang } from './languages'
+import { formatDateRange, type DateFormat } from './dates-format'
+import { LANGS, langOf, type Lang } from './languages'
+import { pageDateStyle } from './types'
 export { LANGS }
 export type { Lang }
 /** Words in one or more languages: at least one. */
@@ -145,21 +147,9 @@ export function pickText(text: Text | undefined, lang: string, archiveLang?: str
   return selected ? text![selected]! : ''
 }
 
-/** A date as a reader reads it, to the precision it was written with. */
-function formatDate(s: string, lang: string): string {
-  const p = parts(s)
-  if (!p) return s
-  if (p.m === undefined) return String(p.y)
-  const at = new Date(utc(p.y, p.m - 1, p.d ?? 1))
-  const opts: Intl.DateTimeFormatOptions = p.d === undefined ? { month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }
-  return new Intl.DateTimeFormat(lang, opts).format(at)
-}
-
-/** An entry's dates: `1856–1859` for whole years, `17 jul 1856 – 1 abr 1859` with months or days. */
-export function formatSpan(from: string, to: string | undefined | null, lang: string): string {
-  if (!to || to === from) return formatDate(from, lang)
-  const years = !from.includes('-') && !to.includes('-')
-  return years ? `${from}–${to}` : `${formatDate(from, lang)} – ${formatDate(to, lang)}`
+/** An entry's dates as the reader's format writes them: `1856–1859` for whole years, `17.07.1856 – 01.04.1859` with months or days. */
+export function formatSpan(from: string, to: string | undefined | null, lang: string, format: DateFormat = pageDateStyle().format): string {
+  return formatDateRange(from, to, langOf(lang), { format })
 }
 
 export interface Blend { a: Stage; b?: Stage; u: number }

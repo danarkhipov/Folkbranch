@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar GEDCOM 5.5.1 y 7.0, exportar 5.5.1 · Folkbranch</title>
+<meta name="description" content="Cómo trasladar un árbol familiar desde GEDCOM 5.5.1, 7.0, Gramps, Excel o CSV y exportarlo de nuevo. Qué datos se trasladan y qué ocurre con las fotografías.">
+<link rel="canonical" href="https://folkbranch.com/es/gedcom/">
+<link rel="alternate" hreflang="en" href="https://folkbranch.com/gedcom/">
+<link rel="alternate" hreflang="ru" href="https://folkbranch.com/ru/gedcom/">
+<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/gedcom/">
+<link rel="alternate" hreflang="x-default" href="https://folkbranch.com/gedcom/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#211c18">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-120.png" type="image/png" sizes="120x120">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Folkbranch">
+<meta property="og:title" content="Importar GEDCOM 5.5.1 y 7.0, exportar 5.5.1 · Folkbranch">
+<meta property="og:description" content="Cómo trasladar un árbol familiar desde GEDCOM 5.5.1, 7.0, Gramps, Excel o CSV y exportarlo de nuevo. Qué datos se trasladan y qué ocurre con las fotografías.">
+<meta property="og:url" content="https://folkbranch.com/es/gedcom/">
+<meta property="og:locale" content="es_ES">
+<meta property="og:image" content="https://folkbranch.com/assets/family/es-cover.326f842607.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Folkbranch: árbol familiar con fotos y fichas personales">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Importar GEDCOM 5.5.1 y 7.0, exportar 5.5.1 · Folkbranch">
+<meta name="twitter:description" content="Cómo trasladar un árbol familiar desde GEDCOM 5.5.1, 7.0, Gramps, Excel o CSV y exportarlo de nuevo. Qué datos se trasladan y qué ocurre con las fotografías.">
+<meta name="twitter:image" content="https://folkbranch.com/assets/family/es-cover.326f842607.jpg">
+<meta name="twitter:image:alt" content="Folkbranch: árbol familiar con fotos y fichas personales">
+<link rel="stylesheet" href="/assets/guides.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.11.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "TechArticle", "@id": "https://folkbranch.com/es/gedcom/#webpage", "url": "https://folkbranch.com/es/gedcom/", "name": "Importar GEDCOM 5.5.1 y 7.0, exportar 5.5.1 · Folkbranch", "headline": "Importar y exportar GEDCOM: cómo trasladar tu árbol familiar", "description": "Cómo trasladar un árbol familiar desde GEDCOM 5.5.1, 7.0, Gramps, Excel o CSV y exportarlo de nuevo. Qué datos se trasladan y qué ocurre con las fotografías.", "inLanguage": "es", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/family/es-cover.326f842607.jpg", "breadcrumb": {"@id": "https://folkbranch.com/es/gedcom/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-12"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/es/gedcom/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://folkbranch.com/es/"}, {"@type": "ListItem", "position": 2, "name": "GEDCOM", "item": "https://folkbranch.com/es/gedcom/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/es/gedcom/#faq", "mainEntity": [{"@type": "Question", "name": "¿Qué versiones de GEDCOM admite Folkbranch?", "acceptedAnswer": {"@type": "Answer", "text": "La importación admite GEDCOM 5.5.1 y 7.0. La exportación utiliza 5.5.1."}}, {"@type": "Question", "name": "¿El archivo GEDCOM incluye fotografías?", "acceptedAnswer": {"@type": "Answer", "text": "No. El archivo GEDCOM solo contiene los nombres de las fotos y otros archivos. En Folkbranch puedes arrastrar las fotos junto con el archivo: se vincularán a las personas mediante los enlaces del archivo, el identificador en el nombre del archivo o el nombre de la persona. También puedes subir las fotos a cada persona después."}}, {"@type": "Question", "name": "¿Se puede deshacer una importación?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Antes de hacer cambios puedes ver el contenido del archivo y una sola acción de deshacer revierte toda la importación."}}, {"@type": "Question", "name": "¿Puedo trasladarme desde Ancestry, MyHeritage o Gramps?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Exporta un archivo GEDCOM del programa e impórtalo. Los archivos Gramps (.gramps y Gramps XML) también pueden importarse directamente. Folkbranch puede volver a exportar GEDCOM, de modo que no quedas atado al programa."}}]}]}</script>
+<link rel="stylesheet" href="/assets/ui-kit.css?v=2632a29655" data-directory><link rel="stylesheet" href="/assets/site-menu.css?v=d0c9fbb1bd" data-directory></head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top">
+<a class="brand" href="/es/" aria-label="Folkbranch"><img src="/assets/family/logo-dark.d5bcef999a.svg" width="32" height="32" alt="">Folkbranch</a>
+<nav class="nav" aria-label="Secciones"><a href="/es/alternatives/">Comparación</a><a href="/es/gedcom/">GEDCOM</a><a href="/es/privacy/">Privacidad</a><a href="/es/install/">Instalar</a></nav>
+<div class="topright"><a class="install-direct" href="/es/install/">Instalar</a><details class="directory"><summary><span class="t-wide">Guías</span><span class="t-narrow">Menú</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></summary><div class="directory-panel"><div class="directory-links"><div role="group" aria-label="Funciones"><b aria-hidden="true">Funciones</b><a href="/es/stories/">Relatos familiares</a><a href="/es/map/">Mapa de la familia</a><a href="/es/genogram/">Genograma</a><a href="/es/mcp/">Agentes y MCP</a></div><div role="group" aria-label="Instalación y datos"><b aria-hidden="true">Instalación y datos</b><a href="/es/install/">Instalación</a><a href="/es/gedcom/" aria-current="page">Trasladar el árbol</a><a href="/es/privacy/">Privacidad</a></div><div role="group" aria-label="Acerca del proyecto"><b aria-hidden="true">Acerca del proyecto</b><a href="/es/">Inicio</a><a href="/es/alternatives/">Comparación</a><a href="/es/changelog/">Novedades</a></div></div></div></details><a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path id="fb-gh" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg><span>GitHub</span></a><details class="locale"><summary aria-label="Idioma de la página">ES</summary><div><a href="/gedcom/" hreflang="en" lang="en">English</a><a href="/es/gedcom/" hreflang="es" lang="es" aria-current="true">Español</a><a href="/ru/gedcom/" hreflang="ru" lang="ru">Ruso</a></div></details></div>
+</header>
+<main id="main" tabindex="-1" class="doc">
+<nav class="crumbs" aria-label="Ruta de navegación"><ol><li><a href="/es/">Inicio</a></li><li aria-current="page">GEDCOM</li></ol></nav>
+<article>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M3 7h17l-4-4m4 14H3l4 4M20 7l-4 4M3 17l4-4"/></svg>Trasladar el árbol</p>
+<h1>Importar y exportar GEDCOM: cómo trasladar tu árbol familiar</h1>
+<p class="lead">Si ya tienes un árbol familiar, empieza por él. Exporta un archivo GEDCOM desde tu aplicación anterior y ábrelo en Folkbranch. Guarda los originales de las fotografías por separado.</p>
+
+<h2 id="in">Qué puedes importar</h2>
+<p>Pulsa el botón con la flecha en la barra superior, arrastra el archivo al árbol o abre <strong>Ajustes → Datos y copias de seguridad → Añadir personas desde un fichero</strong>. Folkbranch lee:</p>
+<ul>
+<li><strong>GEDCOM</strong> versiones 5.5.1 y 7.0.</li>
+<li><strong>Archivos de Gramps</strong>: <code>.gramps</code> y Gramps XML guardado como <code>.xml</code>, con personas, matrimonios, hijos, acontecimientos, notas, fuentes y lugares.</li>
+<li><strong>Excel</strong> (<code>.xlsx</code>), <strong>CSV y TSV</strong> y <strong>JSON</strong>: los lee el navegador.</li>
+<li><strong>Texto sin formato</strong> en el formato de texto breve de Folkbranch: una línea por persona.</li>
+</ul>
+<p>Antes de guardar, Folkbranch muestra los registros encontrados, posibles duplicados y datos que no pudo trasladar. La importación no requiere IA.</p>
+
+<h2 id="export-from">Cómo exportar GEDCOM desde tu programa</h2>
+<p>Cada programa utiliza nombres distintos, pero la idea es la misma: busca en el menú o los ajustes del árbol <em>Exportación</em> o <em>Descargar</em> y elige GEDCOM.</p>
+<ul>
+<li><strong>Gramps:</strong> Árboles familiares → Exportar → GEDCOM.</li>
+<li><strong>webtrees:</strong> Panel de control → Árboles familiares → Exportar, en formato GEDCOM.</li>
+<li><strong>Ancestry, MyHeritage, Geni:</strong> cada uno permite exportar a GEDCOM desde los ajustes del árbol.</li>
+<li><strong>Otros programas:</strong> busca una opción similar; sirve cualquiera de las dos versiones GEDCOM que lee Folkbranch.</li>
+</ul>
+<p>Después, importa el archivo como se describe arriba. Si aún estás eligiendo un programa, consulta <a href="/es/alternatives/">la comparación de Folkbranch con otros programas</a>.</p>
+
+<h2 id="carries">Qué se traslada</h2>
+<p>En archivos de Gramps 6 y webtrees 2.2, Folkbranch reconoce los siguientes datos.</p>
+<ul>
+<li>Nombres con el patronímico separado, apellido de nacimiento y otros nombres.</li>
+<li>Fechas en cualquier formato admitido por GEDCOM: exactas, aproximadas, entre, antes, después y periodos como una residencia de 1900 a 1910.</li>
+<li>Nacimiento, defunción y sus lugares; bautismo, entierro, profesión, residencia, educación, religión, censo, emigración y otros acontecimientos como hechos.</li>
+<li>Notas, incluidas las compartidas, como página de biografía. Fuentes con archivo y hoja, y valoración de la fiabilidad de cada cita.</li>
+<li>Familias, matrimonios, divorcios e hijos adoptados o acogidos. El divorcio se representa con dos barras sobre la unión y la separación con una.</li>
+<li>Padrinos y testigos: como hecho con el nombre de la persona y como participantes en un acontecimiento, por ejemplo un bautismo.</li>
+<li>Marcas «sin hijos» y «nunca se casó»; y, de archivos Gramps, RootsMagic, Legacy, MacFamilyTree y webtrees, también puntos de lugares en el mapa.</li>
+<li>Las personas marcadas como privadas en el archivo permanecen ocultas a los lectores.</li>
+</ul>
+
+<h2 id="not-carry">Qué no se traslada</h2>
+<ul>
+<li><strong>Fotografías y otros archivos.</strong> GEDCOM solo guarda sus nombres. Arrastra las fotografías junto con el archivo o súbelas después a cada persona. La vista previa indica cuántos enlaces a archivos encontró.</li>
+<li><strong>Lugares como registros</strong> con nombres antiguos y archivos con dirección solo se guardan en Folkbranch y en su copia completa. GEDCOM solo transmite el nombre del lugar.</li>
+<li><strong>Notas de investigación externas a personas y familias</strong>, por ejemplo tareas de Gramps o historias y noticias de webtrees.</li>
+</ul>
+<p>La vista previa enumera por nombre de etiqueta GEDCOM cualquier otro dato que no pueda leer, para que decidas si continuar.</p>
+
+<h2 id="out">Cómo exportar el árbol desde Folkbranch</h2>
+<p><strong>Ajustes → Datos y copias de seguridad → Descargar el fichero .ged</strong> guarda a todas las personas con sus fuentes y hechos en GEDCOM 5.5.1, que pueden leer Gramps, webtrees y otros programas. Conviene saber lo siguiente:</p>
+<ul>
+<li>El vínculo de un hijo se guarda como <code>PEDI adopted</code> o <code>PEDI foster</code>; el divorcio, como <code>DIV</code>, y la separación como un acontecimiento de tipo Separation, porque GEDCOM no tiene una etiqueta para ella.</li>
+<li>GEDCOM no tiene una etiqueta para hijastros, por lo que otro programa los registrará como hijos biológicos.</li>
+<li>Los marcadores del genograma y las líneas de relación se guardan en etiquetas propias de Folkbranch, <code>_GENOGRAM</code> y <code>_GENOTIE</code>. Folkbranch puede volver a leerlas, pero otros programas pueden omitirlas. El diseño, las imágenes y los colores de tus marcadores personalizados solo se conservan en una copia completa.</li>
+<li>Al exportar puedes ocultar a las personas vivas, y las personas privadas conservan esa marca en el archivo.</li>
+<li>La exportación GEDCOM aún no incluye páginas ni fotografías. La copia completa del archivo, con páginas y fotos, se descarga por separado en la misma pantalla.</li>
+</ul>
+
+<h2 id="tables">Una tabla o lista en lugar de GEDCOM</h2>
+<p>Una tabla Excel o CSV se convierte al mismo formato de texto, por lo que la búsqueda de duplicados, las preguntas sobre nombres ambiguos y la opción de deshacer funcionan como en GEDCOM. Las columnas se reconocen por encabezados en inglés y ruso y pueden corregirse manualmente. Puedes indicar un familiar en una celda por nombre o número de fila. Los nombres idénticos dentro de un archivo se consideran una sola persona y la ventana lo advierte.</p>
+<p>¿Aún no lo has instalado? La <a href="/es/install/">Guía de instalación</a> lleva unos minutos en Mac o Linux.</p>
+
+<section class="faq" aria-labelledby="faq"><h2 id="faq">Preguntas</h2><h3>¿Qué versiones de GEDCOM admite Folkbranch?</h3><p>La importación admite GEDCOM 5.5.1 y 7.0. La exportación utiliza 5.5.1.</p><h3>¿El archivo GEDCOM incluye fotografías?</h3><p>No. El archivo GEDCOM solo contiene los nombres de las fotos y otros archivos. En Folkbranch puedes arrastrar las fotos junto con el archivo: se vincularán a las personas mediante los enlaces del archivo, el identificador en el nombre del archivo o el nombre de la persona. También puedes subir las fotos a cada persona después.</p><h3>¿Se puede deshacer una importación?</h3><p>Sí. Antes de hacer cambios puedes ver el contenido del archivo y una sola acción de deshacer revierte toda la importación.</p><h3>¿Puedo trasladarme desde Ancestry, MyHeritage o Gramps?</h3><p>Sí. Exporta un archivo GEDCOM del programa e impórtalo. Los archivos Gramps (.gramps y Gramps XML) también pueden importarse directamente. Folkbranch puede volver a exportar GEDCOM, de modo que no quedas atado al programa.</p></section>
+</article>
+<aside class="more" aria-labelledby="more"><h2 id="more">Sigue leyendo</h2><ul><li><a href="/es/alternatives/">Folkbranch y otros programas</a><span>Compara Ancestry, MyHeritage, Gramps Web y webtrees.</span></li><li><a href="/es/install/">Instalación</a><span>Un comando en Mac o Linux, Docker, un servidor o Railway.</span></li><li><a href="/es/privacy/">Privacidad</a><span>Cómo se ocultan las personas vivas y privadas.</span></li>
+<li><a href="https://github.com/danarkhipov/folkbranch">Código fuente y README en GitHub</a><span>Código, debates e instrucciones de instalación para agentes de IA.</span></li>
+<li><a href="https://github.com/danarkhipov/folkbranch/releases/latest">Última versión: v1.11.0</a><span>Descargas, sumas de verificación y lista de cambios.</span></li></ul></aside>
+</main>
+<footer><div class="wrap">
+<div class="fline"><span>Folkbranch · gratuito y de código abierto, AGPL-3.0 · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.11.0</a> · actualizado el 12 de diciembre de 2026</span></div>
+<nav aria-label="Guías"><span>Guías:</span><a href="/es/alternatives/">Comparación</a><a href="/es/gedcom/">GEDCOM</a><a href="/es/install/">Instalación</a><a href="/es/privacy/">Privacidad</a><a href="/es/mcp/">Agentes y MCP</a><a href="/es/genogram/">Genograma</a><a href="/es/map/">Mapa</a><a href="/es/stories/">Relatos</a><a href="/es/changelog/">Cambios</a></nav><div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a><a href="https://danarkhipov.com/" aria-label="by Daniel Arkhipov">by <svg width="24" height="28" viewBox="0 0 21 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.7" stroke-linejoin="round" d="M1.4 1.4H9a10.6 10.6 0 0 1 0 21.2H1.4Z"/><path d="M2.6 6.4 12 12M2.6 12H12M2.6 17.6 12 12"/><rect x="10.5" y="10.1" width="3.8" height="3.8" stroke="none" fill="currentColor"/></svg></a></div>
+</div></footer>
+<script>document.addEventListener('click',function(e){var a=e.target.closest('a[hreflang]');if(a)try{localStorage.setItem('fb-lang',a.getAttribute('hreflang'))}catch(_){}});</script>
+<script defer src="/assets/site-menu.js?v=4bc4d8caf4" data-directory></script></body>
+</html>

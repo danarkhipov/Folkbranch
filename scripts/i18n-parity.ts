@@ -28,6 +28,8 @@ const reworded: Record<string, string> = {
   'Create an access token': 'Создать ключ доступа',
   'The provider could not find the model set on the server. Set another in AGENT_MODEL and restart the server': 'Сервис не нашёл модель из настроек сервера. Укажите другую в AGENT_MODEL и перезапустите сервер',
 }
+// "What's new" was the old name of the History button; it now names the website's changelog link, so Russian and Spanish say what it means (the button is "History").
+const moved: Record<string, Partial<Record<Lang, string>>> = { "What's new": { ru: 'Что нового', es: 'Novedades' } }
 let compared = 0
 let pruned = 0
 const ruFile = JSON.parse(readFileSync(path.join(root, 'locales/ru.json'), 'utf8')) as Record<string, string>
@@ -42,6 +44,7 @@ for (const [ru, id, text] of keys) {
     // A Spanish or Catalan line written since (the assistant's step names had no line and showed English) is an improvement, not a change.
     if ((lang === 'es' || lang === 'ca') && was === text && added[lang]?.[id] === now) continue
     if (lang === 'ru' && reworded[id] === now) continue
+    if (moved[id]?.[lang] === now) continue
     if (was !== now) problems.push(`${lang} "${ru}": was "${was}", now "${now}" (key "${id}")`)
   }
 }

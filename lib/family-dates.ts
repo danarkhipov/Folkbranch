@@ -8,7 +8,16 @@ export interface ComingDay { kind: DayKind; personIds: string[]; month: number; 
 
 const DAY = 86_400_000
 const shown = (p: Person) => !p.hidden
-const fullDate = (text: string) => { const d = datesIn(text).find((x) => x.month && x.day); return d ? { year: d.year, month: d.month!, day: d.day! } : null }
+// The same text is read by the coming days, the calendar file and the overview: read it once (the reading builds patterns).
+const fullDates = new Map<string, { year: number; month: number; day: number } | null>()
+const fullDate = (text: string) => {
+  if (fullDates.has(text)) return fullDates.get(text)!
+  const d = datesIn(text).find((x) => x.month && x.day)
+  const out = d ? { year: d.year, month: d.month!, day: d.day! } : null
+  if (fullDates.size > 20_000) fullDates.clear()
+  fullDates.set(text, out)
+  return out
+}
 
 function next(date: { year: number; month: number; day: number }, today: Date) {
   const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())

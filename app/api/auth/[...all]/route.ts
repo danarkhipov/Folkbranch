@@ -8,6 +8,12 @@ const DEMO_OPEN = ['/get-session', '/sign-out', '/ok', '/error']
 const inDemoOpen = (req: Request) => DEMO_OPEN.includes(new URL(req.url).pathname.replace(/^\/api\/auth/, '').replace(/\/$/, ''))
 
 const handler = async (req: Request) => {
+  // The door behind /dev-login is for that route alone: here it does not exist.
+  // It answers as a path the router does not know does: the same status, body and headers.
+  if (new URL(req.url).pathname.replace(/\/+$/, '').endsWith('/family/dev-session')) {
+    const unknown = new URL(req.url); unknown.pathname = '/api/auth/family/no-such-door'
+    return getAuth().handler(new Request(unknown, { method: req.method, headers: req.headers }))
+  }
   if (demoOn() && !inDemoOpen(req)) return Response.json({ error: DEMO_REFUSAL }, { status: 403 })
   const res = await withViewerLang(langOfRequest(req.headers), () => getAuth().handler(req))
   if (!res.ok || !new URL(req.url).pathname.endsWith('/sign-out')) return res

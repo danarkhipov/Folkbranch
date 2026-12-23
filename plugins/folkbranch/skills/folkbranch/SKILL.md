@@ -36,6 +36,10 @@ On a server, use `... | sudo sh -s -- --server`, or over SSH when they name a ma
 
 Update: run the install command again. Everything else: `./folkbranch help`, and `docs/SELF_HOSTING.md` in the repository.
 
+## Using the app afterwards
+
+What the app can do, and how to use each part (people, sources, the genogram, the map and chronicle, review, privacy, import), is in the `folkbranch-use` skill and in the `describe_app` tool over MCP. Read it before changing anything beyond adding people.
+
 ## The first minutes
 
 Once they have named the family and this agent is connected, ask what they already know: names, years, who is whose. Add it with `import_text` so they watch the chart grow in the browser, and it waits for their review. Do not guess what they did not say.

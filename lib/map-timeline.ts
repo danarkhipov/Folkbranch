@@ -8,6 +8,8 @@ import { personName, yearOf, type Graph, type Place } from './types'
 
 /** What kind of event, for its small mark on the map. */
 export type EventKind = 'birth' | 'death' | 'union' | 'move' | 'work' | 'other'
+/** Every kind of event, in the order the layers list them. Here, not in map-layers, so the server can read it without the browser's hooks. */
+export const EVENT_KINDS: EventKind[] = ['birth', 'union', 'move', 'work', 'death', 'other']
 export interface TimedStop {
   lat: number; lon: number; place: string; year: number; date: string; what: string; kind: EventKind
   /** When it is shown: its year, or a share into it when several places fall in one year, so each is seen. */

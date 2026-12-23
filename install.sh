@@ -304,8 +304,15 @@ prepare_server() {
         echo '		}'
         echo '	}'
       fi
-      echo '	encode zstd gzip'
+      # The live streams are Server-Sent Events: not compressed, not held back (docs/SELF_HOSTING.md).
+      echo '	@live path /api/events /api/events/* /api/v1/sync/doc/*'
+      echo '	@compressible not path /api/events /api/events/* /api/v1/sync/doc/*'
+      echo '	encode @compressible zstd gzip'
       echo '	header Strict-Transport-Security "max-age=31536000"'
+      echo "	reverse_proxy @live 127.0.0.1:$(value PORT) {"
+      echo '		flush_interval -1'
+      echo '		header_up X-Real-IP {remote_host}'
+      echo '	}'
       echo "	reverse_proxy 127.0.0.1:$(value PORT) {"
       echo '		header_up X-Real-IP {remote_host}'
       echo '	}'

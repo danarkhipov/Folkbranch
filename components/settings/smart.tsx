@@ -33,8 +33,8 @@ function ModelRow({ v, inUse, only }: { v: Variant; inUse: boolean; only: boolea
             <Button variant="ghost" size="sm" onClick={() => cancelVariant(v.id)}><Square /> {t('Stop')}</Button>
           </div>
         )}
-        {m.status === 'none' && <Button variant="outline" size="sm" onClick={() => downloadVariant(v.id)}><Download /> {t('Download model')}, {variantSize(v.id)} {t('MB')}</Button>}
-        {ready && !only && (inUse ? <span className="flex items-center gap-1 pr-1 text-xs"><Check size={13} /> {t('In use')}</span> : <Button variant="outline" size="sm" onClick={() => choose(v.id)}>{t('Use')}</Button>)}
+        {m.status === 'none' && <Button variant="secondary" size="sm" onClick={() => downloadVariant(v.id)}><Download /> {t('Download model')}, {variantSize(v.id)} {t('MB')}</Button>}
+        {ready && !only && (inUse ? <span className="flex items-center gap-1 pr-1 text-xs"><Check size={13} /> {t('In use')}</span> : <Button variant="secondary" size="sm" onClick={() => choose(v.id)}>{t('Use')}</Button>)}
         {ready && <Button variant="ghost" size="sm" onClick={async () => { if (await ask(t('Remove model: {name}?').replace('{name}', () => t(v.name)), t('Delete'), t('You can download it again.'))) removeVariant(v.id) }}><Trash2 /> {t('Remove model')}, {variantSize(v.id)} {t('MB')}</Button>}
         {m.status === 'unavailable' && <span className="text-xs text-ink-soft">{t('Models can only be downloaded on a secure address (https) or on this computer.')}</span>}
       </div>

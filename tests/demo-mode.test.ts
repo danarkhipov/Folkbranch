@@ -4,6 +4,7 @@ import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import sharp from 'sharp'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import * as providerHttp from '../lib/ai/safe-url'
 import { DEMO_FAMILY } from '../lib/demo-family'
 
 let hdrs = new Headers()
@@ -97,7 +98,6 @@ describe('the session door', () => {
 const REFUSED: [string, string, unknown?][] = [
   ['PUT', 'ai/keys', { service: 'openai', key: 'x' }], ['DELETE', 'ai/keys/openai'],
   ['PUT', 'ai/custom', { name: 'x', baseUrl: 'https://x.test/v1', model: 'm' }], ['DELETE', 'ai/custom/x'],
-  ['POST', 'ai/custom/models', { baseUrl: 'https://x.test/v1' }], ['POST', 'ai/custom/test', { baseUrl: 'https://x.test/v1', model: 'm' }],
   ['PUT', 'assistant/provider', { provider: 'openai', key: 'x' }], ['PATCH', 'assistant/provider', { model: 'x' }], ['DELETE', 'assistant/provider'],
   ['PUT', 'ai-settings', { folkbranch: 'ai-settings', version: 1 }],
   ['POST', 'tokens', { name: 'bot', role: 'editor' }], ['PATCH', 'tokens/x', { trustBulk: true }],
@@ -116,6 +116,26 @@ describe('what a demo copy refuses', () => {
     demo(false)
     const outside = await rest(method, path, body)
     expect(outside.body?.error).not.toBe(REFUSAL)
+  })
+
+  it.each(['models', 'test'])('blocks ai/custom/%s before contacting the provider', async (action) => {
+    const path = `ai/custom/${action}`
+    const body = { baseUrl: 'https://x.test/v1', model: 'm' }
+    const request = vi.spyOn(providerHttp, 'safeFetch').mockImplementation(async () => Response.json({ data: [{ id: 'm' }] }))
+    try {
+      const inDemo = await rest('POST', path, body)
+      expect(inDemo.status).toBe(403)
+      expect(inDemo.body?.error).toBe(REFUSAL)
+      expect(request).not.toHaveBeenCalled()
+
+      demo(false)
+      const outside = await rest('POST', path, body)
+      expect(request).toHaveBeenCalledOnce()
+      expect(outside.status).toBe(200)
+      expect(outside.body).toMatchObject(action === 'models' ? { models: ['m'], listed: true } : { ok: true })
+    } finally {
+      request.mockRestore()
+    }
   })
 
   it('refuses in the functions behind the routes too, so MCP and the assistant meet the same wall', async () => {

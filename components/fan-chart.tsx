@@ -18,7 +18,7 @@ const FILL = { M: '#e4ecec', F: '#f5e7df', U: '#efe9dc' }
 
 /** A person's ancestors in one picture: everyone readable, and each one opens their card. */
 export function FanChart({ rootId, onClose }: { rootId: string; onClose: () => void }) {
-  const { t, graph, focus } = useApp()
+  const { t, graph, focus, dates } = useApp()
   const levels = useMemo(() => fanSlots(rootId, graph, RINGS), [rootId, graph])
   const root = levels[0][0]
   const open = (p: Person) => { onClose(); focus(p.id, { center: true }) }
@@ -36,13 +36,13 @@ export function FanChart({ rootId, onClose }: { rootId: string; onClose: () => v
     const rest = g >= 4 ? '' : words.slice(1).join(' ')
     const size = g >= 5 ? 8.5 : g === 4 ? 9.5 : 11
     return (
-      <g key={`${g}-${i}`} {...(p ? { role: 'button', tabIndex: 0, 'aria-label': `${label(p)} ${lifeYears(p)}`, className: 'cursor-pointer outline-none [&:focus-visible>path]:stroke-[var(--ink)] [&:hover>path]:stroke-[var(--ink)]', onClick: () => open(p), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(p) } } } : {})}>
+      <g key={`${g}-${i}`} {...(p ? { role: 'button', tabIndex: 0, 'aria-label': `${label(p)} ${lifeYears(p, '?', undefined, dates)}`, className: 'cursor-pointer outline-none [&:focus-visible>path]:stroke-[var(--ink)] [&:hover>path]:stroke-[var(--ink)]', onClick: () => open(p), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(p) } } } : {})}>
         <path d={sector(r0, r1, a0, a1)} fill={p ? FILL[p.sex] : 'transparent'} stroke="var(--border)" strokeDasharray={p ? undefined : '3 3'} />
         {p && (
           <text transform={`rotate(${mid} ${SIZE} ${SIZE}) translate(${r} 0) rotate(${flip} ${SIZE} ${SIZE})`} x={SIZE} y={SIZE} textAnchor="middle" fontSize={size} fill="var(--ink)">
             <tspan x={SIZE} dy={rest ? -size * 0.5 : size * 0.1} fontWeight={500}>{first.slice(0, 22)}</tspan>
             {rest && <tspan x={SIZE} dy={size * 1.15} fontWeight={500}>{rest.slice(0, 16)}</tspan>}
-            {g < 4 && !p.hidden && <tspan x={SIZE} dy={size * 1.15} fontSize={size - 1.5} fill="var(--ink-soft)">{lifeYears(p)}</tspan>}
+            {g < 4 && !p.hidden && <tspan x={SIZE} dy={size * 1.15} fontSize={size - 1.5} fill="var(--ink-soft)">{lifeYears(p, '?', undefined, dates)}</tspan>}
           </text>
         )}
       </g>
@@ -50,7 +50,7 @@ export function FanChart({ rootId, onClose }: { rootId: string; onClose: () => v
   }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="flex max-h-[calc(100dvh-32px)] max-w-[min(860px,calc(100vw-16px))] flex-col gap-3 overflow-hidden sm:max-w-[min(860px,calc(100vw-32px))]">
+      <DialogContent className="flex max-h-[calc(100dvh-32px)] max-w-[min(860px,calc(var(--app-w)-16px))] flex-col gap-3 overflow-hidden sm:max-w-[min(860px,calc(var(--app-w)-32px))]">
         <div>
           <DialogTitle className="font-serif text-lg font-medium">{t('Ancestor fan')}{root ? `: ${label(root)}` : ''}</DialogTitle>
           <DialogDescription className="text-sm text-ink-soft">{known ? t('Father\'s side on the left, mother\'s on the right. Press a person to open their card.') : t('This person\'s ancestors are not filled in yet.')}</DialogDescription>
@@ -64,7 +64,7 @@ export function FanChart({ rootId, onClose }: { rootId: string; onClose: () => v
                 <circle cx={SIZE} cy={SIZE} r={CENTER} fill={FILL[root.sex]} stroke="var(--ink)" />
                 <text x={SIZE} y={SIZE} textAnchor="middle" fontSize={12} fill="var(--ink)">
                   {label(root).split(/\s+/).slice(0, 3).map((w, i) => <tspan key={i} x={SIZE} dy={i ? 15 : -8} fontWeight={600}>{w.slice(0, 16)}</tspan>)}
-                  <tspan x={SIZE} dy={15} fontSize={10.5} fill="var(--ink-soft)">{lifeYears(root)}</tspan>
+                  <tspan x={SIZE} dy={15} fontSize={10.5} fill="var(--ink-soft)">{lifeYears(root, '?', undefined, dates)}</tspan>
                 </text>
               </g>
             )}

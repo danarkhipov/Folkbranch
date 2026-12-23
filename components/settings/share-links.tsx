@@ -1,16 +1,19 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Link2, X } from 'lucide-react'
+import { Download, Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyField } from '@/components/ui/copy'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { List, ListRow, Section } from '@/components/ui/section'
 import { Select } from '@/components/ui/select'
-import { api, useApp, useLinkOrigin } from '@/lib/client'
+import { api, useApp, useDates, useLinkOrigin } from '@/lib/client'
 import { useViews } from '@/components/chart-scope'
 import { StoryRequests } from './story-requests'
+import { ActionButton } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
+import { saveBlob } from '@/lib/util/download'
 
 interface Share { id: string; name: string; viewId: string | null; hasPassword: boolean; expiresAt: number | null; opens: number }
 
@@ -29,12 +32,7 @@ function FamilyFile() {
       if (!r.ok) throw new Error(t('Could not prepare the file'))
       const stats = JSON.parse(r.headers.get('X-Family-File') ?? '{}')
       const name = decodeURIComponent(r.headers.get('Content-Disposition')?.split("''")[1] ?? 'family.html')
-      const url = URL.createObjectURL(await r.blob())
-      const a = document.createElement('a')
-      a.href = url
-      a.download = name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 30_000)
+      saveBlob(await r.blob(), name)
       setDone(`${t('People_count')}: ${stats.people}. ${t('Living hidden')}: ${stats.hidden}. ${t('Photos_count')}: ${stats.photos}${stats.photosLeftOut ? `, ${t('did not fit')}: ${stats.photosLeftOut}` : ''}. ${stats.bytes < 1048576 ? `${Math.ceil(stats.bytes / 1024)} ${t('KB')}` : `${(stats.bytes / 1048576).toFixed(1)} ${t('MB')}`}.`)
     } catch (x) {
       setError(String((x as Error).message ?? x))
@@ -53,9 +51,10 @@ function FamilyFile() {
 
 /** Viewing without an account: for a relative who will never sign up. */
 export function ShareLinks() {
-  const { t, lang, confirm: ask } = useApp()
+  const { t, confirm: ask } = useApp()
+  const fmt = useDates()
   const qc = useQueryClient()
-  const { data: links = [] } = useQuery({ queryKey: ['shares'], queryFn: () => api<Share[]>('shares') })
+  const { data: links = [] } = useQuery({ queryKey: qk.shares, queryFn: () => api<Share[]>('shares') })
   const { data: views = [] } = useViews()
   const named = views.filter((v) => v.id !== 'main')
   const [name, setName] = useState('')
@@ -65,8 +64,8 @@ export function ShareLinks() {
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
   const origin = useLinkOrigin()
-  const refresh = () => qc.invalidateQueries({ queryKey: ['shares'] })
-  const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.shares })
+  const date = { format: fmt.moment }
   return (
     <div className="flex min-w-0 flex-col gap-7 text-sm">
       <FamilyFile />
@@ -85,7 +84,7 @@ export function ShareLinks() {
             setError(String((x as Error).message ?? x))
           }
         }}>
-          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
             <Field label={t('Who it is for')}><Input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label={t('What the link shows')}><Select aria-label={t('What the link shows')} value={viewId} onChange={setViewId} options={[{ value: '', label: t('The whole family') }, ...named.map((v) => ({ value: v.id, label: v.name }))]} /></Field>
             <Field label={t('Lasts')}><Select aria-label={t('Lasts')} value={days} onChange={setDays} options={[{ value: '7', label: t('7 days') }, { value: '30', label: t('30 days') }, { value: '90', label: t('90 days') }, { value: '', label: t('Until I close it') }]} /></Field>
@@ -99,7 +98,7 @@ export function ShareLinks() {
       <Section title={t('Open links')}>
         {!links.length && <p className="text-xs text-ink-soft">{t('None yet.')}</p>}
         <List>
-          {links.map((l) => <ListRow key={l.id} title={l.name} meta={[l.viewId ? (named.find((v) => v.id === l.viewId)?.name ?? '') : t('The whole family'), l.hasPassword && t('with a password'), l.expiresAt ? t('before {date}').replace('{date}', date.format(l.expiresAt)) : t('Until I close it'), `${t('opened')}: ${l.opens}`].filter(Boolean).join(' · ')} actions={<Button size="sm" variant="danger" onClick={async () => { if (await ask(t('Close the link: {name}?').replace('{name}', () => l.name), t('Close the link'))) { await api(`shares/${l.id}`, { method: 'DELETE' }); refresh() } }}><X /> {t('Close the link')}</Button>} />)}
+          {links.map((l) => <ListRow key={l.id} title={l.name} meta={[l.viewId ? (named.find((v) => v.id === l.viewId)?.name ?? '') : t('The whole family'), l.hasPassword && t('with a password'), l.expiresAt ? t('before {date}').replace('{date}', date.format(l.expiresAt)) : t('Until I close it'), `${t('opened')}: ${l.opens}`].filter(Boolean).join(' · ')} actions={<ActionButton action="revoke" size="sm" variant="danger" onClick={async () => { if (await ask(t('Close the link: {name}?').replace('{name}', () => l.name), t('Close the link'))) { await api(`shares/${l.id}`, { method: 'DELETE' }); refresh() } }}>{t('Close the link')}</ActionButton>} />)}
         </List>
       </Section>
     </div>

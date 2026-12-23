@@ -1,11 +1,29 @@
 // The history says what happened in words, including for entries written before it learned to.
 import { describe, expect, it } from 'vitest'
-import { changeDetails, readableSummary } from '../lib/ops/history-text'
+import { changeDetails, changeKind, readableSummary } from '../lib/ops/history-text'
 
 const names = (id: string) => ({ a: 'Анна', b: 'Борис' })[id] ?? 'Без названия'
 const relation = { table: 'parentChild', id: 'r', before: { parentId: 'a', childId: 'b', kind: 'birth', certainty: 'family' }, after: { parentId: 'a', childId: 'b', kind: 'adopted', certainty: 'documented' } }
 
 describe('the history in words', () => {
+  it('names a chronicle entry by its title or its dates, never by its stored key', () => {
+    const row = (title: unknown) => ({ table: 'chronicle', id: 'c', before: null, after: { key: 'mill-fire', title: JSON.stringify(title), dateFrom: '1911', dateTo: '1912' } })
+    expect(readableSummary('Chronicle: mill-fire', [row({ ru: 'Пожар на мельнице', en: 'Mill fire' })], names)).toBe('Хроника: Пожар на мельнице')
+    expect(readableSummary('Chronicle: mill-fire', [row({})], names)).toBe('Хроника: 1911–1912')
+    expect(readableSummary('Chronicle: mill-fire', [], names)).toBe('Хроника: mill-fire')
+    const gone = { table: 'chronicle', id: 'c', before: { key: 'mill-fire', title: JSON.stringify({ ru: 'Пожар на мельнице' }) }, after: null }
+    expect(readableSummary('Delete chronicle: mill-fire', [gone], names)).toBe('Удалить: Хроника «Пожар на мельнице»')
+  })
+
+  it('says which way a relationship line runs in the reader\'s words, never as the stored word', () => {
+    const tie = (direction: string) => ({ table: 'ties', id: 't', before: { aId: 'a', bId: 'b', kind: 'love', direction }, after: null })
+    const both = changeDetails([{ ...tie('mutual'), before: null, after: tie('mutual').before }], names)
+    expect(both).toContainEqual({ label: 'Направление', before: null, after: 'В обе стороны' })
+    const way = changeDetails([{ ...tie('forward'), before: null, after: tie('forward').before }], names)
+    expect(way.find((d) => d.label === 'Направление')!.after).toBe('От: Анна, к: Борис')
+    expect(JSON.stringify([both, way])).not.toMatch(/mutual|forward|Both ways/)
+  })
+
   it('names the people in a changed relation instead of showing raw values', () => {
     expect(readableSummary('Связь: adopted, documented', [relation], names)).toBe('Изменено родство: Анна — Борис')
     expect(readableSummary('Связь: ?', [relation], names)).toBe('Изменено родство: Анна — Борис')
@@ -33,5 +51,46 @@ describe('the history in words', () => {
     expect(details.find((d) => d.label === 'Место рождения')!.before!.length).toBeLessThanOrEqual(61)
     expect(details.find((d) => d.label === 'Факты')).toEqual({ label: 'Факты', before: null, after: null })
     expect(changeDetails([relation])[0]).toEqual({ label: 'Родство', before: 'родной, со слов семьи', after: 'приёмный, по документу' })
+  })
+})
+
+describe('a relationship line in the details', () => {
+  const tie = (before: Record<string, unknown> | null, after: Record<string, unknown> | null) => ({ table: 'ties', id: 't', before, after })
+
+  it('keeps only what the first line does not say: no names, no kind, the way in words, the note last', () => {
+    const d = changeDetails([tie(null, { aId: 'a', bId: 'b', kind: 'conflict', direction: 'mutual', dateFrom: '1917', note: 'Спорили о наследстве мастерской' })], names)
+    expect(d).toEqual([{ label: 'Направление', before: null, after: 'В обе стороны' }, { label: 'Годы', before: null, after: expect.stringContaining('1917') }, { label: 'Заметка', before: null, after: 'Спорили о наследстве мастерской' }])
+    const forward = changeDetails([tie(null, { aId: 'a', bId: 'b', kind: 'conflict', direction: 'forward' })], names)
+    expect(forward).toEqual([{ label: 'Направление', before: null, after: 'От: Анна, к: Борис' }])
+    expect(JSON.stringify([d, forward])).not.toMatch(/[→↔]/)
+  })
+
+  it('shows a changed line as the field before and after', () => {
+    expect(changeDetails([tie({ aId: 'a', bId: 'b', kind: 'conflict', note: 'старое' }, { aId: 'a', bId: 'b', kind: 'conflict', note: 'новое' })], names)).toEqual([{ label: 'Заметка', before: 'старое', after: 'новое' }])
+  })
+})
+
+describe('what an entry was about, for its icon', () => {
+  const person = (before: Record<string, unknown> | null, after: Record<string, unknown> | null, id = 'p') => ({ table: 'persons', id, before, after })
+
+  it('a person who came or went outweighs the links and pages that went with them', () => {
+    expect(changeKind([person(null, { givenName: 'Анна' }), { table: 'parentChild', id: 'r', before: null, after: { parentId: 'a', childId: 'p' } }])).toBe('person-added')
+    expect(changeKind([{ table: 'pages', id: 'g', before: { title: 'x' }, after: null }, person({ givenName: 'Анна' }, null)])).toBe('person-removed')
+    expect(changeKind([person(null, { givenName: 'Анна' }), person(null, { givenName: 'Борис' }, 'q')])).toBe('people')
+  })
+
+  it('tells an edited card from one whose markers alone changed, and several cards from one', () => {
+    expect(changeKind([person({ birthDate: '1900', markers: '[]' }, { birthDate: '1901', markers: '[]' })])).toBe('person')
+    expect(changeKind([person({ birthDate: '1900', markers: '[]' }, { birthDate: '1900', markers: '[{"kind":"twin"}]' })])).toBe('marker')
+    expect(changeKind([person({ surname: 'А' }, { surname: 'Б' }), person({ surname: 'А' }, { surname: 'Б' }, 'q')])).toBe('people')
+  })
+
+  it('names the rest by the table it touched, the card first when it is among them', () => {
+    expect(changeKind([relation])).toBe('relation')
+    expect(changeKind([{ table: 'mediaTags', id: 't', before: null, after: { personId: 'a' } }])).toBe('photo')
+    expect(changeKind([{ table: 'chronicle', id: 'c', before: { text: 'А' }, after: { text: 'Б' } }, person({ givenName: 'А' }, { givenName: 'Б' })])).toBe('person')
+    expect(changeKind([{ table: 'places', id: 'x', before: null, after: { name: 'Тула' } }])).toBe('place')
+    expect(changeKind([{ table: 'something new', id: 'x', before: null, after: {} }])).toBe('other')
+    expect(changeKind([])).toBe('other')
   })
 })

@@ -210,3 +210,83 @@ describe('what will not come across', () => {
     expect(g.persons[1].media).toEqual([{ file: 'scans\\wedding.jpg', title: 'Свадьба' }])
   })
 })
+
+describe('relationship lines in GEDCOM', () => {
+  const person = (id: string, givenName: string, living = false) => ({ id, givenName, surname: 'Вереск', patronymic: '', maidenName: '', otherNames: '', sex: 'F', living, birthDate: '', birthPlace: '', deathDate: '', deathPlace: '', tags: [], facts: [], sources: [] })
+  const tie = { id: 't1', aId: 'a', bId: 'b', kind: 'care', direction: 'forward', from: '1930', to: '1945', note: 'Кормила\nи лечила', source: 'Письма', certainty: 'family', visibility: 'readers' }
+
+  it('writes a tie as _GENOTIE on the first person, pointing at the second, and reads it back the same', () => {
+    const out = writeGedcom({ persons: [person('a', 'Анна'), person('b', 'Вера')], parentChild: [], unions: [], ties: [tie] } as never, { hideLiving: false, source: 'T' })
+    expect(out).toContain('1 _GENOTIE Уход\n2 TYPE care\n2 _WITH @I2@\n2 _DIR FORWARD\n2 DATE FROM 1930 TO 1945\n2 NOTE Кормила\n3 CONT и лечила\n2 SOUR Письма\n2 _CERT family\n2 _VIS readers')
+    const [a, b] = parseGedcom(out).persons
+    expect(a.ties).toEqual([{ kind: 'care', label: 'Уход', with: '@I2@', direction: 'forward', note: 'Кормила\nи лечила', from: '1930', to: '1945', source: 'Письма', certainty: 'family', visibility: 'readers' }])
+    expect(b.ties ?? []).toEqual([])
+  })
+  it('leaves out a tie to a living person when the living are hidden', () => {
+    const out = writeGedcom({ persons: [person('a', 'Анна'), person('b', 'Вера', true)], parentChild: [], unions: [], ties: [tie] } as never, { hideLiving: true, source: 'T' })
+    expect(out).not.toContain('_GENOTIE')
+  })
+})
+
+describe('relationship lines through an import and an export', () => {
+  const owner = { userId: 'o', name: 'Owner', role: 'owner', personId: null } as const
+  const file = (...lines: string[]) => ['0 HEAD', '1 GEDC', '2 VERS 5.5.1', ...lines, '0 TRLR'].join('\n')
+
+  it('takes a known kind as it is, an unknown one as `other` with its name in the note, and drops a tie to nobody', async () => {
+    const gedcom = await import('../lib/ops/gedcom')
+    const people = await import('../lib/ops/people')
+    const result = gedcom.importGedcom(owner, file(
+      '0 @I1@ INDI', '1 NAME Ольга /Сосновая/', '1 DEAT Y',
+      '1 _GENOTIE Конфликт', '2 TYPE conflict', '2 _WITH @I2@', '2 DATE FROM 1950',
+      '1 _GENOTIE Кумовство', '2 TYPE elsewhere-kin', '2 _WITH @I2@', '2 NOTE Крестили детей друг друга',
+      '1 _GENOTIE Дружба', '2 TYPE friendship', '2 _WITH @I9@',
+      '0 @I2@ INDI', '1 NAME Пелагея /Сосновая/', '1 DEAT Y',
+    ))
+    expect(result).toMatchObject({ droppedTies: 1 })
+    const g = people.getGraph(owner)
+    const olga = g.persons.find((p) => p.givenName === 'Ольга' && p.surname === 'Сосновая')!
+    const mine = (g.ties ?? []).filter((t) => t.aId === olga.id || t.bId === olga.id)
+    expect(mine.map((t) => [t.kind, t.from ?? '', t.note ?? ''])).toEqual(expect.arrayContaining([['conflict', '1950', ''], ['other', '', 'Кумовство: Крестили детей друг друга']]))
+    expect(mine).toHaveLength(2)
+  })
+  it('keeps sensitive ties and ties to the living out of a file with the living hidden', async () => {
+    const gedcom = await import('../lib/ops/gedcom')
+    const people = await import('../lib/ops/people')
+    const ties = await import('../lib/ops/ties')
+    const a = people.createPerson(owner, { givenName: 'Ефросинья', surname: 'Ольхова', deathDate: '1950', living: false }).id
+    const b = people.createPerson(owner, { givenName: 'Таисия', surname: 'Ольхова', deathDate: '1960', living: false }).id
+    const c = people.createPerson(owner, { givenName: 'Злата', surname: 'Ольхова', birthDate: '1995' }).id
+    ties.addTie(owner, { aId: a, bId: b, kind: 'rivalry' })
+    ties.addTie(owner, { aId: a, bId: b, kind: 'neglect' })
+    ties.addTie(owner, { aId: a, bId: c, kind: 'friendship' })
+    const types = (text: string) => [...text.matchAll(/_GENOTIE .*\n2 TYPE (\S+)/g)].map((m) => m[1])
+    expect(types(gedcom.exportGedcom(owner, false))).toEqual(expect.arrayContaining(['rivalry', 'neglect', 'friendship']))
+    const shared = types(gedcom.exportGedcom(owner, true))
+    expect(shared).toContain('rivalry')
+    expect(shared).not.toContain('neglect')
+    expect(shared).not.toContain('friendship')
+  })
+})
+
+describe('a file with the living left out and their marriages', () => {
+  const p = (id: string, givenName: string, living: boolean) => ({ facts: [], sources: [], id, givenName, surname: 'Тестов', maidenName: '', sex: 'M', birthDate: '', birthPlace: '', deathDate: living ? '' : '1950', deathPlace: '', living, markers: [] })
+  const graph = {
+    persons: [p('a', 'Живой', true), p('b', 'Живая', true), p('c', 'Умерший', false), p('d', 'Умершая', false)],
+    parentChild: [],
+    unions: [
+      { id: 'u1', aId: 'a', bId: 'b', kind: 'marriage', startDate: '2011-06-04', endDate: '2019', endKind: 'divorced', place: 'Тайноград', certainty: 'family' },
+      { id: 'u2', aId: 'c', bId: 'd', kind: 'marriage', startDate: '1920-05-01', endDate: '', place: 'Видимово', certainty: 'family' },
+    ],
+  } as unknown as Graph
+  it('keeps the date and place of the marriage of the dead, and nothing of a living couple’s', () => {
+    const hidden = writeGedcom(graph, { hideLiving: true, source: 't' })
+    expect(hidden).toContain('Видимово')
+    expect(hidden).toContain('1920')
+    expect(hidden).not.toContain('Тайноград')
+    expect(hidden).not.toContain('2011')
+    expect(hidden).not.toContain('2019')
+    const open = writeGedcom(graph, { hideLiving: false, source: 't' })
+    expect(open).toContain('Тайноград')
+    expect(open).toContain('2011')
+  })
+})

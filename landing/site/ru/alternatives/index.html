@@ -8,13 +8,16 @@
 <link rel="canonical" href="https://folkbranch.com/ru/alternatives/">
 <link rel="alternate" hreflang="en" href="https://folkbranch.com/alternatives/">
 <link rel="alternate" hreflang="ru" href="https://folkbranch.com/ru/alternatives/">
+<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/alternatives/">
 <link rel="alternate" hreflang="x-default" href="https://folkbranch.com/alternatives/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#211c18">
 <meta name="color-scheme" content="only light">
-<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-120.png" type="image/png" sizes="120x120">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/literata-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/literata-cyrillic-wght-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/golos-text-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Folkbranch">
@@ -26,264 +29,74 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Folkbranch: семейное дерево с фотографиями и страницей человека">
-<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Альтернатива Ancestry, MyHeritage, Gramps и webtrees">
 <meta name="twitter:description" content="Сравнение Folkbranch с Ancestry, MyHeritage, Gramps Web и webtrees: где хранится дерево, как заходят родные, что делает ИИ и что у каждого получается лучше.">
 <meta name="twitter:image" content="https://folkbranch.com/assets/social-preview.png">
 <meta name="twitter:image:alt" content="Folkbranch: семейное дерево с фотографиями и страницей человека">
-<style>@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
-@font-face{font-family:'Literata';font-style:normal;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-latin-wght-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
-@font-face{font-family:'Literata';font-style:italic;font-weight:200 900;font-display:swap;src:url(/assets/fonts/literata-cyrillic-wght-italic.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/golos-text-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2199,U+2212}
-@font-face{font-family:'Golos Text';font-style:normal;font-weight:400 900;font-display:swap;src:url(/assets/fonts/golos-text-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-:root{color-scheme:only light;--paper:#f6f1e7;--card:#fffcf6;--ink:#2b2118;--soft:#5d5042;--line:#dfd4c0;--accent:#9a4727;--accent-d:#823a1e;--well:#2b2118;--wellink:#f6f1e7;--maxw:1160px}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif}
-img{max-width:100%;height:auto;display:block}
-a{color:var(--accent-d);text-underline-offset:3px}a:hover{color:var(--ink)}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-h1,h2,h3{font-family:'Literata',Georgia,serif;font-weight:600;color:var(--ink);margin:0;overflow-wrap:break-word;hyphens:manual}
-h1{font-size:32px;line-height:1.14;letter-spacing:-.01em}
-h2{font-size:32px;line-height:1.15}
-h3{font-size:20px;line-height:1.3}
-p{margin:0}
-.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
-.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--paper);padding:0 16px;min-height:44px;line-height:44px;border-radius:8px;z-index:10}
-.skip:focus{left:12px}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:var(--maxw);margin:0 auto;padding:6px 8px 6px 20px;min-height:64px}
-.brand{display:flex;align-items:center;gap:10px;min-height:44px;font:600 22px 'Literata',Georgia,serif;color:var(--ink);text-decoration:none}
-.brand img{width:32px;height:32px}
-.nav{display:none}
-.nav a,.langlink,.ghlink{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);text-decoration:none;font-weight:500;border-radius:8px}
-.nav a:hover,.langlink:hover,.ghlink:hover{background:#ece4d3;color:var(--ink)}
-.topright{display:flex;align-items:center;gap:2px}
-.ghlink{display:none}
-section{padding:28px 0}
-.hero{padding:16px 0 28px}
-.hero .sub{font-size:18px;color:var(--soft);margin-top:14px;max-width:34em}
-.cta{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px;max-width:420px}
-.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px 14px;border-radius:10px;font:600 17px/1.2 'Golos Text',system-ui,sans-serif;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;white-space:nowrap}
-.btn:hover{background:#ece4d3;color:var(--ink)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fffdf8}
-.btn.primary:hover{background:var(--accent-d);border-color:var(--accent-d);color:#fffdf8}
-.note{margin-top:14px;color:var(--soft);font-size:16px}
-.shot{margin:26px 0 0}
-.shot picture,.shot img{width:100%}
-.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 1px 2px rgba(43,33,24,.06)}
-figcaption{font-size:14.5px;color:var(--soft);margin-top:8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.kicker{color:var(--soft);margin-top:10px;max-width:40em}
-/* install */
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 12px}
-.tabs button{min-height:48px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:600 16px 'Golos Text',system-ui,sans-serif;cursor:pointer;padding:0 10px}
-.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
-.panel>p{margin:0 0 12px}
-.panel>p+p.small,.small{font-size:16px;color:var(--soft)}
-.js .panel[hidden]{display:none}
-html:not(.js) .panel{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
-html:not(.js) .tabs{display:none}
-.well{display:flex;flex-direction:column;gap:10px;background:var(--well);color:var(--wellink);border-radius:12px;padding:14px;margin:0 0 12px}
-.well code{display:block;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--wellink)}
-.copy{min-height:44px;border-radius:8px;border:2px solid #f6f1e7;background:transparent;color:#f6f1e7;font:600 16px 'Golos Text',system-ui,sans-serif;padding:0 16px;cursor:pointer}
-.copy:hover{background:#f6f1e7;color:var(--ink)}
-.copy.done{background:#f6f1e7;color:var(--ink)}
-.after{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
-.after li{padding-left:28px;position:relative}
-.after li::before{content:'';position:absolute;left:4px;top:.7em;width:10px;height:10px;border-radius:50%;background:var(--accent)}
-.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:14px}
-.links a{display:inline-flex;align-items:center;min-height:44px}
-.ai{margin-top:14px;border-top:1px solid var(--line)}
-.ai summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:6px 0;font:600 17px/1.35 'Golos Text',system-ui,sans-serif;list-style:none}
-.ai summary::-webkit-details-marker{display:none}
-.ai summary::after{content:'+';font-size:26px;line-height:1;color:var(--accent);flex:none;width:24px;text-align:center}
-.ai[open] summary::after{content:'\2212'}
-.ai p{font-size:16px;color:var(--soft);margin-bottom:10px}
-/* steps */
-.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:22px}
-.step{display:flex;flex-direction:column;gap:10px}
-.step .num{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 17px 'Golos Text',sans-serif}
-.step h3{margin-top:2px}
-.step p{color:var(--soft);font-size:17px}
-.step .frame{align-self:flex-start}
-.step .frame{width:100%;max-width:290px}
-.step .frame img{width:100%}
-/* facts */
-.facts{display:grid;gap:0;margin:24px 0 0;padding:0}
-.facts div{padding:8px 0;border-top:1px solid var(--line)}
-.facts dt{font-weight:600}
-.facts dd{margin:2px 0 0;color:var(--soft)}
-/* compare */
-.cmp{width:100%;border-collapse:collapse;margin-top:22px}
-.cmp thead{display:none}
-.cmp tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
-.cmp th[scope=row]{display:block;text-align:left;font:600 18px 'Literata',Georgia,serif;margin-bottom:6px}
-.cmp td{display:block;padding:2px 0;color:var(--soft)}
-.cmp td::before{content:attr(data-label) ': ';font-weight:600;color:var(--ink)}
-.cmp td:first-of-type{color:var(--ink)}
-.foot-note{font-size:16px;color:var(--soft);margin-top:14px}
-/* limits */
-.limits{margin:22px 0 0;padding:0 0 0 22px;display:grid;gap:10px}
-.limits li::marker{color:var(--accent)}
-/* faq */
-.faq{margin-top:22px;border-top:1px solid var(--line)}
-.faq details{border-bottom:1px solid var(--line)}
-.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:10px 2px;font:600 18px/1.35 'Golos Text',system-ui,sans-serif}
-.faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';font-size:26px;line-height:1;color:var(--accent);flex:none;width:24px;text-align:center}
-.faq details[open] summary::after{content:'\2212'}
-.faq details p{padding:0 2px 16px;color:var(--soft);max-width:44em}
-.closing{text-align:left}
-footer{border-top:1px solid var(--line);padding:22px 0 36px;font-size:15px;color:var(--soft)}
-footer .wrap{display:flex;flex-direction:column;gap:6px}
-footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px 0 0;margin-right:8px}
-footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}
-.fline{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
-@media (max-width:359px){.tabs{grid-template-columns:1fr}}
-@media (min-width:760px){
- body{font-size:19px}
- h1{font-size:56px}
- h2{font-size:48px}
- h3{font-size:22px}
- .wrap{padding:0 32px}
- header.top{padding:8px 24px 8px 32px;min-height:72px}
- section{padding:72px 0}
- .hero{padding:40px 0 72px}
- .nav{display:flex}
- .ghlink{display:inline-flex}
- .tabs{grid-template-columns:repeat(4,auto);justify-content:start}
- .tabs button{padding:0 22px}
- .cta{grid-template-columns:auto auto;max-width:none;justify-content:start;margin-top:22px}
- .btn{padding:6px 28px;font-size:18px;min-width:210px;white-space:nowrap}
- html[lang=ru] h1{font-size:50px}
- .well{flex-direction:row;align-items:center;justify-content:space-between;padding:16px 18px}
- .well code{font-size:16px}
- .copy{flex:none}
- .cmp thead{display:table-header-group}
- .cmp,.cmp tbody{display:table;border-spacing:0}
- .cmp tbody{display:table-row-group}
- .cmp tr{display:table-row;background:none;border:0;padding:0;margin:0}
- .cmp th,.cmp td{display:table-cell;text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:16px 18px 16px 0;font-size:17px}
- .cmp thead th{border-top:0;font:600 17px 'Golos Text',sans-serif;padding-bottom:10px}
- .cmp th[scope=row]{display:table-cell;font-size:18px;width:19%;margin:0}
- .cmp td::before{content:none}
- .cmp tbody td:first-of-type{background:rgba(154,71,39,.07);padding-left:14px}
- .cmp thead th:nth-child(2){padding-left:14px;background:rgba(154,71,39,.07)}
- .facts{grid-template-columns:1fr 1fr;gap:0 48px}
- .steps{grid-template-columns:1fr 1fr;gap:44px 48px}
- .step .frame{max-width:343px}
-}
-@media (min-width:980px){
- .hero .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:48px;align-items:center}
- .shot{margin:0}
- .hero .sub{font-size:21px}
-}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-
-.doc{max-width:820px;margin:0 auto;padding:8px 20px 72px}
-.doc .crumbs ol{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:0 8px;font-size:15px;color:var(--soft)}
-.doc .crumbs li{display:inline-flex;align-items:center;min-height:44px;margin:0}
-.crumbs li+li::before{content:"\203A";margin-right:8px;color:var(--soft)}
-.crumbs a{color:var(--soft);display:inline-flex;align-items:center;min-height:44px;min-width:44px}
-.kicker{margin:0 0 10px;font:italic 400 18px 'Literata',Georgia,serif;color:var(--accent-d)}
-.doc h1{margin:0 0 18px;font-size:34px;line-height:1.14;letter-spacing:-.01em}
-.lead{margin:0 0 12px;font-size:19px;line-height:1.55;color:var(--soft)}
-.doc h2{margin:44px 0 12px;padding-top:28px;border-top:1px solid var(--line);font-size:28px;line-height:1.2}
-.doc h3{margin:24px 0 6px;font-size:20px;line-height:1.3}
-.doc p,.doc li{color:var(--ink)}
-.doc p{margin:0 0 14px}
-.doc ul,.doc ol{margin:0 0 16px;padding-left:1.3em}
-.doc li{margin:6px 0}
-.doc li::marker{color:var(--accent)}
-.doc strong{font-weight:600}
-.doc pre{margin:12px 0 18px;padding:14px 16px;background:var(--well);border-radius:12px;color:var(--wellink);font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.doc :not(pre)>code{padding:1px 6px;background:#ece4d3;border-radius:6px;font-size:.88em;overflow-wrap:anywhere}
-.doc .note{margin:0 0 16px;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 12px 12px 0}
-.doc .note p{margin:0}
-.t{width:100%;margin:16px 0;border-collapse:collapse;font-size:16px;line-height:1.45}
-.t th,.t td{padding:10px 12px 10px 0;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
-.t thead th{border-top:0;font:600 16px 'Literata',Georgia,serif;color:var(--accent-d)}
-.t tbody th{width:20%;font-weight:600}
-@media (max-width:720px){
-.t,.t tbody,.t tr,.t tbody th,.t td{display:block;width:auto}
-.t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.t tr{padding:10px 0;border-top:1px solid var(--line)}
-.t tbody th,.t td{padding:3px 0;border:0}
-.t td::before{content:attr(data-label) ": ";font-weight:600}
-.doc h2{margin-top:36px;padding-top:24px}
-}
-.faq h3{margin-top:20px}
-.more{margin:44px 0 0;padding:20px 20px 6px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-.more h2{margin:0 0 10px;padding:0;border:0;font-size:24px}
-.more ul{list-style:none;padding:0}
-.more li{margin:10px 0}
-.more li span{display:block;color:var(--soft);font-size:16px}
-.more li a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
-@media (min-width:760px){.doc{padding:16px 32px 96px}.doc h1{font-size:48px}.doc h2{font-size:34px}.lead{font-size:21px}}
-</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.9.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "WebPage", "@id": "https://folkbranch.com/ru/alternatives/#webpage", "url": "https://folkbranch.com/ru/alternatives/", "name": "Альтернатива Ancestry, MyHeritage, Gramps и webtrees", "headline": "Folkbranch и другие программы для семейного древа: сравнение", "description": "Сравнение Folkbranch с Ancestry, MyHeritage, Gramps Web и webtrees: где хранится дерево, как заходят родные, что делает ИИ и что у каждого получается лучше.", "inLanguage": "ru", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/social-preview.png", "breadcrumb": {"@id": "https://folkbranch.com/ru/alternatives/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-01"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/ru/alternatives/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://folkbranch.com/ru/"}, {"@type": "ListItem", "position": 2, "name": "Сравнение", "item": "https://folkbranch.com/ru/alternatives/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/ru/alternatives/#faq", "mainEntity": [{"@type": "Question", "name": "Есть ли бесплатная альтернатива Ancestry и MyHeritage?", "acceptedAnswer": {"@type": "Answer", "text": "Folkbranch бесплатный, с открытым кодом (AGPL-3.0): это программа, чтобы вести свой семейный архив на своём компьютере или сервере. Базы записей и ДНК-тестов больших сервисов она не заменяет: ни того ни другого в ней нет. Многие ищут предков на большом сервисе, выгружают GEDCOM и хранят семейный архив в Folkbranch."}}, {"@type": "Question", "name": "Что выбрать: Folkbranch или Gramps Web?", "acceptedAnswer": {"@type": "Answer", "text": "Gramps Web подойдёт, если вы работаете в Gramps Desktop, вам нужны ДНК или много видов отчётов, либо вы хотите, чтобы его разместил кто-то другой. Folkbranch — если архив нужен семье: он ставится одной командой на небольшую машину, а родные заходят с телефона без паролей."}}, {"@type": "Question", "name": "Что выбрать: Folkbranch или webtrees?", "acceptedAnswer": {"@type": "Answer", "text": "webtrees подойдёт, если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков. Folkbranch — если нужен один закрытый архив, куда родные по ссылке добавляют рассказы."}}, {"@type": "Question", "name": "Можно ли перенести дерево из одной программы в другую?", "acceptedAnswer": {"@type": "Answer", "text": "Да, если программа выгружает GEDCOM. Folkbranch читает GEDCOM 5.5.1 и 7.0 и файлы Gramps, а выгружает GEDCOM 5.5.1, так что уйти оттуда тоже можно."}}]}]}</script>
-</head>
+<link rel="stylesheet" href="/assets/guides.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://folkbranch.com/#software", "name": "Folkbranch", "url": "https://folkbranch.com/", "applicationCategory": "LifestyleApplication", "operatingSystem": "macOS, Linux, Windows", "softwareVersion": "1.11.0", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "WebPage", "@id": "https://folkbranch.com/ru/alternatives/#webpage", "url": "https://folkbranch.com/ru/alternatives/", "name": "Альтернатива Ancestry, MyHeritage, Gramps и webtrees", "headline": "Folkbranch и другие программы для семейного древа: сравнение", "description": "Сравнение Folkbranch с Ancestry, MyHeritage, Gramps Web и webtrees: где хранится дерево, как заходят родные, что делает ИИ и что у каждого получается лучше.", "inLanguage": "ru", "isPartOf": {"@id": "https://folkbranch.com/#website"}, "about": {"@id": "https://folkbranch.com/#software"}, "publisher": {"@id": "https://folkbranch.com/#org"}, "image": "https://folkbranch.com/assets/social-preview.png", "breadcrumb": {"@id": "https://folkbranch.com/ru/alternatives/#breadcrumb"}, "datePublished": "2026-12-01", "dateModified": "2026-12-12"}, {"@type": "BreadcrumbList", "@id": "https://folkbranch.com/ru/alternatives/#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://folkbranch.com/ru/"}, {"@type": "ListItem", "position": 2, "name": "Сравнение", "item": "https://folkbranch.com/ru/alternatives/"}]}, {"@type": "FAQPage", "@id": "https://folkbranch.com/ru/alternatives/#faq", "mainEntity": [{"@type": "Question", "name": "Есть ли бесплатная альтернатива Ancestry и MyHeritage?", "acceptedAnswer": {"@type": "Answer", "text": "Folkbranch бесплатный, с открытым кодом (AGPL-3.0): это программа, чтобы вести свой семейный архив на своём компьютере или сервере. Базы записей и ДНК-тестов больших сервисов она не заменяет: ни того ни другого в ней нет. Многие ищут предков на большом сервисе, выгружают GEDCOM и хранят семейный архив в Folkbranch."}}, {"@type": "Question", "name": "Что выбрать: Folkbranch или Gramps Web?", "acceptedAnswer": {"@type": "Answer", "text": "Gramps Web подойдёт, если вы работаете в Gramps Desktop, вам нужны ДНК или много видов отчётов, либо вы хотите, чтобы его разместил кто-то другой. В Folkbranch вы храните древо у себя, а родные открывают его по гостевой ссылке без регистрации."}}, {"@type": "Question", "name": "Что выбрать: Folkbranch или webtrees?", "acceptedAnswer": {"@type": "Answer", "text": "webtrees подойдёт, если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков. Folkbranch — если нужен один закрытый архив, куда родные по ссылке добавляют рассказы."}}, {"@type": "Question", "name": "Можно ли перенести древо из одной программы в другую?", "acceptedAnswer": {"@type": "Answer", "text": "Да, если программа выгружает GEDCOM. Folkbranch читает GEDCOM 5.5.1 и 7.0 и файлы Gramps, а выгружает GEDCOM 5.5.1, так что при желании древо можно забрать обратно."}}]}]}</script>
+<link rel="stylesheet" href="/assets/ui-kit.css?v=2632a29655" data-directory><link rel="stylesheet" href="/assets/site-menu.css?v=d0c9fbb1bd" data-directory></head>
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
 <header class="top">
-<a class="brand" href="/ru/" aria-label="Folkbranch"><img src="/assets/logo.svg" width="32" height="32" alt="">Folkbranch</a>
+<a class="brand" href="/ru/" aria-label="Folkbranch"><img src="/assets/family/logo-dark.d5bcef999a.svg" width="32" height="32" alt="">Folkbranch</a>
 <nav class="nav" aria-label="Разделы"><a href="/ru/alternatives/">Сравнение</a><a href="/ru/gedcom/">GEDCOM</a><a href="/ru/privacy/">Приватность</a><a href="/ru/install/">Установить</a></nav>
-<div class="topright"><a class="ghlink" href="https://github.com/danarkhipov/folkbranch">GitHub</a><a class="langlink" href="/alternatives/" hreflang="en" lang="en" aria-label="In English">EN</a></div>
+<div class="topright"><a class="install-direct" href="/ru/install/">Установить</a><details class="directory"><summary><span class="t-wide">Руководства</span><span class="t-narrow">Меню</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="i-menu" d="M3 5h14M3 10h14M3 15h14"/><path class="i-down" d="M5 7.5l5 5 5-5"/><path class="i-close" d="M5 5l10 10M15 5L5 15"/></svg></summary><div class="directory-panel"><div class="directory-links"><div role="group" aria-label="Возможности"><b aria-hidden="true">Возможности</b><a href="/ru/stories/">Рассказы родных</a><a href="/ru/map/">Карта семьи</a><a href="/ru/genogram/">Генограмма</a><a href="/ru/mcp/">Агенты и MCP</a></div><div role="group" aria-label="Установка и данные"><b aria-hidden="true">Установка и данные</b><a href="/ru/install/">Установка</a><a href="/ru/gedcom/">Перенос древа</a><a href="/ru/privacy/">Приватность</a></div><div role="group" aria-label="О проекте"><b aria-hidden="true">О проекте</b><a href="/ru/">Главная</a><a href="/ru/alternatives/" aria-current="page">Сравнение</a><a href="/ru/changelog/">Что нового</a></div></div></div></details><a class="git-direct" href="https://github.com/danarkhipov/folkbranch" aria-label="GitHub"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path id="fb-gh" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"></path></svg><span>GitHub</span></a><details class="locale"><summary aria-label="Язык, русский">RU</summary><div><a href="/alternatives/" hreflang="en" lang="en">English</a><a href="/es/alternatives/" hreflang="es" lang="es">Español</a><a href="/ru/alternatives/" hreflang="ru" lang="ru" aria-current="true">Русский</a></div></details></div>
 </header>
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="Хлебные крошки"><ol><li><a href="/ru/">Главная</a></li><li aria-current="page">Сравнение</li></ol></nav>
 <article>
-<p class="kicker">Сравнение</p>
+<p class="kicker"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px"><path d="M3 4h7v16H3zM14 4h7v16h-7zM6 8h1m10 0h1M6 12h1m10 0h1"/></svg>Сравнение</p>
 <h1>Folkbranch и другие программы для семейного древа: сравнение</h1>
-<p class="lead">Ищете альтернативу Ancestry, MyHeritage, Gramps Web или webtrees? У них разные сильные стороны, поэтому честный ответ зависит от того, что вам нужно от семейного древа. Folkbranch — для семьи, которая ведёт свой архив на своём компьютере или сервере. Здесь сказано, где он подходит, а где нет.</p>
+<p class="lead">Выбор зависит от того, что вы хотите сделать. Для поиска предков пригодятся архивные коллекции. Для работы с уже собранной родословной важнее, где хранится древо и как открыть его близким.</p>
 
 <h2 id="short">Коротко</h2>
 <ul>
 <li><strong>Gramps Web</strong> — если вы работаете в Gramps Desktop, вам нужны ДНК или много видов отчётов, либо вы хотите, чтобы его разместил кто-то другой.</li>
 <li><strong>webtrees</strong> — если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков.</li>
-<li><strong>Folkbranch</strong> — если архив нужен семье: он ставится одной командой на небольшую машину, родные заходят с телефона без паролей, а ИИ только предлагает правки, которые вы принимаете.</li>
+<li><strong>Folkbranch</strong> подойдёт, если вы хотите бесплатно вести древо на своём компьютере или сервере и приглашать родных по ссылке без регистрации.</li>
 <li><strong>Ancestry, MyHeritage или FamilySearch</strong> — когда нужно искать по мировым базам записей. В Folkbranch нет ни баз записей, ни ДНК.</li>
 </ul>
 
 <h2 id="open-source">Folkbranch рядом с Gramps Web и webtrees</h2>
 <p>Gramps Web и webtrees — зрелые проекты с открытым кодом, и инструментов для исследования в них больше. Как и Folkbranch, их ставят на свой сервер. Разница в том, как ими пользуется семья изо дня в день.</p>
-<table class="t"><thead><tr><th scope="col"></th><th scope="col">Folkbranch</th><th scope="col">Gramps Web</th><th scope="col">webtrees</th></tr></thead><tbody><tr><th scope="row">Что нужно для запуска</th><td data-label="Folkbranch">Одна команда на Mac или Linux, без Docker. Один процесс с SQLite, около 70 МБ памяти.</td><td data-label="Gramps Web">Docker Compose: само приложение, Celery и Valkey.</td><td data-label="webtrees">PHP и веб-сервер, с SQLite или другой базой.</td></tr><tr><th scope="row">Как заходят родные</th><td data-label="Folkbranch">По ссылке, без пароля и почты. Потом Яндекс ID, VK ID, Telegram, Google или код на почту, какие вы включите.</td><td data-label="Gramps Web">Пароль или настроенный вами сервис входа.</td><td data-label="webtrees">Логин и пароль.</td></tr><tr><th scope="row">Читать без учётной записи</th><td data-label="Folkbranch">Ссылка, при желании с паролем и сроком действия.</td><td data-label="Gramps Web">Каждый читатель входит в систему.</td><td data-label="webtrees">Открытые страницы, видны всем.</td></tr><tr><th scope="row">Рассказ родного</th><td data-label="Folkbranch">Ссылка с вашими вопросами и одна кнопка записи, без аккаунта. Вы проверяете рассказ первым.</td><td data-label="Gramps Web">Загрузить запись, сделанную в другом месте.</td><td data-label="webtrees">Загрузить запись, сделанную в другом месте.</td></tr><tr><th scope="row">Предложенные правки ждут проверки</th><td data-label="Folkbranch">От читателей и агентов.</td><td data-label="Gramps Web">Участники правят напрямую.</td><td data-label="webtrees">Модерация правок, настраивается по пользователям.</td></tr><tr><th scope="row">ИИ-агенты через MCP</th><td data-label="Folkbranch">Встроено. Правки агента ждут проверки.</td><td data-label="Gramps Web">Сторонний сервер.</td><td data-label="webtrees">Сторонний модуль, записи модерируются.</td></tr><tr><th scope="row">Отчёты и книги</th><td data-label="Folkbranch">Схема и страница человека в PDF.</td><td data-label="Gramps Web">Много отчётов.</td><td data-label="webtrees">Много отчётов.</td></tr><tr><th scope="row">ДНК</th><td data-label="Folkbranch">Нет.</td><td data-label="Gramps Web">Совпадения, браузер хромосом, Y-ДНК.</td><td data-label="webtrees">Только заметки о ДНК.</td></tr></tbody></table>
-<p>Проверено 8 ноября 2026 года по коду и официальной документации: Gramps Web 26.11.1 и webtrees 2.2.6. Точные сведения — в документации самих проектов; подробная таблица по возможностям есть на <a href="/ru/#compare">главной странице</a>. Цифра 70 МБ — наше собственное измерение под лимитом 256 МБ; остальные на той же нагрузке мы не измеряли.</p>
+<table class="t"><thead><tr><th scope="col"></th><th scope="col">Folkbranch</th><th scope="col">Gramps Web</th><th scope="col">webtrees</th></tr></thead><tbody><tr><th scope="row">Что нужно для запуска</th><td data-label="Folkbranch">Одна команда на Mac или Linux, без Docker. Один процесс с SQLite, около 70 МБ памяти.</td><td data-label="Gramps Web">Docker Compose: само приложение, Celery и Valkey.</td><td data-label="webtrees">PHP и веб-сервер, с SQLite или другой базой.</td></tr><tr><th scope="row">Как заходят родные</th><td data-label="Folkbranch">По ссылке, без пароля и почты. Потом Яндекс ID, VK ID, Telegram, Google или код на почту, какие вы включите.</td><td data-label="Gramps Web">Пароль или настроенный вами сервис входа.</td><td data-label="webtrees">Логин и пароль.</td></tr><tr><th scope="row">Читать без учётной записи</th><td data-label="Folkbranch">Ссылка, при желании с паролем и сроком действия.</td><td data-label="Gramps Web">Каждый читатель входит в систему.</td><td data-label="webtrees">Открытые страницы, видны всем.</td></tr><tr><th scope="row">Рассказ родного</th><td data-label="Folkbranch">Ссылка с вашими вопросами и одна кнопка записи, без аккаунта. Аудиозапись можно сохранить в карточке человека.</td><td data-label="Gramps Web">Загрузить запись, сделанную в другом месте.</td><td data-label="webtrees">Загрузить запись, сделанную в другом месте.</td></tr><tr><th scope="row">Как вносят изменения</th><td data-label="Folkbranch">Читатели и агенты могут предложить правки.</td><td data-label="Gramps Web">Участники правят напрямую.</td><td data-label="webtrees">Модерация правок, настраивается по пользователям.</td></tr><tr><th scope="row">ИИ-агенты через MCP</th><td data-label="Folkbranch">Встроенная поддержка MCP.</td><td data-label="Gramps Web">Сторонний сервер.</td><td data-label="webtrees">Сторонний модуль, записи модерируются.</td></tr><tr><th scope="row">Отчёты и книги</th><td data-label="Folkbranch">Схема и страница человека в PDF.</td><td data-label="Gramps Web">Много отчётов.</td><td data-label="webtrees">Много отчётов.</td></tr><tr><th scope="row">ДНК</th><td data-label="Folkbranch">Нет.</td><td data-label="Gramps Web">Совпадения, браузер хромосом, Y-ДНК.</td><td data-label="webtrees">Только заметки о ДНК.</td></tr></tbody></table>
+<p>Проверено 6 декабря 2026 года по коду и официальной документации: Gramps Web 26.11.3 и webtrees 2.2.6. Точные сведения — в документации самих проектов; подробная таблица по возможностям есть на <a href="/ru/#compare">главной странице</a>. Цифра 70 МБ — наше собственное измерение под лимитом 256 МБ; остальные на той же нагрузке мы не измеряли.</p>
 
 <h2 id="hosted">Folkbranch и облачные сервисы</h2>
-<p>В Ancestry, MyHeritage и FamilySearch — миллиарды записей, ДНК-тесты и чужие деревья. В Folkbranch этого нет. Зато эти сервисы умеют для семьи больше, чем принято думать:</p>
+<p>В Ancestry, MyHeritage и FamilySearch можно искать предков в исторических документах. У Folkbranch нет своих коллекций записей. Найденные сведения можно добавить в семейное древо вместе со ссылками на источники.</p>
 <ul>
 <li><strong>Без учётной записи.</strong> «Ask someone for info» в Ancestry позволяет любому прислать сведения или фото по ссылке, а владелец их принимает.</li>
 <li><strong>Голос.</strong> MyStories в MyHeritage записывает рассказ в браузере и расшифровывает его. FamilySearch записывает до пяти минут в браузере, Ancestry — в своём приложении.</li>
 <li><strong>Подсказки.</strong> Большие сервисы предлагают родных и записи, которые вы принимаете.</li>
 </ul>
-<p>Разница в том, где лежит архив и кто решает. Облачный сервис хранит ваше дерево на своих серверах и по своим правилам. В Folkbranch это файл SQLite и папка с фото на вашем компьютере или сервере; родным не нужна учётная запись в чужой компании, лица и речь обрабатываются на устройстве, а подключённый агент только предлагает. Сам Folkbranch бесплатный (AGPL-3.0), платных тарифов нет; вы платите только за сервер, если арендуете его. Некоторые облачные сервисы бесплатны лишь отчасти, так что смотрите их страницы с тарифами.</p>
-<p>Одно другому не мешает: исследование на большом сервисе, выгрузка GEDCOM, а семейный архив — здесь. Как это сделать: <a href="/ru/gedcom/">как ввезти дерево и вывезти его обратно</a>.</p>
+<p>Разница в том, где лежит архив и кто решает. Облачный сервис хранит ваше древо на своих серверах и по своим правилам. В Folkbranch это файл SQLite и папка с фото на вашем компьютере или сервере; родным не нужна учётная запись в чужой компании, лица и речь можно обрабатывать на устройстве, а правки подключённого агента по умолчанию ждут вашей проверки. Сам Folkbranch бесплатный (AGPL-3.0), платных тарифов нет; вы платите только за сервер, если арендуете его. Некоторые облачные сервисы бесплатны лишь отчасти, так что смотрите их страницы с тарифами.</p>
+<p>Если у вас уже есть древо, <a href="/ru/gedcom/">перенесите его в Folkbranch через GEDCOM</a>.</p>
 
 <h2 id="not">Чего в Folkbranch нет</h2>
-<p>Это сделано намеренно: для этого нужно то, чего нет у семейного сервера.</p>
+<p>Для следующих задач понадобится другой сервис.</p>
 <ul>
 <li><strong>Нет баз записей и подсказок.</strong> Для них нужны миллиарды отсканированных записей и лицензии.</li>
 <li><strong>Нет ДНК.</strong> Нужен лабораторный тест, а данные — самые чувствительные из возможных.</li>
 <li><strong>Нет общего мирового древа и сопоставления с незнакомцами.</strong> Архив закрыт от поисковиков и посторонних по замыслу.</li>
 <li><strong>Нет облачной версии.</strong> Вы запускаете его сами, дома или на сервере. Как, показывает <a href="/ru/install/">инструкция по установке</a>, а ИИ может сделать это за вас.</li>
 </ul>
-<p>Пока нет: отчётов сверх схемы и страницы человека в PDF (семейная книга есть в планах), больше одного дерева на установку, синхронизации с настольными программами и плагинов.</p>
-<p>Если для вас решает приватность, прочитайте, <a href="/ru/privacy/">как Folkbranch скрывает живых</a>, прежде чем выбирать.</p>
+<p>Пока нет: других отчётов, кроме схемы и страницы человека в PDF (семейная книга есть в планах), больше одного дерева на установку, синхронизации с настольными программами и плагинов.</p>
+<p>Если для вас главное — приватность, прочитайте, <a href="/ru/privacy/">как Folkbranch скрывает живых</a>, прежде чем выбирать.</p>
 
-<section class="faq" aria-labelledby="faq"><h2 id="faq">Вопросы</h2><h3>Есть ли бесплатная альтернатива Ancestry и MyHeritage?</h3><p>Folkbranch бесплатный, с открытым кодом (AGPL-3.0): это программа, чтобы вести свой семейный архив на своём компьютере или сервере. Базы записей и ДНК-тестов больших сервисов она не заменяет: ни того ни другого в ней нет. Многие ищут предков на большом сервисе, выгружают GEDCOM и хранят семейный архив в Folkbranch.</p><h3>Что выбрать: Folkbranch или Gramps Web?</h3><p>Gramps Web подойдёт, если вы работаете в Gramps Desktop, вам нужны ДНК или много видов отчётов, либо вы хотите, чтобы его разместил кто-то другой. Folkbranch — если архив нужен семье: он ставится одной командой на небольшую машину, а родные заходят с телефона без паролей.</p><h3>Что выбрать: Folkbranch или webtrees?</h3><p>webtrees подойдёт, если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков. Folkbranch — если нужен один закрытый архив, куда родные по ссылке добавляют рассказы.</p><h3>Можно ли перенести дерево из одной программы в другую?</h3><p>Да, если программа выгружает GEDCOM. Folkbranch читает GEDCOM 5.5.1 и 7.0 и файлы Gramps, а выгружает GEDCOM 5.5.1, так что уйти оттуда тоже можно.</p></section>
+<section class="faq" aria-labelledby="faq"><h2 id="faq">Вопросы</h2><h3>Есть ли бесплатная альтернатива Ancestry и MyHeritage?</h3><p>Folkbranch бесплатный, с открытым кодом (AGPL-3.0): это программа, чтобы вести свой семейный архив на своём компьютере или сервере. Базы записей и ДНК-тестов больших сервисов она не заменяет: ни того ни другого в ней нет. Многие ищут предков на большом сервисе, выгружают GEDCOM и хранят семейный архив в Folkbranch.</p><h3>Что выбрать: Folkbranch или Gramps Web?</h3><p>Gramps Web подойдёт, если вы работаете в Gramps Desktop, вам нужны ДНК или много видов отчётов, либо вы хотите, чтобы его разместил кто-то другой. В Folkbranch вы храните древо у себя, а родные открывают его по гостевой ссылке без регистрации.</p><h3>Что выбрать: Folkbranch или webtrees?</h3><p>webtrees подойдёт, если вы публикуете исследование для других и вам нужны тонкие правила доступа, несколько деревьев, модули или много языков. Folkbranch — если нужен один закрытый архив, куда родные по ссылке добавляют рассказы.</p><h3>Можно ли перенести древо из одной программы в другую?</h3><p>Да, если программа выгружает GEDCOM. Folkbranch читает GEDCOM 5.5.1 и 7.0 и файлы Gramps, а выгружает GEDCOM 5.5.1, так что при желании древо можно забрать обратно.</p></section>
 </article>
-<aside class="more" aria-labelledby="more"><h2 id="more">Читайте дальше</h2><ul><li><a href="/ru/gedcom/">Импорт и экспорт GEDCOM</a><span>Перенести дерево из другой программы или обратно.</span></li><li><a href="/ru/install/">Установка</a><span>Одна команда на Mac или Linux, Docker, сервер или Railway.</span></li><li><a href="/ru/privacy/">Приватность</a><span>Где лежат данные и кто видит живых.</span></li>
+<aside class="more" aria-labelledby="more"><h2 id="more">Читайте дальше</h2><ul><li><a href="/ru/gedcom/">Импорт и экспорт GEDCOM</a><span>Перенести древо из другой программы или обратно.</span></li><li><a href="/ru/install/">Установка</a><span>Одна команда на Mac или Linux, Docker, сервер или Railway.</span></li><li><a href="/ru/privacy/">Приватность</a><span>Где лежат данные и кто видит живых.</span></li>
 <li><a href="https://github.com/danarkhipov/folkbranch">Исходный код и README на GitHub</a><span>Код, обсуждения и инструкция по установке для ИИ-агентов.</span></li>
-<li><a href="https://github.com/danarkhipov/folkbranch/releases/latest">Последний релиз: v1.9.0</a><span>Архивы, контрольные суммы и список изменений.</span></li></ul></aside>
+<li><a href="https://github.com/danarkhipov/folkbranch/releases/latest">Последний релиз: v1.11.0</a><span>Архивы, контрольные суммы и список изменений.</span></li></ul></aside>
 </main>
 <footer><div class="wrap">
-<div class="fline"><span>Folkbranch · бесплатно, открытый код AGPL-3.0 · без рекламы и cookies · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.9.0</a> · обновлено 1 декабря 2026</span></div>
-<nav aria-label="Руководства"><span>Руководства:</span><a href="/ru/alternatives/">Сравнение</a><a href="/ru/gedcom/">GEDCOM</a><a href="/ru/install/">Установка</a><a href="/ru/privacy/">Приватность</a><a href="https://github.com/danarkhipov/folkbranch">GitHub</a><a href="/alternatives/" hreflang="en" lang="en">In English</a></nav>
+<div class="fline"><span>Folkbranch · бесплатно, открытый код AGPL-3.0 · <a href="https://github.com/danarkhipov/folkbranch/releases">v1.11.0</a> · обновлено 12 декабря 2026</span></div>
+<nav aria-label="Руководства"><span>Руководства:</span><a href="/ru/alternatives/">Сравнение</a><a href="/ru/gedcom/">GEDCOM</a><a href="/ru/install/">Установка</a><a href="/ru/privacy/">Приватность</a><a href="/alternatives/" hreflang="en" lang="en">In English</a><a href="/ru/mcp/">Агенты и MCP</a><a href="/ru/genogram/">Генограмма</a><a href="/ru/map/">Карта</a><a href="/ru/stories/">Рассказы</a><a href="/ru/changelog/">Изменения</a></nav><div class="fb-credits"><a href="https://github.com/danarkhipov/folkbranch"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><use href="#fb-gh"/></svg>GitHub</a><a href="https://danarkhipov.com/" aria-label="by Daniel Arkhipov">by <svg width="24" height="28" viewBox="0 0 21 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.7" stroke-linejoin="round" d="M1.4 1.4H9a10.6 10.6 0 0 1 0 21.2H1.4Z"/><path d="M2.6 6.4 12 12M2.6 12H12M2.6 17.6 12 12"/><rect x="10.5" y="10.1" width="3.8" height="3.8" stroke="none" fill="currentColor"/></svg></a></div>
 </div></footer>
 <script>document.addEventListener('click',function(e){var a=e.target.closest('a[hreflang]');if(a)try{localStorage.setItem('fb-lang',a.getAttribute('hreflang'))}catch(_){}});</script>
-</body>
+<script defer src="/assets/site-menu.js?v=4bc4d8caf4" data-directory></script></body>
 </html>

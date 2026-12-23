@@ -1,4 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { familyRoutes } from '../lib/api/routes/family'
+import { contentRoutes } from '../lib/api/routes/content'
+import { exchangeRoutes } from '../lib/api/routes/exchange'
+import { accessRoutes } from '../lib/api/routes/access'
+import { chronicleRoutes } from '../lib/api/routes/chronicle'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { getDb, schema } from '../lib/db'
 import type { Actor } from '../lib/ops/core'
@@ -30,9 +34,10 @@ beforeAll(() => {
 
 describe('who a route lets in with a link', () => {
   it('is an explicit short list, and all of it reads', () => {
-    const open = ['family', 'content', 'exchange', 'access', 'chronicle'].flatMap((f) => [...readFileSync(`lib/api/routes/${f}.ts`, 'utf8').matchAll(/\bopen\('([^']+)'/g)].map((m) => m[1]))
-    expect(open.sort()).toEqual(['chronicle', 'chronicle/:key/shape', 'chronicle/switches', 'graph', 'me', 'media/:id', 'media/:id/file', 'pages/:id', 'persons/:id/avatar', 'persons/:id/media', 'persons/:id/pages', 'persons/:id/stories', 'places', 'repositories', 'search', 'stories/:id/audio', 'views'])
-    expect(readFileSync('lib/api/router.ts', 'utf8')).toMatch(/export const open = \(path: string, summary: string, handler: Handler\): Route => \(\{ \.\.\.get\(/)
+    const allowed = [...familyRoutes, ...contentRoutes, ...exchangeRoutes, ...accessRoutes, ...chronicleRoutes].filter((r) => r.guest)
+    expect(allowed.every((r) => r.method === 'GET')).toBe(true)
+    const open = allowed.map((r) => r.path)
+    expect(open.sort()).toEqual(['chronicle', 'chronicle/:key/shape', 'chronicle/switches', 'genogram', 'graph', 'marker-kinds', 'me', 'media/:id', 'media/:id/file', 'pages/:id', 'persons/:id/avatar', 'persons/:id/media', 'persons/:id/pages', 'persons/:id/stories', 'places', 'repositories', 'search', 'stories/:id/audio', 'tie-kinds', 'views'])
   })
 })
 

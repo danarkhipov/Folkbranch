@@ -2,11 +2,16 @@
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { EyeOff, Link2, Mic, Pencil, ScrollText, Trash2 } from 'lucide-react'
-import { api, useApp } from '@/lib/client'
+import { EyeOff, Link2, Mic, ScrollText } from 'lucide-react'
+import { api, useApp, useDates } from '@/lib/client'
+import { activeApiTransport } from '@/lib/api-transport'
 import { personName, type Person, type Story } from '@/lib/types'
 import { ReadText } from './person-fields'
 import { AskDialog, PersonRequests } from './story-ask'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ActionButton } from '@/components/ui/action-button'
+import { qk } from '@/lib/query-keys'
 
 const StoryDialog = dynamic(() => import('./story-dialog').then((m) => m.StoryDialog), { ssr: false })
 const StoryFactDialog = dynamic(() => import('./story-dialog').then((m) => m.StoryFactDialog), { ssr: false })
@@ -31,8 +36,10 @@ function Voice({ id }: { id: string }) {
 
 export function StoriesTab({ person }: { person: Person }) {
   const { t, canEdit, me, byId, confirm, notify } = useApp()
+  const fmt = useDates()
+  const demo = !!activeApiTransport()
   const qc = useQueryClient()
-  const key = ['stories', person.id]
+  const key = qk.storiesOf(person.id)
   const { data: stories = [] } = useQuery({ queryKey: key, queryFn: () => api<Story[]>(`persons/${person.id}/stories`) })
   const [editing, setEditing] = useState<Story | 'new' | null>(null)
   const [asking, setAsking] = useState(false)
@@ -44,49 +51,50 @@ export function StoriesTab({ person }: { person: Person }) {
   const remove = async (s: Story) => {
     if (!(await confirm(s.title ? t('Delete the story «{name}»?').replace('{name}', () => s.title) : t('Delete the story?'), t('Delete'), t('You can bring it back in History.')))) return
     await api(`stories/${s.id}`, { method: 'DELETE' }).catch((e) => notify(String(e.message)))
-    qc.invalidateQueries({ queryKey: ['stories'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    qc.invalidateQueries({ queryKey: qk.stories })
+    qc.invalidateQueries({ queryKey: qk.history })
   }
   // Only who may see it changes; everything else is sent as it was read.
   const setPrivate = async (s: Story, keepPrivate: boolean) => {
     await api(`stories/${s.id}`, { method: 'PATCH', json: { title: s.title, body: s.body, tellerId: s.tellerId, tellerName: s.tellerName, toldOn: s.toldOn, about: s.about, durationSec: s.durationSec, keepPrivate, baseUpdatedAt: s.updatedAt } }).catch((e) => notify(String(e.message)))
-    qc.invalidateQueries({ queryKey: ['stories'] })
-    qc.invalidateQueries({ queryKey: ['history'] })
+    qc.invalidateQueries({ queryKey: qk.stories })
+    qc.invalidateQueries({ queryKey: qk.history })
   }
   return (
     <div className="px-4 py-4 flex flex-col gap-3">
       {!me.guest && (
         <div className="flex flex-wrap gap-2">
-          <button className="add-btn" onClick={() => setEditing('new')}><Mic size={14} /> {t('Add a story')}</button>
-          {canEdit && <button className="add-btn" onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</button>}
+          <Button variant="dashed" aria-haspopup="dialog" aria-expanded={editing === 'new'} onClick={() => setEditing('new')}>{demo ? <ScrollText size={14} /> : <Mic size={14} />} {t('Add a story')}</Button>
+          {canEdit && !demo && <Button variant="dashed" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</Button>}
         </div>
       )}
-      {canEdit && <PersonRequests person={person} />}
+      {canEdit && !demo && <PersonRequests person={person} />}
       {<p className="text-xs text-ink-soft">{t('Stories are kept apart from the record: they are someone\'s words, not checked facts.')}</p>}
-      {!stories.length && <p className="text-sm text-ink-faint">{t('No stories yet')}</p>}
+      {!stories.length && <EmptyState title={t('No stories yet')} />}
       {stories.map((s) => {
         const who = teller(s)
-        const line = [who && `${t('As told by')}: ${who}`, s.toldOn, s.createdBy && `${t('Added by')}: ${s.createdBy}`].filter(Boolean).join(' · ')
+        const line = [who && `${t('As told by')}: ${who}`, fmt.date(s.toldOn), s.createdBy && `${t('Added by')}: ${s.createdBy}`].filter(Boolean).join(' · ')
         return (
           <article key={s.id} className="min-w-0 rounded-lg border border-border bg-white/60 px-3 py-2">
             {s.title && <h4 className="font-serif text-base font-medium leading-snug break-anywhere">{s.title}</h4>}
             {line && <p className="text-xs text-ink-soft break-anywhere">{line}</p>}
             {s.keepPrivate && <p className="flex items-center gap-1 text-xs text-ink-soft"><EyeOff size={12} /> {t('Editors only')}</p>}
-            {s.hasAudio && <Voice id={s.id} />}
+            {!demo && s.hasAudio && <Voice id={s.id} />}
+            {demo && s.hasAudio && <p className="mt-1.5 text-xs text-ink-faint">{t('Audio playback is unavailable in the browser demo.')}</p>}
             {s.body && <p className="mt-1.5 text-sm leading-relaxed"><ReadText value={s.body} /></p>}
             {canEdit && (
-              <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-ink-soft">
-                <button className="flex items-center gap-1 hover:text-ink" onClick={() => setFact(s)}><ScrollText size={12} /> {t('Make it a fact')}</button>
-                <button className="flex items-center gap-1 hover:text-ink" onClick={() => setPrivate(s, !s.keepPrivate)}><EyeOff size={12} /> {t(s.keepPrivate ? 'Show to readers' : 'Hide from readers')}</button>
-                <button aria-label={t('Edit the story')} className="flex items-center gap-1 hover:text-ink" onClick={() => setEditing(s)}><Pencil size={12} /> {t('Edit')}</button>
-                <button aria-label={t('Delete the story')} className="ml-auto flex items-center gap-1 hover:text-destructive" onClick={() => remove(s)}><Trash2 size={12} /> {t('Delete')}</button>
+              <div className="-mx-2 mt-1 flex flex-wrap gap-0.5 text-ink-soft">
+                <Button variant="ghost" size="xs" className="text-ink-soft" leading={ScrollText} onClick={() => setFact(s)}>{t('Make it a fact')}</Button>
+                <ActionButton action={s.keepPrivate ? 'show' : 'hide'} variant="ghost" size="xs" className="text-ink-soft" onClick={() => setPrivate(s, !s.keepPrivate)}>{t(s.keepPrivate ? 'Show to readers' : 'Hide from readers')}</ActionButton>
+                <ActionButton action="edit" variant="ghost" size="xs" className="text-ink-soft" aria-label={t('Edit the story')} onClick={() => setEditing(s)}>{t('Edit')}</ActionButton>
+                <ActionButton action="delete" variant="ghost" size="xs" className="ml-auto text-ink-soft hover:text-destructive" aria-label={t('Delete the story')} onClick={() => remove(s)}>{t('Delete')}</ActionButton>
               </div>
             )}
           </article>
         )
       })}
-      {editing && <StoryDialog person={person} story={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onAsk={canEdit && editing === 'new' ? () => { setEditing(null); setAsking(true) } : undefined} />}
-      {asking && <AskDialog person={person} onClose={() => setAsking(false)} />}
+      {editing && <StoryDialog person={person} story={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onAsk={canEdit && !demo && editing === 'new' ? () => { setEditing(null); setAsking(true) } : undefined} />}
+      {asking && !demo && <AskDialog person={person} onClose={() => setAsking(false)} />}
       {fact && <StoryFactDialog story={fact} teller={teller(fact)} person={person} onClose={() => setFact(null)} />}
     </div>
   )

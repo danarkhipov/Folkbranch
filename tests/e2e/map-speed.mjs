@@ -2,7 +2,7 @@
 // idle frames (none may run while nothing moves), panning, wheel and pinch zoom (how far one gesture zooms, as on
 // Google Maps), Play, memory over a long Play, and live edits from another person arriving while it plays.
 // FG_URL=http://localhost:3528 node tests/e2e/map-speed.mjs runs it against a running build that signs the owner in
-// by itself (FOLKBRANCH_LOCAL_LOGIN=1 on localhost) and holds a large family with places.
+// by itself (`pnpm dev:local` opens one signed in) and holds a large family with places.
 import { chromium } from 'playwright-core'
 
 const O = process.env.FG_URL ?? 'http://localhost:3528'
@@ -10,7 +10,7 @@ const br = await chromium.launch({ channel: 'chrome', headless: true })
 const results = {}
 
 async function measure(label, { viewport, phone }) {
-  const ctx = await br.newContext({ viewport, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 3 : 2 })
+  const ctx = await br.newContext({ locale: 'en-GB', viewport, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 3 : 2 })
   const page = await ctx.newPage()
   const errs = []
   page.on('pageerror', (e) => errs.push(e.message.slice(0, 160)))
@@ -60,13 +60,18 @@ async function measure(label, { viewport, phone }) {
   }
   const play = () => page.getByRole('button', { name: 'Play', exact: true }).click()
   const pause = () => page.getByRole('button', { name: 'Pause', exact: true }).click()
-  const showOnly = (name) => page.getByRole('radio', { name, exact: true }).click()
+  const showPeople = async (enabled) => {
+    await page.getByRole('button', { name: /^Map layers/ }).click()
+    const people = page.getByRole('switch', { name: 'People', exact: true })
+    if (await people.getAttribute('aria-checked') !== String(enabled)) await people.click()
+    await page.keyboard.press('Escape')
+  }
 
   const r = { errs }
   const t0 = Date.now()
   await page.goto(O + '/', { waitUntil: 'domcontentloaded' })
   await page.getByRole('radio', { name: 'Map', exact: true }).click({ timeout: 60000 })
-  await page.waitForSelector('.atlas-country', { timeout: 60000 })
+  await page.waitForSelector('.family-map canvas', { state: 'attached', timeout: 60000 })
   await page.waitForTimeout(1500)
   r.openMs = Date.now() - t0
   r.heapStartMB = await page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1048576))
@@ -93,12 +98,12 @@ async function measure(label, { viewport, phone }) {
   r.nodes = await page.evaluate(() => document.getElementsByTagName('*').length)
   await pause().catch(() => {})
   r.idleAfterPlay = await idle()
-  await showOnly('Events')
+  await showPeople(false)
   await play(); await page.waitForTimeout(2500); await pause().catch(() => {})
   await page.getByRole('slider').focus()
   for (let i = 0; i < 8; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(40) }
   r.idleEvents = await idle()
-  await showOnly('All')
+  await showPeople(true)
   await ctx.close()
   results[label] = r
 }

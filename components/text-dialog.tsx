@@ -3,15 +3,19 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Copy } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useDates } from '@/lib/client'
+import { DASH } from '@/lib/dates-format'
 import { layoutFamily, AVATAR_CY, CARD_H } from '@/lib/graph/layout'
 import { parseFamilyText, parsedToGraph, planFamilyText, serializeFamilyText, type TextPlan } from '@/lib/textformat'
 import { personName } from '@/lib/types'
 import { Select } from '@/components/ui/select'
-import { textareaClass } from '@/components/ui/textarea'
+import { Textarea } from '@/components/ui/textarea'
+import { Button } from '@/components/ui/button'
+import { copyText } from '@/lib/util/clipboard'
 
 export function MiniGraph({ text }: { text: string }) {
   const { rootsBelow } = useApp()
+  const fmt = useDates()
   const layout = useMemo(() => {
     try {
       const g = parsedToGraph(parseFamilyText(text))
@@ -35,7 +39,7 @@ export function MiniGraph({ text }: { text: string }) {
           <g key={p.id}>
             <circle cx={c.x} cy={c.y + AVATAR_CY} r={26} fill="#e7dfcd" stroke="#fffdf8" strokeWidth={3} />
             <text x={c.x} y={c.y + CARD_H - 34} textAnchor="middle" className="font-serif" fontSize={14} fill="var(--ink)">{personName(p).slice(0, 22)}</text>
-            <text x={c.x} y={c.y + CARD_H - 17} textAnchor="middle" fontSize={11} fill="var(--ink-soft)">{[p.birthDate, p.deathDate].filter(Boolean).join(' – ')}</text>
+            <text x={c.x} y={c.y + CARD_H - 17} textAnchor="middle" fontSize={11} fill="var(--ink-soft)">{[p.birthDate, p.deathDate].filter(Boolean).map(fmt.date).join(DASH)}</text>
           </g>
         )
       })}
@@ -52,7 +56,7 @@ export function PlanSummary({ plan, choices, onChoose }: { plan: TextPlan; choic
       {plan.ambiguous.map((a) => (
         <label key={a.ref} className="flex items-center gap-2 text-xs">
           <span className="text-rust">{t('Several matches')}: {a.name}</span>
-          <Select look="small" className="flex-1" aria-label={a.name} value={choices[a.ref] ?? ''} placeholder="—" onChange={(v) => onChoose({ ...choices, [a.ref]: v })} options={[{ value: '', label: '—', disabled: true }, ...a.candidates.map((c) => ({ value: c.id, label: `${c.name} ${c.years}` })), { value: 'new', label: t('New person') }]} />
+          <Select size="sm" className="flex-1" aria-label={a.name} value={choices[a.ref] ?? ''} placeholder="—" onChange={(v) => onChoose({ ...choices, [a.ref]: v })} options={[{ value: '', label: '—', disabled: true }, ...a.candidates.map((c) => ({ value: c.id, label: `${c.name} ${c.years}` })), { value: 'new', label: t('New person') }]} />
         </label>
       ))}
       {!plan.ops.length && !plan.errors.length && !plan.ambiguous.length && <p className="text-xs text-ink-faint">{t('No changes')}</p>}
@@ -82,10 +86,10 @@ export function TextDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const blocked = plan.errors.length > 0 || plan.ambiguous.length > 0 || !plan.ops.length
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(1200px,calc(100vw-32px))] sm:max-w-[min(1200px,calc(100vw-32px))] h-[calc(100vh-64px)] flex flex-col gap-3">
+      <DialogContent className="max-w-[min(1200px,calc(var(--app-w)-32px))] sm:max-w-[min(1200px,calc(var(--app-w)-32px))] h-[calc(100vh-64px)] flex flex-col gap-3">
         <DialogTitle className="font-serif font-medium text-lg">{t('The chart as text_view')}</DialogTitle>
         <div className="grid md:grid-cols-2 gap-3 flex-1 min-h-0">
-          <textarea value={text} readOnly={!canEdit} spellCheck={false} onChange={(e) => setText(e.target.value)} className={`${textareaClass} min-h-0 h-full resize-none`} />
+          <Textarea value={text} readOnly={!canEdit} onChange={(e) => setText(e.target.value)} className="min-h-0 h-full resize-none" />
           <div className="min-h-0 flex flex-col gap-2">
             <div className="flex-1 min-h-0 rounded-lg bg-paper border border-border overflow-hidden"><MiniGraph text={text} /></div>
             <div className="text-sm flex flex-col gap-1 max-h-[40%] overflow-auto">
@@ -95,8 +99,8 @@ export function TextDialog({ open, onOpenChange }: { open: boolean; onOpenChange
         </div>
         {error && <p className="text-xs text-destructive">{error}</p>}
         <div className="flex justify-end gap-2">
-          <button className="bar-btn" onClick={() => { navigator.clipboard.writeText(text); setCopied(true) }}>{copied ? <Check size={14} /> : <Copy size={14} />} {t(copied ? 'Copied' : 'Copy')}</button>
-          {canEdit && <button className="bar-btn on disabled:opacity-40" disabled={blocked} onClick={async () => {
+          <Button variant="bar" onClick={() => { void copyText(text); setCopied(true) }}>{copied ? <Check size={14} /> : <Copy size={14} />} {t(copied ? 'Copied' : 'Copy')}</Button>
+          {canEdit && <Button variant="primary" disabled={blocked} onClick={async () => {
             setError('')
             try {
               await api('text/import', { json: { text, resolutions: choices } })
@@ -105,7 +109,7 @@ export function TextDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             } catch (e) {
               setError(String((e as Error).message))
             }
-          }}>{t('Apply')}</button>}
+          }}>{t('Apply')}</Button>}
         </div>
       </DialogContent>
     </Dialog>

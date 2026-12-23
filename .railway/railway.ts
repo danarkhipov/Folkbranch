@@ -6,7 +6,7 @@ export default defineRailway(() => {
   const data = volume('folkbranch-data')
   const folkbranch = service('folkbranch', {
     healthcheck: '/api/health',
-    healthcheckTimeout: 120,
+    healthcheckTimeout: 300,
     // SQLite and uploaded photos live on one volume, so one copy is the only correct number.
     replicas: 1,
     volumeMounts: { '/data': data },

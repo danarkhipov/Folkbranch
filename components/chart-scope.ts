@@ -6,12 +6,14 @@ import type { Family } from '@/lib/kinship'
 import type { ChartView } from '@/lib/ops/views'
 import type { Graph } from '@/lib/types'
 import { api } from '@/lib/client'
+import { sync } from '@/lib/sync'
+import { qk } from '@/lib/query-keys'
 
 const MAIN = 'main'
 
 /** One query for the chart and the share settings. Live events invalidate it, so it can stay fresh for a while. */
 export function useViews() {
-  return useQuery({ queryKey: ['views'], queryFn: () => api<ChartView[]>('views'), staleTime: 5 * 60_000 })
+  return useQuery({ queryKey: qk.views, queryFn: () => api<ChartView[]>('views'), staleTime: 5 * 60_000 })
 }
 
 /** Which part of the family is on the chart, and which cards stand where they were put by hand. */
@@ -58,7 +60,7 @@ export function useChartScope(graph: Graph | undefined, family: Family | undefin
     changed.current()
   }, [])
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ['views'] })
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.views })
 
   /** Shown at once and saved behind the scenes, so the card does not jump back while the reply is on its way. */
   const pin = useCallback(async (personId: string, x: number | null) => {
@@ -70,12 +72,13 @@ export function useChartScope(graph: Graph | undefined, family: Family | undefin
       else next[personId] = x
       return [...rest, { ...row, pins: next }]
     })
-    await api(`views/${activeId}/pin`, { method: 'PUT', json: { personId, x } })
+    // Through the outbox (lib/sync): a card placed offline stays where it was put and is saved when the network returns.
+    await sync.mutate('view', 'pin', { viewId: activeId, personId, x }, { key: `view:${activeId}` })
     refresh()
   }, [activeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearPins = async () => {
-    await api(`views/${activeId}/pins`, { method: 'DELETE' })
+    await sync.mutate('view', 'unpinAll', { viewId: activeId }, { key: `view:${activeId}` })
     await refresh()
   }
   const saveAs = async (name: string) => {

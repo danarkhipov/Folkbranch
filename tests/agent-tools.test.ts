@@ -132,7 +132,7 @@ describe('settings', () => {
   })
   it('the assistant cannot change its own privacy or get a token', () => {
     const update = TOOLS.find((t) => t.name === 'update_settings')!
-    expect(Object.keys(update.input.shape).sort()).toEqual(['familyName', 'language'])
+    expect(Object.keys(update.input.shape).sort()).toEqual(['dateFormat', 'familyName', 'language'])
     expect(names(owner).filter((n) => /token|proposal/.test(n))).toEqual([])
   })
 })
@@ -212,14 +212,43 @@ describe('labels in the chat', () => {
   })
 })
 
+describe('relationship lines', () => {
+  it('lists the kinds, without the sensitive ones for a reader', async () => {
+    const ids = async (a: Actor) => (await call(a, 'list_tie_kinds') as { id: string }[]).map((k) => k.id)
+    expect(await ids(owner)).toEqual(expect.arrayContaining(['close', 'cut-off', 'care']))
+    expect(await ids(reader)).toContain('close')
+    expect(await ids(reader)).not.toContain('cut-off')
+  })
+  it('says on the approval card who, which way, what and when, and adds the tie to both cards', async () => {
+    const def = toolsFor(assistantActor(editor), 'assistant').find((t) => t.name === 'add_tie')!
+    const args = { aId: f.nikolai.id, bId: f.ivan.id, kind: 'care', direction: 'backward', from: '1925' }
+    expect(def.describe!(assistantActor(editor), def.input.parse(args))).toMatch(/^Иван Соколов[^→]* → Николай Соколов[^:]*: Уход, 1925–$/)
+    const made = await call(editor, 'add_tie', args)
+    expect(made).toMatchObject({ aId: f.ivan.id, bId: f.nikolai.id, direction: 'forward' })
+    expect((await call(editor, 'get_person', { id: f.nikolai.id })).ties).toContainEqual(expect.objectContaining({ tieId: made.id, personId: f.ivan.id, kind: 'care' }))
+    await call(editor, 'remove_tie', { id: made.id })
+  })
+  it('refuses to change or remove a tie that is not there, and a reader cannot write one', async () => {
+    await expect(call(editor, 'remove_tie', { id: 'no-such-tie' })).rejects.toMatchObject({ status: 404 })
+    await expect(call(editor, 'update_tie', { id: 'no-such-tie', note: 'x' })).rejects.toThrow('relationship no-such-tie not found')
+    expect(names(reader)).not.toContain('add_tie')
+  })
+  it('leaves a tie to a living relative out of what a reader gets', async () => {
+    // Stays for the reader checks below: the living relative's name must not travel with this card.
+    await call(owner, 'add_tie', { aId: f.pyotr.id, bId: f.living.id, kind: 'close' })
+    expect((await call(owner, 'get_person', { id: f.pyotr.id })).ties).toHaveLength(1)
+    expect((await call(reader, 'get_person', { id: f.pyotr.id })).ties ?? []).toEqual([])
+  })
+})
+
 describe('a reader and living relatives', () => {
   // Every read must actually return something, except where a hidden person is named: there a
   // controlled refusal is the answer. A tool that always throws fails the first group.
   const asks = (): [string, Record<string, unknown>, 'ok' | 'refused'][] => [
-    ['get_overview', {}, 'ok'], ['find_gaps', { limit: 200 }, 'ok'], ['search_people', { query: '', limit: 500 }, 'ok'], ['search_people', { query: 'Живинская' }, 'ok'], ['get_person', { id: f.living.id }, 'refused'], ['get_person', { id: f.pyotr.id }, 'ok'],
+    ['get_overview', {}, 'ok'], ['describe_app', { topic: 'privacy' }, 'ok'], ['find_gaps', { limit: 200 }, 'ok'], ['search_people', { query: '', limit: 500 }, 'ok'], ['search_people', { query: 'Живинская' }, 'ok'], ['get_person', { id: f.living.id }, 'refused'], ['get_person', { id: f.pyotr.id }, 'ok'],
     ['get_relatives', { id: f.pyotr.id }, 'ok'], ['get_people', { ids: [f.pyotr.id, f.living.id, 'nobody'] }, 'ok'], ['count_relatives', { id: f.pyotr.id }, 'ok'], ['count_relatives', { id: f.pyotr.id, kind: 'blood' }, 'ok'], ['how_related', { from: f.pyotr.id, to: f.living.id }, 'refused'], ['list_photos', {}, 'ok'],
     ['export_text', {}, 'ok'], ['get_history', { limit: 200 }, 'ok'], ['query_people', { limit: 500 }, 'ok'], ['query_people', { name: 'Живинская' }, 'ok'], ['query_people', { living: true }, 'ok'], ['query_people', { groupBy: 'surname', limit: 0 }, 'ok'], ['query_people', { groupBy: 'birthPlace', limit: 0 }, 'ok'],
-    ['search_archive', { query: 'Живинская' }, 'ok'], ['search_archive', { query: 'Тайнопись' }, 'ok'], ['search_archive', { query: 'Тайноград' }, 'ok'], ['search_archive', { query: 'родилась поздно' }, 'ok'], ['focus_person', { id: f.living.id }, 'refused'], ['show_branch', { id: f.living.id, scope: 'near' }, 'refused'], ['show_path', { from: f.pyotr.id, to: f.living.id }, 'refused'], ['list_places', {}, 'ok'], ['view_photo', { id: f.photo.id }, 'ok'],
+    ['search_archive', { query: 'Живинская' }, 'ok'], ['search_archive', { query: 'Тайнопись' }, 'ok'], ['search_archive', { query: 'Тайноград' }, 'ok'], ['search_archive', { query: 'родилась поздно' }, 'ok'], ['focus_person', { id: f.living.id }, 'refused'], ['show_branch', { id: f.living.id, scope: 'near' }, 'refused'], ['show_path', { from: f.pyotr.id, to: f.living.id }, 'refused'], ['list_places', {}, 'ok'], ['list_markers', {}, 'ok'], ['list_tie_kinds', {}, 'ok'], ['list_chronicle', {}, 'ok'], ['view_photo', { id: f.photo.id }, 'ok'], ['list_views', {}, 'ok'], ['list_archives', {}, 'ok'], ['set_chart_layers', { markers: false }, 'ok'], ['set_map_layers', { people: true }, 'ok'],
   ]
   it.each([['a reader', reader]] as const)('no tool shows them to the model for %s', async (_n, person) => {
     for (const [name, args, expected] of asks()) {

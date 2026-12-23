@@ -24,7 +24,7 @@ export function TranscribeButton({ getAudio, current, onText }: { getAudio: () =
       {cloud.enabled && (
         <div className="flex flex-col gap-1.5 rounded-lg bg-muted px-3 py-2">
           <p className="text-xs text-ink-soft">{t('The archive\'s owner connected cloud transcription. The recording goes to the archive\'s server and on to')} {cloud.info?.where}. {t('The owner pays; you need not download anything.')}</p>
-          <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => cloud.set(true)}>{t('Transcribe in the cloud')}</Button>
+          <Button type="button" variant="secondary" size="sm" className="self-start" onClick={() => cloud.set(true)}>{t('Transcribe in the cloud')}</Button>
         </div>
       )}
       <ModelPrompt pack="speech">{t('To turn a recording into text, download the model. It runs in this browser, and your voice goes nowhere.')}</ModelPrompt>
@@ -50,8 +50,8 @@ export function TranscribeButton({ getAudio, current, onText }: { getAudio: () =
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
       {progress
-        ? <><span role="status">{words}</span><Button type="button" variant="outline" size="sm" onClick={() => stop.current?.abort()}><Square /> {t('Stop')}</Button></>
-        : <><Button type="button" variant="outline" size="sm" onClick={start}><AudioLines /> {t('Transcribe recording')}</Button><span>{t('Runs on this device. Check the text: the network gets names wrong.')}</span></>}
+        ? <><span role="status">{words}</span><Button type="button" variant="secondary" size="sm" onClick={() => stop.current?.abort()}><Square /> {t('Stop')}</Button></>
+        : <><Button type="button" variant="secondary" size="sm" onClick={start}><AudioLines /> {t('Transcribe recording')}</Button><span>{t('Runs on this device. Check the text: the network gets names wrong.')}</span></>}
       {problem && <p role="alert" className="w-full text-destructive">{problem}</p>}
     </div>
   )

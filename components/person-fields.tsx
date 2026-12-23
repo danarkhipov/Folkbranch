@@ -1,13 +1,18 @@
 'use client'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { ExternalLink, Plus } from 'lucide-react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useApp } from '@/lib/client'
+import { ExternalLink } from 'lucide-react'
+import { useApp, useDates } from '@/lib/client'
 import { isUrl, splitText } from '@/lib/linkify'
 import { markParts } from '@/lib/search/mark'
+import { formatDate } from '@/lib/dates-format'
 import { cn } from '@/lib/utils'
 import { shownTags, type Certainty } from '@/lib/types'
 import { Select } from '@/components/ui/select'
+import { Segmented as KitSegmented } from '@/components/ui/segmented'
+import { Textarea } from '@/components/ui/textarea'
+import { Menu, MenuContent, MenuItem, MenuRow, MenuTrigger } from '@/components/ui/menu'
+import { Input } from '@/components/ui/input'
+import { ActionButton } from '@/components/ui/action-button'
 
 /** The words a search found, while the card it led to is open. */
 export const SearchTerms = createContext<string[]>([])
@@ -20,10 +25,12 @@ export function GrowText({ value, fit, className, ...rest }: { value: string; fi
   return (
     <span className={cn('grow-text', fit && 'fit')} data-value={value || rest.placeholder || ' '}>
       {parts.some((p) => p.mark) && <span className="grow-marks" aria-hidden="true">{parts.map((p, i) => (p.mark ? <mark key={i} className="search-mark">{p.text}</mark> : p.text))}</span>}
-      <textarea
+      {/* Short values (a name, a place, a note) are not prose: the kit's Textarea leaves their spelling alone. */}
+      <Textarea
+        variant="inline"
         rows={1}
         value={value}
-        className={cn('inline-input', className)}
+        className={className}
         {...rest}
         // One line of meaning: pasted line breaks become spaces, and Enter finishes.
         onChange={(e) => { e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); rest.onChange?.(e) }}
@@ -45,21 +52,32 @@ export function ReadText({ value, className }: { value: string; className?: stri
 export function OpenAddress({ value }: { value: string }) {
   const { t } = useApp()
   if (!isUrl(value)) return null
-  return <a href={value.trim()} target="_blank" rel="noreferrer noopener" aria-label={t('Open the link')} title={t('Open the link')} className="flex-none grid place-items-center size-6 [@media(pointer:coarse)]:size-10 text-ink-soft hover:text-ink"><ExternalLink size={13} /></a>
+  // Only an http or https address becomes a link (isUrl says so; the URL parser says it again, for what is put in the href).
+  let href: string
+  try {
+    const url = new URL(value.trim())
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    href = url.href
+  } catch { return null }
+  return <a href={href} target="_blank" rel="noreferrer noopener" aria-label={t('Open the link')} title={t('Open the link')} className="flex-none grid place-items-center size-6 [@media(pointer:coarse)]:size-10 text-ink-soft hover:text-ink"><ExternalLink size={13} /></a>
 }
 
 /** A button that opens a short list, for adding something: an action, not a field holding a value. */
 export function AddMenu({ label, items, onPick }: { label: string; items: [string, string][]; onPick: (value: string) => void }) {
-  const [open, setOpen] = useState(false)
+  const picked = useRef(false)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button type="button" className="add-btn self-start"><Plus size={14} /> {label}</button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 max-h-72 overflow-auto p-1 text-sm flex flex-col">
-        {items.map(([value, text]) => <button key={value} type="button" className="text-left rounded px-2 min-h-8 hover:bg-muted" onClick={() => { setOpen(false); onPick(value) }}>{text}</button>)}
-      </PopoverContent>
-    </Popover>
+    <Menu>
+      <MenuTrigger asChild>
+        <ActionButton action="add" variant="dashed" className="add-btn self-start">{label}</ActionButton>
+      </MenuTrigger>
+      <MenuContent align="start" className="w-56 max-h-72" onCloseAutoFocus={(event) => {
+        // A new row focuses its first empty field. Escape still returns to the trigger.
+        if (picked.current) event.preventDefault()
+        picked.current = false
+      }}>
+        {items.map(([value, text]) => <MenuItem key={value} onSelect={() => { picked.current = true; onPick(value) }}>{text}</MenuItem>)}
+      </MenuContent>
+    </Menu>
   )
 }
 
@@ -107,7 +125,7 @@ export function Field({ value, onSave, placeholder, className, readOnly, id, sug
 export function Hints({ items, onPick }: { items: string[]; onPick: (value: string) => void }) {
   return (
     <span className="absolute left-0 top-full z-20 mt-0.5 flex max-w-full min-w-40 flex-col overflow-hidden rounded-lg border border-border bg-white text-sm shadow-sm">
-      {items.map((h) => <button key={h} type="button" className="px-2.5 min-h-7 py-1 text-left break-anywhere hover:bg-muted" onMouseDown={(e) => { e.preventDefault(); onPick(h) }}>{h}</button>)}
+      {items.map((h) => <MenuRow key={h} className="min-h-7 rounded-none px-2.5 py-1" onMouseDown={(e) => { e.preventDefault(); onPick(h) }}>{h}</MenuRow>)}
     </span>
   )
 }
@@ -127,18 +145,18 @@ export function TagInput({ existing, onAdd }: { existing: string[]; onAdd: (tag:
   }
   return (
     <span className="relative">
-      <input
+      <Input
+        variant="pill"
         value={v}
         placeholder={t('Group or label')}
         aria-label={t('Group or label')}
         onChange={(e) => setV(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(hint[0] ?? v) } }}
         onBlur={() => v.trim() && add(v)}
-        className="h-7 w-40 max-w-full rounded-full border border-dashed border-ink-faint bg-transparent px-2.5 text-xs outline-none focus:border-ink focus:border-solid"
-      />
+              />
       {hint.length > 0 && (
         <span className="absolute left-0 top-7 z-10 flex flex-col max-w-56 rounded-lg border border-border bg-white shadow-sm text-xs overflow-hidden">
-          {hint.map((h) => <button key={h} type="button" className="px-2.5 py-1 text-left break-anywhere hover:bg-muted" onMouseDown={(e) => { e.preventDefault(); add(h) }}>{h}</button>)}
+          {hint.map((h) => <MenuRow key={h} className="min-h-7 rounded-none px-2.5 py-1 text-xs" onMouseDown={(e) => { e.preventDefault(); add(h) }}>{h}</MenuRow>)}
         </span>
       )}
     </span>
@@ -149,39 +167,32 @@ const QUALIFIERS: [string, string][] = [['', 'exact'], ['~', 'about'], ['<', 'be
 
 /** A date with how sure it is: stored as the "~1890", "<1890", ">1890" that GEDCOM export understands. */
 export function DateField({ value, onSave, readOnly, placeholder, id }: { value: string; onSave: (v: string) => void; readOnly: boolean; placeholder: string; id?: string }) {
-  const { t } = useApp()
+  const { t, dates } = useApp()
+  const fmt = useDates()
   const m = value.match(/^([~<>])\s*(.*)$/)
   const q = m?.[1] ?? ''
   const rest = m ? m[2] : value
+  // The field shows the date in the person's format and takes it back in the same way (and ISO, and 08.08.1970): what is saved is the stored form.
+  const shown = formatDate(rest, dates.lang, { format: dates.format })
+  const save = (typed: string) => {
+    const text = typed.trim()
+    if (!text) return onSave('')
+    const stored = fmt.store(text)
+    if (stored === null) return
+    const next = /^[~<>]/.test(stored) ? stored : q + stored
+    if (next !== value) onSave(next)
+  }
   return (
     <div className="flex items-baseline gap-1 min-w-0 w-full">
       {rest && (readOnly
         ? q && <span className="text-ink-soft flex-none">{t(QUALIFIERS.find(([k]) => k === q)![1])}</span>
-        : <Select look="quiet" className="flex-none" aria-label={t('Date accuracy')} value={q} onChange={(v) => onSave(v + rest)} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
-      <Field id={id} readOnly={readOnly} value={rest} placeholder={placeholder} onSave={(v) => onSave(v.trim() ? (/^[~<>]/.test(v) ? v : q + v) : '')} />
+        : <Select size="quiet" className="flex-none" aria-label={t('Date accuracy')} value={q} onChange={(v) => onSave(v + rest)} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
+      <Field id={id} readOnly={readOnly} value={shown} placeholder={placeholder} onSave={save} />
     </div>
   )
 }
 
-/** A row of choices shown at once: one click picks, nothing hides behind a drop-down. */
+/** A row of choices shown at once: one click picks, nothing hides behind a drop-down. The kit's Segmented, with the card's `[value, words]` options. */
 export function Segmented<T extends string>({ value, options, disabled, onChange, label, id }: { value: T; options: [T, string][]; disabled?: boolean; onChange: (v: T) => void; label: string; id?: string }) {
-  // Someone who cannot change it needs the value, not a row of dead buttons.
-  if (disabled) return <span>{options.find(([v]) => v === value)?.[1]}</span>
-  return (
-    <div id={id} tabIndex={id ? -1 : undefined} role="radiogroup" aria-label={label} className="inline-flex flex-wrap rounded-lg bg-muted p-0.5 gap-0.5">
-      {options.map(([v, text]) => (
-        <button
-          key={v}
-          type="button"
-          role="radio"
-          aria-checked={value === v}
-          disabled={disabled}
-          onClick={() => onChange(v)}
-          className={cn('h-7 px-2.5 rounded-md text-sm transition-colors disabled:cursor-default', value === v ? 'bg-white text-ink shadow-sm font-medium' : 'text-ink-soft hover:text-ink')}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  )
+  return <KitSegmented id={id} label={label} disabled={disabled} wrap value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
 }

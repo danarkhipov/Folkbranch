@@ -1,6 +1,7 @@
 'use client'
 import { Baby, CalendarDays, Cloud, FileUp, GitMerge, History, Lightbulb, Link2, Map, Mic, MousePointer2, Printer, ScanFace, Share2, Smartphone, Sparkles, Terminal, UsersRound, type LucideIcon } from 'lucide-react'
 import { useApp } from '@/lib/client'
+import { Button } from '@/components/ui/button'
 
 export type GuideSection = 'speech' | 'faces' | 'setup' | 'account' | 'smart' | 'general' | 'people' | 'signin' | 'assistant' | 'agents' | 'data'
 
@@ -37,18 +38,18 @@ const TIPS: { icon: LucideIcon; text: string }[] = [
 ]
 
 export function FeatureGuide({ onGo }: { onGo?: (section: GuideSection) => void }) {
-  const { t, me } = useApp()
+  const { t, me, assistantShown } = useApp()
   const owner = me.role === 'owner'
   return (
     <div className="flex min-w-0 flex-col gap-5 text-sm">
       <section>
         <h3 className="mb-2 font-serif text-base font-medium">{t('What the app can do')}</h3>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {FEATURES.map(({ icon: Icon, title, text, go }) => (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-2">
+          {FEATURES.filter((f) => assistantShown || f.title !== 'AI assistant').map(({ icon: Icon, title, text, go }) => (
             <li key={title} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-white p-3">
-              <div className="flex items-center gap-2 font-medium"><Icon size={15} className="flex-none text-ink-soft" aria-hidden /> <span className="min-w-0 break-anywhere">{t(title)}</span></div>
+              <div className="flex items-center gap-2 font-medium"><Icon size={15} className="flex-none text-ink-soft" aria-hidden /> <span className="min-w-0 wrap-break-word">{t(title)}</span></div>
               <p className="text-ink-soft">{t(text)}</p>
-              {go && onGo && (!go.owner || owner) && <button type="button" className="pick mt-auto self-start text-xs underline underline-offset-2 hover:text-ink" onClick={() => onGo(go.section)}>{t(go.label)}</button>}
+              {go && onGo && (!go.owner || owner) && <Button type="button" variant="link" size="sm" className="mt-auto self-start" onClick={() => onGo(go.section)}>{t(go.label)}</Button>}
             </li>
           ))}
         </ul>
@@ -57,7 +58,7 @@ export function FeatureGuide({ onGo }: { onGo?: (section: GuideSection) => void 
         <h3 className="mb-2 font-serif text-base font-medium">{t('Did you know')}</h3>
         <ul className="flex flex-col gap-2">
           {TIPS.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex gap-2.5"><Icon size={15} className="mt-0.5 flex-none text-accent" aria-hidden /> <span className="min-w-0 break-anywhere">{t(text)}</span></li>
+            <li key={text} className="flex gap-2.5"><Icon size={15} className="mt-0.5 flex-none text-accent" aria-hidden /> <span className="min-w-0 wrap-break-word">{t(text)}</span></li>
           ))}
         </ul>
       </section>
