@@ -347,11 +347,11 @@ const cities=[[214,138,'Ленинград'],[501,446,'Москва'],[590,194,'
 // Keep each slot fixed for the entire stay. Coordinates use the atlas viewBox.
 // Short jobs (Nerekhta, 1912) and reserve service are not changes of home.
 const routes=[
- ['nikolay',1890,1962,[[1910,3,660,351],[1932,7,510,376]]],
- ['varvara',1895,1970,[[1910,3,727,351],[1932,7,572,380]]],
- ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,487,255]]],
- ['anna',1921,1999,[[1921,8,478,148],[1942,2,554,141],[1946,7,554,255]]],
- ['elena',1950,Infinity,[[1950,7,425,255],[1974,4,391,316]]],
+ ['nikolay',1890,1962,[[1910,3,660,351],[1932,7,584,356]]],
+ ['varvara',1895,1970,[[1910,3,727,351],[1932,7,644,344]]],
+ ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,608,278]]],
+ ['anna',1921,1999,[[1921,8,478,148],[1942,2,554,141],[1946,7,548,268]]],
+ ['elena',1950,Infinity,[[1950,7,524,356],[1974,4,391,316]]],
  ['sergey',1888,1941,[[1910,2,619,141]]],
  ['olga',1892,1965,[[1910,2,684,141]]]
 ]
@@ -387,8 +387,7 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
  atlas.append(pin)
  // The line a person has travelled, in their colour, with a dot where each move began.
  const way=svgEl('g',{class:'way',style:'color:'+tones[n]})
- const line=svgEl('path',{class:'trail'})
- way.append(line)
+ const lines=stops.slice(1).map(()=>{const l=svgEl('path',{class:'trail'});way.append(l);return l})
  const dots=stops.slice(1).map((_,k)=>{const d=svgEl('circle',{class:'from',r:6,cx:stops[k][2],cy:stops[k][3]});way.append(d);return d})
  mapSvg.append(way)
  const face=pin.querySelector('i')
@@ -402,7 +401,9 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
  })
  return year=>{
   for(const {until,photo} of layers)photo.style.opacity=year-birth<until?'1':'0'
-  let x=stops[0][2],y=stops[0][3],d='',moving=false,city=cities[stops[0][1]][2]
+  let x=stops[0][2],y=stops[0][3],moving=false,city=cities[stops[0][1]][2],last=null
+  lines.forEach(l=>{l.setAttribute('d','');l.classList.remove('old')})
+  dots.forEach(c=>{c.style.display='none'})
   for(let k=1;k<stops.length;k++){
    const [to,destination,X,Y]=stops[k],[,origin,ox,oy]=stops[k-1]
    const raw=clamp(year-to+1),f=ease(raw)
@@ -410,14 +411,16 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
    if(f<=0)break
    const south=origin===0||destination===0
    if(ox!==X||oy!==Y){
-    d+=(d?' L':'M')+ox+','+oy
+    let d='M'+ox+','+oy
     for(let i=1;i<=16;i++)d+=' L'+arc(ox,oy,X,Y,south,f*i/16).map(v=>v.toFixed(1)).join(',')
+    lines[k-1].setAttribute('d',d)
+    last?.classList.add('old')
+    last=lines[k-1]
    }
    ;[x,y]=ox===X&&oy===Y?[X,Y]:arc(ox,oy,X,Y,south,f)
    moving=raw<1&&(ox!==X||oy!==Y)
    if(raw>=.5)city=cities[destination][2]
   }
-  line.setAttribute('d',d)
   way.classList.toggle('moving',moving)
   pin.style.left=x/10+'%'
   pin.style.top=y/6+'%'

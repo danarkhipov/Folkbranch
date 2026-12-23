@@ -15,10 +15,11 @@ function checkScenes(){
  if(pins.length!==7||labels.length!==10)throw Error('Missing map artwork')
  for(let year=1910;year<=1980;year+=.125){
   paintMap(year)
-  const faces=pins.filter(e=>!e.hidden).map(center)
+  // A face may pass over a city name while travelling; at home it must not cover one.
+  const faces=pins.filter(e=>!e.hidden).map(e=>({...center(e),moving:e.classList.contains('moving')}))
   for(const [i,p] of faces.entries()){
-   if(faces.slice(0,i).some(q=>Math.hypot(q.x-p.x,q.y-p.y)<q.r+p.r))throw Error('Overlapping portraits in '+year)
-   if(labels.some(b=>Math.hypot(Math.max(0,b.left-p.x,p.x-b.right),Math.max(0,b.top-p.y,p.y-b.bottom))<p.r))throw Error('Hidden city in '+year)
+   if(faces.slice(0,i).some(q=>!p.moving&&!q.moving&&Math.hypot(q.x-p.x,q.y-p.y)<q.r+p.r))throw Error('Overlapping portraits in '+year)
+   if(!p.moving&&labels.some(b=>Math.hypot(Math.max(0,b.left-p.x,p.x-b.right),Math.max(0,b.top-p.y,p.y-b.bottom))<p.r))throw Error('Hidden city in '+year)
   }
  }
  const ivan=document.querySelector('.traveler .p-ivan').parentElement

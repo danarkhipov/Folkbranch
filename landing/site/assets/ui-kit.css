@@ -348,3 +348,5 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .library .paper .pageTree button svg{width:16px;height:16px}
 @media(pointer:coarse){.canvas .library .paper .pageTree button{min-height:44px!important;height:44px}}
 @container view (min-width:601px){.canvas .library .paper{grid-template-columns:minmax(232px,42%) minmax(0,1fr)!important}}
+
+.canvas .atlas .way .trail.old{opacity:.18!important;stroke-width:2.5!important}
