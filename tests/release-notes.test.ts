@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { LANG_NAMES } from '../lib/languages'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error a plain script with no types
 import { buildNotes, parseSection, releaseDate, sectionOf } from '../scripts/release-notes.mjs'
@@ -28,6 +30,22 @@ Old.
 `
 
 describe('release notes', () => {
+  it('places the 1.12.0 image from the release tag before the opening', () => {
+    const notes = buildNotes({ version: '1.12.0', section: 'Opening' })
+    expect(notes).toContain('# Folkbranch 1.12.0\n\n![The Folkbranch family tree on a laptop and a phone](https://raw.githubusercontent.com/danarkhipov/Folkbranch/v1.12.0/docs/images/release-1.12.0.png)\n\n> Opening')
+  })
+
+  it('links to a release document for each public translation', () => {
+    const notes = buildNotes({ version: '1.12.0', section: 'Opening' })
+    for (const [lang, name] of Object.entries(LANG_NAMES)) {
+      if (lang === 'en') continue
+      const file = `docs/releases/1.12.0/${lang}.md`
+      expect(notes).toContain(`[${name}](https://github.com/danarkhipov/Folkbranch/blob/v1.12.0/${file})`)
+      expect(readFileSync(file, 'utf8')).toContain('GEDCOM')
+    }
+    expect(notes).not.toContain('/xx.md')
+  })
+
   it('matches a release heading literally', () => {
     expect(releaseDate(changelog, '2.1.0')).toBe('2026-01-02')
     expect(releaseDate(changelog, '2.1.*')).toBeUndefined()

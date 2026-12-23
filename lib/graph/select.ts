@@ -87,6 +87,22 @@ export function hiddenByCollapse(family: Family, collapsed: Iterable<string>) {
   return gone
 }
 
+export type Direction = 'up' | 'down' | 'both'
+
+/**
+ * A person's branch for printing: their ancestors, their descendants with the partners (or they would stand there without
+ * the other parent), or both. Each person is counted in one list only, so the counts and the person add up to `keep`.
+ */
+export function branchOf(family: Family, direction: Direction, id: string) {
+  const above = direction === 'down' ? new Set<string>() : ancestorsOf(family, id)
+  const below = direction === 'up' ? new Set<string>() : descendantsOf(family, id)
+  for (const x of above) below.delete(x)
+  const keep = new Set([id, ...above, ...below])
+  const partners = direction === 'up' ? [] : [id, ...below].flatMap((x) => family.spouses.get(x) ?? []).filter((x) => !keep.has(x))
+  for (const x of partners) keep.add(x)
+  return { keep, ancestors: above.size, descendants: below.size, partners: new Set(partners).size }
+}
+
 /** The part of the graph with only these people and the links between them. */
 export function subgraph(g: Graph, keep: (id: string) => boolean): Graph {
   return {
@@ -94,6 +110,7 @@ export function subgraph(g: Graph, keep: (id: string) => boolean): Graph {
     persons: g.persons.filter((p) => keep(p.id)),
     parentChild: g.parentChild.filter((l) => keep(l.parentId) && keep(l.childId)),
     unions: g.unions.filter((u) => keep(u.aId) && keep(u.bId)),
+    ...(g.withPages ? { withPages: g.withPages.filter(keep) } : {}),
     // A link to one branch never says that someone in it was close to, or cut off from, a person outside it.
     ...(g.ties ? { ties: g.ties.filter((t) => keep(t.aId) && keep(t.bId)) } : {}),
   }

@@ -1,25 +1,26 @@
 'use client'
-import dynamic from 'next/dynamic'
+import { useMedia } from './legend-panel'
+import { lazyPart } from './lazy'
+import { FRAMES } from './window-frames'
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { MapPin, TriangleAlert } from 'lucide-react'
+import { Baby, UserRound, MapPin, TriangleAlert, BookOpen, FilePlus2, Cross, ALargeSmall } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useApp, useDates } from '@/lib/client'
 import { formatDate } from '@/lib/dates-format'
 import { translate } from '@/lib/i18n'
 import { accept, addVersion, editValue, hasConflict, NAME_FIELDS, reject, RELIABILITY, restore, setSource, sourceOf, summary, versions, type ClaimPatch } from '@/lib/claims'
-import { lifeEvents, undatedEvents } from '@/lib/family-dates'
 import { listWriter } from '@/lib/list-writes'
+import { ActionIcon } from './ui/action-button'
 import { SwitchRow } from '@/components/ui/switch'
 import { ageWords } from '@/lib/names'
 import { cn } from '@/lib/utils'
-import { personName, shownTags, yearOf, type Fact, type FactPerson, type ClaimField, type Person, type Reliability, type Source } from '@/lib/types'
+import { personName, shownTags, type Fact, type FactPerson, type ClaimField, type Person, type Reliability, type Source } from '@/lib/types'
 import { fieldsFor, firstRole, ROLES } from '@/lib/fact-kinds'
 import { PersonPopover } from './person-pickers'
 import { ContactsBlock, DateHint, PlaceHint } from './person-extras'
-import { usePlaces, useRepositories } from './places-tab'
-import { lifeStops, unplacedStops } from '@/lib/places'
+import { useRepositories } from './places-tab'
+import { LifeLine } from './person-life'
 
-const PlaceMap = dynamic(() => import('./place-map').then((m) => m.PlaceMap), { ssr: false })
 import { AddMenu, Field, GrowText, Hints, OpenAddress, ReadText, TagInput, DateField, Segmented } from './person-fields'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
@@ -29,10 +30,10 @@ import { IconButton, CloseButton } from '@/components/ui/icon-button'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 
-const MergeDialog = dynamic(() => import('./merge-dialog').then((m) => m.MergeDialog), { ssr: false })
+const MergeDialog = lazyPart(() => import('./merge-dialog').then((m) => m.MergeDialog), { rank: 17, name: 'merge', frame: FRAMES.merge })
 
 /** One dated fact: what happened, when, where, a note and where it is known from. Saved when the field loses focus. */
-function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRemove }: { fact: Fact; person: Person; readOnly: boolean; fresh: boolean; kinds: string[]; places: string[]; onChange: (f: Fact) => void; onRemove: () => void }) {
+function FactRow({ fact, person, kinds, places, onChange, onRemove }: { fact: Fact; person: Person; kinds: string[]; places: string[]; onChange: (f: Fact) => void; onRemove: () => void }) {
   const { t, archiveLang, dates } = useApp()
   const fmt = useDates()
   const at = (key: string) => translate(archiveLang, key)
@@ -55,7 +56,6 @@ function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRem
   const commit = (next = f) => { if (JSON.stringify(next) !== JSON.stringify(fact)) onChange(next) }
   const field = (key: TextKey, placeholder: string, cls: string, known?: string[], auto?: boolean, name = placeholder) => {
     const value = key === 'date' ? (editing === 'date' ? dateText : dateOf(f.date)) : (f[key] ?? '')
-    if (readOnly) return <ReadText value={value} className={cls} />
     const typed = value.trim().toLowerCase()
     const hints = editing === key && typed && known ? known.filter((x) => x.toLowerCase().includes(typed) && x.toLowerCase() !== typed).slice(0, 5) : []
     return (
@@ -66,19 +66,7 @@ function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRem
       </span>
     )
   }
-  if (readOnly) {
-    return (
-      <div className="min-w-0 border-l-2 border-border pl-2.5 py-0.5 flex flex-col gap-0.5">
-        <span className="break-anywhere font-medium">{(f.date && dateOf(f.date)) || <span className="text-xs italic font-normal text-ink-faint">{t('Date unknown')}</span>}{f.kind && ` · ${f.kind}`}</span>
-        {f.place ? <ReadText value={f.place} className="text-ink-soft" /> : <span className="text-xs italic text-ink-faint">{t('Place unknown')}</span>}
-        {f.note && <ReadText value={f.note} />}
-        {Object.entries(f.fields ?? {}).filter(([, v]) => v).map(([k, v]) => <span key={k} className="break-anywhere"><span className="text-ink-soft">{t(k)}:</span> {v}</span>)}
-        {(f.people ?? []).filter((x) => x.name).map((x, i) => <Participant key={i} person={x} />)}
-        {f.source && <span className="text-xs text-ink-soft break-anywhere">{t('Source')}: <ReadText value={f.source} /></span>}
-      </div>
-    )
-  }
-  const row = (label: string, key: TextKey, placeholder: string, known?: string[], auto?: boolean) => (!readOnly || f[key]) && (
+  const row = (label: string, key: TextKey, placeholder: string, known?: string[], auto?: boolean) => (
     <>
       <span className="text-xs text-ink-faint">{t(label)}</span>
       {/* A screen reader names the field ("Когда"), not its example ("например, 1912"). */}
@@ -89,9 +77,9 @@ function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRem
   )
   return (
     <div className="group relative rounded-md border border-border px-2.5 py-1.5 flex flex-col gap-1 min-w-0">
-      <div className="pr-6 max-sm:pr-9">{field('kind', 'What happened', 'font-medium', kinds, fresh && !fact.kind)}</div>
-      <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-baseline">
-        {row('When', 'date', 'e.g. 1912', undefined, fresh && !!fact.kind)}
+      <div className="pr-6 max-sm:pr-9">{field('kind', 'What happened', 'font-medium', kinds, !fact.kind)}</div>
+      <div className="grid grid-cols-[var(--label)_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-baseline">
+        {row('When', 'date', 'e.g. 1912', undefined, !!fact.kind)}
         {/* The place of a move or a residence, with the same hint the card gives: a place the archive cannot
             draw leaves the event off the map, and the reason belongs here, not only in the map's gap list.
             While the field is being typed in, the hint waits: half a word is not a wrong place. */}
@@ -107,25 +95,12 @@ function FactRow({ fact, person, readOnly, fresh, kinds, places, onChange, onRem
         {row('Source', 'source', 'document, archive, who told it')}
       </div>
       <People fact={f} onChange={(people) => { const next = { ...f, people }; setF(next); commit(next) }} />
-      {!readOnly && <RowRemove onRemove={onRemove} />}
+      <RowRemove onRemove={onRemove} />
     </div>
   )
 }
 
 type TextKey = 'kind' | 'date' | 'place' | 'note' | 'source'
-
-/** Someone at the event: a card to open when there is one, otherwise the name as the record gives it. */
-function Participant({ person }: { person: FactPerson }) {
-  const { t, byId, focus } = useApp()
-  const card = person.personId ? byId.get(person.personId) : null
-  const name = (card && !card.hidden && personName(card)) || person.name
-  return (
-    <span className="break-anywhere">
-      <span className="text-ink-soft">{t(person.role)}:</span>{' '}
-      {card ? <Button variant="link" size="sm" className="min-h-0 text-inherit" onClick={() => focus(card.id, { center: true })}>{name}</Button> : name}
-    </span>
-  )
-}
 
 /** Godparents, witnesses, the priest: each with a role, a card if they have one, or only a name. */
 function People({ fact, onChange }: { fact: Fact; onChange: (people: FactPerson[]) => void }) {
@@ -169,9 +144,11 @@ const SOURCE_RELIABILITY: Record<string, Reliability> = { 'Метрическа�
 const SOURCE_KINDS = ['Parish register', 'Census', 'Civil registry', 'Military archive', 'Family document', 'Family account', '']
 
 /** One source: where it is, its reference, the sheet and a link. Saved when a field loses focus. */
-function SourceRow({ source, readOnly, fresh, onChange, onRemove }: { source: Source; readOnly: boolean; fresh: boolean; onChange: (s: Source) => void; onRemove: () => void }) {
+function SourceRow({ source, readOnly: locked, fresh, onChange, onRemove }: { source: Source; readOnly: boolean; fresh: boolean; onChange: (s: Source) => void; onRemove: () => void }) {
   const { t } = useApp()
   const [s, setS] = useState(source)
+  const [editing, setEditing] = useState(fresh)
+  const readOnly = locked || !editing
   // A family account has no archive reference to ask for.
   const personal = [t('Family account'), t('Family document')].includes(s.title)
   const { data: repos = [] } = useRepositories()
@@ -193,19 +170,20 @@ function SourceRow({ source, readOnly, fresh, onChange, onRemove }: { source: So
     </>
   )
   return (
-    <div className="group relative rounded-md border border-border px-2.5 py-1.5 flex flex-col gap-1 min-w-0">
+    <div className="group relative flex flex-col gap-1 min-w-0 py-1.5">
+      {!locked && !editing && <IconButton action="edit" size="xs" className="absolute end-0 top-0" aria-label={t('Edit') + ' · ' + t('Source')} onClick={() => setEditing(true)} />}
       <div className="pr-6 max-sm:pr-9">{field('title', 'Source name', 'font-medium', fresh && !source.title)}</div>
-      <div className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-baseline">
+      <div className="grid grid-cols-[var(--label)_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-baseline">
         <span className="text-xs text-ink-faint">{t('Kind')}</span>
         {readOnly
           ? <span className="text-ink-soft">{t(RELIABILITY[s.reliability ?? 'copy'])}</span>
           : <Select size="quiet" aria-label={t('Kind')} value={s.reliability ?? 'copy'} onChange={(v) => { const next = { ...s, reliability: v as Reliability }; setS(next); onChange(next) }} options={Object.entries(RELIABILITY).map(([k, v]) => ({ value: k, label: t(v) }))} />}
         {row(personal ? 'Details_more' : 'Reference', 'ref', personal ? 'who told it or where it is kept' : 'collection, series, file', fresh && !!source.title)}
-        {!personal && row('Page_sheet', 'page', 'e.g. 12')}
+        {(!personal || s.page) && row('Page_sheet', 'page', 'e.g. 12')}
         {row('Link_url', 'url', 'https://…')}
-        {!personal && row('Entry', 'record', 'entry number, line')}
+        {(!personal || s.record) && row('Entry', 'record', 'entry number, line')}
         {row('Date of the document', 'date', 'when it was written')}
-        {!personal && (repoName || !readOnly) && (
+        {(!personal || s.repositoryId) && (repoName || !readOnly) && (
           <>
             <span className="text-xs text-ink-faint">{t('Archive')}</span>
             {readOnly
@@ -215,13 +193,16 @@ function SourceRow({ source, readOnly, fresh, onChange, onRemove }: { source: So
         )}
       </div>
       {(s.transcription || !readOnly) && (
-        <Disclosure defaultOpen={!!s.transcription && readOnly} title={<>{t('Transcription')}{s.transcription ? '' : ` (${t('empty')})`}</>} className="text-sm">
+        <Disclosure defaultOpen={!!s.transcription} title={<>{t('Transcription')}{s.transcription ? '' : ` (${t('empty')})`}</>} className="text-sm">
           {readOnly
             ? <p className="mt-1 whitespace-pre-wrap break-anywhere">{s.transcription}</p>
             : <GrowText value={s.transcription ?? ''} placeholder={t('The record as it reads')} aria-label={t('Transcription')} className="mt-1 w-full text-ink" onChange={(e) => setS({ ...s, transcription: e.target.value })} onBlur={commit} />}
         </Disclosure>
       )}
-      {!readOnly && <RowRemove onRemove={onRemove} />}
+      {!readOnly && <>
+        <RowRemove onRemove={onRemove} />
+        <Button size="sm" variant="secondary" className="self-start" onClick={() => setEditing(false)}>{t('Done')}</Button>
+      </>}
     </div>
   )
 }
@@ -275,7 +256,7 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="link" size="xs" title={mainSource ? label : undefined} className={cn('-mt-1 line-clamp-2 min-h-0 min-w-0 text-left break-anywhere', conflict ? 'text-destructive' : mainSource ? 'text-ink-soft' : 'text-ink-faint no-underline')}>{conflict && <TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden />}{label}</Button>
+        <Button variant="link" size="xs" title={label} aria-label={label} className={cn('min-h-6 min-w-6 max-w-32 whitespace-normal text-left break-anywhere', conflict ? 'text-destructive' : mainSource ? 'text-ink-soft' : 'text-ink-faint no-underline')}>{conflict && <TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden />}{mainSource || others ? label : <FilePlus2 size={14} aria-hidden />}</Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(320px,calc(var(--app-w)-32px))] p-2.5 text-sm flex flex-col gap-2">
         {list.map((c) => {
@@ -319,56 +300,14 @@ function Versions({ person, field, current, change, attach }: { person: Person; 
   )
 }
 
-/** A life in order, read from the card and the family, so nothing has to be written twice. */
-function LifeLine({ person }: { person: Person }) {
-  const { t, graph, byId, focus } = useApp()
-  const d = useDates()
-  const { data: places = [] } = usePlaces()
-  const [map, setMap] = useState(false)
-  const events = useMemo(() => lifeEvents(person, graph), [person, graph])
-  // A fact with no year still belongs to the story: it is listed after the dated ones, never silently dropped.
-  const undated = useMemo(() => undatedEvents(person), [person])
-  // The stops the little map cannot draw (a place the archive has no point for), with the reason.
-  const unplaced = useMemo(() => unplacedStops(person, graph, places), [person, graph, places])
-  const marks = useMemo(() => lifeStops(person, graph, places).map((s, i) => {
-    const other = s.withId ? byId.get(s.withId) : undefined
-    return { id: `${s.place.id}:${i}`, lat: s.place.lat, lon: s.place.lon, title: s.place.name, note: [t(s.what), d.date(s.date)].filter(Boolean).join(', '), people: other ? [{ id: other.id, name: personName(other) }] : [] }
-  }), [person, graph, places, byId, t, d])
-  if (events.length < 2 && !undated.length) return null
-  return (
-    <Disclosure level="section" title={t('Life in order')}>
-      <ol className="mt-1.5 flex flex-col gap-1.5 border-l border-border pl-3 text-sm">
-        {events.map((e, i) => (
-          <li key={i} className="min-w-0">
-            <span className="font-medium">{d.date(e.date)}</span>{e.age !== null && <span className="text-ink-soft"> · {t('age')} {e.age}</span>}
-            <span className="block break-anywhere">{t(e.title)}{e.note && ': '}{e.otherId ? <Button variant="link" size="sm" className="min-h-0 text-inherit" onClick={() => focus(e.otherId, { center: true })}>{e.note}</Button> : e.note}</span>
-            {e.place !== null && (e.place ? <span className="block break-anywhere text-ink-soft"><MapPin size={12} className="me-1 inline -mt-0.5" aria-hidden />{e.place}</span> : <span className="block text-xs italic text-ink-faint"><MapPin size={12} className="me-1 inline -mt-0.5" aria-hidden />{t('Place unknown')}</span>)}
-          </li>
-        ))}
-        {undated.length > 0 && (
-          <li className="min-w-0">
-            <span className="font-medium italic text-ink-soft">{t('Undated')}</span>
-            {undated.map((e, i) => (
-              <span key={i} className="block break-anywhere text-ink-soft">{t(e.title)}{e.note && ': '}{e.note}{e.place && ` · ${e.place}`}</span>
-            ))}
-          </li>
-        )}
-      </ol>
-      {marks.length > 0 && <Button variant="link" size="sm" className="mt-2" onClick={() => setMap(!map)}>{t(map ? 'Hide the map' : 'Places of this life on a map')}</Button>}
-      {map && <PlaceMap marks={marks} path onPerson={(id) => focus(id, { center: true })} className="mt-2 h-64" />}
-      {unplaced.length > 0 && (
-        <p className="mt-1.5 text-xs text-ink-soft break-anywhere">
-          {t('not on the map')}: {unplaced.map((u) => `${t(u.what)}${u.date ? ` ${d.date(u.date)}` : ''}, ${u.text} — ${t(u.why === 'unknown' ? 'not among the places' : u.why === 'no-date' ? 'no year' : u.why === 'ambiguous' ? 'several places have this name' : 'place has no coordinates')}`).join(' · ')}
-        </p>
-      )}
-    </Disclosure>
-  )
-}
-
 export function Details({ person, patch: send }: { person: Person; patch: (p: Partial<Person>) => Promise<unknown> }) {
   const { t, canEdit, graph, lang, archiveLang, me } = useApp()
   const at = (key: string) => translate(archiveLang, key)
   const ro = !canEdit
+  const compact = useMedia('(max-width: 1024px), (pointer: coarse)')
+  const [editingBasics, setEditingBasics] = useState(false)
+  const reading = compact && (ro || !editingBasics)
+  const dates = useDates()
   // The card itself says when a save fails, with a way to try again.
   const [writer] = useState(() => listWriter({ facts: person.facts, sources: person.sources, tags: person.tags, claims: person.claims }, send, () => {}))
   useEffect(() => writer.sync({ facts: person.facts, sources: person.sources, tags: person.tags, claims: person.claims }), [writer, person.facts, person.sources, person.tags, person.claims])
@@ -379,9 +318,9 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
   const patch = writer.write as (p: Partial<Person>) => void
   const edit = writer.edit
   const save = (key: keyof Person) => (v: string) => patch({ [key]: v })
-  const [fresh, setFresh] = useState(-1)
+  const [active, setActive] = useState<string | null>(null)
   const [sameAs, setSameAs] = useState<string | null>(null)
-  const [freshSource, setFreshSource] = useState(-1)
+  const [freshSource, setFreshSource] = useState<string | null>(null)
   const places = useMemo(() => [...new Set(graph.persons.flatMap((p) => [p.birthPlace, p.deathPlace, ...p.facts.map((f) => f.place)]).concat(graph.unions.map((u) => u.place)).filter(Boolean))].sort().slice(0, 300), [graph])
   // The kinds of fact are data: they stay in the archive's language, whatever the interface reads in.
   const kinds = FACT_KINDS.map((k) => at(k))
@@ -398,144 +337,162 @@ export function Details({ person, patch: send }: { person: Person; patch: (p: Pa
     if (!writer.get('sources').some((x) => x.id === source.id)) writer.merge({ sources: [...writer.get('sources'), source] })
   }
 
-  return (
-    <div className="@container px-4 pb-5 flex flex-col gap-4 text-sm">
-      {(card.documented + card.told + card.conflict > 0) && (
-        <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
-          {card.conflict > 0 && <span className="text-destructive"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('conflicts')}: {card.conflict}</span>}
-          {card.documented > 0 && <span className="text-ink-soft">{t('documented')}: {card.documented}</span>}
-          {card.told > 0 && <span className="text-ink-soft">{t('by word of mouth')}: {card.told}</span>}
-        </p>
-      )}
-
-      <div className="grid grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 @max-[440px]:gap-x-2 gap-y-2 items-baseline">
-        <div className="text-ink-soft @max-[440px]:col-span-2 @max-[440px]:-mb-1">{t('Status')}</div>
-        <div className="col-span-2 @max-[440px]:col-span-2 flex flex-wrap items-center gap-2">
-          <Segmented label={t('Status')} disabled={ro} value={alive ? 'alive' : 'dead'} onChange={(v) => { patch({ living: v === 'alive' }); if (v === 'dead') setTimeout(() => document.getElementById('f-death-date')?.focus(), 80) }} options={[['alive', t(u ? 'Living_either' : f ? 'Living_female' : 'Living_male')], ['dead', t(u ? 'Deceased_either' : f ? 'Deceased_female' : 'Deceased')]]} />
-          {years !== null && years >= 0 && <span className="text-ink-soft">{alive ? ageWords(years, lang) : `${t('lived')}: ${ageWords(years, lang)}`}</span>}
+  const version = (field: ClaimField) => <Versions person={person} field={field} current={current} change={change} attach={attachSource} />
+  const vital = (birth: boolean) => {
+    const date = birth ? 'birthDate' : 'deathDate'
+    const place = birth ? 'birthPlace' : 'deathPlace'
+    const placeId = birth ? 'birthPlaceId' : 'deathPlaceId'
+    if (reading) {
+      const status = !birth && alive ? (u ? t('Living_either') : f ? t('Living_female') : t('Living_male')) : ''
+      const text = [status, dates.date(person[date]) || person[date], person[place], !birth && years !== null && years >= 0 && ageWords(years, lang)].filter(Boolean).join(' · ')
+      return <>
+        <span className="text-ink-soft">{birth ? t('Birth') : alive ? t('Status') : t('Death')}</span>
+        <div className="min-w-0" data-vital={date}>
+          {text || '—'}
+          {person.claims.some(c => c.field === date) && version(date)}
+          {person.claims.some(c => c.field === place) && version(place)}
         </div>
-
-        <span className="@max-[440px]:hidden" />
-        <span className="text-xs text-ink-soft @max-[440px]:hidden">{t('Date')}</span>
-        <span className="text-xs text-ink-soft @max-[440px]:hidden">{t('Place')}</span>
-
-        <div className="text-ink-soft @max-[440px]:col-span-2 @max-[440px]:-mb-1">{t('Birth')}</div>
-        <span className="text-xs text-ink-soft @min-[441px]:hidden -mb-1.5">{t('Date')}</span>
-        <span className="text-xs text-ink-soft @min-[441px]:hidden -mb-1.5">{t('Place')}</span>
-        <span className="flex min-w-0 flex-col"><DateField id="f-birth-date" readOnly={ro} value={person.birthDate} placeholder={t('e.g. 1890_comma')} onSave={saveClaimField('birthDate')} /><DateHint date={person.birthDate} field="birth" person={person} onFix={ro ? undefined : saveClaimField('birthDate')} /></span>
-        <span className="flex min-w-0 flex-col"><Field id="f-birth-place" suggestions={places} readOnly={ro} value={person.birthPlace} placeholder={t('e.g. Paris')} onSave={saveClaimField('birthPlace')} /><PlaceHint text={person.birthPlace} placeId={person.birthPlaceId} onPick={ro ? undefined : (birthPlaceId) => patch({ birthPlaceId })} /></span>
-        <span className="@max-[440px]:hidden" />
-        <Versions person={person} field="birthDate" current={current} change={change} attach={attachSource} />
-        <Versions person={person} field="birthPlace" current={current} change={change} attach={attachSource} />
-
-        {!alive && (
-          <>
-            <div className="text-ink-soft @max-[440px]:col-span-2 @max-[440px]:-mb-1">{t('Death')}</div>
-        <span className="text-xs text-ink-soft @min-[441px]:hidden -mb-1.5">{t('Date')}</span>
-        <span className="text-xs text-ink-soft @min-[441px]:hidden -mb-1.5">{t('Place')}</span>
-            <span className="flex min-w-0 flex-col"><DateField id="f-death-date" readOnly={ro} value={person.deathDate} placeholder={t('e.g. 1950_comma')} onSave={saveClaimField('deathDate')} /><DateHint date={person.deathDate} field="death" person={person} onFix={ro ? undefined : saveClaimField('deathDate')} /></span>
-            <span className="flex min-w-0 flex-col"><Field id="f-death-place" suggestions={places} readOnly={ro} value={person.deathPlace} placeholder={t('e.g. Paris')} onSave={saveClaimField('deathPlace')} /><PlaceHint text={person.deathPlace} placeId={person.deathPlaceId} onPick={ro ? undefined : (deathPlaceId) => patch({ deathPlaceId })} /></span>
-            <span className="@max-[440px]:hidden" />
-            <Versions person={person} field="deathDate" current={current} change={change} attach={attachSource} />
-            <Versions person={person} field="deathPlace" current={current} change={change} attach={attachSource} />
-          </>
-        )}
-
-        {(person.otherNames || !ro) && (
-          <>
-            <div className="text-ink-soft @max-[440px]:col-span-2 @max-[440px]:-mb-1">{t('Other names')}</div>
-            <div className="col-span-2 @max-[440px]:col-span-2"><Field readOnly={ro} value={person.otherNames} placeholder={t('nickname, baptismal name')} onSave={save('otherNames')} /></div>
-          </>
-        )}
-
-        <div className="text-ink-soft @max-[440px]:col-span-2 @max-[440px]:-mb-1">{t('Sex')}</div>
-        <div className="col-span-2 @max-[440px]:col-span-2"><Segmented id="f-sex" label={t('Sex')} disabled={ro} value={person.sex} onChange={(sex) => patch({ sex })} options={[['M', t('Male')], ['F', t('Female')], ['U', t('Unknown')]]} /></div>
+      </>
+    }
+    const prefix = birth ? 'f-birth' : 'f-death'
+    return <>
+      <span className="flex items-center gap-2 text-ink-soft">{birth ? <Baby size={15} /> : <Cross size={15} />}{birth ? t('Birth') : alive ? t('Status') : t('Death')}</span>
+      <div className="min-w-0 flex flex-col gap-1">
+        {!birth && <div className="flex flex-wrap items-center gap-x-2">
+          <Segmented label={t('Status')} disabled={ro} value={alive ? 'alive' : 'dead'} onChange={(v) => { patch({ living: v === 'alive' }); if (v === 'dead') setTimeout(() => document.getElementById('f-death-date')?.focus(), 80) }} options={[['alive', t(u ? 'Living_either' : f ? 'Living_female' : 'Living_male')], ['dead', t(u ? 'Deceased_either' : f ? 'Deceased_female' : 'Deceased')]]} />
+          {years !== null && years >= 0 && <span className="text-ink-soft" title={alive ? t('age') : t('lived')}>{ageWords(years, lang)}</span>}
+        </div>}
+        {(birth || !alive || person[date] || person[place]) && <>
+          <div className="flex flex-wrap items-center gap-1">
+            <div className="min-w-0 flex-[1_1_150px]"><DateField accuracyAfter id={prefix + '-date'} readOnly={ro} value={person[date]} placeholder={t(birth ? 'e.g. 1890_comma' : 'e.g. 1950_comma')} onSave={saveClaimField(date)} /></div>
+            {version(date)}
+          </div>
+          <DateHint date={person[date]} field={birth ? 'birth' : 'death'} person={person} onFix={ro ? undefined : saveClaimField(date)} />
+          <div className="flex items-baseline gap-1">
+            <MapPin size={13} className="mt-1 shrink-0 text-ink-soft" />
+            <Field id={prefix + '-place'} suggestions={places} readOnly={ro} value={person[place]} placeholder={t('e.g. Paris')} onSave={saveClaimField(place)} />
+            {version(place)}
+          </div>
+          <PlaceHint text={person[place]} placeId={person[placeId]} onPick={ro ? undefined : (id) => patch({ [placeId]: id })} />
+        </>}
       </div>
+    </>
+  }
 
-      {(canEdit || person.claims.some((c) => NAME_LABELS[c.field])) && (
-        <Disclosure level="section" defaultOpen={NAME_FIELDS.some((f) => hasConflict(person, f))} title={t('Where the name comes from')} className="text-sm">
-          <div className="grid grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-3 gap-y-1 items-center mt-1">
-            {NAME_FIELDS.filter((f) => person[f as keyof Person]).map((f) => (
-              <Fragment key={f}>
-                <span className="text-ink-soft">{t(NAME_LABELS[f]!)}</span>
-                <span className="break-anywhere min-w-0">{String(person[f as keyof Person])}</span>
-                <Versions person={person} field={f} current={current} change={change} attach={attachSource} />
-              </Fragment>
-            ))}
+  return (
+    <div className="@container px-4 pb-5 text-sm break-anywhere [--label:104px]">
+      <div className="grid gap-5 @min-[920px]:grid-rows-[auto_1fr] @min-[920px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] max-w-6xl mx-auto">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h4 className="text-base font-medium">{t('Basics')}</h4>
+            {compact && canEdit && <Button data-test="edit-basics" variant="link" size="sm" onClick={() => setEditingBasics(!editingBasics)}>{reading ? t('Edit') : t('Done')}</Button>}
           </div>
-        </Disclosure>
-      )}
+          {(card.documented + card.told + card.conflict > 0) && (
+            <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+              {card.conflict > 0 && <span className="text-destructive"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('conflicts')}: {card.conflict}</span>}
+              {card.documented > 0 && <span className="text-ink-soft">{t('documented')}: {card.documented}</span>}
+              {card.told > 0 && <span className="text-ink-soft">{t('by word of mouth')}: {card.told}</span>}
+            </p>
+          )}
 
-      {badOrder && <p role="alert" className="text-xs text-destructive">{t('Death date is before birth date: check the years')}</p>}
-      {tooOld && canEdit && <p className="text-xs text-ink-soft">{t('Over 110 years old.')} <Button variant="link" size="xs" onClick={() => patch({ living: false })}>{t('Mark as deceased')}</Button></p>}
-
-      <LifeLine person={person} />
-
-      {(person.facts.length > 0 || !ro) && (
-        <section className="flex flex-col gap-1.5">
-          <h4 className="text-base font-medium">{t('Facts')}</h4>
-          {(ro ? [...person.facts].sort((a, b) => (yearOf(a.date) ?? 9999) - (yearOf(b.date) ?? 9999)) : person.facts).map((fact, i) => (
-            <FactRow
-              key={i}
-              fact={fact}
-              person={person}
-              readOnly={ro}
-              fresh={fresh === i}
-              kinds={kinds}
-              places={places}
-              onChange={(next) => edit('facts', (list) => list.map((x, j) => (j === i ? next : x)))}
-              onRemove={() => edit('facts', (list) => list.filter((_, j) => j !== i))}
-            />
-          ))}
-          {!ro && <AddMenu label={t('Add a fact')} items={[...FACT_KINDS.map((k): [string, string] => [k, t(k)]), ['', t('Other_neuter')]]} onPick={(k) => { setFresh(writer.get('facts').length); edit('facts', (list) => [...list, { id: Math.random().toString(36).slice(2, 10), kind: k && t(k), date: '', place: '', note: '', source: '' }]) }} />}
-        </section>
-      )}
-
-      {(person.sources.length > 0 || !ro) && (
-        <section className="flex flex-col gap-1.5">
-          <h4 id="f-sources" tabIndex={-1} className="text-base font-medium">{t('Sources_plural')}</h4>
-          {person.sources.map((source, i) => (
-            <SourceRow
-              key={i}
-              source={source}
-              readOnly={ro}
-              fresh={freshSource === i}
-              onChange={(next) => edit('sources', (list) => list.map((x, j) => (j === i ? next : x)))}
-              onRemove={() => edit('sources', (list) => list.filter((_, j) => j !== i))}
-            />
-          ))}
-          {!ro && <AddMenu label={t('Add a source')} items={SOURCE_KINDS.map((k): [string, string] => [k, k ? t(k) : t('Another source')])} onPick={(k) => { setFreshSource(writer.get('sources').length); edit('sources', (list) => [...list, { id: Math.random().toString(36).slice(2, 10), title: k && t(k), ref: '', page: '', url: '', reliability: SOURCE_RELIABILITY[k] ?? 'copy' }]) }} />}
-        </section>
-      )}
-
-      {!ro && alive && !me.guest && <ContactsBlock personId={person.id} />}
-      {/* Who may see it, after what it says. */}
-
-      {!ro && !alive && <SwitchRow title={t('Hide from readers')} description={t('Only editors will see the card, its pages and stories, as with the living.')} checked={!!person.keepPrivate} onChange={(on) => patch({ keepPrivate: on })} />}
-
-      {ro && person.keepPrivate && <p className="text-xs text-ink-soft">{t('Hidden from readers')}</p>}
-
-      {(shownTags(person.tags).length > 0 || !ro) && (
-        <section className="flex flex-col gap-1.5">
-          <h4 className="text-base font-medium">{t('Groups')}</h4>
-          {!ro && <p className="text-xs text-ink-soft">{t('For example, the father\'s side. Shows people together.')}</p>}
-          <div className="flex flex-wrap gap-1.5 items-center">
-            {shownTags(person.tags).map((tag) => (
-              <span key={tag} className="flex items-center gap-0.5 rounded-2xl bg-muted pl-2.5 pr-0.5 min-h-6 text-xs break-anywhere min-w-0">
-                {tag}
-                {!ro && <CloseButton size="inline" action="remove" label={`${t('Remove')}: ${tag}`} className="size-6 text-ink-faint hover:text-destructive" onClick={() => edit('tags', (list) => list.filter((x) => x !== tag))} />}
-              </span>
-            ))}
-            {!ro && <TagInput existing={person.tags} onAdd={(tag) => edit('tags', (list) => [...list, tag])} />}
+          <div className={cn('grid grid-cols-[var(--label)_minmax(0,1fr)] items-baseline gap-x-2', reading ? 'gap-y-1.5 [--label:80px]' : 'gap-y-3')}>
+            <span className="flex gap-2 items-center text-ink-soft"><UserRound size={15} />{t('Sex')}</span>
+            <div id="f-sex">
+              {ro || reading ? (u ? t('Unknown') : f ? t('Female') : t('Male')) : (
+                <Select size="quiet" aria-label={t('Sex')} value={person.sex} onChange={(sex) => patch({ sex: sex as Person['sex'] })}
+                  options={[{ value: 'M', label: t('Male') }, { value: 'F', label: t('Female') }, { value: 'U', label: t('Unknown') }]} />
+              )}
+            </div>
+            {vital(true)}
+            {vital(false)}
+            {(person.otherNames || (!ro && !reading)) && <>
+              <span className="flex gap-2 items-center text-ink-soft"><ALargeSmall size={15} />{t('Other names')}</span>
+              <Field readOnly={ro || reading} value={person.otherNames} placeholder={t('nickname, baptismal name')} onSave={save('otherNames')} />
+            </>}
           </div>
-        </section>
-      )}
 
-      {!ro && (
-        <PersonPopover onPick={setSameAs} exclude={[person.id]}>
-          <Button type="button" variant="link" size="xs" className="self-start">{t('Merge with another card…')}</Button>
-        </PersonPopover>
-      )}
+          {badOrder && <p role="alert" className="text-xs text-destructive">{t('Death date is before birth date: check the years')}</p>}
+          {tooOld && canEdit && <p className="text-xs text-ink-soft">{t('Over 110 years old.')} <Button variant="link" size="xs" onClick={() => patch({ living: false })}>{t('Mark as deceased')}</Button></p>}
+
+        </div>
+        <LifeLine person={person} active={active} setActive={setActive} editor={(fact, i) => (
+          <FactRow fact={fact} person={person} kinds={kinds} places={places}
+            onChange={(next) => edit('facts', (list) => list.map((x, j) => (j === i ? next : x)))}
+            onRemove={() => { setActive(null); edit('facts', (list) => list.filter((_, j) => j !== i)) }} />
+        )}>
+          {!ro && <AddMenu label={t('Add a fact')} items={[...FACT_KINDS.map((k): [string, string] => [k, t(k)]), ['', t('Other_neuter')]]} onPick={(k) => {
+            const id = Math.random().toString(36).slice(2, 10)
+            setActive(id)
+            edit('facts', (list) => [...list, { id, kind: k && at(k), date: '', place: '', note: '', source: '' }])
+          }} />}
+        </LifeLine>
+        <div className="min-w-0 flex flex-col gap-4">
+          {(canEdit || person.claims.some((c) => NAME_LABELS[c.field])) && (
+            <section className="border-t border-border pt-3">
+              <h4 className="font-medium mb-2">{t('Where the name comes from')}</h4>
+              <div className="grid grid-cols-[var(--label)_minmax(0,1fr)_auto] gap-x-2 gap-y-1 items-center">
+                {NAME_FIELDS.filter((f) => person[f as keyof Person] || versions(person, f).length).map((f) => (
+                  <Fragment key={f}>
+                    <span className="text-ink-soft">{t(NAME_LABELS[f]!)}</span>
+                    <span>{String(person[f as keyof Person] ?? '')}</span>
+                    <span className="max-w-24">{version(f)}</span>
+                  </Fragment>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {(person.sources.length > 0 || !ro) && (
+            <section className="flex flex-col gap-1.5">
+              <h4 id="f-sources" tabIndex={-1} className="flex items-center gap-2 border-t border-border pt-3 text-base font-medium"><BookOpen size={16} />{t('Sources_plural')} · {person.sources.length}</h4>
+              {person.sources.map((source, i) => (
+                <SourceRow
+                  key={source.id || i}
+                  source={source}
+                  readOnly={ro}
+                  fresh={freshSource === source.id}
+                  onChange={(next) => edit('sources', (list) => list.map((x, j) => (j === i ? next : x)))}
+                  onRemove={() => edit('sources', (list) => list.filter((_, j) => j !== i))}
+                />
+              ))}
+              {!ro && <AddMenu label={t('Add a source')} items={SOURCE_KINDS.map((k): [string, string] => [k, k ? t(k) : t('Another source')])} onPick={(k) => { const id = Math.random().toString(36).slice(2, 10); setFreshSource(id); edit('sources', (list) => [...list, { id, title: k && t(k), ref: '', page: '', url: '', reliability: SOURCE_RELIABILITY[k] ?? 'copy' }]) }} />}
+            </section>
+          )}
+
+          {!ro && alive && !me.guest && <ContactsBlock personId={person.id} />}
+          {(!ro || person.keepPrivate || shownTags(person.tags).length > 0) && (
+            <Disclosure level="section" className="border-t border-border pt-3" title={<span className="inline-flex items-center gap-2"><ActionIcon action="settings" size={16} />{t('Card settings')}</span>}>
+              <div className="mt-3 flex flex-col gap-3">
+                {!ro && !alive && <SwitchRow title={t('Hide from readers')} description={t('Only editors will see the card, its pages and stories, as with the living.')} checked={!!person.keepPrivate} onChange={(on) => patch({ keepPrivate: on })} />}
+
+                {ro && person.keepPrivate && <p className="text-xs text-ink-soft">{t('Hidden from readers')}</p>}
+
+                {(shownTags(person.tags).length > 0 || !ro) && (
+                  <section className="flex flex-col gap-1.5">
+                    <h4 className="text-base font-medium">{t('Groups')}</h4>
+                    {!ro && <p className="text-xs text-ink-soft">{t('For example, the father\'s side. Shows people together.')}</p>}
+                    <div className="flex flex-wrap gap-1.5 items-center">
+                      {shownTags(person.tags).map((tag) => (
+                        <span key={tag} className="flex items-center gap-0.5 rounded-2xl bg-muted pl-2.5 pr-0.5 min-h-6 text-xs break-anywhere min-w-0">
+                          {tag}
+                          {!ro && <CloseButton size="inline" action="remove" label={`${t('Remove')}: ${tag}`} className="size-6 text-ink-faint hover:text-destructive" onClick={() => edit('tags', (list) => list.filter((x) => x !== tag))} />}
+                        </span>
+                      ))}
+                      {!ro && <TagInput existing={person.tags} onAdd={(tag) => edit('tags', (list) => [...list, tag])} />}
+                    </div>
+                  </section>
+                )}
+
+              </div>
+            </Disclosure>
+          )}
+          {!ro && (
+            <PersonPopover onPick={setSameAs} exclude={[person.id]}>
+              <Button type="button" variant="link" size="xs" className="self-start" data-warm="merge">{t('Merge with another card…')}</Button>
+            </PersonPopover>
+          )}
+        </div>
+      </div>
       {sameAs && <MergeDialog a={person.id} b={sameAs} onClose={() => setSameAs(null)} />}
     </div>
   )

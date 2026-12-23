@@ -38,6 +38,11 @@ describe('the interface kit', () => {
     expect(files.filter((f) => readFileSync(f, 'utf8').split('\n').some((l) => l.includes('<input') && l.includes('border-input')))).toEqual([])
   })
 
+  it('keeps search controls and the cmdk input in SearchField', () => {
+    const fields = sourceFiles('components').filter((f) => /type=["']search["']|<Command(?:Primitive)?\.Input\b/.test(readFileSync(f, 'utf8')))
+    expect(fields).toEqual([path.join('components', 'ui', 'search-field.tsx')])
+  })
+
   it('every button with only an icon says what it does', () => {
     const bare = /<button\b(?:(?!title=|aria-label=)[^>])*>\s*<[A-Za-z]\w*[^>]*\/>\s*<\/button>/
     expect(files.filter((f) => bare.test(readFileSync(f, 'utf8')))).toEqual([])

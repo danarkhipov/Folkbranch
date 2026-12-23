@@ -25,7 +25,7 @@ A page that sends no header was built before the handshake: it counts as protoco
 | older protocol, `>= min` | `update-available` | yes | yes, through the upgraders of `lib/sync-server/compat.ts` | the same |
 | older than `min` | `client-too-old` | yes | **refused**: `426 {reason:'client-too-old', serverBuild, reloadHint}`, never applied | "This page is from an older version of Folkbranch. Reload to continue. Your changes are saved on this device." The outbox pauses (indicator: Waiting for the update) |
 | newer than `max` (a rollback, or two versions during a deploy) | `server-too-old` | yes | **refused**: `426 {reason:'server-too-old'}` | "The server was rolled back… will be sent when it is updated again." The outbox pauses and sends by itself when an answer shows the server caught up |
-| a file of this build is gone | `stale` | | | "Folkbranch was updated. Reload to continue." Reloads by itself when idle |
+| a file did not load and `/api/version` answers with another build | `stale` | | | "Folkbranch was updated. Reload to continue." Reloads by itself when idle |
 | another tab moved the outbox to a newer schema | `newer-tab` | | this tab writes nothing | "A newer version of Folkbranch is open in another tab. Reload this one…" |
 | the server restarts or migrates | (transient) | | retried 1, 2, 4, 8, 15, 30 s with `Retry-After` | the indicator: Saving… / Not saved yet |
 
@@ -67,7 +67,7 @@ Nothing is deleted from a browser's outbox or recovery list without the person's
 ## Files of the old build (stale chunks)
 
 - Next marks every file with the deployment id; a page of an older build that navigates gets a full reload instead of mixing builds.
-- A lazy file of the old build that is gone (`ChunkLoadError`, a failed dynamic import, a missing Server Action) is caught by `watchVersion` (`unhandledrejection` and `error` listeners) and by the error boundary (`app/error.tsx`): the page offers a reload, never a white screen or a dead button.
+- A lazy file of the old build that is gone (`ChunkLoadError`, a failed dynamic import, a missing Server Action) is caught by `watchVersion` (`unhandledrejection` and `error` listeners) and by the error boundary (`app/error.tsx`). The page then asks `/api/version`: it offers a reload only when the server answers with another build, and never reloads into a server that does not answer. A window whose file does not come for any other reason is retried and, failing that, shows its own "Try again" (`components/lazy.tsx`): never a white screen or a dead button.
 - The service worker (`public/sw.js`) keeps every `/_next/static` file it served, so a page usually still has its own build's files after a deploy; pages (HTML) and `/api` are always fetched from the network. Dynamic HTML is sent `no-store` by Next.
 - **Docker:** the entrypoint keeps the static files of earlier builds on the volume (`/data/.static-of-earlier-builds`, two weeks) and serves them beside the new ones, so an old page's lazy parts keep loading until it reloads. `npm`/standalone installs without the entrypoint do not keep them; the reload offer covers that.
 

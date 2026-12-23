@@ -10,7 +10,8 @@ const api = async (path, json, method) => {
   return r.json()
 }
 const until = async (fn, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await fn()) return true; await sleep(100) } return false }
-const SIZES = [['1440', { width: 1440, height: 900 }], ['914', { width: 914, height: 900 }], ['390', { width: 390, height: 844 }]]
+// A phone's bar has no indicator (its states are badges on the More button: tests/ui/phone-bar.mjs).
+const SIZES = [['1440', { width: 1440, height: 900 }], ['914', { width: 914, height: 900 }]]
 const PUSH = '**/api/v1/sync/push'
 const br = await browser()
 let n = 0
@@ -20,6 +21,7 @@ for (const [label, size] of SIZES) {
   const { page, ctx, errors } = await open(br, size)
   await page.goto(`${O}/?p=${person.id}`)
   await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
+  if (size.width <= 1024) await page.locator('[data-test=edit-basics]').click()
   await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
   const ind = page.locator('[data-sync-status]').first()
   const view = () => ind.getAttribute('data-sync-view').catch(() => null)
@@ -45,7 +47,6 @@ for (const [label, size] of SIZES) {
   const base = await anchor()
   ok(`${label} rest: the icon box has a fixed size`, base.icoW === 20 && base.icoH === 20, JSON.stringify(base))
   if (label === '914') await shot(page, 'save-indicator-rest-914')
-  if (label === '390') await shot(page, 'save-indicator-rest-390')
 
   // ---- 2. Saving: a delayed save shows the moving icon, then the drawn check, then rest ---------------------------------
   let release

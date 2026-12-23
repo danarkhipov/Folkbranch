@@ -239,7 +239,7 @@ ${sources && `<h3>${esc(t('Sources_plural'))}</h3><ul class="links">${sources}</
 <meta name="robots" content="noindex"><title>${esc(title)}</title>
 <style>${STYLE}${photoCss}</style></head>
 <body>
-<header><h1>${esc(title)}</h1><p>${seen.length} ${esc(t('people'))} · ${esc(today)}</p></header>
+<header><h1>${esc(title)}</h1><p>${esc(translate(lang, '{count} people', { count: seen.length }))} · ${esc(today)}</p></header>
 <div class="tools" id="tools" hidden><input id="q" type="search" placeholder="${esc(t('Find a person'))}" aria-label="${esc(t('Find a person'))}"><button id="out" type="button" aria-label="${esc(t('Zoom out'))}">−</button><button id="in" type="button" aria-label="${esc(t('Zoom in'))}">+</button></div>
 <div class="chart" id="chart">${chart}</div>
 ${hiddenCount ? `<p class="note">${esc(t('Empty circles on the chart are living relatives, who are hidden.'))}</p>` : ''}

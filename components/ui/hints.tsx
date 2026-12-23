@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { appLeft, appRight } from '@/lib/app-box'
+import { appHeight, appLeft, appRight } from '@/lib/app-box'
 
 const DELAY = 250
 // A row of a list is read by moving over it: a tooltip on its cut-off text waits longer, so it never pops up while passing.
@@ -69,6 +69,8 @@ export function Hints() {
       show(e.target)
     }
     const out = (e: PointerEvent) => { if (held.current && !held.current.el.contains(e.relatedTarget as Node | null)) hide() }
+    // Menu items take focus on pointer movement, just after pointerover started their hint.
+    const blur = (e: FocusEvent) => { if (e.relatedTarget !== held.current?.el) hide() }
     const focus = (e: FocusEvent) => { if (!['Escape', 'Enter', ' '].includes(pressed.current) && (e.target as Element).matches?.(':focus-visible')) show(e.target) }
     const key = (e: KeyboardEvent) => { pressed.current = e.key; if (e.key === 'Escape') hide() }
     document.addEventListener('pointerover', over)
@@ -77,7 +79,7 @@ export function Hints() {
     document.addEventListener('pointerup', touch, true)
     document.addEventListener('pointerdown', hide, true)
     document.addEventListener('focusin', focus)
-    document.addEventListener('focusout', hide)
+    document.addEventListener('focusout', blur)
     document.addEventListener('keydown', key, true)
     window.addEventListener('scroll', hide, true)
     window.addEventListener('blur', hide)
@@ -91,7 +93,7 @@ export function Hints() {
       document.removeEventListener('pointerup', touch, true)
       document.removeEventListener('pointerdown', hide, true)
       document.removeEventListener('focusin', focus)
-      document.removeEventListener('focusout', hide)
+      document.removeEventListener('focusout', blur)
       document.removeEventListener('keydown', key, true)
       window.removeEventListener('scroll', hide, true)
       window.removeEventListener('blur', hide)
@@ -107,10 +109,10 @@ export function Hints() {
     b.style.width = ''
     b.style.width = `${Math.ceil(b.getBoundingClientRect().width)}px`
     const half = b.offsetWidth / 2, h = b.offsetHeight
-    const above = shown.top - GAP - h >= EDGE || shown.bottom + GAP + h > innerHeight - EDGE
+    const above = shown.top - GAP - h >= EDGE || shown.bottom + GAP + h > appHeight() - EDGE
     const top = above ? shown.top - GAP - h : shown.bottom + GAP
     b.style.left = `${Math.min(Math.max(shown.left, appLeft() + half + EDGE), appRight() - half - EDGE)}px`
-    b.style.top = `${Math.min(Math.max(top, EDGE), innerHeight - h - EDGE)}px`
+    b.style.top = `${Math.min(Math.max(top, EDGE), appHeight() - h - EDGE)}px`
     b.style.visibility = 'visible'
   }, [shown])
 

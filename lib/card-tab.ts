@@ -5,7 +5,7 @@ import { useEffect } from 'react'
  * A request, from outside a person's card, to show one of its tabs: a marker on the chart opens the card on its Genogram
  * tab, at that marker. The card may already be open (it hears the request) or open because of it (it reads it once).
  */
-export interface CardTabRequest { personId: string; tab: string; markerKind?: string }
+export interface CardTabRequest { personId: string; tab: string; markerKind?: string; pageId?: string }
 
 let pending: CardTabRequest | null = null
 const EVENT = 'folkbranch:card-tab'
@@ -34,11 +34,12 @@ function showMarker(kind: string) {
 }
 
 /** A card follows requests for its person: switches to the tab and shows the marker asked for. */
-export function useCardTabRequests(personId: string, setTab: (tab: string) => void) {
+export function useCardTabRequests(personId: string, setTab: (tab: string) => void, setPageId?: (id: string | undefined) => void) {
   useEffect(() => {
     const take = (req: CardTabRequest | null) => {
       if (!req || req.personId !== personId) return
       pending = null
+      if (req.tab === 'pages') setPageId?.(req.pageId)
       setTab(req.tab)
       if (req.markerKind) showMarker(req.markerKind)
     }
@@ -46,5 +47,5 @@ export function useCardTabRequests(personId: string, setTab: (tab: string) => vo
     const hear = (e: Event) => take((e as CustomEvent<CardTabRequest>).detail)
     window.addEventListener(EVENT, hear)
     return () => window.removeEventListener(EVENT, hear)
-  }, [personId, setTab])
+  }, [personId, setTab, setPageId])
 }

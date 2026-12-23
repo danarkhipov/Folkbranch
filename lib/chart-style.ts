@@ -1,15 +1,14 @@
 // What the printed chart and its picture share, so the two never drift apart: colours, sizes, how a name wraps,
 // and a person's portrait as a square.
-import { avatarUrl } from './client'
-import { drawnAvatar } from './avatar'
-import type { Person } from './types'
+import { lifeYearsShort, pageDateStyle, personName, type Person } from './types'
+import { langDef } from './languages'
 import type { TiePos, TieStroke } from './graph/ties'
-import { AVATAR_CY } from './graph/metrics'
+import { AVATAR_CY, CAPTION_W, PRINT_PITCH } from './graph/metrics'
 import { MARKS_ON_CARD } from './genogram'
 
 export const COLORS = { ink: '#2a2620', soft: '#5c564a', line: '#736b5c', paper: '#fbf8f1', accent: '#a4502e', avatarBack: '#e7dfcd' }
 export const RINGS: Record<string, string> = { M: '#5c7a82', F: '#b4694f', U: '#8a8272' }
-export const AVATAR = 30, NAME_PX = 15, YEARS_PX = 13, TEXT_MAX = 120
+export const AVATAR = 30, NAME_PX = 15, YEARS_PX = 12
 
 /** Lines of at most `max` wide; a word wider than that is cut with a hyphen. `width` measures in the caller's font. */
 export function wrapText(text: string, max: number, width: (s: string) => number) {
@@ -29,30 +28,61 @@ export function wrapText(text: string, max: number, width: (s: string) => number
   return lines
 }
 
-/** A person's portrait cut to a square of `px`. A drawn avatar is a square SVG whose reported size is not its own: drawn whole. */
-export async function squarePortrait(p: Person, px: number, photo = true) {
-  const img = new Image()
-  img.src = photo ? avatarUrl(p) : drawnAvatar(p)
-  await img.decode()
-  const c = document.createElement('canvas')
-  c.width = c.height = px
-  const x = c.getContext('2d')!
-  x.fillStyle = COLORS.avatarBack
-  x.fillRect(0, 0, px, px)
-  if (img.src.startsWith('data:image/svg') || !img.naturalWidth || !img.naturalHeight) x.drawImage(img, 0, 0, px, px)
-  else {
-    const side = Math.min(img.naturalWidth, img.naturalHeight)
-    x.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, px, px)
-  }
-  return c
+/** The two lines under a portrait, written on the page before drawing starts: a worker knows neither the reader's language nor their date format. */
+export interface CardText { name: string; years: string }
+/**
+ * A living person's open range ends in the word of the language the page is read in ("now", "н. в."), the same language as
+ * the dates' format and every other word on the file: not the archive's, which would put a Russian "н. в." into a German page.
+ */
+export function cardText(p: Person, hiddenLabel: string, dates: boolean): CardText {
+  if (p.hidden) return { name: hiddenLabel, years: '' }
+  const name = personName(p)
+  if (!dates) return { name, years: '' }
+  const open = langDef(pageDateStyle().lang).openEnd
+  return { name, years: lifeYearsShort(p, '?', open) }
 }
+
+export const captionPaper = (paper: string) => paper
+export const DATE_INK = '#5f584b'
+
+/** One opaque rounded plate, measured in chart units from its top. Compact printed columns
+ * keep eight units between neighbours. Measure with each renderer's actual fonts. */
+export function caption<F>(said: CardText, compact: boolean | undefined, serif: F, sans: F, measure: (font: F, size: number, text: string) => number) {
+  const max = (compact ? PRINT_PITCH - 8 : CAPTION_W) - 16
+  const nameSize = /[^\s-]{12}/.test(said.name) ? 13.5 : NAME_PX
+  const lines: { text: string; font: F; size: number; y: number; width: number; color: string }[] = []
+  let y = 5
+  function add(text: string, font: F, size: number, color: string) {
+    lines.push({ text, font, size, color, y: y + size * 0.95, width: measure(font, size, text) })
+    y += size * 1.2
+  }
+  for (const line of wrapText(said.name, Math.min(max, nameSize === NAME_PX ? 148 : 156), (t) => measure(serif, nameSize, t))) add(line, serif, nameSize, COLORS.ink)
+  if (said.years) {
+    y += 3
+    const width = (t: string) => measure(sans, YEARS_PX, t)
+    let date = said.years
+    if (width(date) > max) {
+      while (date && width(date + '…') > max) date = date.slice(0, -1)
+      date += '…'
+    }
+    add(date, sans, YEARS_PX, DATE_INK)
+  }
+  return { lines, w: Math.max(0, ...lines.map((l) => l.width)) + 16, h: y + 6 }
+}
+
+/** A portrait on paper: the pixels 200 dpi needs at the chart's scale, and no more than would only make the file heavy. */
+export const paperPortraitPx = (scale: number) => Math.min(320, Math.max(48, Math.ceil(((2 * AVATAR * scale) / 72) * 200)))
 
 /**
  * A genogram marker as print draws it: the icon's path data in a 24-unit box, and its colours. A marker with an uploaded
  * icon carries it as `image`, and one with a Lucide icon outside the catalogue its name as `icon`: lib/print-marks.ts
  * turns them into `picture` and real `paths` before anything is drawn; until then, and if that fails, `paths` is a tag.
  */
-export interface PrintMark { paths: string[]; fg: string; bg: string; border: string; image?: string; icon?: string; picture?: HTMLCanvasElement }
+export interface PrintMark { paths: string[]; fg: string; bg: string; border: string; image?: string; icon?: string; picture?: MarkPicture }
+/** An uploaded icon as each renderer takes it: the canvas it was drawn on, or in a worker a bitmap or a PNG address. */
+export type MarkPicture = HTMLCanvasElement | ImageBitmap | string
+/** The icon's PNG address, for the vector formats. */
+export const pictureUrl = (picture: MarkPicture) => (typeof picture === 'string' ? picture : (picture as HTMLCanvasElement).toDataURL('image/png'))
 /** The markers around each portrait (up to three, then a count), and the legend listing them. */
 export interface PrintMarks {
   byPerson: Map<string, { shown: PrintMark[]; more: number }>

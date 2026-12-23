@@ -5,7 +5,9 @@ let loading: Promise<void> | null = null
 export function loadPrintFonts() {
   loading ??= (async () => {
     const faces = [new FontFace('FB Serif', 'url(/fonts/Literata-SemiBold.ttf)'), new FontFace('FB Sans', 'url(/fonts/GolosText-Regular.ttf)')]
-    await Promise.all(faces.map(async (f) => { document.fonts.add(await f.load()) }))
+    // A worker that draws the picture has a font set of its own.
+    const set = typeof document !== 'undefined' ? document.fonts : (globalThis as unknown as { fonts: FontFaceSet }).fonts
+    await Promise.all(faces.map(async (f) => { set.add(await f.load()) }))
   })().catch((e) => { loading = null; throw e })
   return loading
 }

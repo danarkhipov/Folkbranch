@@ -9,6 +9,7 @@ export const qk = {
   aiUsage: ['ai-usage'] as const,
   assistantChoices: ['assistant-choices'] as const,
   backups: ['backups'] as const,
+  chartLook: ['chart-look'] as const,
   chronicle: ['chronicle'] as const,
   demoAi: ['demo-ai'] as const,
   duplicates: ['duplicates'] as const,

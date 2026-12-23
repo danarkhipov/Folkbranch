@@ -31,6 +31,9 @@ export const exchangeRoutes: Route[] = [
 
   human('POST', 'gedcom/preview', 'Count what a GEDCOM file holds', async ({ actor, req }) => gedcom.previewGedcom(actor, await req.text())),
   { method: 'POST', path: 'gedcom/import', summary: OPS.import_gedcom.description, op: 'import_gedcom', handler: async ({ actor, req, query }) => dispatch(actor, 'import_gedcom', { text: await req.text(), mode: query.get('mode') ?? 'add' }) },
-  get('gedcom/export', 'The graph as GEDCOM; living=hide hides the living', ({ actor, query }) =>
-    new Response(gedcom.exportGedcom(actor, query.get('living') === 'hide'), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': 'attachment; filename="family.ged"' } })),
+  get('gedcom/export', 'The graph as GEDCOM; living=hide hides the living; version=7.0 or 5.5.1 selects the format', ({ actor, query }) => {
+    const version = query.get('version') === '7.0' ? '7.0' : '5.5.1'
+    const body = gedcom.exportGedcom(actor, query.get('living') === 'hide', version)
+    return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': `attachment; filename="family-${version}.ged"`, 'X-Export-Size': String(Buffer.byteLength(body)) } })
+  }),
 ]

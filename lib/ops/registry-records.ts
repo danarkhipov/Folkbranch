@@ -14,6 +14,14 @@ import { assertAgentKeepsVisibility } from './privacy'
 
 import { tell } from './settings'
 import { claimField, sourceInput, type Def, def, personFor, isAgent, isTemp, assertPlanSound, assertVersion } from './op-defs'
+
+function checkRepository(id?: string) {
+  if (id && !isTemp(id) && !getDb().select({ id: schema.repositories.id }).from(schema.repositories).where(eq(schema.repositories.id, id)).get()) throw new OpError(404, `archive ${id} not found (list_archives)`)
+}
+
+// A missing reliability must keep the original, even when adding a source would default it to copy.
+const sourcePatch = sourceInput.extend({ reliability: sourceInput.shape.reliability.removeDefault() }).partial().strict()
+
 export const RECORD_OPS: Record<string, Def> = {
   add_version: def({
     risk: 'write',
@@ -47,7 +55,7 @@ export const RECORD_OPS: Record<string, Def> = {
     input: z.object({ personId: z.string() }).extend(sourceInput.shape),
     refs: { personId: 'persons' },
     prepare: (_a, x) => {
-      if (x.repositoryId && !isTemp(x.repositoryId) && !getDb().select({ id: schema.repositories.id }).from(schema.repositories).where(eq(schema.repositories.id, x.repositoryId)).get()) throw new OpError(404, `archive ${x.repositoryId} not found (list_archives)`)
+      checkRepository(x.repositoryId)
       return x
     },
     apply: (a, { personId, ...s }) => {
@@ -57,6 +65,26 @@ export const RECORD_OPS: Record<string, Def> = {
       return { sourceId: source.id }
     },
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.title}`, details: [x.ref, x.page].filter(Boolean) }),
+  }),
+  update_source: def({
+    risk: 'write',
+    description: 'Correct one source from get_person without breaking citations or versions. Only supplied fields change.',
+    input: z.strictObject({ personId: z.string(), sourceId: z.string(), patch: sourcePatch }),
+    refs: { personId: 'persons' },
+    prepare: (a, x) => {
+      if (!Object.keys(x.patch).length) throw new OpError(400, 'nothing to change')
+      checkRepository(x.patch.repositoryId)
+      if (!personFor(a, x.personId).sources.some((s) => s.id === x.sourceId)) throw new OpError(404, 'source not found on this person')
+      return x
+    },
+    apply: (a, x) => {
+      const { sources } = personFor(a, x.personId)
+      const index = sources.findIndex((s) => s.id === x.sourceId)
+      if (index < 0) throw new OpError(404, 'source not found on this person')
+      people.updatePerson(a, x.personId, { sources: sources.map((s, i) => i === index ? { ...s, ...x.patch } : s) }, { sources })
+      return { sourceId: x.sourceId }
+    },
+    describe: (x, c) => ({ text: `${c.name(x.personId)}: ${tell('Sources_plural')} · ${x.sourceId}`, details: Object.entries(x.patch).map(([k, v]) => `${k}: ${v}`) }),
   }),
   remove_source: def({
     risk: 'danger',
@@ -138,12 +166,12 @@ The answer lists each new person's id.`,
       // A replace deletes the tree: whoever accepts it must read that, not just a count of people.
       if (x.mode === 'replace') {
         const removed = getDb().select({ id: schema.persons.id }).from(schema.persons).all().length
-        return { text: `${tell('Replace the tree with a file')}: ${n} ${tell('people_count')} · ${tell('Deleted')}: ${removed}` }
+        return { text: `${tell('Replace the tree with a file')}: ${tell('{count} people', { count: n })} · ${tell('Deleted')}: ${removed}` }
       }
       const verb = x.mode === 'merge' ? 'Объединить с файлом' : 'Импорт GEDCOM'
       // Whoever accepts the draft reads who is in it, not only how many.
       const names = [...x.text.matchAll(/^1 NAME (.*)$/gm)].slice(0, 30).map((m) => m[1].replace(/\//g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
-      return { text: `${tell(verb)}: ${n} ${tell('people_count')}`, details: names.length < n ? [...names, '…'] : names }
+      return { text: `${tell(verb)}: ${tell('{count} people', { count: n })}`, details: names.length < n ? [...names, '…'] : names }
     },
   }),
   import_kinship_case: def({

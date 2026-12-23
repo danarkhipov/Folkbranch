@@ -87,7 +87,8 @@ const WOMEN_CLOTHES: (() => string)[] = [
 ]
 const NEUTRAL = (cloth: string) => `<path d="M21.300 25C20 11 44 11 42.700 25C41.800 20.500 39 18.500 32 18.500C25 18.500 22.200 20.500 21.300 25Z" fill="${cloth}"/>`
 
-function portrait(id: string, sex: Sex) {
+/** `far`: only the large shapes and colours, for a face a few pixels wide (see farAvatar). */
+function portrait(id: string, sex: Sex, far = false) {
   const h = hash(id)
   const roll = (salt: number) => mix(h + Math.imul(salt, 2654435761))
   const pick = <T>(list: T[], salt: number) => list[roll(salt) % list.length]
@@ -98,10 +99,12 @@ function portrait(id: string, sex: Sex) {
     // Hair worn up comes first: it suits the period more than hair worn loose.
     const style = WOMEN_STYLES[roll(4) % 16 === 0 ? 3 : [0, 0, 0, 5, 5, 4, 4, 2, 6, 1][roll(10) % 10]]
     const scarf = style === WOMEN_STYLES[3]
+    if (far) return small(back, style.back(scarf ? '#7a5f4b' : hair) + womanBust(DRESS[0]) + womanNeck + womanHead + style.top(scarf ? '#7a5f4b' : hair))
     const dress = pick(DRESS, 2)
     body = style.back(scarf ? pick(['#7a5f4b', '#6b6a55', '#7a4f4f', '#5a6470'], 8) : hair) + `<g transform="translate(0 -3)">${womanBust(dress)}</g>` + womanNeck + `<g transform="translate(0 -3)">${pick(WOMEN_CLOTHES, 9)()}</g>` + womanHead
       + style.top(scarf ? pick(['#7a5f4b', '#6b6a55', '#7a4f4f', '#5a6470'], 8) : hair) + face(hair, 0) + mouth('#a5726a', 1.500) + (style.earrings ? earrings : '')
   } else if (sex === 'M') {
+    if (far) return small(back, bust(CLOTH[0]) + neck + head + pick(MEN_HAIR, 4)(hair))
     const glasses = roll(6) % 6 === 0
     const facial = pick(MEN_FACE, 5)
     body = bust(cloth) + neck + pick(MEN_CLOTHES, 7)(cloth) + head + pick(MEN_HAIR, 4)(hair) + face(hair, 1) + mouth('#9c7a62', 2.200) + facial(hair) + (glasses ? GLASSES : '')
@@ -111,6 +114,9 @@ function portrait(id: string, sex: Sex) {
   // Framed close: at the size of a card only the head and shoulders can be told apart.
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="7 2 50 50"><rect x="7" y="2" width="50" height="50" fill="${back}"/>${body}</svg>`
 }
+
+/** The same frame at a set small size, so that the browser keeps a small bitmap of it. */
+const small = (back: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="7 2 50 50"><rect x="7" y="2" width="50" height="50" fill="${back}"/>${body}</svg>`
 
 const cache = new Map<string, string>()
 
@@ -123,3 +129,53 @@ export function drawnAvatar(p: Pick<Person, 'id' | 'sex'>) {
   }
   return uri
 }
+
+/**
+ * The drawn portrait for the chart seen from afar: the person's own background, hair colour and hairstyle, without the
+ * details nobody could see. People who share those share one picture, so a thousand faces are some two hundred pictures at
+ * most; a picture each cost ten seconds and hundreds of megabytes.
+ */
+export function farAvatar(p: Pick<Person, 'id' | 'sex'>) {
+  const key = `${p.id}:${p.sex}:far`
+  let uri = cache.get(key)
+  if (!uri) {
+    uri = `data:image/svg+xml;utf8,${encodeURIComponent(portrait(p.id, p.sex, true))}`
+    cache.set(key, uri)
+  }
+  return uri
+}
+
+const waiting: Partial<Record<Sex, string>> = {}
+
+/**
+ * What stands where a photo is still on its way, or did not come: the head and shoulders of the drawn portraits in one quiet
+ * tone, with no features, so nobody is taken for someone else. One picture per sex for the whole page, however many wait.
+ */
+export function waitingAvatar(sex: Sex) {
+  return (waiting[sex] ??= (() => {
+    // Paper for everyone, whatever the portrait will be on: a place kept, not a picture.
+    const back = '#e9dfca', tone = '#b09f82'
+    const hair = sex === 'F' ? `<path d="M32 9C22.500 9 19.500 17 19.500 25C19.500 32 20 36.500 22.500 40.500C25.500 41.500 38.500 41.500 41.500 40.500C44 36.500 44.500 32 44.500 25C44.500 17 41.500 9 32 9Z" fill="${tone}"/>` : ''
+    const shape = `${hair}<ellipse cx="32" cy="25" rx="11" ry="13.500" fill="${tone}"/><path d="M27.500 34V47H36.500V34Z" fill="${tone}"/>${sex === 'F' ? womanBust(tone) : bust(tone)}`
+    return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="7 2 50 50"><rect x="7" y="2" width="50" height="50" fill="${back}"/><g opacity=".7">${shape}</g></svg>`)}`
+  })())
+}
+
+const LETTER_BACK: Record<Sex, [string, string]> = { M: ['#d3dcdc', '#3f5a61'], F: ['#ecd9cd', '#8a4a33'], U: ['#ddd6c6', '#5f5848'] }
+/** A person's initials on a quiet ground of their sex's tone; the silhouette for someone with no name to show. */
+function letterAvatar(p: Pick<Person, 'sex' | 'givenName' | 'surname' | 'hidden'>) {
+  const letters = p.hidden ? '' : [p.givenName, p.surname].map((part) => [...(part ?? '').trim()].find((c) => /\p{L}/u.test(c)) ?? '').join('').toLocaleUpperCase()
+  if (!letters) return waitingAvatar(p.sex)
+  const key = `${letters}:${p.sex}:letters`
+  let uri = cache.get(key)
+  if (!uri) {
+    const [back, ink] = LETTER_BACK[p.sex]
+    uri = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 50 50"><rect width="50" height="50" fill="${back}"/><text x="25" y="32" text-anchor="middle" font-family="Literata, Georgia, 'Times New Roman', serif" font-weight="600" font-size="20" fill="${ink}">${letters}</text></svg>`)}`
+    cache.set(key, uri)
+  }
+  return uri
+}
+
+/** The portrait of someone without a photo, in the kind the archive chose for its chart; `far`: for a face a few pixels wide. */
+export const faceAvatar = (p: Person, kind: 'drawn' | 'silhouette' | 'initials' = 'drawn', far = false) =>
+  kind === 'silhouette' ? waitingAvatar(p.sex) : kind === 'initials' ? letterAvatar(p) : far ? farAvatar(p) : drawnAvatar(p)

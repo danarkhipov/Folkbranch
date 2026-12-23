@@ -22,7 +22,8 @@ for (const [i, p] of withMarks.entries()) {
 // A small seeded generator: the same sequences every run, so a failure can be run again.
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
 const live = (page) => page.locator('.geno-list:not(.is-closing)')
-const chart = async (page) => { await page.goto(O + '/'); await page.locator('.pcard').first().waitFor({ timeout: 60000 }); await sleep(1500) }
+// Once the loader has gone and the chart has grown out of it (components/chart-reveal.ts): the badges are where they stay.
+const chart = async (page) => { await page.goto(O + '/'); await page.locator('.pcard').first().waitFor({ timeout: 60000 }); await page.waitForFunction(() => !document.querySelector('.fb-loader-screen'), null, { timeout: 30000 }); await sleep(600) }
 /** Badges in the window, with their person. */
 const pills = (page) => page.evaluate(() => [...document.querySelectorAll('.pcard .geno-mark')].map((el) => {
   const r = el.getBoundingClientRect()

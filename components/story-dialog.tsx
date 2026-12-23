@@ -10,7 +10,8 @@ import { activeApiTransport } from '@/lib/api-transport'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { personName, type Person, type Story } from '@/lib/types'
 import { PersonPopover } from './person-pickers'
-import { Select, PickerButton } from '@/components/ui/select'
+import { PersonPicker, usePersonItems } from './person-picker'
+import { PickerButton } from '@/components/ui/select'
 import { TranscribeButton } from './transcribe-button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -79,7 +80,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
   }, [preview])
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-lg max-h-[calc(100dvh-32px)] overflow-auto">
+      <DialogContent className="max-w-lg max-h-[calc(var(--app-h)-32px)] overflow-auto">
         <DialogTitle className="font-serif text-lg font-medium">{t(story ? 'Edit the story' : 'Add a story')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save() }}>
           {!story && onAsk && !demo && <Button type="button" variant="link" size="sm" className="self-start" onClick={onAsk}>{t('Or ask someone to tell it by a link')}</Button>}
@@ -156,6 +157,7 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
   const fmt = useDates()
   const qc = useQueryClient()
   const [personId, setPersonId] = useState(person.id)
+  const aboutItems = usePersonItems({ only: story.about })
   const [kind, setKind] = useState('')
   const [date, setDate] = useState('')
   const [place, setPlace] = useState('')
@@ -184,7 +186,7 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
           <p className="text-sm text-ink-soft">{t('This story will be the source. The fact appears in the record with a reference to it.')}</p>
           {story.about.length > 1 && (
             <Field label={t('Whom it is about')}>
-              <Select aria-label={t('Whom it is about')} value={personId} onChange={setPersonId} options={story.about.map((id) => ({ value: id, label: personName(byId.get(id)!) }))} />
+              <PersonPicker aria-label={t('Whom it is about')} value={personId} onChange={setPersonId} items={aboutItems} />
             </Field>
           )}
           <Field label={t('What happened')}>

@@ -47,3 +47,11 @@ describe('a page', () => {
     expect(b.content[1].content[0].text).toBe('a.ru/x')
   })
 })
+
+it('keeps compact BlockNote table cells and literal code when opening a page', () => {
+  const blocks = [
+    { type: 'table', content: { type: 'tableContent', rows: [{ cells: ['1902', 'Кострома'] }] } },
+    { type: 'codeBlock', content: [{ type: 'text', text: 'https://example.org/path?year=1902', styles: {} }] },
+  ]
+  expect(decorateBlocks(blocks)).toEqual(blocks)
+})

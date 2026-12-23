@@ -5,6 +5,8 @@ import type * as Leaflet from 'leaflet'
 import type { Taken } from '@/lib/map-layout'
 import { ATLAS_FILES, atlasDrawer, type AtlasColours, type Geometry } from './map-atlas-draw'
 import { canvasLayer, type View } from './map-canvas'
+import { handsOff } from '@/lib/hands-off'
+import { spareLine, waitForWindow } from './warm-windows'
 import { activeApiTransport } from '@/lib/api-transport'
 
 const ATLAS = '/atlas'
@@ -16,21 +18,54 @@ export interface AtlasLabels { countries: LabelRow[]; cities: LabelRow[] }
 const CITY_NAMES = new Set(['ru', 'uk'])
 type Cities = Record<string, string>
 
+// Keep only the public source bytes for this page. A second visit needs neither another round trip
+// nor a resident map, canvas or worker. A failed request is retried when the map asks for it.
+const files = new Map<string, Promise<ArrayBuffer>>()
+function source(file: string, priority: RequestPriority = 'auto') {
+  let pending = files.get(file)
+  if (!pending) {
+    pending = fetch(`${ATLAS}/${file}`, { priority }).then((r) => {
+      if (!r.ok) throw Error(`${file}: ${r.status}`)
+      return r.arrayBuffer()
+    }).catch((error) => { files.delete(file); throw error })
+    files.set(file, pending)
+  }
+  return pending
+}
+
+async function read<T>(file: string): Promise<T> {
+  try { return JSON.parse(new TextDecoder().decode(await source(file))) as T }
+  catch (error) { files.delete(file); throw error }
+}
+
+export async function warmAtlas() {
+  if (!spareLine()) return
+  const lang = document.documentElement.lang
+  const names = ['labels.json', ...(CITY_NAMES.has(lang) ? [`names-${lang}.json`] : []), ...ATLAS_FILES]
+  for (let i = 0; i < names.length; i += 2) {
+    await handsOff({ wait: waitForWindow })
+    if (!navigator.onLine || !spareLine() || document.querySelector('.family-map')) return
+    await Promise.all(names.slice(i, i + 2).map((file) => source(file, 'low')))
+  }
+}
+
 /** The base map drawn in a worker where the browser can, else on the page; with the names of places in the reader's language. */
-export async function loadAtlas(L: typeof Leaflet, lang: () => string = () => 'en') {
+export async function loadAtlas(L: typeof Leaflet, lang: () => string, signal: AbortSignal) {
   const css = (name: string, or: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || or
   const colours = { sepia: css('--ink-faint', '#6b6455'), sea: css('--paper-dot', '#d9d2c2'), paper: css('--paper', '#f7f3ea') }
-  const labels = fetch(`${ATLAS}/labels.json`).then((r) => { if (!r.ok) throw new Error(`labels.json: ${r.status}`); return r.json() as Promise<AtlasLabels> })
+  const labels = read<AtlasLabels>('labels.json')
   // Not left unheard if the base map fails first; it is awaited below.
   labels.catch(() => {})
   const cities = new Map<string, Cities>()
   const askCities = async (code: string) => {
     if (!CITY_NAMES.has(code) || cities.has(code)) return
     cities.set(code, {})
-    try { const r = await fetch(`${ATLAS}/names-${code}.json`); if (r.ok) cities.set(code, await r.json() as Cities) } catch { /* the English names stay */ }
+    try { cities.set(code, await read<Cities>(`names-${code}.json`)) } catch { /* the English names stay */ }
   }
   const named = askCities(lang())
-  const base = (await inWorker(L, colours)) ?? (await onPage(L, colours))
+  const remote = await inWorker(L, colours, signal)
+  signal.throwIfAborted()
+  const base = remote ?? (await onPage(L, colours))
   const rows = await labels
   await named
   return { base, names: atlasNames(L, rows, lang, (code) => { void askCities(code); return cities.get(code) }) }
@@ -39,7 +74,7 @@ export async function loadAtlas(L: typeof Leaflet, lang: () => string = () => 'e
 /** On the page's own thread: for a browser that cannot draw in a worker. */
 async function onPage(L: typeof Leaflet, colours: AtlasColours) {
   // A proxy or an offline page can answer with HTML: anything but the files themselves is a failure, not a map.
-  const files = await Promise.all(ATLAS_FILES.map((f) => fetch(`${ATLAS}/${f}`).then((r) => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json() as Promise<Geometry> })))
+  const files = await Promise.all(ATLAS_FILES.map((f) => read<Geometry>(f)))
   const draw = atlasDrawer(files, colours)
   return canvasLayer(L, 'atlas', (v: View) => draw(v.ctx, v))
 }
@@ -48,7 +83,7 @@ async function onPage(L: typeof Leaflet, colours: AtlasColours) {
  * In a worker: the page's thread only puts finished pictures in place, so a pinch or a pan never waits for the coast
  * to be drawn. Nothing, if this browser cannot draw off the page; a file that does not come is a failure as on the page.
  */
-async function inWorker(L: typeof Leaflet, colours: AtlasColours) {
+async function inWorker(L: typeof Leaflet, colours: AtlasColours, signal: AbortSignal) {
   // Next's worker bootstrap depends on hashed chunks that may not have been
   // requested before connectivity was lost. The already-loaded drawer uses the same atlas.
   if (!activeApiTransport() && !navigator.onLine) return null
@@ -62,16 +97,28 @@ async function inWorker(L: typeof Leaflet, colours: AtlasColours) {
   const waiting = new Map<number, (p: ImageBitmap | null) => void>()
   let next = 1
   const ready = new Promise<boolean>((resolve, reject) => {
+    // Leaving before the layer is attached never fires Leaflet's onRemove.
+    signal.addEventListener('abort', () => { worker.terminate(); resolve(false) }, { once: true })
     worker.onmessage = ({ data }) => {
-      if (data.type === 'ready') resolve(true)
-      else if (data.type === 'error') reject(new Error(data.error))
+      if (data.type === 'ready') {
+        // On a cold switch the worker fetched what was missing while its script started.
+        data.files.forEach((bytes: ArrayBuffer, i: number) => files.set(ATLAS_FILES[i], Promise.resolve(bytes)))
+        resolve(true)
+      } else if (data.type === 'error') reject(new Error(data.error))
       else if (data.type === 'drawn') { waiting.get(data.id)?.(data.picture); waiting.delete(data.id) }
     }
     // A worker that cannot start at all is no worse than none: the page draws instead.
     worker.onerror = () => { resolve(false); waiting.forEach((done) => done(null)); waiting.clear() }
   })
-  worker.postMessage({ type: 'init', colours })
-  if (!(await ready.catch((e) => { worker.terminate(); throw e }))) { worker.terminate(); return null }
+  try {
+    const sources = await Promise.all(ATLAS_FILES.map((f) => files.get(f)))
+    if (!signal.aborted) worker.postMessage({ type: 'init', colours, files: sources })
+    if (!await ready) { worker.terminate(); return null }
+  } catch (error) {
+    worker.terminate()
+    ATLAS_FILES.forEach((f) => files.delete(f))
+    throw error
+  }
   return canvasLayer(L, 'atlas', null, (view, pw, ph) => new Promise((done) => {
     const id = next++
     waiting.set(id, done)

@@ -17,12 +17,13 @@ const NEXT = path.join(root, 'node_modules/next/dist/bin/next')
 /**
  * Starts `next start` with the demo family (or an empty archive with `demo: false`), on `port` or, when that one is taken or
  * reserved by another run, the next free one (the address is in the result: use `B`, not the number asked for).
+ * With `claim: false`, nobody has set the archive up yet: the setup screen is what a visitor meets (no cookie is returned).
  * With `people`, adds invented people from gen-family.py.
  * With `chronicle`, the invented chronicle entries of tests/fixtures/chronicle-demo.json too, shown to everyone.
  * With `devLogin`, the archive is marked as a test archive and the app accepts developer sign-in (/dev-login).
  * Returns the address, an owner's cookie, the data folder, and `stop()` (a promise; the server and its folder are gone when it resolves).
  */
-export async function startApp({ port = 3590, language = 'en', demo = true, people = 0, chronicle = false, devLogin = false, env = {} } = {}) {
+export async function startApp({ port = 3590, language = 'en', claim = true, demo = true, people = 0, chronicle = false, devLogin = false, env = {} } = {}) {
   await reapOrphans({ log: (m) => console.error(`startApp: ${m}`) })
   port = await takePort(port)
   const data = mkdtempSync(path.join(tmpdir(), 'folkbranch-ui-'))
@@ -30,7 +31,7 @@ export async function startApp({ port = 3590, language = 'en', demo = true, peop
   // `next` itself, not `pnpm exec next`: a wrapper in between is what used to survive as an orphan holding the port.
   const child = spawnGroup(process.execPath, [NEXT, 'start', '-H', '127.0.0.1', '-p', String(port)], {
     cwd: root, stdio: ['ignore', 'ignore', 'pipe'],
-    env: { ...process.env, DATA_DIR: data, BETTER_AUTH_URL: B, SETUP_TOKEN: 'ui-check', BETTER_AUTH_SECRET: 'u'.repeat(64), NODE_ENV: 'production', KIT_GALLERY: '1', ...(devLogin ? { FOLKBRANCH_DEV_LOGIN: '1', FOLKBRANCH_DEV_LOGIN_BOUND: '127.0.0.1', FOLKBRANCH_DEV_LOGIN_ALLOW_PRODUCT_BUILD: '1' } : {}), ...env },
+    env: { ...process.env, DATA_DIR: data, BETTER_AUTH_URL: B, SETUP_TOKEN: 'ui-check', BETTER_AUTH_SECRET: 'u'.repeat(64), NODE_ENV: 'production', KIT_GALLERY: '1', FOLKBRANCH_TELEMETRY: 'off', ...(devLogin ? { FOLKBRANCH_DEV_LOGIN: '1', FOLKBRANCH_DEV_LOGIN_BOUND: '127.0.0.1', FOLKBRANCH_DEV_LOGIN_ALLOW_PRODUCT_BUILD: '1' } : {}), ...env },
   })
   const pidName = `ui-${port}`
   writePidFile(pidName, { pid: child.pid, port, kind: 'ui-check', data })
@@ -48,6 +49,7 @@ export async function startApp({ port = 3590, language = 'en', demo = true, peop
   })())
   try {
     await waitHealthy(B, { ms: 90000, child })
+    if (!claim) return { B, port, cookie: null, data, pid: child.pid, stop }
     const cookie = await setupArchive(B, { name: 'Ann', familyName: 'Woods', language, demo, code: 'ui-check' })
     if (devLogin) markDevSeed(data, 'u'.repeat(64))
     if (people) {

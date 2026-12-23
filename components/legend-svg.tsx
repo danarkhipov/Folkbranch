@@ -1,6 +1,6 @@
 // The printed legend as SVG, for the print dialog's preview: the same list of things to draw that the PDF and the
 // picture are made from (lib/legend-layout.ts), so the preview shows what will be printed.
-import { COLORS, MARK_ICON, MARK_R } from '@/lib/chart-style'
+import { COLORS, MARK_ICON, MARK_R, pictureUrl } from '@/lib/chart-style'
 import { boxPath, KEY_BOX, type LaidOutLegend, type LegendOp } from '@/lib/legend-layout'
 
 const TEXT = { ink: COLORS.ink, soft: COLORS.soft, accent: COLORS.accent, faint: COLORS.soft }
@@ -16,7 +16,7 @@ function Op({ op }: { op: LegendOp }) {
       <g data-legend-marker>
         <circle cx={op.x} cy={op.y} r={op.r} fill={m.bg} stroke={m.border} strokeWidth={op.r / 11} />
         {m.picture
-          ? <image href={m.picture.toDataURL('image/png')} x={op.x - size / 2} y={op.y - size / 2} width={size} height={size} />
+          ? <image href={pictureUrl(m.picture)} x={op.x - size / 2} y={op.y - size / 2} width={size} height={size} />
           : <g transform={`translate(${op.x - size / 2} ${op.y - size / 2}) scale(${size / 24})`} fill="none" stroke={m.fg} strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round">{m.paths.map((d, i) => <path key={i} d={d} />)}</g>}
       </g>
     )

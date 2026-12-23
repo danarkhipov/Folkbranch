@@ -11,11 +11,11 @@ import { missingFor, type Followed } from './map-view-support'
 import type { useStoryClock } from './map-clock'
 interface Parts {
   who: Followed | null; thread: Thread | null; line: { ids: string[] } | null; offered: { ids: string[]; you: boolean } | null
-  setLine: (anc: string | null) => void; focusTrack: Track | null; data: MapTimeline; nameOf: (id: string) => string; faceFor: (id: string) => string
+  setLine: (anc: string | null) => void; focusTrack: Track | null; data: MapTimeline; nameOf: (id: string) => string
   cardOpen: boolean; onCard: (open: boolean) => void; clock: ReturnType<typeof useStoryClock>; isSuccess: boolean
 }
 
-export function useMapChip({ who, thread, line, offered, setLine, focusTrack, data, nameOf, faceFor, cardOpen, onCard, clock, isSuccess }: Parts) {
+export function useMapChip({ who, thread, line, offered, setLine, focusTrack, data, nameOf, cardOpen, onCard, clock, isSuccess }: Parts) {
   const { t, lang, dates, byId, focus, focusId } = useApp()
   // The keyboard goes with the card: into it when "Open" is pressed (the button goes away), back to "Open" after.
   // Along a line, "Open" opens whoever carries it now; the line holds, since they are in it.
@@ -59,7 +59,7 @@ export function useMapChip({ who, thread, line, offered, setLine, focusTrack, da
     notOnMap: lineGapIds?.size ? { count: lineGapIds.size, words: `${peopleWords(lineGapIds.size, lang)} ${t('not on the map')}`, onShow: () => setGapsOpen(true) } : undefined,
   }
   const chip = chipPerson && isSuccess && (
-    <FollowChip name={personName(chipPerson) || t('No name')} to={line ? endName : null} face={faceFor(chipPerson.id)} years={lifeYears(chipPerson, '?', t('now'), dates)}
+    <FollowChip name={personName(chipPerson) || t('No name')} to={line ? endName : null} person={chipPerson} years={lifeYears(chipPerson, '?', t('now'), dates)}
       missing={missing} cardOpen={cardOpen} onOpen={openCard} onStop={unfollow} line={chipLine || null} />
   )
 

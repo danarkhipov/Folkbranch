@@ -35,7 +35,7 @@ export function MentionMenu({ items: given, selectedIndex, onItemClick, loadingS
         <Search size={14} aria-hidden className="flex-none" />
         <span className={cn('min-w-0 flex-1 truncate', query ? 'text-ink' : '')}>{query || t('Search by name…')}</span>
       </div>
-      <div ref={list} role="listbox" aria-label={t('Search by name…')} className="max-h-[min(18rem,40dvh)] overflow-y-auto overscroll-contain p-1">
+      <div ref={list} role="listbox" aria-label={t('Search by name…')} className="max-h-[min(18rem,calc(var(--app-h)*.4),calc(var(--menu-room,var(--app-h))-2.4rem))] overflow-y-auto overscroll-contain p-1">
         {items.map((item, i) => (
           <Fragment key={item.page ? `page-${item.page.id}` : item.person!.id}>
             {i === firstPage && <div role="presentation" data-mention-section="pages" className="px-2 pb-0.5 pt-1.5 text-[11px] font-medium uppercase tracking-wide text-ink-faint">{t('Pages')}</div>}
@@ -43,7 +43,7 @@ export function MentionMenu({ items: given, selectedIndex, onItemClick, loadingS
               role="option"
               aria-selected={i === selectedIndex}
               data-mention-kind={item.page ? 'page' : 'person'}
-              className={cn('flex min-h-10 cursor-pointer items-center rounded-md px-2 py-1 hover:bg-muted', i === selectedIndex && 'bg-accent')}
+              className={cn('flex min-h-10 cursor-pointer items-center rounded-md px-2 py-1 pointer-coarse:min-h-11 hover:bg-muted', i === selectedIndex && 'bg-accent')}
               onClick={() => onItemClick?.(item)}
             >
               {item.page ? (

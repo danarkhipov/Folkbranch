@@ -1,10 +1,10 @@
 'use client'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, undoFailure, useApp } from '@/lib/client'
+import { api, useApp } from '@/lib/client'
 import { sync, tempId } from '@/lib/sync'
 import { colorOf, OWN_CATEGORY } from '@/lib/genogram'
-import { tieCategory, tieKinds, type TieKind } from '@/lib/genogram-ties'
+import { TIE_CATEGORIES, tieCategory, tieKinds, type TieKind } from '@/lib/genogram-ties'
 import { swatchOf, type TieWay } from '@/lib/tie-edit'
 import { cn } from '@/lib/utils'
 import type { Tie } from '@/lib/types'
@@ -32,7 +32,19 @@ export function useTieWords() {
   return useMemo(() => tieWords(t), [t])
 }
 
-/** A short straight sample of the line a kind draws, in its category's colour; arrowheads follow `way`. */
+/** Keep the chart and the card in catalogue order, including custom categories. */
+export function useTieOptions(value: string) {
+  const { kinds } = useTieKinds()
+  const words = useTieWords()
+  const offered = kinds.filter((k) => !k.hidden || k.id === value)
+  const categories = [...TIE_CATEGORIES.map((c) => c.id), ...new Set(offered.filter((k) => !tieCategory(k.category)).map((k) => k.category))]
+  return categories.flatMap((category) => offered.filter((k) => k.category === category).map((kind) => ({
+    kind, value: kind.id, label: words.label(kind), group: words.category(category),
+    search: [kind.label, words.description(kind)].join(' '), icon: <TieSwatch kind={kind} className="size-auto" />,
+  })))
+}
+
+/** A short straight sample of the line a kind draws, in its category's colour; arrowheads follow way. */
 export function TieSwatch({ kind, way = 'forward', width = 28, height = 10, className }: { kind: TieKind | undefined; way?: TieWay; width?: number; height?: number; className?: string }) {
   if (!kind) return <span aria-hidden className={cn('inline-block flex-none border-t border-dashed border-ink-faint', className)} style={{ width }} />
   const s = swatchOf(kind.line, way, width, height)
@@ -80,9 +92,11 @@ export function useTieWrites() {
     const id = new Promise<string>((r) => { kept = r })
     if (said) app.notify(said, [{ label: t('Undo'), run: async () => {
       try {
-        await sync.undo(await id, (historyId) => api(`history/${historyId}/undo`, { json: {} }))
-        await qc.invalidateQueries()
-      } catch (e) { app.notify(undoFailure(e, t)) }
+        // Dropped from the outbox if the server has not seen it, else taken back through its own history entry (said and retried there).
+        const how = await sync.undo(await id, async (historyId) => { if (!(await app.undoEntry(historyId))) throw new Error('not undone') })
+        if (how === 'cancelled') await qc.invalidateQueries()
+        else if (how === 'nothing') app.notify(t('Nothing to undo'))
+      } catch { /* the notice for it has been shown */ }
     } }])
     const answer = await sync.mutate('tie', op, payload, { key, tempId: temp, onKept: kept })
     if (answer.status === 'refused') {

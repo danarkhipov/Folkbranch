@@ -14,8 +14,9 @@ import { chronicleRoutes } from '@/lib/api/routes/chronicle'
 import { syncRoutes } from '@/lib/api/routes/sync'
 import { langOfRequest, withViewerDates, withViewerLang } from '@/lib/ops/app-config'
 import { errorFor } from '@/lib/i18n-errors'
-import { OpError } from '@/lib/ops/core'
-import { CLIENT_HEADER, mayWrite, parseClient, refusal, SERVER_HEADER, serverHeader, skew } from '@/lib/sync/protocol'
+import { OpError, withHistoryScope } from '@/lib/ops/core'
+import { markError, markFailure, markRequest } from '@/lib/stats-marks'
+import { CLIENT_HEADER, HISTORY_HEADER, mayWrite, parseClient, refusal, SERVER_HEADER, serverHeader, skew } from '@/lib/sync/protocol'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,12 +65,17 @@ async function answer(req: Request, ctx: { params: Promise<{ path: string[] }> }
       if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
       if (actor.guest && !found.route.guest) return Response.json({ error: 'not available with a link' }, { status: 403 })
       if (actor.tokenId && found.route.human) return Response.json({ error: 'not available to tokens' }, { status: 403 })
-      const result = await withViewerDates(actor.userId, async () => found.route.handler({ actor, params: found.params, req, query: new URL(req.url).searchParams, body: () => req.json() }))
-      if (result instanceof Response) return result
-      return Response.json(result ?? { ok: true }, { status: (result as { status?: string } | null)?.status === 'pending_review' ? 202 : 200 })
+      // Which history entry this call wrote (none for a read or a change that changed nothing): a page offers Undo for exactly that one.
+      const { result, historyId } = await withHistoryScope(() => withViewerDates(actor.userId, async () => found.route.handler({ actor, params: found.params, req, query: new URL(req.url).searchParams, body: () => req.json() })))
+      markRequest(actor, req.method, found.route.path)
+      const done = result instanceof Response ? result : Response.json(result ?? { ok: true }, { status: (result as { status?: string } | null)?.status === 'pending_review' ? 202 : 200 })
+      if (historyId) done.headers.set(HISTORY_HEADER, historyId)
+      return done
     })
   } catch (e) {
     if (e instanceof OpError) {
+      // A service behind this server let it down (speech, an update): worth knowing by its code alone.
+      if (e.status >= 500) markFailure(req.method, found.route.path)
       // A person reads the short protocol errors in their language; a program with a token keeps the English it matches on.
       const h = await headers()
       return Response.json({ error: hasBearer(h) ? e.message : errorFor(e.message, langOfRequest(h)) }, { status: e.status })
@@ -77,7 +83,11 @@ async function answer(req: Request, ctx: { params: Promise<{ path: string[] }> }
     // Words for the person, the details for programs; an array in `error` showed up as "[object Object]".
     if (e instanceof z.ZodError) return Response.json({ error: e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('; '), issues: e.issues.map((i) => ({ path: i.path, code: i.code, message: i.message })) }, { status: 400 })
     if (e instanceof SyntaxError) return Response.json({ error: 'invalid JSON' }, { status: 400 })
-    if (isDiskFull(e)) return Response.json({ error: demoOn() ? DEMO_FULL : 'the server disk is full' }, { status: 507 })
+    if (isDiskFull(e)) {
+      markError('disk')
+      return Response.json({ error: demoOn() ? DEMO_FULL : 'the server disk is full' }, { status: 507 })
+    }
+    markFailure(req.method, found.route.path)
     console.error(e)
     return Response.json({ error: 'server error' }, { status: 500 })
   }

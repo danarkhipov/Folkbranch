@@ -2,16 +2,16 @@
 // The bar over a selected relationship line on the chart: its kind, which way it goes, the rest in the editor, delete.
 // And “+ Relationship” for the bars over a couple's or a parent's line, which opens the editor with both people set.
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { appLeft, appRight } from '@/lib/app-box'
+import { appHeight, appLeft, appRight } from '@/lib/app-box'
 import { Portal } from '@/components/ui/overlay'
-import { Select as Primitive } from 'radix-ui'
-import { ArrowRightLeft, Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
+import { useFloatId } from '@/components/ui/float'
+import { Select } from './ui/select'
+import { ArrowRightLeft, SlidersHorizontal } from 'lucide-react'
 import { useApp } from '@/lib/client'
-import { TIE_CATEGORIES, tieCategory } from '@/lib/genogram-ties'
 import type { TiePos } from '@/lib/graph/ties'
 import { fitWay, nextWay, wayAsStored, wayFrom } from '@/lib/tie-edit'
 import type { Tie } from '@/lib/types'
-import { openTieEditor, TieSwatch, useTieEditorOpen, useTieKinds, useTieWords, useTieWrites } from './tie-controls'
+import { openTieEditor, TieSwatch, useTieEditorOpen, useTieKinds, useTieOptions, useTieWrites } from './tie-controls'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { ActionIcon } from '@/components/ui/action-button'
@@ -34,6 +34,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
   const { t } = useApp()
   const { byId } = useTieKinds()
   const writes = useTieWrites()
+  const floatId = useFloatId()
   const detailsOpen = useTieEditorOpen((o) => o.tie?.id === tie.id)
   const kind = byId.get(tie.kind)
   // Seen from the same one of the two every time, so turning it round goes through every way although the stored ends swap.
@@ -57,7 +58,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     const k = new DOMMatrix(getComputedStyle(w).transform).a || 1
     const o = w.getBoundingClientRect()
     const mx = o.left + pos.mid.x * k, my = o.top + pos.mid.y * k
-    const off = mx < appLeft() || mx > appRight() || my < 0 || my > innerHeight
+    const off = mx < appLeft() || mx > appRight() || my < 0 || my > appHeight()
     el.style.visibility = off ? 'hidden' : ''
     if (off) return
     const rect = (e: Element): Box => e.getBoundingClientRect()
@@ -72,14 +73,14 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     const bw = el.offsetWidth, bh = el.offsetHeight
     const left = Math.max(appLeft() + MARGIN, Math.min(mx - bw / 2, appRight() - bw - MARGIN))
     const box = (top: number): Box => ({ left, top, right: left + bw, bottom: top + bh })
-    const fits = (b: Box) => b.top >= MARGIN && b.bottom <= innerHeight - MARGIN
+    const fits = (b: Box) => b.top >= MARGIN && b.bottom <= appHeight() - MARGIN
     // Where it stands is settled when the chart moves or the bar changes size, not when a pointer passes over a card (which
     // opens its badges and buttons): the bar stays where it first stood, by the line that was pressed.
-    const sig = `${getComputedStyle(w).transform}|${bw}|${bh}|${innerWidth}|${innerHeight}|${appLeft()}|${Math.round(my)}`
+    const sig = `${getComputedStyle(w).transform}|${bw}|${bh}|${innerWidth}|${appHeight()}|${appLeft()}|${Math.round(my)}`
     if (kept.current?.sig === sig) {
       const top = my + kept.current.dy
       el.style.left = `${Math.round(left)}px`
-      el.style.top = `${Math.round(Math.max(MARGIN, Math.min(top, innerHeight - bh - MARGIN)))}px`
+      el.style.top = `${Math.round(Math.max(MARGIN, Math.min(top, appHeight() - bh - MARGIN)))}px`
       setBelow(kept.current.below)
       return
     }
@@ -89,7 +90,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
       ?? tries.find((c) => fits(box(c.top)) && !people.some((r) => meets(box(c.top), r)))
       ?? tries[0]
     el.style.left = `${Math.round(left)}px`
-    el.style.top = `${Math.round(Math.max(MARGIN, Math.min(best.top, innerHeight - bh - MARGIN)))}px`
+    el.style.top = `${Math.round(Math.max(MARGIN, Math.min(best.top, appHeight() - bh - MARGIN)))}px`
     setBelow(best.below)
     kept.current = { sig, dy: best.top - my, below: best.below }
   }
@@ -129,7 +130,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     else if (ref) ref.current = el
   }
   return (
-    <Portal><div ref={setRef} className="float tie-bar" data-below={below || undefined} style={{ left: 0, top: 0, visibility: 'hidden' }} {...stop}>
+    <Portal><div ref={setRef} data-float={floatId} className="float tie-bar" data-below={below || undefined} style={{ left: 0, top: 0, visibility: 'hidden' }} {...stop}>
       <TieSwatch kind={kind} way={wayFrom(tie, tie.aId)} className="mx-1" />
       <TieKindSelect value={tie.kind} onChange={setKind} below={below} />
       {turn !== way && <IconButton icon={ArrowRightLeft} size="xs" className={iconBtn} aria-label={t('Turn the relationship round')} onClick={() => void writes.update(tie.id, { direction: wayAsStored(turn, from, tie) })} />}
@@ -147,37 +148,10 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
  */
 function TieKindSelect({ value, onChange, below }: { value: string; onChange: (id: string) => void; below: boolean }) {
   const { t } = useApp()
-  const { kinds } = useTieKinds()
-  const words = useTieWords()
-  const offered = kinds.filter((k) => !k.hidden || k.id === value)
-  const categories = [...TIE_CATEGORIES.map((c) => c.id), ...new Set(offered.filter((k) => !tieCategory(k.category)).map((k) => k.category))]
-  const groups = categories.map((c) => [c, offered.filter((k) => k.category === c)] as const).filter(([, list]) => list.length)
-  return (
-    <Primitive.Root value={value} onValueChange={onChange}>
-      <Primitive.Trigger aria-label={t('Kind of relationship')} className="pick tie-kind inline-flex min-h-6 min-w-0 max-w-[13rem] items-center justify-between gap-1.5 rounded-md pl-1 pr-0.5 text-left text-xs text-ink-soft outline-none hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-ring/40">
-        <span className="min-w-0 break-anywhere"><Primitive.Value /></span>
-        <Primitive.Icon className="flex-none text-ink-soft"><ChevronDown size={12} /></Primitive.Icon>
-      </Primitive.Trigger>
-      <Primitive.Portal>
-        <Primitive.Content position="popper" side={below ? 'bottom' : 'top'} sideOffset={6} collisionPadding={8} className="float tie-kind-list z-[60] max-h-[min(420px,var(--radix-select-content-available-height))] w-[min(19rem,calc(var(--app-w)-16px))] overflow-hidden !bg-[#fffdf8] text-sm text-ink">
-          <Primitive.Viewport className="px-1 pb-1">
-            {groups.map(([category, list]) => (
-              <Primitive.Group key={category}>
-                <Primitive.Label className="tie-kind-head sticky top-0 z-[1] bg-[#fffdf8] px-2 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wide text-ink-soft">{words.category(category)}</Primitive.Label>
-                {list.map((k) => (
-                  <Primitive.Item key={k.id} value={k.id} className="tie-kind-item relative flex min-h-8 cursor-pointer select-none items-center gap-2 rounded-md py-1 pl-2 pr-7 outline-none data-[highlighted]:bg-muted">
-                    <TieSwatch kind={k} />
-                    <Primitive.ItemText>{words.label(k)}</Primitive.ItemText>
-                    <Primitive.ItemIndicator className="absolute right-2 text-ink-soft"><Check size={14} /></Primitive.ItemIndicator>
-                  </Primitive.Item>
-                ))}
-              </Primitive.Group>
-            ))}
-          </Primitive.Viewport>
-        </Primitive.Content>
-      </Primitive.Portal>
-    </Primitive.Root>
-  )
+  const options = useTieOptions(value)
+  return <Select size="quiet" aria-label={t('Kind of relationship')} className="tie-kind max-w-[13rem]"
+    panelClassName="tie-kind-list w-[min(19rem,calc(var(--app-w)-16px))]" side={below ? 'bottom' : 'top'}
+    value={value} options={options} onChange={onChange} />
 }
 
 /** “+ Relationship” in the bar over a family line: a relationship line between the two people it joins. */

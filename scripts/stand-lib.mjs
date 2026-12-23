@@ -10,7 +10,7 @@
 //   `pnpm build` serves pages of a build that is no longer on disk ("The archive is updating or unreachable").
 // - A lock (acquireLock) so two runs of `pnpm verify` in one folder cannot trample each other's .next.
 import { execFileSync, spawn } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { linkSync, mkdtempSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -149,7 +149,7 @@ export async function reapOrphans({ log = () => {} } = {}) {
 /** True when nothing listens on 127.0.0.1:port. */
 export const portIsFree = (port) => new Promise((resolve) => { const s = net.createServer(); s.once('error', () => resolve(false)); s.listen(port, '127.0.0.1', () => s.close(() => resolve(true))) })
 
-const RESERVED = path.join(os.tmpdir(), 'folkbranch-ports')
+const RESERVED = path.join(os.homedir(), '.cache', 'folkbranch', 'ports')
 const reservedBy = (port) => { try { return JSON.parse(readFileSync(path.join(RESERVED, String(port)), 'utf8')) } catch { return null } }
 const mine = new Set()
 onCleanup(() => { for (const p of mine) rmSync(path.join(RESERVED, String(p)), { force: true }) })
@@ -163,7 +163,7 @@ export function releasePort(port) { mine.delete(port); rmSync(path.join(RESERVED
  */
 export async function takePort(preferred, { exact = false, shift = false, span = 400 } = {}) {
   const start = preferred + (shift ? Number(process.env.UI_PORT_SHIFT ?? 0) : 0)
-  mkdirSync(RESERVED, { recursive: true })
+  mkdirSync(RESERVED, { recursive: true, mode: 0o700 })
   for (let p = start; p < Math.min(65535, start + (exact ? 1 : span)); p++) {
     const r = reservedBy(p)
     if (r && r.pid !== process.pid && pidAlive(r.pid)) { if (exact) throw new Error(`port ${p} is reserved by another test run (pid ${r.pid}: ${r.what ?? ''})`); continue }
@@ -246,22 +246,35 @@ export function acquireLock(name, what = process.argv.slice(1).join(' ')) {
   const dir = path.join(root, '.local/locks')
   mkdirSync(dir, { recursive: true })
   const file = path.join(dir, `${name}.lock`)
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const fd = openSync(file, 'wx')
-      writeFileSync(fd, JSON.stringify({ pid: process.pid, what, at: new Date().toISOString() }))
-      closeSync(fd)
-      const release = () => { try { if (JSON.parse(readFileSync(file, 'utf8')).pid === process.pid) rmSync(file, { force: true }) } catch {} }
-      onCleanup(release)
-      return release
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e
-      let holder = null
-      try { holder = JSON.parse(readFileSync(file, 'utf8')) } catch {}
-      if (holder && pidAlive(holder.pid)) throw new Error(`another ${name} run holds ${path.relative(root, file)}: pid ${holder.pid} (${holder.what}), since ${holder.at}. Wait for it, or stop it.`)
-      rmSync(file, { force: true })
+  // Publish complete metadata at once. A competing process must never see an empty lock.
+  const staging = mkdtempSync(path.join(dir, '.holder-'))
+  const owner = path.join(staging, 'owner')
+  const record = JSON.stringify({ pid: process.pid, what, at: new Date().toISOString() })
+  try {
+    writeFileSync(owner, record, { flag: 'wx', mode: 0o600 })
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        linkSync(owner, file)
+        const release = () => { try { if (readFileSync(file, 'utf8') === record) rmSync(file, { force: true }) } catch {} }
+        onCleanup(release)
+        return release
+      } catch (e) {
+        if (e.code !== 'EEXIST') throw e
+        // Only one contender may inspect and remove a stale lock.
+        const guard = file + '.reaping'
+        mkdirSync(guard)
+        try {
+          let holder
+          try { holder = JSON.parse(readFileSync(file, 'utf8')) } catch (err) {
+            if (err.code === 'ENOENT') continue
+            if (!(err instanceof SyntaxError)) throw err
+          }
+          if (holder && pidAlive(holder.pid)) throw new Error(`another ${name} run holds ${path.relative(root, file)}: pid ${holder.pid} (${holder.what}), since ${holder.at}. Wait for it, or stop it.`)
+          rmSync(file, { force: true })
+        } finally { rmSync(guard, { recursive: true, force: true }) }
+      }
     }
-  }
+  } finally { rmSync(staging, { recursive: true, force: true }) }
   throw new Error(`could not take ${file}`)
 }
 

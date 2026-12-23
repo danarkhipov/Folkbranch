@@ -27,7 +27,9 @@ const pass = (n, d) => add('PASS', n, d), warn = (n, d) => add('WARN', n, d), fa
 const check = (cond, n, d, soft = false) => (cond ? pass(n, d) : soft ? warn(n, d) : fail(n, d))
 const get = async (p, init = {}) => {
   const t = Date.now()
-  const r = await fetch(new URL(p, B + '/'), { redirect: 'manual', signal: AbortSignal.timeout(init.timeout ?? 15000), headers: { 'user-agent': 'folkbranch-smoke', ...(init.headers ?? {}) } })
+  const url = new URL(p, B + '/')
+  if (url.origin !== new URL(B).origin) throw new Error('Expected a same-origin URL')
+  const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(init.timeout ?? 15000), headers: { 'user-agent': 'folkbranch-smoke', ...(init.headers ?? {}) } })
   return Object.assign(r, { ms: Date.now() - t })
 }
 

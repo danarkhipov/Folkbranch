@@ -6,6 +6,7 @@ import { api, useApp } from '@/lib/client'
 import type { ChronicleSwitches } from '@/lib/chronicle'
 import type { ChronicleParts } from './use-map-family'
 import { qk } from '@/lib/query-keys'
+import { importRetry } from '@/lib/import-retry'
 /**
  * The owner can always add an event here. With the chronicle off (as it starts), the first event offers to turn it on,
  * so the button is never a dead end and an event is never saved where nobody can see it.
@@ -19,7 +20,9 @@ export function AddEventButton({ switchesOn, parts, setParts, open, onStart }: {
       try { qc.setQueryData(qk.chronicleSwitches, await api<ChronicleSwitches>('chronicle', { method: 'PUT', json: { chronicle: true } })) }
       catch { notify(t('Could not save')); return }
     }
-    if (!parts) setParts(await import('./map-chronicle-parts'))
+    if (!parts) {
+      try { setParts(await importRetry(() => import('./map-chronicle-parts'))) } catch { notify(t('This did not load. Check the connection.')); return }
+    }
     onStart()
   }
   return (

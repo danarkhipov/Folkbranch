@@ -82,14 +82,17 @@ const read = await reader.evaluate(async ({ list, W, H }) => {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
     const img = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
     g.clearRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H)
-    const px = g.getImageData(W / 2 - R, H / 2 - R, 2 * R, 2 * R).data
+    // The mark stands a little above the middle (8 % of the height: loader-progress.ts).
+    const px = g.getImageData(W / 2 - R, H / 2 - H * 0.08 - R, 2 * R, 2 * R).data
     // The accent half of the mark: warm, saturated pixels. Its centre of mass from the middle is the mark's angle.
-    let n = 0, sx = 0, sy = 0
+    // Measured from the middle of the whole mark (its dark half too), as it grows smaller while the work gets done.
+    let n = 0, sx = 0, sy = 0, m = 0, mx = 0, my = 0
     for (let y = 0; y < 2 * R; y++) for (let x = 0; x < 2 * R; x++) {
       const i = (y * 2 * R + x) * 4, r = px[i], gr = px[i + 1], b = px[i + 2]
-      if (r > gr + 45 && r > b + 70 && r < 235) { n++; sx += x - R; sy += y - R }
+      if (r > gr + 45 && r > b + 70 && r < 235) { n++; sx += x; sy += y; m++; mx += x; my += y }
+      else if (r < 110 && gr < 110 && b < 110) { m++; mx += x; my += y }
     }
-    out.push({ t: f.t, n, angle: n > 60 ? (Math.atan2(sy / n, sx / n) * 180) / Math.PI : null })
+    out.push({ t: f.t, n, angle: n > 8 && m > 16 ? (Math.atan2(sy / n - my / m, sx / n - mx / m) * 180) / Math.PI : null })
   }
   return out
 }, { list: frames, W, H })
@@ -101,8 +104,8 @@ const unwrapped = seen.map((f, i) => {
   if (i) { const d = f.angle - seen[i - 1].angle; if (d < -180) turns++; else if (d > 180) turns-- }
   return { t: f.t, a: f.angle + 360 * turns }
 })
-// fb-turn holds at 180° and 360° for 12% of 1540 ms each. Keep the
-// in-motion budgets separate from the hold and its eased entry and exit.
+// fb-turn slows between its two half-turns, without stopping. There the angle changes little from frame to frame, so those
+// moments have a budget of their own.
 const zero = unwrapped[0]?.a ?? 0
 const midTurn = (a) => { const m = (((a - zero) % 180) + 180) % 180; return m > 15 && m < 165 }
 const inside = (w) => unwrapped.filter((f) => f.t >= w.from && f.t <= w.to)
@@ -157,7 +160,7 @@ try {
       const bin = atob(list[i].data), bytes = new Uint8Array(bin.length)
       for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k)
       const img = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
-      g.drawImage(img, W / 2 - 85, H / 2 - 85, 170, 170, i * cell, 0, cell, cell)
+      g.drawImage(img, W / 2 - 85, H / 2 - H * 0.08 - 85, 170, 170, i * cell, 0, cell, cell)
       g.fillStyle = '#000'; g.font = '11px monospace'
       g.fillText(`${Math.round(list[i].t - list[0].t)} ms`, i * cell + 4, cell + 12)
     }
@@ -177,9 +180,19 @@ ok('the mark was still on screen through the blocked time', stillThere === 1)
 ok('the main thread was really blocked', report.every((r) => r.ms >= BLOCK - 20))
 ok('while the thread is blocked the browser keeps drawing new frames of the mark', all.frames >= expected * 0.5, `${all.frames} of ~${expected}`)
 ok('no wait of more than 80 ms between visible updates of the angle', all.gap <= 80, `${all.gap} ms`)
-ok('each half-turn pause stays within 185 ms plus easing and frame sampling', all.hold <= 300, `${all.hold} ms`)
+ok('between the half-turns it slows and does not stop', all.hold <= 150, `${all.hold} ms`)
 ok('during motion the mark never waits more than 100 ms for its next update', all.lifeGap <= 100, `${all.lifeGap} ms at ${all.lifeGapAt}`)
 ok('it turns one way, never back or jumping', all.back === 0 && all.step < 60, `back ${all.back}, biggest step ${all.step}°`)
+// Where it is seen to slow and to hurry: degrees a second over 60 ms, near the half-turns and near their middles.
+const pace = { slow: [], fast: [] }
+for (const f of unwrapped) {
+  const g = unwrapped.find((x) => x.t - f.t >= 60 && x.t - f.t <= 110)
+  if (!g) continue
+  const at = (((((f.a + g.a) / 2 - zero) % 180) + 180) % 180), v = (g.a - f.a) / (g.t - f.t) * 1000
+  if (at < 8 || at > 172) pace.slow.push(v); else if (at > 65 && at < 115) pace.fast.push(v)
+}
+const typical = (v) => v.toSorted((a, b) => a - b)[v.length >> 1] ?? 0
+ok('it hurries through the middle of a half-turn and slows to its end', typical(pace.slow) > 15 && typical(pace.fast) > 3 * typical(pace.slow), `${Math.round(typical(pace.slow))}°/s at the ends, ${Math.round(typical(pace.fast))}°/s in the middle`)
 ok('no script error', errors.length === 0, errors.join(' | '))
 await ctx.close()
 await br.close()

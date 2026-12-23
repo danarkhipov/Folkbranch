@@ -6,28 +6,18 @@ import { childSurname, parseTypedName as parseName, splitPatronymic } from '@/li
 import { personName, type Person } from '@/lib/types'
 
 import { PersonRow } from '@/components/ui/person-row'
-import { Select } from '@/components/ui/select'
+import { PersonPicker, usePersonItems } from './person-picker'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { Segmented } from '@/components/ui/segmented'
+import { QUICK_CHOICES, QUICK_TITLE, quickRelative, type Relative } from './quick-titles'
 
 /** "1920 – 1985", "1920-", "~1876": birth and death as typed. */
 function parseYears(s: string) {
   const [b, d] = s.split(/\s*[–—-]\s*/)
   return { birthDate: (b ?? '').trim(), deathDate: (d ?? '').trim() }
 }
-
-type Concrete = 'father' | 'mother' | 'son' | 'daughter' | 'spouse'
-const CHOICES: Partial<Record<QuickType, [Concrete, string][]>> = {
-  parent: [['father', 'Father'], ['mother', 'Mother']],
-  father: [['father', 'Father'], ['mother', 'Mother']],
-  mother: [['mother', 'Mother'], ['father', 'Father']],
-  child: [['son', 'Son'], ['daughter', 'Daughter']],
-  son: [['son', 'Son'], ['daughter', 'Daughter']],
-  daughter: [['daughter', 'Daughter'], ['son', 'Son']],
-}
-const TITLE: Record<Concrete, string> = { father: 'Add father', mother: 'Add mother', son: 'Add son', daughter: 'Add daughter', spouse: 'Add spouse' }
 
 type State = { type: QuickType; to: string; otherParent?: string } | { type: null; to: null; at?: { x: number; rank: number } } | null
 
@@ -39,13 +29,13 @@ export function QuickAdd({ state, onClose, anchorForEdit }: { state: State; onCl
   if (state) held.current = state
   const shown = state ?? held.current
   const target = shown?.to ? byId.get(shown.to) : undefined
-  const choices = shown?.type ? CHOICES[shown.type] : undefined
-  const [picked, setPicked] = useState<Concrete | null>(null)
+  const choices = shown?.type ? QUICK_CHOICES[shown.type] : undefined
+  const [picked, setPicked] = useState<Relative | null>(null)
   // Offer first the parent who is still missing.
-  const missingMother = shown?.type === 'parent' && target && (family.parents.get(target.id) ?? []).some((p) => byId.get(p)?.sex === 'M')
-  const type: Concrete | null = picked ?? (shown?.type === 'parent' && missingMother ? 'mother' : choices ? choices[0][0] : shown?.type === 'spouse' ? 'spouse' : null)
+  const type = quickRelative(shown?.type, shown?.to, byId, family, picked)
   const isChild = type === 'son' || type === 'daughter'
   const spouses = target ? family.spouses.get(target.id) ?? [] : []
+  const spouseItems = usePersonItems({ only: spouses })
   const [name, setName] = useState('')
   const [years, setYears] = useState('')
   const [other, setOther] = useState<string | null | undefined>(undefined)
@@ -94,7 +84,7 @@ export function QuickAdd({ state, onClose, anchorForEdit }: { state: State; onCl
     <Dialog open={!!state} onOpenChange={(o) => !o && reset()}>
       <DialogContent className="max-w-sm gap-3" onInteractOutside={(e) => { if (name.trim()) e.preventDefault() }}>
         <DialogTitle className="pr-8 font-serif font-medium text-lg">
-          {type ? t(TITLE[type]) : t(graph.persons.length ? 'A new person, no relation yet' : 'First person in the archive')}
+          {type ? t(QUICK_TITLE[type]) : t(graph.persons.length ? 'A new person, no relation yet' : 'First person in the archive')}
           {target && <span className="block font-sans font-normal text-xs text-ink-soft mt-0.5">{personName(target)}</span>}
         </DialogTitle>
         {choices && (
@@ -113,7 +103,7 @@ export function QuickAdd({ state, onClose, anchorForEdit }: { state: State; onCl
           <Input value={years} onChange={(e) => setYears(e.target.value)} placeholder={t('e.g. 1920 – 1985')} aria-label={t('Years of life_years')} title={t('Years of life_years')} />
           {isChild && spouses.length > 0 && (
             <Field label={t('Other parent')} layout="inline">
-              <Select className="flex-1" aria-label={t('Other parent')} value={otherParent ?? ''} onChange={(v) => setOther(v || null)} options={[...spouses.map((s) => ({ value: s, label: personName(byId.get(s)!) || t('Hidden_neuter') })), { value: '', label: '—' }]} />
+              <PersonPicker className="flex-1" aria-label={t('Other parent')} value={otherParent ?? ''} onChange={(v) => setOther(v || null)} items={spouseItems} extra={[{ id: '', label: '—' }]} />
             </Field>
           )}
           {(create.error || linkExisting.error) && <p className="text-xs text-destructive">{t('Could not save')}: {String((create.error ?? linkExisting.error)?.message)}</p>}

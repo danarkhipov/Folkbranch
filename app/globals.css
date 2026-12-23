@@ -9,6 +9,9 @@
   /* The chat docked at the left takes --dock-w of the window; the app lives in the rest (--app-w). */
   --dock-w: 0px;
   --app-w: calc(100vw - var(--dock-w));
+  /* What is seen of the window's height: measured for the app (components/use-app-viewport.ts). Heights inside the app
+     are taken from it, never from vh or dvh, which may measure more than the screen shows. */
+  --app-h: 100vh;
   --paper: #f7f3ea;
   --paper-dot: #d9d2c2;
   --ink: #2a2620;
@@ -38,6 +41,8 @@
   --border: #e6dfd0;
   /* A page's text column: about 70 characters, however wide the card around it. */
   --reading-width: 44rem;
+  /* A page of a biography with the margin its handles stand in: the text itself is some 47rem wide. */
+  --page-width: 52rem;
   --input: #8f8877;
   --ring: #7a7263;
 
@@ -54,12 +59,18 @@
   /* Layers, lowest first. */
   --z-canvas: 0; --z-bar: 10; --z-panel: 20; --z-dialog: 40; --z-pop: 50; --z-toast: 60; --z-hint: 70;
   /* Focus: one ring for every control that is not a text field. */
-  --focus-w: 2px; --focus-offset: 2px; --focus-color: var(--accent);
+  --menu-row: 36px;
+  --focus-w: 1px; --focus-offset: 1px; --focus-color: var(--ink-soft);
 }
 
 /* A finger needs 44 px: every kit control that is shorter grows, written here once instead of in each component. */
 @media (pointer: coarse) {
   :root { --h-xs: var(--h-touch); --h-sm: var(--h-touch); --h-md: var(--h-touch); }
+}
+
+/* A phone, upright or on its side (components/hooks/use-phone.ts asks the same). */
+@custom-variant phone {
+  @media (max-width: 640px), (max-height: 500px) { @slot; }
 }
 
 @theme inline {
@@ -118,10 +129,52 @@
   body { @apply bg-paper text-ink font-sans antialiased; font-size: 15px; line-height: 1.45; }
 }
 
-/* ONE focus ring for everything that takes focus: buttons, chips, tabs, rows, links and text fields alike (2 px accent, 2 px away,
-   about 5:1 against the paper). Never a ring plus a fill plus a border: a field changes nothing else when it is focused. The
-   editor surface and the search box of a list keep their own frame. */
+@supports (height: 100svh) { :root { --app-h: 100svh; } }
+
+/* The app is the screen: the page does not scroll or bounce, and the body, as tall as what is seen, holds everything
+   fixed over it (dialogs, popovers, notices), so nothing is laid under the edge of the screen. Panels scroll inside. */
+html[data-app] { height: var(--app-h); overflow: hidden; overscroll-behavior-x: none; background: var(--paper); }
+html[data-app] body { position: relative; height: var(--app-h); overflow: hidden; overscroll-behavior-x: none; contain: layout; }
+/* Up and down the bounce and pull-to-refresh are a finger's: with a mouse and keyboard alone it stays off this rule, as
+   Chrome on a Mac takes a vertical `none` here for the End or Home key being used up, and the caret does not move. */
+@media (any-pointer: coarse) { html[data-app], html[data-app] body { overscroll-behavior-y: none; } }
+/* The print window keeps its own file's measures; here it is held to what is seen. */
+[data-slot=dialog-content]:has([data-print=preview]) { max-height: calc(var(--app-h) - 1rem); }
+/* The app stands above the on-screen keyboard (use-app-viewport.ts): what stood at the foot is under it, not above. */
+html[data-keyboard] :is(.bottom-row, .view-bar, .view-tools, .map-bar, .legend-panel) { visibility: hidden; }
+/* Little room over the keyboard: the search takes all of it and each person found is a name and one line, so several show. */
+html[data-keyboard=low] [data-search-list] { max-height: calc(var(--app-h) - 4.5rem); }
+html[data-keyboard=low] [data-search-match] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-keyboard=low] [data-search-match] ~ [data-search-match] { display: none; }
+
+/* Keys keep a thin outline. A pointer can leave :focus-visible on the
+   focused control when Radix restores focus or moves it into a tab. */
 :focus-visible:not([contenteditable], [cmdk-input]) { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+html[data-pointer-focus] :focus:not([data-force-focus]),
+html[data-pointer-focus] .crow:has(.crow-main:focus-visible) { outline: 0; }
+html[data-pointer-focus] :is(.card-main:focus-visible .ava, .map-face-in:focus-visible img, .map-track:focus-visible .map-handle) { box-shadow: none; }
+/* The keyboard outline sits on the existing edge. Pointer focus keeps only a soft shadow. */
+.bn-mantine input.mantine-TextInput-input { border-radius: var(--r-md); }
+:is(.kit-field:not([data-slot=input-group-control]), .bn-mantine input.mantine-TextInput-input) {
+  caret-color: var(--ink);
+  cursor: text;
+}
+html:not([data-pointer-focus]) :is(.kit-field:not([data-slot=input-group-control]), .bn-mantine input.mantine-TextInput-input):focus-visible,
+.kit-field[data-force-focus],
+html:not([data-pointer-focus]) [data-kit=date-input] input:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w));
+}
+html[data-pointer-focus] :is(.kit-field:not([data-slot=input-group-control]), .bn-mantine input.mantine-TextInput-input):focus,
+html[data-pointer-focus] [data-kit=date-input] > div:first-child:has(input:focus) {
+  outline: none;
+  box-shadow: 0 1px 4px rgb(60 45 20 / .16);
+}
+@media (pointer: coarse) {
+  :is(.kit-field:not([data-slot=input-group-control]), [data-kit=date-input] input, .bn-mantine input.mantine-TextInput-input) { font-size: 16px; }
+}
+html[data-pointer-focus] .inline-input:not([data-page-title]):focus { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+:is(aside.panel, [role=tabpanel], [role=tab], [role=radio], [data-kit=menu-item]):focus-visible { outline-offset: -2px; }
 /* Test and gallery hook: the same ring on an element that is not focused (data-force-focus). */
 [data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
 /* A row of a list that scrolls: the ring goes inside it, where the scrolling box cannot cut it off. */
@@ -130,13 +183,55 @@
 /* A frameless field is plain text until used: focus is the ring and the caret, no fill, no line. */
 .inline-input:focus-visible, .inline-input[data-force-focus] { background: transparent; box-shadow: none; text-decoration: none; }
 
+/* #app-shell[data-settled]: the rules that ask what is inside the app (:has) wait until the chart's people are all drawn. While
+   such a rule holds, each person put on the chart made the browser restyle the whole app, forty ms at a time under the loader. */
+
 /* Canvas */
+/* The chart's ground. The archive may choose another paper and pattern (lib/chart-look.ts): components/chart-style.ts
+   sets --sheet, --paper, --paper-dot and data-pattern; without them it is the app's own. */
 .canvas {
   position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none;
-  background-color: var(--paper);
-  background-image: radial-gradient(var(--paper-dot) 1px, transparent 1.2px);
-  background-size: calc(22px * var(--k, 1)) calc(22px * var(--k, 1));
-  background-position: var(--tx, 0) var(--ty, 0);
+  background-color: var(--sheet, #f5efe3);
+  /* Only the paper's grain, which keeps its place and size on the screen, so a zoom neither stretches it nor makes it swim. The
+     pattern over it goes with the chart, in a layer of its own (.paper). */
+  background-image: radial-gradient(rgb(119 91 63 / 3%) 0.45px, transparent 0.8px), radial-gradient(rgb(255 255 255 / 28%) 0.5px, transparent 1px);
+  background-size: 17px 19px, 29px 31px;
+  background-position: 3px 5px, 9px 12px;
+}
+/* The dots: sheets under the chart, moved with it (components/chart-paper.tsx). Never a background-size that
+   follows the zoom, nor a repeated picture: Safari rounds their step to a pixel. */
+.paper { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+.paper > svg { visibility: hidden; position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform, opacity; }
+/* On phones a separate sheet can take the tiles the cards need. Paint both at the current scale.
+   Give the dots a little more ink when drawn at screen resolution, including the double-size sheet. */
+@media (pointer: coarse) {
+  .paper, .paper > svg { will-change: auto; }
+  .paper > svg { stroke-width: 2.6; }
+  .paper > svg:last-child { stroke-width: 5.2; }
+}
+/* As a background was: not on paper when the browser prints the page. */
+@media print { .paper { display: none; } }
+.paper path { fill: none; stroke: var(--paper-dot); stroke-linecap: round; }
+.paper[data-pattern="none"] { display: none; }
+/* A chosen paper's grain: a picture without a seam (--tile, public/textures). */
+.canvas[data-pattern] { background-image: var(--tile, none); background-size: var(--tile-side, auto) var(--tile-side, auto); background-position: 0 0; }
+/* A preview's ground (components/look-preview.tsx), and the small pictures of a paper. */
+.look-sheet { position: relative; overflow: hidden; background-color: var(--sheet, #f5efe3); }
+/* It never moves, so its pattern is a plain background. */
+@property --dots { syntax: '*'; inherits: false; }
+@property --dots-size { syntax: '*'; inherits: false; }
+@property --grid-c { syntax: '*'; inherits: false; }
+.look-sheet { --dots: radial-gradient(var(--paper-dot) calc(0.8px * var(--k, 1)), transparent calc(1.1px * var(--k, 1))); --dots-size: calc(22px * var(--k, 1)) calc(22px * var(--k, 1)); }
+.look-sheet {
+  background-image: var(--dots), var(--tile, none); background-size: var(--dots-size), var(--tile-side, auto) var(--tile-side, auto); background-position: var(--tx, 0) var(--ty, 0), 0 0;
+}
+.look-sheet[data-pattern="none"] { background-image: none, var(--tile, none); }
+/* Squares fade as the chart moves away, before their lines would run together. */
+.look-sheet[data-pattern="grid"] {
+  --grid-c: color-mix(in srgb, var(--paper-dot) calc(clamp(0, (var(--k, 1) - .12) * 3, 1) * 100%), transparent);
+  background-image: linear-gradient(var(--grid-c) 1px, transparent 1px), linear-gradient(90deg, var(--grid-c) 1px, transparent 1px), var(--tile, none);
+  background-size: calc(24px * var(--k, 1)) calc(24px * var(--k, 1)), calc(24px * var(--k, 1)) calc(24px * var(--k, 1)), var(--tile-side, auto) var(--tile-side, auto);
+  background-position: var(--tx, 0) var(--ty, 0), var(--tx, 0) var(--ty, 0), 0 0;
 }
 .canvas:active { cursor: grabbing; }
 .canvas input { user-select: text; -webkit-user-select: text; }
@@ -146,92 +241,133 @@
 @property --tx { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --ty { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --k { syntax: '<number>'; inherits: false; initial-value: 1; }
-.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+/* The window onto the chart (components/graph-canvas.tsx): it grows out of the loader as the app opens (components/chart-reveal.ts).
+   While it grows (.growing) it is clipped to the window, so that while it is small the browser does not paint the whole family for it.
+   Only then: a clip kept on it would cut what the browser records of the chart ahead of a pan or a zoom to the window. No box of its
+   own to press. */
+.world-stage { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
+.world-stage.growing { overflow: clip; }
+.world-stage > .world { pointer-events: auto; }
+/* On desktop, a layer of its own only while it moves (components/chart-view.ts sets will-change then, and lets it go when the chart stands): a
+   layer kept is painted at the zoom it was first shown at and only scaled after, so a zoom out at once after the opening needed
+   (k before / k after)² times the tiles for the same window, more than a phone had room for: lines with no cards, paper with no
+   dots, for seconds. Let go of when the chart stands, the window is painted at its own zoom, with its own tiles. */
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: auto; }
+/* Safari keeps one layer as large as the whole chart for it, and draws all of that again at each step of a zoom and whenever
+   someone comes into view; without it only the window is drawn. (The condition is Safari's alone.) */
+@supports (font: -apple-system-body) { .world { will-change: auto; } }
+/* Nor the paper under it: whatever lies over a layer becomes one in Safari, so the whole chart was drawn again at each step of a
+   zoom, up to 200 ms a frame. */
+@supports (font: -apple-system-body) { .paper, .paper > svg { will-change: auto; } }
+/* Chrome too: with hundreds of people in view, sorting them into that layer took 30 ms of each frame that changed anything. */
+.world.large { will-change: auto; }
+/* The preview of a look never moves: as a layer of its own it was painted small at once, and thin lines fell out of it. */
+.look-sheet > .world { will-change: auto; }
 .world > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.world.animate { transition: transform .45s cubic-bezier(.22, .8, .24, 1); }
+/* The places kept for people whose cards are not on the page yet (components/chart-cards.tsx): the words' bars, quiet; afar only their
+   rings, as the cards are then (all of a large family is in the window, and every step of a zoom draws them). */
+.world > svg.seats .seat-words { fill: #ebe4d5; }
+.world.far > svg.seats :is(.seat-words, .seat-halo, .seat-figure) { display: none; }
+.world.animate, .paper.animate { transition: transform .45s cubic-bezier(.22, .8, .24, 1); }
 /* Showing everyone: a short ease-out; reduced motion never sets .animate, so it is instant. */
-.world.animate.fit-move { transition-duration: .25s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
-/* Too small to read: drawing the text would only slow the pan. */
-.world.far .pcard .ava { background: var(--ring); }
+:is(.world, .paper).animate.fit-move { transition-duration: .25s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
+/* Too small to read: drawing the text would only slow the pan. The face stays and, with the captions gone, takes some of
+   their room (--face, stepped with the zoom, card by card: components/chart-cards.tsx), so the family still looks like people
+   from afar. The colour of the sex is the ring round it, and all there is of someone who comes in when a face would be under 5 px. */
+.pcard.afar .ava { background: var(--ring); }
+.pcard.afar :is(.cap, .rel, .geno-marks) { display: none; }
 
+/* Add the same width to lines, single unions and halos. Only the drawing layers get --ln (lineScale,
+   components/chart-view.ts), never on the chart: every card would be restyled with them. */
 /* One line weight, one colour; meaning comes from the dash, explained in the legend. */
-.line, .union { fill: none; stroke: var(--line); stroke-linejoin: round; stroke-linecap: round; transition: opacity .15s, stroke .15s; }
-.line { stroke-width: 1.5; }
-.union { stroke-width: 2.5; stroke: #a79d88; }
-.line-halo { fill: none; stroke: var(--paper); stroke-width: 6; }
+.line, .union { fill: none; stroke: var(--line-c, #736b5c); stroke-linejoin: round; stroke-linecap: round; transition: opacity .15s, stroke .15s; }
+/* Widths come from the chart's line style (lib/graph/edge-paths.ts, chartCssVars); the fallbacks are its default. */
+.line { stroke-width: calc(var(--line-w, 1.5px) * var(--ln, 1)); }
+.union { stroke-width: calc(var(--union-w, 2.5px) + var(--line-w, 1.5px) * (var(--ln, 1) - 1)); stroke: var(--union-c, #736b5c); }
+.line-halo { fill: none; stroke: var(--paper); stroke-width: calc(var(--halo-w, 6px) + var(--line-w, 1.5px) * (var(--ln, 1) - 1)); }
 .line.adopted { stroke-dasharray: 8 5; }
 .line.foster { stroke-dasharray: 3 3.5; }
 .line.step { stroke-dasharray: 14 4 2 4; }
 .link-handle { fill: var(--paper); stroke: var(--accent); stroke-width: 2; cursor: grab; pointer-events: all; }
 .link-handle:hover { fill: var(--accent); }
 .union.civil { stroke-dasharray: 7 4; }
-.union-end { stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; pointer-events: none; }
+.union-end { stroke: var(--ink); stroke-width: var(--end-w, 1.75px); stroke-linecap: round; pointer-events: none; }
 .line.assumed, .union.assumed { stroke-dasharray: 1.5 5; }
 .line-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
 .line-hit:focus, .line-hit:focus-visible { outline: none; }
 .line-hit:focus-visible { stroke: var(--accent); stroke-width: 3; }
 .line.hover, .union.hover { stroke: var(--accent); }
-.linkbar { position: absolute; transform: translate(-50%, calc(-100% - 8px)) scale(calc(1 / var(--k, 1))); transform-origin: 50% 100%; display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; z-index: 5; cursor: default; }
+.linkbar { position: absolute; transform: translate(calc(-50% + var(--dx, 0px)), calc(-100% - 8px + var(--dy, 0px))) scale(calc(1 / var(--k, 1))); transform-origin: 50% 100%; display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; z-index: 5; cursor: default; }
 .linkbar-count { font-size: 14px; color: var(--ink-soft); padding: 0 4px; font-variant-numeric: tabular-nums; }
 .linkbar-del { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-soft); }
 .linkbar-del:hover { color: var(--destructive); background: var(--muted); }
 /* The bar of a relationship line: on the page at one size, placed beside the line by components/tie-linkbar.tsx. */
 .tie-bar { max-width: calc(var(--app-w) - 16px); position: fixed; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; cursor: default; }
 .tie-bar .tie-bar-sep { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--border); }
-.tie-kind-list .tie-kind-head:not(:first-child) { margin-top: 2px; }
 @media (pointer: coarse) {
   .tie-bar { gap: 4px; padding: 4px; }
-  .tie-bar button, .tie-bar [role=combobox] { min-height: 40px; min-width: 40px; }
-  .tie-bar [role=combobox] { font-size: 14px; padding-inline: 8px 6px; }
+  .tie-bar button { min-height: 40px; min-width: 40px; }
+  .tie-bar button.select-box.tie-kind { border-color: transparent; }
   .tie-bar .tie-bar-sep { margin-inline: 6px; }
-  .tie-kind-list .tie-kind-item { min-height: 44px; font-size: 15px; }
 }
 /* The one transient notice (components/ui/toast.tsx): one row, centred on the message, the actions at its end. It stands
    centred above the bottom bar group (--bottom-bar-top, set by useBottomClearance) and the phone's safe area. */
-.toast-host { position: fixed; z-index: 60; left: var(--toast-l, 12px); right: var(--toast-r, 12px); bottom: calc(max(var(--bottom-bar-top, 0px), env(safe-area-inset-bottom, 0px)) + 12px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-.toast { position: relative; pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon text" ". actions"; align-items: start; column-gap: 10px; row-gap: 2px; width: fit-content; min-width: min(16rem, 100%); max-width: min(26rem, 100%); min-height: 48px; padding: 6px 6px 6px 14px; font-size: 14px; line-height: 20px; color: var(--ink); animation: toast-in 160ms ease-out both; }
-.toast[data-bare] { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon text actions"; }
+.toast-host { position: fixed; z-index: 60; left: var(--toast-l, 12px); right: var(--toast-r, 12px); bottom: min(max(calc(max(var(--bottom-bar-top, 0px), var(--map-timeline-top, 0px), env(safe-area-inset-bottom, 0px)) + 12px), var(--toast-lift, 0px)), calc(var(--app-h) - 96px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { position: relative; pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon text actions"; align-items: center; gap: 8px; width: fit-content; overflow: hidden; max-width: min(26rem, 100%); min-height: 48px; padding: 6px 6px 6px 14px; font-size: 14px; line-height: 20px; color: var(--ink); }
+.toast[data-many] { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon text" ". actions"; }
+body:has(aside:not([hidden]) header [data-action=undo]:enabled) .toast[data-variant=undo]:not([data-many]) .toast-action { display: none; }
 .toast[data-leaving] { animation: toast-out 160ms ease-in both; pointer-events: none; }
-.toast-icon { grid-area: icon; padding-top: 6px; display: inline-grid; place-items: center; color: var(--ink-soft); }
+.toast-icon { grid-area: icon; display: inline-grid; place-items: center; color: var(--ink-soft); }
 .toast[data-variant=success] .toast-icon { color: #3f6b45; }
 .toast[data-variant=warning] .toast-icon { color: #9a6a1a; }
 .toast[data-variant=error] .toast-icon { color: var(--destructive); }
 .toast-text { grid-area: text; margin: 0; padding: 6px 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .toast-text[data-clamped] { cursor: pointer; }
-.toast-text[data-open] { -webkit-line-clamp: unset; line-clamp: unset; display: block; max-height: 40dvh; overflow-y: auto; }
-.toast-actions { grid-area: actions; display: flex; align-items: center; gap: 2px; justify-self: end; }
-.toast-action { height: 32px; padding: 0 10px; flex: none; color: var(--ink); font-weight: 600; }
-.toast-sep { width: 1px; height: 20px; margin-inline: 4px; background: var(--border); flex: none; }
-.toast-clock { position: absolute; left: 14px; right: 14px; bottom: 2px; height: 2px; border-radius: 1px; background: currentColor; opacity: .28; transform-origin: left center; animation: toast-clock linear forwards; }
+.toast-text[data-open] { -webkit-line-clamp: unset; line-clamp: unset; display: block; max-height: calc(var(--app-h) * .4); overflow-y: auto; }
+.toast-actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px; justify-self: end; max-width: 100%; }
+/* On the map the assistant's button stands over the timeline: a notice goes over the button. */
+body:has(.bottom-row.on-map .assistant-entry) .toast-host { bottom: min(max(calc(max(var(--bottom-bar-top, 0px), var(--map-timeline-top, 114px) + 52px) + 12px), var(--toast-lift, 0px)), calc(var(--app-h) - 96px)); }
+.toast .toast-action { height: 32px; padding: 0 10px; flex: none; color: var(--ink); font-weight: 600; background: var(--accent-ui); border-radius: 8px; }
+.toast .toast-action:hover { background: var(--border); }
+.toast-clock { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: currentColor; opacity: .28; transform-origin: left center; animation: toast-clock linear forwards; }
 .toast-clock[data-paused] { animation-play-state: paused; }
-@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
 @keyframes toast-clock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (pointer: coarse) { .toast-action { height: 44px; padding-inline: 12px; } }
+@media (pointer: coarse) { .toast .toast-action { height: 44px; } }
+@media (max-width: 400px) {
+  .toast { padding-inline: 10px 4px; gap: 5px; }
+  .toast[data-variant=undo] .toast-icon, .toast[data-variant=undo] .toast-action svg { display: none; }
+  .toast[data-variant=undo]:not([data-many]) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text actions"; }
+}
 @media (prefers-reduced-motion: reduce) { .toast, .toast[data-leaving] { animation: none; } .toast[data-leaving] { opacity: 0; } .toast-clock { display: none; } }
 /* The card a drag between two people opens (components/link-panel.tsx): what is between them and what can be added. Away from the drop, so the two people stay in view. */
-.link-panel { position: fixed; z-index: 30; left: var(--toast-l, 12px); right: var(--toast-r, 12px); margin-inline: auto; bottom: calc(var(--bottom-bar-top, 0px) + 12px + var(--lp-lift, 0px)); width: min(26rem, calc(var(--app-w) - var(--toast-l, 12px) - var(--toast-r, 12px))); max-height: min(36rem, calc(100dvh - var(--bottom-bar-top, 0px) - var(--lp-lift, 0px) - 96px)); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; outline: none; transform-origin: bottom center; animation: link-panel-in .18s ease-out both; }
+.link-panel { position: fixed; z-index: 30; left: var(--toast-l, 12px); right: var(--toast-r, 12px); margin-inline: auto; bottom: calc(var(--bottom-bar-top, 0px) + 12px + var(--lp-lift, 0px)); width: min(26rem, calc(var(--app-w) - var(--toast-l, 12px) - var(--toast-r, 12px))); max-height: min(36rem, calc(var(--app-h) - var(--bottom-bar-top, 0px) - var(--lp-lift, 0px) - 96px)); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; outline: none; transform-origin: bottom center; animation: link-panel-in .18s ease-out both; }
 .link-panel-body { overscroll-behavior: contain; }
 .link-panel-body[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-@keyframes link-panel-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+/* A low screen (a phone on its side) gives the card of two people all the height over the bar. */
+@media (max-height: 500px) { .link-panel { max-height: calc(var(--app-h) - var(--bottom-bar-top, 0px) - var(--lp-lift, 0px) - 24px); } }
+@keyframes link-panel-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .link-panel { animation: none; } }
-@media (max-width: 639px) { .link-panel { max-height: min(60dvh, 34rem); }
+@media (max-width: 639px) { .link-panel { max-height: min(calc(var(--app-h) * .6), 34rem); }
   .link-panel header { padding-top: 8px; }
   .link-panel .link-panel-body { gap: 8px; padding-top: 6px; } }
 .card-main { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .card-main:focus-visible { outline: none; }
-.card-main:focus-visible .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8; }
+.card-main:focus-visible .ava { box-shadow: 0 0 0 1px var(--focus-color), 0 0 0 2px #fffdf8; }
 .world > svg.hits { z-index: 2; }
 /* Wide touch targets for ties must not swallow taps on the people they connect. */
 @media (pointer: coarse) { .pcard .card-main { z-index: 3; } }
 .pcard:hover, .pcard:focus-within { z-index: 3; }
 .world > svg.union-marks { z-index: 4; }
+/* A card whose "+" buttons are out stands over the lines' end marks and every other card's badges. */
+.world > .pcard:is(:hover, :focus-within, .focus, :has(.tools [data-state=open])) { z-index: 5; }
 .line-hit.own { cursor: pointer; }
-.line.selected, .union.selected, .focused .line.selected, .focused .union.selected { stroke: var(--accent); stroke-width: 3; opacity: 1; }
+.line.selected, .union.selected, .focused .line.selected, .focused .union.selected { stroke: var(--accent); stroke-width: calc(2 * var(--line-w, 1.5px) * var(--ln, 1)); opacity: 1; }
 .link-draft { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linecap: round; }
 .pcard.drop-target .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8, 0 6px 16px 4px rgb(60 45 20 / .25); transform: scale(1.06); }
-.dot { fill: var(--ink); stroke: var(--paper); stroke-width: 2; transition: opacity .15s, r .12s; }
-.dot.open { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.dot { fill: var(--dot-c, var(--ink)); stroke: var(--paper); stroke-width: var(--dot-ring, 2px); transition: opacity .15s, r .12s; }
+.world .dot { r: calc(var(--dot-r, 5px) * (1 + (min(1.7, var(--ln, 1)) - 1) * .45)); }
+.dot.open { fill: var(--paper); stroke: var(--dot-c, var(--ink)); stroke-width: 1.5; }
 .dot-hit { fill: transparent; }
 /* While a link is being drawn, a couple's dot takes a drop from a wider reach, so a finger can land on it. */
 .linking .dot-hit { r: 26px; }
@@ -246,16 +382,19 @@
 .focused .dot.hot { fill: var(--accent); stroke: var(--paper); }
 
 /* Relationship lines (palette: MARKER_PALETTE). */
-.tie.c-amber    { --tie-light: #8a5a14; --tie-dark: #e3b665; }
-.tie.c-indigo   { --tie-light: #3f4f86; --tie-dark: #a9b7ec; }
-.tie.c-rose     { --tie-light: #96405a; --tie-dark: #e5a1b6; }
-.tie.c-brick    { --tie-light: #9a4a2f; --tie-dark: #e5a68c; }
-.tie.c-moss     { --tie-light: #4b6a3a; --tie-dark: #adc99a; }
-.tie.c-teal     { --tie-light: #2c6b6b; --tie-dark: #8fcfcb; }
-.tie.c-mauve    { --tie-light: #6b4f7a; --tie-dark: #c6aad6; }
-.tie.c-stone    { --tie-light: #6a5d4d; --tie-dark: #cdbfa9; }
-.tie.c-sky      { --tie-light: #2a6b92; --tie-dark: #8ec3e6; }
-.tie.c-graphite { --tie-light: #4a5560; --tie-dark: #b9c3cc; }
+.tie.c-amber    { --tie-light: #886500; --tie-dark: #fdcf80; }
+.tie.c-stone    { --tie-light: #776860; --tie-dark: #baab94; }
+.tie.c-olive    { --tie-light: #546600; --tie-dark: #b2bd69; }
+.tie.c-indigo   { --tie-light: #003974; --tie-dark: #669bf5; }
+.tie.c-teal     { --tie-light: #00786f; --tie-dark: #7ee9dd; }
+.tie.c-sky      { --tie-light: #006f96; --tie-dark: #26bfe7; }
+.tie.c-moss     { --tie-light: #004d27; --tie-dark: #54ac7d; }
+.tie.c-ochre    { --tie-light: #a94e06; --tie-dark: #dc8f53; }
+.tie.c-graphite { --tie-light: #38393c; --tie-dark: #d2d8df; }
+.tie.c-violet   { --tie-light: #612b8d; --tie-dark: #c0a6fd; }
+.tie.c-rose     { --tie-light: #a11b54; --tie-dark: #fe94b3; }
+.tie.c-brick    { --tie-light: #9d1b1c; --tie-dark: #ef786e; }
+.tie.c-mauve    { --tie-light: #885c86; --tie-dark: #f3cbf0; }
 .tie { color: var(--tie-light, var(--ink)); }
 .dark .tie { color: var(--tie-dark, var(--ink)); }
 .links .tie { opacity: .7; transition: opacity .15s; }
@@ -274,48 +413,89 @@
 @media (prefers-reduced-motion: reduce) { .links .tie { transition: none; } }
 /* End relationship lines. */
 
+/* A person's face (components/portrait.tsx): the photo fades in over the silhouette that held its place, in the same box. */
+.portrait { position: relative; display: block; width: 100%; height: 100%; flex: none; overflow: hidden; border-radius: 50%; background: #e7dfcd; }
+.portrait > img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.portrait > .portrait-photo { position: absolute; inset: 0; opacity: 0; transition: opacity .25s ease-out; }
+.portrait[data-here] > .portrait-photo { opacity: 1; }
+/* Gone once the photo covers it, so it never shows through a transparent one. */
+.portrait[data-here] > .portrait-wait { visibility: hidden; transition: visibility 0s .25s; }
+/* A picture whose own background waits for it: a face on the map, a photo's tile. */
+.picture-wait { background-image: var(--wait); background-position: center; background-size: cover; background-repeat: no-repeat; }
+.picture-wait.tile { color: transparent; --wait: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3957c' stroke-opacity='.55' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.500' y='5' width='17' height='14' rx='1.500'/%3E%3Ccircle cx='9' cy='10' r='1.500'/%3E%3Cpath d='m20.500 15.500-4.300-4.300L8 19'/%3E%3C/svg%3E"); background-size: 34%; }
+.picture-wait[data-here] { background-image: none; }
+/* Under the loader nobody sees it fade, and a hundred faces fading there held up the loader's last turn. */
+[data-opening] .portrait > .portrait-photo, [data-opening] .portrait > .portrait-wait { transition: none; }
+@media (prefers-reduced-motion: reduce) { .portrait > .portrait-photo, .portrait > .portrait-wait { transition: none; } }
 .pcard { position: absolute; width: 156px; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; padding-bottom: 6px; transition: opacity .15s, left .45s cubic-bezier(.22, .8, .24, 1), top .45s cubic-bezier(.22, .8, .24, 1); border-radius: 12px; outline-offset: 2px; }
-.pcard .ava { --ring: var(--neutral); width: 60px; height: 60px; border-radius: 50%; background: #e7dfcd; box-shadow: 0 0 0 2.5px var(--ring), 0 0 0 5px #fffdf8, 0 3px 10px 4px rgb(60 45 20 / .14); overflow: hidden; flex: none; margin-top: 4px; transition: box-shadow .15s, transform .15s; }
-.pcard.sex-M .ava { --ring: var(--male); }
-.pcard.sex-F .ava { --ring: var(--female); }
+/* The frame's sizes are the archive's when it chose its own (components/chart-frame.ts). */
+.pcard .ava { --ring: var(--frame-c, var(--neutral)); width: var(--ava-w, 60px); height: var(--ava-h, 60px); border-radius: var(--ava-r, 50%); background: #e7dfcd; box-shadow: 0 0 0 var(--ring-w, 2.5px) var(--ring), 0 0 0 var(--mat-w, 5px) #fffdf8, 0 3px 10px 4px rgb(60 45 20 / var(--lift, .14)); overflow: hidden; flex: none; margin-top: var(--ava-mt, 4px); margin-bottom: var(--ava-mb, 0); transition: box-shadow .15s, transform .15s; }
+.pcard.sex-M .ava { --ring: var(--frame-c, var(--male)); }
+.pcard.sex-F .ava { --ring: var(--frame-c, var(--female)); }
+.pcard .portrait { border-radius: inherit; }
+/* A pattern at the portrait's edge lies under it, one picture for all the cards of a sex; from afar it is left out. */
+.world[data-edge] .pcard::before { content: ''; position: absolute; left: 38px; top: -6px; width: 80px; height: 80px; background: var(--edge-U) center / 100% no-repeat; pointer-events: none; }
+.world[data-edge] .pcard.sex-M::before { background-image: var(--edge-M); }
+.world[data-edge] .pcard.sex-F::before { background-image: var(--edge-F); }
+.world[data-edge] .pcard .card-main { position: relative; }
+.world[data-edge] .pcard.afar::before { content: none; }
+.focused[data-edge] .pcard.dim::before { opacity: .42; }
 .pcard .ava img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
-.pcard .nm { width: max-content; max-width: 150px; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; text-wrap: balance; font-family: var(--font-serif); font-weight: 600; font-size: calc(15px * var(--lbl, 1)); line-height: 1.25; padding: 0 6px; color: var(--ink); text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.pcard .yr { font-size: calc(14px * var(--lbl, 1)); line-height: 1.3; color: #5c564a; margin-top: 2px; font-variant-numeric: tabular-nums; text-wrap: balance; overflow-wrap: anywhere; }
-/* An ISO date (1976-03-14) never breaks inside; the pair breaks only at the dash, which the .d spans keep apart. Any other date text wraps as before. */
-.pcard .yr .d { white-space: nowrap; }
-.pcard .rel { font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; margin-top: 3px; padding: 0 7px; border-radius: 10px; width: max-content; max-width: 166px; padding: 0 6px; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.pcard .rel.me { color: var(--accent); background: #fffdf8; }
+.pcard { --lb-date: #5f584b; }
+.pcard .nm { width: max-content; max-width: min(148px, 100%); overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; text-wrap: balance; font-family: var(--font-serif); font-weight: 600; font-size: calc(15px * var(--lbl, 1)); line-height: 1.2; color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pcard .yr { font: calc(11px * var(--lbl, 1))/1.25 var(--font-sans); color: var(--lb-date); margin-top: 2px; font-variant-numeric: tabular-nums; max-width: 100%; }
+.pcard .yr > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .rel { font: 500 calc(11.5px * var(--lbl, 1))/1.2 var(--font-sans); margin-top: calc(5px * var(--lbl, 1)); padding: calc(2px * var(--lbl, 1)) calc(7px * var(--lbl, 1)); border-radius: 999px; width: max-content; max-width: min(150px, 100%); text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pcard .rel.me { color: var(--accent); background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
 /* The rare label longer than three lines shows whole while the card is under the cursor or in focus, above its neighbours. */
-.pcard:hover .rel, .pcard:focus-within .rel { -webkit-line-clamp: unset; position: relative; z-index: 1; }
+.pcard:focus-within .rel { -webkit-line-clamp: unset; position: relative; z-index: 1; }
+@media (hover: hover) and (pointer: fine) { .pcard:hover .rel { -webkit-line-clamp: unset; position: relative; z-index: 1; } }
 .pcard .rel.kin { background: var(--ink); color: #fffdf8; }
-.pcard.dead .ava img { filter: saturate(.5) sepia(.15); }
+/* The quieter colours of the dead are in the picture itself (lib/avatar-tone.ts): a filter on each face was most of the work of
+   a zoom on an iPad. Only the browser demo, whose photos no server cuts, still has it. */
+.pcard .ava img.past { filter: saturate(.5) sepia(.15); }
+.pcard.afar .ava { box-shadow: 0 0 0 var(--ring-w, 2.5px) var(--ring); transform: scale(var(--face, 1)); }
+.world .pcard.afar.focus .ava, .world .pcard.afar.drop-target .ava { box-shadow: 0 0 0 3px var(--accent); }
+/* A preview's few faces are plain pictures (components/portrait.tsx, Portrait). */
+.look-sheet .pcard.dead .ava img:not(.portrait-wait) { filter: saturate(.5) sepia(.15); }
 .pcard.assumed .ava { outline: 1.5px dashed var(--ink-faint); outline-offset: 6px; }
 .pcard.focus .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8, 0 6px 16px 4px rgb(60 45 20 / .25); }
 .pcard.isme .nm { color: var(--accent); }
 /* The glow of a hovered family reaches each card in turn, a generation after the last. */
 .pcard .ava, .pcard .cap > * { transition: opacity .25s ease; }
-.focused .pcard:not(.dim) .ava, .focused .pcard:not(.dim) .cap > * { transition-delay: var(--wd, 0ms); }
 .focused .pcard.dim .ava { opacity: .42; }
 /* Faded, but still readable: names are how people find their way. */
-.focused .pcard.dim .cap > * { opacity: .7; }
+.focused .pcard.dim .cap > * { opacity: .62; }
+.focused .pcard.dim .cap .yr { opacity: 1; }
 /* The legend, on the chart and on the map alike: a panel to the left of the right rail (its button is on the rail), its
    bottom level with the rail's. Closed it is out of sight; opened, it unfolds from the header. On a phone it is a sheet
    above the bottom bars, clear of the rail at the top right. */
-.legend-panel { position: fixed; z-index: 10; right: var(--legend-right, 72px); bottom: 12px; width: 17rem; max-width: calc(var(--app-w) - var(--legend-right, 72px) - 8px); display: flex; flex-direction: column; overflow: hidden; font-size: 12px; opacity: 0; visibility: hidden; transform: translateX(10px); transition: opacity .2s, transform .24s ease, right .2s, visibility 0s .24s; }
-.legend-panel[data-open] { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .24s ease, right .2s; }
-.legend-panel .legend-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s ease; }
-.legend-panel[data-open] .legend-body { grid-template-rows: 1fr; }
+.legend-panel { position: fixed; z-index: 10; right: var(--legend-right, 72px); bottom: 12px; width: 17rem; max-width: calc(var(--app-w) - var(--legend-right, 72px) - 8px); display: flex; flex-direction: column; overflow: hidden; font-size: 12px; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+.legend-panel[data-open] { opacity: 1; visibility: visible; transition: opacity .2s; }
+.legend-panel .legend-body { display: grid; grid-template-rows: 1fr; }
 .legend-panel .legend-head { border-bottom: 1px solid var(--border); }
 /* Two tabs under the header: a segmented control, one tab always chosen. */
-.legend-panel .legend-list:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.legend-panel .legend-list { max-height: min(60dvh, 460px, calc(100dvh - 120px)); padding-bottom: 10px; }
+.legend-panel .legend-list:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
+.legend-panel .legend-list { max-height: min(calc(var(--app-h) * .6), 460px, calc(var(--app-h) - 120px)); padding-bottom: 10px; }
 /* The fade says there is more below; at the end of the list the last line stands clear of it. */
 .legend-panel .legend-list[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
-@media (min-width: 641px) and (max-width: 1024px) and (min-height: 600px) {
+/* With a card or a side sheet open the bottom row and the legend meet, at any width: the legend stands above the row. */
+@media (min-width: 641px) and (min-height: 600px) {
   .legend-panel:not(.map-legend) { bottom: calc(var(--bottom-bar-top, 64px) + 8px); }
 }
+@media (min-width: 1025px) and (min-height: 600px) {
+  #app-shell[data-settled]:not(:has(aside.panel, aside.side-sheet:not([hidden]))) .legend-panel:not(.map-legend) { bottom: 12px; }
+}
+/* On a tablet or a small laptop the legend also stays under the main bar, at any text size: its list scrolls. */
+@media (min-width: 641px) and (max-width: 1280px) and (min-height: 501px) {
+  .legend-panel:not(.map-legend) { max-height: calc(100% - var(--bottom-bar-top, 64px) - var(--main-bar-bottom, 60px) - 16px); }
+  .legend-panel:not(.map-legend) .legend-body, .legend-panel:not(.map-legend) .legend-body > div { min-height: 0; }
+  .legend-panel:not(.map-legend) .legend-body > div { display: flex; flex-direction: column; }
+  .legend-panel:not(.map-legend) .legend-body > div > :not(.legend-list) { flex-shrink: 0; }
+  .legend-panel:not(.map-legend) .legend-list { min-height: 0; }
+}
 .map-legend { bottom: calc(var(--map-timeline-clearance, 120px) + 4px); }
-.map-legend .legend-list { max-height: min(60dvh, 460px, calc(100dvh - var(--map-timeline-clearance, 120px) - 120px)); }
+.map-legend .legend-list { max-height: min(calc(var(--app-h) * .6), 460px, calc(var(--app-h) - var(--map-timeline-clearance, 120px) - 120px)); }
 @media (max-width: 640px) {
   /* Bound the entire sheet to the shell. Wrapped headings and tabs take their own height before the list scrolls. */
   .legend-panel {
@@ -328,7 +508,7 @@
   .legend-panel .legend-body { min-height: 0; }
   .legend-body > div { display: flex; flex-direction: column; }
   .legend-body > div > :not(.legend-list) { flex-shrink: 0; }
-  .legend-panel .legend-list { min-height: 0; max-height: min(50dvh, 420px); }
+  .legend-panel .legend-list { min-height: 0; max-height: min(calc(var(--app-h) * .5), 420px); }
 }
 @media (prefers-reduced-motion: reduce) { .legend-panel, .legend-panel .legend-body { transition: none; } }
 /* A phone held sideways: the panel stays under the top bar (the bar is wider than the space left of the panel). */
@@ -338,7 +518,7 @@
   .legend-panel .legend-body > div { display: flex; flex-direction: column; }
   .legend-panel .legend-list { min-height: 0; }
 }
-@media (min-width: 641px) and (max-height: 480px) { .legend-panel .legend-list { max-height: calc(100dvh - 218px); } .map-legend .legend-list { max-height: calc(100dvh - var(--map-timeline-clearance, 120px) - 166px); } }
+@media (min-width: 641px) and (max-height: 480px) { .legend-panel .legend-list { max-height: calc(var(--app-h) - 218px); } .map-legend .legend-list { max-height: calc(var(--app-h) - var(--map-timeline-clearance, 120px) - 166px); } }
 /* Genogram markers around the portrait: drawn over the lines, outside the layout. */
 .card-main { position: relative; }
 /* Above the lines' wide hit strokes (svg.hits), so a tap on the badge, its count included, opens the badge, not a line under it. */
@@ -352,7 +532,7 @@
 .pcard .geno-dot { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid; display: grid; place-items: center; box-shadow: 0 0 0 1.5px #fffdf8; }
 .pcard .geno-dot + .geno-dot { margin-left: -6px; }
 .pcard .geno-count { margin-left: 4px; font-size: 11px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; line-height: 1; }
-.pcard .geno-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pcard .geno-mark:focus-visible { outline: var(--focus-w) solid var(--accent); outline-offset: 2px; }
 .pcard .geno-mark:hover { border-color: var(--ink-faint); box-shadow: 0 1px 3px rgb(60 45 20 / .25); }
 .pcard .geno-mark[aria-expanded=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* The card's Genogram tab: a row's actions wait unseen on a laptop until the row is pointed at or focused (a keyboard
@@ -361,50 +541,78 @@
   .geno-item .geno-act { opacity: 0; transition: opacity .12s; }
   .geno-item:hover .geno-act, .geno-item:focus-within .geno-act, .geno-act:focus-visible, .geno-act[aria-expanded=true] { opacity: 1; }
 }
-/* A badge grown into its list (components/marker-list.tsx): in place over the badge, on the page above the legend and
+/* The marker list (components/marker-list.tsx) sits beside the person, clear of the legend and
    the bars, sized by the chart's zoom (--s, from the badge's size on the screen) so it reads as the badge does. */
-.geno-list { position: fixed; z-index: 70; transition: none; display: flex; flex-direction: column; width: max-content; min-width: calc(200px * var(--s, 1)); max-width: min(calc(300px * var(--s, 1)), calc(var(--app-w) - 16px)); font-size: calc(13px * var(--s, 1)); line-height: 1.3; background: #fffdf8; border-color: var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgb(60 45 20 / .08), 0 12px 32px -6px rgb(60 45 20 / .26); overflow: hidden; }
+.geno-list { position: fixed; z-index: 70; transition: none; display: flex; flex-direction: column; font-size: calc(13px * var(--s, 1)); line-height: 1.3; background: #fffdf8; border-color: var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgb(60 45 20 / .08), 0 12px 32px -6px rgb(60 45 20 / .26); overflow: hidden; }
 .geno-list.is-closing { pointer-events: none; }
 .geno-list.is-focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The kit's rows inside it grow with the chart's zoom: the type tokens follow the list's own size, the rows are as tight as the badge was. */
 .geno-list { --text-sm: 1em; --text-xs: .85em; }
 .geno-list .crow { min-height: 0; border-radius: 11px; }
-.geno-list .crow-main { gap: .6em; padding: calc(3px * var(--s, 1)) calc(6px * var(--s, 1)) calc(5px * var(--s, 1)) calc(3px * var(--s, 1)); }
+.geno-list .crow-main { gap: .65em; padding: .55em .7em; }
+.geno-list .crow-text { gap: .18em; }
+.geno-list-header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 4px 3px 12px; border-bottom: 1px solid var(--line); }
 @media (pointer: coarse) { .geno-list .crow { min-height: 40px; } }
 .geno-list-scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: calc(2px * var(--s, 1)); scrollbar-width: thin; }
-.geno-list[data-mode=focus] .geno-list-scroll, .geno-list[data-mode=pinned] .geno-list-scroll { padding-right: calc(30px * var(--s, 1)); }
 .geno-list-scroll[data-more-down] { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
 .geno-list-scroll[data-more-up] { mask-image: linear-gradient(to top, #000 calc(100% - 20px), transparent); }
 .geno-list-scroll[data-more-up][data-more-down] { mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 28px), transparent); }
-.geno-list-close { position: absolute; top: calc(2px * var(--s, 1)); right: calc(2px * var(--s, 1)); }
 /* The marker a list row opened, on the card's Genogram tab. */
 .geno-flash { animation: geno-flash 1.5s ease-out; }
 @keyframes geno-flash { 0%, 35% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .geno-flash { animation: none; outline: 2px solid var(--accent); } }
 .world.no-dates .pcard .yr, .world.no-kin .pcard .rel { display: none; }
 .focused .pcard.dim .geno-marks { opacity: .42; }
-.pcard .cap { width: max-content; max-width: 162px; margin-top: 7px; padding: 2px 6px 1px; border-radius: 6px; background: var(--paper); display: flex; flex-direction: column; align-items: center; }
+.pcard .cap {
+  position: relative; width: fit-content; max-width: 144px; margin-top: 10px;
+  padding: 4px 6px; border-radius: 8px; display: flex; flex-direction: column; align-items: center;
+  box-shadow: var(--plate-ring, none);
+  background: var(--sheet, #f5efe3) var(--tile, none) 0 0 / var(--tile-side, auto) var(--tile-side, auto);
+}
+.pcard.focus, .pcard:has(.card-main:focus-visible) { --plate-ring: 0 0 0 1.5px var(--accent); }
+@media screen {
+  .card-main:focus-visible { --inspect-date: block; --short-date: none; }
+}
+@media screen and (hover: hover) {
+  .world > .pcard:hover { z-index: 6; --inspect-date: block; --short-date: none; --plate-ring: 0 0 0 1.5px var(--accent); }
+}
+@media screen and (pointer: coarse) {
+  .pcard.focus { --inspect-date: block; --short-date: none; }
+}
+/* The name sets the top. Only the date row can grow, and only downwards.
+   Size the query container from the plate so changing the date cannot widen it. */
+.pcard .yr[data-full] { align-self: stretch; min-width: min(15ch, 132px); container-type: inline-size; }
+.pcard .yr[data-full] > span { display: var(--short-date, block); }
+.pcard .yr[data-full]::after {
+  display: var(--inspect-date, none); content: attr(data-full); white-space: pre-line; overflow-wrap: anywhere;
+}
+@container (width < 21ch) {
+  .pcard .yr[data-split]::after { content: attr(data-split); }
+}
 
 /* Buttons belong to the card: a small fixed share of the avatar at any zoom. Only when very far
    out do they stop shrinking at 12px on screen, so they can still be hit. */
 .pcard { --s: var(--lbl, 1); }
-.pcard .tools { position: absolute; inset: 0; opacity: 0; transition: opacity .12s; pointer-events: none; }
-.pcard:hover .tools, .pcard:focus-within .tools, .pcard .tools:has([data-state="open"]) { opacity: 1; }
+.pcard .tools { position: absolute; inset: 0; z-index: 4; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.pcard:focus-within .tools, .pcard .tools:has([data-state="open"]) { opacity: 1; }
 /* The layer covers the whole card, so only the buttons take the mouse: a click on the portrait opens the editor. */
-.pcard:hover .tool, .pcard:focus-within .tool, .pcard .tools:has([data-state="open"]) .tool { pointer-events: auto; }
+.pcard:focus-within .tool, .pcard .tools:has([data-state="open"]) .tool { pointer-events: auto; }
+@media (hover: hover) and (pointer: fine) { .pcard:hover .tools { opacity: 1; } .pcard:hover .tool { pointer-events: auto; } }
 @media (hover: none) { .pcard.focus .tools { opacity: 1; } .pcard.focus .tool { pointer-events: auto; } }
 /* Each button is a 24 px circle whose own centre is the anchor point (left, top) - translate(-50%) of its own size, never a
    calc on a wider box - so it lies on the portrait's axes at any zoom: x = 50% is the portrait's middle (the card is as wide as
    its portrait's column), y = 34px the portrait's middle. The size is stepped with the chart's zoom (--s), twice, as before. */
 .tool { position: absolute; width: 24px; height: 24px; margin: 0; translate: -50% -50%; scale: calc(var(--s) * var(--s)); border-radius: 50%; background: #fffdf8; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-soft); box-shadow: 0 1px 2px rgb(60 45 20 / .18); cursor: pointer; }
-.tool svg { display: block; width: 11px; height: 11px; }
+/* An even size in an even box (24 - 2 border = 22): the icon starts on a whole pixel, 5 px from each edge. At 11 px it started at 5.5, and
+   Chrome put it up to 0.9 px off the circle's middle (measured: tests/ui/icon-centering.mjs). */
+.tool svg { display: block; width: 12px; height: 12px; }
 .tool:hover { color: #fffdf8; background: var(--accent); border-color: var(--accent); }
 /* On the axes of the lines they belong to: the parent line comes in at the portrait's middle, the partner line runs through it.
    The badge makes room (see .geno-mark), the buttons never move for it. */
-.tool.top { left: 50%; top: calc(2px - 12px * var(--s) * var(--s)); }
-.tool.right { left: calc(50% + 32px + 12px * var(--s) * var(--s)); top: 34px; }
+.tool.top { left: 50%; top: calc(-2px - 12px * var(--s) * var(--s)); }
+.tool.right { left: calc(50% + 36px + 12px * var(--s) * var(--s)); top: 34px; }
 .tool.bottom { left: 50%; top: calc(100% + 12px * var(--s)); }
-.tool.left { left: calc(50% - 32px - 12px * var(--s) * var(--s)); top: 34px; }
+.tool.left { left: calc(50% - 36px - 12px * var(--s) * var(--s)); top: 34px; }
 
 .legend-svg { overflow: visible; }
 .legend-ring { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--neutral); background: #e7dfcd; display: block; }
@@ -436,26 +644,68 @@
    The ring is left out while the button has keyboard focus, so a focus ring is never covered. */
 button:not(.bar-btn):is([aria-haspopup]:not([aria-haspopup="false"]), [role="combobox"]):is([data-state="open"], [aria-expanded="true"]) { background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); }
 button:not(.bar-btn):is([aria-haspopup]:not([aria-haspopup="false"]), [role="combobox"]):is([data-state="open"], [aria-expanded="true"]):not(:focus-visible) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+/* An open list hangs from its field: the field keeps its paper and gets a firm edge, a grey one looked switched off. */
+button.select-box.select-box.select-box.select-box:is([data-state="open"], [aria-expanded="true"]) { background: #fff; box-shadow: inset 0 0 0 1px var(--ink-soft); }
+/* A picker moves focus into its list. Its opener still reflects the input modality. */
+html:root[data-pointer-focus] button:is(.select-box, [data-picker-trigger]):focus:not([data-force-focus], [data-state="open"], [aria-expanded="true"]) {
+  outline: 0;
+  box-shadow: none;
+}
+html:root[data-pointer-focus] .tie-bar button.tie-kind[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  outline: 0;
+  box-shadow: none;
+}
 /* ── end of open state ── */
 /* The corner control of every dialog, sheet, popover, panel and banner: close, expand, collapse, full screen (components/ui/icon-button.tsx). */
 .dlg-ctl { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); cursor: pointer; transition: background-color .12s, color .12s; }
 .dlg-ctl:hover { background: #efe9dc; color: var(--ink); }
 .dlg-ctl:active, .dlg-ctl[aria-expanded=true], .dlg-ctl[data-state=open] { background: #e6dfcf; color: var(--ink); }
-.dlg-ctl:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.dlg-ctl:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
 .dlg-ctl:disabled { opacity: .45; cursor: default; pointer-events: none; }
 .dlg-ctl > svg { flex: none; pointer-events: none; }
 @media (pointer: coarse), (max-width: 640px) { .dlg-ctl, .panel button.dlg-ctl, [role=dialog] button.dlg-ctl { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
+/* Under a finger, corner controls side by side are 8 px apart (their rows have a 2 px gap), so one is not taken for another.
+   The card's head spaces its own. */
+@media (pointer: coarse), (max-width: 640px) { .dlg-ctl + .dlg-ctl { margin-left: 6px; } .pch-ctl > .dlg-ctl + .dlg-ctl { margin-left: 0; } }
+/* The lane runs from the left edge (or the side sheet) to the rail. It is only a place for the row: the chart under its
+   empty part still takes the pointer. Where the chart's tools do not fit that place, one button holds them. */
+.bottom-lane { container: bottom-lane / inline-size; pointer-events: none; }
+.bottom-row { pointer-events: auto; }
+.bottom-row > .view-bar { flex: none; }
+.bar-btn.view-fold { display: none; flex: none; min-height: 44px; min-width: 44px; }
+.view-fold.folded { visibility: hidden; }
+@container bottom-lane (max-width: 319px) {
+  .bottom-row > .view-bar { display: none; }
+  .bar-btn.view-fold { display: inline-flex; }
+}
+/* The owner has one button more there (the chart's style). */
+@container bottom-lane (max-width: 363px) {
+  .bottom-row:has(.look-btn) > .view-bar { display: none; }
+  .bottom-row:has(.look-btn) > .view-fold { display: inline-flex; }
+}
+/* Without the assistant's button the tools fit a narrower place. */
+@container bottom-lane (min-width: 250px) and (max-width: 319px) {
+  .bottom-row:not(:has(.assistant-entry, .look-btn)) > .view-bar { display: flex; }
+  .bottom-row:not(:has(.assistant-entry, .look-btn)) > .view-fold { display: none; }
+}
+@container bottom-lane (min-width: 294px) and (max-width: 363px) {
+  .bottom-row:has(.look-btn):not(:has(.assistant-entry)) > .view-bar { display: flex; }
+  .bottom-row:has(.look-btn):not(:has(.assistant-entry)) > .view-fold { display: none; }
+}
 /* On the map the row stands above the timeline, which has the whole bottom edge. */
-.bottom-row.on-map { bottom: calc(var(--map-timeline-top, 114px) + 4px); }
+.bottom-lane.on-map { bottom: calc(var(--map-timeline-top, 114px) + 4px); }
 /* The assistant's own button: the one accent in the bars. Ink with a rim of terracotta and gold and a slow sheen while it
    waits; open, it is filled with the accent and its spark turns once. Never moved by what it opens. */
 .bar-btn.assistant-entry { position: relative; isolation: isolate; overflow: hidden; height: 44px; min-width: 44px; padding: 0 15px 0 13px; gap: 7px; border: 1.5px solid transparent; border-radius: 11px; color: #fffdf8; font-weight: 600; letter-spacing: .05em;
   background: linear-gradient(var(--ink), var(--ink)) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box var(--ink); box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent); }
+/* Match the neighbouring chart toolbar when its touch targets make that toolbar taller. */
+.bottom-row > .bar-btn.assistant-entry { align-self: stretch; height: auto; min-height: 44px; }
 .assistant-entry::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-130%); background: linear-gradient(105deg, transparent 38%, rgb(255 226 190 / .34) 50%, transparent 62%); animation: ai-sheen 7s ease-in-out 1.5s infinite; }
 @keyframes ai-sheen { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
 @media (hover: hover) { :where(html:not([data-after-tap])) .bar-btn.assistant-entry:hover { color: #fffdf8; background: linear-gradient(color-mix(in srgb, var(--ink) 80%, var(--accent)), color-mix(in srgb, var(--ink) 80%, var(--accent))) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box var(--ink); box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 6px 20px color-mix(in srgb, var(--accent) 38%, transparent); } }
 .bar-btn.assistant-entry:active { transform: scale(.97); }
-.bar-btn.assistant-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.bar-btn.assistant-entry:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 3px; }
 /* Open: pressed in and filled with the accent, ringed like every filled button; the sheen rests. */
 .bar-btn.assistant-entry[aria-expanded="true"] { color: #fffdf8; background: linear-gradient(135deg, #ad542f, var(--accent) 60%, #8f4326) padding-box, linear-gradient(135deg, #e0a458, var(--accent)) border-box var(--accent); box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3.5px var(--accent), inset 0 1px 0 rgb(255 255 255 / .18); }
 .assistant-entry[aria-expanded="true"]::after { animation: none; opacity: 0; }
@@ -465,7 +715,6 @@ button:not(.bar-btn):is([aria-haspopup]:not([aria-haspopup="false"]), [role="com
 @media (max-width: 640px) { .bar-btn.assistant-entry { flex: none; padding: 0 11px 0 10px; gap: 5px; } }
 kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 
-[cmdk-input]:focus-visible { outline: none; }
 .search-mark { background: #f6dfa6; color: var(--ink); border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 ::highlight(search) { background-color: #f6dfa6; }
 .grow-marks { position: absolute; inset: 0; color: transparent; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; user-select: none; }
@@ -487,13 +736,33 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 }
 .inline-input::placeholder { color: #787162; font-style: italic; }
 
-.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(var(--panel-w, 480px), calc(var(--app-w) - 24px)); background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); display: flex; flex-direction: column; overflow: hidden; z-index: 20; animation: panel-in .16s cubic-bezier(.22, .8, .24, 1); will-change: transform, opacity; transition: width .25s cubic-bezier(.22, .8, .24, 1); }
+.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(var(--panel-w, 480px), calc(var(--app-w) - 24px)); background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); display: flex; flex-direction: column; overflow: hidden; z-index: 20; animation: panel-in .16s cubic-bezier(.22, .8, .24, 1); }
 .panel.panel-still { animation: none; }
 .panel.full { width: calc(var(--app-w) - 24px); }
+/* A touch-sized main bar is taller than the desktop bar: keep every side sheet below it. */
+@media (min-width: 641px) {
+  .side-sheet { top: var(--main-bar-bottom, 60px); }
+  /* The map's timeline has the bottom edge: a side sheet ends above it. */
+  #app-shell[data-settled]:has(.map-bar) .side-sheet:not(.assistant) { bottom: var(--map-timeline-clearance, 12px); }
+  /* A card never takes the room the rail (52 px) and the bottom row (the assistant and the tools' one button, 126 px) need
+     beside a side sheet or the docked chat: it narrows. Expanded full, it covers the chart on purpose. */
+  .panel:not(.full) { max-width: max(340px, calc(var(--app-w) - var(--lane-left, 12px) - 212px)); }
+  /* On the map the timeline wants about 500 px beside the card, where its controls keep to one row: on a tablet the card gives them up. */
+  #app-shell[data-settled]:has(.map-bar) .panel:not(.full) { max-width: max(340px, min(calc(var(--app-w) - var(--lane-left, 12px) - 212px), calc(var(--app-w) - 592px))); }
+  /* The chart's hint would peep out from under a side sheet or the legend. */
+  #app-shell[data-settled]:has(.side-sheet:not([hidden]), .legend-panel[data-open]) .chart-hint { display: none; }
+}
 /* Touch screens: tabs and choices are big enough for a finger. */
 @media (pointer: coarse) {
   [role=tablist] { height: auto; }
-  .pick { min-height: 36px; padding-inline: 12px; }
+  /* Under a finger a select is one box wherever it stands: 44 px tall, 16 px words, a frame, the chevron at its end. */
+  button.select-box.select-box { min-height: 44px; font-size: 16px; line-height: 1.35; padding-inline: 12px 10px; gap: 8px; border: 1px solid var(--input); border-radius: var(--r-md, 8px); background: #fff; color: var(--ink); }
+  button.select-box[data-placeholder] { color: var(--ink-soft); }
+  [role=listbox] [role=option] { font-size: 16px; }
+  button.select-box.select-box { height: auto; padding-block: 4px; }
+  /* A long value takes up to three lines before it ends in an ellipsis; the open list shows every value whole. */
+  button.select-box > .truncate { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
+  .select-box > svg, .select-box > :last-child > svg { width: 16px; height: 16px; }
   .bar-btn { min-height: 44px; }
 }
 
@@ -502,7 +771,8 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
   .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(var(--panel-h, 70%), calc(100% - 76px)); }
   .panel.full { top: 8px; left: 8px; right: 8px; bottom: 8px; width: auto; height: auto; }
 }
-@keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
+/* A window comes in by its light alone, in its final place: what slid or grew as it opened was read as a jump (tests/ui/no-jumps.mjs). */
+@keyframes panel-in { from { opacity: 0; } }
 
 /* Photo tags */
 .tagbox { position: absolute; border: 1.5px solid rgb(255 255 255 / .9); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); border-radius: 4px; opacity: 0; transition: opacity .15s; cursor: pointer; }
@@ -548,7 +818,15 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 .panel-edge-right::after, .panel-edge-left::after { top: 50%; left: 3.5px; width: 3px; height: 36px; margin-top: -18px; }
 .panel-edge-top::after { left: 50%; top: 4px; height: 3px; width: 36px; margin-left: -18px; opacity: .8; }
 .panel-edge:hover::after, .panel-edge:active::after, .panel-edge:focus-visible::after { opacity: 1; }
+
 .panel-edge:focus-visible { outline: none; }
+/* The edge of the page list: its grip is always drawn where nothing can hover, and is wide enough for a finger. */
+@media (pointer: coarse) {
+  .pages-edge { width: 28px; right: -18px; top: 0; bottom: 0; }
+  /* A row of the page list is itself the finger's target, 44 px tall: its small buttons keep their places and reach out past their edges. */
+  .panel [data-tree-row] button { min-width: 0; min-height: 0; }
+  .pages-edge::after { left: 8px; width: 4px; height: 44px; margin-top: -22px; background: var(--ink-faint); opacity: .55; }
+}
 .composer [data-slot="input-group"] { height: auto; flex-direction: column; align-items: stretch; border-radius: 16px; border: 1px solid var(--border); background: #fff; box-shadow: 0 1px 4px rgb(60 45 20 / .07); transition: border-color .12s, box-shadow .12s; }
 .composer [data-slot="input-group"]:has(textarea:focus) { border-color: color-mix(in oklab, var(--ink) 35%, var(--border)); box-shadow: 0 2px 10px rgb(60 45 20 / .12); }
 .composer textarea { width: 100%; min-height: 24px; max-height: 200px; overflow-y: auto; padding: 10px 14px 2px; font-size: 15px; line-height: 1.45; outline: none; border: 0; box-shadow: none; background: transparent; }
@@ -561,19 +839,19 @@ kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid va
 .tool-row > summary:hover { color: var(--ink); }
 
 /* Room on the left for the two handles beside a paragraph, which appear on hover, so neither is cut by the edge of the card. */
-.panel .bn-editor { padding-left: 56px; padding-right: 20px; overflow-wrap: anywhere; }
+.panel .bn-editor { padding-left: 56px; padding-right: 20px; overflow-wrap: break-word; }
 .panel .page-read .bn-editor { padding-left: 16px; padding-right: 16px; }
 .panel .bn-editor table { max-width: 100%; }
 /* The editor's menu scrolls by itself; at its own 600 px it runs off the bottom of the window. */
-html .bn-suggestion-menu.bn-suggestion-menu { max-height: min(320px, 45dvh); }
-.panel .bn-editor h1, .panel .bn-editor h2, .panel .bn-editor h3 { overflow-wrap: anywhere; }
+html .bn-suggestion-menu.bn-suggestion-menu:not([data-block-types]) { max-height: min(320px, calc(var(--app-h) * .45), var(--menu-room, var(--app-h))); }
+.panel .bn-editor h1, .panel .bn-editor h2, .panel .bn-editor h3 { overflow-wrap: break-word; hyphens: auto; }
 /* Every way of adding something looks the same, so one look says "this adds". */
 .add-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding-inline: 12px; border: 1px dashed var(--ink-faint); border-radius: 999px; font-size: 14px; color: var(--ink-soft); }
 .add-btn:hover { color: var(--ink); border-color: var(--ink); }
 /* A filled field looks like text; pointing at it says it can be changed. */
 /* Never a line under the text: a field at rest is plain text, pointed at it is tinted, and in use it is boxed with the app's focus ring. */
 .inline-input:not([data-page-title]) { border-radius: 4px; }
-textarea.inline-input:not([data-page-title]):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 5%, transparent); }
+textarea.inline-input:not([data-page-title], :focus):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 5%, transparent); }
 /* A file name or a record number in a text: there for whoever checks, quiet for whoever reads. */
 .bn-editor.bn-editor code { font-family: var(--font-sans); font-size: .84em; background: none; padding: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
 /* Everything in the card that can be pressed is at least 24 px, on a screen with a mouse too. */
@@ -594,9 +872,9 @@ aside.panel:focus { outline: none; }
 .bar-logo { margin-left: 7px; margin-right: 7px; }
 .bar-logo-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 32px; border-radius: 8px; cursor: pointer; }
 .bar-logo-btn:hover { background: var(--muted); }
-.bar-logo-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.bar-logo-btn:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
 /* The arrow stands out of the flow, so the bar's content never moves; it fades in once the bar has folded. */
-.bar-open { position: absolute; left: 36px; top: 50%; margin-top: -7px; color: var(--ink-soft); opacity: 0; transform: translateX(-4px); pointer-events: none; transition: opacity .12s, transform .12s; }
+.bar-open { position: absolute; right: 8px; top: 50%; margin-top: -8.5px; color: var(--ink-soft); opacity: 0; transform: translateX(-4px); pointer-events: none; transition: opacity .12s, transform .12s; }
 .main-bar.folded .bar-open { opacity: 1; transform: none; transition: opacity .2s .4s, transform .2s .4s; }
 .main-bar.folded:hover, .main-bar.folded:active { background: #f5f0e4; box-shadow: 0 1px 2px rgb(60 45 20 / .08), 0 10px 28px rgb(60 45 20 / .12); }
 .main-bar.folded:hover .bar-open { color: var(--ink); }
@@ -604,7 +882,8 @@ aside.panel:focus { outline: none; }
 .main-bar.folded .bar-rest { opacity: 0; }
 .show-bars { position: absolute; inset: 0; display: none; }
 .main-bar.folded .show-bars { display: block; border-radius: 11px; }
-.main-bar.folded .show-bars:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.main-bar.folded .show-bars:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
+.view-tools { right: var(--tools-right); }
 .view-bar, .view-tools, .assistant-entry { transition: transform .34s cubic-bezier(.3, .7, .2, 1), opacity .22s, left .2s; }
 .view-bar.folded, .view-tools.folded, .assistant-entry.folded { transform: translateY(24px); opacity: 0; visibility: hidden; transition: transform .34s, opacity .22s, visibility 0s .34s; }
 .panel header .grow-text { min-height: 24px; }
@@ -613,7 +892,6 @@ aside.panel:focus { outline: none; }
 .main-bar.no-name .family-name, .main-bar.no-name .sep { display: none; }
 .main-bar.no-name .bar-btn { padding: 0 7px; }
 @media (max-width: 1000px) { .main-bar.compact .family-name, .main-bar.compact .sep { display: none; } }
-@media (max-width: 1100px) { .view-bar.crowded { display: none; } }
 @media (max-width: 640px) {
   .main-bar { top: auto; left: 8px; right: 8px; bottom: 8px; justify-content: space-around; z-index: 40; }
   .main-bar .family-name, .main-bar .sep { display: none; }
@@ -637,9 +915,9 @@ aside.panel:focus { outline: none; }
   .main-bar .assistant-entry-label { display: none; }
   .view-tools, .view-tools [role=radiogroup] { flex-direction: row; align-items: center; }
   .view-tools > span[aria-hidden] { width: 1px; height: 28px; }
-  #app-shell:has(aside.panel.full) .view-tools { visibility: hidden; }
-  #app-shell:has(.view-tools:not(.folded)) aside.panel:not(.full) { max-height: calc(100% - 136px); }
-  .view-tools { top: 8px; bottom: auto; right: 8px !important; }
+  #app-shell[data-settled]:has(aside.panel.full) .view-tools { visibility: hidden; }
+  #app-shell[data-settled]:has(.view-tools:not(.folded)) aside.panel:not(.full) { max-height: calc(100% - 136px); }
+  .view-tools { top: 8px; bottom: auto; right: 8px; }
   .view-tools .view-zoom { display: none; }
   .view-tools.folded { transform: translateY(-24px); }
   .chart-hint { display: none; }
@@ -647,17 +925,77 @@ aside.panel:focus { outline: none; }
   .panel.full { bottom: 68px; }
   .side-sheet { top: 8px; bottom: 68px; left: 8px; right: 8px; width: auto !important; max-width: none !important; }
 }
+/* A phone's bar is five places in a row: two buttons, the assistant, two buttons, the assistant exactly in the middle (the middle
+   column is wider, the others equal, so it stays centred whatever the width). There is no logo and no save indicator in it:
+   the logo's card is a row of the More menu, and saving shows as a badge on More (.bar-badge). The bar is no taller than before. */
+@media (max-width: 640px) {
+  .main-bar.phone-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; justify-content: stretch; }
+  .main-bar.phone-bar.with-ai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .main-bar.phone-bar .bar-slot { display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .main-bar.phone-bar .bar-slot > .bar-btn { flex: 0 1 auto; width: 100%; max-width: 60px; min-width: 44px; height: 44px; }
+  .main-bar.phone-bar .bar-slot > .assistant-entry { max-width: 92px; gap: 6px; padding: 0 10px; font-size: 15px; }
+  .main-bar.phone-bar .assistant-entry svg { width: 22px; height: 22px; }
+  .main-bar.phone-bar .assistant-entry .assistant-entry-label { display: inline; }
+  .main-bar.phone-bar .bar-open { left: 50%; right: auto; margin: -10px 0 0 -10px; }
+  .main-bar.phone-bar.folded { justify-content: center; }
+}
+.bar-badge { position: absolute; top: 5px; left: calc(50% + 5px); display: block; box-sizing: border-box; pointer-events: none; border-radius: 999px; }
+.bar-badge[data-kind="count"] { min-width: 16px; height: 16px; padding: 0 4px; background: var(--color-rust); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; left: calc(50% + 2px); }
+.bar-badge[data-kind="on"] { width: 8px; height: 8px; background: var(--accent); box-shadow: 0 0 0 1.5px #fffdf8; }
+.bar-badge[data-kind="saving"] { width: 9px; height: 9px; border: 2px solid var(--ink-faint); background: transparent; animation: bar-badge-pulse 1.4s ease-in-out infinite; }
+.bar-badge[data-kind="wait"] { width: 10px; height: 10px; background: #b8741a; box-shadow: 0 0 0 1.5px #fffdf8; }
+.bar-badge[data-kind="trouble"] { width: 16px; height: 16px; background: var(--destructive, #b3261e); color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 1.5px #fffdf8; left: calc(50% + 2px); }
+.bar-badge.in-row { position: static; margin-left: auto; box-shadow: none; }
+@keyframes bar-badge-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bar-badge[data-kind="saving"] { animation: none; } }
+.menu-sep { display: block; height: 1px; margin: 4px 0; background: var(--border); }
+/* What saving says, first in the menu: a button when there is something to press, a line of words when there is not. */
+.mobile-actions .sync-row, .mobile-actions .sync-row-info { height: auto; min-height: 44px; padding-block: 6px; white-space: normal; text-align: left; line-height: 1.3; }
+.mobile-actions .sync-row { color: var(--destructive); }
+.mobile-actions .sync-row-info { display: flex; align-items: center; gap: 10px; padding-inline: 9px; font-size: 14px; color: #8a5412; }
+.mobile-actions > [data-sync-row] { margin-bottom: 6px; border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.mobile-actions:has(.about-row[data-state="open"], .sync-row[data-state="open"]) { opacity: 0; pointer-events: none; }
+/* The menu goes at once. A window that a row of it opens fades in over the same 100 ms the menu would fade out in: for three frames the
+   menu showed through the half-drawn window and its dimmed page, a flash before the window stood. */
+.mobile-actions[data-state="closed"] { animation: none; }
+/* A small phone held sideways (568×320): 70 % of the height less the tools' room left a card whose name was scrolled away and
+   whose tab had 12 px. The card takes all the height above the bar, the name stays beside the portrait. */
+@media (max-width: 640px) and (max-height: 500px) {
+  .panel { top: 8px; height: auto; }
+  #app-shell[data-settled]:has(.view-tools:not(.folded)) aside.panel:not(.full) { max-height: none; }
+  #app-shell[data-settled]:has(aside.panel) .view-tools { visibility: hidden; }
+  .panel .panel-edge-top { display: none; }
+}
 .mobile-actions { max-height: var(--radix-popover-content-available-height); overflow-y: auto; }
 .mobile-actions > .bar-btn { width: 100%; justify-content: flex-start; gap: 10px; min-height: 44px; }
 .mobile-actions .nav-label { display: inline; }
-.mobile-actions .view-bar { display: flex; flex-wrap: wrap; justify-content: space-around; box-shadow: none; border: 0; }
+/* The chart's buttons are icons in a bar; in this menu each is a row like Review and History: icon, its name, a check where
+   it is on. One column, groups set apart by a rule. Print and the overview come first (the most wanted), then the rest of the chart's tools. */
+.row-label, .row-check { display: none; }
+.group-count { margin-left: 4px; }
+.mobile-actions .view-bar { padding: 0; display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; box-shadow: none; border: 0; }
+.mobile-actions .view-bar > .bar-btn { width: 100%; justify-content: flex-start; gap: 10px; min-height: 44px; }
+.mobile-actions .row-label { display: inline; text-align: left; }
+.mobile-actions .row-check { display: block; margin-left: auto; }
+.mobile-actions .group-count { margin-left: auto; }
+.mobile-actions .view-bar > [data-warm=print] { order: -2; }
+.mobile-actions .view-bar > [data-warm=overview] { order: -1; }
+.mobile-actions .view-bar > .hide-here { position: relative; margin-top: 7px; }
+.mobile-actions .view-bar > .hide-here::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; height: 1px; background: var(--border); }
+/* A list that opens from a row (who to show, groups) stands where the row was and the menu steps aside: one popup at a time. */
+.mobile-actions:has(.view-bar button[data-state="open"]) { opacity: 0; pointer-events: none; }
+.mobile-actions .narrowed-chip { min-height: 44px; padding-left: 36px; padding-right: 4px; justify-content: space-between; color: var(--ink-soft); }
 .mobile-actions > button + .view-bar { border-radius: 0; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; }
 @media (max-width: 640px), (max-width: 999px) and (max-height: 500px) {
   .side-sheet.assistant {
     inset: var(--chat-top, 0px) 0 auto;
-    width: 100% !important; max-width: none; height: var(--chat-height, 100dvh);
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    width: 100% !important; max-width: none; height: var(--chat-height, var(--app-h));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border: 0; border-radius: 0; box-shadow: none; z-index: 45;
+  }
+  /* Embedded tabs can report an already reserved status bar. Keep the other edges protected. */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    .side-sheet.assistant { padding-top: env(safe-area-inset-top); }
   }
   .assistant .panel-edge { display: none; }
   .assistant > header { flex-shrink: 0; }
@@ -669,7 +1007,11 @@ aside.panel:focus { outline: none; }
 @media (pointer: coarse) {
   .view-tools .view-zoom { display: none; }
   .main-bar .bar-logo-btn { min-width: 44px; min-height: 44px; }
-  .settings-window { height: calc(100dvh - var(--notice-height, 0px) - 24px); max-height: 960px; }
+  .settings-window { height: calc(var(--app-h) - var(--notice-height, 0px) - 24px); max-height: 960px; }
+}
+/* A narrow phone: a long label in another language wraps inside its button instead of running past the window's edge. */
+@container dialog (max-width: 26rem) {
+  .settings-window [data-kit=button]:not([data-variant=bare], [data-variant=bar]) { max-width: 100%; height: auto; min-height: var(--h-md); padding-block: 6px; white-space: normal; }
 }
 /* Fingers need room: everything that can be tapped is at least 40 px. */
 @media (pointer: coarse) {
@@ -680,10 +1022,35 @@ aside.panel:focus { outline: none; }
   .panel button[role=switch], [role=dialog] button[role=switch] { min-height: 0; min-width: 0; }
 }
 
-/* Let long translations scroll inside the card without growing a second row. */
-.panel-tabs { position: relative; min-height: 36px; height: auto; padding: 4px; flex: none; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-.panel-tabs [role=tab] { flex: 1 0 auto; white-space: nowrap; }
-@media (pointer: coarse) { .panel-tabs { scrollbar-width: none; } }
+/* One line of tabs or choices (components/ui/strip.tsx): words are never cut, what does not fit is scrolled to, and the side
+   with more fades out. The arrows are for a mouse only and lie over the faded ends, so they move nothing. */
+.strip-box { position: relative; display: flex; min-width: 0; max-width: 100%; }
+.strip { display: flex; flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.strip::-webkit-scrollbar { display: none; }
+.strip > :is([role=tab], [role=radio], .strip-item) { flex: 1 0 auto; white-space: nowrap; scroll-snap-align: center; }
+.strip, .edge-y { --gone: 0px; --fade: 28px; }
+.strip[data-before] { mask-image: linear-gradient(to right, transparent var(--gone), #000 var(--fade)); }
+.strip[data-after] { mask-image: linear-gradient(to left, transparent var(--gone), #000 var(--fade)); }
+.strip[data-before][data-after] { mask-image: linear-gradient(to right, transparent var(--gone), #000 var(--fade), #000 calc(100% - var(--fade)), transparent calc(100% - var(--gone))); }
+/* A list that scrolls inside itself says so the same way, and with an arrow: a fade between two lines shows nothing. */
+.edge-more { display: none; position: absolute; inset: auto 0 0; height: 22px; place-items: end center; padding-bottom: 2px; color: var(--ink-soft); pointer-events: none; }
+.edge-y[data-after] + .edge-more { display: grid; }
+.edge-y[data-before] { mask-image: linear-gradient(to bottom, transparent, #000 var(--fade)); }
+.edge-y[data-after] { mask-image: linear-gradient(to top, transparent, #000 var(--fade)); }
+.edge-y[data-before][data-after] { mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+.tab-arrow { display: none; position: absolute; top: 0; bottom: 0; z-index: 1; place-items: center; width: 28px; border-radius: 8px; color: var(--ink); cursor: pointer; }
+.tab-arrow[data-way=before] { left: 0; }
+.tab-arrow[data-way=after] { right: 0; }
+.tab-arrow:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  /* Nothing shows through under the arrow. */
+  .strip { --gone: 26px; --fade: 52px; }
+  .strip[data-before] ~ .tab-arrow[data-way=before], .strip[data-after] ~ .tab-arrow[data-way=after] { display: grid; }
+}
+.panel-tabstrip { display: flex; align-items: center; flex: none; margin-inline: .75rem; width: fit-content; max-width: calc(100% - 1.5rem); }
+.panel-tabs { position: relative; min-height: 36px; height: auto; padding: 4px; }
+/* A row that scrolls would cut a ring drawn outside the tab. */
+[data-kit="tab-row"] [role=tab]:focus-visible { outline-offset: -3px; }
 .legend-ring.assumed { outline: 1.5px dashed var(--ink-faint); outline-offset: 2px; }
 .presence { display: inline-flex; padding-inline: 4px; }
 .presence > span { width: 24px; height: 24px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--paper); background: var(--ink); color: #fffdf8; display: grid; place-items: center; font-size: 11px; font-weight: 500; }
@@ -703,10 +1070,62 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 }
 /* By the card's own width, not the window's: a narrow card on a wide screen has the same five tabs to fit. */
 .panel { container-type: inline-size; }
-@container (max-width: 520px) {
-  .panel-tabs { padding: 2px; align-self: stretch; width: auto; }
-  .panel-tabs [role=tab] { padding-inline: 12px; font-size: 14px; }
+/* The card's head is one height for every person, so the tabs under it stand still from card to card: the name has two
+   lines (components/card-name.tsx), everything else about the person one line. The controls are level with the name's first line. */
+.person-card-header { --line: 24px; --ctl: 32px; --meta: 32px; --head-pad: calc((var(--ctl) - var(--line)) / 2); position: relative; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto var(--meta); grid-template-areas: "ava name ctl" "ava meta ."; align-content: start; column-gap: 12px; height: calc(12px + var(--head-pad) + 2 * var(--line) + var(--meta) + 2px); padding: 12px 8px 0 16px; }
+@media (pointer: coarse), (max-width: 640px) { .person-card-header { --ctl: 44px; --meta: 44px; } }
+.pch-ava { grid-area: ava; }
+.pch-name { grid-area: name; position: relative; min-width: 0; padding-top: var(--head-pad); line-height: var(--line); }
+.pch-name-box { max-height: calc(2 * var(--line)); }
+.pch-name-text { font-family: var(--font-serif); font-size: 18px; font-weight: 500; }
+.pch-name[data-clipped]:not(:focus-within) .pch-name-box { overflow: hidden; opacity: 0; }
+.pch-name-short { position: absolute; left: 0; right: 0; top: var(--head-pad); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; }
+.pch-name:focus-within .pch-name-short { display: none; }
+/* In use, a long name opens whole, over what lies under it. */
+.pch-name[data-clipped]:focus-within { z-index: 30; }
+.pch-name[data-clipped]:focus-within .pch-name-box { max-height: none; background: #fffdf8; box-shadow: 0 0 0 4px #fffdf8, 0 6px 16px 4px rgb(60 45 20 / .16); border-radius: 4px; }
+.person-card-header:has(.pch-name[data-clipped]:focus-within) .pch-meta { visibility: hidden; }
+.pch-meta { grid-area: meta; display: flex; align-items: center; gap: 12px; min-width: 0; height: var(--meta); padding: 0 16px 0 3px; margin-left: -3px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap; font-size: 13px; color: var(--ink-soft); mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+.pch-meta > * { flex: none; }
+/* The row is as tall as its buttons: a ring outside them would be cut. */
+.pch-meta :focus-visible { outline-offset: -2px; }
+.pch-maiden { display: inline-flex; align-items: baseline; gap: 6px; }
+.pch-ctl { grid-area: ctl; display: flex; align-self: start; gap: 8px; margin-bottom: calc(-1 * var(--head-pad)); }
+/* A narrow card (a phone, or one dragged narrow): closing stays level with the name; expanding and the menu stand in the
+   corner below it, so the name and the line under it keep their width. Their places are the same on every card. */
+@container (max-width: 439px) {
+  .person-card-header { --ctl: 44px; --meta: 44px; height: calc(12px + var(--head-pad) + 2 * var(--line) + var(--meta) + 8px); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ava name" "ava meta"; column-gap: 10px; padding-left: 12px; }
+  .pch-name { margin-right: 48px; }
+  .pch-meta { margin-right: 100px; }
+  .pch-ctl { position: absolute; top: 12px; right: 8px; bottom: 8px; display: grid; grid-template-columns: 44px 44px; grid-template-rows: 44px 1fr 44px; gap: 0 8px; margin: 0; align-self: stretch; }
+  .pch-ctl > [data-kind=expand], .pch-ctl > [data-kind=collapse] { grid-area: 3 / 1; }
+  .pch-ctl > [data-action=more] { grid-area: 3 / 2; }
+  .pch-ctl > [data-kind=close] { grid-area: 1 / 2; }
 }
+/* In the expanded card the page navigation belongs beside the person's name, not above the biography. */
+@container (min-width: 760px) {
+  .panel.full .person-card-header { grid-template-columns: auto 216px minmax(0, 1fr); grid-template-areas: "ava name ctl" "ava meta ."; }
+  .panel.full .pch-ctl { justify-self: end; }
+  .panel.full .panel-tabstrip { position: absolute; top: 12px; left: 300px; right: 132px; width: auto; max-width: none; margin: 0; }
+}
+@media (pointer: coarse) { @container (min-width: 760px) { .panel.full .panel-tabstrip { right: 172px; } } }
+/* Expanded, the tabs stand beside the name: the same one height for every person, only lower. */
+@container (min-width: 760px) {
+  .panel.full .person-card-header { --head-pad: 2px; --meta: 34px; height: calc(12px + var(--head-pad) + 2 * var(--line) + var(--meta) + 2px); }
+  .panel.full .pch-ctl { margin-bottom: -40px; }
+}
+/* Typing on a tablet held on its side (components/editor-keyboard.ts): what little stands above the keyboard is for the text. */
+html[data-typing] .panel .person-card-header, html[data-typing] .panel .panel-tabstrip { display: none; }
+@container (max-width: 520px) {
+  .panel-tabstrip { align-self: stretch; width: auto; }
+  .panel-tabstrip > .strip-box { flex: 1 1 auto; }
+  .panel-tabs { padding: 2px; flex: 1 1 auto; }
+  .panel-tabs > * { padding-inline: 12px; }
+}
+/* On a narrow tablet a full-width control bar and the person card cannot share the same top edge. */
+@media (min-width: 641px) and (max-width: 959px) { .panel:not(.full) { top: var(--main-bar-bottom, 72px); } }
+/* The same where the docked chat leaves the bar no room beside the card, at any width of the window. */
+@media (min-width: 641px) { [data-card-under-bar] .panel:not(.full) { top: var(--main-bar-bottom, 72px); } }
 
 @media (hover: none) { .panel .bn-editor { padding-left: 16px; padding-right: 16px; } }
 .inline-input:placeholder-shown:not([data-page-title]) { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 4%, transparent); }
@@ -715,7 +1134,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
    has exactly ONE sign: a thin ring in the focus colour (--ring), a little off the text so the letters and the caret are never
    touched or cut. An outline, not a shadow, so it follows the corners and takes no room. */
 .panel textarea[data-page-title] { border: 0; box-shadow: none; background: transparent; text-decoration: none; border-radius: 6px; outline: none; }
-.panel textarea[data-page-title]:focus, .panel textarea[data-page-title]:focus-visible, .panel textarea[data-page-title][data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: 4px; }
+html:not([data-pointer-focus]) .panel textarea[data-page-title]:focus-visible,
+.panel textarea[data-page-title][data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.panel .bn-editor[contenteditable]:focus { outline: none; box-shadow: none; }
 /* A page standing in the text (a row with its icon and title). Selected as a block, reached by the keyboard or aimed at while dragging, it
    has the title's one sign: a thin ring in the focus colour, close enough that two rows in a row never touch. BlockNote's own blue
    tint and frame on a selected block are taken off; pointing at the row is the soft tint every row has. */
@@ -726,6 +1147,74 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .panel .bn-editor [data-content-type=heading] { --level: 1.6em; }
 .panel .bn-editor [data-content-type=heading][data-level="2"] { --level: 1.3em; }
 .panel .bn-editor [data-content-type=heading][data-level="3"] { --level: 1.12em; }
+
+/* ---- The card on a phone, upright or on its side (the "phone" variant, components/hooks/use-phone.ts) ----
+   The screen is for what the card says. The card scrolls as a whole: its head goes up with the text and the tabs stay at the top
+   (with a way to close beside them, components/person-panel.tsx). The head is one compact row, the same height for everyone. */
+@media (max-width: 640px), (max-height: 500px) {
+  aside.panel:has(> .person-card-header) { overflow: hidden auto; overscroll-behavior: contain; scroll-padding-top: 56px; }
+  aside.panel > [data-slot=tabs] { flex: 1 0 auto; }
+  aside.panel > [data-slot=tabs] > [role=tabpanel][data-state=active] { flex: 1 0 auto; overflow: visible; }
+  aside.panel > [data-slot=tabs] > [role=tabpanel] .sticky { top: 48px; }
+  .person-card-header { --line: 20px; --ctl: 40px; --meta: 22px; --head-pad: 0px; height: 78px; padding: 12px 8px 0 12px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 40px var(--meta); grid-template-areas: "ava name ctl" "ava meta meta"; column-gap: 8px; }
+  @media (max-width: 380px) { .person-card-header { padding-inline: 8px 4px; column-gap: 6px; } }
+  .pch-ava > :is(button, span) { width: 44px; height: 44px; box-shadow: none; }
+  .pch-name { margin: 0; align-self: center; }
+  .pch-name-text { font-size: clamp(14px, 4cqi, 16px); column-gap: 1px; }
+  /* Two lines of the name are two lines: its fields are no taller than their letters. */
+  .panel header .pch-name .grow-text { min-height: 0; }
+  .pch-name-short { top: 50%; transform: translateY(-50%); }
+  /* The line about the person is 22 px to the eye; its buttons reach over and under it for the finger. */
+  .pch-meta { height: 40px; margin: -9px 0 0 -3px; pointer-events: none; }
+  .pch-meta > * { pointer-events: auto; }
+  .panel .pch-meta > button { min-height: 40px; min-width: 40px; }
+  .pch-ctl { position: static; display: flex; gap: 8px; margin: 0; }
+  .panel-tabstrip { position: sticky; top: 0; z-index: 6; align-self: stretch; width: auto; max-width: none; gap: 4px; margin: 0; padding: 2px 8px; background: #fffdf8; }
+  .panel-tabstrip > .strip-box { flex: 0 1 auto; }
+  .panel-tabs { flex: 0 1 auto; padding: 2px; min-height: 44px; }
+  .panel .panel-tabs > * { min-height: 40px; padding-inline: 11px; font-size: 14px; }
+  /* A finger slides the line of tabs, and its fade says there is more: two arrows took a quarter of it. */
+  html[data-typing] .panel .person-card-header { display: grid; }
+  html[data-typing] .panel .panel-tabstrip { display: flex; position: static; }
+
+  /* Typing, the card has the whole screen above the keyboard: what it leaves of the chart is of no use then. */
+  html[data-typing] #app-shell:has(.panel.panel) aside.panel { inset: 0; width: auto; max-width: none; height: auto; max-height: none; border-radius: 0; z-index: 41; }
+  html[data-typing] .panel .panel-edge-top { display: none; }
+  .panel .panel-tabs [role=tab]:focus-visible { outline-offset: -3px; }
+
+  /* The title, then the headings of the text, then the text. */
+  .panel [data-page-head] { gap: 0; padding: 2px 4px 0 6px; font-size: 26px; line-height: 1.25; }
+  .panel [data-page-head][data-long] { font-size: 22px; }
+  @media (hover: none) { aside.panel .page-editor.page-editor .bn-editor { padding-inline: 16px; } }
+  .panel .bn-editor [data-content-type=heading] { --level: 1.375em; }
+  .panel .bn-editor [data-content-type=heading][data-level="2"] { --level: 1.2em; }
+  .panel .bn-editor [data-content-type=heading][data-level="3"] { --level: 1.06em; }
+  .page-line { display: flex; align-items: center; gap: 6px; padding: 0 12px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .page-line::-webkit-scrollbar { display: none; }
+  /* 30 px to the eye, 40 to the finger. */
+  .panel .page-line-item { display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0 10px; border: 5px solid transparent; border-inline-width: 0; border-radius: 12px; background: var(--muted) padding-box; font-size: 14px; white-space: nowrap; color: var(--ink); }
+  .panel .page-line-item.quiet { background: none; color: var(--ink-soft); padding-inline: 4px; }
+}
+/* Upright: from edge to edge of the screen. */
+@media (max-width: 640px) {
+  .panel { left: 0; right: 0; border-inline: 0; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 52px); }
+  .panel.full { inset: 0 0 calc(max(8px, env(safe-area-inset-bottom)) + 52px); border-top: 0; border-radius: 0 0 14px 14px; }
+  .panel.full .panel-edge-top { display: none; }
+}
+/* On its side: the expanded card is the whole screen, the tabs in the one row of its head, which stays. */
+@media (max-height: 500px) {
+  .panel.full { inset: 0; width: auto; border: 0; border-radius: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  @container (min-width: 640px) {
+    .panel.full .person-card-header { position: sticky; top: 0; z-index: 5; height: 52px; padding: 6px 8px 0 12px; background: #fffdf8; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ava name ctl"; grid-template-rows: 40px; }
+    .panel.full .pch-ava > :is(button, span) { width: 40px; height: 40px; }
+    .panel.full .pch-name { max-width: 190px; }
+    .panel.full .pch-meta { display: none; }
+    .panel.full .pch-ctl { margin: 0; }
+    .panel.full .panel-tabstrip { position: sticky; top: 0; left: auto; right: auto; width: auto; margin: -50px 160px 4px 256px; padding: 0; background: none; }
+    html[data-typing] .panel.full .person-card-header, html[data-typing] .panel.full .panel-tabstrip { position: static; }
+  }
+}
+.world[data-placing] .pcard { transition: none; }
 .pcard.moving { transition: none; z-index: 5; cursor: grabbing; opacity: .9; }
 .pcard .movable { cursor: grab; }
 .pcard .folded { margin-top: 3px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); background: #fffdf8; color: var(--ink); font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; white-space: nowrap; }
@@ -756,13 +1245,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 
 /* The map: what a mark says when pressed, and the numbers of one life's stops. */
 /* The map waits unseen until its first view of the family is set, then comes in at once in place. */
+.canvas:has([data-lazy-failed]) + .map-wait { display: none; }
 .family-map { transition: opacity .15s; }
 .family-map.map-waiting { opacity: 0; }
 .family-map.leaflet-container { background: color-mix(in srgb, var(--paper-dot) 75%, var(--ink-faint) 6%); font-family: var(--font-serif); overscroll-behavior: none; }
 /* A face: centred on its spot, moved within a stack or ring by --dx/--dy, its name beside it on the side that was free. */
 .map-face { overflow: visible; }
 .map-face-in { position: absolute; left: 12px; top: 12px; width: 0; height: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
-.family-map .map-face-in img { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px var(--paper); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); cursor: pointer; }
+.family-map .map-face-in img { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 3px var(--paper); filter: grayscale(.6) sepia(.35) contrast(.95); background-color: var(--paper); cursor: pointer; }
 /* On the way: the one accent on the map, a ring in the app's rust. */
 .map-face-in.moving img { box-shadow: 0 0 0 2px var(--accent), 0 0 0 3.5px var(--paper); filter: grayscale(.35) sepia(.25); }
 .map-face-in.hidden-face { display: none; }
@@ -793,7 +1283,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .map-face-in.open .map-name > span { display: block; color: var(--ink-soft); }
 .map-event { overflow: visible; color: var(--ink); cursor: pointer; }
 .map-event-in { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; transform: translate(calc(var(--gx, 0px) - 8px), calc(var(--gy, 27px) - 8px)); transition: opacity .3s; }
-.map-event-in b { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); font: 600 11px/1 var(--font-serif); }
+.map-event-in b { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.map-event-in b svg { display: block; width: 10px; height: 10px; }
 .map-event-in > span { font: italic 10.5px/1.2 var(--font-serif); color: var(--ink-soft); text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper); }
 .map-event-in > span.off { display: none; }
 /* Reached by the keyboard: the same ring as hovering, a little stronger. */
@@ -826,8 +1317,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .map-stop-in > span[data-side=left] { right: var(--g, 10px); transform: translateY(-50%); }
 .map-stop-in > span[data-side=above] { left: 0; transform: translate(-50%, calc(-100% - var(--g, 10px))); }
 .map-stop-in > span[data-side=below] { left: 0; transform: translate(-50%, var(--g, 10px)); }
-.map-place-face { width: 28px; height: 28px; flex: none; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--ink); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); }
-.atlas-label { width: auto !important; height: auto !important; white-space: nowrap; transform-origin: center; translate: -50% -50%; pointer-events: none; color: var(--ink-soft); font-family: var(--font-serif); text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper); }
+.map-place-face { width: 28px; height: 28px; box-shadow: 0 0 0 1.5px var(--ink); filter: grayscale(.6) sepia(.35) contrast(.95); background: var(--paper); }
+.atlas-label { width: auto; height: auto; white-space: nowrap; transform-origin: center; translate: -50% -50%; pointer-events: none; color: var(--ink-soft); font-family: var(--font-serif); text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper); }
 .atlas-country { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .75; }
 .atlas-city { font-size: 11px; font-style: italic; opacity: .8; }
 /* The bar under the map: the track (a quiet histogram of the family's events, the line, decade ticks, labels every
@@ -835,12 +1326,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .map-bar { bottom: 12px; }
 /* The person card can narrow the bar. The chronicle fits above it. */
 .map-bar { left: calc((var(--app-w) - var(--map-card, 0px)) / 2); max-width: calc(var(--app-w) - 16px - var(--map-card, 0px)); }
-/* The view's corner (zoom, tree or map) holds the bottom right; the timeline stays centred on the screen where that
-   clears the corner, otherwise it moves left of it. The map's own zoom is pressed from the corner and stays hidden. */
+/* The view's corner (zoom, tree or map) holds the bottom right; the timeline takes the rest of the bottom edge, from the
+   left margin to the corner (or to the open card), so the assistant's button stands over it, at its left end, where it
+   stands on the chart, and never over bare map. */
 @media (min-width: 641px) {
   .map-bar {
-    left: min(calc((var(--app-w) - var(--map-card, 0px)) / 2), calc(var(--app-w) - var(--map-card, 0px) - var(--view-tools-w, 0px) - 12px - min(960px, var(--app-w) - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px)) / 2));
-    max-width: calc(var(--app-w) - var(--view-tools-w, 0px) - 20px - var(--map-card, 0px));
+    width: calc(var(--app-w) - 24px - var(--view-tools-w, 0px) - var(--map-card, 0px));
+    max-width: none;
+    left: calc((var(--app-w) - var(--view-tools-w, 0px) - var(--map-card, 0px)) / 2);
   }
 }
 .family-map .leaflet-control-zoom { display: none; }
@@ -851,13 +1344,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 }
 /* Who is followed, over the track: face, name and years, then Open and the way out. */
 .map-chip { padding: 2px 4px 4px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
+/* The name keeps a line wide enough for a long surname; where the bar is narrower, the buttons go under it. */
+.map-chip-who { flex: 1 1 min(12rem, 100% - 36px); }
+.map-chip-acts { margin-inline-start: auto; }
 /* A phone: the choice takes its own row under the name, its two halves sharing the width. */
 @media (max-width: 640px) {
   .map-chip-mode { order: 3; flex: 1 1 100%; }
   .map-chip-mode button { flex: 1 1 0; }
 }
 .map-track { position: relative; height: 46px; margin: 0 6px; cursor: pointer; touch-action: none; outline: none; --at: 0; }
-.map-track:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.map-track:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 2px; border-radius: 4px; }
 .map-hist { position: absolute; left: 0; right: 0; top: 2px; width: 100%; height: 20px; overflow: visible; }
 .map-hist-all { fill: var(--ink); opacity: .2; }
 .map-hist-moves { fill: var(--ink); opacity: .42; }
@@ -891,7 +1387,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .map-era-chip { flex: 0 1 auto; display: inline-flex; align-items: center; min-width: 72px; max-width: 240px; padding: 0; border-radius: 6px; animation: era-in .15s ease-out; }
 .map-era-chip > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; height: 24px; padding: 0 8px 0 9px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); font: 500 13px/24px var(--font-sans); color: var(--ink); }
 .map-era-chip:hover > span { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.map-era-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.map-era-chip:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 2px; }
 .map-era-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-era-more { flex: none; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 @keyframes era-in { from { opacity: 0; } }
@@ -919,10 +1415,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .chronicle-print { margin: 8px 0 0; font: 12px/16px var(--font-sans); color: var(--ink-faint); }
 @media (prefers-reduced-motion: reduce) { .chronicle-article { animation: none; } }
 /* The card inside the bar, above the track: its own scroll, a close button in the corner. */
-.chronicle-card { position: relative; max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; padding: 10px 6px 8px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
+.chronicle-card { position: relative; max-height: calc(var(--app-h) * .46); overflow-y: auto; overscroll-behavior: contain; padding: 10px 6px 8px; margin-bottom: 2px; border-bottom: 1px solid var(--border); }
 .chronicle-card .chronicle-article { max-width: 560px; padding-right: 40px; }
 /* The front page, from 1100 px: a column on the left of the map. */
-.chronicle { position: fixed; left: 12px; top: 64px; max-height: calc(100dvh - 64px - var(--map-timeline-clearance, 150px)); width: 360px; z-index: 15; display: flex; flex-direction: column; overflow: hidden; }
+.chronicle { position: fixed; left: 12px; top: 64px; max-height: calc(var(--app-h) - 64px - var(--map-timeline-clearance, 150px)); width: 360px; z-index: 15; display: flex; flex-direction: column; overflow: hidden; }
 .chronicle-mast { flex: none; display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 2px 5px 2px 12px; border-bottom: 1px solid var(--border); }
 .chronicle-label { margin-inline-end: auto; font: 600 12px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
 .chronicle-toolbar { min-width: 0; display: flex; align-items: center; }
@@ -931,7 +1427,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .chronicle-loading i { display: block; height: 12px; border-radius: 4px; background: var(--muted); }
 .chronicle-empty { margin: 0; font: 15px/23px var(--font-serif); color: var(--ink-soft); }
 @media (max-width: 1099px) {
-  .chronicle { top: auto; left: 12px; right: calc(var(--view-tools-w, 0px) + 12px); bottom: var(--map-timeline-clearance, 150px); width: auto; max-height: min(60dvh, 520px, calc(100dvh - var(--map-timeline-clearance, 150px) - 72px)); }
+  .chronicle { top: auto; left: 12px; right: calc(var(--view-tools-w, 0px) + 12px); bottom: var(--map-timeline-clearance, 150px); width: auto; max-height: min(calc(var(--app-h) * .6), 520px, calc(var(--app-h) - var(--map-timeline-clearance, 150px) - 72px)); }
   .chronicle-scroll { flex: 0 1 auto; }
 }
 /* The owner's switch: who sees the chronicle. A small eye beside the title while only the owner does. */
@@ -941,10 +1437,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
 .chronicle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .map-era-chip { animation: none; } }
 /* The locate card is a square as wide as the rail, on the rail's axis, a gap above it (below it on a phone). */
-.map-follow { top: auto; bottom: var(--rail-above, 150px); right: var(--rail-right, 12px); width: var(--rail-w, 46px); height: var(--rail-w, 46px); padding: 0; }
+.map-follow { top: auto; bottom: var(--rail-above, 150px); right: var(--rail-right, 12px); width: var(--rail-btn, 46px); height: var(--rail-btn, 46px); padding: 0; }
 .map-follow > span { display: none; }
 .map-bar .map-chronicle-add { margin-inline-start: 4px; }
 .map-bar .map-chronicle-add > .map-add-short { display: none; }
+/* A tablet card can make the timeline as narrow as a phone even on a wide viewport. */
+@container map-bar (max-width: 460px) {
+  .map-bar .map-controls { flex-wrap: wrap; }
+  .map-bar .map-caption { flex: 1 1 100%; }
+  .map-bar .map-chronicle-add { margin-inline-start: auto; }
+  .map-bar .map-chronicle-add > .map-add-long { display: none; }
+  .map-bar .map-chronicle-add > .map-add-short { display: inline; }
+}
 /* A phone: the chip goes to the buttons' row, on the right; the coarse pointer makes it 44 px tall, the pill stays 28. */
 @media (max-width: 640px) {
   .map-bar .map-era-chip { order: 5; margin-left: auto; max-width: calc(100% - 190px); }
@@ -966,16 +1470,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
   .map-bar .map-chronicle-add > .map-add-long { display: none; }
   .map-bar .map-chronicle-add > .map-add-short { display: inline; }
   /* The card stands over the bar and stops under the rail and the locate card below it, which stay pressable. */
-  .chronicle { left: 8px; right: 8px; max-height: min(50dvh, calc(100dvh - var(--map-timeline-clearance, 150px) - var(--rail-below, 64px) - var(--rail-w, 46px) - 16px)); }
+  .chronicle { left: 8px; right: 8px; max-height: min(calc(var(--app-h) * .5), calc(var(--app-h) - var(--map-timeline-clearance, 150px) - var(--rail-below, 64px) - var(--rail-btn, 46px) - 16px)); }
   .chronicle-tab { left: 8px; }
   .chronicle-scroll { padding: 12px; }
 }
 @media (max-width: 640px) and (max-height: 480px) {
-  .chronicle { right: 64px; max-height: calc(100dvh - var(--map-timeline-clearance, 150px) - 58px); }
+  .chronicle { right: 64px; max-height: calc(var(--app-h) - var(--map-timeline-clearance, 150px) - 58px); }
 }
 @media (min-width: 641px) and (max-width: 1099px) and (max-height: 480px) {
   .map-follow { top: 68px; left: 12px; right: auto; bottom: auto; }
-  .chronicle { max-height: calc(100dvh - var(--map-timeline-clearance, 150px) - 120px); }
+  .chronicle { max-height: calc(var(--app-h) - var(--map-timeline-clearance, 150px) - 120px); }
 }
 @media (pointer: coarse) { .map-bar button { min-height: 44px; min-width: 44px; } .map-track { height: 48px; } }
 .map-card { display: flex; flex-direction: column; gap: 4px; max-width: 240px; font-size: 14px; line-height: 1.35; color: var(--ink); }
@@ -990,12 +1494,20 @@ button[aria-busy='true']:not([data-slot='button'])::before { content: ''; width:
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* A line the glow runs along: drawn over the quiet line from one end to the other. */
-.flow { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; stroke-dasharray: 1; animation: flow-draw .26s cubic-bezier(.4, .1, .6, .9) var(--wd, 0ms) backwards; }
-@media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+.flow { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; stroke-dasharray: 1; transition: opacity .14s; animation: flow-draw .26s linear var(--wd, 0ms) backwards; }
+.flow.leaving { opacity: 0; animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) {
+  .focused .pcard[data-wave] .ava, .focused .pcard[data-wave] .cap > *, .focused .dot.hot {
+    animation: lineage-arrive .14s ease var(--wd, 0ms) backwards;
+  }
+  .focused .pcard[data-wave] .cap > * { --waiting-opacity: .62; }
+}
+@keyframes lineage-arrive { from { opacity: var(--waiting-opacity, .42); } to { opacity: 1; } }
 .flow.union-flow { stroke-width: 3; }
 .flow.rev { animation-name: flow-draw-rev; }
-@keyframes flow-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes flow-draw-rev { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .flow, .flow.rev, .world .pcard .ava, .world .pcard .cap > *, .world .dot { animation: none; transition: none; } }
+@keyframes flow-draw { from { visibility: hidden; stroke-dashoffset: 1; } 1% { visibility: visible; } to { stroke-dashoffset: 0; } }
+@keyframes flow-draw-rev { from { visibility: hidden; stroke-dashoffset: -1; } 1% { visibility: visible; } to { stroke-dashoffset: 0; } }
 
 /* The assistant at work: three dots that breathe while it thinks, and its steps in one fold. */
 .thinking-dots { display: inline-flex; gap: 3px; }
@@ -1017,7 +1529,8 @@ button[aria-busy='true']:not([data-slot='button'])::before { content: ''; width:
 @media (prefers-reduced-motion: reduce) { .pcard.just-changed .avatar, .pcard.just-changed > :first-child { animation: none; outline: 2px solid var(--accent, #a4502e); outline-offset: 2px; } }
 
 /* The map's key: each sample drawn as the map draws it. */
-.map-key-glyph { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); font: 600 11px/1 var(--font-serif); flex: none; }
+.map-key-glyph { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); flex: none; }
+.map-key-glyph svg { display: block; width: 11px; height: 11px; }
 .map-key-stop { min-width: 18px; height: 16px; padding: 0 4px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: var(--paper); font: 600 10.5px/1 var(--font-serif); flex: none; }
 .map-key-line { width: 18px; height: 0; border-top: 1.7px dashed color-mix(in srgb, var(--ink) 35%, transparent); flex: none; }
 .map-key-face { width: 18px; height: 18px; border-radius: 50%; background: var(--muted); opacity: .5; outline: 1px dashed currentColor; outline-offset: 1px; flex: none; }
@@ -1050,6 +1563,17 @@ div.crow-main { cursor: default; }
 }
 @media (pointer: coarse), (max-width: 640px) { .crow, .crow[data-density="sm"] { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .crow, .crow-actions, .crow:not([data-actions="always"]) .crow-actions { transition: none; } }
+/* The same for the other places where controls stood against each other: a row and its buttons, the buttons of a row, the
+   heading of a group of markers and the first row under it, a disclosure's summary, a search result. */
+@media (pointer: coarse) {
+  .crow-main ~ .crow-actions { margin-left: 6px; }
+  .crow-actions { gap: 8px; }
+  .geno-tab .geno-group > h4 { margin-bottom: 8px; }
+  .geno-tab .geno-group:first-child { margin-top: 4px; }
+  .geno-tab .geno-group + .geno-group { margin-top: 8px; }
+  .panel summary { min-height: 44px; }
+  [cmdk-item] { min-height: 44px; }
+}
 /* ── chart focus: a relationship or a marker a row of the card's Genogram tab points at (lib/chart-focus.ts). Opacity on layers
    only; the line and its two people stay at full strength, the rest steps back. ── */
 .world[data-focus] .pcard, .world[data-focus] svg.union-marks { transition: opacity .12s; }
@@ -1065,7 +1589,7 @@ div.crow-main { cursor: default; }
 /* A leading control in a card row that is not the row's own press (the face that opens the person's card). */
 .crow-lead-btn { flex: none; display: grid; place-items: center; width: 44px; border-radius: 10px; background: transparent; }
 button.crow-lead-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-button.crow-lead-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+button.crow-lead-btn:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
 .crow[data-wrap="true"] { flex-wrap: wrap; row-gap: 4px; }
 .crow[data-wrap="true"] > .crow-main { flex: 1 1 10rem; }
 .crow[data-wrap="true"] > .crow-actions { flex: 0 1 auto; flex-wrap: wrap; gap: 6px; max-width: 100%; padding: 0 8px 6px 8px; }
@@ -1110,3 +1634,45 @@ button.crow-lead-btn:focus-visible { outline: 2px solid var(--ink); outline-offs
 @keyframes sync-rise { 0% { transform: translateY(3px); opacity: 0; } 30%, 65% { opacity: 1; } 100% { transform: translateY(-3px); opacity: 0; } }
 @keyframes sync-draw { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
 @keyframes sync-pop { 40% { transform: scale(1.12); } }
+
+@media (pointer: coarse) { :root { --menu-row: 44px; } }
+[data-kit=menu-item] { font-size: 14px; }
+[data-kit=menu-item] [data-kit=kbd] { background: transparent; color: var(--ink-faint); font-size: 12px; }
+
+/* Keep a clear gap between parallel strokes as the chart zooms out. */
+.world .links .union.double { stroke-width: calc(var(--union-w, 1.5px) * clamp(1, var(--ln, 1), 2)); }
+[data-look=window] [data-kit=range]:focus { outline: none; }
+html:not([data-pointer-focus]) [data-look=window] [data-kit=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 50%; }
+html:not([data-pointer-focus]) [data-look=window] [data-kit=range]:focus-visible::-moz-range-thumb { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 50%; }
+
+.canvas .card-main { -webkit-touch-callout: none; -webkit-user-select: none; }
+@media (any-pointer: coarse) {
+  .pcard.moving { translate: 0 -8px; filter: drop-shadow(0 7px 6px rgb(52 37 16 / .3)); }
+}
+.list-header { display: none; }
+.geno-list-header { border-bottom-color: rgb(60 45 20 / .12); }
+@media (max-width: 640px) {
+  :root {
+    --list-bottom: calc(100% - var(--app-h) + max(8px, env(safe-area-inset-bottom)));
+    --list-height: calc(var(--app-h) - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  }
+  .geno-list-header, .list-header { touch-action: none; }
+  [data-radix-popper-content-wrapper]:has(> [data-list-sheet]) {
+    inset: auto 8px var(--list-bottom) 8px !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  [data-radix-popper-content-wrapper] > [data-list-sheet] {
+    width: 100%;
+    max-width: none;
+    max-height: var(--list-height);
+    overscroll-behavior: contain;
+  }
+  [data-list-sheet]:has(> [data-picker-list]) { display: flex; flex-direction: column; }
+  [data-list-sheet] [cmdk-list] { max-height: none; }
+  .list-header {
+    position: sticky; top: 0; z-index: 2; flex: none; display: flex; align-items: center;
+    justify-content: space-between; padding: 3px 4px 3px 12px; background: #fffdf8;
+    border-bottom: 1px solid rgb(60 45 20 / .12);
+  }
+}

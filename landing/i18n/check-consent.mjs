@@ -14,6 +14,7 @@ const context = await chromium.launchPersistentContext(profile, {
 try {
   for (const lang of ['es', 'en', 'ru', 'ca']) {
     const page = await context.newPage()
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 Chrome/131' }) })
     const origin = 'https://' + lang + '.invalid'
     const prefix = lang === 'en' ? '/' : '/' + lang + '/'
     const events = []

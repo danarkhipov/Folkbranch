@@ -162,6 +162,8 @@
     "Changing a chart view": "Меняет вид схемы"
   },
   "es": {
+    "Edit a source": "Editar fuente",
+    "Editing a source": "Editando una fuente",
     "Turn on Chronicle to add an entry from the map.": "Activa la crónica para añadir una entrada desde el mapa.",
     "History on the family map and dated entries.": "Historia en el mapa familiar y entradas con fecha.",
     "You and editors using an agent token can see entries.": "Tú y los editores con una clave de agente podéis ver las entradas.",
@@ -336,6 +338,8 @@
     "Changing a chart view": "Cambiando una vista del esquema"
   },
   "ca": {
+    "Edit a source": "Edita la font",
+    "Editing a source": "Editant una font",
     "Turn on Chronicle to add an entry from the map.": "Activa la crònica per afegir una entrada des del mapa.",
     "History on the family map and dated entries.": "Història al mapa familiar i entrades amb data.",
     "You and editors using an agent token can see entries.": "Tu i els editors amb una clau d’agent podeu veure les entrades.",

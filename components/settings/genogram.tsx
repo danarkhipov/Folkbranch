@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SwitchRow } from '@/components/ui/switch'
 import { api, useApp } from '@/lib/client'
-import { catalogueCategory, colorOf, MARKER_CATEGORIES, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
+import { catalogueCategory, editorsOnlyCategory, colorOf, MARKER_CATEGORIES, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
 import { TIE_CATEGORIES, type TieKind } from '@/lib/genogram-ties'
 import { isImageIcon } from '@/lib/marker-image'
 import { cn } from '@/lib/utils'
@@ -158,7 +158,7 @@ export function GenogramSettings() {
       {me.role === 'owner' && (
         <section className="flex flex-col gap-2">
           <h3 className="font-serif text-base font-medium">{t('Sexuality and gender identity')}</h3>
-          <SwitchRow title={t('Offer the LGBTQ+ and transgender markers')} description={t('Off by default. In some countries such data about a living person can put them at risk, even inside a family. Mark a living person only with their consent. These markers are never shown to readers or view links.')} checked={identity} disabled={busy} onChange={(on) => void setIdentity(on)} />
+          <SwitchRow title={t('Offer the sexuality and gender markers')} description={t('Off by default. In some countries such data about a living person can put them at risk, even inside a family. Mark a living person only with their consent. These markers are never shown to readers or view links.')} checked={identity} disabled={busy} onChange={(on) => void setIdentity(on)} />
         </section>
       )}
     </div>
@@ -169,7 +169,8 @@ export function GenogramSettings() {
 function KindForm({ draft, ownCategories, busy, onChange, onSave, onCancel }: { draft: Draft; ownCategories: string[]; busy: boolean; onChange: (fn: (d: Draft) => Draft) => void; onSave: (d: Draft) => void; onCancel: () => void }) {
   const { t } = useApp()
   const set = (patch: Partial<Draft>) => onChange((d) => ({ ...d, ...patch }))
-  const preview: MarkerKind = { id: 'preview', builtin: false, label: draft.label, description: draft.description, category: draft.category, color: draft.color, icon: draft.image ?? draft.icon, iconName: draft.icon, glyph: '•', sensitive: draft.sensitive, sensitiveWhileLiving: false, optIn: false, hidden: draft.hidden, position: 0 }
+  const editorsOnly = editorsOnlyCategory(draft.category)
+  const preview: MarkerKind = { id: 'preview', builtin: false, label: draft.label, description: draft.description, category: draft.category, color: draft.color, icon: draft.image ?? draft.icon, iconName: draft.icon, glyph: '•', sensitive: draft.sensitive, sensitiveWhileLiving: false, optIn: false, editorsOnly, hidden: draft.hidden, position: 0 }
   const pickCategory = (category: string) => {
     const c = catalogueCategory(category)
     set({ category, ...(c ? { color: c.color } : {}) })
@@ -197,7 +198,7 @@ function KindForm({ draft, ownCategories, busy, onChange, onSave, onCancel }: { 
         )}
       </div>
       <MarkerKindFields value={draft} onChange={set} />
-      <SwitchRow title={t('Seen only by editors')} description={t('Readers and view links do not see it on any card.')} checked={draft.sensitive} onChange={(sensitive) => set({ sensitive })} />
+      <SwitchRow title={t('Seen only by editors')} description={editorsOnly ? t('This kind is never shown to readers or view links.') : t('Readers and view links do not see it on any card.')} disabled={editorsOnly} checked={draft.sensitive || editorsOnly} onChange={(sensitive) => set({ sensitive })} />
       <SwitchRow title={t('Offer in the list')} description={t('Off: it is not offered when adding markers; cards that have it keep it.')} checked={!draft.hidden} onChange={(on) => set({ hidden: !on })} />
       <div data-marker-actions className="sticky bottom-0 z-10 -mx-3 -mb-3 flex gap-2 rounded-b-lg border-t border-border bg-paper px-3 py-2">
         <Button type="submit" variant="secondary" className="font-medium" disabled={busy || !draft.label.trim() || (draft.category === '+' && !draft.newCategory.trim())}>{t('Save')}</Button>

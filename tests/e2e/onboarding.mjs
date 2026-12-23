@@ -61,7 +61,7 @@ await dialog.waitFor(); await sleep(400)
 ok('the settings open on what is next', (await dialog.innerText()).includes('С чего начать'))
 // The settings sidebar has a tab with the same name as the step 'Ways to sign in', so the steps are looked up inside their own sections.
 const steps = dialog.locator('section')
-for (const step of ['Адрес и хранилище', 'Ваша семья', 'Подключить внешнюю программу', 'ИИ-ассистент', 'Позвать родственников', 'Способы входа', 'Сделать копию']) ok(`step: ${step}`, await steps.getByRole('button', { name: step, exact: true }).count() === 1)
+for (const step of ['Адрес и хранилище', 'Ваша семья', 'Подключить внешнюю программу', 'AI-ассистент', 'Позвать родственников', 'Способы входа', 'Сделать копию']) ok(`step: ${step}`, await steps.getByRole('button', { name: step, exact: true }).count() === 1)
 ok('steps show the services by their logos', await dialog.locator('svg[aria-hidden=true][viewBox="0 0 24 24"] path').count() > 10)
 if (SHOTS) await p.screenshot({ path: `${SHOTS}/onboarding.png` })
 const scan = async (label) => { if (!scanFile) return; const code = fs.readFileSync(scanFile, 'utf8').replace(/^\/\/.*$/gm, '').trim(); const r = await p.evaluate(`${code}("[role=dialog]")`); const rest = { ...r }; delete rest.smallTarget; ok(`nothing cut or on top of something: ${label}`, Object.keys(rest).length === 0, JSON.stringify(rest).slice(0, 260)) }
@@ -80,7 +80,7 @@ ok('Cursor gets the text, and where to paste it', (await shown('Cursor')).includ
 await scan('MCP open')
 if (SHOTS) await p.screenshot({ path: `${SHOTS}/connect.png` })
 await dialog.getByRole('button', { name: 'С чего начать', exact: true }).click(); await sleep(300)
-await steps.getByRole('button', { name: 'ИИ-ассистент', exact: true }).click(); await sleep(300)
+await steps.getByRole('button', { name: 'AI-ассистент', exact: true }).click(); await sleep(300)
 await steps.getByRole('button', { name: 'Открыть настройки ассистента', exact: true }).click(); await sleep(400)
 // OpenRouter, Anthropic, OpenAI, Yandex and DeepSeek have a logo; Cloud.ru has none, and Google and Kimi are hidden until asked for.
 ok('the assistant step lists the providers, each with a logo where there is one', await dialog.locator('[data-kit=choice-card] b svg').count() === 5)

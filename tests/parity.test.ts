@@ -189,7 +189,7 @@ const ROUTE_TOOL: Record<string, string> = {
   'GET chronicle': 'list_chronicle', 'GET chronicle/switches': 'list_chronicle', 'GET chronicle/:key/shape': 'list_chronicle',
   'GET me': 'get_overview', 'GET graph': 'get_person', 'GET pages/:id': 'get_page', 'GET persons/:id/pages': 'list_pages',
   'GET persons/:id/stories': 'GAP',
-  'GET persons/:id/history': 'GAP', 'GET repositories': 'list_archives', 'GET views': 'list_views', 'GET persons/:id/avatar': 'GAP', 'GET stories/:id/audio': 'GAP',
+  'GET persons/:id/history': 'GAP', 'GET repositories': 'list_archives', 'GET views': 'list_views', 'GET persons/:id/avatar': 'GAP', 'GET avatars': 'GAP', 'GET stories/:id/audio': 'GAP',
 }
 /** The same, for what only a signed-in person may call: either a tool exists, or the reason it must not. */
 const HUMAN_TOOL: Record<string, string> = {
@@ -215,6 +215,7 @@ const UI_ONLY: [RegExp, string][] = [
   [/^(persons\/:id\/contacts)/, 'how to reach a living relative: private, for editors’ eyes only'],
   [/^(presence|link-address|me$)/, 'what is on a person’s own screen'],
   [/^me\/assistant-shown$/, 'whether this person\u2019s screen has the AI assistant button and chat: a personal interface preference, not something an agent sets (agents are not affected by it)'],
+  [/^chart-look$/, 'how the chart looks is chosen by eye, in a window that shows each choice on the family itself before it is everyone’s: nothing an agent could judge'],
   [/^me\/date-format$/, 'how this person reads dates on their own screen: a personal display preference, never an agent’s to set; the archive-wide default is update_settings (owner, asked first)'],
   [/^demo\/ai$/, 'the public demo’s message counter, shown in the assistant panel'],
   [/^(stories|proposals\/:id\/ops)/, 'a story is a recording: it goes through a link or the app and waits for review (see create_story)'],
@@ -254,7 +255,7 @@ describe('every operation and route has a tool, or a reason', () => {
 
   it('what cannot be reached from MCP is the same short list the docs name', () => {
     expect(Object.keys(OP_ALLOWLIST).concat(Object.keys(ASSISTANT_ONLY_OPS)).sort()).toEqual(['create_story', 'rollback_to'])
-    expect(Object.entries(ROUTE_TOOL).filter(([, v]) => v === 'GAP').map(([k]) => k).sort()).toEqual(['GET persons/:id/avatar', 'GET persons/:id/history', 'GET persons/:id/stories', 'GET stories/:id/audio'])
+    expect(Object.entries(ROUTE_TOOL).filter(([, v]) => v === 'GAP').map(([k]) => k).sort()).toEqual(['GET avatars', 'GET persons/:id/avatar', 'GET persons/:id/history', 'GET persons/:id/stories', 'GET stories/:id/audio'])
   })
 })
 

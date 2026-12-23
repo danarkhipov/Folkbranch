@@ -6,7 +6,7 @@
 // writer and nothing for a reader; a paragraph's marks (not checked, source) are in its menu, not in a bar at the foot; the title
 // is the biggest thing on the page and is never underlined. Laptop, 914 and a phone; English, Russian, German.
 import { readFileSync } from 'node:fs'
-import { browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
+import { showPageList, browser, finish, ok, open, O, COOKIE, shot, sleep, SIZES } from './lib.mjs'
 
 const api = async (path, json, method) => {
   const r = await fetch(`${O}/api/v1/${path}`, { method: method ?? (json ? 'POST' : 'GET'), headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -37,7 +37,8 @@ const long = await api('pages', { personId: host, title: 'Long one', markdown: A
 const trash = await api('pages', { personId: host, title: 'Trash me', icon: '✉️' })
 
 const br = await browser()
-const panelOf = (page) => page.locator('aside.panel')
+// On a phone the list of pages is a sheet over the card, outside its box.
+const panelOf = (page) => page.locator('aside.panel, [data-pages-sheet]')
 const openTab = async (page, id, lang = 'en') => {
   await page.goto(`${O}/?p=${id}`)
   await panelOf(page).getByRole('tab', { name: new RegExp(`^${tr(lang, 'Biography')}$`) }).click({ timeout: 60000 })
@@ -51,7 +52,7 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
 const openPage = async (page, name) => {
   const panel = panelOf(page)
   const tree = panel.getByRole('tree')
-  if (!(await tree.isVisible())) { await panel.getByRole('button', { name: 'All pages', exact: true }).click(); await sleep(500) }
+  if (!(await tree.isVisible())) { await showPageList(page); await sleep(500) }
   await row(tree, name).click()
   await panel.locator('[data-page-title], .page-read').first().waitFor()
   await panel.locator('.bn-editor').first().waitFor()
@@ -60,7 +61,8 @@ const openPage = async (page, name) => {
 }
 
 // ---- A first page opens clean; a nested one has its path ------------------------------------------------------------
-for (const [name, size] of [['laptop', SIZES['desktop-1440']], ['phone', SIZES['phone-390']]]) {
+// A narrow card; a phone has one line for all of this instead (phone-card.mjs).
+for (const [name, size] of [['laptop', SIZES['desktop-1440']], ['narrow', { width: 660, height: 900 }]]) {
   const { page, ctx, errors } = await open(br, size)
   const panel = panelOf(page)
   await openTab(page, single)
@@ -94,13 +96,13 @@ for (const [name, size] of [['laptop', SIZES['desktop-1440']], ['phone', SIZES['
   await t.focus()
   const focused = await look()
   ok('title: no underline at rest or while typing', rest.line === 'none' && rest.border === '0px' && focused.line === 'none' && focused.border === '0px', JSON.stringify({ rest, focused }))
-  ok('title: typing is shown by the one focus ring and no box', focused.shadow === 'none' && focused.outline === '2px solid' && focused.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(focused))
+  ok('title: the focused title has no frame', focused.shadow === 'none' && focused.outline === 'none' && focused.bg === 'rgba(0, 0, 0, 0)', JSON.stringify(focused))
   await shot(page, 'pages-ux-title-focus')
   await ctx.close()
 }
 
 // ---- Under the title, and nothing under the text -------------------------------------------------------------------
-for (const [name, size] of [['laptop', SIZES['desktop-1440']], ['914', { width: 914, height: 900 }], ['phone', SIZES['phone-390']]]) {
+for (const [name, size] of [['laptop', SIZES['desktop-1440']], ['914', { width: 914, height: 900 }], ['narrow', { width: 660, height: 900 }]]) {
   const { page, ctx } = await open(br, size)
   const panel = panelOf(page)
   await openTab(page, host)
@@ -116,8 +118,8 @@ for (const [name, size] of [['laptop', SIZES['desktop-1440']], ['914', { width: 
   // Every other page of the person is inside the main page, so the row holds all of them: Home, the one in the text, Loose kid, Long one, Trash me.
   ok(`${name}: they are chips side by side (in rows), not a column`, chips.length === 5 && Math.abs(chips[0] - chips[1]) < 2 && new Set(chips.map((c) => Math.round(c))).size < chips.length, chips.join(','))
   ok(`${name}: the one the text carries is marked, and comes after the ones it does not`, !(await sub.locator('[data-subpage]').first().innerText()).includes('In the text kid') && (await sub.locator('[data-subpage]').last().innerText()).includes('In the text kid') && (await sub.locator('[data-subpage] svg[aria-label]').count()) === 1)
-  ok(`${name}: one + chip adds a page inside`, (await sub.getByRole('button', { name: 'Add a page inside' }).count()) === 1)
-  ok(`${name}: no "add a page inside" and no list of pages in the page body`, (await panel.locator('[data-page-column] button[aria-label="Add a page inside"]').count()) === 1 && (await panel.getByRole('region', { name: 'Pages inside this one' }).count()) === 1)
+  ok(`${name}: one named button adds a page inside`, (await sub.getByRole('button', { name: 'New subpage', exact: true }).count()) === 1)
+  ok(`${name}: no second "add a page inside" and no list of pages in the page body`, (await panel.locator('[data-page-column] [data-add-subpage], [data-page-column] button[aria-label="Add a page inside"]').count()) === 1 && (await panel.getByRole('region', { name: 'Pages inside this one' }).count()) === 1)
   ok(`${name}: the next-page bar is pinned to the foot of the page area`, geo.bar && Math.abs(geo.bar.bottom - geo.area.bottom) <= 1.5 && geo.bar.height <= 46, JSON.stringify({ bar: geo.bar, area: geo.area.bottom }))
   const toggle = sub.getByRole('button', { name: /Pages inside this one/ })
   ok(`${name}: the row is open while a page is not in the text`, (await toggle.getAttribute('aria-expanded')) === 'true')
@@ -233,7 +235,7 @@ for (const [name, size, lang] of [['914 en', { width: 914, height: 900 }, 'en'],
   const { page, ctx, errors } = await open(br, size, { lang })
   const panel = panelOf(page)
   await openTab(page, host, lang)
-  if (!(await panel.getByRole('tree').isVisible())) { await panel.getByRole('button', { name: tr(lang, 'All pages'), exact: true }).click(); await sleep(500) }
+  if (!(await panel.getByRole('tree').isVisible())) { await showPageList(page); await sleep(500) }
   const tree = panel.getByRole('tree')
   const more = row(tree, 'Long one').getByRole('button', { name: tr(lang, 'More') })
   await row(tree, 'Long one').hover()
@@ -243,7 +245,12 @@ for (const [name, size, lang] of [['914 en', { width: 914, height: 900 }, 'en'],
   const cut = await menu.locator('button span').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || getComputedStyle(el).textOverflow === 'ellipsis').map((el) => el.textContent))
   ok(`${name}: no menu line is cut`, cut.length === 0, cut.join(' | '))
   const mb = await menu.boundingBox()
-  ok(`${name}: the menu stays inside the window`, mb.x >= 0 && mb.x + mb.width <= size.width + 1, JSON.stringify(mb))
+  ok(`${name}: the menu stays inside the window`, mb.x >= 0 && mb.x + mb.width <= size.width + 1 && mb.y >= -1 && mb.y + mb.height <= size.height + 1, JSON.stringify(mb))
+  // The last row by position: on a wide screen its name also holds the shortcut ("Delete Del").
+  const lastAction = menu.locator('[data-kit="menu-item"]').filter({ hasText: tr(lang, 'Delete') }).last()
+  await lastAction.scrollIntoViewIfNeeded()
+  const lastBox = await lastAction.boundingBox()
+  ok(`${name}: the last menu action can be reached`, lastBox && lastBox.y >= 0 && lastBox.y + lastBox.height <= size.height + 1, JSON.stringify(lastBox))
   await shot(page, `pages-ux-menu-${name.replace(' ', '-')}`)
   await menu.getByRole('button', { name: tr(lang, 'Move to another page…') }).click()
   const find = menu.getByRole('searchbox', { name: tr(lang, 'Find a page') })
@@ -342,27 +349,27 @@ for (const [name, size, lang] of [['914 en', { width: 914, height: 900 }, 'en'],
   await para.hover()
   await panel.locator('.bn-side-menu [draggable=true]').first().click()
   const bm = page.locator('.bn-drag-handle-menu')
-  await bm.getByText('Mark as unverified').waitFor({ timeout: 5000 }).catch(() => {})
-  ok('marks: the paragraph menu has "Mark as unverified" and "Add source…"', (await bm.getByText('Mark as unverified').count()) === 1 && (await bm.getByText('Add source…').count()) === 1)
+  await bm.getByText('Unverified', { exact: true }).waitFor({ timeout: 5000 }).catch(() => {})
+  ok('marks: the paragraph menu has Unverified and Source', (await bm.getByText('Unverified', { exact: true }).count()) === 1 && (await bm.getByText('Source…', { exact: true }).count()) === 1)
   await shot(page, 'pages-ux-block-menu')
-  await bm.getByText('Mark as unverified').click()
+  await bm.getByText('Unverified', { exact: true }).click()
   await sleep(2500)
   ok('marks: marking shows the sign in the paragraph', (await panel.locator('.mark-chip.unverified').count()) === 2)
   await para.hover()
   await panel.locator('.bn-side-menu [draggable=true]').first().click()
-  await bm.getByText('Mark as unverified').click()
+  await bm.getByText('Unverified', { exact: true }).click()
   await sleep(2500)
   ok('marks: choosing it again takes it off', (await panel.locator('.mark-chip.unverified').count()) === 1)
   await para.hover()
   await panel.locator('.bn-side-menu [draggable=true]').first().click()
-  await bm.getByText('Add source…').click()
+  await bm.getByText('Source…', { exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Parish book' }).click()
   await sleep(2500)
   ok('marks: a source is added to the paragraph', (await panel.locator('[data-citation]').count()) === 2)
   await para.hover()
   await panel.locator('.bn-side-menu [draggable=true]').first().click()
   await bm.getByText('Remove source').waitFor({ timeout: 5000 }).catch(() => {})
-  ok('marks: with a source, the menu says Edit and Remove', (await bm.getByText('Edit source…').count()) === 1 && (await bm.getByText('Remove source').count()) === 1)
+  ok('marks: with a source, the menu lets you edit and remove it', (await bm.getByText('Source…', { exact: true }).count()) === 1 && (await bm.getByText('Remove source').count()) === 1)
   await bm.getByText('Remove source').click()
   await sleep(2500)
   ok('marks: the source can be taken off', (await panel.locator('[data-citation]').count()) === 1)
@@ -376,19 +383,26 @@ for (const [name, size, lang] of [['914 en', { width: 914, height: 900 }, 'en'],
   // Take the typed characters back (Escape could close the whole card once the menu has closed itself on no match).
   for (let i = 0; i < ' /unver'.length; i++) await page.keyboard.press('Backspace')
   await sleep(2500)
-  // The bar over a selected text has them too.
+  // Both paragraph marks live in the overflow menu.
   await para.dblclick()
   const bar = page.locator('.bn-formatting-toolbar')
   await bar.waitFor({ timeout: 5000 })
-  ok('marks: the bar over selected text has "Mark as unverified" and "Add source…"', (await bar.locator('[data-paragraph-mark=unverified]').count()) === 1 && (await bar.locator('[data-paragraph-mark=source]').count()) === 1)
+  // The bar is wider than the card: a button past its edge cannot be pressed with a mouse (a test's click scrolls the card
+  // to it, which a person cannot, and then the bar moves under the pointer).
+  const past = await bar.evaluate((el) => { const card = el.closest('aside.panel').getBoundingClientRect(); return [...el.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.left < card.left - 1 || r.right > Math.min(card.right, innerWidth) + 1 }).map((b) => b.getAttribute('aria-label') ?? b.textContent) })
+  ok('marks: every button of that bar stands inside the card', past.length === 0, past.join(' | '))
   await shot(page, 'pages-ux-selection-bar')
-  await bar.locator('[data-paragraph-mark=unverified]').click()
+  await bar.locator('[data-editor-more]').click()
+  await page.locator('.editor-more [data-block-action=unverified]').click()
   await sleep(2500)
   ok('marks: the bar toggles it: the sign is in the paragraph', (await panel.locator('.mark-chip.unverified').count()) === 2)
+  ok('marks: and the card did not slide sideways', (await panel.evaluate((el) => el.scrollLeft)) === 0)
   await para.dblclick()
   await bar.waitFor({ timeout: 5000 })
-  ok('marks: and the bar shows it checked', (await bar.locator('[data-paragraph-mark=unverified]').getAttribute('data-selected')) === 'true')
-  await bar.locator('[data-paragraph-mark=unverified]').click()
+  await bar.locator('[data-editor-more]').click()
+  const markItem = page.locator('.editor-more [data-block-action=unverified]')
+  ok('marks: and the menu shows it checked', await markItem.getAttribute('aria-checked') === 'true')
+  await markItem.click()
   await sleep(2500)
   ok('marks: choosing it again takes it off', (await panel.locator('.mark-chip.unverified').count()) === 1)
   await shot(page, 'pages-ux-in-text')
@@ -416,7 +430,7 @@ for (const [name, size, lang] of [['914 en', { width: 914, height: 900 }, 'en'],
   const panel = panelOf(page)
   await openPage(page, 'Biography')
   ok('reader: the title is read, with the icon', (await panel.locator('[data-page-head]').innerText()).includes('Biography') && (await panel.locator('[data-page-title]').count()) === 0)
-  ok('reader: no page menu, no icon picker, no + chip', (await panel.locator('[data-page-menu], [data-page-icon]').count()) === 0 && (await panel.getByRole('button', { name: 'Add a page inside' }).count()) === 0)
+  ok('reader: no page menu, no icon picker, no + chip', (await panel.locator('[data-page-menu], [data-page-icon]').count()) === 0 && (await panel.locator('[data-add-subpage]').count()) === 0)
   ok('reader: the pages inside are there to open', (await panel.locator('[data-subpages] [data-subpage]').count()) >= 1)
   ok('reader: a page that is gone leaves nothing', (await panel.getByText('Page not found').count()) === 0)
   ok('reader: the marks are seen, with no menu to change them', (await panel.locator('.mark-chip.unverified').count()) === 1 && (await panel.locator('.bn-side-menu').count()) === 0)

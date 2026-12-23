@@ -62,7 +62,7 @@ describe('a relationship line in the details', () => {
     expect(d).toEqual([{ label: 'Направление', before: null, after: 'В обе стороны' }, { label: 'Годы', before: null, after: expect.stringContaining('1917') }, { label: 'Заметка', before: null, after: 'Спорили о наследстве мастерской' }])
     const forward = changeDetails([tie(null, { aId: 'a', bId: 'b', kind: 'conflict', direction: 'forward' })], names)
     expect(forward).toEqual([{ label: 'Направление', before: null, after: 'От: Анна, к: Борис' }])
-    expect(JSON.stringify([d, forward])).not.toMatch(/[→↔]/)
+    expect(JSON.stringify([d, forward])).not.toMatch(/[→↔]/u)
   })
 
   it('shows a changed line as the field before and after', () => {
@@ -93,4 +93,34 @@ describe('what an entry was about, for its icon', () => {
     expect(changeKind([{ table: 'something new', id: 'x', before: null, after: {} }])).toBe('other')
     expect(changeKind([])).toBe('other')
   })
+})
+
+describe('page edits', () => {
+  const content = (...lines: string[]) => JSON.stringify(lines.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })))
+  const details = (before: object, after: object) => changeDetails([{ table: 'pages', id: 'page', before: { ...before }, after: { ...after } }])
+
+  it('shows the edited paragraph without its unchanged neighbours', () => {
+    expect(details({ content: content('Начало', 'Жил в Туле', 'Конец') }, { content: content('Начало', 'Жил в Москве', 'Конец') }))
+      .toEqual([{ label: 'Изменён абзац', before: 'Жил в Туле', after: 'Жил в Москве', prose: true }])
+  })
+
+  it('distinguishes an insertion from a missing previous snapshot', () => {
+    const after = { content: content('Первый', 'Второй') }
+    expect(details({ content: content('Второй') }, after)).toEqual([{ label: 'Добавлен абзац', before: null, after: 'Первый', prose: true }])
+    expect(details({}, after)).toEqual([{ label: 'текст', before: null, after: 'Первый\nВторой', prose: true }])
+    expect(details({}, { content: 'invalid' })).toEqual([])
+    expect(readableSummary('Анна: «Биография»', [], names)).toBe('Анна: «Биография»')
+  })
+})
+
+it('keeps the changed fields of stories, photographs and marriages separate from other stored metadata', () => {
+  expect(changeDetails([
+    { table: 'stories', id: 's', before: { body: 'Село', createdBy: 'x' }, after: { body: 'Город', createdBy: 'y' } },
+    { table: 'media', id: 'm', before: { caption: 'Лето' }, after: { caption: 'Осень' } },
+    { table: 'unions', id: 'u', before: { startDate: '1910' }, after: { startDate: '1911' } },
+  ])).toEqual([
+    { label: 'текст', before: 'Село', after: 'Город', prose: true },
+    { label: 'Подпись', before: 'Лето', after: 'Осень', prose: true },
+    { label: 'Начальная дата', before: '1910', after: '1911', prose: false },
+  ])
 })

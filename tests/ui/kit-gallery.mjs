@@ -174,7 +174,9 @@ for (const size of SIZES) {
   await page.locator('[data-gallery-reopen]').click()
 
   // Menu: opens from its trigger, items lead with the action's icon, Escape closes it and gives focus back.
-  await page.locator('[data-gallery-menu]').click()
+  const trigger = page.locator('[data-gallery-menu]')
+  if (phone) await trigger.tap()
+  else await trigger.click()
   const menu = page.locator('[data-kit=menu]')
   await menu.waitFor()
   await sleep(400) // the menu zooms in from 95 %: measure it when it has arrived
@@ -182,6 +184,8 @@ for (const size of SIZES) {
   ok(`${L}: the menu has ${items.length} named items with their action's icon`, items.length === 4 && items.every((i) => i.name && i.icon), JSON.stringify(items))
   ok(`${L}: menu items are ${phone ? 44 : 36} px tall`, items.every((i) => i.h >= (phone ? 44 : 36)), items.map((i) => i.h).join(','))
   await page.keyboard.press('Escape')
+  // The focus goes back a moment after the menu is gone.
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('data-gallery-menu'), null, { timeout: 2000 }).catch(() => {})
   ok(`${L}: Escape closes the menu and focus goes back to its button`, (await menu.count()) === 0 && await page.evaluate(() => document.activeElement?.hasAttribute('data-gallery-menu')))
 
   // ConfirmDialog: an alertdialog; Escape answers no.

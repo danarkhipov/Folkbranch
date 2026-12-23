@@ -17,7 +17,7 @@ export async function boot(name, port, img, { args = '', people = 1000, volume =
   try { sh(`docker volume rm ${name}-data`) } catch {}
   const B = pub ?? `http://localhost:${port}`
   docker('run', '-d', '--name', name, '-p', `127.0.0.1:${port}:3000`, ...(volume ? ['-v', `${name}-data:/data`] : []),
-    '-e', `BETTER_AUTH_URL=${B}`, '-e', 'SETUP_TOKEN=audit', ...args.split(/\s+/).filter(Boolean), imageRef(img))
+    '-e', `BETTER_AUTH_URL=${B}`, '-e', 'SETUP_TOKEN=audit', '-e', 'FOLKBRANCH_TELEMETRY=off', ...args.split(/\s+/).filter(Boolean), imageRef(img))
   await waitUp(B)
   const r = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Аудит', language: 'ru', demo: false, code: 'audit' }) })
   const cookie = r.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')

@@ -34,8 +34,10 @@ export function nameScore(hay: string[], query: string): number {
   return score
 }
 
-/** The people whose names fit the query, the best fit first, the rest in the order given. */
+/** The people whose names fit the query, the best fit first, then the ones it is the own name of, the rest in the order given. */
 export function findByName<T extends NameParts>(people: T[], query: string): T[] {
-  const scored = people.map((p, i) => ({ p, i, s: nameScore(nameWords(p), query) })).filter((x) => x.s > 0)
-  return scored.sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.p)
+  // Among equals, the one whose own name begins so stands before one found by a patronymic or a maiden name: "Iva" is Ivan first, then Ivanovna.
+  const own = (p: T) => nameScore(words(`${p.givenName} ${p.surname}`), query)
+  const scored = people.map((p, i) => ({ p, i, s: nameScore(nameWords(p), query) })).filter((x) => x.s > 0).map((x) => ({ ...x, own: own(x.p) }))
+  return scored.sort((a, b) => b.s - a.s || b.own - a.own || a.i - b.i).map((x) => x.p)
 }

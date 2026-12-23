@@ -8,6 +8,7 @@ import { DATA_DIR, getDb } from '../db'
 import { Actor, requireRole } from './core'
 import { refuseInDemo } from '../demo-mode'
 import { writeOut } from '../live'
+import { markError } from '../stats-marks'
 
 const DAY = 24 * 3600 * 1000
 export const KEEP = 7
@@ -45,6 +46,7 @@ export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
     problem = null
   } catch (e) {
     problem = 'failed'
+    markError('backup')
     await fs.rm(target, { recursive: true, force: true })
     throw e
   }

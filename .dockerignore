@@ -10,6 +10,12 @@ data
 *.ged
 docs
 tests
+# The chart geometry scripts import these during TypeScript checking.
+!tests/chart-lines-fixtures.ts
+!tests/chart-lines-metrics.ts
+!tests/layout-metrics.ts
+!tests/layout-quality.ts
+!tests/fixtures/demo-old-family.ts
 START_PROMPT.md
 .railway
 dist*

@@ -1,7 +1,8 @@
 // The logo in the main bar opens the About card, and the card is minimal: the name and version, a "Check for updates"
 // button that asks the website only when pressed (answers mocked here: latest, newer, failed, offline), and four links to
 // pages of the website that open in a new tab safely. Escape and a tap outside close it and give the focus back to the logo;
-// it stays inside the window from a phone at 320 px to a laptop. On a phone the logo is one of the bar's equal items.
+// it stays inside the window from a phone at 320 px to a laptop. A phone's bar has no logo: the card is the row "About Folkbranch"
+// of the More menu, two taps away (the bar itself is checked in tests/ui/phone-bar.mjs).
 import { readFileSync } from 'node:fs'
 import { browser, finish, ok, open, shot, SIZES, sleep } from './lib.mjs'
 
@@ -24,30 +25,21 @@ for (const [name, size] of Object.entries(widths)) {
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(800)
   ok(`${name}: nothing was asked of the website before the button was pressed`, asked.length === 0)
-  const logo = page.locator('nav.main-bar').getByRole('button', { name: 'About Folkbranch' })
-  ok(`${name}: the logo is a button with a name`, (await logo.count()) === 1 && (await logo.getAttribute('aria-expanded')) === 'false')
-  if (size.width <= 640) {
-    // A phone can report the full bar width after rotating. Labels must still stay hidden.
-    const labels = await page.locator('nav.main-bar').evaluate(nav => {
-      const mode = nav.className
-      nav.classList.remove('compact', 'no-name')
-      const items = [...nav.querySelectorAll('.nav-label')]
-      const hidden = items.length > 0 && items.every(item => item.getClientRects().length === 0)
-      nav.className = mode
-      return hidden
-    })
-    ok(`${name}: phones keep icon-only navigation even in full mode`, labels)
-    // One row of equal items: the logo is the same size as its neighbours, and nothing is stretched.
-    const boxes = await page.locator('nav.main-bar').evaluate((nav) => [...nav.querySelectorAll(':scope button:not(.show-bars), :scope .bar-rest button')].filter((b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).display !== 'none').map((b) => { const r = b.getBoundingClientRect(); return { l: b.getAttribute('aria-label'), x: r.x, w: r.width, h: r.height } }))
-    const widthsSet = boxes.map((b) => Math.round(b.w))
-    ok(`${name}: the bar's items are equal in width and 44 px tall, the logo first`, boxes.length >= 3 && boxes[0].l === 'About Folkbranch' && Math.max(...widthsSet) - Math.min(...widthsSet) <= 1 && boxes.every((b) => b.h >= 43 && b.h <= 45), JSON.stringify(boxes))
-    // The save status is a slot of the row too (not a button): the items, status included, have equal widths and no gaps.
-    const slots = await page.locator('nav.main-bar').evaluate((nav) => [...nav.querySelectorAll(':scope button:not(.show-bars), :scope .bar-rest button, :scope .sync-slot:has(.sync-ind)')].filter((b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).display !== 'none').map((b) => { const r = b.getBoundingClientRect(); return { x: r.x, w: r.width } }).sort((a, b) => a.x - b.x))
-    const gaps = slots.slice(1).map((b, i) => Math.round(b.x - (slots[i].x + slots[i].w)))
-    ok(`${name}: with even spacing`, Math.max(...gaps) - Math.min(...gaps) <= 1 && Math.max(...slots.map((b) => Math.round(b.w))) - Math.min(...slots.map((b) => Math.round(b.w))) <= 1, JSON.stringify({ gaps, widths: slots.map((b) => Math.round(b.w)) }))
+  const phone = size.width <= 640
+  const moreButton = page.locator('nav.main-bar').getByRole('button', { name: 'More', exact: true })
+  const logo = phone ? page.locator('[data-slot=popover-content].mobile-actions').getByRole('button', { name: 'About Folkbranch' }) : page.locator('nav.main-bar').getByRole('button', { name: 'About Folkbranch' })
+  /** The way to the card: the logo itself, or on a phone More and then its row. */
+  const reach = async () => { if (phone && !(await logo.count())) { await moreButton.click(); await sleep(500) } await logo.click() }
+  if (phone) {
+    ok(`${name}: a phone's bar has no logo, and the card is a row of More`, (await page.locator('nav.main-bar .bar-logo').count()) === 0 && (await page.locator('nav.main-bar').getByRole('button', { name: 'About Folkbranch' }).count()) === 0)
+    await moreButton.click(); await sleep(500)
+    ok(`${name}: the row is there, named, closed`, (await logo.count()) === 1 && (await logo.getAttribute('aria-expanded')) === 'false')
+    await page.keyboard.press('Escape'); await sleep(400)
+  } else {
+    ok(`${name}: the logo is a button with a name`, (await logo.count()) === 1 && (await logo.getAttribute('aria-expanded')) === 'false')
   }
   await shot(page, `about-bar-${name}`)
-  await logo.click()
+  await reach()
   const card = page.locator('.about-popover')
   await card.waitFor({ timeout: 10000 })
   await sleep(300)
@@ -101,8 +93,8 @@ for (const [name, size] of Object.entries(widths)) {
 
   await page.keyboard.press('Escape')
   await sleep(300)
-  ok(`${name}: Escape closes it and the logo has the focus`, (await card.count()) === 0 && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'About Folkbranch')
-  await logo.click()
+  ok(`${name}: Escape closes it and the ${phone ? 'row' : 'logo'} has the focus`, (await card.count()) === 0 && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'About Folkbranch')
+  await reach()
   await card.waitFor()
   ok(`${name}: opened again, the last result is gone`, (await card.locator('[data-about-update]').innerText()) === '')
   const cb = await card.boundingBox()

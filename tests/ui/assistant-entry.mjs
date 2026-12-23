@@ -22,13 +22,21 @@ for (const size of [{ width: 390, height: 844 }, { width: 914, height: 992 }, { 
   })
   const a = await read()
   ok(`${L} it wears the accent: a gradient rim, light text`, a.color === 'rgb(255, 253, 248)' && a.rim.includes('gradient'), `${a.color} ${a.rim.slice(0, 60)}`)
-  ok(`${L} a spark with the AI label on larger screens`, (phone ? !a.text : a.text === 'AI') && a.spark, JSON.stringify(a.text))
+  ok(`${L} a spark with the AI label (a phone's bar too: it is the main button there)`, a.text === 'AI' && a.spark, JSON.stringify(a.text))
   ok(`${L} it keeps its name and hint`, a.label === 'AI assistant' && a.hint.length > 10, `${a.label}`)
   ok(`${L} a finger-sized target`, a.h >= 44 && a.w >= 44, `${a.w}x${a.h}`)
+  const alignment = await entry.evaluate((el) => {
+    const other = el.parentElement?.querySelector('.view-bar')
+    if (!other || !other.getClientRects().length || getComputedStyle(other).display === 'none') return null
+    const a = el.getBoundingClientRect(), b = other.getBoundingClientRect()
+    return { top: Math.abs(a.top - b.top), bottom: Math.abs(a.bottom - b.bottom) }
+  })
+  if (alignment) ok(`${L} the AI button matches the chart toolbar height`, alignment.top <= 1 && alignment.bottom <= 1, JSON.stringify(alignment))
   ok(`${L} it is on the screen and overlaps no bar`, a.inside && a.rival.length === 0, JSON.stringify({ at: [a.x, a.y], rival: a.rival }))
   ok(`${L} idle, a slow sheen runs`, a.anim === 'ai-sheen', a.anim)
   const rowBox = () => page.locator(row).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10) })
-  const kids = () => page.locator(row + ' > *').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10) }))
+  // Only what is drawn: the row's fold button ("Chart view") stands hidden while the chart's tools fit beside this one.
+  const kids = () => page.locator(row + ' > *').evaluateAll((els) => els.filter((el) => el.getClientRects().length).map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10) }))
   const rowBefore = await rowBox(), kidsBefore = await kids()
   await shot(page, `assistant-entry-closed-${L}`)
   await entry.click(); await sleep(900)
@@ -64,7 +72,9 @@ for (const size of [{ width: 390, height: 844 }, { width: 914, height: 992 }, { 
   ok(`${L} the panel opened`, (await page.locator('.assistant, [data-assistant]').count()) > 0 || (await page.getByRole('heading').filter({ hasText: /assistant/i }).count()) > 0)
   await shot(page, `assistant-entry-open-${L}`)
   // The shortcut still opens and closes it, and the button follows.
-  if (!phone) await page.locator('body').click({ position: { x: 3, y: 3 } }).catch(() => {})
+  // Clicking outside dismisses the tablet sheet before the shortcut can reach it.
+  await page.locator('aside.assistant header [data-kit=close-button]').focus()
+  ok(`${L} the chat is open before Ctrl+J`, (await read()).expanded === 'true')
   await page.keyboard.press('Control+j'); await sleep(500)
   ok(`${L} Ctrl+J closes it, the button follows`, (await read()).expanded === 'false')
   await page.keyboard.press('Control+j'); await sleep(500)

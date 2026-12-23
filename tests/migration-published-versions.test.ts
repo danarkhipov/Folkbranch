@@ -18,12 +18,9 @@ const folder = path.resolve('drizzle')
 const fresh = (f: Fixture) => { const d = dataFolderFor(f); made.push(d); return d }
 /** The fixture's own rows, before the current code has touched them. */
 const before = (f: Fixture) => {
-  const file = path.join(os.tmpdir(), `before-${f.tag}-${f.size}-${process.pid}.db`)
-  fs.writeFileSync(file, f.db)
-  const db = new Database(file, { readonly: true })
+  const db = new Database(path.join(fresh(f), 'family.db'), { readonly: true })
   const out = { c: canonicalPages(db), tables: Object.fromEntries(['persons', 'parent_child', 'unions', 'pages', 'media', 'stories', 'story_people', 'history'].map((t) => [t, scalar<number | null>(db, `select case when exists (select 1 from sqlite_master where name = '${t}') then 1 end`) ? scalar<number>(db, `select count(*) from ${t}`) : null])) }
   db.close()
-  fs.rmSync(file, { force: true })
   return out
 }
 const validIcon = (v: string) => /^lucide:[a-z0-9-]+$/.test(v) && lucideName(v.slice(7)) !== undefined

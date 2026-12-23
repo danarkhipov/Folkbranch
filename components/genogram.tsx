@@ -4,13 +4,14 @@
 // are shown as their editor typed them. Writes go through the card's own save, so they merge and land in history.
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, CircleHelp, EyeOff, Lock, Pencil, Search, Spline } from 'lucide-react'
+import { Check, CircleHelp, EyeOff, Lock, Pencil, Spline } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { api, useApp } from '@/lib/client'
-import { catalogueCategory, colorOf, hiddenByDefault, MARKER_CATEGORIES, markerYears, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
+import { statsSeen } from '@/lib/stats-seen'
+import { catalogueCategory, colorOf, editorsOnlyCategory, hiddenByDefault, MARKER_CATEGORIES, markerYears, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
 import { listWriter } from '@/lib/list-writes'
 import { cn } from '@/lib/utils'
 import { MARKER_TIE_HINT } from '@/lib/tie-edit'
@@ -27,6 +28,8 @@ import { focusMarker, useRowChartFocus } from '@/lib/chart-focus'
 import { EmptyAdd, GenoHeading, yearsWithDoubt } from './genogram-parts'
 import { Button } from '@/components/ui/button'
 import { CheckRow, CheckMark } from '@/components/ui/checkbox'
+import { PickerGroup, PickerList, PickerRow } from './ui/picker-list'
+import { matchPeople } from '@/lib/person-search'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton, ActionIcon } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
@@ -35,8 +38,8 @@ import { useMarkerKinds, useMarkerWords } from './use-marker-kinds'
 
 /** Who a marker is shown to, in a word for the card: what editors chose, or what the kind says. */
 function readersSee(m: Marker, kind: MarkerKind | undefined, living: boolean) {
+  if (kind?.editorsOnly || m.visibility === 'editors') return false
   if (m.visibility === 'readers') return true
-  if (m.visibility === 'editors') return false
   return !hiddenByDefault(kind, living)
 }
 
@@ -94,6 +97,7 @@ export function GenogramTab({ person, save }: { person: Person; save: (patch: Pa
   const { t, canEdit, confirm } = useApp()
   const words = useMarkerWords()
   const [picking, setPicking] = useState(false)
+  useEffect(() => statsSeen({ used: 'genogram' }), [])
   const list = useMemo(() => person.markers ?? [], [person.markers])
   // As the card's facts: each change builds on the list as last written, and the server merges what others did.
   const [writer] = useState(() => listWriter({ markers: list }, save))
@@ -217,7 +221,7 @@ function MarkerDetails({ marker, kind, person, onChange, onClose, onRemove }: { 
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-3 pb-3">
         {kind && words.description(kind) && <p className="text-xs leading-snug text-ink-soft">{words.description(kind)}</p>}
         {canEdit
-          ? <MarkerDetailFields start={yearOf(person.birthDate || String(person.birthYear ?? '')) ?? undefined} value={m} set={set} commit={commit} hintId={hintId} byDefault={byDefault} hiddenNote={t('Readers and people with a view link do not see this marker.')} />
+          ? <MarkerDetailFields start={yearOf(person.birthDate || String(person.birthYear ?? '')) ?? undefined} value={m} set={set} commit={commit} hintId={hintId} byDefault={byDefault} editorsOnly={kind?.editorsOnly} hiddenNote={t('Readers and people with a view link do not see this marker.')} />
           : <MarkerDetailList value={m} />}
       </div>
       <div className="flex flex-none items-center gap-2 border-t border-border px-3 py-2">
@@ -233,7 +237,7 @@ function MarkerDetails({ marker, kind, person, onChange, onClose, onRemove }: { 
  * until the owner turns them on. A kind of the archive's own is made right here; the rest is in Settings → Genogram.
  */
 export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have: Marker[]; living: boolean; personId?: string; onAdd: (kinds: string[]) => void; onClose: () => void }) {
-  const { t, canEdit, commands } = useApp()
+  const { t, me, canEdit, commands } = useApp()
   const { kinds, identity } = useMarkerKinds()
   const words = useMarkerWords()
   const qc = useQueryClient()
@@ -243,10 +247,19 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
   const [failed, setFailed] = useState('')
   const [busy, setBusy] = useState(false)
   const on = new Set(have.map((m) => m.kind))
-  const q = query.trim().toLocaleLowerCase()
-  const offered = kinds.filter((k) => !k.hidden && (!k.optIn || identity) && (!q || [words.label(k), words.description(k), words.category(k.category)].some((s) => s.toLocaleLowerCase().includes(q))))
+  const matches = (k: MarkerKind) => matchPeople([{ search: [words.label(k), k.label, words.description(k), words.category(k.category)].join(' ') }], query).length > 0
+  const offered = kinds.filter((k) => !k.hidden && (!k.optIn || identity) && matches(k))
   const categories = [...MARKER_CATEGORIES.map((c) => c.id), ...new Set(kinds.filter((k) => !catalogueCategory(k.category)).map((k) => k.category))]
-  const groups = categories.map((c) => [c, offered.filter((k) => k.category === c)] as const).filter(([, list]) => list.length)
+  // The owner is told where a group that is switched off went: browsing, or searching for one of its markers.
+  const offOptIn = new Set(me.role === 'owner' && !identity ? kinds.filter((k) => k.optIn && matches(k)).map((k) => k.category) : [])
+  const groups = categories.map((c) => [c, offered.filter((k) => k.category === c)] as const).filter(([c, list]) => list.length || offOptIn.has(c))
+  const scroller = useRef<HTMLDivElement>(null)
+  // A new search starts at its first result, not where the longer list was left.
+  useEffect(() => { scroller.current?.closest('[cmdk-list]')?.scrollTo(0, 0) }, [query])
+  const jump = (category: string) => {
+    const box = scroller.current?.closest('[cmdk-list]'), section = box?.querySelector<HTMLElement>(`[data-group="${CSS.escape(category)}"]`)
+    if (box && section) box.scrollTop += section.getBoundingClientRect().top - box.getBoundingClientRect().top
+  }
   const toggle = (id: string) => setChosen((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
   const done = () => { if (chosen.length) onAdd(chosen); onClose() }
   const createOwn = async () => {
@@ -268,58 +281,51 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
   const pickCategory = (category: string) => { const c = catalogueCategory(category); setOwn((o) => o && { ...o, category, ...(c ? { color: c.color } : {}) }) }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="flex max-h-[calc(100dvh-32px)] max-w-lg flex-col gap-3 p-4 sm:max-w-lg">
+      <DialogContent className="flex max-h-[calc(var(--app-h)-32px)] max-w-lg flex-col gap-3 p-4 sm:max-w-lg">
         <div className="pr-10">
           <DialogTitle className="font-serif text-lg font-medium">{t('Markers')}</DialogTitle>
           <DialogDescription className="text-sm text-ink-soft">{t('Choose one or more. Markers with a lock are seen only by editors.')}</DialogDescription>
         </div>
-        <Input leading={<Search />} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Find a marker')} aria-label={t('Find a marker')} autoFocus />
-        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" role="group" aria-label={t('Markers')}>
-          {!groups.length && <EmptyState align="center" title={t('No marker fits. You can make your own below.')} />}
-          {groups.map(([category, list]) => (
-            <section key={category} className="mb-3">
-              <h3 className="sticky top-0 z-[1] bg-background py-1 text-xs font-medium uppercase tracking-wide text-ink-soft">{words.category(category)}</h3>
-              <ul className="flex flex-col">
-                {list.map((k) => {
-                  const already = on.has(k.id)
-                  const picked = chosen.includes(k.id)
-                  const locked = hiddenByDefault(k, living)
-                  const tie = personId && canEdit ? MARKER_TIE_HINT[k.id] : undefined
-                  return (
-                    <li key={k.id}>
-                      <CardRow as="div" density="md" selected={picked} disabled={already}>
-                        <CardRowMain
-                          role="checkbox"
-                          aria-checked={already || picked}
-                          disabled={already}
-                          onClick={() => toggle(k.id)}
-                          align="start"
-                          lead={<MarkerBadge kind={k} size={28} className="mt-0.5" />}
-                          title={<>{words.label(k)}{locked && <Lock size={12} className="ml-1 inline flex-none align-baseline text-ink-soft" aria-label={t('Seen only by editors')} />}</>}
-                          meta={(words.description(k) || already) ? <>
-                            {words.description(k) && <span className="block text-xs leading-snug text-ink-soft">{words.description(k)}</span>}
-                            {already && <span className="geno-already mt-0.5 flex items-center gap-1 text-xs text-ink-soft"><Check size={12} strokeWidth={2.5} className="flex-none" aria-hidden />{t('Already on the card')}</span>}
-                          </> : undefined}
-                          trail={/* Already on the card: the name stays readable; only the box shows it cannot be ticked again. */
-                            <CheckMark className="mt-1" checked={picked} muted={already} />}
-                        />
-                      </CardRow>
-                      {canEdit && !k.builtin && !own && <Button type="button" variant="link" size="sm" className="mb-1 ml-[46px] items-center gap-1 text-left" onClick={() => setOwn({ id: k.id, label: k.label, description: k.description, hidden: k.hidden, category: k.category, sensitive: k.sensitive, color: k.color, icon: k.iconName, image: isImageIcon(k.icon) ? k.icon : null })}><Pencil size={12} aria-hidden /> {t('Edit this marker')}</Button>}
-                      {/* A role that is really about one other person may be better as a line to them. */}
-                      {tie && personId && <Button type="button" variant="link" size="sm" className="mb-1 ml-[46px] text-left" onClick={() => { onClose(); openTieEditor({ a: personId, kind: tie }) }}>{t('Towards someone in particular? Add a relationship.')}</Button>}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
+        <PickerList query={query} onQuery={setQuery} placeholder={t('Find a marker')} className="max-h-none"
+          toolbar={<Select className="w-40 max-sm:w-32" size="sm" aria-label={t('Go to a group')} placeholder={t('Go to a group')} value="" onChange={jump} options={groups.map(([c]) => ({ value: c, label: words.category(c) }))} />}>
+          <div ref={scroller} onKeyDown={(e) => e.stopPropagation()}>
+            {!groups.length && <EmptyState align="center" title={t('No marker fits. You can make your own below.')} />}
+            {groups.map(([category, list]) => (
+              <PickerGroup key={category} id={category} title={words.category(category)}>
+                {offOptIn.has(category) && <Button type="button" variant="link" size="sm" className="mb-1 text-left" onClick={() => { onClose(); commands.settings('genogram') }}>{t('Sexuality and gender markers are off. Turn them on in Settings → Genogram.')}</Button>}
+                <ul className="flex flex-col">
+                  {list.map((k) => {
+                    const already = on.has(k.id)
+                    const picked = chosen.includes(k.id)
+                    const locked = hiddenByDefault(k, living)
+                    const tie = personId && canEdit ? MARKER_TIE_HINT[k.id] : undefined
+                    return (
+                      <li key={k.id}>
+                        <PickerRow value={k.id} disabled={already} onSelect={() => toggle(k.id)} aria-checked={already || picked} className="data-[disabled=true]:opacity-100">
+                          <MarkerBadge kind={k} size={24} />
+                          <span className="min-w-0 flex-1 break-anywhere">
+                            {words.label(k)}{locked && <Lock size={12} className="ml-1 inline text-ink-soft" aria-label={t('Seen only by editors')} />}
+                            {already && <span className="geno-already flex items-center gap-1 text-xs text-ink-soft"><Check size={12} aria-hidden />{t('Already on the card')}</span>}
+                          </span>
+                          <CheckMark checked={picked} muted={already} />
+                        </PickerRow>
+                        {canEdit && !k.builtin && !own && <Button type="button" variant="link" size="sm" className="mb-1 ml-[46px] items-center gap-1 text-left" onClick={() => setOwn({ id: k.id, label: k.label, description: k.description, hidden: k.hidden, category: k.category, sensitive: k.sensitive, color: k.color, icon: k.iconName, image: isImageIcon(k.icon) ? k.icon : null })}><Pencil size={12} aria-hidden /> {t('Edit this marker')}</Button>}
+                        {/* A role that is really about one other person may be better as a line to them. */}
+                        {tie && personId && <Button type="button" variant="link" size="sm" className="mb-1 ml-[46px] text-left" onClick={() => { onClose(); openTieEditor({ a: personId, kind: tie }) }}>{t('Towards someone in particular? Add a relationship.')}</Button>}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </PickerGroup>
+            ))}
+          </div>
           {canEdit && (own ? (
-            <form className="mb-2 flex flex-col gap-2.5 rounded-lg border border-border p-2.5" data-own-marker onSubmit={(e) => { e.preventDefault(); void createOwn() }}>
+            <form className="mb-2 flex flex-col gap-2.5 rounded-lg border border-border p-2.5" data-own-marker onKeyDown={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void createOwn() }}>
               <h3 className="text-sm font-medium">{own.id ? t('Edit this marker') : t('Your own marker')}</h3>
               <Input value={own.label} maxLength={40} onChange={(e) => setOwn({ ...own, label: e.target.value })} placeholder={t('Name, up to 40 characters')} aria-label={t('Name of the marker')} autoFocus />
               <Select size="sm" aria-label={t('Category')} value={own.category} onChange={pickCategory} options={[...MARKER_CATEGORIES.map((c) => ({ value: c.id, label: t(c.label) })), { value: OWN_CATEGORY, label: t('Own markers') }, ...(catalogueCategory(own.category) || own.category === OWN_CATEGORY ? [] : [{ value: own.category, label: own.category }])]} />
               <MarkerKindFields value={own} onChange={(patch) => setOwn((o) => o && { ...o, ...patch })} preview={{ label: own.label }} />
-              <CheckRow align="start" className="text-xs text-ink-soft" checked={own.sensitive} onChange={(e) => setOwn({ ...own, sensitive: e.target.checked })} label={t('Seen only by editors (recommended until you are sure it is safe for everyone)')} />
+              <CheckRow align="start" className="text-xs text-ink-soft" disabled={editorsOnlyCategory(own.category)} checked={own.sensitive || editorsOnlyCategory(own.category)} onChange={(e) => setOwn({ ...own, sensitive: e.target.checked })} label={editorsOnlyCategory(own.category) ? t('This kind is never shown to readers or view links.') : t('Seen only by editors (recommended until you are sure it is safe for everyone)')} />
               {failed && <p role="alert" className="text-xs text-destructive">{failed}</p>}
               <div className="flex gap-2">
                 <Button type="submit" variant="secondary" disabled={busy || !own.label.trim()}>{own.id ? t('Save') : t('Create and choose')}</Button>
@@ -329,7 +335,7 @@ export function MarkerPicker({ have, living, personId, onAdd, onClose }: { have:
           ) : (
             <Button variant="ghost" className="mb-2 w-full justify-start px-1.5 font-normal text-ink-soft hover:text-ink" onClick={() => setOwn(blank)}><ActionIcon action="add" size={15} /> {t('Did not find it? Make your own marker')}</Button>
           ))}
-        </div>
+        </PickerList>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <Button type="button" variant="link" className="items-center gap-1.5" onClick={() => { onClose(); commands.settings('genogram') }}><ActionIcon action="settings" size={14} /> {t('Manage markers')}</Button>
           <div className="ml-auto flex gap-2">

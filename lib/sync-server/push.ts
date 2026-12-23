@@ -179,11 +179,11 @@ type Incoming = z.infer<typeof pushInput>['mutations'][number]
 async function applyOne(actor: Actor, m: Incoming): Promise<Omit<PushResult, 'id'>> {
   const name = `${m.entity}.${m.op}`
   if (VIEW_OPS.has(name)) {
-    const p = m.payload as { viewId?: string; personId?: string; x?: number | null }
+    const p = m.payload as { viewId?: string; personId?: string; x?: number | null; quiet?: boolean }
     if (typeof p.viewId !== 'string') throw new OpError(400, 'viewId')
-    if (name === 'view.pin') views.setPin(actor, p.viewId, { personId: p.personId, x: p.x ?? null })
-    else views.clearPins(actor, p.viewId)
-    return { status: 'applied', result: { ok: true } }
+    // Through the history like any change: Undo takes a card back where it was, and the page is told which entry to offer.
+    const { historyId } = await withHistoryScope(() => (name === 'view.pin' ? views.setPin(actor, p.viewId!, { personId: p.personId, x: p.x ?? null, ...(p.quiet ? { quiet: true } : {}) }) : views.clearPins(actor, p.viewId!)))
+    return { status: 'applied', result: { ok: true }, historyId }
   }
   const op = SYNC_OPS[name]
   if (!op) throw new OpError(400, `unknown kind of change: ${name}`)

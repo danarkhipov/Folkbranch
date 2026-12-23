@@ -1,6 +1,6 @@
 // The marks that say how people are linked: an ended union is crossed out, and a child's line says adopted, foster or step.
 // The legend explains each one, in each language. Invented people only.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { openSettledChart, browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const call = async (path, json, method = 'POST') => {
   const r = await fetch(`${O}/api/v1/${path}`, { method, headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: json ? JSON.stringify(json) : undefined })
@@ -32,7 +32,9 @@ for (const lang of ['es', 'ca', 'en']) {
   const { page, ctx, errors } = await open(br, { width: 1440, height: 900 }, { lang })
   await page.goto(O)
   await page.locator('.pcard').first().waitFor({ timeout: 30000 })
-  await sleep(800)
+  // The chart grows out of the loader's mark: a tap is aimed at it once it stands (components/chart-reveal.ts).
+  await page.waitForFunction(() => !document.querySelector('.fb-loader-screen'), null, { timeout: 30000 })
+  await sleep(300)
   const styles = await page.evaluate(() => Object.fromEntries(['adopted', 'foster', 'step'].map((k) => [k, document.querySelectorAll(`svg path.line.${k}`).length])))
   ok(`${lang}: the three kinds of link are drawn apart`, styles.adopted >= 1 && styles.foster >= 1 && styles.step >= 1, JSON.stringify(styles))
   const dashes = await page.evaluate(() => ['adopted', 'foster', 'step'].map((k) => getComputedStyle(document.querySelector(`svg path.line.${k}`)).strokeDasharray))
@@ -101,6 +103,8 @@ for (const lang of ['es', 'ca', 'en']) {
 {
   const { page, ctx, errors } = await open(br, { width: 1440, height: 900 }, { lang: 'en' })
   await page.goto(`${O}/?p=${dad}`)
+  // The chart grows out of the loader's mark: its lines are measured once it stands (components/chart-reveal.ts).
+  await page.waitForFunction(() => document.querySelector('.pcard') && !document.querySelector('.fb-loader-screen'), null, { timeout: 30000 })
   const panel = page.locator('.panel')
   await panel.getByRole('tab', { name: 'Genogram' }).click()
   await panel.getByRole('button', { name: 'Add relationship' }).click()
@@ -108,7 +112,7 @@ for (const lang of ['es', 'ca', 'en']) {
   await editor.getByRole('button', { name: 'Choose a person' }).click()
   await page.getByPlaceholder('Search by name…').fill('Mum Marktest')
   await page.getByRole('option', { name: /Mum Marktest/ }).click()
-  await editor.getByRole('button', { name: /^Close bond/ }).click()
+  await editor.getByRole('option', { name: /^Close bond/ }).click()
   await editor.getByRole('button', { name: 'Add', exact: true }).click()
   await panel.locator('.tie-list li', { hasText: 'Close bond' }).waitFor()
   const findTie = async () => (await call('graph', null, 'GET')).ties.find((x) => x.kind === 'close' && (x.aId === dad && x.bId === mum || x.aId === mum && x.bId === dad))
@@ -122,7 +126,7 @@ for (const lang of ['es', 'ca', 'en']) {
   ok('relationship line: Close bond uses two rails', await line.locator('.tie-stroke').count() === 2)
   const at = await hit.evaluate((el) => { const p = el.getPointAtLength(el.getTotalLength() / 2).matrixTransform(el.getScreenCTM()); return { x: p.x, y: p.y } })
   await page.mouse.move(at.x, at.y)
-  await page.getByRole('tooltip').filter({ hasText: /Marktest.*↔.*Marktest.*Close bond/ }).waitFor()
+  await page.getByRole('tooltip').filter({ hasText: /Marktest.*↔\uFE0E?.*Marktest.*Close bond/ }).waitFor()
   await page.mouse.click(at.x, at.y)
   // On the page at one size, whatever the zoom: beside the line, clear of both portraits and names.
   const bar = page.locator('.tie-bar')
@@ -167,19 +171,43 @@ for (const lang of ['es', 'ca', 'en']) {
   { const p = await hitAt(); await page.mouse.click(p.x, p.y) }
   await bar.waitFor()
   await page.locator('.pcard .card-main').first().click()
+  await page.locator('aside.panel').waitFor()
   await bar.waitFor({ state: 'detached' })
   ok('relationship line: opening a person puts the bar away', await bar.count() === 0)
   await page.keyboard.press('Escape')
+  await page.locator('aside.panel').waitFor({ state: 'detached' })
+  await page.locator('.world.animate').waitFor({ state: 'detached' })
   { const p = await hitAt(); await page.mouse.click(p.x, p.y) }
   await bar.waitFor()
   ok('relationship line: delete stands apart from kind and details', sep)
   const kind = bar.getByRole('combobox', { name: 'Kind of relationship' })
   await kind.click()
-  const heads = await page.locator('.tie-kind-list .tie-kind-head').allInnerTexts()
+  await page.locator('.tie-kind-list').waitFor()
+  const unframed = await bar.locator('.tie-kind').evaluate((el) => {
+    const style = getComputedStyle(el)
+    return style.boxShadow === 'none' && style.outlineWidth === '0px'
+  })
+  ok('opening with a pointer leaves no ring on the kind', unframed)
+  const heads = await page.locator('.tie-kind-list .picker-heading').allInnerTexts()
   ok('relationship line: the kinds come under their category headings', heads.length >= 3, heads.join(' | '))
-  await page.getByRole('option', { name: 'Emotional support', exact: true }).click()
+  const search = page.locator('.tie-kind-list input')
+  await search.fill('no-such-kind')
+  await page.locator('.tie-kind-list [role=status]').waitFor()
+  await search.press('Escape')
+  await kind.press('Enter')
+  await search.waitFor()
+  ok('opening with the keyboard still marks the kind', await bar.locator('.tie-kind').evaluate((el) => getComputedStyle(el).boxShadow !== 'none'))
+  await search.fill('SuPpOrT')
+  const choice = page.getByRole('option', { name: 'Emotional support', exact: true })
+  await choice.waitFor()
+  await search.press('ArrowDown')
+  await search.press('ArrowDown')
+  ok('relationship search: arrows move through the matching group', await choice.getAttribute('aria-selected') === 'true')
+  await search.press('Enter')
   await line.locator('.tie-stroke[stroke-dasharray="7 4"]').waitFor()
+  await page.locator('.tie-kind-list').waitFor({ state: 'detached' })
   await page.keyboard.press('Escape')
+  await bar.waitFor({ state: 'detached' })
   await hit.focus()
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => document.activeElement?.matches('.tie-bar [role=combobox]'))
@@ -195,15 +223,14 @@ for (const lang of ['es', 'ca', 'en']) {
   await ctx.close()
 }
 
-// A marker badge sits on a card beside these marks: pointed at, it grows in place into its list, which the mouse can
+// A marker badge sits on a card beside these marks: pointed at, it opens a list beside the card, which the mouse can
 // enter and which goes when the mouse leaves. (tests/ui/marker-list.mjs looks at it closely.)
 {
   await call(`persons/${dad}`, { markers: ['patriarch', 'breadwinner', 'peacemaker', 'kinkeeper', 'refugee'].map((kind, i) => ({ id: `cm-${i}`, kind })) }, 'PATCH')
   const { page, ctx, errors } = await open(br, { width: 1440, height: 900 }, { lang: 'en' })
-  await page.goto(O)
+  await openSettledChart(page)
   const pill = page.locator(`[data-person="${dad}"] .geno-mark`)
   await pill.waitFor({ timeout: 30000 })
-  await sleep(800)
   ok('marker badge: three icons and a count of five', (await pill.locator('.geno-dot').count()) === 3 && (await pill.locator('.geno-count').innerText()) === '5')
   const pb = await pill.boundingBox()
   await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2)
@@ -211,7 +238,7 @@ for (const lang of ['es', 'ca', 'en']) {
   await list.waitFor({ timeout: 3000 })
   await sleep(300)
   const lb = await list.boundingBox()
-  ok('marker badge: its list opens over it, not away from it', lb.x <= pb.x + 2 && lb.y <= pb.y + 2 && lb.x + lb.width >= pb.x + pb.width && lb.y + lb.height >= pb.y + pb.height, JSON.stringify({ lb, pb }))
+  ok('marker badge: its list clears the badge', lb.x >= pb.x + pb.width + 8 || lb.x + lb.width <= pb.x - 8, JSON.stringify({ lb, pb }))
   ok('marker badge: one row per marker', (await list.locator('[data-card-row-main]').count()) === 5)
   await page.mouse.move(lb.x + lb.width / 2, lb.y + lb.height - 6, { steps: 8 })
   await sleep(400)

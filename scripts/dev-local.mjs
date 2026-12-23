@@ -29,7 +29,11 @@ if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(language)) die(`${language} is not a language
 
 if (flag('--reset')) { rmSync(data, { recursive: true, force: true }); rmSync(secretFile, { force: true }) }
 mkdirSync(home, { recursive: true })
-if (!existsSync(secretFile)) writeFileSync(secretFile, randomBytes(32).toString('hex'), { mode: 0o600 })
+try {
+  writeFileSync(secretFile, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 })
+} catch (e) {
+  if (e.code !== 'EEXIST') throw e
+}
 const secret = readFileSync(secretFile, 'utf8').trim()
 mkdirSync(data, { recursive: true })
 
@@ -53,6 +57,8 @@ const B = `http://127.0.0.1:${port}`
 
 const env = { ...process.env, DATA_DIR: data, BETTER_AUTH_URL: B, BETTER_AUTH_SECRET: secret, SETUP_TOKEN: 'dev-local', FOLKBRANCH_DEV_LOGIN: '1', FOLKBRANCH_DEV_LOGIN_BOUND: '127.0.0.1', KIT_GALLERY: '1' }
 // Nothing from the shell may point this copy at a real archive or turn it into something else.
+// A developer's own copy is not an install to count, and is not asked; FOLKBRANCH_TELEMETRY=on overrides it to look at the screen.
+env.FOLKBRANCH_TELEMETRY ??= 'off'
 for (const k of ['FOLKBRANCH_DEMO', 'RAILWAY_VOLUME_MOUNT_PATH', 'RAILWAY_PROJECT_ID', 'RAILWAY_PUBLIC_DOMAIN', 'FOLKBRANCH_DEV_LOGIN_ALLOW_PRODUCT_BUILD', 'PORT', 'HOSTNAME']) delete env[k]
 if (prod) { env.NODE_ENV = 'production'; env.FOLKBRANCH_DEV_LOGIN_ALLOW_PRODUCT_BUILD = '1' } else delete env.NODE_ENV
 if (!prod) spawnSync(process.execPath, [path.join(root, 'scripts/copy-wasm.mjs')], { cwd: root, stdio: 'inherit' })

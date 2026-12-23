@@ -27,7 +27,7 @@
     "en": "Features",
     "es": "Funciones"
   },
-  "ИИ-ассистент": {
+  "AI-ассистент": {
     "en": "AI assistant",
     "es": "Asistente de IA"
   },
@@ -599,10 +599,6 @@
     "en": "Fused, enmeshed",
     "es": "Fusionados, enredados"
   },
-  "40 видов линий и 80 значков": {
-    "en": "40 line types and 80 symbols",
-    "es": "40 tipos de líneas y 80 símbolos"
-  },
   "Покажите на древе отношения и события в жизни человека. Добавьте свой значок, дату и источник.": {
     "en": "Show relationships and life events on the tree. Add your own symbol, date and source.",
     "es": "Muestra relaciones y acontecimientos en el árbol. Añade tu propio símbolo, fecha y fuente."
@@ -614,378 +610,6 @@
   "По умолчанию личные отметки и связи скрыты от гостей и читателей. Для каждой связи можно выбрать, кому её показывать.": {
     "en": "Personal marks and relationships are hidden from guests and readers by default. Choose who can see each relationship.",
     "es": "Las marcas y relaciones personales están ocultas a invitados y lectores por defecto. Elige quién puede ver cada relación."
-  },
-  "Значки генограммы": {
-    "en": "Genogram markers",
-    "es": "Marcadores del genograma"
-  },
-  "Темы значков": {
-    "en": "Symbol themes",
-    "es": "Temas de los símbolos"
-  },
-  "Роли в семье": {
-    "en": "Family roles",
-    "es": "Roles en la familia"
-  },
-  "Патриарх": {
-    "en": "Patriarch",
-    "es": "Patriarca"
-  },
-  "Матриарх": {
-    "en": "Matriarch",
-    "es": "Matriarca"
-  },
-  "Финансовый патронат": {
-    "en": "Financial provider",
-    "es": "Sostén económico"
-  },
-  "Хранитель семейной истории": {
-    "en": "Keeper of family history",
-    "es": "Guardián de la historia familiar"
-  },
-  "Собиратель семьи": {
-    "en": "Family connector",
-    "es": "Quien une a la familia"
-  },
-  "Миротворец": {
-    "en": "Peacemaker",
-    "es": "Pacificador"
-  },
-  "Опора для больных и старших": {
-    "en": "Family caregiver",
-    "es": "Cuidador de la familia"
-  },
-  "Родитель для своих родителей": {
-    "en": "Parentified child",
-    "es": "Hijo parentalizado"
-  },
-  "«Чёрная овца»": {
-    "en": "Black sheep",
-    "es": "Oveja negra"
-  },
-  "Любимчик": {
-    "en": "Favourite child",
-    "es": "Hijo preferido"
-  },
-  "Жизненные события": {
-    "en": "Life events",
-    "es": "Acontecimientos de la vida"
-  },
-  "Сирота": {
-    "en": "Orphan",
-    "es": "Huérfano"
-  },
-  "Усыновление": {
-    "en": "Adopted",
-    "es": "Adopción"
-  },
-  "Жил в приёмной семье": {
-    "en": "Raised in foster care",
-    "es": "Criado en acogida"
-  },
-  "Усыновитель или приёмный родитель": {
-    "en": "Adoptive or foster parent",
-    "es": "Padre adoptivo o de acogida"
-  },
-  "Близнец": {
-    "en": "Twin",
-    "es": "Gemelo"
-  },
-  "Долгожитель": {
-    "en": "Long life",
-    "es": "Longevidad"
-  },
-  "Эмиграция": {
-    "en": "Emigration",
-    "es": "Emigración"
-  },
-  "Переселение": {
-    "en": "Relocation",
-    "es": "Traslado"
-  },
-  "Растил детей в одиночку": {
-    "en": "Single parent",
-    "es": "Crió a sus hijos solo"
-  },
-  "Достижения и дело жизни": {
-    "en": "Achievements",
-    "es": "Logros y obra"
-  },
-  "Первое высшее образование в семье": {
-    "en": "First in family to study",
-    "es": "Primer título universitario en la familia"
-  },
-  "Предприниматель": {
-    "en": "Entrepreneur",
-    "es": "Emprendedor"
-  },
-  "Известный человек": {
-    "en": "Public figure",
-    "es": "Persona conocida"
-  },
-  "Наука и творчество": {
-    "en": "Science and the arts",
-    "es": "Ciencia y arte"
-  },
-  "Государственные награды": {
-    "en": "State honours",
-    "es": "Condecoraciones del Estado"
-  },
-  "Военная служба": {
-    "en": "Military career",
-    "es": "Carrera militar"
-  },
-  "История и эпоха": {
-    "en": "History and era",
-    "es": "Historia y época"
-  },
-  "Участие в Великой Отечественной войне": {
-    "en": "WWII participant",
-    "es": "Participó en la Segunda Guerra Mundial"
-  },
-  "Участие в боевых действиях": {
-    "en": "Combat veteran",
-    "es": "Veterano de combate"
-  },
-  "Погиб на войне": {
-    "en": "Killed in action",
-    "es": "Muerto en combate"
-  },
-  "Пропал без вести": {
-    "en": "Missing in action",
-    "es": "Desaparecido en la guerra"
-  },
-  "Плен или лагерь в войну": {
-    "en": "Wartime captivity",
-    "es": "Cautiverio en la guerra"
-  },
-  "Труд в тылу": {
-    "en": "Home front worker",
-    "es": "Trabajo en la retaguardia"
-  },
-  "Эвакуация": {
-    "en": "Evacuation",
-    "es": "Evacuación"
-  },
-  "Политические репрессии": {
-    "en": "Political repression",
-    "es": "Represión política"
-  },
-  "Раскулачивание": {
-    "en": "Dekulakization",
-    "es": "Deskulakización"
-  },
-  "Депортация или ссылка": {
-    "en": "Deportation or exile",
-    "es": "Deportación o destierro"
-  },
-  "Реабилитация": {
-    "en": "Rehabilitation",
-    "es": "Rehabilitación"
-  },
-  "Пережил голод": {
-    "en": "Famine survivor",
-    "es": "Sobrevivió al hambre"
-  },
-  "Пережил Холокост": {
-    "en": "Holocaust survivor",
-    "es": "Sobreviviente del Holocausto"
-  },
-  "Вынужденное переселение": {
-    "en": "Forced displacement",
-    "es": "Desplazamiento forzoso"
-  },
-  "Сценарии и паттерны": {
-    "en": "Scripts and patterns",
-    "es": "Guiones y patrones"
-  },
-  "Патриархальный уклад": {
-    "en": "Patriarchal household",
-    "es": "Hogar patriarcal"
-  },
-  "Матриархальный уклад": {
-    "en": "Matriarchal household",
-    "es": "Hogar matriarcal"
-  },
-  "Ранний брак": {
-    "en": "Early marriage",
-    "es": "Matrimonio temprano"
-  },
-  "Несколько браков": {
-    "en": "Multiple marriages",
-    "es": "Varios matrimonios"
-  },
-  "Развод": {
-    "en": "Divorce",
-    "es": "Divorcio"
-  },
-  "Многодетность": {
-    "en": "Large family",
-    "es": "Familia numerosa"
-  },
-  "Профессиональная династия": {
-    "en": "Professional dynasty",
-    "es": "Dinastía profesional"
-  },
-  "Повтор даты или возраста": {
-    "en": "Anniversary pattern",
-    "es": "Repetición de fecha o edad"
-  },
-  "Рождение после утраты": {
-    "en": "Born after a loss",
-    "es": "Nacido tras una pérdida"
-  },
-  "Семейная тайна": {
-    "en": "Family secret",
-    "es": "Secreto familiar"
-  },
-  "Связь с семьёй": {
-    "en": "Bond with the family",
-    "es": "Vínculo con la familia"
-  },
-  "Разрыв с семьёй": {
-    "en": "Cut off from family",
-    "es": "Ruptura con la familia"
-  },
-  "Обособленность": {
-    "en": "Isolation",
-    "es": "Aislamiento"
-  },
-  "Не участвовал в жизни детей": {
-    "en": "Absent parent",
-    "es": "Progenitor ausente"
-  },
-  "Утрачена связь": {
-    "en": "Lost contact",
-    "es": "Contacto perdido"
-  },
-  "Идентичность, вера, имя": {
-    "en": "Identity, faith, name",
-    "es": "Identidad, fe, nombre"
-  },
-  "ЛГБТ+": {
-    "en": "LGBTQ+",
-    "es": "LGBTQ+"
-  },
-  "Трансгендерность": {
-    "en": "Transgender",
-    "es": "Transgénero"
-  },
-  "Служение в церкви": {
-    "en": "Clergy or religious service",
-    "es": "Clero o vida religiosa"
-  },
-  "Смена веры": {
-    "en": "Change of faith",
-    "es": "Cambio de fe"
-  },
-  "Смена имени или фамилии": {
-    "en": "Change of name",
-    "es": "Cambio de nombre"
-  },
-  "Здоровье и зависимости": {
-    "en": "Health and dependencies",
-    "es": "Salud y dependencias"
-  },
-  "Злоупотребление алкоголем": {
-    "en": "Alcohol misuse",
-    "es": "Consumo abusivo de alcohol"
-  },
-  "Злоупотребление веществами": {
-    "en": "Substance misuse",
-    "es": "Consumo abusivo de sustancias"
-  },
-  "Другая зависимость": {
-    "en": "Other dependency",
-    "es": "Otra dependencia"
-  },
-  "Выздоровление или ремиссия": {
-    "en": "Recovery or remission",
-    "es": "Recuperación o remisión"
-  },
-  "Психическое расстройство": {
-    "en": "Mental health condition",
-    "es": "Trastorno mental"
-  },
-  "Попытка суицида": {
-    "en": "Suicide attempt",
-    "es": "Intento de suicidio"
-  },
-  "Смерть от суицида": {
-    "en": "Death by suicide",
-    "es": "Muerte por suicidio"
-  },
-  "Последствия травмы": {
-    "en": "Trauma aftermath",
-    "es": "Secuelas de un trauma"
-  },
-  "Хроническая болезнь": {
-    "en": "Chronic illness",
-    "es": "Enfermedad crónica"
-  },
-  "Онкологическое заболевание": {
-    "en": "Cancer",
-    "es": "Cáncer"
-  },
-  "Деменция": {
-    "en": "Dementia",
-    "es": "Demencia"
-  },
-  "Инвалидность": {
-    "en": "Disability",
-    "es": "Discapacidad"
-  },
-  "Утраты": {
-    "en": "Loss and early death",
-    "es": "Pérdidas y muertes tempranas"
-  },
-  "Ранняя смерть": {
-    "en": "Early death",
-    "es": "Muerte temprana"
-  },
-  "Смерть в детстве": {
-    "en": "Death in childhood",
-    "es": "Muerte en la infancia"
-  },
-  "Мертворождение": {
-    "en": "Stillbirth",
-    "es": "Muerte fetal"
-  },
-  "Выкидыш": {
-    "en": "Miscarriage",
-    "es": "Aborto espontáneo"
-  },
-  "Прерванная беременность": {
-    "en": "Pregnancy termination",
-    "es": "Interrupción del embarazo"
-  },
-  "Потеря ребёнка": {
-    "en": "Bereaved parent",
-    "es": "Pérdida de un hijo"
-  },
-  "Насильственная смерть": {
-    "en": "Violent death",
-    "es": "Muerte violenta"
-  },
-  "Насилие и закон": {
-    "en": "Violence and the law",
-    "es": "Violencia y ley"
-  },
-  "Пережитое насилие": {
-    "en": "Experienced abuse",
-    "es": "Violencia sufrida"
-  },
-  "Применял насилие": {
-    "en": "Used violence",
-    "es": "Ejerció violencia"
-  },
-  "Лишение свободы": {
-    "en": "Imprisonment",
-    "es": "Privación de libertad"
-  },
-  "Показать все 80 значков ↓": {
-    "en": "Show all 80 symbols ↓",
-    "es": "Mostrar los 80 símbolos ↓"
   },
   "Семья Соколовых в пяти поколениях": {
     "en": "Five generations of the Sokolov family",
@@ -1023,9 +647,9 @@
     "en": "A family tree to print",
     "es": "Un árbol familiar para imprimir"
   },
-  "Сохраните всю схему или одну ветку с фотографиями и подписями. Картинку PNG можно отправить в семейный чат. Для печати выберите размер бумаги и скачайте PDF на одном или нескольких листах.": {
-    "en": "Save the whole tree or one branch with photos and labels. Share the PNG in your family chat. To print, choose a paper size and download a PDF on one or several pages.",
-    "es": "Guarda el árbol completo o una rama con fotos y nombres. Comparte el PNG en el chat familiar. Para imprimir, elige el tamaño de papel y descarga un PDF de una o varias páginas."
+  "Сохраните всю схему или одну ветку с фотографиями и подписями. Картинку PNG, JPEG или WebP можно отправить в семейный чат. Для печати выберите размер бумаги и скачайте PDF на одном или нескольких листах.": {
+    "en": "Save the whole tree or one branch with photos and labels. Share a PNG, JPEG or WebP picture in your family chat. To print, choose a paper size and download a PDF on one or several pages.",
+    "es": "Guarda el árbol completo o una rama con fotos y nombres. Comparte la imagen PNG, JPEG o WebP en el chat familiar. Para imprimir, elige el tamaño de papel y descarga un PDF de una o varias páginas."
   },
   "Что ещё умеет Folkbranch": {
     "en": "More you can do with Folkbranch",
@@ -1243,9 +867,9 @@
     "en": "Terminal command for Mac and Linux",
     "es": "Comando de terminal para Mac y Linux"
   },
-  "Все способы установки ↗": {
-    "en": "All installation options ↗",
-    "es": "Todas las opciones de instalación ↗"
+  "Все способы установки": {
+    "en": "All installation options",
+    "es": "Todas las opciones de instalación"
   },
   "Архив в интернете с постоянным хранилищем. Railway может быть платным.": {
     "en": "Your archive online with persistent storage. Railway may charge for hosting.",
@@ -1411,7 +1035,7 @@
     "en": "Up to 5 minutes in the browser",
     "es": "Hasta 5 minutos en el navegador"
   },
-  "Свой ИИ-агент через MCP": {
+  "Свой AI-агент через MCP": {
     "en": "Your own AI agent through MCP",
     "es": "Tu propio agente de IA mediante MCP"
   },
@@ -1571,7 +1195,7 @@
     "en": "How can I create a family tree for free?",
     "es": "¿Cómo puedo crear un árbol familiar gratis?"
   },
-  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные ИИ-сервисы необязательны.": {
+  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные AI-сервисы необязательны.": {
     "en": "Install Folkbranch on your computer. No subscription is required. Renting a server and using paid AI services are optional.",
     "es": "Instala Folkbranch en tu ordenador. No necesitas una suscripción. Alquilar un servidor y usar servicios de IA de pago es opcional."
   },
@@ -1631,7 +1255,7 @@
     "en": "Choose a paper size and margins, add a title and a legend. Save the chart as a PDF and print it.",
     "es": "Elige el tamaño del papel y los márgenes, y añade un título y una leyenda. Guarda el esquema en PDF e imprímelo."
   },
-  "Можно ли пользоваться Folkbranch без ИИ-ассистента?": {
+  "Можно ли пользоваться Folkbranch без AI-ассистента?": {
     "en": "Can I use Folkbranch without the AI assistant?",
     "es": "¿Puedo usar Folkbranch sin el asistente de IA?"
   },
@@ -1643,7 +1267,7 @@
     "en": "What data is sent over the internet?",
     "es": "¿Qué datos se envían por Internet?"
   },
-  "Внешний ИИ-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
+  "Внешний AI-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
     "en": "An external AI service receives the information read by the assistant. Cloud transcription sends audio to the service; cloud face recognition sends photos. On-device recognition requires downloading models first. The app periodically checks for updates; you can disable this. Installation counting is off by default and does not include archive data.",
     "es": "Un servicio externo de IA recibe la información que lee el asistente. La transcripción en la nube envía audio al servicio y el reconocimiento facial en la nube envía fotos. Para reconocer en el dispositivo, primero hay que descargar los modelos. La aplicación comprueba periódicamente si hay actualizaciones; puedes desactivar esta comprobación. El recuento de instalaciones está desactivado por defecto y no incluye datos del archivo."
   },

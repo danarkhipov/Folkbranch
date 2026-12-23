@@ -1,0 +1,74 @@
+name: Dependabot auto-merge
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+# Dependabot's pull_request token is read-only. Never check out PR code or
+# consume artifacts in this privileged workflow.
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/') &&
+      github.event.workflow_run.pull_requests[0].number
+    concurrency: dependabot-review-${{ github.event.workflow_run.pull_requests[0].number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Verify the tested commit and every update in the group
+        id: classify
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" |
+            jq -e --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .state == "open" and (.draft | not) and
+              .head.repo.full_name == $repo and .head.sha == $sha and
+              .user.login == "dependabot[bot]" and .commits == 1' || exit 0
+
+          # Use the signed commit, never the editable PR title or body.
+          gh api "repos/$GITHUB_REPOSITORY/commits/$SHA" > commit.json
+          jq -e '.author.login == "dependabot[bot]" and .commit.verification.verified' commit.json || exit 0
+          kind=$(jq -r '.commit.message' commit.json | ruby -ryaml -e '
+            metadata = STDIN.read.split(/^---\n/, 2).last
+            types = YAML.safe_load(metadata).fetch("updated-dependencies").map { |item| item["update-type"] }
+            allowed = %w[version-update:semver-patch version-update:semver-minor]
+            if types.include?("version-update:semver-major")
+              puts "major"
+            elsif types.any? && (types - allowed).empty?
+              puts "small"
+            end
+          ')
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+
+      - name: Ask the owner to confirm major upgrades once per PR
+        if: steps.classify.outputs.kind == 'major'
+        run: |
+          set -euo pipefail
+          issue="repos/$GITHUB_REPOSITORY/issues/$PR"
+          gh api --silent --method POST "$issue/assignees" -f 'assignees[]=danarkhipov'
+          message='@danarkhipov, нужно ваше подтверждение мажорного обновления.'
+          count=$(gh api --paginate "$issue/comments?per_page=100" |
+            jq -s --arg message "$message" '[.[][] | select(.user.login == "github-actions[bot]" and .body == $message)] | length')
+          if [[ "$count" == 0 ]]; then
+            gh api --silent --method POST "$issue/comments" -f body="$message"
+          fi
+
+      - name: Enable auto-merge for tested patches and minors
+        if: >-
+          steps.classify.outputs.kind == 'small' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.pull_requests[0].base.ref == 'develop'
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e '.base.ref == "develop"'
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --squash --match-head-commit "$SHA"

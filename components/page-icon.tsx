@@ -9,7 +9,7 @@ import { PAGE_ICON_SET } from './page-icon-set'
 export function PageIcon({ icon, size = 16, className }: { icon?: string | null; size?: number; className?: string }) {
   const name = iconName(icon)
   const Known = PAGE_ICON_SET[name] ?? MARKER_ICONS[name]
-  const cls = cn('page-icon flex-none', className)
+  const cls = cn('page-icon flex-none', size === 16 && 'size-4', className)
   if (Known) return <Known size={size} className={cls} aria-hidden data-icon={name} />
   // Another Lucide icon found by search: it loads when first shown, and the page's own default stands in meanwhile.
   return <span className="contents" data-icon={name}><MarkerIcon name={name} size={size} className={cls} aria-hidden /></span>

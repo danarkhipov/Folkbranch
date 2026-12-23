@@ -1,39 +1,36 @@
 // The chart as a PDF, made in the browser: vector lines, real text and embedded fonts, so nothing goes to the
 // server and nothing on the server has to hold the pictures in memory. Loaded only when someone prints.
 import fontkit from '@pdf-lib/fontkit'
-import { clip, closePath, type Color, endPath, lineTo, moveTo, PDFDocument, type PDFFont, type PDFImage, popGraphicsState, pushGraphicsState, rgb } from 'pdf-lib'
+import { clip, closePath, endPath, lineTo, moveTo, PDFDocument, type PDFFont, type PDFImage, popGraphicsState, pushGraphicsState, rgb } from 'pdf-lib'
 import { AVATAR_CY } from './graph/layout'
 import type { Layout } from './graph/layout'
 import { FIRST, SECOND } from './brand'
-import { AVATAR, COLORS, MARK_ICON, MARK_R, markPill, NAME_PX, PILL, pillOf, RINGS as SHARED_RINGS, squarePortrait, TEXT_MAX, TIE_STUB_TEXT, wrapText, YEARS_PX, type PrintMark, type PrintMarks, type PrintTie } from './chart-style'
+import { AVATAR, COLORS, MARK_ICON, MARK_R, cardText, markPill, caption, captionPaper, paperPortraitPx, PILL, pictureUrl, pillOf, RINGS as SHARED_RINGS, TIE_STUB_TEXT, type CardText, type MarkPicture, type PrintMark, type PrintMarks, type PrintTie } from './chart-style'
 import { CIVIL_DASH, endMarks, LINE_DASH } from './legend-symbols'
+import { alongOutline, avatarHalf, avatarInk, avatarOutline, type AvatarInk } from './chart-avatar'
+import { GRID_W, sheetMarks, tileBlob, type SheetStyle } from './chart-sheet'
+import { paperStrokes, scaleDash } from './graph/edge-paths'
 import { META_PT, TITLE_PT } from './print-legend'
 import { boxPath, KEY_BOX, type LaidOutLegend, type LegendOp } from './legend-layout'
 import type { PDFPage } from 'pdf-lib'
 import type { PrintPlan } from './graph/print-plan'
-import { lifeYears, personName, unionEnd, type Person } from './types'
+import { unionEnd, type Person } from './types'
 
 // The same colours as the picture, in pdf-lib's terms.
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
 const INK = hex(COLORS.ink), SOFT = hex(COLORS.soft), LINE = hex(COLORS.line), ACCENT = hex(COLORS.accent)
 const RINGS = Object.fromEntries(Object.entries(SHARED_RINGS).map(([k, v]) => [k, hex(v)])) as Record<string, ReturnType<typeof rgb>>
-const DPI = 200
-const MAX_PX = 320
-
 const fetchBytes = async (url: string) => {
   const r = await fetch(url)
   if (!r.ok) throw new Error(`${url}: ${r.status}`)
   return new Uint8Array(await r.arrayBuffer())
 }
 
-/** A square portrait at the size paper needs: more would only make the file heavy. */
-const portrait = async (p: Person, px: number, photo: boolean) => (await squarePortrait(p, px, photo)).toDataURL('image/jpeg', 0.86)
-
 /**
  * One marker's disc and icon at x, y in points, `r` its radius in points. An uploaded icon is the PNG lib/print-marks.ts
  * redrew it as, SVG and WebP too (a PDF holds neither); one that could not be redrawn prints as the plain tag.
  */
-function drawMark(page: PDFPage, m: PrintMark, x: number, y: number, r: number, uploads: ReadonlyMap<HTMLCanvasElement, PDFImage>) {
+function drawMark(page: PDFPage, m: PrintMark, x: number, y: number, r: number, uploads: ReadonlyMap<MarkPicture, PDFImage>) {
   page.drawCircle({ x, y, size: r, color: hex(m.bg), borderColor: hex(m.border), borderWidth: r / 9 })
   const size = (MARK_ICON / MARK_R) * r, k = size / 24
   const upload = m.picture && uploads.get(m.picture)
@@ -45,7 +42,7 @@ function drawMark(page: PDFPage, m: PrintMark, x: number, y: number, r: number, 
  * A card's markers as the one pill at the portrait's right shoulder, as on the screen: up to three discs and, with more,
  * how many there are. x, y: the portrait's centre in points; `s` points to a chart unit.
  */
-function drawPill(page: PDFPage, around: { shown: PrintMark[]; more: number }, x: number, y: number, s: number, font: PDFFont, uploads: ReadonlyMap<HTMLCanvasElement, PDFImage>) {
+function drawPill(page: PDFPage, around: { shown: PrintMark[]; more: number }, x: number, y: number, s: number, font: PDFFont, uploads: ReadonlyMap<MarkPicture, PDFImage>) {
   const { shown, count } = pillOf(around)
   const text = count && printable(font, count)
   const pill = markPill(shown.length, text ? font.widthOfTextAtSize(text, PILL.countPx) : null)
@@ -71,9 +68,14 @@ function drawTie(page: PDFPage, tie: PrintTie, x: number, y: number, scale: numb
   for (const d of tie.fills) page.drawSvgPath(d, { x, y, scale, color })
 }
 
+/** One path of a portrait's frame, around its centre at x, y in points. */
+const drawInk = (page: PDFPage, ink: AvatarInk, x: number, y: number, s: number) => page.drawSvgPath(ink.d, {
+  x, y, scale: s, ...(ink.fill ? { color: hex(ink.fill) } : {}), ...(ink.stroke ? { borderColor: hex(ink.stroke), borderWidth: (ink.width ?? 1) * s, ...(ink.dash ? { borderDashArray: ink.dash.map((v) => v * s) } : {}) } : {}),
+})
+
 const LEGEND_INK = { ink: INK, soft: SOFT, accent: ACCENT, faint: SOFT }
 /** The legend's laid out list, drawn with the PDF's pen: its top left corner at left, top (points, y up), one unit a point. */
-function drawLegend(page: PDFPage, legend: LaidOutLegend, left: number, top: number, fonts: { serif: PDFFont; sans: PDFFont }, uploads: ReadonlyMap<HTMLCanvasElement, PDFImage>) {
+function drawLegend(page: PDFPage, legend: LaidOutLegend, left: number, top: number, fonts: { serif: PDFFont; sans: PDFFont }, uploads: ReadonlyMap<MarkPicture, PDFImage>) {
   const draw = (op: LegendOp) => {
     const X = left + op.x, Y = top - op.y
     if (op.k === 'box') page.drawSvgPath(boxPath(0, 0, op.w, op.h, op.r), { x: X, y: Y, scale: 1, color: hex(KEY_BOX.fill), borderColor: hex(KEY_BOX.stroke), borderWidth: op.r / 8 })
@@ -96,6 +98,23 @@ function drawLegend(page: PDFPage, legend: LaidOutLegend, left: number, top: num
   for (const op of legend.ops) draw(op)
 }
 
+/** The paper's grain as a JPEG; null where there is no canvas to turn it on. */
+async function tileJpeg(sheet: SheetStyle): Promise<Uint8Array | null> {
+  const blob = await tileBlob(sheet)
+  if (!blob || typeof createImageBitmap === 'undefined') return null
+  const tile = await createImageBitmap(blob)
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const c = new OffscreenCanvas(tile.width, tile.height)
+    c.getContext('2d')!.drawImage(tile, 0, 0)
+    return new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 })).arrayBuffer())
+  }
+  const c = document.createElement('canvas')
+  c.width = tile.width; c.height = tile.height
+  c.getContext('2d')!.drawImage(tile, 0, 0)
+  const out = await new Promise<Blob | null>((done) => c.toBlob(done, 'image/jpeg', 0.92))
+  return out && new Uint8Array(await out.arrayBuffer())
+}
+
 export interface PrintInput {
   layout: Layout
   persons: Person[]
@@ -103,7 +122,15 @@ export interface PrintInput {
   title: string
   sheetLabel: (sheet: number, of: number, row: number, col: number) => string
   hiddenLabel: string
+  /** Cards drawn out of all (one sheet), or sheets out of all, then the writing of the finished file. */
   onProgress?: (done: number, total: number) => void
+  onSave?: () => void
+  /** Awaited between cards, so the page stays alive while it draws (lib/export/pace.ts). */
+  pace?: () => Promise<void>
+  /** A person's portrait at `px` as a JPEG; without one the card keeps its plain circle. */
+  portrait?: (p: Person, px: number) => Uint8Array | string | undefined | Promise<Uint8Array | string | undefined>
+  /** The names and years under the portraits, when the page has written them already. */
+  texts?: ReadonlyMap<string, CardText>
   /** Genogram markers around the portraits, and the relationship lines. */
   marks?: PrintMarks
   ties?: PrintTie[]
@@ -114,11 +141,15 @@ export interface PrintInput {
   legendOn?: 'every' | 'first'
   /** The title block at the top of a one-sheet page, when it is on. */
   block?: { name: string; meta: string; scale: number } | null
-  photos?: boolean
   dates?: boolean
+  /** The archive's own paper behind the chart, when it is wanted on the page. */
+  sheet?: SheetStyle
 }
 
-export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hiddenLabel, onProgress, marks, ties, legend, legendBox, legendOn = 'every', block, photos = true, dates = true }: PrintInput) {
+export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hiddenLabel, onProgress, onSave, pace, portrait, texts, marks, ties, legend, legendBox, legendOn = 'every', block, dates = true, sheet: ground }: PrintInput) {
+  const paper = ground ? hex(ground.paper) : rgb(1, 1, 1)
+  const ink = paperStrokes(layout.style), frame = layout.style.avatar
+  const lineInk = ink.lineColor ? hex(ink.lineColor) : LINE, unionInk = ink.unionColor ? hex(ink.unionColor) : LINE, dotInk = ink.dotColor ? hex(ink.dotColor) : INK
   const pdf = await PDFDocument.create()
   pdf.registerFontkit(fontkit)
   pdf.setTitle(title)
@@ -127,27 +158,27 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
   const serif = await pdf.embedFont(serifBytes, { subset: true })
   const sans = await pdf.embedFont(sansBytes, { subset: true })
 
-  const px = Math.min(MAX_PX, Math.max(48, Math.ceil(((2 * AVATAR * plan.scale) / 72) * DPI)))
+  // A PDF holds no WebP: the grain goes in once as a JPEG, however many times it is laid on the sheets.
+  const grain = ground && await tileJpeg(ground).then((bytes) => bytes && pdf.embedJpg(bytes)).catch(() => null)
+  const px = paperPortraitPx(plan.scale)
   const pictures = new Map<string, PDFImage>()
-  for (const [i, p] of persons.entries()) {
+  for (const p of persons) {
     if (!layout.cards.has(p.id)) continue
     try {
-      pictures.set(p.id, await pdf.embedJpg(await portrait(p, px, photos)))
+      const jpeg = await portrait?.(p, px)
+      if (jpeg) pictures.set(p.id, await pdf.embedJpg(jpeg))
     } catch {
       // A missing photo leaves a plain circle.
     }
-    if (i % 20 === 0) {
-      onProgress?.(i, persons.length)
-      await new Promise((r) => setTimeout(r))
-    }
+    await pace?.()
   }
 
   // Each uploaded marker icon once, however many cards carry it.
-  const uploads = new Map<HTMLCanvasElement, PDFImage>()
+  const uploads = new Map<MarkPicture, PDFImage>()
   const drawn = [...(marks?.byPerson.values() ?? [])].flatMap((v) => v.shown).concat((legend?.ops ?? []).flatMap((op) => (op.k === 'marker' ? [op.mark] : [])))
   for (const c of new Set(drawn.flatMap((m) => (m.picture ? [m.picture] : [])))) {
     try {
-      uploads.set(c, await pdf.embedPng(c.toDataURL('image/png')))
+      uploads.set(c, await pdf.embedPng(pictureUrl(c)))
     } catch {
       // Left out: the marker prints with the plain tag.
     }
@@ -156,7 +187,9 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
   const byId = new Map(persons.map((p) => [p.id, p]))
   const total = plan.sheets.length
   const pills: (() => void)[] = []
-  plan.sheets.forEach((sheet, index) => {
+  // One sheet counts its cards as they are drawn; many sheets count the sheets.
+  let drawnCards = 0
+  for (const [index, sheet] of plan.sheets.entries()) {
     const page = pdf.addPage([plan.widthPt, plan.heightPt])
     const s = plan.scale
     const ox = plan.area.x - sheet.x0 * s
@@ -165,18 +198,30 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
     const Y = (y: number) => oy - y * s
     const seen = (b: [number, number, number, number]) => b[2] >= sheet.x0 - 4 && b[0] <= sheet.x1 + 4 && b[3] >= sheet.y0 - 4 && b[1] <= sheet.y1 + 4
 
+    if (ground) {
+      page.drawRectangle({ x: 0, y: 0, width: plan.widthPt, height: plan.heightPt, color: paper })
+      if (grain) {
+        // At the chart's scale, as on the screen; on a vast sheet larger, a few hundred of them at most.
+        let side = ground.tile!.side * s
+        while ((plan.widthPt / side) * (plan.heightPt / side) > 400) side *= 2
+        // Each a hair larger than its place, so that no seam of the paper under it is seen between two.
+        for (let x = 0; x < plan.widthPt; x += side) for (let y = plan.heightPt; y > 0; y -= side) page.drawImage(grain, { x, y: y - side, width: side + 0.2, height: side + 0.2 })
+      }
+      const d = sheetMarks(ground, 0, 0, plan.widthPt / s, plan.heightPt / s), mark = hex(ground.ink)
+      if (d) page.drawSvgPath(d, { x: 0, y: plan.heightPt, scale: s, ...(ground.pattern === 'dots' ? { color: mark } : { borderColor: mark, borderWidth: GRID_W * s }) })
+    }
     // Lines end at the sheet's own cut, not at the edge of the paper.
     const left = X(sheet.x0), right = X(sheet.x1), top = Y(sheet.y0), bottom = Y(sheet.y1)
     page.pushOperators(pushGraphicsState(), moveTo(left, bottom), lineTo(right, bottom), lineTo(right, top), lineTo(left, top), closePath(), clip(), endPath())
     for (const e of layout.edges) {
-      if (seen(e.box)) page.drawSvgPath(e.path, { x: ox, y: oy, scale: s, borderColor: LINE, borderWidth: Math.max(0.35, 1.3 * s), borderLineCap: e.style === 'assumed' ? 1 : 0, ...(LINE_DASH[e.style] ? { borderDashArray: LINE_DASH[e.style]!.map((n) => n * s) } : {}) })
+      if (seen(e.box)) page.drawSvgPath(e.path, { x: ox, y: oy, scale: s, borderColor: lineInk, borderWidth: Math.max(0.35, ink.line * s), borderLineCap: e.style === 'assumed' ? 1 : 0, ...(LINE_DASH[e.style] ? { borderDashArray: scaleDash(LINE_DASH[e.style], layout.style)!.map((n) => n * s) } : {}) })
     }
     for (const u of layout.unions) {
       if (!seen(u.box)) continue
       const civil = u.union.kind === 'civil', end = unionEnd(u.union)
-      page.drawSvgPath(u.path, { x: ox, y: oy, scale: s, borderColor: LINE, borderWidth: Math.max(0.4, 1.8 * s), ...(civil ? { borderDashArray: CIVIL_DASH.map((n) => n * s) } : {}) })
-      page.drawCircle({ x: X(u.x), y: Y(u.y), size: 4 * s, color: civil ? rgb(1, 1, 1) : INK, ...(civil ? { borderColor: INK, borderWidth: 1.3 * s } : {}) })
-      if (end === 'divorced' || end === 'separated') page.drawSvgPath(endMarks(...u.endAt, end === 'separated' ? 1 : 2), { x: ox, y: oy, scale: s, borderColor: INK, borderWidth: Math.max(0.4, 1.75 * s), borderLineCap: 1 })
+      page.drawSvgPath(u.path, { x: ox, y: oy, scale: s, borderColor: unionInk, borderWidth: Math.max(0.4, ink.union * s), ...(civil ? { borderDashArray: scaleDash(CIVIL_DASH, layout.style)!.map((n) => n * s) } : {}) })
+      if (u.hasChildren && ink.dotR) page.drawCircle({ x: X(u.x), y: Y(u.y), size: ink.dotR * s, color: civil ? paper : dotInk, ...(civil ? { borderColor: dotInk, borderWidth: ink.dotRing * s } : {}) })
+      if (end === 'divorced' || end === 'separated') page.drawSvgPath(endMarks(...u.endAt, end === 'separated' ? 1 : 2, ink.endScale), { x: ox, y: oy, scale: s, borderColor: INK, borderWidth: Math.max(0.4, ink.endWidth * s), borderLineCap: 1 })
     }
     for (const tie of ties ?? []) {
       if (tie.box && !seen(tie.box)) continue
@@ -192,7 +237,7 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
         }
         const width = widthOf(label)
         const cx = X(tie.stubAt.x), cy = Y(tie.stubAt.y)
-        page.drawRectangle({ x: cx - width / 2 - 3, y: cy - 6, width: width + 6, height: 12, color: rgb(1, 1, 1) })
+        page.drawRectangle({ x: cx - width / 2 - 3, y: cy - 6, width: width + 6, height: 12, color: paper })
         page.drawText(label, { x: cx - width / 2, y: cy - 3, size, font: sans, color: hex(tie.color) })
       }
     }
@@ -200,35 +245,36 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
       if (c.x < sheet.x0 || c.x >= sheet.x1 || c.y < sheet.y0 - 1 || c.y >= sheet.y1) continue
       const p = byId.get(c.id)
       if (!p) continue
+      if (total === 1) onProgress?.(++drawnCards, layout.cards.size)
+      await pace?.()
       const cy = Y(c.y + AVATAR_CY)
-      page.drawCircle({ x: X(c.x), y: cy, size: (AVATAR + 3) * s, color: rgb(1, 1, 1), borderColor: RINGS[p.sex] ?? RINGS.U, borderWidth: 2.2 * s })
+      const framed = frame && avatarInk(frame, frame.color ?? SHARED_RINGS[p.sex] ?? SHARED_RINGS.U)
+      if (framed) for (const part of [...framed.under, { d: avatarOutline(frame), fill: COLORS.avatarBack }]) drawInk(page, part, X(c.x), cy, s)
+      else page.drawCircle({ x: X(c.x), y: cy, size: (AVATAR + 3) * s, color: rgb(1, 1, 1), borderColor: RINGS[p.sex] ?? RINGS.U, borderWidth: 2.2 * s })
       const pic = pictures.get(c.id)
-      if (pic) {
+      if (pic && frame) {
+        const r = avatarHalf(frame) * s
+        const [first, ...rest] = alongOutline(frame, 0, 96).points.map((q) => [X(c.x) + q.x * s, cy - q.y * s] as const)
+        page.pushOperators(pushGraphicsState(), moveTo(...first), ...rest.map((q) => lineTo(...q)), closePath(), clip(), endPath())
+        page.drawImage(pic, { x: X(c.x) - r, y: cy - r, width: 2 * r, height: 2 * r })
+        page.pushOperators(popGraphicsState())
+      } else if (pic) {
         // A round portrait: a polygon close enough to a circle at any size this prints.
         const r = AVATAR * s, steps = 48
         page.pushOperators(pushGraphicsState(), moveTo(X(c.x) + r, cy), ...Array.from({ length: steps }, (_, i) => lineTo(X(c.x) + r * Math.cos(((i + 1) / steps) * 2 * Math.PI), cy + r * Math.sin(((i + 1) / steps) * 2 * Math.PI))), closePath(), clip(), endPath())
         page.drawImage(pic, { x: X(c.x) - r, y: cy - r, width: 2 * r, height: 2 * r })
         page.pushOperators(popGraphicsState())
       }
-      // A line going to a parent runs behind the name: paper under each line of text, as on the screen.
-      let y = c.y + AVATAR_CY + AVATAR + 13
-      const text: { line: string; y: number; size: number; font: PDFFont; color: Color }[] = []
-      const add = (value: string, font: PDFFont, px: number, leading: number, color: Color) => {
-        for (const line of wrapText(value, TEXT_MAX, (t) => font.widthOfTextAtSize(t, px))) {
-          y += px * leading
-          text.push({ line, y, size: px * s, font, color })
-        }
-      }
-      add(printable(serif, p.hidden ? hiddenLabel : personName(p)), serif, NAME_PX, 1.2, INK)
-      if (!p.hidden && dates) add(printable(sans, lifeYears(p)), sans, YEARS_PX, 1.3, SOFT)
+      if (framed) for (const part of framed.over) drawInk(page, part, X(c.x), cy, s)
+      const said = texts?.get(p.id) ?? cardText(p, hiddenLabel, dates)
+      const safe = { name: printable(serif, said.name), years: printable(sans, said.years) }
+      const { lines, w, h } = caption(safe, layout.compact, serif, sans, (font, px, t) => font.widthOfTextAtSize(t, px))
+      const top = c.y + AVATAR_CY + AVATAR + 10
+      page.drawSvgPath(`M8 0 H${w - 8} a8 8 0 0 1 8 8 V${h - 8} a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z`, { x: X(c.x - w / 2), y: Y(top), scale: s, color: hex(captionPaper(ground?.paper ?? '#ffffff')) })
       const around = marks?.byPerson.get(p.id)
       // Drawn after the sheet's cut is lifted: the pill reaches past the card, and stays whole on the card's sheet.
       if (around?.shown.length) pills.push(() => drawPill(page, around, X(c.x), cy, s, sans, uploads))
-      for (const t of text) {
-        const w = t.font.widthOfTextAtSize(t.line, t.size) + 3 * s
-        page.drawRectangle({ x: X(c.x) - w / 2, y: Y(t.y) - t.size * 0.3, width: w, height: t.size * 1.3, color: rgb(1, 1, 1) })
-      }
-      for (const t of text) page.drawText(t.line, { x: X(c.x) - t.font.widthOfTextAtSize(t.line, t.size) / 2, y: Y(t.y), size: t.size, font: t.font, color: t.color })
+      for (const l of lines) page.drawText(l.text, { x: X(c.x - l.width / 2), y: Y(top + l.y), size: l.size * s, font: l.font, color: hex(l.color) })
     }
     page.pushOperators(popGraphicsState())
     for (const draw of pills.splice(0)) draw()
@@ -254,7 +300,9 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
         page.drawLine({ start: { x: cx, y: cy - tick }, end: { x: cx, y: cy + tick }, thickness: 0.3, color: SOFT })
       }
     }
-  })
-  onProgress?.(persons.length, persons.length)
+    if (total > 1) onProgress?.(index + 1, total)
+    await pace?.()
+  }
+  onSave?.()
   return pdf.save()
 }

@@ -71,7 +71,7 @@ describe('the stores built on it keep their keys and saved shape', () => {
   it('chart and map layers', async () => {
     const chart = await import('../lib/chart-layers')
     chart.setChartLayers({ photos: false })
-    expect(JSON.parse(storage.data.get('folkbranch.chart.layers')!)).toEqual({ ...chart.DEFAULT_CHART_LAYERS, photos: false })
+    expect(JSON.parse(storage.data.get('folkbranch.chart.layers.2')!)).toEqual({ ...chart.DEFAULT_CHART_LAYERS, photos: false })
     const map = await import('../lib/map-layers')
     map.setLayers({ routes: 'all' })
     expect(JSON.parse(storage.data.get('folkbranch.map.layers')!)).toEqual({ ...map.DEFAULT_LAYERS, routes: 'all' })
@@ -79,7 +79,7 @@ describe('the stores built on it keep their keys and saved shape', () => {
     vi.resetModules()
     const again = await import('../lib/chart-layers')
     again.setChartLayers({ dates: false })
-    expect(JSON.parse(storage.data.get('folkbranch.chart.layers')!)).toEqual({ ...chart.DEFAULT_CHART_LAYERS, photos: false, dates: false })
+    expect(JSON.parse(storage.data.get('folkbranch.chart.layers.2')!)).toEqual({ ...chart.DEFAULT_CHART_LAYERS, photos: false, dates: false })
   })
 
   it('the legend: open per view and the chosen tab, damaged values read as closed and unchosen', async () => {

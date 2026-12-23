@@ -1,7 +1,7 @@
 // The AI assistant is a switch of the person's own (Settings > My account), on by default. Off: no button (the bottom row closes
 // the gap, also on a phone), no panel, no code of it and no request to it, no Ctrl+J, no dock; on again: all back without a reload.
 // It is kept on the server per person, so it survives a reload.
-import { browser, COOKIE, finish, ok, open, O, shot, sleep } from './lib.mjs'
+import { browser, COOKIE, finish, ok, open, O, shot, sleep, pressBar } from './lib.mjs'
 
 const put = (on) => fetch(`${O}/api/v1/me/assistant-shown`, { method: 'PUT', headers: { cookie: COOKIE, origin: O, 'content-type': 'application/json' }, body: JSON.stringify({ on }) })
 const ASSISTANT_API = /\/api\/(v1\/)?(assistant|agent)(\/|\?|$)/
@@ -9,6 +9,8 @@ await put(true)
 /** A section of Settings by its name; on a phone the list and a section take turns, so go back to the list first. */
 const goTo = async (dialog, name) => {
   const item = dialog.locator('nav .settings-item', { hasText: name }).first()
+  // The window may still be its frame while its file comes (Data Saver fetches nothing ahead).
+  await dialog.locator('nav .settings-item').first().waitFor({ state: 'attached', timeout: 30000 })
   if (!(await item.isVisible())) await dialog.locator('[data-settings-back]').click()
   await item.click()
 }
@@ -19,6 +21,9 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   page.setDefaultTimeout(15000)
   const asked = [], scripts = new Set()
   page.on('request', (r) => { if (ASSISTANT_API.test(new URL(r.url()).pathname)) asked.push(`${r.method()} ${new URL(r.url()).pathname}`); if (r.resourceType() === 'script') scripts.add(r.url()) })
+  // With Data Saver nothing is fetched ahead in the background (components/warm-windows.ts), so what the press brings is the
+  // chat's own code. Without it the chat may already be here by the press.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }))
   await page.goto(O + '/')
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(1000)
@@ -42,7 +47,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
     await panel.locator('header [data-kit=close-button]').click()
     await panel.waitFor({ state: 'hidden' })
   }
-  await page.getByRole('button', { name: /^Settings/ }).first().click()
+  await pressBar(page, /^Settings/)
   const dialog = page.getByRole('dialog'); await dialog.waitFor()
   await goTo(dialog, 'My account')
   const sw = dialog.getByRole('switch', { name: 'AI assistant' })
@@ -91,7 +96,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
   await sleep(1500)
   ok(`${L} after a reload it is still off, and nothing of it is asked`, (await page.locator('.assistant-entry').count()) === 0 && asked.length === afterOff, asked.slice(afterOff).join(','))
   ok(`${L} the hidden assistant loads none of the chat scripts`, onOpen.every((url) => !scripts.has(url)), onOpen.filter((url) => scripts.has(url)).join(', '))
-  await page.getByRole('button', { name: /^Settings/ }).first().click()
+  await pressBar(page, /^Settings/)
   await dialog.waitFor()
   await goTo(dialog, /^AI$/)
   await dialog.locator('[data-assistant-hidden]').waitFor()

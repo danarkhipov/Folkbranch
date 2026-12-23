@@ -2,18 +2,20 @@
 // "Who is here": a small card over a stack of faces, with the place, the moment, and everyone standing there now
 // (since when), each a button that follows that person; and a way to zoom in until the stack opens into a ring.
 // It closes on Escape, a press outside it, or when the map moves.
-import { useOutsidePress } from '@/components/ui/overlay'
+import { useFloat } from '@/components/ui/float'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { appWidth, inApp, SHELL_ID } from '@/lib/app-box'
 import { useApp } from '@/lib/client'
 import { CloseButton } from '@/components/ui/icon-button'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { SearchField } from '@/components/ui/search-field'
 import { MenuRow } from '@/components/ui/menu'
 import { Panel } from '@/components/ui/panel'
+import type { Person } from '@/lib/types'
+import { Portrait } from './portrait'
 import { ActionIcon } from '@/components/ui/action-button'
 import { useEscape } from '@/components/hooks/use-escape'
-export interface PlaceCardPerson { id: string; name: string; face: string; since: number; /** Where this person stands, when the stack gathers several towns at this zoom. */ place?: string }
+export interface PlaceCardPerson { id: string; name: string; person?: Person; since: number; /** Where this person stands, when the stack gathers several towns at this zoom. */ place?: string }
 export interface PlaceCardProps {
   /** Where the stack is, in the page's pixels. */
   x: number; y: number
@@ -85,17 +87,17 @@ export function MapPlaceCard({ x, y, place, year, people, onPick, onZoom, onClos
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('input, li button')?.focus({ preventScroll: true })
   }, [onClose])
-  useOutsidePress(true, (target) => !!box.current?.contains(target as Node), onClose)
+  const float = useFloat(true, onClose)
   useEscape((e) => { e.stopPropagation(); onClose() }, { on: 'document', capture: true })
   return (
-    <Panel as="dialog" variant="card" ref={box as React.Ref<HTMLElement>} label={`${place}, ${year}`} className="map-place fixed z-20 flex w-80 max-w-[calc(var(--app-w)-16px)] flex-col overflow-hidden p-2" style={at}>
+    <Panel as="dialog" variant="card" data-float={float.id} ref={box as React.Ref<HTMLElement>} label={`${place}, ${year}`} className="map-place fixed z-20 flex w-80 max-w-[calc(var(--app-w)-16px)] flex-col overflow-hidden p-2" style={at}>
       <div className="flex flex-none items-baseline gap-2 px-1">
         <h3 className="min-w-0 flex-1 truncate font-serif text-base text-ink">{place}</h3>
         <span className="font-serif text-sm tabular-nums text-ink-soft">{year}</span>
         <CloseButton onClick={onClose} />
       </div>
       {many && (
-        <Input type="search" className="mt-1 flex-none" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`${t('Find among')} ${people.length}`} aria-label={t('Find by name')} />
+        <SearchField className="mt-1 flex-none" value={q} onValueChange={setQ} placeholder={`${t('Find among')} ${people.length}`} aria-label={t('Find by name')} />
       )}
       <ul className="mt-1 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {many && typed && !list.length && <li className="px-1 py-2 text-sm text-ink-soft">{t('Nobody found')}</li>}
@@ -103,7 +105,7 @@ export function MapPlaceCard({ x, y, place, year, people, onPick, onZoom, onClos
           <li key={p.id}>
             <MenuRow className="min-h-11 px-1" onClick={() => onPick(p.id)}>
               <span className="flex min-w-0 flex-1 items-center gap-2">
-                <img src={p.face} alt="" loading="lazy" decoding="async" className="map-place-face" />
+                {p.person && <Portrait person={p.person} className="map-place-face" />}
                 <span className="min-w-0 flex-1">
                   <span className="block break-anywhere text-sm text-ink">{p.name}</span>
                   {/* A stack gathers towns that touch on screen: name each person's own town, or the card claims one village. */}

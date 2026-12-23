@@ -10,6 +10,11 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+const TRANSLATIONS_112 = {
+  ru: 'Русский', es: 'Español', ca: 'Català', fr: 'Français', de: 'Deutsch',
+  it: 'Italiano', uk: 'Українська', pl: 'Polski', 'pt-BR': 'Português (Brasil)',
+}
+
 const GROUPS = [
   ['Security', '🔒 Security'],
   ['Added', '✨ Added'],
@@ -52,7 +57,14 @@ export function buildNotes({ version, date, section, prs = [], contributors = []
   const { intro, blocks } = parseSection(section)
   const out = []
   out.push(`# Folkbranch ${version}${date ? ` · ${date}` : ''}`, '')
+  if (version === '1.12.0') {
+    out.push('![The Folkbranch family tree on a laptop and a phone](https://raw.githubusercontent.com/danarkhipov/Folkbranch/v1.12.0/docs/images/release-1.12.0.png)', '')
+  }
   if (intro) out.push(intro.split('\n\n').map((p) => `> ${p.replace(/\n/g, ' ')}`).join('\n>\n'), '')
+  if (version === '1.12.0') {
+    const base = 'https://github.com/danarkhipov/Folkbranch/blob/v1.12.0/docs/releases/1.12.0'
+    out.push(Object.entries(TRANSLATIONS_112).map(([lang, name]) => `[${name}](${base}/${lang}.md)`).join(' · '), '')
+  }
   if (blocks.has('Highlights')) out.push('## ✨ What is new for you', '', blocks.get('Highlights'), '')
   out.push('## ⬆️ Upgrading', '', blocks.get('Upgrading') ?? UPGRADE.map((l) => `- ${l}`).join('\n'), '')
   const rest = GROUPS.filter(([name]) => blocks.has(name))
@@ -101,8 +113,8 @@ function main() {
     try {
       // A pull request is in this release when its last commit is in the tag and was not in the previous one.
       const contains = (oid, ref) => { try { git('merge-base', '--is-ancestor', oid, ref); return true } catch { return false } }
-      const merged = JSON.parse(gh('pr', 'list', '--repo', repo, '--state', 'merged', '--limit', '200', '--json', 'number,title,author,headRefOid'))
-      for (const p of merged) if (p.headRefOid && contains(p.headRefOid, tag) && !contains(p.headRefOid, prev)) prs.push({ number: p.number, title: p.title, author: p.author.login })
+      const merged = JSON.parse(gh('pr', 'list', '--repo', repo, '--state', 'merged', '--limit', '200', '--json', 'number,title,author,headRefOid,mergeCommit'))
+      for (const p of merged) if ([p.mergeCommit?.oid, p.headRefOid].some(oid => oid && contains(oid, tag) && !contains(oid, prev))) prs.push({ number: p.number, title: p.title, author: p.author.login })
       const before = new Set(JSON.parse(gh('pr', 'list', '--repo', repo, '--state', 'merged', '--limit', '500', '--json', 'number,author')).filter((p) => !prs.some((q) => q.number === p.number)).map((p) => p.author.login))
       for (const p of prs) if (!p.author.endsWith('[bot]') && !p.author.startsWith('app/')) contributors.set(p.author, { login: p.author, first: !before.has(p.author) })
     } catch { /* without GitHub access the notes simply have no pull request list */ }

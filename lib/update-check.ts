@@ -5,7 +5,8 @@ import { refuseInDemo } from './demo-mode'
 // FOLKBRANCH_RELEASES_API points the check at another source, for a mirror or a test.
 const URL = () => process.env.FOLKBRANCH_RELEASES_API ?? 'https://api.github.com/repos/danarkhipov/folkbranch/releases/latest'
 const HOUR = 3_600_000
-let cached: { at: number; ttl: number; release: { tag: string; url: string } | null } | null = null
+type Release = { tag: string; url?: string } | null
+let cached: { at: number; ttl: number; release: Release } | null = null
 
 /** For tests: the answer is kept in memory between calls. */
 export const forgetUpdateCache = () => { cached = null }
@@ -13,12 +14,12 @@ export const forgetUpdateCache = () => { cached = null }
 /** The newest published release, or null when it cannot be learned. A failure is kept too, so a dead network is not asked again on every open. */
 async function latestRelease() {
   if (cached && Date.now() - cached.at < cached.ttl) return cached.release
-  let release: { tag: string; url: string } | null = null
+  let release: Release = null
   try {
     const res = await fetch(URL(), { headers: { 'User-Agent': 'folkbranch' }, signal: AbortSignal.timeout(5000) })
     if (res.ok) {
       const b = await res.json() as { tag_name?: unknown; html_url?: unknown }
-      if (typeof b.tag_name === 'string' && /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(b.tag_name) && typeof b.html_url === 'string') release = { tag: b.tag_name, url: b.html_url }
+      if (typeof b.tag_name === 'string' && /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(b.tag_name) && typeof b.html_url === 'string') release = { tag: b.tag_name, url: b.html_url.startsWith('https://') ? b.html_url : undefined }
     }
   } catch { /* offline, slow or rate-limited: no answer */ }
   cached = { at: Date.now(), ttl: release ? 12 * HOUR : HOUR, release }

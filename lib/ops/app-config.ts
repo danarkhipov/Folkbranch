@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { formatDate, formatDateRange, isDateFormat, localiseDates, type DateFormat, type DateStyle } from '../dates-format'
 import { eq } from 'drizzle-orm'
 import { getDb, schema } from '../db'
-import { translate } from '../i18n'
+import { translate, type Options } from '../i18n'
 import { isLang, viewerLang } from '../languages'
 import type { Lang } from '../types'
 
@@ -20,7 +20,7 @@ const viewerStore = new AsyncLocalStorage<Lang>()
 export const viewerLangNow = (): Lang => viewerStore.getStore() ?? archiveLang()
 
 /** A message for the person reading it, in their language rather than the archive's. */
-export const tell = (key: string) => translate(viewerLangNow(), key)
+export const tell = (key: string, options?: Options) => translate(viewerLangNow(), key, options)
 
 /** Runs a handler with the viewer's language at hand, so its messages come back in it. */
 export const withViewerLang = <T>(lang: Lang, run: () => T): T => viewerStore.run(lang, run)

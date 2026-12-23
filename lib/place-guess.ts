@@ -132,12 +132,14 @@ const rowNames = (g: Gazetteer, i: number) => {
 }
 
 const built = new WeakMap<Gazetteer, Index>()
-function index(g: Gazetteer): Index {
-  let ix = built.get(g)
-  if (ix) return ix
-  ix = { bySkel: new Map(), byFirst: new Map(), regionStems: new Map(), countryStems: new Map() }
+/** Rows between two pauses of the build: a few milliseconds of work each. */
+const SLICE = 2000
+/** Builds the index a slice at a time, so whoever drives it can let other requests be answered in between. */
+function* build(g: Gazetteer): Generator<void, Index> {
+  const ix: Index = { bySkel: new Map(), byFirst: new Map(), regionStems: new Map(), countryStems: new Map() }
   const bySkel = ix.bySkel
   for (let i = 0; i < g.count; i++) {
+    if (i % SLICE === SLICE - 1) yield
     for (const n of rowNames(g, i)) {
       const k = skeleton(n)
       if (!k) continue
@@ -147,7 +149,9 @@ function index(g: Gazetteer): Index {
       else if (was[was.length - 1] !== i) was.push(i)
     }
   }
+  let n = 0
   for (const k of bySkel.keys()) {
+    if (++n % (SLICE * 10) === 0) yield
     const f = k.slice(0, 1)
     const list = ix.byFirst.get(f)
     if (list) list.push(k)
@@ -158,8 +162,20 @@ function index(g: Gazetteer): Index {
   built.set(g, ix)
   return ix
 }
+function index(g: Gazetteer): Index {
+  const ready = built.get(g)
+  if (ready) return ready
+  const steps = build(g)
+  for (;;) { const step = steps.next(); if (step.done) return step.value }
+}
 /** Builds the index now, so the first person to ask does not wait for it. */
 export const prepare = (g: Gazetteer) => void index(g)
+/** The same, giving way to everything else the server has to answer. */
+export async function prepareInSlices(g: Gazetteer) {
+  if (built.has(g)) return
+  const steps = build(g)
+  while (!steps.next().done) await new Promise<void>((r) => setImmediate(r))
+}
 
 const rowsOf = (v: number | number[] | undefined) => (v === undefined ? [] : typeof v === 'number' ? [v] : v)
 

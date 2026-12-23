@@ -31,7 +31,8 @@ const strangers = (page) => page.evaluate(() => [...document.querySelectorAll('s
   .map((s) => `${s.closest('[data-test]')?.getAttribute('data-test') ?? s.parentElement?.className ?? '?'}: ${s.outerHTML.slice(0, 90)}`))
 
 const br = await browser()
-for (const [name, size] of [['914', { width: 914, height: 900 }], ['390', { width: 390, height: 844 }]]) {
+// Narrower than this the handle gives way to the bar over the keyboard (phone-card.mjs).
+for (const [name, size] of [['914', { width: 914, height: 900 }], ['660', { width: 660, height: 844 }]]) {
   const { page, errors } = await open(br, size)
   const panel = page.locator('aside.panel')
   await page.goto(`${O}/?p=${id}`)
@@ -63,7 +64,7 @@ for (const [name, size] of [['914', { width: 914, height: 900 }], ['390', { widt
   await shot(page, `editor-icons-side-${name}`)
   await side.locator('[draggable=true]').first().click()
   await page.locator('.bn-drag-handle-menu').waitFor({ timeout: 5000 })
-  await page.locator('.bn-drag-handle-menu').getByText(/^(Colors|Цвета|Colores)$/).hover().catch(() => {})
+  await page.locator('.bn-drag-handle-menu').getByText(/^(Color|Цвет)$/).hover().catch(() => {})
   await sleep(500)
   await check('drag handle menu with colours')
   await shot(page, `editor-icons-handle-${name}`)
@@ -76,7 +77,19 @@ for (const [name, size] of [['914', { width: 914, height: 900 }], ['390', { widt
   await page.locator('.bn-formatting-toolbar').waitFor({ timeout: 8000 })
   await sleep(500)
   const bar = page.locator('.bn-formatting-toolbar')
-  ok(`${name}: the toolbar has icon buttons`, (await bar.locator('button svg.lucide').count()) >= 8, String(await bar.locator('button svg').count()))
+  // Alignment and strike now live in More. Check both groups, including the buttons that open them.
+  const icons = bar.locator('button svg.lucide')
+  ok(`${name}: every toolbar button has its icon`, await icons.count() === 7 &&
+    await bar.locator('button:not([data-test=colors]):not(:has(svg.lucide))').count() === 0 &&
+    await bar.locator('[data-test=colors] .bn-color-icon').innerText() === 'A')
+  await bar.locator('[data-editor-more]').click()
+  const more = page.locator('.editor-more')
+  await more.waitFor()
+  ok(`${name}: alignment and strike have icons in More`, await more.locator('.bn-toolbar button svg.lucide').count() === 5)
+  await check('formatting overflow')
+  await page.keyboard.press('Escape')
+  await more.waitFor({ state: 'hidden' })
+  await selectText()
   await check('formatting toolbar')
   // Wider than a phone, the strip scrolls sideways inside its own frame; the frame must fit the screen.
   const fit = await bar.evaluate((el, w) => {
@@ -93,9 +106,9 @@ for (const [name, size] of [['914', { width: 914, height: 900 }], ['390', { widt
   ok(`${name}: the toolbar fits the screen`, fit.ok, JSON.stringify(fit))
   await shot(page, `editor-icons-toolbar-${name}`)
   // Block type select.
-  await bar.locator('button', { hasText: /Paragraph|Абзац|Párrafo/ }).first().click().catch(() => {})
+  await bar.locator('button', { hasText: /Text|Текст|Texto/ }).first().click().catch(() => {})
   await sleep(500)
-  ok(`${name}: the block type list is open`, (await page.locator('.mantine-Menu-dropdown, [role=menu]').count()) > 0)
+  ok(`${name}: the block type list is open`, (await page.locator('[data-block-types] [role=listbox]').count()) > 0)
   await check('block type select')
   await shot(page, `editor-icons-blocktype-${name}`)
   await calm()
@@ -103,14 +116,17 @@ for (const [name, size] of [['914', { width: 914, height: 900 }], ['390', { widt
   await selectText()
   await bar.locator('[data-test=colors]').click({ timeout: 15000 })
   await sleep(500)
+  await page.locator('.bn-color-picker-dropdown').waitFor()
   await check('colour picker')
   await shot(page, `editor-icons-colors-${name}`)
+  await page.keyboard.press('Escape')
   await calm()
   // Link: the editing form.
   await selectText()
   await bar.locator('[data-test=createLink]').click().catch(() => {})
   await sleep(500)
   await check('link form')
+  await page.keyboard.press('Escape')
   await calm()
 
   // An image selected: the file buttons of the toolbar.
@@ -134,7 +150,7 @@ for (const [name, size] of [['914', { width: 914, height: 900 }], ['390', { widt
   await sleep(500)
   const items = page.locator('.bn-suggestion-menu-item')
   const nItems = await items.count()
-  ok(`${name}: the slash menu lists the default and the app's own items, each with a Lucide icon`, nItems >= 20 && (await page.locator('.bn-suggestion-menu-item svg.lucide').count()) === nItems, `${nItems} items, ${await page.locator('.bn-suggestion-menu-item svg.lucide').count()} icons`)
+  ok(`${name}: the slash menu lists the default and the app's own items, each with a Lucide icon`, nItems >= 20 && await items.evaluateAll(rows => rows.every(row => row.firstElementChild?.matches('svg.lucide'))), `${nItems} items, ${await page.locator('.bn-suggestion-menu-item svg.lucide').count()} icons`)
   await check('slash menu')
   await shot(page, `editor-icons-slash-${name}`)
   await calm()

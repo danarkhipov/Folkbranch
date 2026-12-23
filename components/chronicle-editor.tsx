@@ -33,7 +33,7 @@ function DateParts({ value, onChange, disabled, label, t }: { value: string; onC
 }
 
 export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: string | null; year: number; show?: 'owner' | 'all'; onClose: () => void }) {
-  const { t, lang, archiveLang, dates, notify, confirm } = useApp()
+  const { t, lang, archiveLang, dates, notify, confirm, undoEntry } = useApp()
   const qc = useQueryClient()
   const language = (LANGS as readonly string[]).includes(lang) ? lang : (LANGS as readonly string[]).includes(archiveLang) ? archiveLang : 'en'
   const code = language as keyof Text
@@ -65,7 +65,7 @@ export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: s
     if (initial.current !== JSON.stringify([from, to, range, title, body]) && !await confirm(t('Discard unsaved changes?'), t('Discard'))) return
     onClose()
   }
-  const undoNotice = (message: string, historyId: string | null) => notify(message, historyId ? [{ label: t('Undo'), run: () => { void api(`history/${historyId}/undo`, { json: {} }).then(refresh).catch((e) => notify(String(e.message))) } }] : [])
+  const undoNotice = (message: string, historyId: string | null) => notify(message, historyId ? [{ label: t('Undo'), run: () => void undoEntry(historyId).then(refresh) }] : [])
   const save = async () => {
     if (!isDate(from) || (range && (!isDate(to) || spanYears(from, to).toYear <= spanYears(from).fromYear))) { setError(t('Enter a valid date and make sure the end is not before the start.')); return }
     setBusy(true); setError('')
@@ -88,7 +88,7 @@ export function ChronicleEditor({ entryKey, year, show, onClose }: { entryKey: s
   }
 
   return <Dialog open onOpenChange={(v) => { if (!v) void close() }}>
-    <DialogContent className="flex max-h-[calc(100dvh-24px)] flex-col gap-0 overflow-hidden p-0" onCloseAutoFocus={(e) => { if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus() } }}>
+    <DialogContent className="flex max-h-[calc(var(--app-h)-24px)] flex-col gap-0 overflow-hidden p-0" onCloseAutoFocus={(e) => { if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus() } }}>
       <div className="flex-none px-6 pb-2 pt-5 pr-12">
         <DialogTitle className="font-serif text-lg font-medium">{entryKey ? t('Edit chronicle entry') : t('Add chronicle entry')}</DialogTitle>
         <p className="mt-1 text-xs text-ink-soft">{show === 'all' ? t('Everyone with access') : t('Only you')} · {t('Chronicle text is visible as written. Do not include private names.')}</p>

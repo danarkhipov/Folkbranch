@@ -3,16 +3,21 @@
 // text-decoration, no border on the bottom edge alone (also while the field has focus), no line drawn under the text by a
 // shadow, and no spellcheck squiggle on a short field (names, places, notes); long free text (the assistant's message, a
 // story, an entry) keeps its spellcheck. The marker editor's dates are one compact row.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { browser, finish, ok, open, O, COOKIE, pressBar, shot, sleep } from './lib.mjs'
 
 const graph = await (await fetch(`${O}/api/v1/graph`, { headers: { cookie: COOKIE, origin: O } })).json()
 const basil = graph.persons.find((p) => p.givenName === 'Basil')
 
 /** Everything wrong with the visible fields of a page, each as a short line. Every field is focused in turn: a focus state may not draw a line either. */
 async function scan(page, where) {
+  // A tab out of a popover would dismiss it. Home restores keyboard cues inside it.
+  const popover = page.locator('[data-slot=popover-content]:visible').last()
+  const scope = await popover.isVisible() ? popover : page
+  await page.keyboard.press(scope === page ? 'Tab' : 'Home')
   // The ring fades in; read it when it has arrived.
   await page.evaluate(() => { if (!document.getElementById('no-transitions')) { const st = document.createElement('style'); st.id = 'no-transitions'; st.textContent = '*, *::before, *::after { transition: none !important }'; document.head.append(st) } })
-  const handles = await page.locator('input:visible, textarea:visible, [contenteditable=true]:visible').elementHandles()
+  // Editing can remount the rich text surface. Read styles on the mounted field.
+  const handles = await scope.locator('input:visible, textarea:visible, [contenteditable=true]:visible').all()
   const bad = []
   let count = 0
   for (const h of handles) {
@@ -129,12 +134,14 @@ for (const [label, size] of [['window-914', { width: 914, height: 992 }], ['phon
   await page.goto(`${O}/`)
   await page.locator('.pcard').first().waitFor({ timeout: 60000 })
   await sleep(800)
-  await page.getByRole('button', { name: /^Settings/ }).first().click()
+  await pressBar(page, /^Settings/)
   const nav = page.getByRole('dialog').getByRole('navigation', { name: 'Settings' })
   await nav.waitFor({ timeout: 10000 })
-  const sections = await nav.getByRole('button').allInnerTexts()
+  const sections = await nav.locator('.settings-item').allInnerTexts()
   for (const s of sections) {
-    await nav.getByRole('button', { name: s.trim(), exact: true }).first().click().catch(() => {})
+    const back = page.locator('[data-settings-back]:visible')
+    if (await back.isVisible()) await back.click()
+    await nav.getByRole('button', { name: s.trim(), exact: true }).click()
     await take(`settings ${s.trim()}`)
   }
   await page.keyboard.press('Escape')

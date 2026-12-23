@@ -483,7 +483,7 @@ shadcn/ui: the registry (`https://ui.shadcn.com/r/styles/new-york-v4/*.json`) an
 
 ### Redo
 
-Redo existed for the keyboard (Ctrl+Shift+Z, Ctrl+Y: an undo of an undo, `undoTarget` in `components/undo-keys.ts`); the History panel's buttons call the same function (`useUndoRedo`), so the semantics did not change. The page editor's Undo and Redo are the editor's own (BlockNote `editor.undo()` / `redo()`, what Ctrl+Z does inside the text).
+Redo is Ctrl+Shift+Z or Ctrl+Y: an undo of an undo. `undoTarget` in `components/undo-keys.ts` replays the person's own entries oldest first (a change, its undo, the undo of that undo...) and returns the newest change in force for Undo and the newest undo with nothing new after it for Redo, so three undos are three redos. The keys, the notices' Undo and the History panel's buttons all end in `takeBack` there: it saves what is unsaved first, takes back exactly one entry, and says why when it cannot, with Try again. A notice's Undo takes the entry its own write made (`apiMade` returns it from the `x-folkbranch-history` header), never "the newest". How the chart looks (turned over, groups, branch) is the screen's own and has a small list of its own (`lib/view-undo.ts`) that Ctrl+Z reads first, until the next change to the archive. The page editor's Undo and Redo are the editor's own (BlockNote `editor.undo()` / `redo()`, what Ctrl+Z does inside the text).
 
 
 ### Wave 3 (after wave 2)

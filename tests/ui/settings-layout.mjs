@@ -1,7 +1,7 @@
 // Settings on small and medium screens: the dialog lays itself out by its own width (a list and a section in turn on a
 // phone, a rail of icons in a narrow window, icons with names when there is room), every section fits without a
 // sideways scroll, the AI usage titles wrap without clipping, and the assistant's picker never stands empty.
-import { browser, finish, ok, open, O, shot, sleep } from './lib.mjs'
+import { browser, finish, ok, open, O, pressBar, shot, sleep } from './lib.mjs'
 
 const SIZES = {
   'phone-320': { width: 320, height: 640 },
@@ -13,7 +13,7 @@ const SIZES = {
 /** What each width should show: the list and a section taking turns, a rail of icons, or icons with names. */
 const MODE = { 'phone-320': 'turns', 'phone-390': 'turns', 'narrow-640': 'rail', 'tablet-768': 'names', 'window-914': 'names' }
 const LABELS = {
-  ru: { settings: /^Настройки/, ai: /^ИИ$/ },
+  ru: { settings: /^Настройки/, ai: /^AI$/ },
   en: { settings: /^Settings/, ai: /^AI$/ },
 }
 const RUNS = [['ru', 'phone-320'], ['ru', 'phone-390'], ['ru', 'narrow-640'], ['ru', 'tablet-768'], ['ru', 'window-914'], ['en', 'narrow-640']]
@@ -97,7 +97,7 @@ for (const [lang, name] of RUNS) {
     if (assistant === 'on') await page.route('**/api/**/assistant/provider', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: connected }) : r.continue()))
     await page.goto(O + '/')
     await page.locator('.pcard').first().waitFor({ timeout: 60000 })
-    await page.getByRole('button', { name: labels.settings }).first().click()
+    await pressBar(page, labels.settings)
     const dialog = page.getByRole('dialog')
     await dialog.waitFor({ timeout: 20000 })
     await sleep(300)

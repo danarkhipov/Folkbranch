@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { otherFloatOpen } from '@/lib/floats'
 import { createMarkerHover, IDLE, type HoverState, type MarkerHover, type Sample, type Zone } from '@/lib/marker-hover'
 import type { MarkerListMode, MarkTipLine } from './graph-parts'
 import type { MarkerListOpen } from './marker-list'
@@ -33,10 +34,13 @@ export function useMarkerList(graph: unknown) {
     if (now.kind !== 'idle' && 'pill' in now) {
       // On the list itself: what is really under the pointer, not a box around it, so the portrait beside it is not "the list".
       if (hit?.closest('.geno-list:not(.is-closing)')) return { kind: 'list' }
-      // A list set clear of its badge (above it): the strip between the two, as wide as both share, is the way across.
+      // Allow time to cross the gap without treating a resting pointer on the portrait as part of the list.
       const list = document.querySelector('.geno-list:not(.is-closing)')?.getBoundingClientRect()
       const pill = badges.current.get(now.pill)?.pill.getBoundingClientRect()
-      if (list && pill) {
+      if (list && pill && !hit?.closest('.geno-mark, .ava, .cap')) {
+        const gapLeft = Math.min(list.right, pill.right), gapRight = Math.max(list.left, pill.left)
+        if (gapLeft < gapRight && x >= gapLeft && x <= gapRight &&
+          y >= Math.min(list.top, pill.top) && y <= Math.max(list.bottom, pill.bottom)) return { kind: 'near' }
         const l = Math.max(list.left, pill.left), r = Math.min(list.right, pill.right)
         const gapTop = Math.min(list.bottom, pill.bottom), gapBottom = Math.max(list.top, pill.top)
         if (x >= l && x <= r && y >= gapTop && y <= gapBottom) return { kind: 'list' }
@@ -75,6 +79,8 @@ export function useMarkerList(graph: unknown) {
 
   /** A badge was pointed at (`hover`), tapped or pressed (`pinned`) or focused from the keyboard (`focus`). */
   const openMarks = useCallback((pill: HTMLElement, lines: MarkTipLine[], mode: MarkerListMode, personId: string, name: string, focusRow?: 'first' | 'last', pointerType = 'mouse', sample?: Sample) => {
+    // A mouse passing a badge does not close what the reader has open.
+    if (mode === 'hover' && otherFloatOpen('marks')) return
     badges.current.set(personId, { pill, lines, personId, name, focusRow })
     if (mode === 'hover') machine.current.pointer({ kind: 'pill', pill: personId }, pointerType, sample)
     else if (mode === 'pinned') { machine.current.tap(personId); if (focusRow) setView((now) => (now.state.kind === 'open' ? { ...now, badge: badges.current.get(personId) } : now)) }

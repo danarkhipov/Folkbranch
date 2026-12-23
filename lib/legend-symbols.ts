@@ -3,6 +3,7 @@
 // Pure: no React, no canvas. A swatch is data; each view draws it with its own pen.
 import { COLORS, RINGS } from './chart-style'
 import { unionEnd, type Certainty, type Sex, type Union } from './types'
+import type { ChartStyle, LineColors } from './graph/edge-paths'
 import type { LineStyle } from './graph/layout'
 
 /** The dashes of each kind of parent line, in chart units; the screen's stylesheet and the print use these. */
@@ -11,7 +12,8 @@ export const LINE_DASH: Record<LineStyle, number[] | undefined> = { solid: undef
 export const CIVIL_DASH = [7, 4]
 
 /** Slashes across the line of a union that ended, as genograms draw them: two for a divorce, one for a separation. */
-export const endMarks = (x: number, y: number, n = 2) => (n === 1 ? [0] : [-3, 3]).map((d) => `M${x + d - 3.5} ${y + 7}L${x + d + 3.5} ${y - 7}`).join('')
+/** `k` scales the slashes with a thicker line (lib/graph/edge-paths.ts, endMarkScale). */
+export const endMarks = (x: number, y: number, n = 2, k = 1) => (n === 1 ? [0] : [-4, 4]).map((d) => `M${+(x + (d - 4) * k).toFixed(2)} ${+(y + 9 * k).toFixed(2)}L${+(x + (d + 4) * k).toFixed(2)} ${+(y - 9 * k).toFixed(2)}`).join('')
 
 /** Marks a phrase the translation tables must have: the words are looked up where they are shown. */
 const i18n = (phrase: string) => phrase
@@ -68,6 +70,11 @@ export function usedSymbols({ persons, edges, unions }: ChartFacts): SymbolId[] 
   return SYMBOLS.filter((s) => used.has(s.id)).map((s) => s.id)
 }
 
+/** Whether the ring of a portrait tells the sex: with a ring of one colour, or none, there is nothing to explain. */
+export const ringTellsSex = (style: Partial<ChartStyle>) => !style.avatar || (style.avatar.color === null && style.avatar.ring > 0)
+/** Whether a symbol has a place in the key of a chart drawn in this style. */
+export const symbolInStyle = (id: SymbolId, style: Partial<ChartStyle>) => (id !== 'man' && id !== 'woman') || ringTellsSex(style)
+
 /** A drawn shape, in a box centred on 0, 0 that is 28 wide: an SVG path with how it is stroked and filled. */
 export interface Shape { d: string; stroke?: string; width?: number; dash?: number[]; fill?: string }
 /** The width every swatch is drawn in. */
@@ -77,7 +84,7 @@ const circle = (r: number, cx = 0, cy = 0) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 
 const RING_FILL: Record<string, string> = { M: '#d5dfe0', F: '#efdccf', U: COLORS.avatarBack }
 
 /** A swatch as shapes, in the colours the print uses. */
-export function swatchShapes(s: Swatch): Shape[] {
+export function swatchShapes(s: Swatch, colors?: LineColors): Shape[] {
   if ('ring' in s) {
     const shapes: Shape[] = [{ d: circle(5.5), stroke: RINGS[s.ring], width: 2.4, fill: RING_FILL[s.ring] }]
     if (s.assumed) shapes.push({ d: circle(9), stroke: '#948b7a', width: 1.4, dash: [2.5, 2.5] })
@@ -85,8 +92,8 @@ export function swatchShapes(s: Swatch): Shape[] {
   }
   const ink = s.union ? 2.2 : 1.5
   const dash = s.line === 'civil' ? CIVIL_DASH : LINE_DASH[s.line]
-  const shapes: Shape[] = [{ d: 'M-13 0H13', stroke: COLORS.line, width: ink, dash }]
-  if (s.dot) shapes.push({ d: circle(4), stroke: COLORS.ink, width: 1.5, fill: s.dot === 'open' ? COLORS.paper : COLORS.ink })
+  const shapes: Shape[] = [{ d: 'M-13 0H13', stroke: (s.union ? colors?.unionOnPaper : colors?.onPaper) ?? COLORS.line, width: ink, dash }]
+  if (s.dot) shapes.push({ d: circle(4), stroke: colors?.dot ?? COLORS.ink, width: 1.5, fill: s.dot === 'open' ? COLORS.paper : colors?.dot ?? COLORS.ink })
   if (s.slashes) shapes.push({ d: endMarks(5, 0, s.slashes), stroke: COLORS.ink, width: 1.75 })
   return shapes
 }

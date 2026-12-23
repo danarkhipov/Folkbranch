@@ -15,7 +15,9 @@ import { useTieWords } from './tie-controls'
 
 import { LegendGroup, LegendPanel, LegendRow, SymbolMark, type LegendTabDef } from './legend-panel'
 import { useLegendOpen, useLegendTab } from '@/lib/legend-open'
-import { SYMBOLS } from '@/lib/legend-symbols'
+import { SYMBOLS, symbolInStyle } from '@/lib/legend-symbols'
+import { chartColorVars } from '@/lib/graph/edge-paths'
+import { useChartStyle } from './chart-style'
 import { peopleWords } from '@/lib/names'
 import { translate } from '@/lib/i18n'
 
@@ -44,14 +46,14 @@ export function ChartLayers({ phone }: { phone: boolean }) {
   const changed = chartLayersChanged(layers)
   const toggle = (c: string) => setChartLayers({ hidden: layers.hidden.includes(c) ? layers.hidden.filter((x) => x !== c) : [...layers.hidden, c] })
   return (
-    <Popover>
+    <Popover surface="view">
       <PopoverTrigger asChild>
         <Button type="button" variant="bar" className="relative" aria-label={t('Chart layers')} title={changed ? t('Chart layers: something is turned off') : t('Chart layers')} data-hint={t('The genogram, the legend, photos, years and kinship on the chart.')}>
           <Layers size={16} />
           {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side={phone ? "bottom" : "left"} align="end" collisionPadding={8} className="chart-layers max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="end" collisionPadding={8} className="chart-layers max-h-[min(var(--radix-popover-content-available-height),calc(var(--app-h)-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <h3 className="font-serif text-base text-ink">{t('Chart layers')}</h3>
           {changed && <Button type="button" variant="link" size="sm" onClick={resetChartLayers}>{t('Reset')}</Button>}
@@ -106,6 +108,7 @@ export function GenogramLegend() {
   const tieWords = useTieWords()
   const marks = useMemo(() => chartMarks(view.persons, byId, layers), [view, byId, layers])
   const groups = useMemo(() => legendOf(marks), [marks])
+  const chartStyle = useChartStyle()
   const visibleTies = useVisibleTieLegend()
   const ties = layers.markers && layers.ties ? visibleTies : []
   const open = useLegendOpen('chart')
@@ -117,9 +120,9 @@ export function GenogramLegend() {
   const keys = (/Mac/.test(typeof navigator === 'undefined' ? '' : navigator.platform) ? (k: string) => k : (k: string) => k.replaceAll('⌘', 'Ctrl+'))
   const tabs: LegendTabDef[] = [
     { id: 'symbols', label: t('Lines & symbols'), content: (
-      <>
+      <div style={chartStyle.colors && chartColorVars(chartStyle.colors)}>
         <LegendGroup title={t('Symbols')}>
-          {SYMBOLS.map((s) => <LegendRow key={s.id} wideMark mark={<SymbolMark swatch={s.swatch} />} label={t(s.label)} />)}
+          {SYMBOLS.filter((s) => symbolInStyle(s.id, chartStyle)).map((s) => <LegendRow key={s.id} wideMark mark={<SymbolMark swatch={s.swatch} />} label={t(s.label)} />)}
         </LegendGroup>
         {ties.length > 0 && <LegendGroup title={t('Relationships')}>
           {ties.map(({ kind, count, direction }) => {
@@ -145,7 +148,7 @@ export function GenogramLegend() {
             </dl>
           </>}
         </div>
-      </>
+      </div>
     ) },
     { id: 'markers', label: t('Markers'), content: (
       <>

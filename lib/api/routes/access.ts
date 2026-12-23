@@ -1,3 +1,4 @@
+import { STATS_CONSENT } from '@/lib/release-flags'
 import { DATE_FORMATS } from '@/lib/dates-format'
 import { LANG_ENUM } from '@/lib/languages'
 import { exportAiSettings, importAiSettings } from '@/lib/ops/ai-config'
@@ -11,7 +12,8 @@ import { createShare, listShares, revokeShare } from '@/lib/ops/share'
 import { setupStatus } from '@/lib/ops/setup-status'
 import { suggest } from '@/lib/ops/suggest'
 import { updateStatus } from '@/lib/update-check'
-import { dismissStats, rotateStatsId, setStats, statsStatus } from '@/lib/stats'
+import { rotateStatsId, setStats, statsStatus } from '@/lib/stats'
+import { ERROR_CODES, markError, markUsed } from '@/lib/stats-marks'
 import { applyUpdate, installKind, updateHow, updateRunning } from '@/lib/self-update'
 import * as tokens from '@/lib/ops/tokens'
 import { get, human, role, type Route } from '../router'
@@ -46,10 +48,17 @@ export const accessRoutes: Route[] = [
   }),
   human('POST', 'update', 'Update now, where the install can do it by itself: a checked copy of the database first', ({ actor }) => applyUpdate(actor)),
 
-  human('GET', 'stats', 'The owner’s choice about anonymous install counting, and the exact payload it would send', ({ actor }) => statsStatus(actor)),
-  human('PUT', 'stats', 'Switch anonymous install counting on or off', async ({ actor, body }) => setStats(actor, z.object({ on: z.boolean() }).parse(await body()).on)),
-  human('POST', 'stats/dismiss', 'Hide the first-time card about counting and stay off', ({ actor }) => dismissStats(actor)),
-  human('POST', 'stats/new-id', 'Make a new random id for counting', ({ actor }) => rotateStatsId(actor)),
+  ...(STATS_CONSENT ? [
+    human('GET', 'stats', 'The owner’s choice about the daily summary, and the exact payload it would send', ({ actor }) => statsStatus(actor)),
+    human('PUT', 'stats', 'Switch the daily summary on or off', async ({ actor, body }) => setStats(actor, z.object({ on: z.boolean() }).parse(await body()).on)),
+    human('POST', 'stats/new-id', 'Make a new random id for counting', ({ actor }) => rotateStatsId(actor)),
+    // What only the page can see: a section opened on the screen, or a screen that broke. Fixed words, nothing else.
+    human('POST', 'stats/seen', 'Note for the daily summary that a section was opened or a screen broke', async ({ body }) => {
+      const b = z.object({ used: z.enum(['genogram', 'map', 'print']).optional(), error: z.enum(ERROR_CODES).extract(['screen']).optional() }).strict().parse(await body())
+      if (b.used) markUsed(b.used)
+      if (b.error) markError(b.error)
+    }),
+  ] : []),
 
   human('GET', 'tokens', 'API tokens', ({ actor }) => tokens.listTokens(actor)),
   human('POST', 'tokens', 'Issue an API token', async ({ actor, body }) => tokens.createToken(actor, z.object({ expiresInDays: z.number().int().min(1).max(3650).nullish(), name: z.string().min(1), role: z.enum(['reader', 'editor']), review: z.boolean().default(true), trustBulk: z.boolean().default(false) }).parse(await body()))),

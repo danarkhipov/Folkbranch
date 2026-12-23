@@ -15,6 +15,7 @@ import { indexedStore } from './store'
 import { announceSchema, prepareOutbox } from './outbox-schema'
 import { reloadSafely, setUpdateState, subscribeUpdate, watchVersion, writesAllowed } from './version'
 import { errorOf } from '../http'
+import { archiveTouched } from '../view-undo'
 let engine: SyncEngine | null = null
 /** Changes the server applied a moment ago: still shown on top until a graph read after them arrives. */
 let applied: { m: Mutation; at: number }[] = []
@@ -114,6 +115,7 @@ const WAIT_MS = 8000
  * slow, `queued`: the outbox goes on with it and the indicator says so.
  */
 async function mutate(entity: string, op: string, payload: Record<string, unknown>, opts: { key: string; tempId?: string; wait?: number; onKept?: (id: string) => void }): Promise<WriteAnswer> {
+  archiveTouched()
   const local = activeApiTransport()
   if (local) {
     // The browser worker owns the database; no request or outbox reaches the host.

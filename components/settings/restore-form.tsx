@@ -69,8 +69,8 @@ export function RestoreForm({ t, warning, code }: { t: (key: string) => string; 
         </div>
       )}
       {/* A percentage while it knows one; the mark for the steps that have no length. */}
-      {stage.name === 'sending' && (stage.percent < 100 ? <p role="status" className="text-sm">{`${t('Sending the file')}: ${stage.percent}%`}</p> : <Loader className="text-sm">{t('Checking the copy')}</Loader>)}
-      {stage.name === 'waiting' && <Loader className="text-sm">{t('The copy is fine. The server is restarting, this takes about a minute')}</Loader>}
+      {stage.name === 'sending' && (stage.percent < 100 ? <p role="status" className="text-sm">{`${t('Sending the file')}: ${stage.percent}%`}</p> : <Loader className="text-sm" label={t('Checking the copy')} />)}
+      {stage.name === 'waiting' && <Loader className="text-sm" label={t('The copy is fine. The server is restarting, this takes about a minute')} />}
       {stage.name === 'ready' && (
         <div role="status" className="flex flex-col gap-2 text-sm">
           <p>{t('The archive is restored.')}</p>

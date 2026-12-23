@@ -1,10 +1,14 @@
-// The opening animation must finish a turn on both the first visit and a reload.
+// While data is still arriving the opening animation must finish a turn on both the first visit and a reload.
 import assert from 'node:assert/strict'
-import { browser, open, O } from './lib.mjs'
+import { browser, open, O, sleep } from './lib.mjs'
 
 const br = await browser()
 try {
   const { page, ctx: context } = await open(br, { width: 1440, height: 900 })
+  await page.route('**/api/v1/graph', async route => {
+    await sleep(2100)
+    await route.continue()
+  })
   await context.addInitScript(()=>{
     const result=window.__loaderProof={}
     const watch=()=>{
@@ -27,10 +31,10 @@ try {
     await page.locator('.pcard').first().waitFor({timeout:60000})
     await page.waitForFunction(()=>window.__loaderProof?.gone,{timeout:10000})
     const result=await page.evaluate(()=>window.__loaderProof)
-    assert.equal(result.width,67,`${visit}: loader size`)
+    assert.equal(result.width,56,`${visit}: loader size`)
     assert.equal(result.svgOverflow,'visible',`${visit}: artwork must not be clipped`)
-    assert(result.maxTime>=1450,`${visit}: animation stopped before one full turn: ${JSON.stringify(result)}`)
-    assert(result.gone-result.seen>=1400,`${visit}: loader disappeared too early: ${JSON.stringify(result)}`)
+    assert(result.maxTime>=1700,`${visit}: animation stopped before one full turn: ${JSON.stringify(result)}`)
+    assert(result.gone-result.seen>=1700,`${visit}: loader disappeared too early: ${JSON.stringify(result)}`)
     console.log(`${visit}: full turn visible; loader ${result.width}px; max ${Math.round(result.maxTime)}ms`)
   }
 } finally { await br.close() }

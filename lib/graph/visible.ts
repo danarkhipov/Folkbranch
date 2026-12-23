@@ -29,8 +29,11 @@ function seen(x: number, y: number, k: number, w: number, h: number, margin: num
   return [(-x - margin * w) / k, (-y - margin * h) / k, (w - x + margin * w) / k, (h - y + margin * h) / k]
 }
 
-/** The new box to keep on the page, or null while the current one still serves: most frames of a pan change nothing. */
-export function nextView(current: Box | null, x: number, y: number, k: number, w: number, h: number): Box | null {
-  if (current && covers(current, seen(x, y, k, w, h, REFILL)) && area(current) <= TOO_MUCH * area(seen(x, y, k, w, h, 0))) return null
+/**
+ * The new box to keep on the page, or null while the current one still serves: most frames of a pan change nothing. While the
+ * chart is `moving`, having too much is no reason either: taking it off waits for the hand to stop.
+ */
+export function nextView(current: Box | null, x: number, y: number, k: number, w: number, h: number, moving = false): Box | null {
+  if (current && covers(current, seen(x, y, k, w, h, REFILL)) && (moving || area(current) <= TOO_MUCH * area(seen(x, y, k, w, h, 0)))) return null
   return seen(x, y, k, w, h, KEEP)
 }

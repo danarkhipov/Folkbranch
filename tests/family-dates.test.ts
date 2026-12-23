@@ -17,6 +17,11 @@ const graph: Graph = {
 }
 const today = new Date(2026, 2, 12)
 
+it('keeps the original fact index after sorting, even with an undated fact and repeated titles', () => {
+  const p = person('p', { facts: ['1930', '', '1920'].map(date => ({ date, kind: 'Move', place: '', note: '' })) })
+  expect(lifeEvents(p, graph).map(e => [e.date, e.factIndex])).toEqual([['1920', 2], ['1930', 0]])
+})
+
 describe('coming days', () => {
   const days = comingDays(graph, today, 10)
   it('comes in order, with the years it will be', () => {

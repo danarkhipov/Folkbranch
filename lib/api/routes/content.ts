@@ -9,6 +9,7 @@ import { sharedAddress } from '@/lib/public-url'
 import { addStory } from '@/lib/ops/suggest'
 import * as requests from '@/lib/ops/story-requests'
 import { audioResponse } from '../audio'
+import { markUsed } from '@/lib/stats-marks'
 import { dispatch } from '@/lib/ops/proposals'
 import { OPS } from '@/lib/ops/registry'
 import { get, human, op, open, type Route } from '../router'
@@ -21,7 +22,10 @@ export const contentRoutes: Route[] = [
   human('POST', 'stories', 'Add a story, or suggest one', async ({ actor, req }) => {
     const form = await req.formData()
     const file = form.get('audio')
-    return addStory(actor, JSON.parse(String(form.get('story') ?? '{}')), file instanceof File ? { buf: Buffer.from(await file.arrayBuffer()), name: file.name } : null)
+    const added = await addStory(actor, JSON.parse(String(form.get('story') ?? '{}')), file instanceof File ? { buf: Buffer.from(await file.arrayBuffer()), name: file.name } : null)
+    // Voice stories: a story typed as text alone is not one.
+    if (file instanceof File) markUsed('stories')
+    return added
   }),
   human('GET', 'link-address', 'The address links should lead to', () => ({ address: sharedAddress() })),
   human('GET', 'story-requests', 'Links asking someone to tell a story', ({ actor }) => requests.listRequests(actor)),

@@ -1,4 +1,5 @@
 'use client'
-import dynamic from 'next/dynamic'
+import { lazyPart } from '../lazy'
+import { FRAMES } from '../window-frames'
 
-export const SettingsDialog = dynamic(() => import('./settings-dialog').then((m) => m.SettingsDialog), { ssr: false })
+export const SettingsDialog = lazyPart(() => import('./settings-dialog').then((m) => m.SettingsDialog), { rank: 4, name: 'settings', frame: FRAMES.settings })

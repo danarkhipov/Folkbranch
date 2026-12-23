@@ -1,7 +1,7 @@
 // "Show everyone" (the chart's context menu, and the 0 key): the whole chart ends up inside the free area of the
 // screen, centred, however it was panned or zoomed before, with the card open or not, flipped or not; asking again
 // changes nothing. Runs on a large archive and on the demo family, at a laptop, a narrow window and a phone.
-import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
+import { browser, finish, ok, open, openSettledChart, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const graph = await fetch(`${O}/api/v1/graph`, { headers: { cookie: COOKIE } }).then((r) => r.json())
 const people = graph.persons.length
@@ -62,12 +62,23 @@ async function showEveryone(page) {
     await page.keyboard.press('0')
   }
   await sleep(900)
+  // Fitting a large tree redraws its captions over several frames.
+  await page.waitForFunction(() => {
+    const world = document.querySelector('.world')
+    const k = Number(document.querySelector('.canvas').style.getPropertyValue('--k'))
+    return !world.getAnimations().length && Math.abs(new DOMMatrix(getComputedStyle(world).transform).a - k) < 0.00001
+  }, undefined, { timeout: 5000 })
 }
 
 async function check(page, name) {
   const f = await free(page)
   const bs = await boxes(page)
-  const u = union(bs)
+  // Fit includes relationship curves and labels that can extend beyond the last card.
+  const ties = await page.evaluate(() => [...document.querySelectorAll('.tie-stroke, .tie-fill, .tie-chip')].map((el) => {
+    const r = el.getBoundingClientRect()
+    return [r.left, r.top, r.right, r.bottom]
+  }))
+  const u = union([...bs, ...ties])
   const m = 1.5
   const toast = await page.getByText('too large to fit even at the smallest zoom').count()
   const inside = u[0] >= f.left - m && u[2] <= f.right + m && u[1] >= f.top - m && u[3] <= (f.panelTop ?? f.bottom) + m && u[3] <= f.bottom + m
@@ -83,9 +94,7 @@ async function check(page, name) {
 for (const size of SIZES) {
   const label = `${size.width}`
   const { page, ctx, errors } = await open(br, size)
-  await page.goto(O)
-  await page.locator('.pcard').first().waitFor({ timeout: 60000 })
-  await sleep(1500)
+  await openSettledChart(page)
   // The view the chart opens with, before anyone has touched it: the whole family centred when it is readable that way,
   // otherwise a readable zoom with people in view (the whole of it is one "Show everyone" away).
   {
