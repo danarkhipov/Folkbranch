@@ -130,7 +130,7 @@ jobs:
       - run: test "${{ needs.ui-shard.result }}" = success
 
   ui-shard:
-    # The app as a person sees it, on an invented family: every browser check of tests/ui/checks.mjs, in three shards that run at
+    # The app as a person sees it, on an invented family: every browser check of tests/ui/checks.mjs, in eight shards that run at
     # once, through `pnpm verify` (a failed check runs once more alone: a pass then is reported as flaky in the job summary, two
     # failures fail the job). Playwright's own Chromium, cached. The screenshots and every check's log are kept.
     runs-on: ubuntu-latest
@@ -138,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       FG_CHANNEL: bundled
     steps:
@@ -158,8 +158,8 @@ jobs:
       - name: Playwright's Chromium and the libraries it needs
         run: ${{ steps.browsers.outputs.cache-hit == 'true' && 'pnpm exec playwright-core install-deps chromium' || 'pnpm exec playwright-core install --with-deps chromium' }}
       - run: pnpm build
-      - name: Browser checks, shard ${{ matrix.shard }} of 3
-        run: pnpm verify --only ui --shard ${{ matrix.shard }}/3
+      - name: Browser checks, shard ${{ matrix.shard }} of 8
+        run: pnpm verify --only ui --shard ${{ matrix.shard }}/8
       - name: Keep the screenshots of every state it looked at
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5

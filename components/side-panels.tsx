@@ -100,11 +100,11 @@ export function HistoryList({ rows, selfId, search }: { rows: HistoryEntry[]; se
     const text = (r: HistoryEntry) => [r.summary, r.actorName, ...(r.people ?? []).map((p) => p.name), ...(r.details ?? []).flatMap((d) => [d.label, d.before, d.after])].filter(Boolean).join('\n').toLocaleLowerCase(lang)
     return rows.filter((r) => text(r).includes(words))
   }, [rows, words, lang])
-  // The first screenful is drawn with the sheet; the rest follows in small steps, so a long history does not hold the sheet back.
-  const [cap, setCap] = useState(24)
+  // Paint the first few entries with the sheet. Render the rest in batches that leave time for input.
+  const [cap, setCap] = useState(8)
   useEffect(() => {
     if (cap >= shown.length) return
-    const timer = setTimeout(() => startTransition(() => setCap((c) => c + 40)), 50)
+    const timer = setTimeout(() => startTransition(() => setCap((c) => c + 24)), 50)
     return () => clearTimeout(timer)
   }, [cap, shown.length])
   const askRollback = async (r: HistoryEntry) => {
