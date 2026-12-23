@@ -367,11 +367,11 @@ const cities=[[214,138,'Ленинград'],[501,446,'Москва'],[590,194,'
 // Keep each slot fixed for the entire stay. Coordinates use the atlas viewBox.
 // Short jobs (Nerekhta, 1912) and reserve service are not changes of home.
 const routes=[
- ['nikolay',1890,1962,[[1910,3,660,351],[1932,7,584,356]]],
- ['varvara',1895,1970,[[1910,3,727,351],[1932,7,644,344]]],
+ ['nikolay',1890,1962,[[1910,3,660,398],[1932,7,640,400]]],
+ ['varvara',1895,1970,[[1910,3,730,372],[1932,7,710,392]]],
  ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,608,278]]],
  ['anna',1921,1999,[[1921,8,478,148],[1942,2,554,141],[1946,7,542,254]]],
- ['elena',1950,Infinity,[[1950,7,524,356],[1974,4,391,316]]],
+ ['elena',1950,Infinity,[[1950,7,486,356],[1974,4,391,316]]],
  ['sergey',1888,1941,[[1910,2,619,141]]],
  ['olga',1892,1965,[[1910,2,684,141]]]
 ]
@@ -461,19 +461,10 @@ const wedding=svgEl('g',{class:'wedding'})
 wedding.append(svgEl('circle',{cx:600,cy:141,r:15}),svgEl('circle',{class:'ring',cx:596,cy:141,r:6}),svgEl('circle',{class:'ring',cx:605,cy:141,r:6}))
 mapSvg.append(wedding)
 cities.forEach(([x,y,name],i)=>{
- const left=[4,6,7,8].includes(i)
- const labelX=i===8?442:i===9?x+52:x+(left?-11:11)
- const labelY=i===9?414:i===6?280:y+6
- // Keep labels clear of both travel lanes and mark their city dots.
- if(i===8||i===9){
-  const guide=document.createElementNS(mapSvg.namespaceURI,'line')
-  guide.setAttribute('x1',x)
-  guide.setAttribute('y1',y)
-  guide.setAttribute('x2',i===8?labelX+6:x)
-  guide.setAttribute('y2',i===9?labelY-16:y)
-  guide.setAttribute('stroke','#a79d88')
-  mapSvg.append(guide)
- }
+ // Every name sits beside its own dot. Nerekhta's goes under it, between the two homes next door.
+ const left=[4,6,7,8,9].includes(i)
+ const labelX=i===9?x+18:x+(left?-11:11)
+ const labelY=i===9?y+23:y+6
  mapSvg.insertAdjacentHTML('beforeend','<circle cx="'+x+'" cy="'+y+'" r="4"/><text x="' +labelX+'" y="'+labelY+'" text-anchor="'+(left?'end':'start')+'">'+name+'</text>')
 })
 function paintMap(year){

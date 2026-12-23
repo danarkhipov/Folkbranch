@@ -284,13 +284,6 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .tech .numbers svg{order:-2}
 }
 
-/* Genogram examples: white cards with an edge in the category's colour, so each one stands apart. */
-.canvas .badgePanel #badges .badgeTopic article{background:#fffdf9!important}
-.canvas .badgePanel #badges:not(.expanded) .badgeTopic article{border-top:7px solid #b07a26!important;box-shadow:0 14px 28px #0009,0 2px 6px #0006!important}
-.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(2) article{border-top-color:#2f8080!important}
-.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(3) article{border-top-color:#3b73a6!important}
-.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(4) article{border-top-color:#5f8040!important}
-.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(5) article{border-top-color:#515fa8!important}
 
 /* The service picker is its own control above the table, not a row of it. */
 .canvas .fcw .pickHint{margin:18px 0 8px;font:500 15px var(--fb-sans);text-align:center}
@@ -305,10 +298,10 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 @container view (min-width:1150px){.canvas .fcw fieldset,.canvas .fcw .pickHint{display:none!important}}
 
 /* The dealt fan as before, leaning a little more. */
-#badges:not(.expanded) .badgeTopic:nth-child(1){--angle:-6.5deg}
-#badges:not(.expanded) .badgeTopic:nth-child(2){--angle:-3.5deg}
-#badges:not(.expanded) .badgeTopic:nth-child(4){--angle:3.5deg}
-#badges:not(.expanded) .badgeTopic:nth-child(5){--angle:6.5deg}
+#badges:not(.expanded) .badgeTopic:nth-child(1){--angle:-6deg}
+#badges:not(.expanded) .badgeTopic:nth-child(2){--angle:-3deg}
+#badges:not(.expanded) .badgeTopic:nth-child(4){--angle:3deg}
+#badges:not(.expanded) .badgeTopic:nth-child(5){--angle:6deg}
 .canvas .fcw .pickHint{color:var(--fb-ink)!important;opacity:1}
 @container view (max-width:420px){.canvas .fcw label b{font-size:9.5px;overflow-wrap:normal;letter-spacing:-.01em}}
 @container view (max-width:760px){.canvas .badgePanel #badges:not(.expanded){padding-inline:18px;box-sizing:border-box;width:100%}}
@@ -363,7 +356,7 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 @container view (max-width:600px){
  .canvas .journey .atlas{transform:scale(1.15);transform-origin:52% 45%;clip-path:inset(6% 6% 7% 7%);margin-block:-3% -4%}
  .canvas .journey .atlas text{font-size:26px}
- .canvas .journey .atlas svg>text:last-of-type,.canvas .journey .atlas svg>line:last-of-type{display:none}
+ 
 }
 
 /* Exits from a section: one row. The demo is the filled button, installing sits beside it, a guide reads as a link. */
@@ -372,10 +365,10 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .next-actions a[href*="demo.folkbranch.com"],.canvas :is(.m5,.m6,.m9) .next-actions a[href*="demo.folkbranch.com"]{order:-1;background:var(--fb-clay);border-color:var(--fb-clay)!important;color:var(--fb-leaf)!important;font-weight:600}
 .canvas .next-actions a[href*="demo.folkbranch.com"]:hover{background:var(--fb-clay-hover)!important}
 .canvas :is(.hero,.m4,.module:not(.m5,.m6,.m9)) .next-actions a[href*="demo.folkbranch.com"],.canvas .genogram~.next-actions a[href*="demo.folkbranch.com"],.canvas .badgePanel+.next-actions a[href*="demo.folkbranch.com"]{background:var(--fb-honey);border-color:var(--fb-honey)!important;color:var(--fb-night)!important}
-.canvas .next-actions a.guideLink{order:2;border:0!important;background:none;min-width:0;text-decoration:underline;text-underline-offset:4px;color:inherit;margin:0 0 0 12px}
+.canvas .next-actions a.guideLink{order:2;min-width:0;text-decoration:none;color:inherit}
 @container view (max-width:600px){
  .canvas .next-actions a{flex:1 1 0;min-width:0}
- .canvas .next-actions a.guideLink{flex:0 0 100%;margin:0}
+ .canvas .next-actions a.guideLink{flex:0 0 100%}
 }
 .canvas .next-actions a svg{color:inherit!important;stroke:currentColor!important;fill:none!important;opacity:1!important;display:block}
 @container view (max-width:600px){.canvas .next-actions{box-sizing:border-box;width:100%;padding-inline:16px}}
@@ -411,13 +404,8 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .itabs:not(.ai-tabs) .itab-panel[hidden]{display:flex!important;visibility:hidden}
 .canvas #models .itabs.ai-tabs .itab-panel[hidden]{display:flex!important;visibility:hidden}
 
-/* The genogram guide sits above the picture, centred, with the same spacing as the picture. */
-.canvas .genogram .aboveChart{display:flex;justify-content:center;width:100%;margin:20px 0 24px}
-.canvas .genogram .aboveChart a.guideLink{margin:0;border:0;background:none;text-decoration:underline;text-underline-offset:4px}
-.canvas .genogram .aboveChart+#familyChart{margin-top:0}
-
 /* "Show all" belongs to the cards above it: a quiet text toggle, not a third button. */
-.canvas .badgePanel button.catalog{display:block;margin:20px auto 0;padding:10px 8px;min-height:44px;border:0!important;background:none!important;box-shadow:none;color:var(--fb-light);font:500 15px var(--fb-sans);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;cursor:pointer}
+.canvas .badgePanel button.catalog{display:block;margin:20px auto 0;padding:10px 8px;min-height:44px;border:0!important;background:none!important;box-shadow:none;color:var(--fb-light);font:500 15px var(--fb-sans);cursor:pointer}
 .canvas .badgePanel button.catalog:hover{color:var(--fb-honey)}
 /* Room under every row of section exits, so it never touches the next section. */
 .canvas .next-actions{margin-bottom:0!important;padding-bottom:56px}
@@ -470,3 +458,35 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .recording .track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .canvas .recording .track:has(input:focus-visible),.canvas .recording button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .canvas .recording .time{flex:none;font-variant-numeric:tabular-nums;font-size:14px}
+/* A guide link that belongs to a paragraph reads as part of it: coloured, with its arrow, no underline. */
+.canvas a.inlineGuide{color:var(--fb-clay);font-weight:600;text-decoration:none;white-space:nowrap}
+.canvas a.inlineGuide:hover{color:var(--fb-clay-hover);text-decoration:none}
+/* The filled honey button brightens under the pointer and keeps its dark text. */
+.canvas .hero .actions a:first-child:hover,.canvas :is(.hero,.m4,.module:not(.m5,.m6,.m9)) .next-actions a[href*="demo.folkbranch.com"]:hover,.canvas .genogram~.next-actions a[href*="demo.folkbranch.com"]:hover,.canvas .badgePanel+.next-actions a[href*="demo.folkbranch.com"]:hover{background:#ffd8a6!important;border-color:#ffd8a6!important;color:var(--fb-night)!important}
+/* Pages of a person: a child page is set in by its margin, so the highlight starts where the page does. No tree line. */
+.canvas .library .paper .pageTree button+button{margin-inline-start:24px;width:calc(100% - 24px);padding-inline-start:8px!important}
+.canvas .library .paper .pageTree button+button:before{content:none}
+/* Nothing that is pressed gets underlined: it answers with its colour. */
+.canvas a:hover,.canvas button:hover,.canvas footer a:hover,.canvas .m12 .founder .contributors{text-decoration:none!important}
+.canvas footer a:hover{color:var(--fb-honey)}
+/* The label's letters sit high in their line, so an icon beside them is lifted to sit level with them. */
+.canvas :is(.actions,.next-actions) a svg{translate:0 -1.5px}
+.canvas .library .paper .pageTree button svg{margin:0;translate:0 -1px}
+/* The link inside a paragraph is plain running text, not a control of its own height. */
+.canvas a.inlineGuide{display:inline;min-height:0;padding:0;margin:0;border:0;font-size:inherit;line-height:inherit}
+.canvas .next-actions a.guideLink{margin-block:0!important}
+/* Feature lists: the icon sits level with the title beside it. */
+.canvas .m8 article>svg{margin-top:-6px!important}
+.canvas .genogram article>svg,.canvas #m4 article>svg{margin-top:1px!important}
+@container view (max-width:600px){.canvas .m8 article>svg{margin-top:-2px!important}}
+/* Names and addresses that look like links carry their colour only. */
+.canvas .mention-chip{border-bottom:0!important}
+.canvas .send u{text-decoration:none!important}
+/* Program size in big cards; every measured figure sits under the thing it measures. */
+.canvas .tech .numbers.facts.weights{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.canvas .tech .numbers.weights b{font-size:clamp(32px,4.4cqw,46px)!important}
+.canvas .tech .how article{display:flex!important;flex-direction:column}
+.canvas .tech .how p.figure{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:auto 0 0;padding-top:12px;font-size:15px}
+.canvas .tech .how p.figure b{flex:none;font:700 26px/1.1 var(--fb-serif);color:var(--fb-clay);white-space:nowrap}
+.canvas .tech .how p.figure span{flex:1 1 180px}
+@container view (max-width:600px){.canvas .tech .numbers.facts.weights{grid-template-columns:minmax(0,1fr)!important}}
