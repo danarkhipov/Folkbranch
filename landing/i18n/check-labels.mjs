@@ -8,8 +8,7 @@ import { createStaticPreviewServer } from '../../tests/static-preview-server.mjs
 
 export const PAGES = [
   ...['/', '/ru/', '/es/', '/ca/'],
-  // Catalan has a home page only.
-  ...['', 'ru/', 'es/'].flatMap((base) => [`/${base}install/`, `/${base}changelog/`]),
+  ...['', 'ru/', 'es/', 'ca/'].flatMap((base) => [`/${base}install/`, `/${base}changelog/`]),
 ]
 const WIDTHS = [320, 375, 390, 768, 820, 1024, 1180, 1440]
 const ZOOMS = [100, 130]

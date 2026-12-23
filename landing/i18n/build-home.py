@@ -135,9 +135,9 @@ def main():
         prefix = '/' if lang == 'en' else '/' + lang + '/'
         output = output.replace('href="/ru/" aria-current="page"', f'href="{prefix}" aria-current="page"')
         output = output.replace('href="/ru/', 'href="/').replace('?lang=ru','?lang='+lang)
-        if lang == 'es':
+        if lang in ('es', 'ca'):
             output = re.sub(r'href="/(alternatives|changelog|gedcom|genogram|install|map|mcp|privacy|stories)/',
-                            r'href="/es/\1/', output)
+                            rf'href="{prefix}\1/', output)
         for tag in ['rel="canonical" href', 'property="og:url" content']:
             output = output.replace(tag+'="https://folkbranch.com/ru/"',tag+'="https://folkbranch.com'+prefix+'"')
         output = output.replace('ru_RU', {'en':'en_GB','es':'es_ES','ca':'ca_ES'}[lang])

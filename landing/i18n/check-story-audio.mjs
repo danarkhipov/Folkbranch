@@ -18,16 +18,17 @@ try {
       const file=path.join(here,'../site',url.pathname)
       return route.fulfill({status:200,contentType:'audio/mp4',body:fs.readFileSync(file)})
     }
-    if(!/^\/(ru|en|es)\/$/.test(url.pathname)) return route.abort()
+    if(!/^\/(ru|en|es|ca)\/$/.test(url.pathname)) return route.abort()
     const lang=url.pathname.split('/')[1]
     const file=lang==='en' ? '../site/index.html' : `../site/${lang}/index.html`
     return route.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(path.join(here,file))})
   })
   await page.route(/^(?!https:\/\/landing\.invalid\/).*/,route=>route.abort())
-  for(const lang of ['ru','en','es']){
+  for(const lang of ['ru','en','es','ca']){
     await page.goto(`https://landing.invalid/${lang}/`,{waitUntil:'domcontentloaded'})
     const player=page.locator('audio#listen')
-    assert.equal(await player.getAttribute('src'),`/assets/stories/${lang}.m4a`)
+    assert.equal(await player.getAttribute('src'),`/assets/stories/${lang==="ca"?"es":lang}.m4a`)
+    if(lang==="ca") assert.match(await page.locator("audio#listen + small").innerText(), /àudio en castellà/)
     assert(await player.isVisible())
     assert.equal(await player.getAttribute('controls'),'')
     const result=await player.evaluate(async el=>{

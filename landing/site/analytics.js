@@ -195,7 +195,7 @@
   const row=document.createElement('div')
   const allow=document.createElement('button');allow.type='button';allow.className='fb-yes'
   const reject=document.createElement('button');reject.type='button'
-  const privacy=document.createElement('a');privacy.textContent=words.privacy;privacy.href=lang==='ru'?'/ru/privacy/':lang==='es'?'/es/privacy/':'/privacy/'
+  const privacy=document.createElement('a');privacy.textContent=words.privacy;privacy.href=lang==='en'?'/privacy/':'/'+lang+'/privacy/'
   row.append(allow,reject,privacy);panel.append(description,row);document.body.append(panel)
   const settings=document.createElement('button');settings.type='button';settings.id='fb-consent-choice';settings.dataset.fbConsent='';settings.textContent=words.choices
   ;(document.querySelector('footer') || document.body).append(settings)

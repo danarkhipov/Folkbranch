@@ -104,7 +104,7 @@ describe('site pages', () => {
       const lang = p.html.match(/<html lang="([^"]+)"/)![1]
       const alt = alternates(p.html)
       expect(alt[lang], `${p.rel} names itself`).toBe(p.url)
-      expect(Object.keys(alt).sort(), p.rel).toEqual(homeFiles.includes(p.rel) ? ['ca', 'en', 'es', 'ru', 'x-default'] : ['en', 'es', 'ru', 'x-default'])
+      expect(Object.keys(alt).sort(), p.rel).toEqual(['ca', 'en', 'es', 'ru', 'x-default'])
       expect(alt['x-default'], p.rel).toBe(alt.en)
       for (const [code, href] of Object.entries(alt)) {
         const target = byUrl.get(href)
@@ -159,7 +159,7 @@ describe('structured data', () => {
         const crumbs = nodes.find((n) => n['@type'] === 'BreadcrumbList')
         expect(crumbs.itemListElement.at(-1).item, p.rel).toBe(p.url)
         // the visible breadcrumb says the same
-        expect(p.html, p.rel).toMatch(/<nav class="crumbs"[^>]*><ol><li><a href="\/(ru\/|es\/)?">/)
+        expect(p.html, p.rel).toMatch(/<nav class="crumbs"[^>]*><ol><li><a href="\/(ru\/|es\/|ca\/)?">/)
       }
     }
   })
@@ -236,7 +236,7 @@ describe('links and images', () => {
       const external = html.match(/href="\/assets\/ui-kit\.css\?v=[a-f0-9]+"/g) ?? []
       expect(embedded.length + external.length, rel).toBe(1)
       const picker = html.match(/<details class="locale">([\s\S]*?)<\/details>/)?.[1]
-      expect(picker, rel).toMatch(/Русский|Russian|Ruso/)
+      expect(picker, rel).toMatch(/>(Русский|Russian|Ruso|Rus)</)
       expect(picker, rel).toContain('English')
       expect(picker, rel).not.toContain('<svg')
     }
@@ -244,22 +244,21 @@ describe('links and images', () => {
 
   it('makes every page in each locale reachable from the shared menu', () => {
     for (const p of byUrl.values()) {
-      const prefix = p.url.startsWith(ORIGIN + '/ru/') ? '/ru/' : p.url.startsWith(ORIGIN + '/es/') ? '/es/' : '/'
+      const prefix = new URL(p.url).pathname.match(/^\/(?:ru|es|ca)\//)?.[0] ?? '/'
       const menu = p.html.match(/<details class="directory"[\s\S]*?<\/details>/)?.[0]
       expect(menu, p.rel).toBeTruthy()
       const hrefs = tags(menu!, 'a').map(a => attr(a, 'href'))
       for (const url of sitemapUrls) {
         const route = new URL(url).pathname
-        if (route === '/ca/') continue // The Catalan home has no translated guides yet.
-        const locale = route.startsWith('/ru/') ? '/ru/' : route.startsWith('/es/') ? '/es/' : '/'
-        if (locale === prefix) expect(hrefs, p.rel).toContain(route === '/' && homeFiles.includes(p.rel) ? new URL(p.url).pathname : route)
+        const locale = route.match(/^\/(?:ru|es|ca)\//)?.[0] ?? '/'
+        if (locale === prefix) expect(hrefs, p.rel).toContain(route)
       }
     }
   })
 
   it('links the four guides from every page footer', () => {
     for (const p of pages) {
-      const prefix = p.url.includes('/ru/') ? '/ru' : p.url.includes('/es/') ? '/es' : ''
+      const prefix = new URL(p.url).pathname.match(/^\/(?:ru|es|ca)(?=\/)/)?.[0] ?? ''
       const footer = p.html.match(/<footer[\s\S]*?<\/footer>/)![0]
       for (const g of ['alternatives', 'gedcom', 'install', 'privacy']) expect(footer, p.rel).toContain(`href="${prefix}/${g}/"`)
     }
@@ -319,7 +318,7 @@ describe('home pages', () => {
     }
   })
 
-  it('keeps the repository and both localized page links outside the directory', () => {
+  it('keeps the repository and all localized page links outside the directory', () => {
     for (const p of byUrl.values()) {
       const header = p.html.match(/<header[^>]*>([\s\S]*?)<\/header>/)?.[1] ?? ''
       const direct = header.replace(/<details class="directory"[\s\S]*?<\/details>/, '')
@@ -330,7 +329,7 @@ describe('home pages', () => {
       if (!homeFiles.includes(p.rel)) expect(p.html, p.rel).toContain(`<a class="guide-demo" href="${demo}">`)
       if (p.rel.endsWith('install/index.html')) expect(direct, p.rel).not.toContain('class="install-direct"')
       const page = new URL(p.url).pathname.replace(/^\/(?:ru|ca|es)\//, '/')
-      for (const lang of homeFiles.includes(p.rel) ? ['ru','en','ca','es'] : ['ru','en']) {
+      for (const lang of ['ru','en','ca','es']) {
         const choice = links.find(a => attr(a, 'hreflang') === lang)
         expect(choice && attr(choice, 'href'), p.rel).toBe((lang === 'en' ? '' : '/' + lang) + page)
       }

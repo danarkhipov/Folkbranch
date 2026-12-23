@@ -38,6 +38,7 @@ try {
   for (const path_ of ['/', '/ru/', '/es/', '/ca/']) for (const [width, height, want] of views) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1200, deviceScaleFactor: shots ? 2 : 1 })
     const page = await context.newPage()
+    await page.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort())
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto(origin + path_)
