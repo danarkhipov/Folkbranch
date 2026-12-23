@@ -1964,5 +1964,65 @@
     "en": "Compare Folkbranch with:",
     "es": "Comparar Folkbranch con:",
     "en_reviewed": true
+  },
+  "Маленькое и быстрое": {
+    "en": "Small and fast",
+    "es": "Pequeña y rápida",
+    "en_reviewed": true
+  },
+  "Мы много работаем над скоростью и используем свежие технологии: Next.js 16, React 19 и Node.js 24. Родные открывают архив в браузере на телефоне, планшете или компьютере.": {
+    "en": "We work hard on speed and use current technology: Next.js 16, React 19 and Node.js 24. Relatives open the archive in a browser on a phone, tablet or computer.",
+    "es": "Cuidamos mucho la velocidad y usamos tecnología actual: Next.js 16, React 19 y Node.js 24. La familia abre el archivo en el navegador del móvil, la tableta o el ordenador.",
+    "en_reviewed": true
+  },
+  "≈29 МБ": {
+    "en": "≈29 MB",
+    "es": "≈29 MB",
+    "en_reviewed": true
+  },
+  "≈117 МБ": {
+    "en": "≈117 MB",
+    "es": "≈117 MB",
+    "en_reviewed": true
+  },
+  "≈57 МБ": {
+    "en": "≈57 MB",
+    "es": "≈57 MB",
+    "en_reviewed": true
+  },
+  "Замер версии 1.12 на Mac с процессором Apple. Размеры даны без семейного архива; на Linux и Windows загрузка больше, примерно 36–48 МБ. На диске 117 МБ при установленном Node.js 24 или новее.": {
+    "en": "Measured for version 1.12 on a Mac with Apple silicon. Sizes exclude your family archive; downloads for Linux and Windows are larger, about 36–48 MB. The 117 MB on disk assumes Node.js 24 or newer is installed.",
+    "es": "Medido en la versión 1.12 en un Mac con procesador de Apple. Sin contar el archivo familiar; para Linux y Windows la descarga es mayor, unos 36–48 MB. Los 117 MB en disco suponen Node.js 24 o posterior ya instalado.",
+    "en_reviewed": true
+  },
+  "Карта открывается": {
+    "en": "Map opens in",
+    "es": "El mapa se abre en",
+    "en_reviewed": true
+  },
+  "Настройки открываются": {
+    "en": "Settings open in",
+    "es": "Los ajustes se abren en",
+    "en_reviewed": true
+  },
+  "0,1 с": {
+    "en": "0.1 s",
+    "es": "0,1 s",
+    "en_reviewed": true
+  },
+  "0,02 с": {
+    "en": "0.02 s",
+    "es": "0,02 s",
+    "en_reviewed": true
+  },
+  "Сначала появляется древо, а карта, настройки и карточки подгружаются заранее в свободные моменты. То, на что вы наводите, загружается первым.": {
+    "en": "The tree appears first; the map, settings and cards are loaded ahead in idle moments. Whatever you point at is loaded first.",
+    "es": "Primero aparece el árbol; el mapa, los ajustes y las fichas se cargan por adelantado en los momentos libres. Lo que señalas se carga primero.",
+    "en_reviewed": true
+  },
+  "Скорость измерена на компьютере с тестовой семьёй из 82 человек.": {
+    "en": "Speed measured on a computer with a test family of 82 people.",
+    "es": "Velocidad medida en un ordenador con una familia de prueba de 82 personas.",
+    "en_reviewed": true
   }
 }

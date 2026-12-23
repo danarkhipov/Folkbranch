@@ -308,3 +308,9 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .sources .srcRow a{display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0}
 .canvas .sources .srcRow a:first-of-type{font-weight:600}
 @container view (max-width:600px){.canvas .sources .srcRow>div{flex:1 1 100%}}
+
+.canvas .tech .numbers.speed{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px}
+.canvas .tech .lazyNote{display:flex;align-items:center;gap:16px;grid-column:1/-1;margin:16px 0 8px;padding:18px 22px;background:var(--fb-leaf);border:1px solid var(--fb-rule);border-radius:var(--fb-group);text-align:left;font:400 16px/1.5 var(--fb-sans)}
+.canvas .tech .lazyNote svg{flex:none;width:30px;height:30px;color:#98522c}
+@container view (max-width:700px){.canvas .tech .numbers.speed{grid-template-columns:minmax(0,1fr)}}
+.canvas .tech .lazyNote{box-sizing:border-box;width:100%;justify-content:center}

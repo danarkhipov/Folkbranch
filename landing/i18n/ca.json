@@ -515,5 +515,17 @@
   "Полный контроль над приложением и данными": "Control total de l’aplicació i les dades",
   "Да: всё хранится у вас": "Sí: tot es queda amb tu",
   "Нет: всё на серверах сервиса": "No: tot és als servidors del servei",
-  "Сравнить Folkbranch с:": "Compara Folkbranch amb:"
+  "Сравнить Folkbranch с:": "Compara Folkbranch amb:",
+  "Маленькое и быстрое": "Petita i ràpida",
+  "Мы много работаем над скоростью и используем свежие технологии: Next.js 16, React 19 и Node.js 24. Родные открывают архив в браузере на телефоне, планшете или компьютере.": "Cuidem molt la velocitat i fem servir tecnologia actual: Next.js 16, React 19 i Node.js 24. La família obre l’arxiu al navegador del mòbil, la tauleta o l’ordinador.",
+  "≈29 МБ": "≈29 MB",
+  "≈117 МБ": "≈117 MB",
+  "≈57 МБ": "≈57 MB",
+  "Замер версии 1.12 на Mac с процессором Apple. Размеры даны без семейного архива; на Linux и Windows загрузка больше, примерно 36–48 МБ. На диске 117 МБ при установленном Node.js 24 или новее.": "Mesurat a la versió 1.12 en un Mac amb processador d’Apple. Sense comptar l’arxiu familiar; per a Linux i Windows la baixada és més gran, uns 36–48 MB. Els 117 MB al disc suposen Node.js 24 o posterior ja instal·lat.",
+  "Карта открывается": "El mapa s’obre en",
+  "Настройки открываются": "Els paràmetres s’obren en",
+  "0,1 с": "0,1 s",
+  "0,02 с": "0,02 s",
+  "Сначала появляется древо, а карта, настройки и карточки подгружаются заранее в свободные моменты. То, на что вы наводите, загружается первым.": "Primer apareix l’arbre; el mapa, els paràmetres i les fitxes es carreguen per endavant en els moments lliures. El que assenyales es carrega primer.",
+  "Скорость измерена на компьютере с тестовой семьёй из 82 человек.": "Velocitat mesurada en un ordinador amb una família de prova de 82 persones."
 }
