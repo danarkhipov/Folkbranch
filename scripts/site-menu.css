@@ -67,7 +67,7 @@ header.n1{--edge:max(6%,50% - 620px)}
 @container view (min-width:900px){
   .canvas header.n1{flex-wrap:nowrap;gap:10px}
   .canvas header.n1>strong{order:0}
-  .canvas header.n1>nav{order:1;flex-wrap:nowrap;justify-content:center;padding-left:0;gap:clamp(16px,2.4cqw,36px)}
+  .canvas header.n1>nav{order:1;flex-wrap:wrap;justify-content:center;padding-left:0;gap:0 clamp(16px,2.4cqw,36px)}
   .canvas header.n1>.directory{order:2}
   .canvas header.n1>a.install-direct{display:none}
 }
@@ -75,7 +75,7 @@ header.n1{--edge:max(6%,50% - 620px)}
   .canvas header.n1{padding-inline:18px;gap:6px}
   .canvas header.n1>strong{font-size:20px}
   .canvas header.n1>strong .mark{width:28px;height:32px;margin-right:6px}
-  .canvas header.n1>nav{gap:14px}
+  .canvas header.n1>nav{column-gap:14px}
 }
 @container view (max-width:899px){
   .canvas header.n1>nav{display:none}
