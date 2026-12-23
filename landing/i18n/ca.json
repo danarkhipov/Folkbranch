@@ -502,5 +502,14 @@
   "ИИ-агент": "Agent d’IA",
   "Способ установки": "Manera d’instal·lar",
   "На своём сервере": "Al teu servidor",
-  "На сервере Railway": "En un servidor de Railway"
+  "На сервере Railway": "En un servidor de Railway",
+  "Подключите ИИ": "Connecta la IA",
+  "К своему Folkbranch можно подключить своего агента, модель на компьютере или модель из облака.": "Al teu Folkbranch hi pots connectar el teu agent, un model a l’ordinador o un model al núvol.",
+  "Способ подключения ИИ": "Manera de connectar la IA",
+  "Свой агент": "El teu agent",
+  "Модель на компьютере": "Model a l’ordinador",
+  "Модель в облаке": "Model al núvol",
+  "Если у вас уже есть Codex, Claude Code или другой агент, отправьте ему этот промпт. Он подключится к вашему Folkbranch.": "Si ja tens Codex, Claude Code o un altre agent, envia-li aquest prompt. Es connectarà al teu Folkbranch.",
+  "Подключись к моему Folkbranch по MCP по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": "Connecta’t al meu Folkbranch per MCP seguint https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+  "Если приложение установлено на этом же компьютере, агент всё настроит сам. Для приложения на сервере он попросит ключ из настроек.": "Si l’aplicació és al mateix ordinador, l’agent ho configura tot sol. Si és en un servidor, et demanarà una clau dels paràmetres."
 }

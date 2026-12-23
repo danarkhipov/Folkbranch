@@ -1899,5 +1899,50 @@
     "en": "On a Railway server",
     "es": "En un servidor de Railway",
     "en_reviewed": true
+  },
+  "Подключите ИИ": {
+    "en": "Connect AI",
+    "es": "Conecta la IA",
+    "en_reviewed": true
+  },
+  "К своему Folkbranch можно подключить своего агента, модель на компьютере или модель из облака.": {
+    "en": "You can connect your own agent, a model on your computer or a cloud model to your Folkbranch.",
+    "es": "A tu Folkbranch puedes conectar tu propio agente, un modelo en tu ordenador o un modelo en la nube.",
+    "en_reviewed": true
+  },
+  "Способ подключения ИИ": {
+    "en": "Way to connect AI",
+    "es": "Forma de conectar la IA",
+    "en_reviewed": true
+  },
+  "Свой агент": {
+    "en": "Your agent",
+    "es": "Tu agente",
+    "en_reviewed": true
+  },
+  "Модель на компьютере": {
+    "en": "Model on your computer",
+    "es": "Modelo en tu ordenador",
+    "en_reviewed": true
+  },
+  "Модель в облаке": {
+    "en": "Cloud model",
+    "es": "Modelo en la nube",
+    "en_reviewed": true
+  },
+  "Если у вас уже есть Codex, Claude Code или другой агент, отправьте ему этот промпт. Он подключится к вашему Folkbranch.": {
+    "en": "If you already have Codex, Claude Code or another agent, send it this prompt. It will connect to your Folkbranch.",
+    "es": "Si ya tienes Codex, Claude Code u otro agente, envíale este prompt. Se conectará a tu Folkbranch.",
+    "en_reviewed": true
+  },
+  "Подключись к моему Folkbranch по MCP по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": {
+    "en": "Connect to my Folkbranch over MCP by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+    "es": "Conéctate a mi Folkbranch por MCP siguiendo https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+    "en_reviewed": true
+  },
+  "Если приложение установлено на этом же компьютере, агент всё настроит сам. Для приложения на сервере он попросит ключ из настроек.": {
+    "en": "If the app is installed on the same computer, the agent sets everything up itself. For an app on a server it will ask for a key from the settings.",
+    "es": "Si la aplicación está instalada en el mismo ordenador, el agente lo configura todo. Si está en un servidor, te pedirá una clave de los ajustes.",
+    "en_reviewed": true
   }
 }

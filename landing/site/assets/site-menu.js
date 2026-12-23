@@ -30,7 +30,7 @@ for(const panel of document.querySelectorAll('header details.directory,header de
     ca: ['Copia', 'Copiat', 'Copia la selecció']
   }
   const [copy, copied, manual] = labels[document.documentElement.lang] || labels.en
-  for (const command of [...document.querySelectorAll('#c-mac, .doc pre'), ...[...document.querySelectorAll('.doc p code, .doc li code')].filter(c => /^(curl|irm|\.\/folkbranch|docker|cd|npx) /.test(c.textContent))]) {
+  for (const command of [...document.querySelectorAll('#c-mac, #c-agent, .doc pre'), ...[...document.querySelectorAll('.doc p code, .doc li code')].filter(c => /^(curl|irm|\.\/folkbranch|docker|cd|npx) /.test(c.textContent))]) {
     const line = document.createElement('div')
     line.className = 'command-line'
     const button = document.createElement('button')
@@ -58,8 +58,7 @@ for(const panel of document.querySelectorAll('header details.directory,header de
   }
 
   // Installation tabs. Without scripts every way stays on the page, one after another.
-  const list = document.querySelector('.itab-list')
-  if (list) {
+  for (const list of document.querySelectorAll('.itab-list')) {
     const tabs = [...list.querySelectorAll('[role="tab"]')]
     const show = (tab, focus) => {
       for (const other of tabs) {
@@ -81,6 +80,6 @@ for(const panel of document.querySelectorAll('header details.directory,header de
       })
     }
     // Open the reader's own system first; a phone keeps the Mac and Linux command.
-    show(/Windows/.test(navigator.userAgent) ? tabs[1] : tabs[0])
+    show(tabs[0].id === 'tab-mac' && /Windows/.test(navigator.userAgent) ? tabs[1] : tabs[0])
   }
 }
