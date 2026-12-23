@@ -272,6 +272,14 @@ pnpm install && pnpm dev
 
 The app opens on http://localhost:3417 with its data in `./data`. `main` is what is released, and work goes to `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). Found a vulnerability? See [SECURITY.md](SECURITY.md).
 
+## How to cite
+
+Arkhipov, Daniel (2026). *Folkbranch* (version 1.11.0, December 13) [Software]. [Official release](https://github.com/danarkhipov/folkbranch/releases/tag/v1.11.0).
+
+Use [CITATION.cff](CITATION.cff) for citation tools. If you used another release, cite its tag and date.
+
 ## License
+
+See [NOTICE](NOTICE) for the additional terms under AGPL section 7 and [TRADEMARKS.md](TRADEMARKS.md) for naming forks.
 
 [AGPL-3.0](LICENSE). Company and product names and logos in the app belong to their owners and only say which service is meant.

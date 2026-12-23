@@ -214,6 +214,14 @@ pnpm install && pnpm dev
 
 Приложение откроется на http://localhost:3417, данные лежат в `./data`. В `main` то, что выпущено, работа идёт в `develop`. См. [CONTRIBUTING.md](CONTRIBUTING.md). Как выбирается версия и делается выпуск, описано в [docs/RELEASING.md](docs/RELEASING.md) (на английском). Нашли уязвимость? См. [SECURITY.md](SECURITY.md).
 
+## Как ссылаться
+
+Arkhipov, Daniel. *Folkbranch*. Версия 1.11.0 от 13 декабря 2026 года. Программа для семейного древа. [Официальный выпуск](https://github.com/danarkhipov/folkbranch/releases/tag/v1.11.0).
+
+Для библиографических программ есть [CITATION.cff](CITATION.cff). Если вы работали с другой версией, укажите её тег и дату выпуска.
+
 ## Лицензия
+
+Дополнительные условия по разделу 7 AGPL приведены в [NOTICE](NOTICE). О названии и знаке для копий см. [TRADEMARKS.md](TRADEMARKS.md).
 
 [AGPL-3.0](LICENSE). Названия и логотипы компаний в приложении принадлежат их владельцам и лишь указывают на сервис.
