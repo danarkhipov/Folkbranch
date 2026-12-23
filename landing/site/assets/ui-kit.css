@@ -276,12 +276,24 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(3) article{border-top-color:#3b73a6!important}
 .canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(4) article{border-top-color:#5f8040!important}
 .canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(5) article{border-top-color:#515fa8!important}
-@container view (max-width:760px){
- .canvas .badgePanel #badges:not(.expanded){padding-inline:22px;box-sizing:border-box;width:100%}
- .canvas .badgePanel #badges:not(.expanded) .badgeTopic+.badgeTopic{margin-top:-6px}
- #badges:not(.expanded) .badgeTopic:nth-child(1){--angle:-4.5deg;translate:-8px 0}
- #badges:not(.expanded) .badgeTopic:nth-child(2){--angle:4deg;translate:8px 0}
- #badges:not(.expanded) .badgeTopic:nth-child(3){--angle:-3deg;translate:-5px 0}
- #badges:not(.expanded) .badgeTopic:nth-child(4){--angle:4.5deg;translate:8px 0}
- #badges:not(.expanded) .badgeTopic:nth-child(5){--angle:-4deg;translate:-7px 0}
-}
+
+/* The service picker is its own control above the table, not a row of it. */
+.canvas .fcw .pickHint{margin:18px 0 8px;font:500 15px var(--fb-sans);text-align:center}
+.canvas .fcw fieldset{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:620px;margin:0 auto 28px!important;padding:8px!important;border:1px solid #d1bea0!important;border-radius:16px;background:#eadfcb;box-sizing:border-box}
+.canvas .fcw label{max-width:none}
+.canvas .fcw label span,.canvas .fcw input:checked+span{flex-direction:column;gap:6px;height:auto;min-height:70px;padding:8px 2px;border:1px solid transparent!important;border-radius:11px!important;background:transparent}
+.canvas .fcw label:hover span{background:#f5ecdd}
+.canvas .fcw input:checked+span{background:#fffdf9!important;border-color:var(--fb-clay)!important;box-shadow:0 3px 10px #0002}
+.canvas .fcw label b{font:500 12px/1.2 var(--fb-sans);color:var(--fb-ink);text-align:center;overflow-wrap:anywhere}
+.canvas .fcw label span img.lg{width:30px;height:30px}
+@container view (max-width:420px){.canvas .fcw fieldset{gap:3px;padding:5px!important}.canvas .fcw label b{font-size:10px}}
+@container view (min-width:1150px){.canvas .fcw fieldset,.canvas .fcw .pickHint{display:none!important}}
+
+/* The dealt fan as before, leaning a little more. */
+#badges:not(.expanded) .badgeTopic:nth-child(1){--angle:-6.5deg}
+#badges:not(.expanded) .badgeTopic:nth-child(2){--angle:-3.5deg}
+#badges:not(.expanded) .badgeTopic:nth-child(4){--angle:3.5deg}
+#badges:not(.expanded) .badgeTopic:nth-child(5){--angle:6.5deg}
+.canvas .fcw .pickHint{color:var(--fb-ink)!important;opacity:1}
+@container view (max-width:420px){.canvas .fcw label b{font-size:9.5px;overflow-wrap:normal;letter-spacing:-.01em}}
+@container view (max-width:760px){.canvas .badgePanel #badges:not(.expanded){padding-inline:18px;box-sizing:border-box;width:100%}}

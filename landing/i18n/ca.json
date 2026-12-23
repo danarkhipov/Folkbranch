@@ -511,5 +511,9 @@
   "Модель в облаке": "Model al núvol",
   "Если у вас уже есть Codex, Claude Code или другой агент, отправьте ему этот промпт. Он подключится к вашему Folkbranch.": "Si ja tens Codex, Claude Code o un altre agent, envia-li aquest prompt. Es connectarà al teu Folkbranch.",
   "Подключись к моему Folkbranch по MCP по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": "Connecta’t al meu Folkbranch per MCP seguint https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
-  "Если приложение установлено на этом же компьютере, агент всё настроит сам. Для приложения на сервере он попросит ключ из настроек.": "Si l’aplicació és al mateix ordinador, l’agent ho configura tot sol. Si és en un servidor, et demanarà una clau dels paràmetres."
+  "Если приложение установлено на этом же компьютере, агент всё настроит сам. Для приложения на сервере он попросит ключ из настроек.": "Si l’aplicació és al mateix ordinador, l’agent ho configura tot sol. Si és en un servidor, et demanarà una clau dels paràmetres.",
+  "Полный контроль над приложением и данными": "Control total de l’aplicació i les dades",
+  "Да: всё хранится у вас": "Sí: tot es queda amb tu",
+  "Нет: всё на серверах сервиса": "No: tot és als servidors del servei",
+  "Сравнить Folkbranch с:": "Compara Folkbranch amb:"
 }

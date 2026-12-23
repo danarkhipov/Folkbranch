@@ -1944,5 +1944,25 @@
     "en": "If the app is installed on the same computer, the agent sets everything up itself. For an app on a server it will ask for a key from the settings.",
     "es": "Si la aplicación está instalada en el mismo ordenador, el agente lo configura todo. Si está en un servidor, te pedirá una clave de los ajustes.",
     "en_reviewed": true
+  },
+  "Полный контроль над приложением и данными": {
+    "en": "Full control of the app and your data",
+    "es": "Control total de la aplicación y tus datos",
+    "en_reviewed": true
+  },
+  "Да: всё хранится у вас": {
+    "en": "Yes: everything stays with you",
+    "es": "Sí: todo se queda contigo",
+    "en_reviewed": true
+  },
+  "Нет: всё на серверах сервиса": {
+    "en": "No: everything is on the service’s servers",
+    "es": "No: todo está en los servidores del servicio",
+    "en_reviewed": true
+  },
+  "Сравнить Folkbranch с:": {
+    "en": "Compare Folkbranch with:",
+    "es": "Comparar Folkbranch con:",
+    "en_reviewed": true
   }
 }
