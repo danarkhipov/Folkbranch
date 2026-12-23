@@ -261,3 +261,27 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .tech .numbers strong{font-size:15px!important}
  .canvas .tech .numbers b{font-size:23px!important}
 }
+/* Three across: stack each card and centre it. */
+@container view (min-width:700px){
+ .canvas .tech .numbers div{flex-direction:column;justify-content:center;gap:14px;min-height:190px;text-align:center}
+ .canvas .tech .numbers strong{flex:0 0 auto;text-align:center}
+ .canvas .tech .numbers b{order:-1}
+ .canvas .tech .numbers svg{order:-2}
+}
+
+/* Genogram examples: white cards with an edge in the category's colour, so each one stands apart. */
+.canvas .badgePanel #badges .badgeTopic article{background:#fffdf9!important}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic article{border-top:7px solid #b07a26!important;box-shadow:0 14px 28px #0009,0 2px 6px #0006!important}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(2) article{border-top-color:#2f8080!important}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(3) article{border-top-color:#3b73a6!important}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(4) article{border-top-color:#5f8040!important}
+.canvas .badgePanel #badges:not(.expanded) .badgeTopic:nth-child(5) article{border-top-color:#515fa8!important}
+@container view (max-width:760px){
+ .canvas .badgePanel #badges:not(.expanded){padding-inline:22px;box-sizing:border-box;width:100%}
+ .canvas .badgePanel #badges:not(.expanded) .badgeTopic+.badgeTopic{margin-top:-6px}
+ #badges:not(.expanded) .badgeTopic:nth-child(1){--angle:-4.5deg;translate:-8px 0}
+ #badges:not(.expanded) .badgeTopic:nth-child(2){--angle:4deg;translate:8px 0}
+ #badges:not(.expanded) .badgeTopic:nth-child(3){--angle:-3deg;translate:-5px 0}
+ #badges:not(.expanded) .badgeTopic:nth-child(4){--angle:4.5deg;translate:8px 0}
+ #badges:not(.expanded) .badgeTopic:nth-child(5){--angle:-4deg;translate:-7px 0}
+}
