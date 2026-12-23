@@ -319,3 +319,13 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .tech .lazyNote svg{flex:none;width:30px;height:30px;color:#98522c}
 @container view (max-width:700px){.canvas .tech .numbers.speed{grid-template-columns:minmax(0,1fr)}}
 .canvas .tech .lazyNote{box-sizing:border-box;width:100%;justify-content:center}
+
+/* The map: each person's line in their own colour. */
+.canvas .atlas .way .trail{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.canvas .atlas .way.moving .trail{stroke-width:4.5;opacity:.95}
+.canvas .atlas .way .from{fill:#fffaf0;stroke:currentColor;stroke-width:3}
+.canvas .atlas.hideRoutes .way{display:none!important}
+.canvas .atlas .traveler i{box-shadow:#fff 0 0 0 1.5px,var(--tone,#875137) 0 0 0 4px,#432c1938 0 3px 6px!important}
+.canvas .atlas .traveler.moving{z-index:2}
+.canvas .atlas .wedding circle{fill:#fffaf0;stroke:#a5552f;stroke-width:1.5}
+.canvas .atlas .wedding .ring{fill:none;stroke-width:2}

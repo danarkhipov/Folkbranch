@@ -347,10 +347,10 @@ const cities=[[214,138,'Ленинград'],[501,446,'Москва'],[590,194,'
 // Keep each slot fixed for the entire stay. Coordinates use the atlas viewBox.
 // Short jobs (Nerekhta, 1912) and reserve service are not changes of home.
 const routes=[
- ['nikolay',1890,1962,[[1910,3,660,351],[1932,7,488,365]]],
- ['varvara',1895,1970,[[1910,3,727,351],[1932,7,555,365]]],
- ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,487,255],[1945,2,487,141],[1946,7,487,255]]],
- ['anna',1921,1999,[[1921,2,554,141],[1939,7,554,255],[1942,2,554,141],[1946,7,554,255]]],
+ ['nikolay',1890,1962,[[1910,3,660,351],[1932,7,510,376]]],
+ ['varvara',1895,1970,[[1910,3,727,351],[1932,7,572,380]]],
+ ['ivan',1918,1985,[[1918,3,647,251],[1936,0,214,189],[1941,7,487,255]]],
+ ['anna',1921,1999,[[1921,8,478,148],[1942,2,554,141],[1946,7,554,255]]],
  ['elena',1950,Infinity,[[1950,7,425,255],[1974,4,391,316]]],
  ['sergey',1888,1941,[[1910,2,619,141]]],
  ['olga',1892,1965,[[1910,2,684,141]]]
@@ -361,6 +361,13 @@ const names=['Николай','Варвара','Иван','Анна','Елена
 const dates=[...new Set(routes.flatMap(r=>r[3].map(stop=>stop[0])))].sort((a,b)=>a-b)
 $('.events').innerHTML=dates.map(y=>'<i style="left:'+(y-1910)/70*100+'%"></i>').join('')
 let focus=-1,mapYear=1910
+const tones=['#8a5a1f','#8d3f6b','#1f6a8a','#b4532a','#4d7a35','#5b5aa6','#7a6a2a']
+const svgEl=(tag,attrs)=>{const e=document.createElementNS(mapSvg.namespaceURI,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+// A gentle arc between two homes; moves to and from Leningrad dip south of the Cherepovets label.
+const arc=(x,y,X,Y,south,f)=>{
+ const cx=(x+X)/2,cy=(y+Y)/2+(south?82:Math.min(y,Y)>340?-14:28),g=1-f
+ return [g*g*x+2*g*f*cx+f*f*X,g*g*y+2*g*f*cy+f*f*Y]
+}
 const travelers=routes.map(([id,birth,end,stops],n)=>{
  const pin=document.createElement('button')
  pin.className='traveler'
@@ -368,40 +375,52 @@ const travelers=routes.map(([id,birth,end,stops],n)=>{
  pin.setAttribute('aria-label',names[n])
  pin.onclick=()=>{focus=focus===n?-1:n;paintMap(mapYear)}
  atlas.append(pin)
- const points=stops.map(([year,c])=>[year,...cities[c]])
- const trail=document.createElementNS(mapSvg.namespaceURI,'polyline')
- mapSvg.prepend(trail)
- const arrivals=points.map(([,x,y])=>x+','+y)
- let drawn=0
+ // The line a person has travelled, in their colour, with a dot where each move began.
+ const way=svgEl('g',{class:'way',style:'color:'+tones[n]})
+ const line=svgEl('path',{class:'trail'})
+ way.append(line)
+ const dots=stops.slice(1).map((_,k)=>{const d=svgEl('circle',{class:'from',r:6,cx:stops[k][2],cy:stops[k][3]});way.append(d);return d})
+ mapSvg.append(way)
+ pin.querySelector('i').style.setProperty('--tone',tones[n])
  return year=>{
-  const i=points.findIndex(p=>p[0]>year)
-  const reached=i<0?points.length:i
-  if(reached!==drawn){
-   drawn=reached
-   if(reached<2)trail.removeAttribute('points')
-   else trail.setAttribute('points',arrivals.slice(0,reached).join(' '))
+  let x=stops[0][2],y=stops[0][3],d='',moving=false,city=cities[stops[0][1]][2]
+  for(let k=1;k<stops.length;k++){
+   const [to,destination,X,Y]=stops[k],[,origin,ox,oy]=stops[k-1]
+   const raw=clamp(year-to+1),f=ease(raw)
+   dots[k-1].style.display=f>0&&(ox!==X||oy!==Y)?'':'none'
+   if(f<=0)break
+   const south=origin===0||destination===0
+   if(ox!==X||oy!==Y){
+    d+=(d?' L':'M')+ox+','+oy
+    for(let i=1;i<=16;i++)d+=' L'+arc(ox,oy,X,Y,south,f*i/16).map(v=>v.toFixed(1)).join(',')
+   }
+   ;[x,y]=ox===X&&oy===Y?[X,Y]:arc(ox,oy,X,Y,south,f)
+   moving=raw<1&&(ox!==X||oy!==Y)
+   if(raw>=.5)city=cities[destination][2]
   }
-  const a=Math.max(0,reached-1),b=Math.min(points.length-1,reached)
-  const [,,,city]=points[a],to=points[b][0]
-  const [,origin,x,y]=stops[a],[,destination,X,Y]=stops[b]
-  const f=a===b?0:ease(clamp((year-to+.65)/.65))
-  // Approach Leningrad from the south to clear the Cherepovets label.
-  const px=x+(X-x)*f
-  const py=origin===0||destination===0
-   ? Math.min(y,Y)+Math.abs(Y-y)*ease(clamp((px-cities[0][0])/81))
-   : y+(Y-y)*f
-  pin.style.left=px/10+'%'
-  pin.style.top=py/6+'%'
-  pin.hidden=year<birth||year>=end+1
-  pin.style.opacity=focus<0||focus===n?1:.25
+  line.setAttribute('d',d)
+  way.classList.toggle('moving',moving)
+  pin.style.left=x/10+'%'
+  pin.style.top=y/6+'%'
+  // People fade in at birth and out after death instead of popping.
+  const alpha=Math.min(year<=1910?(birth<=1910?1:0):clamp((year-birth)*2+1),clamp((end+1-year)*2))
+  const dim=focus<0||focus===n?1:.25
+  pin.hidden=alpha<=0
+  pin.style.opacity=alpha*dim
+  pin.classList.toggle('moving',moving)
   pin.setAttribute('aria-pressed',focus===n)
-  trail.style.display=focus<0||focus===n?'':'none'
-  if(focus===n)$('.mapCaption').textContent=names[n]+' · '+(pin.hidden?'нет данных':f>0?'в пути':city)
+  way.style.display=focus<0||focus===n?'':'none'
+  way.style.opacity=alpha
+  if(focus===n)$('.mapCaption').textContent=names[n]+' · '+(pin.hidden?'нет данных':moving?'в пути':city)
  }
 })
+// 1945: Ivan and Anna marry in Vologda; a sign beside her marker, no change of home.
+const wedding=svgEl('g',{class:'wedding'})
+wedding.append(svgEl('circle',{cx:600,cy:141,r:15}),svgEl('circle',{class:'ring',cx:596,cy:141,r:6}),svgEl('circle',{class:'ring',cx:605,cy:141,r:6}))
+mapSvg.append(wedding)
 cities.forEach(([x,y,name],i)=>{
  const left=[4,6,7,8].includes(i)
- const labelX=i===8?442:x+(left?-11:11)
+ const labelX=i===8?442:i===9?x+52:x+(left?-11:11)
  const labelY=i===9?414:i===6?280:y+6
  // Keep labels clear of both travel lanes and mark their city dots.
  if(i===8||i===9){
@@ -418,6 +437,7 @@ cities.forEach(([x,y,name],i)=>{
 function paintMap(year){
  mapYear=year
  travelers.forEach(move=>move(year))
+ wedding.style.opacity=clamp(1-Math.abs(year-1945.4)*1.2)
  range.value=Math.floor(year)
  $('.transport output').value=range.value
  if(focus<0)$('.mapCaption').textContent='Семья Соколовых'
@@ -429,7 +449,7 @@ function paintMap(year){
 const moves=new Set(routes.flatMap(r=>r[3].slice(1).map(stop=>stop[0])))
 const times=[0]
 for(let year=1910;year<1980;year++){
- const duration=year===1945?2100:moves.has(year+1)?1160:240
+ const duration=year===1945?2100:moves.has(year+1)?2400:240
  times.push(times.at(-1)+duration)
 }
 function playYear(ms){
