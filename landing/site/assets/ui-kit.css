@@ -423,3 +423,21 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas .next-actions{margin-bottom:0!important;padding-bottom:56px}
 .canvas .badgePanel+.next-actions{margin-top:0!important;padding-top:32px;border-top:0}
 @container view (max-width:600px){.canvas .next-actions{padding-bottom:40px}}
+
+/* Compact service picker: a low row of small choices, no frame around the frame. */
+.canvas .fcw fieldset{display:flex!important;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:none;margin:16px auto 20px!important;padding:0!important;border:0!important;background:none!important;border-radius:0}
+.canvas .fcw label{flex:0 0 auto!important;max-width:none}
+.canvas .fcw label span,.canvas .fcw input:checked+span{flex-direction:row!important;gap:7px;min-height:40px!important;height:40px!important;padding:0 12px 0 8px!important;border:1px solid #d1bea0!important;border-radius:10px!important;background:transparent;box-shadow:none!important}
+.canvas .fcw input:checked+span{background:#fffdf9!important;border-color:var(--fb-clay)!important;border-width:1.5px!important}
+.canvas .fcw label span img.lg{width:22px!important;height:22px!important;padding:2px}
+.canvas .fcw label b{font:500 13px/1 var(--fb-sans);white-space:nowrap}
+.canvas .fcw input:focus-visible+span{outline:2px solid var(--fb-ink);outline-offset:2px}
+@container view (max-width:600px){.canvas .fcw fieldset{justify-content:flex-start}.canvas .fcw label b{font-size:12.5px}}
+@container view (max-width:600px){
+ .canvas .fcw fieldset{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .canvas .fcw label{grid-column:span 2}
+ .canvas .fcw label:nth-of-type(n+4){grid-column:span 3}
+ .canvas .fcw label span,.canvas .fcw input:checked+span{justify-content:center;padding:0 4px!important;gap:5px}
+ .canvas .fcw label b{font-size:12px}
+ .canvas .fcw label span img.lg{width:19px!important;height:19px!important}
+}
