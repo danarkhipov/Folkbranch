@@ -29,7 +29,11 @@ if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(language)) die(`${language} is not a language
 
 if (flag('--reset')) { rmSync(data, { recursive: true, force: true }); rmSync(secretFile, { force: true }) }
 mkdirSync(home, { recursive: true })
-if (!existsSync(secretFile)) writeFileSync(secretFile, randomBytes(32).toString('hex'), { mode: 0o600 })
+try {
+  writeFileSync(secretFile, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 })
+} catch (e) {
+  if (e.code !== 'EEXIST') throw e
+}
 const secret = readFileSync(secretFile, 'utf8').trim()
 mkdirSync(data, { recursive: true })
 
