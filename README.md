@@ -140,7 +140,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - Works in a browser on a phone or a computer. The interface is available in English, Spanish, Catalan and Russian, with Brazilian Portuguese, French, German, Italian, Ukrainian and Polish in beta. In the beta languages, relationship labels currently appear in English. [Help review a translation](docs/TRANSLATING.md). A short guide introduces the app on the first visit.
 
 **Your data stays yours**
-- One SQLite file and a folder of photos on your server. No telemetry unless you choose it, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it. Counting installs is off until the owner says **Count me** in Settings, sends eight small fields once a day (no names, places or archive content, no address stored), and `FOLKBRANCH_TELEMETRY=off` or `DO_NOT_TRACK=1` stops it for good: [what is sent](docs/PRIVACY.md).
+- One SQLite file and a folder of photos on your server. No telemetry unless you choose it, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it. Only if the owner agrees, the app sends a daily summary of feature use without names, places or archive content. Setting `FOLKBRANCH_TELEMETRY=off` or `DO_NOT_TRACK=1` disables the summary: [what is sent](docs/PRIVACY.md).
 - Import GEDCOM 5.5.1 and 7.0, Gramps files (.gramps and Gramps XML), Excel, CSV, JSON and plain text: add to the family, merge with the people already there, or replace it all, and bring the photos together with the file. Export GEDCOM or a full copy of the archive. [Moving from Gramps or webtrees](docs/MOVING.md) is checked on their own kind of files.
 - The server copies the database each day by itself, and the settings say when it last did.
 - Bring in a research case from the [ex-USSR kinship skill](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): what was proved goes on the chart, the rest stays a note.
@@ -167,7 +167,7 @@ Folkbranch is for a family keeping its history together on a server of its own. 
 | A relative tells a story | ✓ A link with your questions, one button to talk, no account. You review it first | Upload a recording made elsewhere | Upload a recording made elsewhere |
 | A page for each person | ✓ Block editor, photos in the text, links to relatives | ✓ Formatted notes with images, and a blog | Notes, and an HTML block |
 | Suggested edits wait for review | ✓ From readers and agents | ✗ Contributors add directly | ✓ Moderated edits, set per user |
-| History and undo | ✓ Any change, rolled back from the card | ✓ Changes compared and undone | Partly: history, and pending edits can be rejected |
+| History and undo | ✓ Change history on each card, with undo for supported edits | ✓ Changes compared and undone | Partly: history, and pending edits can be rejected |
 | The living kept private | ✓ On the server, along with anyone or any story you choose | ✓ Private marks on records | ✓ Privacy rules, per person and by relationship |
 | A copy that needs nothing | ✓ One HTML file with the chart, cards and photos, the living left out | Reports in PDF and HTML | Reports in PDF and HTML |
 | **AI, on your terms** | | | |
@@ -241,7 +241,7 @@ Yes, if the service exports GEDCOM. Folkbranch shows what the file holds before 
 People you invite can sign in. A valid view-only link also grants access to the content permitted by that link, including photos. The site is closed to search engines, and readers do not see living relatives.
 
 **Does anything leave my server?**
-The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Anonymous install counting is off unless the owner switches it on ([exactly what it sends](docs/PRIVACY.md)). Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
+The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. The daily summary of feature use is off unless the owner agrees ([exactly what it sends](docs/PRIVACY.md)). Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
 
 **What does it need to run?**
 A Mac or Linux computer, or a supported Linux server with systemd and 512 MB of memory. The app itself stayed near 130 MB in a test with a family of 1,000 and 20 concurrent viewers.
