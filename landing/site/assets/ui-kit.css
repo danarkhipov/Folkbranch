@@ -570,3 +570,12 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 body:has(.canvas){position:relative}
 body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-tooth.a27fab5f7d.png) repeat;background-size:256px 256px}
 @media print{body:has(.canvas)::after{display:none}}
+
+/* Russian home, pending approval for the other locales. */
+html:lang(ru) .canvas #genogram .bonds + .pair{align-items:start}
+html:lang(ru) .canvas .next-actions a[href*="demo.folkbranch.com"] svg{translate:none;transform:none;margin-block:0}
+html:lang(ru) .canvas .more details.languages{color:#cbc2b4}
+html:lang(ru) .canvas .more details.languages summary{position:relative;color:#fff7e9;list-style:none;padding-right:36px}
+html:lang(ru) .canvas .more details.languages[open] summary{margin-bottom:8px}
+html:lang(ru) .canvas .more details.languages summary::after{content:"+";position:absolute;right:0;top:50%;translate:0 -50%;display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:18px/1 var(--fb-sans)}
+html:lang(ru) .canvas .more details.languages[open] summary::after{content:"−"}
