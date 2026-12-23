@@ -52,6 +52,9 @@
         document.getElementById(other.getAttribute('aria-controls')).hidden = !on
       }
       if (focus) tab.focus()
+      const left = tab.offsetLeft - list.offsetLeft, right = left + tab.offsetWidth
+      if (left < list.scrollLeft) list.scrollLeft = left
+      else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth
     }
     list.hidden = false
     for (const [i, tab] of tabs.entries()) {

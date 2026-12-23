@@ -470,7 +470,6 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 .canvas a:hover,.canvas button:hover,.canvas footer a:hover,.canvas .m12 .founder .contributors{text-decoration:none!important}
 .canvas footer a:hover{color:var(--fb-cream)!important}
 /* The label's letters sit high in their line, so an icon beside them is lifted to sit level with them. */
-.canvas :is(.actions,.next-actions) a svg{translate:0 -1.5px}
 .canvas .library .paper .pageTree button svg{margin:0;translate:0 -1px}
 /* The link inside a paragraph is plain running text, not a control of its own height. */
 .canvas a.inlineGuide{display:inline;min-height:0;padding:0;margin:0;border:0;font-size:inherit;line-height:inherit}
@@ -537,3 +536,20 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
  .canvas .fbfaq-v3 .faqCol{display:contents}
 }
 .canvas .pgrid .plogo,.canvas .pgrid .pmono{align-self:start!important}
+/* Demo and install carry icons of one size, level with their words. */
+.canvas :is(.actions,.next-actions) a svg{width:18px!important;height:18px!important;flex:none;translate:0 .5px}
+/* Tabs never break into a second row: they slide under the finger, with the next one peeking in. */
+@container view (max-width:700px){
+ .canvas .itab-list,.canvas .fcw fieldset{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;justify-content:flex-start;max-width:100%;min-width:0}
+ .canvas .itab-list::-webkit-scrollbar,.canvas .fcw fieldset::-webkit-scrollbar{display:none}
+ .canvas .itab-list[hidden]{display:none!important}
+ .canvas .itab-list>button{flex:0 0 31%!important;min-width:104px;scroll-snap-align:start;grid-column:auto!important}
+ .canvas .fcw label{flex:0 0 29%;min-width:96px;scroll-snap-align:start;grid-column:auto!important}
+}
+/* On a phone each size card stacks in the middle: icon, figure, words. */
+@container view (max-width:600px){
+ .canvas .tech .numbers.facts.weights div{flex-direction:column!important;align-items:center!important;text-align:center;gap:10px}
+ .canvas .tech .numbers.facts.weights b{margin:0!important;order:0}
+ .canvas .tech .numbers.facts.weights strong{flex:0 0 auto!important;text-align:center!important}
+}
+@container view (max-width:600px){.canvas .tech .numbers.facts.weights div{flex-wrap:nowrap!important}.canvas .tech .numbers.facts.weights div>*{align-self:center!important;flex:0 0 auto!important}}
