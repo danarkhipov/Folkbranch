@@ -89,4 +89,61 @@ for(const panel of document.querySelectorAll('header details.directory,header de
     // Open the reader's own system first; a phone keeps the Mac and Linux command.
     show(tabs[0].id === 'tab-mac' && /Windows/.test(navigator.userAgent) ? tabs[1] : tabs[0])
   }
+
+  // Our own drawing of the recording instead of the browser's player. The bars are the loudness of that very
+  // file (72 steps), so a recording without them keeps the native controls.
+  const waves = {
+    '/assets/stories/ru.m4a': {
+      seconds: 6.18,
+      words: ['Слушать запись', 'Пауза', 'Место в записи'],
+      bars: '94 90 80 89 90 92 53 94 88 87 43 60 73 77 100 86 57 68 69 96 92 57 8 8 64 78 87 69 56 12 8 8 53 18 80 83 97 75 44 45 15 50 63 46 77 76 22 47 78 45 8 8 8 67 91 85 91 96 77 70 26 47 8 55 89 27 43 83 100 87 52 8'
+    }
+  }
+  const audio = document.querySelector('audio#listen')
+  const wave = audio && waves[audio.getAttribute('src')]
+  if (wave) {
+    const [play, pause, position] = wave.words
+    const make = (tag, name) => Object.assign(document.createElement(tag), name && { className: name })
+    const row = make('div', 'recording')
+    const toggle = make('button')
+    toggle.type = 'button'
+    const track = make('span', 'track')
+    const bars = wave.bars.split(' ').map(level => {
+      const bar = make('i')
+      bar.style.height = level + '%'
+      return bar
+    })
+    const seek = make('input')
+    Object.assign(seek, { type: 'range', min: 0, max: wave.seconds, step: 'any', value: 0 })
+    seek.setAttribute('aria-label', position)
+    track.append(...bars, seek)
+    const time = make('span', 'time')
+    const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.round(seconds % 60)).padStart(2, '0')
+    const length = () => Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : wave.seconds
+    let frame
+    const update = () => {
+      const now = audio.currentTime
+      const heard = Math.round(now / length() * bars.length)
+      bars.forEach((bar, i) => bar.classList.toggle('heard', i < heard))
+      seek.max = length()
+      seek.value = now
+      time.textContent = clock(now > 0 && !audio.ended ? now : length())
+      seek.setAttribute('aria-valuetext', clock(now) + ' / ' + clock(length()))
+      toggle.setAttribute('aria-label', audio.paused ? play : pause)
+      row.classList.toggle('playing', !audio.paused)
+      cancelAnimationFrame(frame)
+      if (!audio.paused) frame = requestAnimationFrame(update)
+    }
+    toggle.onclick = () => audio.paused ? audio.play().catch(update) : audio.pause()
+    seek.oninput = () => {
+      audio.currentTime = Number(seek.value)
+      update()
+    }
+    for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'seeked']) audio.addEventListener(event, update)
+    update()
+    row.append(toggle, track, time)
+    audio.after(row)
+    audio.controls = false
+    audio.hidden = true
+  }
 }
