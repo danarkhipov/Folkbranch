@@ -15,7 +15,7 @@ Zapraszaj krewnych linkiem. Oglądają drzewo na telefonie i wysyłają opowieś
 
 <div align="center">
 
-[Strona](https://folkbranch.com) · [Zacznij](#install) · [Zobacz, jak to działa](docs/images/demo.gif) · [Wydania](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Strona](https://folkbranch.com) · [Zacznij](#install) · [Zobacz, jak to działa](docs/images/demo.webp) · [Wydania](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Języki README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · **Polski** · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Pomóż w tłumaczeniu](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Install Fo
 <details>
 <summary>Inne sposoby: npx, Docker, Windows, Railway i inne hostingi</summary>
 
-- Gdy masz Node: `npx folkbranch`. Uruchom ponownie, żeby otworzyć aplikację.
 - Z Dockerem na serwerze: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` uruchamia obraz z automatycznym HTTPS.
 - Windows: archiwum i instalator `install.ps1` są przy każdym wydaniu budowane i uruchamiane na serwerze budowania z Windows, ale nikt jeszcze nie wypróbował ich na prawdziwym komputerze z Windows. Pewną drogą jest tam Docker.
 - Railway, Render, Fly.io i inne hostingi, po jednej stronie na każdy: [wdrażanie](docs/DEPLOY.md) (po angielsku).
@@ -83,7 +82,7 @@ W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Install Fo
 
 Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/SELF_HOSTING.md) (po angielsku). Program zajmuje około 70 MB pamięci.
 
-![Otwieramy kartę krewnego, dajemy mu znacznik, rysujemy linię relacji na schemacie, widzimy obie zmiany w historii oraz rodzinę na mapie](docs/images/demo.gif)
+![Drzewo rodzinne, biografia, znaczniki i linia relacji na genogramie, mapa z osią czasu i podgląd wydruku](docs/images/demo.webp)
 
 ## Jak to wygląda
 

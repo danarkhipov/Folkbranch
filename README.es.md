@@ -15,7 +15,7 @@ Invita a tus familiares con un enlace. Ellos miran el árbol desde el móvil y e
 
 <div align="center">
 
-[Sitio web](https://folkbranch.com) · [Empezar](#install) · [Ver el recorrido](docs/images/demo.gif) · [Versiones](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Sitio web](https://folkbranch.com) · [Empezar](#install) · [Ver el recorrido](docs/images/demo.webp) · [Versiones](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Idiomas del README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · **Español** · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Ayuda a traducir](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ En **Claude Code** también puedes añadir el plugin y luego pedir *"Install Fol
 <details>
 <summary>Otras formas: npx, Docker, Windows, Railway y otros alojamientos</summary>
 
-- Si tienes Node a mano: `npx folkbranch`. Ejecútalo de nuevo para abrir la aplicación.
 - Con Docker en un servidor: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` ejecuta la imagen con HTTPS automático.
 - Windows: con cada versión se compilan y se ponen en marcha en un servidor de compilación Windows un archivo y un instalador, `install.ps1`, pero todavía nadie los ha probado en un ordenador Windows real. Docker es la vía segura allí.
 - Railway, Render, Fly.io y otros alojamientos, una página para cada uno: [despliegue](docs/DEPLOY.md).
@@ -83,7 +82,7 @@ En **Claude Code** también puedes añadir el plugin y luego pedir *"Install Fol
 
 Copias de seguridad, actualizaciones y servidores: la [guía de autoalojamiento](docs/SELF_HOSTING.md). Funciona con unos 70 MB de memoria.
 
-![Abrir la ficha de un familiar, ponerle un marcador, trazar una línea de relación en el árbol, ver ambas cosas en el historial y la familia en un mapa](docs/images/demo.gif)
+![Árbol familiar, biografía, marcadores y línea de relación en el genograma, mapa con línea de tiempo y vista previa de impresión](docs/images/demo.webp)
 
 ## Un vistazo por dentro
 

@@ -15,7 +15,7 @@
 
 <div align="center">
 
-[Сайт](https://folkbranch.com) · [Почати](#install) · [Подивитися, як це працює](docs/images/demo.gif) · [Випуски](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Сайт](https://folkbranch.com) · [Почати](#install) · [Подивитися, як це працює](docs/images/demo.webp) · [Випуски](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Мови README: [English](README.md) · [Русский](README.ru.md) · **Українська** · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Допомогти з перекладом](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch
 <details>
 <summary>Інші способи: npx, Docker, Windows, Railway та інші хостинги</summary>
 
-- Якщо є Node: `npx folkbranch`. Повторний запуск відкриває застосунок.
 - Якщо на сервері є Docker: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` запускає образ з автоматичним HTTPS.
 - Windows: архів і встановлювач `install.ps1` при кожному випуску збираються й запускаються на Windows-сервері збирання, але на справжньому комп'ютері з Windows їх ще ніхто не пробував. Надійний шлях там Docker.
 - Railway, Render, Fly.io та інші хостинги, по сторінці на кожен: [розгортання](docs/DEPLOY.md) (англійською).
@@ -83,7 +82,7 @@ Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch
 
 Резервні копії, оновлення та сервери: [посібник із самостійного хостингу](docs/SELF_HOSTING.md) (англійською). Програма займає близько 70 МБ пам'яті.
 
-![Відкриваємо картку родича, позначаємо його значком, проводимо на схемі лінію стосунків, бачимо обидві зміни в історії та родину на мапі](docs/images/demo.gif)
+![Родинне дерево, біографія, позначки й лінія стосунків на генограмі, мапа зі шкалою часу та попередній перегляд друку](docs/images/demo.webp)
 
 ## Як це виглядає
 

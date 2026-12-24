@@ -13,11 +13,13 @@
 
 <div align="center">
 
-[Сайт](https://folkbranch.com/ru/) · [Установка](#установка) · [Посмотреть, как это работает](docs/images/demo.gif) · [Релизы](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Сайт](https://folkbranch.com/ru/) · [Установка](#установка) · [Посмотреть, как это работает](docs/images/demo.webp) · [Релизы](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Языки README: [English](README.md) · **Русский** · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Помочь с переводом](docs/TRANSLATING.md)
 
 </div>
+
+**Это официальный репозиторий Folkbranch.** Автор и владелец проекта — Даниил Архипов ([@danarkhipov](https://github.com/danarkhipov)). Официальные источники — [этот репозиторий](https://github.com/danarkhipov/folkbranch) и [folkbranch.com](https://folkbranch.com/); одноимённые репозитории других авторов — копии.
 
 ![Семейное древо Folkbranch: родные подписаны от выбранного человека, маркеры генограммы рядом с портретами и линии отношений между людьми, открыта карточка человека на вкладке «Генограмма»](docs/images/hero-ru.png)
 
@@ -71,7 +73,6 @@ HTTPS настроится сам, приложение запускается �
 <details>
 <summary>Другие способы: npx, Docker, Windows, Railway и другие хостинги</summary>
 
-- Если есть Node: `npx folkbranch`. Повторный запуск откроет приложение.
 - Если на сервере есть Docker: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` запустит образ с автоматическим HTTPS.
 - Windows: архив и установщик `install.ps1` при каждом выпуске собираются и запускаются на сервере сборки с Windows, но на настоящем компьютере с Windows их ещё никто не пробовал. Надёжный путь там Docker.
 - Railway, Render, Fly.io и другие хостинги, по странице на каждый: [развёртывание](docs/DEPLOY.md) (на английском).
@@ -80,7 +81,7 @@ HTTPS настроится сам, приложение запускается �
 
 Копии, обновления и серверы описаны в [руководстве на английском](docs/SELF_HOSTING.md). Программа занимает около 70 МБ памяти.
 
-![Открываем карточку родственника, отмечаем его маркером, проводим на схеме линию отношений, видим оба изменения в истории и семью на карте](docs/images/demo.gif)
+![Семейное древо, биография, маркеры и линия отношений на генограмме, карта со шкалой времени и предпросмотр печати](docs/images/demo.webp)
 
 ## Как это выглядит
 
@@ -209,6 +210,14 @@ pnpm install && pnpm dev
 ```
 
 Приложение откроется на http://localhost:3417, данные лежат в `./data`. В `main` то, что выпущено, работа идёт в `develop`. См. [CONTRIBUTING.md](CONTRIBUTING.md). Как выбирается версия и делается выпуск, описано в [docs/RELEASING.md](docs/RELEASING.md) (на английском). Нашли уязвимость? См. [SECURITY.md](SECURITY.md).
+
+## Как ссылаться
+
+Arkhipov, Daniel (2026). *Folkbranch* (версия 1.12.0) [Программа]. https://github.com/danarkhipov/folkbranch
+
+Программы для цитирования читают [CITATION.cff](CITATION.cff). Авторство и дополнительные условия по разделу 7 AGPL указаны в [NOTICE](NOTICE), правила названия для копий — в [TRADEMARKS.md](TRADEMARKS.md).
+
+Copyright © 2026 Daniel Arkhipov.
 
 ## Лицензия
 

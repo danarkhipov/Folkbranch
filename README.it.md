@@ -15,7 +15,7 @@ Invita i parenti con un link. Guardano l'albero dal telefono e inviano un raccon
 
 <div align="center">
 
-[Sito web](https://folkbranch.com) · [Inizia](#install) · [Guarda la dimostrazione](docs/images/demo.gif) · [Versioni](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Sito web](https://folkbranch.com) · [Inizia](#install) · [Guarda la dimostrazione](docs/images/demo.webp) · [Versioni](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Lingue del README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · **Italiano** · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Aiutaci a tradurre](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Install Folk
 <details>
 <summary>Altri modi: npx, Docker, Windows, Railway e altri hosting</summary>
 
-- Se hai Node a portata di mano: `npx folkbranch`. Eseguilo di nuovo per aprire l'app.
 - Con Docker su un server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` avvia l'immagine con HTTPS automatico.
 - Windows: a ogni versione vengono creati un archivio e un programma di installazione, `install.ps1`, che vengono avviati su un server di build Windows, ma nessuno li ha ancora provati su un vero computer Windows. Con Docker si va sul sicuro.
 - Railway, Render, Fly.io e altri hosting, una pagina ciascuno: [distribuzione](docs/DEPLOY.md).
@@ -83,7 +82,7 @@ In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Install Folk
 
 Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTING.md). Gira con circa 70 MB di memoria.
 
-![Aprire la scheda di un parente, contrassegnarlo con un marcatore, tracciare una linea di relazione sul grafico, vedere entrambi nella cronologia e la famiglia su una mappa](docs/images/demo.gif)
+![Albero genealogico, biografia, simboli e linea di relazione nel genogramma, mappa con cronologia e anteprima di stampa](docs/images/demo.webp)
 
 ## Uno sguardo all'interno
 
