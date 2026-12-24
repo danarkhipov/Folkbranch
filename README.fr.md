@@ -21,7 +21,7 @@ Langues du README : [English](README.md) · [Русский](README.ru.md) · [�
 
 </div>
 
-![L’arbre généalogique de Folkbranch : les proches sont désignés à partir d’une personne, avec des marqueurs du génogramme à côté des portraits et des lignes de relation entre les personnes, et la fiche de la personne ouverte sur son onglet Génogramme](docs/images/hero-en.png)
+![L’arbre généalogique de Folkbranch : les proches sont désignés à partir d’une personne, avec des marqueurs du génogramme à côté des portraits et des lignes de relation entre les personnes, et la fiche de la personne ouverte sur son onglet Biographie](docs/images/hero-fr.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

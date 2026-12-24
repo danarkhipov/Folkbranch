@@ -21,7 +21,7 @@
 
 **Это официальный репозиторий Folkbranch.** Автор и владелец проекта — Даниил Архипов ([@danarkhipov](https://github.com/danarkhipov)). Официальные источники — [этот репозиторий](https://github.com/danarkhipov/folkbranch) и [folkbranch.com](https://folkbranch.com/); одноимённые репозитории других авторов — копии.
 
-![Семейное древо Folkbranch: родные подписаны от выбранного человека, маркеры генограммы рядом с портретами и линии отношений между людьми, открыта карточка человека на вкладке «Генограмма»](docs/images/hero-ru.png)
+![Семейное древо Folkbranch: родные подписаны от выбранного человека, маркеры генограммы рядом с портретами и линии отношений между людьми, открыта карточка человека на вкладке «Биография»](docs/images/hero-ru.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

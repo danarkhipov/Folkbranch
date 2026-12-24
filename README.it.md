@@ -21,7 +21,7 @@ Lingue del README: [English](README.md) · [Русский](README.ru.md) · [У
 
 </div>
 
-![L'albero genealogico di Folkbranch: i parenti indicati a partire da una persona, con i marcatori del genogramma accanto ai ritratti e le linee di relazione tra le persone, e la scheda della persona aperta sulla sezione Genogramma](docs/images/hero-en.png)
+![L'albero genealogico di Folkbranch: i parenti indicati a partire da una persona, con i marcatori del genogramma accanto ai ritratti e le linee di relazione tra le persone, e la scheda della persona aperta sulla sezione Biografia](docs/images/hero-it.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
