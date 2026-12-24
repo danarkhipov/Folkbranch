@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite the version of Folkbranch you used."
+type: software
+title: Folkbranch
+authors:
+  - family-names: Arkhipov
+    given-names: Daniel
+repository-code: "https://github.com/danarkhipov/folkbranch"
+url: "https://folkbranch.com/"
+version: "1.12.0"
+date-released: "2026-12-24"
+license: AGPL-3.0-only

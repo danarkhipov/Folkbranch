@@ -19,6 +19,8 @@
 
 </div>
 
+**Это официальный репозиторий Folkbranch.** Автор и владелец проекта — Даниил Архипов ([@danarkhipov](https://github.com/danarkhipov)). Официальные источники — [этот репозиторий](https://github.com/danarkhipov/folkbranch) и [folkbranch.com](https://folkbranch.com/); одноимённые репозитории других авторов — копии.
+
 ![Семейное древо Folkbranch: родные подписаны от выбранного человека, маркеры генограммы рядом с портретами и линии отношений между людьми, открыта карточка человека на вкладке «Генограмма»](docs/images/hero-ru.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
@@ -208,6 +210,14 @@ pnpm install && pnpm dev
 ```
 
 Приложение откроется на http://localhost:3417, данные лежат в `./data`. В `main` то, что выпущено, работа идёт в `develop`. См. [CONTRIBUTING.md](CONTRIBUTING.md). Как выбирается версия и делается выпуск, описано в [docs/RELEASING.md](docs/RELEASING.md) (на английском). Нашли уязвимость? См. [SECURITY.md](SECURITY.md).
+
+## Как ссылаться
+
+Arkhipov, Daniel (2026). *Folkbranch* (версия 1.12.0) [Программа]. https://github.com/danarkhipov/folkbranch
+
+Программы для цитирования читают [CITATION.cff](CITATION.cff). Авторство и дополнительные условия по разделу 7 AGPL указаны в [NOTICE](NOTICE), правила названия для копий — в [TRADEMARKS.md](TRADEMARKS.md).
+
+Copyright © 2026 Daniel Arkhipov.
 
 ## Лицензия
 

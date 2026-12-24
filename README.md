@@ -19,6 +19,8 @@ README languages: **English** · [Русский](README.ru.md) · [Україн
 
 </div>
 
+**This is the official Folkbranch repository**, created and maintained by Daniel Arkhipov ([@danarkhipov](https://github.com/danarkhipov)). The official sources are [this repository](https://github.com/danarkhipov/folkbranch) and [folkbranch.com](https://folkbranch.com/); repositories of the same name under other accounts are copies.
+
 ![Five generations of the Folkbranch family tree with portraits, kinship labels, coloured relationship lines and an open Genogram card](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
@@ -269,6 +271,14 @@ pnpm install && pnpm dev
 ```
 
 The app opens on http://localhost:3417 with its data in `./data`. `main` is what is released, and work goes to `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). Found a vulnerability? See [SECURITY.md](SECURITY.md).
+
+## How to cite
+
+Arkhipov, Daniel (2026). *Folkbranch* (version 1.12.0) [Software]. https://github.com/danarkhipov/folkbranch
+
+Citation tools read [CITATION.cff](CITATION.cff). Authorship and the additional terms under AGPL section 7 are in [NOTICE](NOTICE); naming of forks is in [TRADEMARKS.md](TRADEMARKS.md).
+
+Copyright © 2026 Daniel Arkhipov.
 
 ## License
 
