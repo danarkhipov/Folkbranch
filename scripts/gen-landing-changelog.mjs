@@ -44,31 +44,34 @@ export function parseChangelog(md) {
 }
 
 const translations = JSON.parse(readFileSync(path.join(root, 'landing/i18n/guides-visible.json'), 'utf8'))
-function spanish(text) {
-  const value = translations[text]?.es
-  if (!value) throw new Error('Missing Spanish release translation: ' + text)
+function translated(text, lang) {
+  const value = translations[text]?.[lang]
+  if (!value) throw new Error('Missing ' + lang + ' release translation: ' + text)
   return value
 }
-const catalan = JSON.parse(readFileSync(path.join(root, 'scripts/landing-releases-ca.json'), 'utf8'))
 const LANGS = {
   ca: {
-    dir: 'ca/', locale: 'ca-ES', html: 'ca', title: 'Historial de canvis de Folkbranch',
-    description: 'Novetats de cada versió de Folkbranch amb exemples, dates de publicació i enllaços a les instruccions per actualitzar a GitHub.',
-    kicker: 'Historial de canvis', h1: 'Novetats de Folkbranch', lead: 'Busca la teva versió i consulta els canvis. Abans d’actualitzar, desa una còpia completa de l’arxiu.',
+    skip: 'Ves al contingut', release: version => `Versió ${version} a GitHub`,
+    dir: 'ca/', locale: 'ca-ES', html: 'ca', title: 'Historial de canvis de Folkbranch i novetats de cada versió',
+    description: 'Novetats de Folkbranch amb exemples, dates de publicació i enllaços a les instruccions d’actualització a GitHub.',
+    kicker: 'Historial de canvis', h1: 'Novetats de Folkbranch', lead: 'Busca la teva versió i consulta què ha canviat des d’aleshores. Desa una còpia completa de l’arxiu abans d’actualitzar.',
     crumb: 'Inici', crumbs: 'Fil d’Ariadna',
   },
   es: {
+    skip: 'Saltar al contenido', release: version => `Versión ${version} en GitHub`,
     dir: 'es/', locale: 'es-ES', html: 'es', title: 'Historial de cambios de Folkbranch: novedades de cada versión',
     description: 'Novedades de Folkbranch con ejemplos, fechas de publicación y enlaces a instrucciones de actualización en GitHub.',
     kicker: 'Historial de cambios', h1: 'Novedades de Folkbranch', lead: 'Encuentra tu versión y consulta qué ha cambiado desde entonces. Guarda una copia completa del archivo antes de actualizar.',
     crumb: 'Inicio', crumbs: 'Ruta de navegación',
   },
   en: {
+    skip: 'Skip to content', release: version => `Release ${version} on GitHub`,
     dir: '', locale: 'en-GB', html: 'en', title: 'Folkbranch changelog: what is new in every version', description: 'Explore new Folkbranch features by version, with examples, release dates and links to upgrade instructions on GitHub.',
     kicker: 'Changelog', h1: 'What’s new in Folkbranch', lead: 'See what changed since your last update. Back up your archive before you install a new version.',
     crumb: 'Home', crumbs: 'Breadcrumb',
   },
   ru: {
+    skip: 'Перейти к содержимому', release: version => `Версия ${version} на GitHub`,
     dir: 'ru/', locale: 'ru-RU', html: 'ru', title: 'Журнал изменений Folkbranch: что нового в каждой версии', description: 'Новые возможности Folkbranch с примерами, датами выпуска и ссылками на инструкции по обновлению в GitHub.',
     kicker: 'Журнал изменений', h1: 'Что нового в Folkbranch', lead: 'Найдите свою версию и посмотрите, что появилось с тех пор. Перед обновлением сохраните полную копию архива.',
     crumb: 'Главная', crumbs: 'Хлебные крошки',
@@ -90,33 +93,27 @@ function releaseDetails(version, lang, summary) {
 
 function page(lang, sections) {
   const L = LANGS[lang]
-  const tpl = readFileSync(path.join(site, lang === 'ca' ? '' : L.dir, 'privacy/index.html'), 'utf8')
+  const tpl = readFileSync(path.join(site, L.dir, 'privacy/index.html'), 'utf8')
   const style = '<link rel="stylesheet" href="/assets/guides.css">'
   const fonts = [...tpl.matchAll(/<link rel="preload"[^>]*>/g)].map((m) => m[0]).join('\n')
   const cover = /<meta property="og:image" content="([^"]+)">/.exec(tpl)[1]
-  let header = /<header class="top">[\s\S]*?<\/header>/.exec(tpl)[0]
-  let footer = /<footer>[\s\S]*?<\/footer>/.exec(tpl)[0]
-  if (lang === 'ca') {
-    const home = readFileSync(path.join(site, 'ca/index.html'), 'utf8')
-    const menu = home.match(/<details class="directory">.*?<\/details>/s)[0].replace(' aria-current="page"', '').replace('href="/ca/changelog/"', 'href="/ca/changelog/" aria-current="page"')
-    header = header.replace('href="/"', 'href="/ca/"').replace(/<nav class="nav" .*?<\/nav>/s, '').replace(/<details class="directory">.*?<\/details>/s, () => menu)
-    footer = home.match(/<footer>.*?<\/footer>/s)[0]
-  }
-  const toOther = (h) => lang === 'ca' ? h : h.replace(lang === 'en' ? /href="\/ru\/privacy\/"/g : /href="\/privacy\/"/g, `href="${lang === 'en' ? '/ru/' : '/'}changelog/"`)
+  const header = /<header class="top">[\s\S]*?<\/header>/.exec(tpl)[0]
+  const footer = /<footer>[\s\S]*?<\/footer>/.exec(tpl)[0]
+  const toOther = (h) => h.replace(lang === 'en' ? /href="\/ru\/privacy\/"/g : /href="\/privacy\/"/g, `href="${lang === 'en' ? '/ru/' : '/'}changelog/"`)
   const url = `${SITE}/${L.dir}changelog/`
   const fmt = new Intl.DateTimeFormat(L.locale, { dateStyle: 'long', timeZone: 'UTC' })
   const body = sections.map((s) => {
     const id = `v${s.version.replace(/\./g, '-')}`
     const entry = highlights[s.version]
     if (!entry) throw new Error('Add English and Russian release highlights for ' + s.version)
-    const [heading, summary] = lang === 'ca' ? catalan[s.version] : lang === 'es' ? entry.slice(1, 3).map(spanish) : lang === 'ru' ? entry.slice(1, 3) : entry.slice(3)
+    const [heading, summary] = lang === 'es' || lang === 'ca' ? entry.slice(1, 3).map(text => translated(text, lang)) : lang === 'ru' ? entry.slice(1, 3) : entry.slice(3)
     const date = fmt.format(new Date(`${s.date}T12:00:00Z`))
     return `<section class="release" id="${id}">
 <div class="when"><a href="#${id}">${icon(entry[0])}v${s.version}</a><time datetime="${s.date}">${date}</time></div>
 <h2>${esc(heading)}</h2>
 ${illustration(s.version)}
 ${releaseDetails(s.version, lang, summary)}
-<a class="release-link" href="https://github.com/danarkhipov/folkbranch/releases/tag/v${s.version}">${lang === 'ru' ? 'Версия' : lang === 'es' ? 'Versión' : lang === 'ca' ? 'Versió' : 'Release'} ${s.version} ${lang === 'ru' ? 'на GitHub' : lang === 'es' ? 'en GitHub' : lang === 'ca' ? 'a GitHub' : 'on GitHub'}<span class="fb-ext" aria-hidden="true"></span></a>
+<a class="release-link" href="https://github.com/danarkhipov/folkbranch/releases/tag/v${s.version}">${L.release(s.version)}<span class="fb-ext" aria-hidden="true"></span></a>
 </section>`
   }).join('\n')
   const latest = sections[0]
@@ -135,9 +132,9 @@ ${releaseDetails(s.version, lang, summary)}
 <meta name="description" content="${esc(L.description)}">
 <link rel="canonical" href="${url}">
 ${alt('en', `${SITE}/changelog/`)}
-${alt('ca', `${SITE}/ca/changelog/`)}
 ${alt('es', `${SITE}/es/changelog/`)}
 ${alt('ru', `${SITE}/ru/changelog/`)}
+${alt('ca', `${SITE}/ca/changelog/`)}
 ${alt('x-default', `${SITE}/changelog/`)}
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f6f1e7">
@@ -145,6 +142,9 @@ ${alt('x-default', `${SITE}/changelog/`)}
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-120.png" type="image/png" sizes="120x120">
+<link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="/favicon-144.png" type="image/png" sizes="144x144">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${fonts}
 <meta property="og:type" content="website">
@@ -159,8 +159,8 @@ ${style}
 <link rel="stylesheet" href="/assets/releases.css">
 </head>
 <body>
-<a class="skip" href="#main">${lang === 'en' ? 'Skip to content' : lang === 'es' ? 'Saltar al contenido' : lang === 'ca' ? 'Ves al contingut' : 'Перейти к содержимому'}</a>
-${toOther(header).replace('href="/es/privacy/" aria-current="page"', 'href="/es/privacy/"').replace('href="/es/changelog/"', 'href="/es/changelog/" aria-current="page"')}
+<a class="skip" href="#main">${L.skip}</a>
+${toOther(header).replace(`href="/${L.dir}privacy/" aria-current="page"`, `href="/${L.dir}privacy/"`).replace(`href="/${L.dir}changelog/"`, `href="/${L.dir}changelog/" aria-current="page"`)}
 <main id="main" tabindex="-1" class="doc">
 <nav class="crumbs" aria-label="${L.crumbs}"><ol><li><a href="/${L.dir}">${L.crumb}</a></li><li aria-current="page">${L.kicker}</li></ol></nav>
 <article>
@@ -181,15 +181,20 @@ function sitemap(sections) {
   const file = path.join(site, 'sitemap.xml')
   let xml = readFileSync(file, 'utf8')
   const lastmod = sections[0]?.date ?? ''
-  const entry = (dir) => `  <url><loc>${SITE}/${dir}changelog/</loc><lastmod>${lastmod}</lastmod><xhtml:link rel="alternate" hreflang="en" href="${SITE}/changelog/"/><xhtml:link rel="alternate" hreflang="ca" href="${SITE}/ca/changelog/"/><xhtml:link rel="alternate" hreflang="es" href="${SITE}/es/changelog/"/><xhtml:link rel="alternate" hreflang="ru" href="${SITE}/ru/changelog/"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/changelog/"/></url>\n`
+  const entry = (dir) => `  <url><loc>${SITE}/${dir}changelog/</loc><lastmod>${lastmod}</lastmod><xhtml:link rel="alternate" hreflang="en" href="${SITE}/changelog/"/><xhtml:link rel="alternate" hreflang="es" href="${SITE}/es/changelog/"/><xhtml:link rel="alternate" hreflang="ru" href="${SITE}/ru/changelog/"/><xhtml:link rel="alternate" hreflang="ca" href="${SITE}/ca/changelog/"/><xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/changelog/"/></url>\n`
   xml = xml.replace(/  <url><loc>https:\/\/folkbranch\.com\/(?:(?:ru|es|ca)\/)?changelog\/<\/loc>.*<\/url>\n/g, '')
-  return xml.replace('</urlset>', `${entry('')}${entry('ca/')}${entry('es/')}${entry('ru/')}</urlset>`)
+  return xml.replace('</urlset>', `${entry('')}${entry('es/')}${entry('ru/')}${entry('ca/')}</urlset>`)
 }
 
 export function build() {
   const sections = parseChangelog(readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'))
   if (!sections.length) throw new Error('CHANGELOG.md has no released version')
-  return { 'ca/changelog/index.html': addMenu(page('ca', sections),'ca/changelog/'), 'es/changelog/index.html': addMenu(page('es', sections),'es/changelog/'), 'changelog/index.html': addMenu(page('en', sections),'changelog/'), 'ru/changelog/index.html': addMenu(page('ru', sections),'ru/changelog/'), 'sitemap.xml': sitemap(sections) }
+  const files = { 'sitemap.xml': sitemap(sections) }
+  for (const [lang, { dir }] of Object.entries(LANGS)) {
+    const route = dir + 'changelog/'
+    files[route + 'index.html'] = addMenu(page(lang, sections), route)
+  }
+  return files
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

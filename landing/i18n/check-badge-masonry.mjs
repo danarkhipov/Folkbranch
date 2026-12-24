@@ -36,6 +36,7 @@ try {
   for (const path_ of ['/', '/ru/', '/es/', '/ca/']) for (const [width, height, want] of views) {
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1200, deviceScaleFactor: shots ? 2 : 1 })
     const page = await context.newPage()
+    await page.route("**/*", route => route.request().url().startsWith(origin) ? route.continue() : route.abort())
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto(origin + path_)
@@ -90,7 +91,8 @@ try {
     // Shut again: the fan comes back as it was.
     await toggle.click()
     assert.deepEqual(await rail.evaluate((el) => [el.classList.contains('packed'), [...el.querySelectorAll('.badgeTopic')].filter((t) => t.checkVisibility()).length]), [false, 5], `${at}: shut again`)
-    const railway = await page.locator('.railway-install a').evaluate((el) => { const t = el.querySelector('strong'), r = t.getBoundingClientRect(); return { width: r.width, scroll: t.scrollWidth, lines: r.height / parseFloat(getComputedStyle(t).lineHeight), arrow: !!el.querySelector(':scope > .fb-ext:last-child') } })
+    await page.locator('#tab-railway').click()
+    const railway = await page.locator('#panel-railway a').evaluate((el) => { const t = el.querySelector('strong'), r = t.getBoundingClientRect(); return { width: r.width, scroll: t.scrollWidth, lines: r.height / parseFloat(getComputedStyle(t).lineHeight), arrow: !!el.querySelector(':scope > .fb-ext:last-child') } })
     assert(railway.width >= railway.scroll - 1 && railway.lines < 1.5 && railway.arrow, `${at}: ${JSON.stringify(railway)}`)
     assert.deepEqual(errors, [], `${at}: script errors`)
     console.log(path_, width, `columns=${layout.columns}`, `blank=${Math.round(layout.blank)}`)

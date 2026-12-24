@@ -7,7 +7,7 @@
 
 # Folkbranch : un logiciel d’arbre généalogique gratuit, à héberger chez soi
 
-*Ceci est une traduction du README anglais. En cas de différence, c’est la version anglaise qui fait foi.*
+Les sources officielles sont [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) et [folkbranch.com](https://folkbranch.com/). Les dépôts du même nom sur d’autres comptes sont des copies. Vérifiez le tag dans [Releases](https://github.com/danarkhipov/folkbranch/releases) et comparez le SHA-256 de l’archive au fichier `.sha256` fourni.
 
 **Construisez votre arbre généalogique, gardez ensemble les vieilles photos et conservez la voix de vos proches racontant leurs souvenirs, dans une archive privée que votre famille contrôle.**
 
@@ -59,12 +59,12 @@ L’installateur serveur natif requiert systemd et des ports 80 et 443 accessibl
 Collez cette ligne dans votre agent :
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Installe Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Il lit le guide d’installation ouvert de ce dépôt, demande s’il faut installer sur cet ordinateur ou sur un serveur, installe, ouvre l’archive et s’y connecte lui-même. Il s’arrête avant tout ce qui demande votre mot de passe ou de l’argent.
 
-Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Install Folkbranch »* :
+Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Installe Folkbranch »* :
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -72,7 +72,7 @@ Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Install
 ```
 
 <details>
-<summary>Autres méthodes : npx, Docker, Windows, Railway et autres hébergeurs</summary>
+<summary>Autres méthodes : Docker, Windows, Railway et autres hébergeurs</summary>
 
 - Avec Docker sur un serveur : `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` lance l’image avec HTTPS automatique.
 - Windows : une archive et un installateur, `install.ps1`, sont construits et exécutés sur un serveur de build Windows à chaque version, mais personne ne les a encore essayés sur un vrai ordinateur Windows. Docker y est la voie sûre.
@@ -80,7 +80,7 @@ Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Install
 
 </details>
 
-Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/SELF_HOSTING.md). L’application tourne avec environ 70 Mo de mémoire.
+Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/SELF_HOSTING.md).
 
 ![Arbre généalogique, biographie, marqueurs et lien sur le génogramme, carte avec frise chronologique et aperçu avant impression](docs/images/demo.webp)
 
@@ -100,10 +100,23 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - **Les personnes vivantes restent privées.** Les lecteurs, les invités et les agents en lecture seule ne voient jamais les proches vivants, ni les personnes et les récits que vous choisissez de garder privés. C’est le serveur qui l’impose, pas la page.
 - **Marquez ce qu’une famille porte, à la manière d’un génogramme.** Des marqueurs sur les personnes et des lignes pour la façon dont deux personnes s’entendent, avec leurs propres règles de confidentialité, et une seule légende qui les explique.
 - **Écrivez une page à plusieurs.** Deux personnes ou plus peuvent écrire dans la même page et voir le curseur des autres, et rien de ce qui est saisi n’est perdu quand le réseau tombe.
-- **Relisez l’historique.** Parcourez les modifications et annulez celles qui le permettent. Les dates qui se contredisent gardent leurs sources côte à côte.
+- Ouvrez **Historique des modifications** sur la fiche pour savoir qui a modifié une date. Le bouton **Annuler** permet de rétablir la valeur précédente. Chaque version garde sa source.
 
 <a id="features"></a>
 ## Fonctionnalités
+
+- **Arbre généalogique.** Choisissez une personne pour voir ses liens avec les autres. Affichez ses ascendants ou ses descendants, ouvrez l’éventail ou suivez le lien entre deux personnes. Enregistrez la vue pour y revenir.
+- **Impression.** Enregistrez l’arbre en image ou en PDF. Une fois les outils d’impression chargés, vous pouvez le faire hors ligne.
+- **Dates et lieux.** Ajoutez les anniversaires au calendrier du téléphone. Suivez une personne ou plusieurs générations sur la carte au fil des ans. Cherchez Tsaritsyne pour trouver Volgograd.
+- **Génogramme.** Placez des symboles près des portraits et tracez les liens de proximité ou les conflits. La légende explique l’arbre et la carte. Les lecteurs ne voient pas les marques privées.
+- **Biographie.** Consacrez des pages aux études, au travail et à la famille. Insérez des photos et utilisez `@` pour créer des liens vers des proches et des pages. Les modifications se synchronisent au retour de la connexion.
+- **Événements et sources.** Notez les témoins d’un mariage ou les parrains et marraines. Gardez les dates contradictoires avec leurs sources. Imprimez la fiche ou enregistrez-la en PDF.
+- **Vos archives.** Vous conservez vos données et vos photos. Le serveur sauvegarde la base chaque jour. Dans les réglages, téléchargez une copie complète avec les photos. Seul l’accord du propriétaire autorise l’envoi d’un [bilan quotidien d’utilisation](docs/PRIVACY.md), sans noms, lieux ni contenu de l’archive.
+- **Importation et exportation.** Vérifiez les données de [Gramps ou webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON ou texte brut avant l’importation. Fusionnez les fiches ou remplacez l’arbre. Exportez en GEDCOM 5.5.1.
+- **Sur cet appareil, si vous le souhaitez.** Les visages des photos sont repérés et reconnus à partir de ceux que vous avez déjà marqués. Un nom n’apparaît que lorsque vous le confirmez. La parole devient du texte pour les récits et pour discuter avec l’assistant, avec GigaAM pour le russe ou Whisper. Le propriétaire peut connecter un service de reconnaissance vocale, que les éditeurs peuvent alors choisir pour dicter. L’audio est envoyé au fournisseur choisi, dont les règles de conservation s’appliquent. La reconnaissance des visages et la transcription peuvent fonctionner en local. Si un éditeur choisit un service cloud configuré, les photos ou l’audio sont envoyés à ce fournisseur. Voir [IA et formats](docs/AI_AND_FORMATS.md).
+
+<details>
+<summary>Toutes les fonctionnalités</summary>
 
 **L’arbre**
 - Toutes les générations sur un seul écran, chaque proche désigné à partir de la personne que vous ouvrez.
@@ -143,7 +156,7 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - Fonctionne dans un navigateur, sur téléphone comme sur ordinateur. L’interface existe en anglais, espagnol, catalan et russe, et en bêta en portugais du Brésil, français, allemand, italien, ukrainien et polonais. Dans les langues bêta, les termes de parenté apparaissent pour l’instant en anglais. [Aidez à relire une traduction](docs/TRANSLATING.md). Un court guide présente l’application à la première visite.
 
 **Vos données restent les vôtres**
-- Un fichier SQLite et un dossier de photos sur votre serveur. Aucune télémétrie, et fermé aux moteurs de recherche. Le seul appel que le serveur fait de lui-même demande à GitHub s’il existe une version plus récente, au plus deux fois par jour et sans rien révéler de votre archive ; `FOLKBRANCH_UPDATE_CHECK=off` le désactive.
+- Un fichier SQLite et un dossier de photos sur votre serveur. Aucune télémétrie sauf si vous la choisissez, et fermé aux moteurs de recherche. Le seul appel que le serveur fait de lui-même demande à GitHub s’il existe une version plus récente, au plus deux fois par jour et sans rien révéler de votre archive ; `FOLKBRANCH_UPDATE_CHECK=off` le désactive.
 - Importez du GEDCOM 5.5.1 et 7.0, des fichiers Gramps (.gramps et Gramps XML), Excel, CSV, JSON et du texte brut : ajoutez à la famille, fusionnez avec les personnes déjà présentes, ou remplacez tout, et apportez les photos avec le fichier. Exportez en GEDCOM ou en copie complète de l’archive. Le [passage depuis Gramps ou webtrees](docs/MOVING.md) est vérifié sur leurs propres types de fichiers.
 - Le serveur copie la base de données chaque jour de lui-même, et les réglages indiquent quand il l’a fait pour la dernière fois.
 - Importez un dossier de recherche issu du [skill ex-ussr-kinship-research](https://github.com/DenisSergeevitch/ex-ussr-kinship-research) : ce qui est prouvé va sur le schéma, le reste reste une note.
@@ -155,6 +168,8 @@ Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/S
 - La reconnaissance des visages et la transcription peuvent fonctionner en local. Si un éditeur choisit un service cloud configuré, les photos ou l’audio sont envoyés à ce fournisseur. Voir [IA et formats](docs/AI_AND_FORMATS.md).
 
 ![Tout l’arbre de la famille sur un seul écran, avec des marqueurs du génogramme à côté des portraits, des lignes de relation entre les personnes et la légende ouverte](docs/images/chart-en.png)
+
+</details>
 
 <a id="how-it-compares"></a>
 ## Comparaison
@@ -249,7 +264,7 @@ Oui, si le service exporte du GEDCOM. Folkbranch montre ce que contient le fichi
 Les personnes que vous invitez peuvent se connecter. Un lien en lecture seule valide donne aussi accès au contenu qu’il autorise, photos comprises. Le site est fermé aux moteurs de recherche, et les lecteurs ne voient pas les proches vivants.
 
 **Quelque chose quitte-t-il mon serveur ?**
-Le serveur interroge GitHub pour les nouvelles versions, sauf si `FOLKBRANCH_UPDATE_CHECK=off`. Connecter un fournisseur d’IA lui envoie ce que l’assistant lit. Lorsqu’elle est choisie, la reconnaissance vocale dans le cloud envoie l’audio à son fournisseur, et la reconnaissance des visages dans le cloud envoie la photo et les visages marqués. Un modèle local est téléchargé dans le navigateur à la demande. La carte de la famille est fournie avec l’application. L’écran « Lieux » peut charger une carte depuis OpenStreetMap, qui voit la zone affichée à l’écran.
+Le serveur interroge GitHub pour les nouvelles versions, sauf si `FOLKBRANCH_UPDATE_CHECK=off`. Seul l’accord du propriétaire autorise l’envoi d’un [bilan quotidien d’utilisation](docs/PRIVACY.md), sans noms, lieux ni contenu de l’archive. Connecter un fournisseur d’IA lui envoie ce que l’assistant lit. Lorsqu’elle est choisie, la reconnaissance vocale dans le cloud envoie l’audio à son fournisseur, et la reconnaissance des visages dans le cloud envoie la photo et les visages marqués. Un modèle local est téléchargé dans le navigateur à la demande. La carte de la famille est fournie avec l’application. L’écran « Lieux » peut charger une carte depuis OpenStreetMap, qui voit la zone affichée à l’écran.
 
 **Que faut-il pour le faire fonctionner ?**
 Un ordinateur Mac ou Linux, ou un serveur Linux pris en charge avec systemd et 512 Mo de mémoire. L’application elle-même est restée autour de 130 Mo lors d’un test avec une famille de 1 000 personnes et 20 lecteurs simultanés.
@@ -276,8 +291,16 @@ Le serveur copie la base de données chaque jour de lui-même et conserve les se
 pnpm install && pnpm dev
 ```
 
-L’application s’ouvre sur http://localhost:3417 avec ses données dans `./data`. `main` est ce qui est publié, et le travail va dans `develop`. Voir [CONTRIBUTING.md](CONTRIBUTING.md). Vous avez trouvé une faille de sécurité ? Voir [SECURITY.md](SECURITY.md).
+L’application s’ouvre sur http://localhost:3417 avec ses données dans `./data`. `main` est ce qui est publié, et le travail va dans `develop`. Voir [CONTRIBUTING.md](CONTRIBUTING.md). Vous avez trouvé une faille de sécurité ? Voir [SECURITY.md](SECURITY.md). [Publication](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Comment citer Folkbranch
+
+Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Version officielle](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+
+Pour les logiciels bibliographiques, utilisez [CITATION.cff](CITATION.cff). Pour toute autre version, indiquez son tag et sa date de publication.
 
 ## Licence
+
+Voir [NOTICE](NOTICE) pour les conditions supplémentaires de la section 7 de l’AGPL et [TRADEMARKS.md](TRADEMARKS.md) pour le nom des projets dérivés.
 
 [AGPL-3.0](LICENSE). Les noms d’entreprises et de produits et les logos présents dans l’application appartiennent à leurs propriétaires et servent seulement à indiquer de quel service il s’agit.

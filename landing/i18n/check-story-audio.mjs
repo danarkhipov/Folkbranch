@@ -1,4 +1,4 @@
-// Verify each landing actually plays the recording in its own language.
+// The home pages show no recording until there is a good voice for it.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,28 +14,17 @@ try {
   const page=ctx.pages()[0]
   await page.route('https://landing.invalid/**',async route=>{
     const url=new URL(route.request().url())
-    if(url.pathname.startsWith('/assets/stories/')) {
-      const file=path.join(here,'../site',url.pathname)
-      return route.fulfill({status:200,contentType:'audio/mp4',body:fs.readFileSync(file)})
-    }
-    if(!/^\/(ru|en|es)\/$/.test(url.pathname)) return route.abort()
+    if(url.pathname==='/assets/site-menu.js') return route.fulfill({status:200,contentType:'text/javascript',body:fs.readFileSync(path.join(here,'../site/assets/site-menu.js'))})
+    if(!/^\/(ru|en|es|ca)\/$/.test(url.pathname)) return route.abort()
     const lang=url.pathname.split('/')[1]
     const file=lang==='en' ? '../site/index.html' : `../site/${lang}/index.html`
     return route.fulfill({status:200,contentType:'text/html',body:fs.readFileSync(path.join(here,file))})
   })
   await page.route(/^(?!https:\/\/landing\.invalid\/).*/,route=>route.abort())
-  for(const lang of ['ru','en','es']){
+  for(const lang of ['ru','en','es','ca']){
     await page.goto(`https://landing.invalid/${lang}/`,{waitUntil:'domcontentloaded'})
-    const player=page.locator('audio#listen')
-    assert.equal(await player.getAttribute('src'),`/assets/stories/${lang}.m4a`)
-    assert(await player.isVisible())
-    assert.equal(await player.getAttribute('controls'),'')
-    const result=await player.evaluate(async el=>{
-      el.muted=true;await el.play()
-      await new Promise((resolve,reject)=>{const deadline=setTimeout(()=>reject(new Error('Audio did not advance')),4000);const tick=()=>{if(el.currentTime>0.1){clearTimeout(deadline);resolve()}else requestAnimationFrame(tick)};tick()})
-      const state={duration:el.duration,time:el.currentTime};el.pause();return state
-    })
-    assert(result.duration>3 && result.duration<15)
-    console.log(`${lang}: playback advanced, duration ${result.duration.toFixed(1)}s`)
+    assert.equal(await page.locator('.m3 audio, .recording').count(),0)
+    assert.equal(await page.locator('.m3 a.guideLink[href$="/stories/"]').count(),1)
+    console.log(lang, 'no recording')
   }
 } finally {await ctx.close();fs.rmSync(profile,{recursive:true,force:true})}
