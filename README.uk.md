@@ -21,7 +21,7 @@
 
 </div>
 
-![Родинне дерево Folkbranch: рідні підписані від обраної людини, зі значками генограми поруч із портретами та лініями стосунків між людьми, відкрита картка людини на вкладці «Біографія»](docs/images/hero-en.png)
+![Родинне дерево Folkbranch: рідні підписані від обраної людини, зі значками генограми поруч із портретами та лініями стосунків між людьми, відкрита картка людини на вкладці «Біографія»](docs/images/hero-uk.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

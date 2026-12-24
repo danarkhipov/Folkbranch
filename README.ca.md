@@ -23,7 +23,7 @@ Idiomes del README: [English](README.md) · [Русский](README.ru.md) · [�
 
 </div>
 
-![L'arbre genealògic de Folkbranch: els familiars apareixen anomenats des d'una persona, amb marques de genograma al costat dels retrats i línies de relació entre les persones, i la fitxa de la persona oberta a la pestanya Biografia](docs/images/hero-en.png)
+![L'arbre genealògic de Folkbranch: els familiars apareixen anomenats des d'una persona, amb marques de genograma al costat dels retrats i línies de relació entre les persones, i la fitxa de la persona oberta a la pestanya Biografia](docs/images/hero-ca.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

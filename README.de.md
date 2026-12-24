@@ -21,7 +21,7 @@ README-Sprachen: [English](README.md) · [Русский](README.ru.md) · [Ук
 
 </div>
 
-![Der Folkbranch-Stammbaum: Verwandte, von einer Person aus beschriftet, mit Genogramm-Markierungen neben den Porträts und Beziehungslinien zwischen Personen, und die Karte der Person geöffnet auf dem Tab „Biografie“](docs/images/hero-en.png)
+![Der Folkbranch-Stammbaum: Verwandte, von einer Person aus beschriftet, mit Genogramm-Markierungen neben den Porträts und Beziehungslinien zwischen Personen, und die Karte der Person geöffnet auf dem Tab „Biografie“](docs/images/hero-de.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

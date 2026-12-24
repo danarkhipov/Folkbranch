@@ -21,7 +21,7 @@ Języki README: [English](README.md) · [Русский](README.ru.md) · [Ук�
 
 </div>
 
-![Drzewo rodziny w Folkbranch: krewni opisani od wybranej osoby, ze znacznikami genogramu obok portretów i liniami relacji między osobami, a karta osoby otwarta na zakładce Biografia](docs/images/hero-en.png)
+![Drzewo rodziny w Folkbranch: krewni opisani od wybranej osoby, ze znacznikami genogramu obok portretów i liniami relacji między osobami, a karta osoby otwarta na zakładce Biografia](docs/images/hero-pl.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
