@@ -29,7 +29,7 @@ Lingue del README: [English](README.md) · [Русский](README.ru.md) · [У
 |:--|:--|:--|
 | Generazioni, parentele e ritratti, con marcatori del genogramma e linee di relazione, e i luoghi in cui hanno vissuto i parenti, su un solo schermo o su una mappa anno per anno. | Invia a un parente un link con le tue domande. Tocca Registra e tu rivedi il racconto prima che entri nell'archivio. | Biografie, documenti scansionati, fonti e foto in un unico file SQLite e in una cartella che sono tuoi, con la cronologia delle modifiche. |
 
-**Vai a:** [Installazione](#install) · [Funzioni](#features) · [Confronto](#how-it-compares) · [Cosa non fa](#what-it-does-not-do) · [Agenti IA](#ai-agents) · [Domande frequenti](#faq)
+**Vai a:** [Installazione](#install) · [Funzioni](#features) · [Confronto](#how-it-compares) · [Cosa non fa](#what-it-does-not-do) · [Agenti AI](#ai-agents) · [Domande frequenti](#faq)
 
 <a id="install"></a>
 ## Installazione
@@ -54,7 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 L'installazione nativa sul server richiede systemd e le porte 80 e 443 raggiungibili. HTTPS si configura da solo e l'app parte insieme al server. Aggiungi `--domain family.example.com` per usare un tuo dominio. Provato su Ubuntu, Debian, AlmaLinux, Rocky, Fedora e Amazon Linux, con riavvio, e con 512 MB di memoria.
 
-### 3. Oppure chiedi alla tua IA di installarlo (Claude Code, Codex, Cursor)
+### 3. Oppure chiedi alla tua AI di installarlo (Claude Code, Codex, Cursor)
 
 Incolla questa riga nel tuo agente:
 
@@ -113,7 +113,7 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - **Eventi e fonti.** Annota i testimoni di nozze o i padrini e le madrine. Conserva le date discordanti con le rispettive fonti. Stampa la scheda o salvala in PDF.
 - **Il tuo archivio.** I dati e le foto restano con te. Il server copia il database ogni giorno. Nelle impostazioni puoi scaricare una copia completa con le foto. Solo con il consenso del proprietario viene inviato un [riepilogo giornaliero dell’uso](docs/PRIVACY.md), senza nomi, luoghi o contenuti dell’archivio.
 - **Importazione ed esportazione.** Controlla i dati di [Gramps o webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON o testo semplice prima di importarli. Unisci i dati alle schede esistenti o sostituisci l’albero. Esporta in GEDCOM 5.5.1.
-- **Su questo dispositivo, se vuoi.** I volti nelle foto vengono trovati e riconosciuti a partire da quelli che hai già taggato. Un nome compare solo quando lo confermi. Il parlato diventa testo per i racconti e per parlare con l'assistente, con GigaAM per il russo o con Whisper. Il proprietario può collegare un servizio vocale perché gli editor possano scegliere di dettare con esso. L'audio viene inviato al fornitore selezionato, di cui valgono le politiche di conservazione dei dati. Il riconoscimento dei volti e la trascrizione possono funzionare in locale. Se un editor sceglie un servizio cloud configurato, le foto o l'audio vengono inviati a quel fornitore. Vedi [IA e formati](docs/AI_AND_FORMATS.md).
+- **Su questo dispositivo, se vuoi.** I volti nelle foto vengono trovati e riconosciuti a partire da quelli che hai già taggato. Un nome compare solo quando lo confermi. Il parlato diventa testo per i racconti e per parlare con l'assistente, con GigaAM per il russo o con Whisper. Il proprietario può collegare un servizio vocale perché gli editor possano scegliere di dettare con esso. L'audio viene inviato al fornitore selezionato, di cui valgono le politiche di conservazione dei dati. Il riconoscimento dei volti e la trascrizione possono funzionare in locale. Se un editor sceglie un servizio cloud configurato, le foto o l'audio vengono inviati a quel fornitore. Vedi [AI e formati](docs/AI_AND_FORMATS.md).
 
 <details>
 <summary>Tutte le funzioni</summary>
@@ -165,7 +165,7 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - I volti nelle foto vengono trovati e riconosciuti a partire da quelli che hai già taggato. Un nome compare solo quando lo confermi.
 - Il parlato diventa testo per i racconti e per parlare con l'assistente, con GigaAM per il russo o con Whisper.
 - Il proprietario può collegare un servizio vocale perché gli editor possano scegliere di dettare con esso. L'audio viene inviato al fornitore selezionato, di cui valgono le politiche di conservazione dei dati.
-- Il riconoscimento dei volti e la trascrizione possono funzionare in locale. Se un editor sceglie un servizio cloud configurato, le foto o l'audio vengono inviati a quel fornitore. Vedi [IA e formati](docs/AI_AND_FORMATS.md).
+- Il riconoscimento dei volti e la trascrizione possono funzionare in locale. Se un editor sceglie un servizio cloud configurato, le foto o l'audio vengono inviati a quel fornitore. Vedi [AI e formati](docs/AI_AND_FORMATS.md).
 
 ![L'intero grafico della famiglia su un solo schermo, con i marcatori del genogramma accanto ai ritratti, le linee di relazione tra le persone e la legenda aperta](docs/images/chart-en.png)
 
@@ -189,8 +189,8 @@ Folkbranch è pensato per una famiglia che custodisce la propria storia insieme 
 | Cronologia e annullamento | ✓ Qualsiasi modifica, annullabile dalla scheda | ✓ Modifiche confrontate e annullate | In parte: cronologia, e le modifiche in sospeso si possono respingere |
 | Le persone in vita restano private | ✓ Sul server, insieme a chiunque o qualunque racconto tu scelga | ✓ Indicatori di riservatezza sui record | ✓ Regole di privacy, per persona e per parentela |
 | Una copia che non richiede nulla | ✓ Un file HTML con il grafico, le schede e le foto, senza le persone in vita | Rapporti in PDF e HTML | Rapporti in PDF e HTML |
-| **IA, alle tue condizioni** | | | |
-| Agenti IA tramite MCP | ✓ Integrato. Le modifiche aspettano la revisione per impostazione predefinita; i proprietari possono concedere la scrittura diretta | Un server di terze parti, legge e scrive | Un modulo di terze parti, le scritture sono moderate |
+| **AI, alle tue condizioni** | | | |
+| Agenti AI tramite MCP | ✓ Integrato. Le modifiche aspettano la revisione per impostazione predefinita; i proprietari possono concedere la scrittura diretta | Un server di terze parti, legge e scrive | Un modulo di terze parti, le scritture sono moderate |
 | Un assistente nell'app | ✓ Legge e modifica dopo la tua conferma. La tua chiave o un modello locale | ✓ Risponde alle domande e propone modifiche che applichi con un clic quando l'amministratore lo attiva. La tua chiave o un modello locale | ✗ |
 | Volti nelle foto | ✓ Trovati e abbinati in locale o con un servizio cloud configurato. Confermi tu ogni nome | ✓ Trovati sul server, nominati a mano | Taggati a mano, con un modulo |
 | Da voce a testo | ✓ Sul tuo dispositivo: GigaAM per il russo, Whisper per le altre lingue, o un servizio vocale che paghi | ✗ | ✗ |
@@ -216,7 +216,7 @@ MyHeritage, Ancestry e FamilySearch custodiscono miliardi di documenti, test del
 
 - **Senza un account.** *Ask someone for info* di Ancestry permette a chiunque di inviare dati o foto con un link, perché il proprietario li accetti. Un sito di famiglia MyHeritage può essere pubblico per gli ospiti, con le persone in vita nascoste.
 - **Voce.** MyStories di MyHeritage registra nel browser e trascrive le parole. FamilySearch registra fino a cinque minuti nel browser, Ancestry nella sua app.
-- **IA.** GAIA di MyHeritage, uscito il 4 novembre 2026, trova documenti e ti lascia scegliere cosa entra nell'albero. FamilySearch e Ancestry suggeriscono parenti e documenti da accettare, e MyHeritage e Ancestry leggono documenti manoscritti.
+- **AI.** GAIA di MyHeritage, uscito il 4 novembre 2026, trova documenti e ti lascia scegliere cosa entra nell'albero. FamilySearch e Ancestry suggeriscono parenti e documenti da accettare, e MyHeritage e Ancestry leggono documenti manoscritti.
 
 Ciò che cambia è dove vive l'archivio e chi decide. Qui è il tuo server, i tuoi parenti entrano senza un account presso un servizio, l'elaborazione di volti e voce può avvenire sul dispositivo e le modifiche degli agenti vengono riviste per impostazione predefinita. Le due cose vanno insieme: fai le ricerche là, esporta in GEDCOM e tieni qui l'archivio della famiglia.
 
@@ -238,13 +238,13 @@ Non ancora, e forse più avanti:
 - Nessuna sincronizzazione con i programmi desktop, e nessun plugin.
 
 <a id="ai-agents"></a>
-## Agenti IA
+## Agenti AI
 
 ```bash
 cd ~/folkbranch && ./folkbranch connect
 ```
 
-Crea una chiave e collega tramite MCP il Claude Code o il Codex che trova sul tuo computer. Per Cursor, Windsurf e altri, l'app fornisce il testo esatto da incollare in **Impostazioni → IA → Server MCP e token di accesso**.
+Crea una chiave e collega tramite MCP il Claude Code o il Codex che trova sul tuo computer. Per Cursor, Windsurf e altri, l'app fornisce il testo esatto da incollare in **Impostazioni → AI → Server MCP e token di accesso**.
 
 Poi chiedi al tuo agente qualcosa come *"Trova cosa manca nell'archivio e suggerisci delle fonti"*. Ogni modifica proposta viene mostrata a parole, e tu la accetti o la respingi. Un assistente facoltativo nell'app usa la tua chiave per OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek o Moonshot (Kimi). Elenca i modelli che il servizio ha davvero, consiglia quelli economici che abbiamo provato ([risultati](docs/MODEL_BENCHMARK.md)), può restare da solo sul più recente tra questi e, se il servizio ritira un modello, ne subentra un altro. Ruoli e strumenti sono nella [guida agli agenti](docs/AGENTS.md).
 
@@ -255,7 +255,7 @@ Poi chiedi al tuo agente qualcosa come *"Trova cosa manca nell'archivio e sugger
 Sì, con licenza AGPL-3.0. Paghi solo il tuo server, se ne usi uno. L'assistente facoltativo e la trascrizione vocale in cloud usano le tue chiavi presso i rispettivi fornitori, che paghi direttamente.
 
 **Mi serve un server mio o competenze tecniche?**
-No. La tua IA può installarlo sul computer che usi già, oppure basta un comando, e lo apri nel browser. Un server serve solo se i parenti devono raggiungere l'archivio da qualsiasi luogo, e anche questo lo configurano lo stesso comando o la tua IA.
+No. La tua AI può installarlo sul computer che usi già, oppure basta un comando, e lo apri nel browser. Un server serve solo se i parenti devono raggiungere l'archivio da qualsiasi luogo, e anche questo lo configurano lo stesso comando o la tua AI.
 
 **Posso portare il mio albero da Ancestry, MyHeritage o Gramps?**
 Sì, se il servizio esporta in GEDCOM. Folkbranch mostra cosa contiene il file prima che cambi qualcosa. GEDCOM contiene persone, legami, eventi e fonti, ma non le foto vere e proprie: trascina le immagini insieme al file e verranno collegate alle persone giuste. Vedi [passare da Gramps o webtrees](docs/MOVING.md).
@@ -264,7 +264,7 @@ Sì, se il servizio esporta in GEDCOM. Folkbranch mostra cosa contiene il file p
 Possono accedere le persone che inviti. Anche un link di sola visualizzazione valido dà accesso ai contenuti che quel link consente, foto comprese. Il sito è chiuso ai motori di ricerca, e i lettori non vedono i parenti in vita.
 
 **Qualcosa esce dal mio server?**
-Il server controlla su GitHub se ci sono nuove versioni, a meno che sia impostato `FOLKBRANCH_UPDATE_CHECK=off`. Solo con il consenso del proprietario viene inviato un [riepilogo giornaliero dell’uso](docs/PRIVACY.md), senza nomi, luoghi o contenuti dell’archivio. Collegare un fornitore di IA gli invia ciò che l'assistente legge. Quando è selezionata, la trascrizione vocale in cloud invia l'audio al suo fornitore, e il riconoscimento dei volti in cloud invia la foto e i volti taggati. Un modello locale viene scaricato nel browser su richiesta. La mappa della famiglia è inclusa nell'app. La schermata Luoghi può caricare una mappa da OpenStreetMap, che vede l'area mostrata sullo schermo.
+Il server controlla su GitHub se ci sono nuove versioni, a meno che sia impostato `FOLKBRANCH_UPDATE_CHECK=off`. Solo con il consenso del proprietario viene inviato un [riepilogo giornaliero dell’uso](docs/PRIVACY.md), senza nomi, luoghi o contenuti dell’archivio. Collegare un fornitore di AI gli invia ciò che l'assistente legge. Quando è selezionata, la trascrizione vocale in cloud invia l'audio al suo fornitore, e il riconoscimento dei volti in cloud invia la foto e i volti taggati. Un modello locale viene scaricato nel browser su richiesta. La mappa della famiglia è inclusa nell'app. La schermata Luoghi può caricare una mappa da OpenStreetMap, che vede l'area mostrata sullo schermo.
 
 **Cosa serve per farlo girare?**
 Un computer Mac o Linux, oppure un server Linux supportato con systemd e 512 MB di memoria. L'app è rimasta intorno ai 130 MB in una prova con una famiglia di 1.000 persone e 20 visitatori contemporanei.
@@ -279,7 +279,7 @@ Il server copia il database da solo ogni giorno e conserva le ultime sette copie
 - [Auto-ospitazione](docs/SELF_HOSTING.md): installazione, server, domini, Railway, backup, aggiornamenti
 - [Modi di accedere](docs/SIGN_IN.md): Google, codice via email, Telegram, Yandex ID e VK ID
 - [Agenti](docs/AGENTS.md): chiavi, ruoli, l'assistente
-- [IA e formati](docs/AI_AND_FORMATS.md): strumenti MCP, API REST, il formato testuale, GEDCOM
+- [AI e formati](docs/AI_AND_FORMATS.md): strumenti MCP, API REST, il formato testuale, GEDCOM
 - [Prove sui modelli](docs/MODEL_BENCHMARK.md): quali modelli di assistente sono stati provati e come sono andati
 - [Architettura](docs/ARCHITECTURE.md): come è fatto, e perché
 - [Rilasci](docs/RELEASING.md): come si sceglie una versione e si pubblica un rilascio

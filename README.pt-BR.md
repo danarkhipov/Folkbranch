@@ -29,7 +29,7 @@ Idiomas do README: [English](README.md) · [Русский](README.ru.md) · [У
 |:--|:--|:--|
 | Gerações, parentescos e retratos, com marcadores de genograma e linhas de relacionamento, e os lugares onde os parentes viveram, em uma única tela ou em um mapa, ano a ano. | Envie a um parente um link com as suas perguntas. Ele toca em Gravar, e você revisa o relato antes de ele entrar no arquivo. | Biografias, documentos digitalizados, fontes e fotos em um único arquivo SQLite e em uma pasta que são seus, com o histórico de alterações. |
 
-**Ir para:** [Instalação](#install) · [Recursos](#features) · [Comparação](#how-it-compares) · [O que ele não faz](#what-it-does-not-do) · [Agentes de IA](#ai-agents) · [Perguntas frequentes](#faq)
+**Ir para:** [Instalação](#install) · [Recursos](#features) · [Comparação](#how-it-compares) · [O que ele não faz](#what-it-does-not-do) · [Agentes de AI](#ai-agents) · [Perguntas frequentes](#faq)
 
 <a id="install"></a>
 ## Instalação
@@ -54,7 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 O instalador nativo para servidor exige systemd e as portas 80 e 443 acessíveis. O HTTPS se configura sozinho e o app inicia junto com o servidor. Acrescente `--domain family.example.com` para usar o seu próprio domínio. Testado em Ubuntu, Debian, AlmaLinux, Rocky, Fedora e Amazon Linux, com reinicialização, e com 512 MB de memória.
 
-### 3. Ou peça à sua IA para instalar (Claude Code, Codex, Cursor)
+### 3. Ou peça à sua AI para instalar (Claude Code, Codex, Cursor)
 
 Cole esta linha no seu agente:
 
@@ -113,7 +113,7 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 - **Eventos e fontes.** Registre testemunhas de casamento ou padrinhos. Guarde datas divergentes com suas fontes. Imprima a ficha ou salve em PDF.
 - **Seu arquivo.** Os dados e as fotos ficam com você. O servidor faz uma cópia diária do banco de dados. Nas configurações, baixe uma cópia completa com as fotos. Só com a autorização do proprietário o aplicativo envia um [resumo diário de uso](docs/PRIVACY.md), sem nomes, lugares nem conteúdo do arquivo.
 - **Importação e exportação.** Confira os dados do [Gramps ou webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON ou texto simples antes de importar. Combine os registros com as fichas existentes ou substitua a árvore. Exporte em GEDCOM 5.5.1.
-- **Neste dispositivo, se você quiser.** Rostos nas fotos são encontrados e reconhecidos a partir dos que você já marcou. Um nome só aparece quando você confirma. A fala vira texto para os relatos e para conversar com o assistente, com GigaAM para russo ou Whisper. O dono pode conectar um serviço de voz para que os editores possam optar por ditar com ele. O áudio é enviado ao provedor escolhido, e valem as políticas de retenção dele. O reconhecimento de rostos e a transcrição podem rodar localmente. Se um editor escolher um serviço em nuvem configurado, as fotos ou o áudio são enviados a esse provedor. Veja [IA e formatos](docs/AI_AND_FORMATS.md).
+- **Neste dispositivo, se você quiser.** Rostos nas fotos são encontrados e reconhecidos a partir dos que você já marcou. Um nome só aparece quando você confirma. A fala vira texto para os relatos e para conversar com o assistente, com GigaAM para russo ou Whisper. O dono pode conectar um serviço de voz para que os editores possam optar por ditar com ele. O áudio é enviado ao provedor escolhido, e valem as políticas de retenção dele. O reconhecimento de rostos e a transcrição podem rodar localmente. Se um editor escolher um serviço em nuvem configurado, as fotos ou o áudio são enviados a esse provedor. Veja [AI e formatos](docs/AI_AND_FORMATS.md).
 
 <details>
 <summary>Todos os recursos</summary>
@@ -165,7 +165,7 @@ Cópias de segurança, atualizações e servidores: o [guia de hospedagem própr
 - Rostos nas fotos são encontrados e reconhecidos a partir dos que você já marcou. Um nome só aparece quando você confirma.
 - A fala vira texto para os relatos e para conversar com o assistente, com GigaAM para russo ou Whisper.
 - O dono pode conectar um serviço de voz para que os editores possam optar por ditar com ele. O áudio é enviado ao provedor escolhido, e valem as políticas de retenção dele.
-- O reconhecimento de rostos e a transcrição podem rodar localmente. Se um editor escolher um serviço em nuvem configurado, as fotos ou o áudio são enviados a esse provedor. Veja [IA e formatos](docs/AI_AND_FORMATS.md).
+- O reconhecimento de rostos e a transcrição podem rodar localmente. Se um editor escolher um serviço em nuvem configurado, as fotos ou o áudio são enviados a esse provedor. Veja [AI e formatos](docs/AI_AND_FORMATS.md).
 
 ![O gráfico da família inteira em uma única tela, com marcadores de genograma ao lado dos retratos, linhas de relacionamento entre as pessoas e a legenda aberta](docs/images/chart-en.png)
 
@@ -189,8 +189,8 @@ O Folkbranch é para uma família que guarda a própria história em um servidor
 | Histórico e desfazer | ✓ Qualquer alteração, revertida a partir da ficha | ✓ Alterações comparadas e desfeitas | Em parte: histórico, e as edições pendentes podem ser rejeitadas |
 | Os vivos em sigilo | ✓ No servidor, junto com qualquer pessoa ou relato que você escolher | ✓ Marcas de privacidade nos registros | ✓ Regras de privacidade, por pessoa e por parentesco |
 | Uma cópia que não precisa de nada | ✓ Um arquivo HTML com o gráfico, as fichas e as fotos, sem as pessoas vivas | Relatórios em PDF e HTML | Relatórios em PDF e HTML |
-| **IA, nas suas condições** | | | |
-| Agentes de IA via MCP | ✓ Integrado. As edições esperam revisão por padrão; os donos podem conceder acesso de escrita direta | Um servidor de terceiros, lê e escreve | Um módulo de terceiros, as gravações são moderadas |
+| **AI, nas suas condições** | | | |
+| Agentes de AI via MCP | ✓ Integrado. As edições esperam revisão por padrão; os donos podem conceder acesso de escrita direta | Um servidor de terceiros, lê e escreve | Um módulo de terceiros, as gravações são moderadas |
 | Um assistente no app | ✓ Lê e edita depois que você confirma. Sua chave ou um modelo local | ✓ Responde a perguntas e propõe edições que você aplica com um clique quando o administrador ativa isso. Sua chave ou um modelo local | ✗ |
 | Rostos nas fotos | ✓ Encontrados e associados localmente ou com um serviço em nuvem configurado. Você confirma cada nome | ✓ Encontrados no servidor, nomeados à mão | Marcados à mão, com um módulo |
 | Fala para texto | ✓ No seu dispositivo: GigaAM para russo, Whisper para os outros idiomas, ou um serviço de voz que você paga | ✗ | ✗ |
@@ -216,7 +216,7 @@ MyHeritage, Ancestry e FamilySearch guardam bilhões de registros, testes de DNA
 
 - **Sem conta.** O *Ask someone for info* da Ancestry permite que qualquer pessoa envie dados ou fotos por um link, para o dono aceitar. Um site de família do MyHeritage pode ser público para convidados, com os vivos ocultos.
 - **Voz.** O MyStories do MyHeritage grava no navegador e transcreve as palavras. O FamilySearch grava até cinco minutos no navegador, e a Ancestry no seu app.
-- **IA.** O GAIA do MyHeritage, lançado em 4 de novembro de 2026, encontra registros e deixa você escolher o que entra na árvore. FamilySearch e Ancestry sugerem parentes e registros para você aceitar, e MyHeritage e Ancestry leem documentos manuscritos.
+- **AI.** O GAIA do MyHeritage, lançado em 4 de novembro de 2026, encontra registros e deixa você escolher o que entra na árvore. FamilySearch e Ancestry sugerem parentes e registros para você aceitar, e MyHeritage e Ancestry leem documentos manuscritos.
 
 O que muda é onde o arquivo mora e quem decide. Aqui é o seu servidor, os seus parentes entram sem criar conta em um serviço, o processamento de rostos e de voz pode rodar no dispositivo e as edições de agentes são revisadas por padrão. Os dois combinam: pesquise lá, exporte em GEDCOM e mantenha aqui o arquivo da família.
 
@@ -238,13 +238,13 @@ Ainda não, e talvez mais adiante:
 - Sem sincronização com programas de computador, e sem plugins.
 
 <a id="ai-agents"></a>
-## Agentes de IA
+## Agentes de AI
 
 ```bash
 cd ~/folkbranch && ./folkbranch connect
 ```
 
-Isso cria uma chave e conecta por MCP o Claude Code ou o Codex que ele encontrar no seu computador. Para Cursor, Windsurf e outros, o app mostra o texto exato para colar em **Ajustes → IA → Servidor MCP e tokens de acesso**.
+Isso cria uma chave e conecta por MCP o Claude Code ou o Codex que ele encontrar no seu computador. Para Cursor, Windsurf e outros, o app mostra o texto exato para colar em **Ajustes → AI → Servidor MCP e tokens de acesso**.
 
 Depois peça ao seu agente algo como *"Encontre o que está faltando no arquivo e sugira fontes"*. Cada edição proposta aparece em palavras, e você aceita ou rejeita. Um assistente opcional no app usa a sua própria chave para OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek ou Moonshot (Kimi). Ele lista os modelos que o serviço realmente tem, recomenda os baratos que testamos ([resultados](docs/MODEL_BENCHMARK.md)), pode se manter sozinho no mais recente deles e, se o serviço retirar um modelo, outro assume o lugar. Papéis e ferramentas estão no [guia de agentes](docs/AGENTS.md).
 
@@ -255,7 +255,7 @@ Depois peça ao seu agente algo como *"Encontre o que está faltando no arquivo 
 Sim, sob a AGPL-3.0. Você paga apenas pelo seu próprio servidor, se usar um. O assistente opcional e a voz em nuvem usam as suas chaves junto aos respectivos provedores, que você paga diretamente.
 
 **Preciso de um servidor próprio ou de conhecimento técnico?**
-Não. A sua IA pode instalar no computador que você já usa, ou um comando faz isso, e você abre no navegador. Só é preciso um servidor se os parentes devem acessar o arquivo de qualquer lugar, e o mesmo comando ou a sua IA também configura isso.
+Não. A sua AI pode instalar no computador que você já usa, ou um comando faz isso, e você abre no navegador. Só é preciso um servidor se os parentes devem acessar o arquivo de qualquer lugar, e o mesmo comando ou a sua AI também configura isso.
 
 **Posso trazer a minha árvore da Ancestry, do MyHeritage ou do Gramps?**
 Sim, se o serviço exporta em GEDCOM. O Folkbranch mostra o que o arquivo contém antes de mudar qualquer coisa. O GEDCOM leva pessoas, ligações, eventos e fontes, mas não as fotos em si: solte as imagens junto com o arquivo e elas serão ligadas às pessoas certas. Veja [migrar do Gramps ou do webtrees](docs/MOVING.md).
@@ -264,7 +264,7 @@ Sim, se o serviço exporta em GEDCOM. O Folkbranch mostra o que o arquivo conté
 Podem entrar as pessoas que você convidar. Um link válido somente para visualização também dá acesso ao conteúdo que esse link permite, inclusive fotos. O site é fechado para mecanismos de busca, e os leitores não veem parentes vivos.
 
 **Alguma coisa sai do meu servidor?**
-O servidor consulta o GitHub para ver se há novas versões, a menos que `FOLKBRANCH_UPDATE_CHECK=off` esteja definido. Só com a autorização do proprietário o aplicativo envia um [resumo diário de uso](docs/PRIVACY.md), sem nomes, lugares nem conteúdo do arquivo. Conectar um provedor de IA envia a ele o que o assistente lê. Quando selecionada, a voz em nuvem envia o áudio ao seu provedor, e o reconhecimento de rostos em nuvem envia a foto e os rostos marcados. Um modelo local é baixado no navegador quando solicitado. O mapa da família vem com o app. A tela Lugares pode carregar um mapa do OpenStreetMap, que vê a área mostrada na tela.
+O servidor consulta o GitHub para ver se há novas versões, a menos que `FOLKBRANCH_UPDATE_CHECK=off` esteja definido. Só com a autorização do proprietário o aplicativo envia um [resumo diário de uso](docs/PRIVACY.md), sem nomes, lugares nem conteúdo do arquivo. Conectar um provedor de AI envia a ele o que o assistente lê. Quando selecionada, a voz em nuvem envia o áudio ao seu provedor, e o reconhecimento de rostos em nuvem envia a foto e os rostos marcados. Um modelo local é baixado no navegador quando solicitado. O mapa da família vem com o app. A tela Lugares pode carregar um mapa do OpenStreetMap, que vê a área mostrada na tela.
 
 **O que é preciso para rodar?**
 Um computador Mac ou Linux, ou um servidor Linux compatível com systemd e 512 MB de memória. O próprio app ficou perto de 130 MB em um teste com uma família de 1.000 pessoas e 20 visualizações simultâneas.
@@ -279,7 +279,7 @@ O servidor copia o banco de dados sozinho todo dia e guarda as últimas sete có
 - [Hospedagem própria](docs/SELF_HOSTING.md): instalação, servidores, domínios, Railway, cópias de segurança, atualizações
 - [Formas de entrar](docs/SIGN_IN.md): Google, código por e-mail, Telegram, Yandex ID e VK ID
 - [Agentes](docs/AGENTS.md): chaves, papéis, o assistente
-- [IA e formatos](docs/AI_AND_FORMATS.md): ferramentas MCP, API REST, o formato de texto, GEDCOM
+- [AI e formatos](docs/AI_AND_FORMATS.md): ferramentas MCP, API REST, o formato de texto, GEDCOM
 - [Testes de modelos](docs/MODEL_BENCHMARK.md): quais modelos de assistente foram testados e como se saíram
 - [Arquitetura](docs/ARCHITECTURE.md): como ele é construído, e por quê
 - [Lançamentos](docs/RELEASING.md): como uma versão é escolhida e um lançamento é feito

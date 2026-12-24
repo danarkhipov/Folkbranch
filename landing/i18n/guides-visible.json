@@ -35,11 +35,11 @@
     "en_reviewed": true,
     "ca": "). Hi trobaràs l’aplicació, l’arxiu a"
   },
-  ", а ИИ может сделать это за вас.": {
+  ", а AI может сделать это за вас.": {
     "en": " shows how, and an AI can do it for you.",
-    "es": " lo explica y la IA puede hacerlo por ti.",
+    "es": " lo explica y la AI puede hacerlo por ti.",
     "en_reviewed": true,
-    "ca": " ho explica i la IA ho pot fer per tu."
+    "ca": " ho explica i la AI ho pot fer per tu."
   },
   ", а затем": {
     "en": ", then copy",
@@ -749,11 +749,11 @@
     "es": "Versión 1.9.0 en GitHub",
     "en_reviewed": true
   },
-  "Видит ли ИИ-ассистент данные моей семьи?": {
+  "Видит ли AI-ассистент данные моей семьи?": {
     "en": "Does the AI assistant see my family’s data?",
-    "es": "¿Ve el asistente de IA los datos de mi familia?",
+    "es": "¿Ve el asistente de AI los datos de mi familia?",
     "en_reviewed": true,
-    "ca": "L’assistent d’IA veu les dades de la meva família?"
+    "ca": "L’assistent d’AI veu les dades de la meva família?"
   },
   "Видит схему с подписями родства относительно себя («ваш дедушка», «ваша тётя»), но без живых. Может предлагать исправления, а вы решаете, принимать ли их.": {
     "en": "Sees the tree labelled from where they stand (“your grandfather”, “your aunt”), without the living, and suggests corrections for you to accept.",
@@ -1025,11 +1025,11 @@
     "en_reviewed": true,
     "ca": "Per a les tasques següents et cal un altre servei."
   },
-  "До сохранения Folkbranch покажет, какие записи нашлись в файле, где возможны дубли и какие данные перенести не удалось. Для импорта не нужен ИИ.": {
+  "До сохранения Folkbranch покажет, какие записи нашлись в файле, где возможны дубли и какие данные перенести не удалось. Для импорта не нужен AI.": {
     "en": "The preview shows the records found, possible duplicates and anything Folkbranch could not read. Import works without AI.",
-    "es": "Antes de guardar, Folkbranch muestra los registros encontrados, posibles duplicados y datos que no pudo trasladar. La importación no requiere IA.",
+    "es": "Antes de guardar, Folkbranch muestra los registros encontrados, posibles duplicados y datos que no pudo trasladar. La importación no requiere AI.",
     "en_reviewed": true,
-    "ca": "Abans de desar res, Folkbranch mostra els registres trobats, els possibles duplicats i les dades que no ha pogut traslladar. La importació no necessita IA."
+    "ca": "Abans de desar res, Folkbranch mostra els registres trobats, els possibles duplicats i les dades que no ha pogut traslladar. La importació no necessita AI."
   },
   "Добавьте": {
     "en": "Add",
@@ -1197,17 +1197,17 @@
     "en_reviewed": true,
     "ca": "Per defecte, els lectors i els convidats no veuen els símbols ni les línies sobre temes delicats. Els familiars poden recordar un mateix episodi de maneres diferents. Anota qui te l’ha explicat i configura la visibilitat de les marques personals abans de compartir l’esquema."
   },
-  "ИИ-агента": {
+  "AI-агента": {
     "en": "AI agent",
-    "es": "un agente de IA",
+    "es": "un agente de AI",
     "en_reviewed": true,
-    "ca": "un agent d’IA"
+    "ca": "un agent d’AI"
   },
-  "ИИ-агенты через MCP": {
+  "AI-агенты через MCP": {
     "en": "AI agents over MCP",
-    "es": "Agentes de IA mediante MCP",
+    "es": "Agentes de AI mediante MCP",
     "en_reviewed": true,
-    "ca": "Agents d’IA amb MCP"
+    "ca": "Agents d’AI amb MCP"
   },
   "Иван родился в Костроме, учился в Санкт-Петербурге и работал в Ярославле. Чтобы повторить такой маршрут, добавьте в его карточку события с датами и местами.": {
     "en": "Ivan was born in Kostroma, studied in Saint Petersburg and worked in Yaroslavl. To trace his journey, add dates and places to events on his profile.",
@@ -1449,11 +1449,11 @@
     "en_reviewed": true,
     "ca": "Els convidats, els lectors i els agents amb accés de lectura no veuen les fitxes dels familiars vius. Abans de compartir un enllaç, revisa els peus de foto i les biografies. Poden contenir noms i dades personals."
   },
-  "Код, обсуждения и инструкция по установке для ИИ-агентов.": {
+  "Код, обсуждения и инструкция по установке для AI-агентов.": {
     "en": "The code, the issues and the install guide for AI agents.",
-    "es": "Código, debates e instrucciones de instalación para agentes de IA.",
+    "es": "Código, debates e instrucciones de instalación para agentes de AI.",
     "en_reviewed": true,
-    "ca": "Codi, debats i instruccions d’instal·lació per a agents d’IA."
+    "ca": "Codi, debats i instruccions d’instal·lació per a agents d’AI."
   },
   "Команда выведет ссылку, по которой вы назовёте семью, например": {
     "en": "It prints a link to name your family, for example",
@@ -1622,11 +1622,11 @@
     "en_reviewed": true,
     "ca": "Fes que el DNS apunti al servidor i executa la mateixa ordre amb"
   },
-  "Настраивает архив и хранит ключи: выпускает ключи доступа, подключает ИИ-провайдера и сервис речи и видит уведомление о новой версии.": {
+  "Настраивает архив и хранит ключи: выпускает ключи доступа, подключает AI-провайдера и сервис речи и видит уведомление о новой версии.": {
     "en": "Sets the archive up and holds its keys: the owner makes access tokens, connects the AI provider and a speech service, and sees the notice when a new release is out.",
-    "es": "Configura el archivo y guarda las claves: crea claves de acceso, conecta el proveedor de IA y el servicio de voz, y recibe avisos de nuevas versiones.",
+    "es": "Configura el archivo y guarda las claves: crea claves de acceso, conecta el proveedor de AI y el servicio de voz, y recibe avisos de nuevas versiones.",
     "en_reviewed": true,
-    "ca": "Configura l’arxiu i desa les claus. Crea claus d’accés, connecta el proveïdor d’IA i el servei de veu i rep avisos de versions noves."
+    "ca": "Configura l’arxiu i desa les claus. Crea claus d’accés, connecta el proveïdor d’AI i el servei de veu i rep avisos de versions noves."
   },
   "Настройки → Данные и резервные копии": {
     "en": "Settings → Data and backups",
@@ -1729,11 +1729,11 @@
     "es": "No. Puedes iniciarlo en tu ordenador con un comando y abrirlo en el navegador. Un servidor es útil para mantener el archivo accesible cuando tu ordenador está apagado. Sin servidor, ./folkbranch share proporciona una dirección temporal en Internet.",
     "en_reviewed": true
   },
-  "Никогда не отправляются: имена, места, даты, фотографии, рассказы, заметки, название семьи, адреса электронной почты, адрес или домен вашего сервера, ИИ-провайдер или модель, любые ключи и токены, а также то, какими функциями вы пользуетесь. Отправляет сервер, а не браузер, не чаще раза в день, с ограничением в 5 секунд, а сбой остаётся незаметным. В публичной демо-версии, в тестах, в режиме разработки и при выключенной проверке обновлений ничего не отправляется.": {
+  "Никогда не отправляются: имена, места, даты, фотографии, рассказы, заметки, название семьи, адреса электронной почты, адрес или домен вашего сервера, AI-провайдер или модель, любые ключи и токены, а также то, какими функциями вы пользуетесь. Отправляет сервер, а не браузер, не чаще раза в день, с ограничением в 5 секунд, а сбой остаётся незаметным. В публичной демо-версии, в тестах, в режиме разработки и при выключенной проверке обновлений ничего не отправляется.": {
     "en": "Never sent: names, places, dates, photos, stories, notes, the family name, email addresses, the address or domain of your server, the AI provider or model, any key or token, or which features you use. The server sends it, never the browser, at most once a day, with a 5-second limit, and a failure is silent. It is never sent in the public demo, in tests, in development, or when the update check is off.",
-    "es": "Nunca se envían nombres, lugares, fechas, fotos, relatos, notas, nombre familiar, correos electrónicos, dirección o dominio del servidor, proveedor o modelo de IA, claves o tokens, ni las funciones utilizadas. Lo envía el servidor, no el navegador, como máximo una vez al día, con un límite de cinco segundos; los fallos no interrumpen la aplicación. No se envía nada desde la demo pública, las pruebas o el modo de desarrollo, ni si la comprobación de actualizaciones está desactivada.",
+    "es": "Nunca se envían nombres, lugares, fechas, fotos, relatos, notas, nombre familiar, correos electrónicos, dirección o dominio del servidor, proveedor o modelo de AI, claves o tokens, ni las funciones utilizadas. Lo envía el servidor, no el navegador, como máximo una vez al día, con un límite de cinco segundos; los fallos no interrumpen la aplicación. No se envía nada desde la demo pública, las pruebas o el modo de desarrollo, ni si la comprobación de actualizaciones está desactivada.",
     "en_reviewed": true,
-    "ca": "No s’envien mai noms, llocs, dates, fotos, relats, notes, el nom de la família, adreces electròniques, l’adreça o el domini del servidor, el proveïdor o el model d’IA, claus, tokens d’accés ni les funcions utilitzades. El servidor envia el missatge com a màxim un cop al dia, amb un límit de cinc segons. El navegador no hi intervé i les errades no interrompen l’aplicació. No s’envia res des de la demo pública, les proves o el mode de desenvolupament, ni si la comprovació d’actualitzacions està desactivada."
+    "ca": "No s’envien mai noms, llocs, dates, fotos, relats, notes, el nom de la família, adreces electròniques, l’adreça o el domini del servidor, el proveïdor o el model d’AI, claus, tokens d’accés ni les funcions utilitzades. El servidor envia el missatge com a màxim un cop al dia, amb un límit de cinc segons. El navegador no hi intervé i les errades no interrompen l’aplicació. No s’envia res des de la demo pública, les proves o el mode de desenvolupament, ni si la comprovació d’actualitzacions està desactivada."
   },
   "Новое имя и выбор языка": {
     "en": "A new name and language options",
@@ -1854,11 +1854,11 @@
     "en_reviewed": true,
     "ca": "Obre la fitxa de l’Anna, entra a «Relats» i prem «Demana un relat per enllaç». Escriu una pregunta, per exemple «Què recordes de la teva mare?», i prem «Crea un enllaç per a un relat». L’enllaç de convidat a l’arbre només permet veure’l."
   },
-  "Откройте настройки Folkbranch от имени владельца. В разделе «ИИ» найдите «MCP-сервер и токены доступа». Дайте ключу понятное имя, например «Домашний компьютер», и нажмите «Создать ключ доступа».": {
+  "Откройте настройки Folkbranch от имени владельца. В разделе «AI» найдите «MCP-сервер и токены доступа». Дайте ключу понятное имя, например «Домашний компьютер», и нажмите «Создать ключ доступа».": {
     "en": "As the owner, open Settings, then AI, then MCP server and access tokens. Give the token a recognisable name such as Home laptop and choose Create token.",
-    "es": "Como propietario, abre los ajustes de Folkbranch. En «IA», busca «Servidor MCP y tokens de acceso». Asigna a la clave un nombre reconocible, como «Ordenador de casa», y pulsa «Crear clave de acceso».",
+    "es": "Como propietario, abre los ajustes de Folkbranch. En «AI», busca «Servidor MCP y tokens de acceso». Asigna a la clave un nombre reconocible, como «Ordenador de casa», y pulsa «Crear clave de acceso».",
     "en_reviewed": true,
-    "ca": "Com a propietari, obre els ajustos de Folkbranch. A «IA», cerca «Servidor MCP i tokens d’accés». Posa a la clau un nom que reconeguis, com ara «Ordinador de casa», i prem «Crea una clau d’accés»."
+    "ca": "Com a propietari, obre els ajustos de Folkbranch. A «AI», cerca «Servidor MCP i tokens d’accés». Posa a la clau un nom que reconeguis, com ara «Ordinador de casa», i prem «Crea una clau d’accés»."
   },
   "Откройте приложение и перейдите по ссылке для первого входа из": {
     "en": "Open the app and use the claim link from",
@@ -1980,11 +1980,11 @@
     "en_reviewed": true,
     "ca": "Per defecte, el servidor desa cada dia una còpia de la base de dades al mateix disc, sense fotos. Si queda poc espai, se salta la còpia diària. Abans de modificar l’estructura de la base de dades, en fa una còpia a part."
   },
-  "Подключение ИИ-провайдера отправляет ему то, что читает ассистент, и приложение предупреждает об этом заранее.": {
+  "Подключение AI-провайдера отправляет ему то, что читает ассистент, и приложение предупреждает об этом заранее.": {
     "en": "Connecting an AI provider sends what the assistant reads to that provider, and the app says so first.",
-    "es": "Al conectar un proveedor de IA se le envía lo que lee el asistente; la aplicación lo advierte de antemano.",
+    "es": "Al conectar un proveedor de AI se le envía lo que lee el asistente; la aplicación lo advierte de antemano.",
     "en_reviewed": true,
-    "ca": "Quan connectes un proveïdor d’IA, rep el que llegeix l’assistent. L’aplicació t’ho avisa abans."
+    "ca": "Quan connectes un proveïdor d’AI, rep el que llegeix l’assistent. L’aplicació t’ho avisa abans."
   },
   "Подключите Codex, Claude Code или другой клиент MCP к своему древу. Узнайте, где взять адрес сервера и как начать с поиска по архиву.": {
     "en": "Connect Codex, Claude Code or another MCP client to Folkbranch. Find the server address, create an access token and search your tree by name.",
@@ -2343,11 +2343,11 @@
     "en_reviewed": true,
     "ca": "Comparació"
   },
-  "Сравнение Folkbranch с Ancestry, MyHeritage, Gramps Web и webtrees: где хранится дерево, как заходят родные, что делает ИИ и что у каждого получается лучше.": {
+  "Сравнение Folkbranch с Ancestry, MyHeritage, Gramps Web и webtrees: где хранится дерево, как заходят родные, что делает AI и что у каждого получается лучше.": {
     "en": "Compare Folkbranch with Ancestry, MyHeritage, Gramps Web and webtrees: where your tree lives, who can join, what AI does, and what each does better.",
-    "es": "Comparación de Folkbranch con Ancestry, MyHeritage, Gramps Web y webtrees: dónde se guarda el árbol, cómo accede la familia, qué hace la IA y en qué destaca cada uno.",
+    "es": "Comparación de Folkbranch con Ancestry, MyHeritage, Gramps Web y webtrees: dónde se guarda el árbol, cómo accede la familia, qué hace la AI y en qué destaca cada uno.",
     "en_reviewed": true,
-    "ca": "Comparativa de Folkbranch amb Ancestry, MyHeritage, Gramps Web i webtrees. On es desa l’arbre, com hi accedeix la família, què fa la IA i en què destaca cada programa."
+    "ca": "Comparativa de Folkbranch amb Ancestry, MyHeritage, Gramps Web i webtrees. On es desa l’arbre, com hi accedeix la família, què fa la AI i en què destaca cada programa."
   },
   "Ссылка с вашими вопросами и одна кнопка записи, без аккаунта. Аудиозапись можно сохранить в карточке человека.": {
     "en": "A link with your questions and one button to record, no account. Save the recording with the person’s profile.",
@@ -2499,11 +2499,11 @@
     "en_reviewed": true,
     "ca": "Instal·lació amb Docker"
   },
-  "Установка через ИИ-агента": {
+  "Установка через AI-агента": {
     "en": "Install with an AI agent",
-    "es": "Instalación mediante un agente de IA",
+    "es": "Instalación mediante un agente de AI",
     "en_reviewed": true,
-    "ca": "Instal·lació amb un agent d’IA"
+    "ca": "Instal·lació amb un agent d’AI"
   },
   "Участники правят напрямую.": {
     "en": "Contributors add directly.",
@@ -2880,11 +2880,11 @@
     "en_reviewed": true,
     "ca": "política de privadesa de PostHog"
   },
-  "попросить ИИ": {
+  "попросить AI": {
     "en": "ask your AI",
-    "es": "pedir a la IA que",
+    "es": "pedir a la AI que",
     "en_reviewed": true,
-    "ca": "demanar a la IA que"
+    "ca": "demanar a la AI que"
   },
   "про приватность": {
     "en": "read about privacy",
@@ -3066,10 +3066,10 @@
     "ca": "També hi ha un instal·lador de PowerShell sense Docker. Encara no s’ha provat en un ordinador real amb Windows.",
     "en_reviewed": true
   },
-  "Можно также попросить ИИ настроить Docker за вас.": {
+  "Можно также попросить AI настроить Docker за вас.": {
     "en": "You can also ask an AI assistant to set up Docker for you.",
-    "es": "También puedes pedir a un asistente de IA que configure Docker por ti.",
-    "ca": "També pots demanar a un assistent d’IA que et configuri Docker.",
+    "es": "También puedes pedir a un asistente de AI que configure Docker por ti.",
+    "ca": "També pots demanar a un assistent d’AI que et configuri Docker.",
     "en_reviewed": true
   },
   "С Docker Compose выполните две команды по очереди.": {

@@ -179,7 +179,7 @@ def main():
             tag = re.sub(r'\bsrc="[^"]+"', 'src="' + asset(asset_file) + '"', img.group(0), count=1)
             tag = re.sub(r'\s+srcset="[^"]*"', '', tag)
             tag = re.sub(r'\s+sizes="[^"]*"', '', tag)
-            width,height = {'laptop':(1280,800),'phone':(510,1104),
+            width,height = {'laptop':(1280,800),'phone':(510,1042),
                             'classic':(1000,1532 if lang == 'ca' else 1538), 'geno':(1000,1140),
                             'legend':(1000,1268 if lang == 'ca' else 1267),
                             'preview':(828,524),'formats':(812,146)}[name]
