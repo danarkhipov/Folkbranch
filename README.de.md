@@ -7,7 +7,7 @@
 
 # Folkbranch: kostenlose Stammbaum-Software für den eigenen Server
 
-*Dies ist eine Übersetzung der englischen README. Bei Abweichungen gilt die englische Fassung.*
+Die offiziellen Quellen sind [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) und [folkbranch.com](https://folkbranch.com/). Gleichnamige Repositories anderer Konten sind Kopien. Prüfen Sie den Tag unter [Releases](https://github.com/danarkhipov/folkbranch/releases) und vergleichen Sie den SHA-256-Wert des Archivs mit der beiliegenden Datei `.sha256`.
 
 **Bauen Sie Ihren Stammbaum, bewahren Sie alte Fotos zusammen auf und sichern Sie die Erzählungen Ihrer Verwandten als Sprachaufnahmen, in einem privaten Archiv, das Ihrer Familie gehört.**
 
@@ -59,12 +59,12 @@ Das native Server-Installationsprogramm setzt systemd sowie erreichbare Ports 80
 Fügen Sie diese Zeile in Ihren Agenten ein:
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Installiere Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Der Agent liest die offene Installationsanleitung in diesem Repository, fragt, ob er auf diesem Computer oder auf einem Server installieren soll, installiert, öffnet das Archiv und verbindet sich selbst. Vor allem, was Ihr Passwort oder Geld erfordert, hält er an.
 
-In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install Folkbranch“* sagen:
+In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Installiere Folkbranch“* sagen:
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -72,7 +72,7 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install 
 ```
 
 <details>
-<summary>Weitere Wege: npx, Docker, Windows, Railway und andere Hoster</summary>
+<summary>Weitere Wege: Docker, Windows, Railway und andere Hoster</summary>
 
 - Mit Docker auf einem Server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` startet das Image mit automatischem HTTPS.
 - Windows: Ein Archiv und ein Installationsprogramm, `install.ps1`, werden bei jedem Release auf einem Windows-Build-Server gebaut und gestartet, aber auf einem echten Windows-Computer hat sie noch niemand ausprobiert. Docker ist dort der sichere Weg.
@@ -80,7 +80,7 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install 
 
 </details>
 
-Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.md). Das Programm kommt mit etwa 70 MB Arbeitsspeicher aus.
+Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.md).
 
 ![Stammbaum, Biografie, Genogramm mit Markierungen und Beziehungslinie, Karte mit Zeitachse und Druckvorschau](docs/images/demo.webp)
 
@@ -100,10 +100,23 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - **Die Lebenden bleiben privat.** Leser, Gäste und Agenten mit reinem Lesezugriff sehen weder lebende Verwandte noch Personen oder Erzählungen, die Sie privat halten wollen. Das setzt der Server durch, nicht die Seite.
 - **Markieren, was eine Familie in sich trägt, wie in einem Genogramm.** Markierungen an Personen und Linien dafür, wie zwei Menschen miteinander auskommen, mit eigenen Datenschutzregeln und einer Legende, die sie erklärt.
 - **Eine Seite gemeinsam schreiben.** Zwei oder mehr Personen können auf derselben Seite tippen und die Cursor der anderen sehen, und nichts Getipptes geht verloren, wenn das Netz ausfällt.
-- **Den Verlauf prüfen.** Sie können Änderungen durchsehen und unterstützte Bearbeitungen rückgängig machen. Widersprüchliche Daten behalten ihre Quellen nebeneinander.
+- Unter **Änderungsverlauf** im Profil sehen Sie, wer ein Datum geändert hat. Mit **Rückgängig** stellen Sie den alten Wert wieder her, sofern die Schaltfläche erscheint. Jede Fassung behält ihre Quelle.
 
 <a id="features"></a>
 ## Funktionen
+
+- **Stammbaum.** Wählen Sie eine Person, um die Verwandtschaft zu allen anderen zu sehen. Zeigen Sie nur Vorfahren oder Nachkommen an, öffnen Sie den Ahnenfächer oder verfolgen Sie den Weg zwischen zwei Personen. Speichern Sie die Ansicht für später.
+- **Drucken.** Speichern Sie den Stammbaum als Bild oder PDF. Sobald die Druckfunktionen geladen sind, geht das auch offline.
+- **Daten und Orte.** Übernehmen Sie Geburtstage und Jahrestage in den Kalender Ihres Handys. Verfolgen Sie auf der Karte die Wege einer Person oder mehrerer Generationen. Unter Zarizyn finden Sie Wolgograd.
+- **Genogramm.** Zeigen Sie Nähe oder Streit mit Linien und setzen Sie Symbole neben die Porträts. Die Legende erklärt Stammbaum und Karte. Private Markierungen bleiben für Leser verborgen.
+- **Biografie.** Legen Sie Seiten für Schule, Beruf und Familie an. Fügen Sie Fotos ein und verlinken Sie mit `@` Verwandte und Seiten. Offline gespeicherte Änderungen werden bei der nächsten Verbindung übertragen.
+- **Ereignisse und Quellen.** Halten Sie Trauzeugen und Paten fest. Speichern Sie abweichende Daten mit ihren Quellen. Drucken Sie das Profil aus oder speichern Sie es als PDF.
+- **Ihr Archiv.** Daten und Fotos bleiben bei Ihnen. Der Server sichert die Datenbank täglich. In den Einstellungen können Sie eine vollständige Kopie samt Fotos herunterladen. Nur mit Zustimmung des Eigentümers sendet die App einen [täglichen Nutzungsbericht](docs/PRIVACY.md) ohne Namen, Orte oder Inhalte des Archivs.
+- **Import und Export.** Prüfen Sie Daten aus [Gramps oder webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON oder Klartext vor dem Import. Führen Sie Einträge mit Profilen zusammen oder ersetzen Sie den Stammbaum. Export als GEDCOM 5.5.1.
+- **Auf diesem Gerät, wenn Sie möchten.** Gesichter auf Fotos werden anhand der bereits markierten gefunden und erkannt. Ein Name erscheint erst, wenn Sie ihn bestätigen. Sprache wird zu Text, für Erzählungen und für das Gespräch mit dem Assistenten, mit GigaAM für Russisch oder mit Whisper. Der Eigentümer kann einen Sprachdienst anbinden, damit Bearbeiter wählen können, damit zu diktieren. Das Audio geht an den gewählten Anbieter, für den dessen Aufbewahrungsrichtlinien gelten. Gesichtserkennung und Transkription können lokal laufen. Wählt ein Bearbeiter einen eingerichteten Cloud-Dienst, werden Fotos oder Audio an diesen Anbieter gesendet. Siehe [KI und Formate](docs/AI_AND_FORMATS.md).
+
+<details>
+<summary>Alle Funktionen</summary>
 
 **Der Stammbaum**
 - Alle Generationen auf einem Bildschirm, jeder Verwandte von der geöffneten Person aus beschriftet.
@@ -143,7 +156,7 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Funktioniert im Browser auf dem Handy oder am Computer. Die Oberfläche gibt es auf Englisch, Spanisch, Katalanisch und Russisch, dazu als Beta auf Brasilianischem Portugiesisch, Französisch, Deutsch, Italienisch, Ukrainisch und Polnisch. In den Beta-Sprachen erscheinen die Verwandtschaftsbezeichnungen derzeit auf Englisch. [Helfen Sie, eine Übersetzung zu prüfen](docs/TRANSLATING.md). Eine kurze Anleitung stellt die App beim ersten Besuch vor.
 
 **Ihre Daten bleiben Ihre Daten**
-- Eine SQLite-Datei und ein Ordner mit Fotos auf Ihrem Server. Keine Telemetrie, und für Suchmaschinen gesperrt. Der einzige Aufruf, den der Server von sich aus macht, fragt GitHub, ob es eine neuere Version gibt, höchstens zweimal am Tag und ohne etwas über Ihr Archiv; `FOLKBRANCH_UPDATE_CHECK=off` schaltet ihn ab.
+- Eine SQLite-Datei und ein Ordner mit Fotos auf Ihrem Server. Keine Telemetrie, es sei denn, Sie wählen sie, und für Suchmaschinen gesperrt. Der einzige Aufruf, den der Server von sich aus macht, fragt GitHub, ob es eine neuere Version gibt, höchstens zweimal am Tag und ohne etwas über Ihr Archiv; `FOLKBRANCH_UPDATE_CHECK=off` schaltet ihn ab.
 - Import von GEDCOM 5.5.1 und 7.0, Gramps-Dateien (.gramps und Gramps XML), Excel, CSV, JSON und reinem Text: zur Familie hinzufügen, mit den vorhandenen Personen zusammenführen oder alles ersetzen, und die Fotos zusammen mit der Datei mitbringen. Export als GEDCOM oder als vollständige Kopie des Archivs. Der [Umzug von Gramps oder webtrees](docs/MOVING.md) ist an deren eigenen Dateien geprüft.
 - Der Server kopiert die Datenbank jeden Tag von selbst, und in den Einstellungen steht, wann das zuletzt geschah.
 - Einen Recherchefall aus dem [ex-USSR kinship skill](https://github.com/DenisSergeevitch/ex-ussr-kinship-research) übernehmen: Was bewiesen wurde, kommt ins Diagramm, der Rest bleibt eine Notiz.
@@ -155,6 +168,8 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Gesichtserkennung und Transkription können lokal laufen. Wählt ein Bearbeiter einen eingerichteten Cloud-Dienst, werden Fotos oder Audio an diesen Anbieter gesendet. Siehe [KI und Formate](docs/AI_AND_FORMATS.md).
 
 ![Der gesamte Stammbaum auf einem Bildschirm, mit Genogramm-Markierungen neben den Porträts, Beziehungslinien zwischen Personen und geöffneter Legende](docs/images/chart-en.png)
+
+</details>
 
 <a id="how-it-compares"></a>
 ## Der Vergleich
@@ -249,7 +264,7 @@ Ja, wenn der Dienst GEDCOM exportiert. Folkbranch zeigt, was die Datei enthält,
 Personen, die Sie einladen, können sich anmelden. Auch ein gültiger Nur-Ansehen-Link gewährt Zugriff auf die Inhalte, die er erlaubt, einschließlich Fotos. Die Seite ist für Suchmaschinen gesperrt, und Leser sehen keine lebenden Verwandten.
 
 **Verlässt etwas meinen Server?**
-Der Server fragt bei GitHub nach Releases, sofern nicht `FOLKBRANCH_UPDATE_CHECK=off` gesetzt ist. Wenn Sie einen KI-Anbieter anbinden, geht das, was der Assistent liest, an diesen Anbieter. Bei gewählter Cloud-Spracherkennung wird Audio an deren Anbieter gesendet, und die Cloud-Gesichtserkennung sendet das Foto und die markierten Gesichter. Ein lokales Modell wird auf Anfrage in den Browser geladen. Die Familienkarte gehört zur App. Der Bildschirm „Orte“ kann eine Karte von OpenStreetMap laden, das den sichtbaren Bereich sieht.
+Der Server fragt bei GitHub nach Releases, sofern nicht `FOLKBRANCH_UPDATE_CHECK=off` gesetzt ist. Nur mit Zustimmung des Eigentümers sendet die App einen [täglichen Nutzungsbericht](docs/PRIVACY.md) ohne Namen, Orte oder Inhalte des Archivs. Wenn Sie einen KI-Anbieter anbinden, geht das, was der Assistent liest, an diesen Anbieter. Bei gewählter Cloud-Spracherkennung wird Audio an deren Anbieter gesendet, und die Cloud-Gesichtserkennung sendet das Foto und die markierten Gesichter. Ein lokales Modell wird auf Anfrage in den Browser geladen. Die Familienkarte gehört zur App. Der Bildschirm „Orte“ kann eine Karte von OpenStreetMap laden, das den sichtbaren Bereich sieht.
 
 **Was braucht es zum Betrieb?**
 Einen Mac- oder Linux-Computer oder einen unterstützten Linux-Server mit systemd und 512 MB Arbeitsspeicher. Die App selbst blieb bei etwa 130 MB in einem Test mit einer Familie von 1.000 Personen und 20 gleichzeitigen Betrachtern.
@@ -276,8 +291,16 @@ Der Server kopiert die Datenbank jeden Tag von selbst und behält die letzten si
 pnpm install && pnpm dev
 ```
 
-Die App öffnet sich unter http://localhost:3417, ihre Daten liegen in `./data`. `main` ist das Veröffentlichte, und gearbeitet wird in `develop`. Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Eine Sicherheitslücke gefunden? Siehe [SECURITY.md](SECURITY.md).
+Die App öffnet sich unter http://localhost:3417, ihre Daten liegen in `./data`. `main` ist das Veröffentlichte, und gearbeitet wird in `develop`. Siehe [CONTRIBUTING.md](CONTRIBUTING.md). Eine Sicherheitslücke gefunden? Siehe [SECURITY.md](SECURITY.md). [Releases veröffentlichen](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Folkbranch zitieren
+
+Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Offizielle Version](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+
+Für Literaturverwaltungsprogramme gibt es [CITATION.cff](CITATION.cff). Bei anderen Versionen geben Sie Tag und Veröffentlichungsdatum an.
 
 ## Lizenz
+
+Zusätzliche Bedingungen nach Abschnitt 7 der AGPL stehen in [NOTICE](NOTICE), Hinweise zur Benennung von Forks in [TRADEMARKS.md](TRADEMARKS.md).
 
 [AGPL-3.0](LICENSE). Firmen- und Produktnamen und Logos in der App gehören ihren Inhabern und geben nur an, welcher Dienst gemeint ist.

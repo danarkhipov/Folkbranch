@@ -73,6 +73,9 @@ class Localize(HTMLParser):
     def handle_data(self, data):
         if self.json_ld:
             obj = json.loads(data)
+            if obj.get('@type') == 'WebSite':
+                self.parts.append(data)
+                return
             obj['inLanguage'] = self.lang
             obj['url'] = 'https://folkbranch.com/' + ('' if self.lang == 'en' else self.lang + '/')
             if 'description' in obj:
@@ -100,7 +103,15 @@ def with_faq(page):
 
 def main():
     russian = SITE / 'ru/index.html'
+    languages = ['en','es','ca']
+    subprocess.run(['node', ROOT/'build-scenes.mjs', *languages], check=True)
+    script = (ROOT / 'build/ru/scenes.js').read_bytes()
+    name = 'app.' + hashlib.sha256(script).hexdigest()[:10] + '.js'
+    (SITE / 'assets/family' / name).write_bytes(script)
     source = russian.read_text(encoding='utf-8')
+    source, count = re.subn(r'src="/assets/family/app\.[a-f0-9]+\.js"', f'src="/assets/family/{name}"', source)
+    if count != 1:
+        raise SystemExit('Expected one home page scene script')
     if 'hreflang="ca" href="https://folkbranch.com/ca/"' not in source:
         source = source.replace('<link rel="alternate" hreflang="x-default"',
             '<link rel="alternate" hreflang="es" href="https://folkbranch.com/es/">\n'
@@ -110,13 +121,11 @@ def main():
     russian.write_text(with_faq(source), encoding='utf-8')
     source = FAQ_LD.sub('', source)
     # The markers panel and its count come from the app's catalogue and locales (build-markers.mjs), not from here.
-    source = re.sub(r'<section class="badgePanel deferArt">.*?</section>', '<!--markers-->', source, flags=re.S)
+    source = re.sub(r'<section[^>]*class="badgePanel deferArt">.*?</section>', '<!--markers-->', source, flags=re.S)
     source = re.sub(r'(<h3 data-marker-counts>)[^<]*', r'\1', source)
     source = re.sub(r'<details class="locale">.*?</details>', '', source, flags=re.S)
-    languages = ['en','es','ca']
     for key,value in json.loads((ROOT/'ca.json').read_text()).items():
         CATALOG.setdefault(key, {})['ca'] = value
-    subprocess.run(['node', ROOT/'build-scenes.mjs', *languages], check=True)
     for lang in languages:
         parser = Localize(lang)
         parser.feed(source)
@@ -126,45 +135,35 @@ def main():
         prefix = '/' if lang == 'en' else '/' + lang + '/'
         output = output.replace('href="/ru/" aria-current="page"', f'href="{prefix}" aria-current="page"')
         output = output.replace('href="/ru/', 'href="/').replace('?lang=ru','?lang='+lang)
-        if lang == 'es':
+        if lang in ('es', 'ca'):
             output = re.sub(r'href="/(alternatives|changelog|gedcom|genogram|install|map|mcp|privacy|stories)/',
-                            r'href="/es/\1/', output)
-        output = output.replace('lang="en" href="/">English</a></div><div class="fb-credits"', 'lang="ru" href="/ru/">Русский</a></div><div class="fb-credits"')
-        if lang in ('en', 'es'):
-            output = output.replace('>Русский</a>', '>' + ('Russian' if lang == 'en' else 'Ruso') + '</a>')
+                            rf'href="{prefix}\1/', output)
         for tag in ['rel="canonical" href', 'property="og:url" content']:
             output = output.replace(tag+'="https://folkbranch.com/ru/"',tag+'="https://folkbranch.com'+prefix+'"')
-        # Google uses the domain root for the site name across all languages.
-        if lang == 'en':
-            website = {
-                '@context': 'https://schema.org', '@type': 'WebSite',
-                '@id': 'https://folkbranch.com/#website',
-                'url': 'https://folkbranch.com/', 'name': 'Folkbranch',
-            }
-            output = output.replace('</head>',
-                f'<script type="application/ld+json">{json.dumps(website)}</script>\n</head>', 1)
         output = output.replace('ru_RU', {'en':'en_GB','es':'es_ES','ca':'ca_ES'}[lang])
         output = output.replace('/assets/stories/ru.m4a', '/assets/stories/' + ('es' if lang == 'ca' else lang) + '.m4a')
         if lang == 'en':
-            output = output.replace(' 0:06</span>Mum smiled', ' 0:05</span>Mum smiled', 1)
+            output = output.replace(' 0:06</span>Mom smiled', ' 0:05</span>Mom smiled', 1)
         # The Russian first-screen subset does not contain all Latin accents.
         output = re.sub(r'/assets/family/font-b66efadfa3\.[a-f0-9]+\.woff2','/assets/fonts/literata-latin-wght-normal.woff2',output)
         output = re.sub(r'/assets/family/font-3d236c43e4\.[a-f0-9]+\.woff2','/assets/fonts/golos-text-latin-wght-normal.woff2',output)
         output = re.sub(r'(<link rel="preload" href=")/assets/family/font-[^"]+',r'\1/assets/fonts/literata-latin-wght-normal.woff2',output)
-        def asset(source):
+        def asset(source, stem=None):
             digest = hashlib.sha256(source.read_bytes()).hexdigest()[:10]
-            dest = SITE / 'assets' / 'family' / f'{lang}-{source.stem}.{digest}{source.suffix}'
+            stem = stem or f'{lang}-{source.stem}'
+            dest = SITE / 'assets' / 'family' / f'{stem}.{digest}{source.suffix}'
             shutil.copyfile(source, dest)
             return '/' + dest.relative_to(SITE).as_posix()
         output = re.sub(r'/assets/family/cover\.[a-f0-9]+\.jpg', asset(ROOT / 'artwork' / lang / 'cover.jpg'), output)
-        scene = asset(ROOT / 'build' / lang / 'scenes.js')
+        scene = asset(ROOT / 'build' / lang / 'scenes.js', 'app')
         output = re.sub(r'src="/assets/family/app\.[^"]+\.js"', f'src="{scene}"', output, count=1)
         output = re.sub(r'<link\s+rel="preload"\s+as="image"[^>]*app-laptop-ancestors[^>]*>',
                         '<link rel="preload" as="image" href="art/laptop.webp" type="image/webp" fetchpriority="high">', output, count=1)
         directory = SITE / prefix.strip('/')
         directory.mkdir(parents=True, exist_ok=True)
         artwork = {'app-laptop-ancestors':'laptop', 'app-phone-map':'phone',
-                   'classic':'classic', 'geno':'geno', 'legend':'legend'}
+                   'classic':'classic', 'geno':'geno', 'legend':'legend',
+                   'preview':'preview', 'formats':'formats'}
         def localize_picture(match):
             picture = match.group(0)
             img = re.search(r'<img\b[^>]*>', picture)
@@ -180,7 +179,10 @@ def main():
             tag = re.sub(r'\bsrc="[^"]+"', 'src="' + asset(asset_file) + '"', img.group(0), count=1)
             tag = re.sub(r'\s+srcset="[^"]*"', '', tag)
             tag = re.sub(r'\s+sizes="[^"]*"', '', tag)
-            width,height = {'laptop':(1280,800),'phone':(510,1104),'classic':(1000,1538),'geno':(1000,1140),'legend':(1000,1267)}[name]
+            width,height = {'laptop':(1280,800),'phone':(510,1104),
+                            'classic':(1000,1532 if lang == 'ca' else 1538), 'geno':(1000,1140),
+                            'legend':(1000,1268 if lang == 'ca' else 1267),
+                            'preview':(828,524),'formats':(812,146)}[name]
             tag = re.sub(r'\bwidth="\d+"', 'width="' + str(width) + '"', tag, count=1)
             tag = re.sub(r'\bheight="\d+"', 'height="' + str(height) + '"', tag, count=1)
             return '<picture>' + tag + '</picture>'

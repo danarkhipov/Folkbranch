@@ -7,6 +7,8 @@
 
 # Folkbranch: programari gratuït d'arbre genealògic al teu propi servidor
 
+Les fonts oficials són [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) i [folkbranch.com](https://folkbranch.com/). Els repositoris amb el mateix nom d’altres comptes són còpies. Comprova l’etiqueta a [Releases](https://github.com/danarkhipov/folkbranch/releases) i compara el SHA-256 del fitxer amb el que consta al fitxer `.sha256` adjunt.
+
 *Aquesta és una traducció del README en anglès. Si hi ha alguna diferència, preval el que diu l'original en anglès ([README.md](README.md)).*
 
 **Construeix el teu arbre genealògic, guarda les fotos antigues i conserva els relats en veu dels teus familiars, en un arxiu privat que controla la teva família.**
@@ -15,7 +17,7 @@ Convida els teus familiars amb un enllaç. Ells miren l'arbre des del mòbil i e
 
 <div align="center">
 
-[Lloc web](https://folkbranch.com) · [Comença](#install) · [Mira el recorregut](docs/images/demo.webp) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Lloc web](https://folkbranch.com/ca/) · [Comença](#install) · [Mira el recorregut](docs/images/demo.webp) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Idiomes del README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Català** · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Ajuda a traduir](docs/TRANSLATING.md)
 
@@ -59,12 +61,12 @@ L'instal·lador natiu per a servidor requereix systemd i els ports 80 i 443 acce
 Enganxa aquesta línia al teu agent:
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Instal·la Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Llegeix la guia d'instal·lació oberta d'aquest repositori, et pregunta si vols instal·lar-lo en aquest ordinador o en un servidor, l'instal·la, obre l'arxiu i es connecta per si mateix. S'atura abans de qualsevol pas que requereixi la teva contrasenya o diners.
 
-A **Claude Code** també pots afegir el plugin i després demanar *"Install Folkbranch"*:
+A **Claude Code** també pots afegir el plugin i després demanar *"Instal·la Folkbranch"*:
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -72,7 +74,7 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Install Folk
 ```
 
 <details>
-<summary>Altres maneres: npx, Docker, Windows, Railway i altres allotjaments</summary>
+<summary>Altres maneres: Docker, Windows, Railway i altres allotjaments</summary>
 
 - Amb Docker en un servidor: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` executa la imatge amb HTTPS automàtic.
 - Windows: amb cada versió es compilen i s'executen en un servidor de compilació Windows un arxiu i un instal·lador, `install.ps1`, però encara ningú no els ha provat en un ordinador Windows real. Docker és la via segura allà.
@@ -80,7 +82,7 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Install Folk
 
 </details>
 
-Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md). Funciona amb uns 70 MB de memòria.
+Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md).
 
 ![Arbre familiar, biografia, marques i línia de relació al genograma, mapa amb línia de temps i previsualització de la impressió](docs/images/demo.webp)
 
@@ -100,10 +102,23 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - **Les persones vives continuen sent privades.** Els lectors, els convidats i els agents de només lectura mai no veuen els familiars vius, ni ningú ni cap relat que decideixis mantenir privat. Ho garanteix el servidor, no la pàgina.
 - **Marca el que porta una família, com fa un genograma.** Marques a les persones i línies que mostren com s'avenen dues persones, amb les seves pròpies regles de privadesa i una sola llegenda que les explica.
 - **Escriu una pàgina amb altres.** Dues o més persones poden escriure a la mateixa pàgina i veure els cursors de les altres, i res del que s'ha escrit es perd si es cau la xarxa.
-- **Revisa l'historial.** Consulta els canvis i desfés les edicions compatibles. Les dates que no coincideixen conserven les seves fonts una al costat de l'altra.
+- Obre **Historial de canvis** a la fitxa per veure qui ha canviat una data. Si hi apareix **Desfés**, pots recuperar la dada anterior. Cada versió conserva la font.
 
 <a id="features"></a>
 ## Funcions
+
+- **Arbre genealògic.** Tria una persona per veure quin parentiu té amb les altres. Mostra només els avantpassats o els descendents, obre el ventall o segueix el camí entre dues persones. Desa la vista per tornar-hi.
+- **Impressió.** Desa l’arbre com a imatge o PDF. Un cop carregades les eines d’impressió, ho pots fer sense connexió.
+- **Dates i llocs.** Afegeix aniversaris al calendari del mòbil. Segueix al mapa una persona o diverses generacions any rere any. Si cerques Tsaritsyn, trobaràs Volgograd.
+- **Genograma.** Afegeix símbols al costat dels retrats i línies per indicar vincles estrets o conflictes. La llegenda explica l’arbre i el mapa. Els lectors no veuen les marques privades.
+- **Biografia.** Dedica pàgines als estudis, la feina i la família. Insereix fotos i fes servir `@` per enllaçar familiars i pàgines. Els canvis se sincronitzen quan recuperes la connexió.
+- **Esdeveniments i fonts.** Anota els testimonis d’un casament o els padrins d’una criatura. Conserva dates diferents amb les seves fonts. Imprimeix la fitxa o desa-la en PDF.
+- **El teu arxiu.** Tu conserves les dades i les fotos. El servidor fa una còpia diària de la base de dades. A la configuració pots baixar una còpia completa amb les fotos. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu.
+- **Importació i exportació.** Revisa les dades de [Gramps o webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON o text net abans d’importar-les. Combina registres amb fitxes existents o substitueix l’arbre. Exporta en GEDCOM 5.5.1.
+- **En aquest dispositiu, si ho vols.** Els rostres de les fotos es troben i es reconeixen a partir dels que ja has etiquetat. Un nom apareix només quan tu el confirmes. La veu es converteix en text per als relats i per parlar amb l'assistent, amb GigaAM per al rus o amb Whisper. El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades. El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
+
+<details>
+<summary>Totes les funcions</summary>
 
 **L'arbre**
 - Totes les generacions en una pantalla, amb cada familiar anomenat des de la persona que obres.
@@ -143,7 +158,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - Funciona al navegador, al mòbil o a l'ordinador. La interfície està disponible en anglès, castellà, català i rus, i en portuguès del Brasil, francès, alemany, italià, ucraïnès i polonès en versió beta. En els idiomes beta, les etiquetes de parentiu apareixen de moment en anglès. [Ajuda a revisar una traducció](docs/TRANSLATING.md). Una guia breu presenta l'aplicació a la primera visita.
 
 **Les teves dades continuen sent teves**
-- Un fitxer SQLite i una carpeta de fotos al teu servidor. Sense telemetria, i tancat als cercadors. L'única crida que el servidor fa per si mateix pregunta a GitHub si hi ha una versió nova, com a molt dues vegades al dia i sense res sobre el teu arxiu; `FOLKBRANCH_UPDATE_CHECK=off` l'atura.
+- Un fitxer SQLite i una carpeta de fotos al teu servidor. Sense telemetria tret que tu ho triïs, i tancat als cercadors. L'única crida que el servidor fa per si mateix pregunta a GitHub si hi ha una versió nova, com a molt dues vegades al dia i sense res sobre el teu arxiu; `FOLKBRANCH_UPDATE_CHECK=off` l'atura.
 - Importa GEDCOM 5.5.1 i 7.0, fitxers de Gramps (.gramps i Gramps XML), Excel, CSV, JSON i text sense format: afegeix a la família, fusiona amb les persones que ja hi són o reemplaça-ho tot, i porta les fotos juntament amb el fitxer. Exporta GEDCOM o una còpia completa de l'arxiu. [Passar des de Gramps o webtrees](docs/MOVING.md) està comprovat amb els seus propis tipus de fitxer.
 - El servidor copia la base de dades cada dia per si sol, i els ajustos indiquen quan ho va fer per última vegada.
 - Incorpora un cas de recerca des de la [habilitat de parentiu de l'ex-URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): el que es va provar passa a l'arbre, la resta queda com a nota.
@@ -155,6 +170,8 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
 
 ![Tot l'arbre de la família en una pantalla, amb marques de genograma al costat dels retrats, línies de relació entre les persones i la llegenda oberta](docs/images/chart-en.png)
+
+</details>
 
 <a id="how-it-compares"></a>
 ## Comparativa
@@ -249,7 +266,7 @@ Sí, si el servei exporta GEDCOM. Folkbranch mostra el que conté el fitxer aban
 Poden iniciar sessió les persones que convides. Un enllaç de només lectura vàlid també dona accés al contingut que aquest enllaç permet, incloses les fotos. El lloc està tancat als cercadors i els lectors no veuen els familiars vius.
 
 **Surt res del meu servidor?**
-El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Connectar un proveïdor d'IA li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
+El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu. Connectar un proveïdor d'IA li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
 
 **Què necessita per funcionar?**
 Un Mac o un ordinador amb Linux, o un servidor Linux compatible amb systemd i 512 MB de memòria. L'aplicació en si es va mantenir prop de 130 MB en una prova amb una família de 1000 persones i 20 usuaris mirant a la vegada.
@@ -276,8 +293,16 @@ El servidor copia la base de dades per si sol cada dia i en conserva les set úl
 pnpm install && pnpm dev
 ```
 
-L'aplicació s'obre a http://localhost:3417 amb les seves dades a `./data`. `main` és el que es publica, i el treball va a `develop`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Has trobat una vulnerabilitat? Consulta [SECURITY.md](SECURITY.md).
+L'aplicació s'obre a http://localhost:3417 amb les seves dades a `./data`. `main` és el que es publica, i el treball va a `develop`. Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Has trobat una vulnerabilitat? Consulta [SECURITY.md](SECURITY.md). [Publicació de versions](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Com citar Folkbranch
+
+Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Versió oficial](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+
+Per als gestors bibliogràfics fes servir [CITATION.cff](CITATION.cff). Si has fet servir una altra versió, indica’n l’etiqueta i la data de publicació.
 
 ## Llicència
+
+Consulta [NOTICE](NOTICE) per a les condicions addicionals de la secció 7 de l’AGPL i [TRADEMARKS.md](TRADEMARKS.md) per al nom dels projectes derivats.
 
 [AGPL-3.0](LICENSE). Els noms d'empreses i productes i els logotips de l'aplicació pertanyen als seus propietaris i només indiquen a quin servei es refereixen.
