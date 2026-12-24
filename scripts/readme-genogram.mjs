@@ -42,3 +42,14 @@ export async function addGenogramToShots(B, cookie) {
     if (pa && pb) await call('ties', { aId: pa.id, bId: pb.id, kind, ...(direction ? { direction } : {}) })
   }
 }
+
+// In 1.12 the global .portrait rule overrides TieRow's size-8 and fills a 44×52 button.
+// Restore the intended 32px square in the capture browser only.
+export async function prepareTiePortraits(page) {
+  await page.addStyleTag({ content: '.tie-list .tie-face .portrait { width: 32px; height: 32px }' })
+  const faces = await page.locator('.tie-list .tie-face .portrait').evaluateAll(nodes =>
+    nodes.map(node => node.getBoundingClientRect().toJSON()))
+  if (faces.length !== 5 || faces.some((r, i) => r.width !== 32 || r.height !== 32 || (i && r.top <= faces[i - 1].bottom))) {
+    throw new Error('Expected five separate round portraits in Relationships')
+  }
+}

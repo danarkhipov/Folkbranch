@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startApp, cookiesFor } from '../tests/ui/serve.mjs'
-import { addGenogramToShots } from './readme-genogram.mjs'
+import { addGenogramToShots, prepareTiePortraits } from './readme-genogram.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const output = path.resolve(process.argv[2] ?? path.join(root, 'docs/images/demo.webp'))
@@ -86,6 +86,7 @@ try {
   await page.mouse.click(x, y)
   await page.getByText(/Close and conflicted/).first().waitFor()
   await wait(700)
+  await prepareTiePortraits(page)
   await frame(1400)
   await point(page.getByText(/Close and conflicted/).first())
   await wait(400)

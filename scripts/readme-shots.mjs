@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startApp, cookiesFor } from '../tests/ui/serve.mjs'
-import { addGenogramToShots } from './readme-genogram.mjs'
+import { addGenogramToShots, prepareTiePortraits } from './readme-genogram.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = path.resolve(process.argv[2]?.startsWith('--') ? path.join(root, 'docs/images') : (process.argv[2] ?? path.join(root, 'docs/images')))
@@ -138,6 +138,13 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
     }
 
     // Frame five generations around the selected portrait, leaving the card and toolbars clear.
+    if (lang === 'ru') {
+      const response = await fetch(app.B + '/api/v1/settings', {
+        method: 'PATCH', headers: { cookie: app.cookie, origin: app.B, 'content-type': 'application/json' },
+        body: JSON.stringify({ familyName: 'Соколовы' }),
+      })
+      if (!response.ok) throw new Error('Could not name the Russian demo archive')
+    }
     const hero = await session(app, { width: 1440, height: 946 }, { lang, scale: 2 })
     const h = hero.page
     await h.goto(`${app.B}/?p=${hub}`)
@@ -153,6 +160,14 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
     await h.mouse.up()
     await h.mouse.move(1320, 895)
     await sleep(1000)
+    await prepareTiePortraits(h)
+    if (lang === 'ru') {
+      await h.getByText('Соколовы', { exact: true }).first().waitFor()
+      // The 1.12 Russian locale keeps the English abbreviation on the toolbar.
+      await h.getByText('AI', { exact: true }).first().evaluate(el => {
+        for (const node of el.childNodes) if (node.nodeValue?.trim() === 'AI') node.nodeValue = 'ИИ'
+      })
+    }
     await h.screenshot({ path: P(`hero-${lang}.png`) })
     await hero.ctx.close()
     if (process.argv.includes('--heroes')) continue
