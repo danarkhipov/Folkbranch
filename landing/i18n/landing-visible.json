@@ -1,7 +1,7 @@
 {
-  "Семейное древо в Folkbranch": {
-    "en": "Family tree in Folkbranch",
-    "es": "Árbol genealógico en Folkbranch"
+  "Семейное древо Соколовых и биография Сергея Соколова со свадебным снимком его родителей в Folkbranch": {
+    "en": "Family tree and Stephen Whitlock’s biography with his parents’ wedding photo in Folkbranch",
+    "es": "Árbol familiar y biografía de Stephen Whitlock con la foto de boda de sus padres en Folkbranch"
   },
   "Язык, русский": {
     "en": "Language, English",
@@ -19,9 +19,9 @@
     "en": "Features",
     "es": "Funciones"
   },
-  "ИИ-ассистент": {
+  "AI-ассистент": {
     "en": "AI assistant",
-    "es": "Asistente de IA"
+    "es": "Asistente de AI"
   },
   "Установка": {
     "en": "Install",
@@ -971,9 +971,9 @@
     "en": "Up to 5 minutes in the browser",
     "es": "Hasta 5 minutos en el navegador"
   },
-  "Свой ИИ-агент через MCP": {
+  "Свой AI-агент через MCP": {
     "en": "Your own AI agent through MCP",
-    "es": "Tu propio agente de IA mediante MCP"
+    "es": "Tu propio agente de AI mediante MCP"
   },
   "Встроено": {
     "en": "Built in",
@@ -1127,9 +1127,9 @@
     "en": "How can I create a family tree for free?",
     "es": "¿Cómo puedo crear un árbol familiar gratis?"
   },
-  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные ИИ-сервисы необязательны.": {
+  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные AI-сервисы необязательны.": {
     "en": "Install Folkbranch on your computer. No subscription is required. Renting a server and using paid AI services are optional.",
-    "es": "Instala Folkbranch en tu ordenador. No necesitas una suscripción. Alquilar un servidor y usar servicios de IA de pago es opcional."
+    "es": "Instala Folkbranch en tu ordenador. No necesitas una suscripción. Alquilar un servidor y usar servicios de AI de pago es opcional."
   },
   "Как составить родословную, если я знаю только имена?": {
     "en": "How do I start if I only know names?",
@@ -1187,9 +1187,9 @@
     "en": "Choose a paper size and margins, add a title and a legend. Save the chart as a PDF and print it.",
     "es": "Elige el tamaño del papel y los márgenes, y añade un título y una leyenda. Guarda el esquema en PDF e imprímelo."
   },
-  "Можно ли пользоваться Folkbranch без ИИ-ассистента?": {
+  "Можно ли пользоваться Folkbranch без AI-ассистента?": {
     "en": "Can I use Folkbranch without the AI assistant?",
-    "es": "¿Puedo usar Folkbranch sin el asistente de IA?"
+    "es": "¿Puedo usar Folkbranch sin el asistente de AI?"
   },
   "Да. Ассистент по умолчанию выключен. Можно вести древо, добавлять фотографии и записывать рассказы без него.": {
     "en": "Yes. The assistant is off by default. You can build your tree, add photos and record stories without it.",
@@ -1199,9 +1199,9 @@
     "en": "What data is sent over the internet?",
     "es": "¿Qué datos se envían por Internet?"
   },
-  "Внешний ИИ-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
+  "Внешний AI-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
     "en": "An external AI service receives the information read by the assistant. Cloud transcription sends audio to the service; cloud face recognition sends photos. On-device recognition requires downloading models first. The app periodically checks for updates; you can disable this. Installation counting is off by default and does not include archive data.",
-    "es": "Un servicio externo de IA recibe la información que lee el asistente. La transcripción en la nube envía audio al servicio y el reconocimiento facial en la nube envía fotos. Para reconocer en el dispositivo, primero hay que descargar los modelos. La aplicación comprueba periódicamente si hay actualizaciones; puedes desactivar esta comprobación. El recuento de instalaciones está desactivado por defecto y no incluye datos del archivo."
+    "es": "Un servicio externo de AI recibe la información que lee el asistente. La transcripción en la nube envía audio al servicio y el reconocimiento facial en la nube envía fotos. Para reconocer en el dispositivo, primero hay que descargar los modelos. La aplicación comprueba periódicamente si hay actualizaciones; puedes desactivar esta comprobación. El recuento de instalaciones está desactivado por defecto y no incluye datos del archivo."
   },
   "Хватит ли небольшого сервера для семейного архива?": {
     "en": "Is a small server enough for a family archive?",
@@ -1271,29 +1271,29 @@
     "en": "On Mac or Linux without Docker, you can share a temporary link over the internet. Keep the computer on and awake. The address changes every time you restart the tunnel. For a permanent link, use a server.",
     "es": "En Mac y Linux sin Docker puedes compartir un enlace temporal por internet. Mantén el ordenador encendido y sin suspender. La dirección cambia al reiniciar el túnel. Para un enlace permanente necesitas un servidor."
   },
-  "Как ИИ помогает вести древо": {
+  "Как AI помогает вести древо": {
     "en": "How AI helps with your family tree",
-    "es": "Cómo te ayuda la IA con el árbol"
+    "es": "Cómo te ayuda la AI con el árbol"
   },
-  "Попросите ассистента добавить в древо родных из таблицы и прикрепить их фотографии. Можно работать и без ИИ.": {
+  "Попросите ассистента добавить в древо родных из таблицы и прикрепить их фотографии. Можно работать и без AI.": {
     "en": "Ask the assistant to add relatives from a spreadsheet and attach their photos. You can also use Folkbranch without AI.",
-    "es": "Pide al asistente que añada a los familiares de una hoja de cálculo y adjunte sus fotos. También puedes usar Folkbranch sin IA."
+    "es": "Pide al asistente que añada a los familiares de una hoja de cálculo y adjunte sus fotos. También puedes usar Folkbranch sin AI."
   },
-  "Где ИИ обрабатывает данные?": {
+  "Где AI обрабатывает данные?": {
     "en": "Where does AI process the data?",
-    "es": "¿Dónde procesa los datos la IA?"
+    "es": "¿Dónde procesa los datos la AI?"
   },
   "Запустите ассистента на своём компьютере через Ollama или LM Studio. Здесь же можно бесплатно распознавать лица и превращать речь в текст с помощью GigaAM или Whisper.": {
     "en": "Run the assistant on your computer with Ollama or LM Studio. Face recognition is free on your device. GigaAM and Whisper can turn speech into text there for free too.",
     "es": "Ejecuta el asistente en tu ordenador con Ollama o LM Studio. Puedes reconocer caras gratis en tu dispositivo y transcribir grabaciones sin coste con GigaAM o Whisper."
   },
-  "Свой ИИ-ассистент": {
+  "Свой AI-ассистент": {
     "en": "Your own AI assistant",
-    "es": "Tu propio asistente de IA"
+    "es": "Tu propio asistente de AI"
   },
-  "MCP — способ подключить другого ИИ-ассистента к установленному Folkbranch. Он сможет искать людей в древе и предлагать дополнения к биографиям.": {
+  "MCP — способ подключить другого AI-ассистента к установленному Folkbranch. Он сможет искать людей в древе и предлагать дополнения к биографиям.": {
     "en": "MCP is a way to connect another AI assistant to your Folkbranch installation. It can find people in your tree and suggest additions to their biographies.",
-    "es": "MCP permite conectar otro asistente de IA a tu instalación de Folkbranch. Puede buscar personas en el árbol y proponer cambios en sus biografías."
+    "es": "MCP permite conectar otro asistente de AI a tu instalación de Folkbranch. Puede buscar personas en el árbol y proponer cambios en sus biografías."
   },
   "Где хранится архив и кто его видит?": {
     "en": "Where is the archive and who can see it?",
@@ -1359,9 +1359,9 @@
     "en": "Help with setup",
     "es": "Ayuda con la instalación"
   },
-  "Если вы пользуетесь ИИ-ассистентом, который может выполнять команды на компьютере, отправьте ему эту просьбу.": {
+  "Если вы пользуетесь AI-ассистентом, который может выполнять команды на компьютере, отправьте ему эту просьбу.": {
     "en": "If your AI assistant can run commands on your computer, send it this request.",
-    "es": "Si tu asistente de IA puede ejecutar comandos en tu ordenador, envíale esta petición."
+    "es": "Si tu asistente de AI puede ejecutar comandos en tu ordenador, envíale esta petición."
   },
   "Скопировать просьбу": {
     "en": "Copy request",
@@ -1421,7 +1421,7 @@
   },
   "Плотная интеграция с AI": {
     "en": "Built-in AI integration",
-    "es": "Integración con IA"
+    "es": "Integración con AI"
   },
   "Попросите встроенного ассистента перенести родных из таблицы в древо и прикрепить их фотографии. Через MCP можно подключить и своего агента.": {
     "en": "Ask the built-in assistant to add relatives from a table to the tree and attach their photos. You can also connect your own agent through MCP.",
@@ -1492,9 +1492,9 @@
     "es": "Railway",
     "en_reviewed": true
   },
-  "ИИ-агент": {
+  "AI-агент": {
     "en": "AI agent",
-    "es": "Agente de IA",
+    "es": "Agente de AI",
     "en_reviewed": true
   },
   "Способ установки": {
@@ -1512,9 +1512,9 @@
     "es": "En un servidor de Railway",
     "en_reviewed": true
   },
-  "Подключите ИИ": {
+  "Подключите AI": {
     "en": "Connect AI",
-    "es": "Conecta la IA",
+    "es": "Conecta la AI",
     "en_reviewed": true
   },
   "К своему Folkbranch можно подключить своего агента, модель на компьютере или модель из облака.": {
@@ -1522,9 +1522,9 @@
     "es": "A tu Folkbranch puedes conectar tu propio agente, un modelo en tu ordenador o un modelo en la nube.",
     "en_reviewed": true
   },
-  "Способ подключения ИИ": {
+  "Способ подключения AI": {
     "en": "Way to connect AI",
-    "es": "Forma de conectar la IA",
+    "es": "Forma de conectar la AI",
     "en_reviewed": true
   },
   "Свой агент": {
@@ -1759,9 +1759,9 @@
     "en": "Genogram: markers and relationship lines",
     "es": "Genograma: marcadores y líneas de relación"
   },
-  "Данные нельзя передавать ИИ": {
+  "Данные нельзя передавать AI": {
     "en": "I can’t share data with AI",
-    "es": "No puedo compartir datos con la IA"
+    "es": "No puedo compartir datos con la AI"
   },
   "Двигается плавно": {
     "en": "Smooth scrolling",

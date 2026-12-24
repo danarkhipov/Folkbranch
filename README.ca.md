@@ -31,7 +31,7 @@ Idiomes del README: [English](README.md) · [Русский](README.ru.md) · [�
 |:--|:--|:--|
 | Generacions, parentius i retrats, amb marques de genograma i línies de relació, i els llocs on van viure els teus familiars, en una sola pantalla o en un mapa any per any. | Envia a un familiar un enllaç amb les teves preguntes. Prem Enregistra i tu revises el relat abans que entri a l'arxiu. | Biografies, documents escanejats, fonts i fotos en un únic fitxer SQLite i una carpeta que són teus, amb un historial de canvis. |
 
-**Vés a:** [Instal·lació](#install) · [Funcions](#features) · [Comparativa](#how-it-compares) · [El que no fa](#what-it-does-not-do) · [Agents d'IA](#ai-agents) · [Preguntes freqüents](#faq)
+**Vés a:** [Instal·lació](#install) · [Funcions](#features) · [Comparativa](#how-it-compares) · [El que no fa](#what-it-does-not-do) · [Agents d'AI](#ai-agents) · [Preguntes freqüents](#faq)
 
 <a id="install"></a>
 ## Instal·lació
@@ -56,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 L'instal·lador natiu per a servidor requereix systemd i els ports 80 i 443 accessibles. HTTPS es configura sol i l'aplicació s'inicia amb el servidor. Afegeix `--domain family.example.com` per fer servir el teu propi domini. Provat a Ubuntu, Debian, AlmaLinux, Rocky, Fedora i Amazon Linux, amb reinici inclòs i amb 512 MB de memòria.
 
-### 3. O demana a la teva IA que l'instal·li (Claude Code, Codex, Cursor)
+### 3. O demana a la teva AI que l'instal·li (Claude Code, Codex, Cursor)
 
 Enganxa aquesta línia al teu agent:
 
@@ -115,7 +115,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - **Esdeveniments i fonts.** Anota els testimonis d’un casament o els padrins d’una criatura. Conserva dates diferents amb les seves fonts. Imprimeix la fitxa o desa-la en PDF.
 - **El teu arxiu.** Tu conserves les dades i les fotos. El servidor fa una còpia diària de la base de dades. A la configuració pots baixar una còpia completa amb les fotos. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu.
 - **Importació i exportació.** Revisa les dades de [Gramps o webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON o text net abans d’importar-les. Combina registres amb fitxes existents o substitueix l’arbre. Exporta en GEDCOM 5.5.1.
-- **En aquest dispositiu, si ho vols.** Els rostres de les fotos es troben i es reconeixen a partir dels que ja has etiquetat. Un nom apareix només quan tu el confirmes. La veu es converteix en text per als relats i per parlar amb l'assistent, amb GigaAM per al rus o amb Whisper. El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades. El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
+- **En aquest dispositiu, si ho vols.** Els rostres de les fotos es troben i es reconeixen a partir dels que ja has etiquetat. Un nom apareix només quan tu el confirmes. La veu es converteix en text per als relats i per parlar amb l'assistent, amb GigaAM per al rus o amb Whisper. El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades. El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [AI i formats](docs/AI_AND_FORMATS.md).
 
 <details>
 <summary>Totes les funcions</summary>
@@ -167,7 +167,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - Els rostres de les fotos es troben i es reconeixen a partir dels que ja has etiquetat. Un nom apareix només quan tu el confirmes.
 - La veu es converteix en text per als relats i per parlar amb l'assistent, amb GigaAM per al rus o amb Whisper.
 - El propietari pot connectar un servei de veu perquè els editors triïn dictar-hi. L'àudio s'envia al proveïdor triat, i s'apliquen les seves polítiques de conservació de dades.
-- El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [IA i formats](docs/AI_AND_FORMATS.md).
+- El reconeixement facial i la transcripció es poden executar en local. Si un editor tria un servei al núvol configurat, les fotos o l'àudio s'envien a aquest proveïdor. Consulta [AI i formats](docs/AI_AND_FORMATS.md).
 
 ![Tot l'arbre de la família en una pantalla, amb marques de genograma al costat dels retrats, línies de relació entre les persones i la llegenda oberta](docs/images/chart-en.png)
 
@@ -191,8 +191,8 @@ Folkbranch és per a una família que guarda la seva història junta en un servi
 | Historial i desfer | ✓ Qualsevol canvi, revertit des de la fitxa | ✓ Canvis comparats i desfets | En part: historial, i les edicions pendents es poden rebutjar |
 | Les persones vives, en privat | ✓ Al servidor, juntament amb qui o el que tu decideixis | ✓ Marques de privadesa als registres | ✓ Regles de privadesa, per persona i per parentiu |
 | Una còpia que no necessita res | ✓ Un fitxer HTML amb l'arbre, les fitxes i les fotos, sense les persones vives | Informes en PDF i HTML | Informes en PDF i HTML |
-| **IA, en les teves condicions** | | | |
-| Agents d'IA per MCP | ✓ Integrat. Les edicions esperen revisió per defecte; els propietaris poden donar accés d'escriptura directa | Un servidor de tercers, llegeix i escriu | Un mòdul de tercers, les escriptures són moderades |
+| **AI, en les teves condicions** | | | |
+| Agents d'AI per MCP | ✓ Integrat. Les edicions esperen revisió per defecte; els propietaris poden donar accés d'escriptura directa | Un servidor de tercers, llegeix i escriu | Un mòdul de tercers, les escriptures són moderades |
 | Un assistent a l'aplicació | ✓ Llegeix i edita després de la teva confirmació. La teva clau o un model local | ✓ Respon preguntes i proposa edicions que apliques amb un clic quan l'administrador ho activa. La teva clau o un model local | ✗ |
 | Rostres a les fotos | ✓ Trobats i reconeguts en local o amb un servei al núvol configurat. Tu confirmes cada nom | ✓ Trobats al servidor, anomenats a mà | Etiquetats a mà, amb un mòdul |
 | Veu a text | ✓ Al teu dispositiu: GigaAM per al rus, Whisper per a altres idiomes, o un servei de veu de pagament | ✗ | ✗ |
@@ -218,7 +218,7 @@ MyHeritage, Ancestry i FamilySearch guarden milers de milions de registres, prov
 
 - **Sense compte.** *Ask someone for info* d'Ancestry permet que qualsevol enviï dades o fotos amb un enllaç, perquè el propietari les accepti. Un lloc familiar de MyHeritage pot ser públic per als convidats, amb les persones vives amagades.
 - **Veu.** MyStories de MyHeritage enregistra al navegador i escriu les paraules. FamilySearch enregistra fins a cinc minuts al navegador, i Ancestry a la seva aplicació.
-- **IA.** GAIA de MyHeritage, disponible des del 4 de novembre de 2026, troba registres i et deixa triar què entra a l'arbre. FamilySearch i Ancestry suggereixen familiars i registres perquè els acceptis, i MyHeritage i Ancestry llegeixen documents manuscrits.
+- **AI.** GAIA de MyHeritage, disponible des del 4 de novembre de 2026, troba registres i et deixa triar què entra a l'arbre. FamilySearch i Ancestry suggereixen familiars i registres perquè els acceptis, i MyHeritage i Ancestry llegeixen documents manuscrits.
 
 El que canvia és on viu l'arxiu i qui decideix. Aquí és el teu servidor, els teus familiars s'hi afegeixen sense comptes amb un servei, el processament de rostres i de veu es pot executar al dispositiu, i les edicions d'agents es revisen per defecte. Tots dos van bé junts: investiga allà, exporta GEDCOM i guarda aquí l'arxiu de la família.
 
@@ -240,13 +240,13 @@ Encara no, i potser més endavant:
 - Sense sincronització amb programes d'escriptori i sense connectors.
 
 <a id="ai-agents"></a>
-## Agents d'IA
+## Agents d'AI
 
 ```bash
 cd ~/folkbranch && ./folkbranch connect
 ```
 
-Això crea una clau i connecta per MCP el Claude Code o el Codex que trobi al teu ordinador. Per a Cursor, Windsurf i altres, l'aplicació et dona el text exacte per enganxar a **Ajustos → IA → Servidor MCP i tokens d'accés**.
+Això crea una clau i connecta per MCP el Claude Code o el Codex que trobi al teu ordinador. Per a Cursor, Windsurf i altres, l'aplicació et dona el text exacte per enganxar a **Ajustos → AI → Servidor MCP i tokens d'accés**.
 
 Després demana al teu agent alguna cosa com *"Find what is missing in the archive and suggest sources"*. Cada edició proposada es mostra amb paraules, i tu l'acceptes o la rebutges. Un assistent opcional dins de l'aplicació fa servir la teva pròpia clau d'OpenRouter, Anthropic, OpenAI, Google, Yandex AI Studio, Cloud.ru (GigaChat), DeepSeek o Moonshot (Kimi). Mostra els models que el servei realment té, recomana models barats que hem provat ([resultats](docs/MODEL_BENCHMARK.md)), pot quedar-se sol amb els més recents i, si el servei retira un model, un altre ocupa el seu lloc. Els rols i les eines són a la [guia d'agents](docs/AGENTS.md).
 
@@ -257,7 +257,7 @@ Després demana al teu agent alguna cosa com *"Find what is missing in the archi
 Sí, amb llicència AGPL-3.0. Només pagues el teu propi servidor, si en fas servir un. L'assistent opcional i la veu al núvol fan servir les teves pròpies claus amb els seus proveïdors, als quals pagues directament.
 
 **Necessito un servidor propi o coneixements tècnics?**
-No. La teva IA pot instal·lar-lo a l'ordinador que ja fas servir, o ho fa una sola ordre, i l'obres al navegador. Només cal un servidor si els familiars han d'accedir a l'arxiu des de qualsevol lloc, i la mateixa ordre o la teva IA també ho configura.
+No. La teva AI pot instal·lar-lo a l'ordinador que ja fas servir, o ho fa una sola ordre, i l'obres al navegador. Només cal un servidor si els familiars han d'accedir a l'arxiu des de qualsevol lloc, i la mateixa ordre o la teva AI també ho configura.
 
 **Puc portar el meu arbre des d'Ancestry, MyHeritage o Gramps?**
 Sí, si el servei exporta GEDCOM. Folkbranch mostra el que conté el fitxer abans de canviar res. GEDCOM porta persones, vincles, esdeveniments i fonts, però no les fotos en si: deixa anar les imatges juntament amb el fitxer i s'associaran a les persones correctes. Consulta [passar des de Gramps o webtrees](docs/MOVING.md).
@@ -266,7 +266,7 @@ Sí, si el servei exporta GEDCOM. Folkbranch mostra el que conté el fitxer aban
 Poden iniciar sessió les persones que convides. Un enllaç de només lectura vàlid també dona accés al contingut que aquest enllaç permet, incloses les fotos. El lloc està tancat als cercadors i els lectors no veuen els familiars vius.
 
 **Surt res del meu servidor?**
-El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu. Connectar un proveïdor d'IA li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
+El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu. Connectar un proveïdor d'AI li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
 
 **Què necessita per funcionar?**
 Un Mac o un ordinador amb Linux, o un servidor Linux compatible amb systemd i 512 MB de memòria. L'aplicació en si es va mantenir prop de 130 MB en una prova amb una família de 1000 persones i 20 usuaris mirant a la vegada.
@@ -281,7 +281,7 @@ El servidor copia la base de dades per si sol cada dia i en conserva les set úl
 - [Autoallotjament](docs/SELF_HOSTING.md): instal·lació, servidors, dominis, Railway, còpies de seguretat, actualitzacions
 - [Maneres d'iniciar sessió](docs/SIGN_IN.md): Google, codi per correu, Telegram, Yandex ID i VK ID
 - [Agents](docs/AGENTS.md): claus, rols, l'assistent
-- [IA i formats](docs/AI_AND_FORMATS.md): eines MCP, API REST, el format de text, GEDCOM
+- [AI i formats](docs/AI_AND_FORMATS.md): eines MCP, API REST, el format de text, GEDCOM
 - [Proves de models](docs/MODEL_BENCHMARK.md): quins models d'assistent es van provar i com els va anar
 - [Arquitectura](docs/ARCHITECTURE.md): com està construït i per què
 - [Publicació de versions](docs/RELEASING.md): com es tria una versió i es publica

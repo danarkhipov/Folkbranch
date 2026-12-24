@@ -163,10 +163,6 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
     await prepareTiePortraits(h)
     if (lang === 'ru') {
       await h.getByText('Соколовы', { exact: true }).first().waitFor()
-      // The 1.12 Russian locale keeps the English abbreviation on the toolbar.
-      await h.getByText('AI', { exact: true }).first().evaluate(el => {
-        for (const node of el.childNodes) if (node.nodeValue?.trim() === 'AI') node.nodeValue = 'ИИ'
-      })
     }
     await h.screenshot({ path: P(`hero-${lang}.png`) })
     await hero.ctx.close()

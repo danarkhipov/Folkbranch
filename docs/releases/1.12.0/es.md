@@ -25,7 +25,7 @@ Necesitas conexión para volver a abrir el archivo familiar o recargar la págin
 - «Historial» muestra qué cambió. Las notificaciones más compactas te permiten deshacer el cambio que describen.
 - Elige entre 48 nuevos marcadores del genograma, incluidos vínculos familiares, fortalezas y fe.
 - Exporta tu árbol en GEDCOM 7.0 o 5.5.1.
-- Con permisos de edición, el chat de IA y MCP ya pueden leer y modificar los campos adicionales de los hechos y las fuentes. No reciben los marcadores sensibles de las fichas personales.
+- Con permisos de edición, el chat de AI y MCP ya pueden leer y modificar los campos adicionales de los hechos y las fuentes. No reciben los marcadores sensibles de las fichas personales.
 - Vuelve a ser posible vincular Yandex ID en «Mi cuenta». Gracias a `dpolyakov`.
 
 ### Actualización

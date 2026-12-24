@@ -161,7 +161,7 @@ def main():
                         '<link rel="preload" as="image" href="art/laptop.webp" type="image/webp" fetchpriority="high">', output, count=1)
         directory = SITE / prefix.strip('/')
         directory.mkdir(parents=True, exist_ok=True)
-        artwork = {'app-laptop-ancestors':'laptop', 'app-phone-map':'phone',
+        artwork = {'app-laptop-ancestors':'laptop', 'app-phone-genogram':'phone',
                    'classic':'classic', 'geno':'geno', 'legend':'legend',
                    'preview':'preview', 'formats':'formats'}
         def localize_picture(match):
@@ -179,7 +179,7 @@ def main():
             tag = re.sub(r'\bsrc="[^"]+"', 'src="' + asset(asset_file) + '"', img.group(0), count=1)
             tag = re.sub(r'\s+srcset="[^"]*"', '', tag)
             tag = re.sub(r'\s+sizes="[^"]*"', '', tag)
-            width,height = {'laptop':(1280,800),'phone':(510,1104),
+            width,height = {'laptop':(1280,800),'phone':(510,1042),
                             'classic':(1000,1532 if lang == 'ca' else 1538), 'geno':(1000,1140),
                             'legend':(1000,1268 if lang == 'ca' else 1267),
                             'preview':(828,524),'formats':(812,146)}[name]

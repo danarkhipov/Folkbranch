@@ -97,6 +97,7 @@ function page(lang, sections) {
   const style = '<link rel="stylesheet" href="/assets/guides.css">'
   const fonts = [...tpl.matchAll(/<link rel="preload"[^>]*>/g)].map((m) => m[0]).join('\n')
   const cover = /<meta property="og:image" content="([^"]+)">/.exec(tpl)[1]
+  const coverAlt = /<meta property="og:image:alt" content="([^"]+)">/.exec(tpl)[1]
   const header = /<header class="top">[\s\S]*?<\/header>/.exec(tpl)[0]
   const footer = /<footer>[\s\S]*?<\/footer>/.exec(tpl)[0]
   const toOther = (h) => h.replace(lang === 'en' ? /href="\/ru\/privacy\/"/g : /href="\/privacy\/"/g, `href="${lang === 'en' ? '/ru/' : '/'}changelog/"`)
@@ -153,6 +154,11 @@ ${fonts}
 <meta property="og:description" content="${esc(L.description)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${cover}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${coverAlt}">
+<meta name="twitter:image" content="${cover}">
+<meta name="twitter:image:alt" content="${coverAlt}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 ${style}
