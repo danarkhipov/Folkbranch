@@ -161,7 +161,7 @@ def main():
                         '<link rel="preload" as="image" href="art/laptop.webp" type="image/webp" fetchpriority="high">', output, count=1)
         directory = SITE / prefix.strip('/')
         directory.mkdir(parents=True, exist_ok=True)
-        artwork = {'app-laptop-ancestors':'laptop', 'app-phone-album':'phone',
+        artwork = {'app-laptop-ancestors':'laptop', 'app-phone-genogram':'phone',
                    'classic':'classic', 'geno':'geno', 'legend':'legend',
                    'preview':'preview', 'formats':'formats'}
         def localize_picture(match):
