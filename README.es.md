@@ -23,7 +23,7 @@ Idiomas del README: [English](README.md) · [Русский](README.ru.md) · [�
 
 </div>
 
-![El árbol genealógico de Folkbranch: los familiares aparecen nombrados desde una persona, con marcadores de genograma junto a los retratos y líneas de relación entre las personas, y la ficha de la persona abierta en su pestaña Genograma](docs/images/hero-en.png)
+![El árbol genealógico de Folkbranch: los familiares aparecen nombrados desde una persona, con marcadores de genograma junto a los retratos y líneas de relación entre las personas, y la ficha de la persona abierta en su pestaña Biografía](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 

@@ -21,7 +21,7 @@ README languages: **English** · [Русский](README.ru.md) · [Україн
 
 **This is the official Folkbranch repository**, created and maintained by Daniel Arkhipov ([@danarkhipov](https://github.com/danarkhipov)). The official sources are [this repository](https://github.com/danarkhipov/folkbranch) and [folkbranch.com](https://folkbranch.com/); repositories of the same name under other accounts are copies.
 
-![Five generations of the Folkbranch family tree with portraits, kinship labels, coloured relationship lines and an open Genogram card](docs/images/hero-en.png)
+![Five generations of the Folkbranch family tree with portraits, kinship labels, coloured relationship lines and a person card open on the Biography tab](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
