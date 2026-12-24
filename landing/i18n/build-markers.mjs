@@ -54,7 +54,7 @@ const COPY = {
     region: 'Темы значков',
     counts: `${TIES.length} ${plural('ru', TIES.length, { one: 'вид', few: 'вида', many: 'видов' })} линий и ${n} ${plural('ru', n, { one: 'значок', few: 'значка', many: 'значков' })}`,
     all: `Показать все ${n} ${plural('ru', n, { one: 'значок', few: 'значка', many: 'значков' })} ↓`,
-    note: 'Читатели видят не всё: деликатные значки по умолчанию скрыты. Значки сексуальности и гендера выключены, пока владелец их не включит; они, как и значок «Свидетели Иеговы», не показываются читателям и по ссылке для просмотра никогда.',
+    note: 'Читатели видят не всё: деликатные значки по умолчанию скрыты. Значки сексуальности и гендера выключены, пока владелец их не включит. Читатели и гости по ссылке никогда не видят эти значки и значок «Свидетели Иеговы».',
   },
   en: {
     file: 'landing/site/index.html',
@@ -110,14 +110,14 @@ function panel(lang) {
     }).join('')
     return `<div class="badgeTopic">\n<article data-group="${group.id}"><h4>${svg(Heading)}${word(group.label)}</h4>${rule}<div>${items}</div></article></div>`
   }).join('')
-  return `<section class="badgePanel deferArt">\n<h3>${copy.title}</h3><p class="badgeNote">${copy.note}</p><div id="badges" class="badges" role="region" aria-label="${copy.region}">${cards}</div><button class="catalog" aria-controls="badges" aria-expanded="false">${copy.all}</button><script defer src="/assets/badge-pack.js?v=${packer}"></script></section>`
+  return `<section id="markers" class="badgePanel deferArt">\n<h3>${copy.title}</h3><p class="badgeNote">${copy.note}</p><div id="badges" class="badges" role="region" aria-label="${copy.region}">${cards}</div><button class="catalog" aria-controls="badges" aria-expanded="false">${copy.all}</button><script defer src="/assets/badge-pack.js?v=${packer}"></script></section>`
 }
 
 const behind = []
 for (const [lang, copy] of Object.entries(COPY)) {
   const file = path.join(root, copy.file)
   const before = readFileSync(file, 'utf8')
-  const slot = /<section class="badgePanel deferArt">[\s\S]*?<\/section>|<!--markers-->/
+  const slot = /<section[^>]*class="badgePanel deferArt">[\s\S]*?<\/section>|<!--markers-->/
   const heading = /(<h3 data-marker-counts>)[^<]*/
   if (!slot.test(before) || !heading.test(before)) throw new Error(`${copy.file}: no place for the markers`)
   const after = before.replace(slot, () => panel(lang)).replace(heading, (_, open) => open + copy.counts)

@@ -1,12 +1,4 @@
 {
-  "Folkbranch — бесплатное семейное древо и архив": {
-    "en": "Folkbranch — Free Self-Hosted Family Tree & Archive",
-    "es": "Folkbranch — Árbol genealógico y archivo familiar gratis"
-  },
-  "Составьте родословную на своём компьютере или сервере. Храните фото и документы. Родные смогут открыть древо по ссылке без регистрации.": {
-    "en": "Free, open-source family tree software for your own computer or server. Keep photos, documents and voice stories; relatives view the tree by link.",
-    "es": "Crea tu árbol genealógico en tu ordenador o servidor. Guarda fotos y documentos y comparte un enlace para que tu familia lo vea sin registrarse."
-  },
   "Семейное древо в Folkbranch": {
     "en": "Family tree in Folkbranch",
     "es": "Árbol genealógico en Folkbranch"
@@ -27,7 +19,7 @@
     "en": "Features",
     "es": "Funciones"
   },
-  "AI-ассистент": {
+  "ИИ-ассистент": {
     "en": "AI assistant",
     "es": "Asistente de IA"
   },
@@ -60,11 +52,11 @@
     "es": "Agentes y MCP"
   },
   "Установка и данные": {
-    "en": "Installation and data",
+    "en": "Setup and data",
     "es": "Instalación y datos"
   },
   "Перенос древа": {
-    "en": "Move your tree",
+    "en": "GEDCOM transfer",
     "es": "Trasladar el árbol"
   },
   "Приватность": {
@@ -72,7 +64,7 @@
     "es": "Privacidad"
   },
   "О проекте": {
-    "en": "About",
+    "en": "About Folkbranch",
     "es": "Acerca del proyecto"
   },
   "Главная": {
@@ -94,10 +86,6 @@
   "и архив": {
     "en": "and archive",
     "es": "y archivo"
-  },
-  "Folkbranch — бесплатная программа для родословной с открытым кодом. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": {
-    "en": "Folkbranch is free, open-source family tree software that you run on your own computer or server. Keep photos, documents and family stories in one archive. Your relatives can view the tree through a link without signing up.",
-    "es": "Folkbranch es un programa de árbol genealógico gratuito y de código abierto que funciona en tu ordenador o servidor. Guarda fotos, documentos y relatos familiares en un solo archivo. Tus familiares pueden ver el árbol mediante un enlace sin registrarse."
   },
   "Открыть демо Folkbranch": {
     "en": "Open Folkbranch demo",
@@ -121,7 +109,7 @@
   },
   "Собирайте историю семьи вместе, даже если живёте в разных странах": {
     "en": "Build your family history together, even when you live in different countries",
-    "es": "Reunid vuestra historia familiar aunque viváis en distintos países"
+    "es": "Reconstruid juntos vuestra historia familiar aunque viváis en distintos países"
   },
   "Россия": {
     "en": "Russia",
@@ -164,11 +152,11 @@
     "es": "México"
   },
   "Бабушка, что ты помнишь о своей маме?": {
-    "en": "Grandma, what do you remember about your mum?",
+    "en": "Grandma, what do you remember about your mom?",
     "es": "Abuela, ¿qué recuerdas de tu madre?"
   },
   "Отправьте вопрос по ссылке": {
-    "en": "Send your question in a link",
+    "en": "Send a link with your question",
     "es": "Envía la pregunta mediante un enlace"
   },
   "Бабушка откроет её на телефоне без регистрации.": {
@@ -212,7 +200,7 @@
     "es": "Una pregunta de su nieta"
   },
   "Что ты помнишь о своей маме?": {
-    "en": "What do you remember about your mum?",
+    "en": "What do you remember about your mom?",
     "es": "¿Qué recuerdas de tu madre?"
   },
   "Записать ответ": {
@@ -232,7 +220,7 @@
     "es": "Primer día de escuela"
   },
   "Мама улыбнулась и велела заглянуть в карман. А там наша фотография. Я её до сих пор храню!": {
-    "en": "Mum smiled and told me to look in my pocket. Our photograph was there. I still keep it!",
+    "en": "Mom smiled and told me to look in my pocket. Our photograph was there. I still keep it!",
     "es": "Mamá sonrió y me dijo que mirara en el bolsillo. Allí estaba nuestra foto. ¡Todavía la conservo!"
   },
   "Соколовы": {
@@ -260,7 +248,7 @@
     "es": "Para quién"
   },
   "Мама": {
-    "en": "Mum",
+    "en": "Mom",
     "es": "Mamá"
   },
   "Что показать по ссылке": {
@@ -280,7 +268,7 @@
     "es": "Estoy dibujando nuestro árbol familiar en papel. ¿Recuerdas cómo se llamaba el hermano de la abuela Lena?"
   },
   "Мам, у меня идея получше 😊": {
-    "en": "Mum, I have a better idea 😊",
+    "en": "Mom, I have a better idea 😊",
     "es": "Mamá, tengo una idea mejor 😊"
   },
   "Ну-ка, показывай)": {
@@ -310,10 +298,6 @@
   "Пригласите родных как читателей или редакторов. Читатель предлагает исправления, редактор меняет записи сам.": {
     "en": "Invite relatives as readers or editors. Readers suggest corrections; editors can make changes themselves.",
     "es": "Invita a familiares como lectores o editores. Los lectores proponen correcciones y los editores pueden hacer cambios directamente."
-  },
-  "Для родных из другого города откройте доступ через интернет.": {
-    "en": "Set up internet access so relatives in another city can connect.",
-    "es": "Configura el acceso por Internet para que tus familiares de otras ciudades puedan conectarse."
   },
   "Как настроить доступ": {
     "en": "How to set up access",
@@ -364,7 +348,7 @@
     "es": "Cartas a Iván"
   },
   "В первый класс меня мама повела. До школы мы шли через весь город. У ворот я вдруг испугалась и вцепилась в её руку. Мама улыбнулась и велела заглянуть в карман. А там наша фотография. Я её до сих пор храню!": {
-    "en": "Mum took me to my first day of school. We walked across town. At the gate I suddenly got scared and clung to her hand. Mum smiled and told me to look in my pocket. Our photograph was there. I still keep it!",
+    "en": "Mom took me to my first day of school. We walked across town. At the gate I suddenly got scared and clung to her hand. Mom smiled and told me to look in my pocket. Our photograph was there. I still keep it!",
     "es": "Mamá me llevó mi primer día de escuela. Cruzamos toda la ciudad. Al llegar a la puerta me asusté y me aferré a su mano. Mamá sonrió y me dijo que mirara en el bolsillo. Allí estaba nuestra foto. ¡Todavía la conservo!"
   },
   "Рассказала": {
@@ -414,14 +398,6 @@
   "Как нанести события на карту": {
     "en": "How to add events to the map",
     "es": "Cómo añadir eventos al mapa"
-  },
-  "Плотная интеграция с AI": {
-    "en": "Built-in AI integration",
-    "es": "Integración con IA"
-  },
-  "Попросите встроенного ассистента перенести родных из таблицы в древо и прикрепить их фотографии. Через MCP можно подключить и своего агента.": {
-    "en": "Ask the built-in assistant to add relatives from a table to the tree and attach their photos. You can also connect your own agent through MCP.",
-    "es": "Pide al asistente integrado que añada al árbol los familiares de una tabla y adjunte sus fotos. También puedes conectar tu propio agente mediante MCP."
   },
   "Ассистент": {
     "en": "Assistant",
@@ -519,17 +495,9 @@
     "en": "Konstantin",
     "es": "Konstantín"
   },
-  "Где работает модель?": {
-    "en": "Where does the model run?",
-    "es": "¿Dónde funciona el modelo?"
-  },
   "На компьютере": {
     "en": "On your computer",
     "es": "En tu ordenador"
-  },
-  "Подключите модель через Ollama или LM Studio. Лица и речь можно распознавать бесплатно на устройстве. Для расшифровки записей доступны GigaAM и Whisper.": {
-    "en": "Connect a model using Ollama or LM Studio. Face and speech recognition can run on your device for free. GigaAM and Whisper are available for transcription.",
-    "es": "Conecta un modelo mediante Ollama o LM Studio. El reconocimiento de rostros y voz puede funcionar gratis en tu dispositivo. GigaAM y Whisper están disponibles para transcribir grabaciones."
   },
   "В облаке": {
     "en": "In the cloud",
@@ -538,14 +506,6 @@
   "Выберите одного из популярных облачных провайдеров. Он получит данные запроса и может взимать плату по своему тарифу.": {
     "en": "Choose a cloud provider. It will receive the request data and may charge according to its pricing.",
     "es": "Elige un proveedor en la nube. Recibirá los datos de la solicitud y podrá cobrar según sus tarifas."
-  },
-  "Свой агент через MCP": {
-    "en": "Your own agent through MCP",
-    "es": "Tu propio agente mediante MCP"
-  },
-  "Подключите агента к уже установленному Folkbranch. Он сможет искать людей в вашем древе и предлагать дополнения к биографиям.": {
-    "en": "Connect an agent to your installed Folkbranch. It can find people in your tree and suggest additions to their biographies.",
-    "es": "Conecta un agente a tu instalación de Folkbranch. Podrá buscar personas en tu árbol y sugerir añadidos a sus biografías."
   },
   "«Кого бабушка упоминает в письме? Найди этих людей в древе и выпиши новые сведения о каждом».": {
     "en": "“Who does Grandma mention in the letter? Find them in the tree and list any new information about each person.”",
@@ -647,9 +607,9 @@
     "en": "A family tree to print",
     "es": "Un árbol familiar para imprimir"
   },
-  "Сохраните всю схему или одну ветку с фотографиями и подписями. Картинку PNG, JPEG или WebP можно отправить в семейный чат. Для печати выберите размер бумаги и скачайте PDF на одном или нескольких листах.": {
-    "en": "Save the whole tree or one branch with photos and labels. Share a PNG, JPEG or WebP picture in your family chat. To print, choose a paper size and download a PDF on one or several pages.",
-    "es": "Guarda el árbol completo o una rama con fotos y nombres. Comparte la imagen PNG, JPEG o WebP en el chat familiar. Para imprimir, elige el tamaño de papel y descarga un PDF de una o varias páginas."
+  "Сохраните всю схему или одну ветку с фотографиями и подписями. Картинку PNG можно отправить в семейный чат. Для печати выберите размер бумаги и скачайте PDF на одном или нескольких листах.": {
+    "en": "Save the whole tree or one branch with photos and labels. Share the PNG in your family chat. To print, choose a paper size and download a PDF on one or several pages.",
+    "es": "Guarda el árbol completo o una rama con fotos y nombres. Comparte el PNG en el chat familiar. Para imprimir, elige el tamaño de papel y descarga un PDF de una o varias páginas."
   },
   "Что ещё умеет Folkbranch": {
     "en": "More you can do with Folkbranch",
@@ -755,10 +715,6 @@
     "en": "See where your relatives lived and which family dates are coming up.",
     "es": "Consulta dónde vivían tus familiares y qué fechas familiares se aproximan."
   },
-  "У кого ключ от архива?": {
-    "en": "Who holds the key to your archive?",
-    "es": "¿Quién tiene la llave de tu archivo?"
-  },
   "У вас.": {
     "en": "You do.",
     "es": "Tú."
@@ -843,14 +799,6 @@
     "en": "Install Folkbranch",
     "es": "Instalar Folkbranch"
   },
-  "Отправьте промпт агенту, который может выполнять команды на вашем компьютере. Он установит Folkbranch. Родным понадобится только браузер.": {
-    "en": "Send the prompt to an agent that can run commands on your computer. It will install Folkbranch. Your relatives only need a browser.",
-    "es": "Envía el prompt a un agente que pueda ejecutar comandos en tu ordenador. Instalará Folkbranch. Tus familiares solo necesitarán un navegador."
-  },
-  "Скопировать промпт": {
-    "en": "Copy prompt",
-    "es": "Copiar prompt"
-  },
   "Показать текст": {
     "en": "Show text",
     "es": "Mostrar texto"
@@ -859,21 +807,9 @@
     "en": "Install Folkbranch on this computer following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
     "es": "Instala Folkbranch en este ordenador siguiendo https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md"
   },
-  "Установить самостоятельно": {
-    "en": "Install it yourself",
-    "es": "Instalar por tu cuenta"
-  },
-  "Команда для терминала на Mac и Linux": {
-    "en": "Terminal command for Mac and Linux",
-    "es": "Comando de terminal para Mac y Linux"
-  },
   "Все способы установки": {
     "en": "All installation options",
     "es": "Todas las opciones de instalación"
-  },
-  "Архив в интернете с постоянным хранилищем. Railway может быть платным.": {
-    "en": "Your archive online with persistent storage. Railway may charge for hosting.",
-    "es": "Tu archivo en Internet con almacenamiento persistente. Railway puede ser de pago."
   },
   "Где хранить семейное древо": {
     "en": "Where to keep your family tree",
@@ -1035,7 +971,7 @@
     "en": "Up to 5 minutes in the browser",
     "es": "Hasta 5 minutos en el navegador"
   },
-  "Свой AI-агент через MCP": {
+  "Свой ИИ-агент через MCP": {
     "en": "Your own AI agent through MCP",
     "es": "Tu propio agente de IA mediante MCP"
   },
@@ -1155,10 +1091,6 @@
     "en": "Who makes Folkbranch",
     "es": "Quién crea Folkbranch"
   },
-  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Над ним вместе работают люди из разных стран. Они переводят интерфейс, находят ошибки и помогают добавлять новые возможности.": {
-    "en": "Folkbranch began as a personal family archive. Today it is an open-source project made together by people from different countries. They translate the interface, find bugs and help add features.",
-    "es": "Folkbranch comenzó como un archivo familiar personal. Hoy es un proyecto de código abierto creado por personas de distintos países. Traducen la interfaz, detectan errores y ayudan a añadir funciones."
-  },
   "Участники проекта": {
     "en": "Project contributors",
     "es": "Colaboradores del proyecto"
@@ -1195,7 +1127,7 @@
     "en": "How can I create a family tree for free?",
     "es": "¿Cómo puedo crear un árbol familiar gratis?"
   },
-  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные AI-сервисы необязательны.": {
+  "Установите Folkbranch на свой компьютер. Подписка не нужна. Аренда сервера и платные ИИ-сервисы необязательны.": {
     "en": "Install Folkbranch on your computer. No subscription is required. Renting a server and using paid AI services are optional.",
     "es": "Instala Folkbranch en tu ordenador. No necesitas una suscripción. Alquilar un servidor y usar servicios de IA de pago es opcional."
   },
@@ -1255,7 +1187,7 @@
     "en": "Choose a paper size and margins, add a title and a legend. Save the chart as a PDF and print it.",
     "es": "Elige el tamaño del papel y los márgenes, y añade un título y una leyenda. Guarda el esquema en PDF e imprímelo."
   },
-  "Можно ли пользоваться Folkbranch без AI-ассистента?": {
+  "Можно ли пользоваться Folkbranch без ИИ-ассистента?": {
     "en": "Can I use Folkbranch without the AI assistant?",
     "es": "¿Puedo usar Folkbranch sin el asistente de IA?"
   },
@@ -1267,7 +1199,7 @@
     "en": "What data is sent over the internet?",
     "es": "¿Qué datos se envían por Internet?"
   },
-  "Внешний AI-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
+  "Внешний ИИ-сервис получает сведения, которые читает ассистент. При облачной расшифровке сервис получает аудиозапись, при облачном распознавании лиц — фотографии. Для распознавания на устройстве нужно сначала скачать модели. Приложение периодически проверяет, нет ли обновлений. Проверку можно отключить. Подсчёт установок по умолчанию выключен, сведения из архива в него не входят.": {
     "en": "An external AI service receives the information read by the assistant. Cloud transcription sends audio to the service; cloud face recognition sends photos. On-device recognition requires downloading models first. The app periodically checks for updates; you can disable this. Installation counting is off by default and does not include archive data.",
     "es": "Un servicio externo de IA recibe la información que lee el asistente. La transcripción en la nube envía audio al servicio y el reconocimiento facial en la nube envía fotos. Para reconocer en el dispositivo, primero hay que descargar los modelos. La aplicación comprueba periódicamente si hay actualizaciones; puedes desactivar esta comprobación. El recuento de instalaciones está desactivado por defecto y no incluye datos del archivo."
   },
@@ -1326,5 +1258,785 @@
   "Бабушка Елена вспоминает свою маму Анну · голос создан компьютером": {
     "en": "Grandma Elena remembers her mother Anna · computer-generated voice",
     "es": "La abuela Elena recuerda a su madre Anna · voz generada por ordenador"
+  },
+  "Соберите фотографии, документы и рассказы родных на своём компьютере или сервере. Folkbranch можно установить бесплатно. Открытый код, без подписки. Родные увидят древо по ссылке без регистрации.": {
+    "en": "Keep family photos, documents and stories on your own computer or server. Folkbranch is free and open source, with no subscription. Relatives can follow a link to see the tree without signing up.",
+    "es": "Guarda fotos, documentos y relatos familiares en tu ordenador o servidor. Folkbranch es gratis y de código abierto, sin suscripción. Tu familia puede ver el árbol con un enlace, sin registrarse."
+  },
+  "Бабушка откроет её на телефоне без регистрации. Дома ссылка временная и работает, пока компьютер включён и не спит. Для постоянного адреса нужен сервер.": {
+    "en": "Grandma can open it on her phone without signing up. A temporary link from home works while your computer is on and awake. Use a server for a permanent address.",
+    "es": "La abuela puede abrirlo en el teléfono sin registrarse. El enlace temporal desde casa funciona mientras el ordenador esté encendido y no entre en reposo. Para una dirección fija necesitas un servidor."
+  },
+  "На Mac и Linux без Docker можно открыть временный доступ через интернет. Компьютер должен оставаться включённым и не засыпать. При новом запуске туннеля адрес изменится. Для постоянной ссылки нужен сервер.": {
+    "en": "On Mac or Linux without Docker, you can share a temporary link over the internet. Keep the computer on and awake. The address changes every time you restart the tunnel. For a permanent link, use a server.",
+    "es": "En Mac y Linux sin Docker puedes compartir un enlace temporal por internet. Mantén el ordenador encendido y sin suspender. La dirección cambia al reiniciar el túnel. Para un enlace permanente necesitas un servidor."
+  },
+  "Как ИИ помогает вести древо": {
+    "en": "How AI helps with your family tree",
+    "es": "Cómo te ayuda la IA con el árbol"
+  },
+  "Попросите ассистента добавить в древо родных из таблицы и прикрепить их фотографии. Можно работать и без ИИ.": {
+    "en": "Ask the assistant to add relatives from a spreadsheet and attach their photos. You can also use Folkbranch without AI.",
+    "es": "Pide al asistente que añada a los familiares de una hoja de cálculo y adjunte sus fotos. También puedes usar Folkbranch sin IA."
+  },
+  "Где ИИ обрабатывает данные?": {
+    "en": "Where does AI process the data?",
+    "es": "¿Dónde procesa los datos la IA?"
+  },
+  "Запустите ассистента на своём компьютере через Ollama или LM Studio. Здесь же можно бесплатно распознавать лица и превращать речь в текст с помощью GigaAM или Whisper.": {
+    "en": "Run the assistant on your computer with Ollama or LM Studio. Face recognition is free on your device. GigaAM and Whisper can turn speech into text there for free too.",
+    "es": "Ejecuta el asistente en tu ordenador con Ollama o LM Studio. Puedes reconocer caras gratis en tu dispositivo y transcribir grabaciones sin coste con GigaAM o Whisper."
+  },
+  "Свой ИИ-ассистент": {
+    "en": "Your own AI assistant",
+    "es": "Tu propio asistente de IA"
+  },
+  "MCP — способ подключить другого ИИ-ассистента к установленному Folkbranch. Он сможет искать людей в древе и предлагать дополнения к биографиям.": {
+    "en": "MCP is a way to connect another AI assistant to your Folkbranch installation. It can find people in your tree and suggest additions to their biographies.",
+    "es": "MCP permite conectar otro asistente de IA a tu instalación de Folkbranch. Puede buscar personas en el árbol y proponer cambios en sus biografías."
+  },
+  "Где хранится архив и кто его видит?": {
+    "en": "Where is the archive and who can see it?",
+    "es": "¿Dónde se guarda el archivo y quién lo ve?"
+  },
+  "Даниэль Архипов создал Folkbranch для своей семьи и открыл исходный код. На GitHub можно сообщить об ошибке, предложить перевод или помочь с разработкой.": {
+    "en": "Daniel Arkhipov built Folkbranch for his family and made the source code public. You can report a bug, offer a translation or contribute code on GitHub.",
+    "es": "Daniel Arkhipov creó Folkbranch para su familia y publicó el código. Puedes informar de errores, proponer traducciones o contribuir al desarrollo en GitHub."
+  },
+  "Даниэль Архипов": {
+    "en": "Daniel Arkhipov",
+    "es": "Daniel Arkhipov"
+  },
+  "Где будет семейный архив?": {
+    "en": "Where will you keep your family archive?",
+    "es": "¿Dónde guardarás el archivo familiar?"
+  },
+  "Инструкция для Mac и Linux": {
+    "en": "Mac and Linux instructions",
+    "es": "Guía para Mac y Linux"
+  },
+  "На Mac или Linux": {
+    "en": "On Mac or Linux",
+    "es": "En Mac o Linux"
+  },
+  "Вставьте команду в терминал и нажмите Enter. Docker не нужен.": {
+    "en": "Paste this command into Terminal and press Enter. No Docker needed.",
+    "es": "Pega el comando en la terminal y pulsa Intro. No necesitas Docker."
+  },
+  "Настроить Docker": {
+    "en": "Set up Docker",
+    "es": "Configurar Docker"
+  },
+  "На Windows": {
+    "en": "On Windows",
+    "es": "En Windows"
+  },
+  "Для установки по инструкции нужен Docker Desktop. Придётся настроить два файла. Установщик PowerShell без Docker ещё не проверяли на компьютере с Windows.": {
+    "en": "The recommended setup needs Docker Desktop and two configuration files. The PowerShell installer is designed to run without Docker. It hasn’t been tested on a Windows PC yet.",
+    "es": "Para seguir la guía necesitas Docker Desktop y configurar dos archivos. El instalador de PowerShell sin Docker todavía no se ha probado en un equipo con Windows."
+  },
+  "Настроить сервер": {
+    "en": "Set up a server",
+    "es": "Configurar el servidor"
+  },
+  "На сервере Linux": {
+    "en": "On a Linux server",
+    "es": "En un servidor Linux"
+  },
+  "Для постоянной ссылки. Нужен доступ к командной строке сервера и его сетевым настройкам. Аренда оплачивается отдельно.": {
+    "en": "For a permanent link, you need access to the server terminal and network settings. Server rental costs extra.",
+    "es": "Para tener un enlace permanente necesitas acceso a la terminal y la configuración de red del servidor. El alquiler se paga aparte."
+  },
+  "В интернете через Railway": {
+    "en": "Online with Railway",
+    "es": "En internet con Railway"
+  },
+  "Запустите готовый шаблон без командной строки. Нужен аккаунт Railway. За работу приложения и хранение архива может взиматься плата.": {
+    "en": "Start from a template without using a terminal. You need a Railway account. Hosting and storage may cost extra.",
+    "es": "Usa una plantilla sin abrir la terminal. Necesitas una cuenta de Railway. El alojamiento y el almacenamiento pueden tener coste."
+  },
+  "Помощь с установкой": {
+    "en": "Help with setup",
+    "es": "Ayuda con la instalación"
+  },
+  "Если вы пользуетесь ИИ-ассистентом, который может выполнять команды на компьютере, отправьте ему эту просьбу.": {
+    "en": "If your AI assistant can run commands on your computer, send it this request.",
+    "es": "Si tu asistente de IA puede ejecutar comandos en tu ordenador, envíale esta petición."
+  },
+  "Скопировать просьбу": {
+    "en": "Copy request",
+    "es": "Copiar petición"
+  },
+  "Зелёным отмечено преимущество. В колонке Folkbranch указан сервис, с которым его сравнивают.": {
+    "en": "Green marks an advantage. In the Folkbranch column, the names show which services it beats for that feature.",
+    "es": "El verde indica una ventaja. En la columna de Folkbranch se indican los servicios a los que supera en esa función."
+  },
+  "ДНК": {
+    "en": "DNA",
+    "es": "ADN"
+  },
+  "Совпадения и хромосомы": {
+    "en": "Matches and chromosomes",
+    "es": "Coincidencias y cromosomas"
+  },
+  "Только заметки": {
+    "en": "Notes only",
+    "es": "Solo notas"
+  },
+  "Виды отчётов": {
+    "en": "Types of reports",
+    "es": "Tipos de informes"
+  },
+  "Схема и карточка в PDF": {
+    "en": "Tree and profile PDFs",
+    "es": "Árbol y ficha en PDF"
+  },
+  "Много видов": {
+    "en": "Many types",
+    "es": "Varios tipos"
+  },
+  "Без установки": {
+    "en": "No setup needed",
+    "es": "Sin instalación"
+  },
+  "Есть хостинг": {
+    "en": "Hosting available",
+    "es": "Con alojamiento"
+  },
+  "Сравниваем веб-версии. Прочерк означает, что мы не проверяли эту функцию. Аренда сервера оплачивается отдельно.": {
+    "en": "We compare web versions. A dash means we haven’t checked that feature. Server rental costs extra.",
+    "es": "Comparamos las versiones web. Un guion indica que no hemos comprobado la función. El alquiler del servidor se paga aparte."
+  },
+  "Как выбрать программу": {
+    "en": "How to choose an app",
+    "es": "Cómo elegir una aplicación"
+  },
+  "Folkbranch — бесплатная программа для родословной с открытым кодом. Храните фотографии, документы и рассказы родных на своём компьютере или сервере. Близкие смогут посмотреть древо по ссылке без регистрации.": {
+    "en": "Folkbranch is free, open-source family tree software that you run on your own computer or server. Keep photos, documents and family stories in one archive. Your relatives can view the tree through a link without signing up.",
+    "es": "Folkbranch es un programa de árbol genealógico gratuito y de código abierto que funciona en tu ordenador o servidor. Guarda fotos, documentos y relatos familiares en un solo archivo. Tus familiares pueden ver el árbol mediante un enlace sin registrarse."
+  },
+  "Для родных из другого города откройте доступ через интернет.": {
+    "en": "Set up internet access so relatives in another city can connect.",
+    "es": "Configura el acceso por Internet para que tus familiares de otras ciudades puedan conectarse."
+  },
+  "Плотная интеграция с AI": {
+    "en": "Built-in AI integration",
+    "es": "Integración con IA"
+  },
+  "Попросите встроенного ассистента перенести родных из таблицы в древо и прикрепить их фотографии. Через MCP можно подключить и своего агента.": {
+    "en": "Ask the built-in assistant to add relatives from a table to the tree and attach their photos. You can also connect your own agent through MCP.",
+    "es": "Pide al asistente integrado que añada al árbol los familiares de una tabla y adjunte sus fotos. También puedes conectar tu propio agente mediante MCP."
+  },
+  "Где работает модель?": {
+    "en": "Where does the model run?",
+    "es": "¿Dónde funciona el modelo?"
+  },
+  "Подключите модель через Ollama или LM Studio. Лица и речь можно распознавать бесплатно на устройстве. Для расшифровки записей доступны GigaAM и Whisper.": {
+    "en": "Connect a model using Ollama or LM Studio. Face and speech recognition can run on your device for free. GigaAM and Whisper are available for transcription.",
+    "es": "Conecta un modelo mediante Ollama o LM Studio. El reconocimiento de rostros y voz puede funcionar gratis en tu dispositivo. GigaAM y Whisper están disponibles para transcribir grabaciones."
+  },
+  "Свой агент через MCP": {
+    "en": "Your own agent through MCP",
+    "es": "Tu propio agente mediante MCP"
+  },
+  "Подключите агента к уже установленному Folkbranch. Он сможет искать людей в вашем древе и предлагать дополнения к биографиям.": {
+    "en": "Connect an agent to your installed Folkbranch. It can find people in your tree and suggest additions to their biographies.",
+    "es": "Conecta un agente a tu instalación de Folkbranch. Podrá buscar personas en tu árbol y sugerir añadidos a sus biografías."
+  },
+  "У кого ключ от архива?": {
+    "en": "Who holds the key to your archive?",
+    "es": "¿Quién tiene la llave de tu archivo?"
+  },
+  "Отправьте промпт агенту, который может выполнять команды на вашем компьютере. Он установит Folkbranch. Родным понадобится только браузер.": {
+    "en": "Send the prompt to an agent that can run commands on your computer. It will install Folkbranch. Your relatives only need a browser.",
+    "es": "Envía el prompt a un agente que pueda ejecutar comandos en tu ordenador. Instalará Folkbranch. Tus familiares solo necesitarán un navegador."
+  },
+  "Скопировать промпт": {
+    "en": "Copy prompt",
+    "es": "Copiar prompt"
+  },
+  "Установить самостоятельно": {
+    "en": "Install it yourself",
+    "es": "Instalar por tu cuenta"
+  },
+  "Команда для терминала на Mac и Linux": {
+    "en": "Terminal command for Mac and Linux",
+    "es": "Comando de terminal para Mac y Linux"
+  },
+  "Архив в интернете с постоянным хранилищем. Railway может быть платным.": {
+    "en": "Your archive online with persistent storage. Railway may charge for hosting.",
+    "es": "Tu archivo en Internet con almacenamiento persistente. Railway puede ser de pago."
+  },
+  "Установка через агента": {
+    "en": "Installing with an agent",
+    "es": "Instalación con un agente",
+    "en_reviewed": true
+  },
+  "Mac и Linux": {
+    "en": "Mac and Linux",
+    "es": "Mac y Linux",
+    "en_reviewed": true
+  },
+  "Windows": {
+    "en": "Windows",
+    "es": "Windows",
+    "en_reviewed": true
+  },
+  "Свой сервер": {
+    "en": "Your server",
+    "es": "Tu servidor",
+    "en_reviewed": true
+  },
+  "Railway": {
+    "en": "Railway",
+    "es": "Railway",
+    "en_reviewed": true
+  },
+  "ИИ-агент": {
+    "en": "AI agent",
+    "es": "Agente de IA",
+    "en_reviewed": true
+  },
+  "Способ установки": {
+    "en": "Installation method",
+    "es": "Forma de instalación",
+    "en_reviewed": true
+  },
+  "На своём сервере": {
+    "en": "On your own server",
+    "es": "En tu propio servidor",
+    "en_reviewed": true
+  },
+  "На сервере Railway": {
+    "en": "On a Railway server",
+    "es": "En un servidor de Railway",
+    "en_reviewed": true
+  },
+  "Подключите ИИ": {
+    "en": "Connect AI",
+    "es": "Conecta la IA",
+    "en_reviewed": true
+  },
+  "К своему Folkbranch можно подключить своего агента, модель на компьютере или модель из облака.": {
+    "en": "You can connect your own agent, a model on your computer or a cloud model to Folkbranch.",
+    "es": "A tu Folkbranch puedes conectar tu propio agente, un modelo en tu ordenador o un modelo en la nube.",
+    "en_reviewed": true
+  },
+  "Способ подключения ИИ": {
+    "en": "Way to connect AI",
+    "es": "Forma de conectar la IA",
+    "en_reviewed": true
+  },
+  "Свой агент": {
+    "en": "Your agent",
+    "es": "Tu agente",
+    "en_reviewed": true
+  },
+  "Модель на компьютере": {
+    "en": "Model on your computer",
+    "es": "Modelo en tu ordenador",
+    "en_reviewed": true
+  },
+  "Модель в облаке": {
+    "en": "Cloud model",
+    "es": "Modelo en la nube",
+    "en_reviewed": true
+  },
+  "Если у вас уже есть Codex, Claude Code или другой агент, отправьте ему этот промпт. Он подключится к вашему Folkbranch.": {
+    "en": "If you already have Codex, Claude Code or another agent, send it this prompt. It will connect to Folkbranch.",
+    "es": "Si ya tienes Codex, Claude Code u otro agente, envíale este prompt. Se conectará a tu Folkbranch.",
+    "en_reviewed": true
+  },
+  "Подключись к моему Folkbranch по MCP по инструкции https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md": {
+    "en": "Connect to my Folkbranch over MCP by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+    "es": "Conéctate a mi Folkbranch por MCP siguiendo https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md",
+    "en_reviewed": true
+  },
+  "Если приложение установлено на этом же компьютере, агент всё настроит сам. Для приложения на сервере он попросит ключ из настроек.": {
+    "en": "If the app is installed on the same computer, the agent sets everything up itself. For an app on a server it will ask for a key from the settings.",
+    "es": "Si la aplicación está instalada en el mismo ordenador, el agente lo configura todo. Si está en un servidor, te pedirá una clave de los ajustes.",
+    "en_reviewed": true
+  },
+  "Полный контроль над приложением и данными": {
+    "en": "Full control of the app and your data",
+    "es": "Control total de la aplicación y tus datos",
+    "en_reviewed": true
+  },
+  "Да: всё хранится у вас": {
+    "en": "Yes: everything stays with you",
+    "es": "Sí: todo se queda contigo",
+    "en_reviewed": true
+  },
+  "Нет: всё на серверах сервиса": {
+    "en": "No: everything is on the service’s servers",
+    "es": "No: todo está en los servidores del servicio",
+    "en_reviewed": true
+  },
+  "Сравнить Folkbranch с:": {
+    "en": "Compare Folkbranch with:",
+    "es": "Comparar Folkbranch con:",
+    "en_reviewed": true
+  },
+  "Маленькое и быстрое": {
+    "en": "Small and fast",
+    "es": "Pequeña y rápida",
+    "en_reviewed": true
+  },
+  "Мы много работаем над скоростью и используем свежие технологии: Next.js 16, React 19 и Node.js 24. Родные открывают архив в браузере на телефоне, планшете или компьютере.": {
+    "en": "We work hard on speed and use current technology: Next.js 16, React 19 and Node.js 24. Relatives open the archive in a browser on a phone, tablet or computer.",
+    "es": "Cuidamos mucho la velocidad y usamos tecnología actual: Next.js 16, React 19 y Node.js 24. La familia abre el archivo en el navegador del móvil, la tableta o el ordenador.",
+    "en_reviewed": true
+  },
+  "≈29 МБ": {
+    "en": "≈29 MB",
+    "es": "≈29 MB",
+    "en_reviewed": true
+  },
+  "≈117 МБ": {
+    "en": "≈117 MB",
+    "es": "≈117 MB",
+    "en_reviewed": true
+  },
+  "≈57 МБ": {
+    "en": "≈57 MB",
+    "es": "≈57 MB",
+    "en_reviewed": true
+  },
+  "Замер версии 1.12 на Mac с процессором Apple. Размеры даны без семейного архива; на Linux и Windows загрузка больше, примерно 36–48 МБ. На диске 117 МБ при установленном Node.js 24 или новее.": {
+    "en": "Measured for version 1.12 on a Mac with Apple silicon. Sizes exclude your family archive; downloads for Linux and Windows are larger, about 36–48 MB. The 117 MB on disk assumes Node.js 24 or newer is installed.",
+    "es": "Medido en la versión 1.12 en un Mac con procesador de Apple. Sin contar el archivo familiar; para Linux y Windows la descarga es mayor, unos 36–48 MB. Los 117 MB en disco suponen Node.js 24 o posterior ya instalado.",
+    "en_reviewed": true
+  },
+  "Карта открывается": {
+    "en": "Map opens in",
+    "es": "El mapa se abre en",
+    "en_reviewed": true
+  },
+  "Настройки открываются": {
+    "en": "Settings open in",
+    "es": "Los ajustes se abren en",
+    "en_reviewed": true
+  },
+  "0,1 с": {
+    "en": "0.1 s",
+    "es": "0,1 s",
+    "en_reviewed": true
+  },
+  "0,02 с": {
+    "en": "0.02 s",
+    "es": "0,02 s",
+    "en_reviewed": true
+  },
+  "Сначала появляется древо, а карта, настройки и карточки подгружаются заранее в свободные моменты. То, на что вы наводите, загружается первым.": {
+    "en": "The tree appears first; the map, settings and cards are loaded ahead in idle moments. Whatever you point at is loaded first.",
+    "es": "Primero aparece el árbol; el mapa, los ajustes y las fichas se cargan por adelantado en los momentos libres. Lo que señalas se carga primero.",
+    "en_reviewed": true
+  },
+  "Скорость измерена на компьютере с тестовой семьёй из 82 человек.": {
+    "en": "Speed measured on a computer with a test family of 82 people.",
+    "es": "Velocidad medida en un ordenador con una familia de prueba de 82 personas.",
+    "en_reviewed": true
+  },
+  "«Я хотел видеть за каждым именем в древе лицо и слышать знакомый голос. А когда родные по-разному помнят одно и то же событие — сохранить обе версии и записать, кто какую рассказал.": {
+    "en": "“I wanted to see a face and hear a familiar voice behind every name in the tree. And when relatives remember the same event differently, I wanted to keep both versions and note who told which.",
+    "es": "«Quería ver una cara y escuchar una voz conocida detrás de cada nombre del árbol. Y cuando los familiares recuerdan un mismo hecho de forma distinta, guardar las dos versiones y anotar quién contó cada una.",
+    "en_reviewed": true
+  },
+  "Я перепробовал с десяток программ: в одной нравилась генограмма, но не дизайн; в другой было удобно разбирать старые фотографии, но неудобно вести заметки. Хотелось, чтобы всё это было в одном месте — соединить удачные идеи и добавить немного души. Так появился Folkbranch».": {
+    "en": "I tried about a dozen apps: in one I liked the genogram, but not the design; another made sorting old photos easy, but taking notes was awkward. I wanted all of it in one place — to bring together the ideas that worked and add a bit of soul. That’s how Folkbranch started.”",
+    "es": "Probé una decena de programas: en uno me gustaba el genograma, pero no el diseño; en otro era cómodo organizar fotos antiguas, pero incómodo tomar notas. Quería tenerlo todo en un mismo sitio: unir las ideas que funcionaban y ponerle un poco de alma. Así nació Folkbranch».",
+    "en_reviewed": true
+  },
+  "«Близкие уходят, и с ними уходят тысячи историй, воспоминаний и шуток. После смерти близкого родственника я понял, что хочу сохранить всё это для своих детей и внуков.": {
+    "en": "“When loved ones pass away, thousands of stories, memories and jokes go with them. After a close relative died, I realised I wanted to keep all of it for my children and grandchildren.",
+    "es": "«Los seres queridos se van, y con ellos se van miles de historias, recuerdos y bromas. Tras la muerte de un familiar cercano, comprendí que quería guardar todo eso para mis hijos y nietos.",
+    "en_reviewed": true
+  },
+  "Я перепробовал с десяток программ: в одной нравилась генограмма, но не дизайн; в другой было удобно разбирать старые фотографии, но неудобно вести заметки. Поэтому я решил собрать все самые удачные идеи в одном месте и добавить немного души и вкуса. Так появился Folkbranch».": {
+    "en": "I tried about a dozen apps: in one I liked the genogram, but not the design; another made sorting old photos easy, but taking notes was awkward. So I decided to bring all the best ideas together in one place and add a bit of soul and taste. That’s how Folkbranch started.”",
+    "es": "Probé una decena de programas: en uno me gustaba el genograma, pero no el diseño; en otro era cómodo ordenar fotos antiguas, pero incómodo tomar notas. Así que decidí reunir las mejores ideas en un mismo sitio y añadir un poco de alma y de gusto. Así nació Folkbranch».",
+    "en_reviewed": true
+  },
+  "«Только потеряв родных, я понял, сколько историй, шуток и воспоминаний ушло вместе с ними. Мне захотелось собрать то, что ещё можно, и сохранить это наследие для детей и их внуков.": {
+    "en": "“Only after losing my relatives did I realise how many stories, jokes and memories had gone with them. I wanted to gather what still could be gathered and keep this legacy for my children and their grandchildren.",
+    "es": "«Solo al perder a mis familiares comprendí cuántas historias, bromas y recuerdos se habían ido con ellos. Quise reunir lo que todavía se podía y conservar este legado para los hijos y sus nietos.",
+    "en_reviewed": true
+  },
+  "Бесплатное семейное древо и архив — Folkbranch": {
+    "en": "Free Self-Hosted Family Tree & Archive — Folkbranch",
+    "es": "Árbol genealógico y archivo familiar gratis — Folkbranch"
+  },
+  "Folkbranch — бесплатная программа для семейного древа и архива. Фото, документы и рассказы родных на своём компьютере или сервере, доступ по ссылке без регистрации.": {
+    "en": "Folkbranch is free, open-source family tree software for your own computer or server. Keep photos, documents and voice stories; relatives view the tree by link.",
+    "es": "Folkbranch es un programa gratuito de árbol genealógico para tu ordenador o servidor. Guarda fotos y documentos; tu familia lo ve con un enlace, sin registrarse."
+  },
+  "Folkbranch начинался как личный семейный архив. Сегодня это проект с открытым кодом. Любой может сообщить об ошибке, предложить перевод или помочь добавить новые возможности.": {
+    "en": "Folkbranch began as a private family archive. Today it is an open-source project. Anyone can report a bug, offer a translation or help add new features.",
+    "es": "Folkbranch empezó como un archivo familiar privado. Hoy es un proyecto de código abierto. Cualquiera puede informar de un error, proponer una traducción o ayudar a añadir funciones.",
+    "en_reviewed": true
+  },
+  "118 МБ": {
+    "en": "118 MB",
+    "es": "118 MB"
+  },
+  "2 с": {
+    "en": "2 s",
+    "es": "2 s"
+  },
+  "29 МБ": {
+    "en": "29 MB",
+    "es": "29 MB"
+  },
+  "30 дней": {
+    "en": "30 days",
+    "es": "30 días"
+  },
+  "57 МБ": {
+    "en": "57 MB",
+    "es": "57 MB"
+  },
+  "Folkbranch занимает мало места и не заставляет ждать, даже когда в древе тысячи родных.": {
+    "en": "Folkbranch takes up little space and stays fast even with thousands of people in your tree.",
+    "es": "Folkbranch ocupa poco espacio y va rápido incluso con miles de personas en el árbol."
+  },
+  "Folkbranch — бесплатная программа с открытым кодом для семейного древа и генограммы. Замена MyHeritage без подписки: фото и рассказы родных хранятся у вас.": {
+    "en": "Folkbranch is free, open-source family tree and genogram software. An alternative to MyHeritage without a subscription. You keep your family photos and stories.",
+    "es": "Árboles genealógicos y genogramas con Folkbranch, gratis y de código abierto. Alternativa a MyHeritage sin suscripción. Tú guardas las fotos y los relatos."
+  },
+  "ZIP с древом и фото": {
+    "en": "ZIP with tree and photos",
+    "es": "ZIP con el árbol y las fotos"
+  },
+  "«Только потеряв родных, я понял, сколько историй, шуток и воспоминаний ушло вместе с ними. Мне захотелось собрать то, что ещё можно, и сохранить это наследие для детей и внуков.": {
+    "en": "“Only when I lost people I loved did I realise how many stories, jokes and memories went with them. I wanted to gather what I still could and pass it on to our children and grandchildren.",
+    "es": "«Al perder a seres queridos me di cuenta de cuántas historias, bromas y recuerdos se fueron con ellos. Quise reunir lo que aún podía y conservarlo para nuestros hijos y nietos."
+  },
+  "Автор —": {
+    "en": "by",
+    "es": "Por"
+  },
+  "Автор — Daniel Arkhipov": {
+    "en": "by Daniel Arkhipov",
+    "es": "Por Daniel Arkhipov"
+  },
+  "Анализ не заявлен": {
+    "en": "No analysis listed",
+    "es": "No se menciona el análisis"
+  },
+  "Бережём ваш архив": {
+    "en": "Protecting your archive",
+    "es": "Cuidamos de tu archivo"
+  },
+  "Бесплатная программа, запускает модели на вашем компьютере.": {
+    "en": "A free app that runs models on your computer.",
+    "es": "Programa gratuito para usar modelos en tu ordenador."
+  },
+  "Близкие": {
+    "en": "Close bond",
+    "es": "Vínculo estrecho"
+  },
+  "Большая семья открывается быстро": {
+    "en": "Even large trees open quickly",
+    "es": "Incluso los árboles grandes se abren rápido"
+  },
+  "Быстрая основа": {
+    "en": "Faster calculations",
+    "es": "Cálculos más rápidos"
+  },
+  "Веер предков на экране. Схема и карточка в PDF, схема как картинка": {
+    "en": "Fan chart on screen. Save the tree and individual profiles as PDFs, or the tree as an image",
+    "es": "Abanico de antepasados en pantalla. Árbol y fichas en PDF, árbol en imagen"
+  },
+  "Ветка человека": {
+    "en": "One person’s branch",
+    "es": "Rama de una persona"
+  },
+  "Всё дерево": {
+    "en": "Whole tree",
+    "es": "Árbol completo"
+  },
+  "Генограмма: значки и линии отношений": {
+    "en": "Genogram: markers and relationship lines",
+    "es": "Genograma: marcadores y líneas de relación"
+  },
+  "Данные нельзя передавать ИИ": {
+    "en": "I can’t share data with AI",
+    "es": "No puedo compartir datos con la IA"
+  },
+  "Двигается плавно": {
+    "en": "Smooth scrolling",
+    "es": "Desplazamiento fluido"
+  },
+  "Деликатные значки и линии по умолчанию скрыты от читателей и гостей. Редактор может изменить видимость отдельной связи.": {
+    "en": "Sensitive symbols and lines are hidden from readers and guests by default. Editors can change who sees a particular relationship.",
+    "es": "Por defecto, los lectores e invitados no ven los símbolos ni las líneas de carácter delicado. Los editores pueden elegir quién ve cada relación."
+  },
+  "Для телефона и планшета": {
+    "en": "Phones and tablets",
+    "es": "Móviles y tabletas"
+  },
+  "Древо откроется в браузере без интернета. Карточки живых родственников скрыты. В файл входят до восьми фотографий на человека. Аудиозаписей и генограммы в нём нет.": {
+    "en": "Open the tree in a browser without an internet connection. Profiles of living relatives are hidden. The file includes up to eight photos per person, but no audio or genogram.",
+    "es": "Abre el árbol en el navegador sin conexión. Las fichas de familiares vivos quedan ocultas. El archivo incluye hasta ocho fotos por persona, sin grabaciones ni genograma."
+  },
+  "Иван?": {
+    "en": "Ivan?",
+    "es": "¿Iván?"
+  },
+  "Как читать генограмму →": {
+    "en": "How to read a genogram →",
+    "es": "Cómo leer un genograma →"
+  },
+  "Картинка": {
+    "en": "Image",
+    "es": "Imagen"
+  },
+  "Китайский сервис с низкими ценами.": {
+    "en": "A low-cost service based in China.",
+    "es": "Servicio chino de bajo coste."
+  },
+  "Красивый лист с фотографиями и именами: для стены, для семейного праздника или в подарок бабушке. Не хотите печатать — отправьте картинку родным в чат. Можно взять всё древо или одну ветку и выбрать размер бумаги.": {
+    "en": "Make a print with names and photos to hang on the wall, bring to a reunion or give to Grandma. You can also send the image to your family chat. Choose the whole tree or a single branch and pick a paper size.",
+    "es": "Prepara una lámina con fotos y nombres para colgar en casa, llevar a una reunión familiar o regalar a tu abuela. También puedes enviar la imagen al chat familiar. Elige el árbol entero o una rama y el tamaño del papel."
+  },
+  "Легенда": {
+    "en": "Legend",
+    "es": "Leyenda"
+  },
+  "Листайте и приближайте древо пальцем или мышью. Оно не дёргается, даже когда родных очень много.": {
+    "en": "Pan and zoom with your fingers or mouse. The tree moves smoothly even with thousands of relatives.",
+    "es": "Desplázate por el árbol y amplíalo con los dedos o el ratón. Se mueve con fluidez por muy grande que sea la familia."
+  },
+  "Лица на фотографиях Folkbranch распознаёт сам. Для расшифровки голоса подходят:": {
+    "en": "Folkbranch recognises faces in photos on its own. For transcription, you can use",
+    "es": "Folkbranch reconoce las caras en las fotos por sí solo. Para transcribir grabaciones puedes usar"
+  },
+  "Модели ChatGPT.": {
+    "en": "ChatGPT models.",
+    "es": "Modelos de ChatGPT."
+  },
+  "Модели Claude.": {
+    "en": "Claude models.",
+    "es": "Modelos de Claude."
+  },
+  "Модели GigaChat, оплата в рублях.": {
+    "en": "GigaChat models, billed in roubles.",
+    "es": "Modelos de GigaChat, pago en rublos."
+  },
+  "Модель работает на вашем компьютере или сервере: имена, фото и записи никуда не уходят, и за запросы платить не нужно. Скорость и качество зависят от мощности компьютера. Установите одну из программ, скачайте в ней модель и укажите её адрес в настройках Folkbranch.": {
+    "en": "The model runs on your computer or server. Names, photos and recordings stay there, and there’s no charge per request. Speed and quality depend on your hardware. Install one of these apps, download a model in it and enter its address in Folkbranch settings.",
+    "es": "El modelo funciona en tu ordenador o servidor. Los nombres, las fotos y las grabaciones se quedan allí y no pagas por consulta. La velocidad y la calidad dependen del equipo. Instala uno de estos programas, descarga un modelo desde él e indica su dirección en los ajustes de Folkbranch."
+  },
+  "Можно указать и свой совместимый с OpenAI адрес.": {
+    "en": "You can also enter your own OpenAI-compatible endpoint.",
+    "es": "También puedes indicar tu propia URL compatible con OpenAI."
+  },
+  "Мы старались, чтобы Folkbranch был лёгким и для простого или старого телефона: он не загружает лишнего и бережёт мобильный интернет.": {
+    "en": "We designed Folkbranch to work well even on older or basic phones. It downloads only what it needs to save mobile data.",
+    "es": "Pensamos también en los móviles sencillos o antiguos. Folkbranch descarga solo lo necesario para ahorrar datos móviles."
+  },
+  "Напечатайте древо и повесьте в рамку": {
+    "en": "Print and frame your family tree",
+    "es": "Imprime y enmarca tu árbol"
+  },
+  "Начать запись": {
+    "en": "Start recording",
+    "es": "Empezar a grabar"
+  },
+  "Не задан": {
+    "en": "Not set",
+    "es": "Sin definir"
+  },
+  "Не нужно ждать, пока загрузится вся родня: древо появляется сразу, и его можно смотреть.": {
+    "en": "Start exploring straight away. The tree appears before everyone has finished loading.",
+    "es": "Puedes explorar el árbol desde el primer momento, sin esperar a que se carguen todas las fichas."
+  },
+  "Один из самых тяжёлых расчётов для древа мы переписали на быстром языке Rust.": {
+    "en": "We rewrote one of the most demanding tree calculations in Rust to make it faster.",
+    "es": "Reescribimos en Rust uno de los cálculos más complejos del árbol para acelerarlo."
+  },
+  "Один ключ для многих моделей. Самый простой способ начать.": {
+    "en": "One key for many models. The easiest way to get started.",
+    "es": "Una clave para muchos modelos. La forma más fácil de empezar."
+  },
+  "Один лист": {
+    "en": "Single sheet",
+    "es": "Una hoja"
+  },
+  "Отдалённые": {
+    "en": "Distant",
+    "es": "Distantes"
+  },
+  "Открытая часть сайта без карточек живых людей": {
+    "en": "Public pages exclude profiles of living people",
+    "es": "La parte pública excluye las fichas de personas vivas"
+  },
+  "Открыты карточки умерших": {
+    "en": "Profiles of deceased people are public",
+    "es": "Fichas públicas de personas fallecidas"
+  },
+  "Отправьте эту ссылку человеку": {
+    "en": "Send this link to the person",
+    "es": "Envía este enlace a la persona"
+  },
+  "Официально не заявлен": {
+    "en": "No official information",
+    "es": "Sin información oficial"
+  },
+  "Пароль (необязательно)": {
+    "en": "Password (optional)",
+    "es": "Contraseña (opcional)"
+  },
+  "Партнёрство, общее дело": {
+    "en": "Partnership, shared business",
+    "es": "Sociedad, negocio compartido"
+  },
+  "Перед выпуском новой версии мы автоматически проверяем даты, родственные связи, перенос из других программ и права доступа.": {
+    "en": "Before each release, automated tests check dates, family ties, imports from other apps and access permissions.",
+    "es": "Antes de cada versión comprobamos automáticamente las fechas, los parentescos, la importación desde otros programas y los permisos de acceso."
+  },
+  "Печать и картинка": {
+    "en": "Print or picture",
+    "es": "Impresión e imagen"
+  },
+  "Подтвердить, что это Иван": {
+    "en": "Confirm this is Ivan",
+    "es": "Confirmar que es Iván"
+  },
+  "Подходит, если нет мощного компьютера. Получите ключ у провайдера и вставьте его в настройках Folkbranch. Провайдер получит данные запроса и может взимать плату по своему тарифу. Нажмите на сервис, чтобы получить ключ.": {
+    "en": "A good option if your computer isn’t powerful enough. Get a key from the provider and enter it in Folkbranch settings. The provider receives the data in your request and may charge you. Select a service to get a key.",
+    "es": "Si tu equipo tiene poca potencia, pide una clave al proveedor e introdúcela en los ajustes de Folkbranch. El proveedor recibirá los datos de la consulta y podrá cobrarte según su tarifa. Elige un servicio para obtener la clave."
+  },
+  "Превращает записи родных в текст прямо на компьютере.": {
+    "en": "Transcribes family recordings on your computer.",
+    "es": "Transcribe las grabaciones familiares en tu ordenador."
+  },
+  "Прослушайте ответ и нажмите «Принять». Рассказ появится в карточке прабабушки. При желании расшифруйте рассказ в текст.": {
+    "en": "Listen to the reply and choose Accept. The story will appear on your great-grandmother’s profile. You can transcribe it too.",
+    "es": "Escucha la respuesta y pulsa «Aceptar». El relato aparecerá en la ficha de tu bisabuela. También puedes transcribirlo."
+  },
+  "Размеры указаны для Mac, на Linux и Windows загрузка больше. Время измерено на MacBook, у вас может быть иначе.": {
+    "en": "Sizes are for Mac. Downloads are larger on Linux and Windows. We timed it on a MacBook. Your results may vary.",
+    "es": "Los tamaños corresponden a Mac. En Linux y Windows la descarga es mayor. Medimos el tiempo en un MacBook. En tu equipo puede variar."
+  },
+  "Разрешение": {
+    "en": "Resolution",
+    "es": "Resolución"
+  },
+  "Разрешить до конца разговора": {
+    "en": "Allow and stop asking",
+    "es": "Permitir en esta conversación"
+  },
+  "Разрыв": {
+    "en": "Cut-off",
+    "es": "Ruptura"
+  },
+  "Распознаёт русскую речь на компьютере.": {
+    "en": "Recognises Russian speech on your computer.",
+    "es": "Reconoce el habla en ruso en tu ordenador."
+  },
+  "Родных легко найти глазами": {
+    "en": "Easy to find your relatives",
+    "es": "Encuentra a tus familiares de un vistazo"
+  },
+  "Родословная и веер": {
+    "en": "Pedigree and fan chart",
+    "es": "Ascendencia y abanico"
+  },
+  "Российский сервис, оплата в рублях.": {
+    "en": "A Russian service billed in roubles.",
+    "es": "Servicio ruso, pago en rublos."
+  },
+  "Семейное древо и генограмма, бесплатно, с открытым кодом — Folkbranch": {
+    "en": "Free, open-source family tree and genogram software — Folkbranch",
+    "es": "Árbol genealógico y genograma gratis y de código abierto — Folkbranch"
+  },
+  "Семья.xlsx · 6 фото": {
+    "en": "Family.xlsx · 6 photos",
+    "es": "Familia.xlsx · 6 fotos"
+  },
+  "Скачать картинку": {
+    "en": "Download the picture",
+    "es": "Descargar la imagen"
+  },
+  "Склейка": {
+    "en": "Tiled",
+    "es": "Mosaico"
+  },
+  "Скорость 1×": {
+    "en": "Speed 1×",
+    "es": "Velocidad 1×"
+  },
+  "Снизу ⌄": {
+    "en": "Bottom ⌄",
+    "es": "Abajo ⌄"
+  },
+  "Сравнение Folkbranch с аналогами": {
+    "en": "How Folkbranch compares",
+    "es": "Comparativa de Folkbranch con otras opciones"
+  },
+  "Сравниваем веб-версии по открытой документации сервисов, на 23 декабря 2026 года.": {
+    "en": "We compared the web versions using each service’s public documentation as of 23 December 2026.",
+    "es": "Comparamos las versiones web según la documentación pública de cada servicio a 23 de diciembre de 2026."
+  },
+  "Срок": {
+    "en": "Lasts",
+    "es": "Duración"
+  },
+  "Супруги стоят рядом, а линии пересекаются как можно реже. Расставлять людей вручную не нужно.": {
+    "en": "Partners appear side by side, with as few crossing lines as possible. No need to arrange people by hand.",
+    "es": "Las parejas aparecen juntas y las líneas se cruzan lo menos posible. No tienes que colocar a nadie a mano."
+  },
+  "Схемы и платные отчёты": {
+    "en": "Charts and paid reports",
+    "es": "Gráficos e informes de pago"
+  },
+  "Тест и совпадения": {
+    "en": "Test and matches",
+    "es": "Prueba y coincidencias"
+  },
+  "То же с удобным окном: выбрали модель и включили.": {
+    "en": "With a graphical interface, just pick a model and start it.",
+    "es": "Con interfaz gráfica. Elige un modelo y actívalo."
+  },
+  "Только сторонние тесты": {
+    "en": "Third-party tests only",
+    "es": "Solo pruebas de terceros"
+  },
+  "Уже есть запись": {
+    "en": "I already have a recording",
+    "es": "Ya tengo una grabación"
+  },
+  "Уход": {
+    "en": "Physical care",
+    "es": "Cuidado físico"
+  },
+  "Фото скачиваются отдельно": {
+    "en": "Download photos separately",
+    "es": "Las fotos se descargan aparte"
+  },
+  "Четыре вида схем": {
+    "en": "Four chart types",
+    "es": "Cuatro tipos de gráficos"
+  },
+  "Читает и сохраняет GEDCOM 5.5.1 и 7.0 без фото": {
+    "en": "Reads and writes GEDCOM 5.5.1 and 7.0 without photos",
+    "es": "Lee y guarda GEDCOM 5.5.1 y 7.0 sin fotos"
+  },
+  "загрузка на Mac вместе с Node.js": {
+    "en": "Mac download including Node.js",
+    "es": "de descarga en Mac con Node.js incluido"
+  },
+  "загрузка на Mac, если Node.js уже есть": {
+    "en": "Mac download if you already have Node.js",
+    "es": "de descarga en Mac si ya tienes Node.js"
+  },
+  "и уже можно листать древо из 5000 человек": {
+    "en": "until you can explore a tree of 5,000 people",
+    "es": "para empezar a explorar un árbol de 5000 personas"
+  },
+  "места на диске": {
+    "en": "of disk space",
+    "es": "de espacio en disco"
   }
 }

@@ -7,7 +7,7 @@
 
 # Folkbranch: albero genealogico gratuito, da installare sul proprio server
 
-*Questa è una traduzione del README inglese; se i due testi differiscono, fa fede quello inglese.*
+Le fonti ufficiali sono [github.com/danarkhipov/folkbranch](https://github.com/danarkhipov/folkbranch) e [folkbranch.com](https://folkbranch.com/). I repository omonimi di altri account sono copie. Controlla il tag in [Releases](https://github.com/danarkhipov/folkbranch/releases) e confronta il valore SHA-256 dell’archivio con il file `.sha256` allegato.
 
 **Costruisci il tuo albero genealogico, tieni insieme le vecchie foto e conserva i racconti a voce dei parenti, in un archivio privato che la tua famiglia controlla.**
 
@@ -59,12 +59,12 @@ L'installazione nativa sul server richiede systemd e le porte 80 e 443 raggiungi
 Incolla questa riga nel tuo agente:
 
 ```text
-Install Folkbranch for me by following https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
+Installa Folkbranch https://github.com/danarkhipov/folkbranch/blob/main/skills/folkbranch/SKILL.md
 ```
 
 Legge la guida di installazione aperta in questo repository, ti chiede se installare su questo computer o su un server, installa, apre l'archivio e si collega da solo. Si ferma prima di qualsiasi passaggio che richieda la tua password o del denaro.
 
-In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Install Folkbranch"*:
+In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Installa Folkbranch"*:
 
 ```text
 /plugin marketplace add danarkhipov/folkbranch
@@ -72,7 +72,7 @@ In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Install Folk
 ```
 
 <details>
-<summary>Altri modi: npx, Docker, Windows, Railway e altri hosting</summary>
+<summary>Altri modi: Docker, Windows, Railway e altri hosting</summary>
 
 - Con Docker su un server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` avvia l'immagine con HTTPS automatico.
 - Windows: a ogni versione vengono creati un archivio e un programma di installazione, `install.ps1`, che vengono avviati su un server di build Windows, ma nessuno li ha ancora provati su un vero computer Windows. Con Docker si va sul sicuro.
@@ -80,7 +80,7 @@ In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Install Folk
 
 </details>
 
-Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTING.md). Gira con circa 70 MB di memoria.
+Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTING.md).
 
 ![Albero genealogico, biografia, simboli e linea di relazione nel genogramma, mappa con cronologia e anteprima di stampa](docs/images/demo.webp)
 
@@ -100,10 +100,23 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - **Le persone in vita restano private.** Lettori, ospiti e agenti in sola lettura non vedono mai i parenti in vita, né chiunque o qualunque racconto tu scelga di tenere riservato. Lo garantisce il server, non la pagina.
 - **Segna ciò che una famiglia si porta dietro, come in un genogramma.** Marcatori sulle persone e linee per come due persone vanno d'accordo, con regole di privacy proprie e un'unica legenda che li spiega.
 - **Scrivi una pagina insieme.** Due o più persone possono scrivere nella stessa pagina e vedersi i cursori a vicenda, e nulla di ciò che è stato scritto va perso se la rete cade.
-- **Rivedi la cronologia.** Sfoglia le modifiche e annulla quelle che lo permettono. Le date discordanti mantengono le loro fonti affiancate.
+- Apri **Cronologia delle modifiche** nella scheda per vedere chi ha cambiato una data. Se compare **Annulla**, puoi ripristinare il dato precedente. Ogni versione conserva la sua fonte.
 
 <a id="features"></a>
 ## Funzioni
+
+- **Albero genealogico.** Scegli una persona per vedere i rapporti di parentela. Mostra solo gli antenati o i discendenti, apri il ventaglio o segui il percorso tra due persone. Salva la vista per ritrovarla.
+- **Stampa.** Salva l’albero come immagine o PDF. Dopo aver caricato gli strumenti di stampa puoi farlo anche senza connessione.
+- **Date e luoghi.** Aggiungi compleanni e anniversari al calendario del telefono. Segui sulla mappa una persona o più generazioni anno per anno. Cercando Caricyn trovi Volgograd.
+- **Genogramma.** Accanto ai ritratti puoi inserire simboli e tracciare linee per indicare legami stretti o conflitti. La legenda spiega l’albero e la mappa. I lettori non vedono i segni privati.
+- **Biografia.** Dedica pagine allo studio, al lavoro e alla famiglia. Inserisci foto e usa `@` per collegare parenti e pagine. Le modifiche si sincronizzano quando torna la connessione.
+- **Eventi e fonti.** Annota i testimoni di nozze o i padrini e le madrine. Conserva le date discordanti con le rispettive fonti. Stampa la scheda o salvala in PDF.
+- **Il tuo archivio.** I dati e le foto restano con te. Il server copia il database ogni giorno. Nelle impostazioni puoi scaricare una copia completa con le foto. Solo con il consenso del proprietario viene inviato un [riepilogo giornaliero dell’uso](docs/PRIVACY.md), senza nomi, luoghi o contenuti dell’archivio.
+- **Importazione ed esportazione.** Controlla i dati di [Gramps o webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON o testo semplice prima di importarli. Unisci i dati alle schede esistenti o sostituisci l’albero. Esporta in GEDCOM 5.5.1.
+- **Su questo dispositivo, se vuoi.** I volti nelle foto vengono trovati e riconosciuti a partire da quelli che hai già taggato. Un nome compare solo quando lo confermi. Il parlato diventa testo per i racconti e per parlare con l'assistente, con GigaAM per il russo o con Whisper. Il proprietario può collegare un servizio vocale perché gli editor possano scegliere di dettare con esso. L'audio viene inviato al fornitore selezionato, di cui valgono le politiche di conservazione dei dati. Il riconoscimento dei volti e la trascrizione possono funzionare in locale. Se un editor sceglie un servizio cloud configurato, le foto o l'audio vengono inviati a quel fornitore. Vedi [IA e formati](docs/AI_AND_FORMATS.md).
+
+<details>
+<summary>Tutte le funzioni</summary>
 
 **L'albero**
 - Tutte le generazioni su un solo schermo, con ogni parente indicato a partire dalla persona che apri.
@@ -143,7 +156,7 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - Funziona nel browser di un telefono o di un computer. L'interfaccia è disponibile in inglese, spagnolo, catalano e russo, con portoghese brasiliano, francese, tedesco, italiano, ucraino e polacco in versione beta. Nelle lingue beta, per ora le etichette di parentela compaiono in inglese. [Aiuta a rivedere una traduzione](docs/TRANSLATING.md). Una breve guida presenta l'app alla prima visita.
 
 **I tuoi dati restano tuoi**
-- Un solo file SQLite e una cartella di foto sul tuo server. Nessuna telemetria, e chiuso ai motori di ricerca. L'unica chiamata che il server fa da solo chiede a GitHub se esiste una versione più recente, al massimo due volte al giorno e senza nulla sul tuo archivio; `FOLKBRANCH_UPDATE_CHECK=off` la ferma.
+- Un solo file SQLite e una cartella di foto sul tuo server. Nessuna telemetria a meno che tu non la scelga, e chiuso ai motori di ricerca. L'unica chiamata che il server fa da solo chiede a GitHub se esiste una versione più recente, al massimo due volte al giorno e senza nulla sul tuo archivio; `FOLKBRANCH_UPDATE_CHECK=off` la ferma.
 - Importa GEDCOM 5.5.1 e 7.0, file Gramps (.gramps e Gramps XML), Excel, CSV, JSON e testo semplice: aggiungi alla famiglia, unisci alle persone già presenti o sostituisci tutto, e porta le foto insieme al file. Esporta GEDCOM o una copia completa dell'archivio. [Passare da Gramps o webtrees](docs/MOVING.md) è verificato su file del loro tipo.
 - Il server copia il database ogni giorno da solo, e le impostazioni indicano quando l'ha fatto l'ultima volta.
 - Porta una ricerca dalla [skill sulla parentela nell'ex URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): ciò che è stato dimostrato va sul grafico, il resto rimane una nota.
@@ -155,6 +168,8 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - Il riconoscimento dei volti e la trascrizione possono funzionare in locale. Se un editor sceglie un servizio cloud configurato, le foto o l'audio vengono inviati a quel fornitore. Vedi [IA e formati](docs/AI_AND_FORMATS.md).
 
 ![L'intero grafico della famiglia su un solo schermo, con i marcatori del genogramma accanto ai ritratti, le linee di relazione tra le persone e la legenda aperta](docs/images/chart-en.png)
+
+</details>
 
 <a id="how-it-compares"></a>
 ## Confronto
@@ -249,7 +264,7 @@ Sì, se il servizio esporta in GEDCOM. Folkbranch mostra cosa contiene il file p
 Possono accedere le persone che inviti. Anche un link di sola visualizzazione valido dà accesso ai contenuti che quel link consente, foto comprese. Il sito è chiuso ai motori di ricerca, e i lettori non vedono i parenti in vita.
 
 **Qualcosa esce dal mio server?**
-Il server controlla su GitHub se ci sono nuove versioni, a meno che sia impostato `FOLKBRANCH_UPDATE_CHECK=off`. Collegare un fornitore di IA gli invia ciò che l'assistente legge. Quando è selezionata, la trascrizione vocale in cloud invia l'audio al suo fornitore, e il riconoscimento dei volti in cloud invia la foto e i volti taggati. Un modello locale viene scaricato nel browser su richiesta. La mappa della famiglia è inclusa nell'app. La schermata Luoghi può caricare una mappa da OpenStreetMap, che vede l'area mostrata sullo schermo.
+Il server controlla su GitHub se ci sono nuove versioni, a meno che sia impostato `FOLKBRANCH_UPDATE_CHECK=off`. Solo con il consenso del proprietario viene inviato un [riepilogo giornaliero dell’uso](docs/PRIVACY.md), senza nomi, luoghi o contenuti dell’archivio. Collegare un fornitore di IA gli invia ciò che l'assistente legge. Quando è selezionata, la trascrizione vocale in cloud invia l'audio al suo fornitore, e il riconoscimento dei volti in cloud invia la foto e i volti taggati. Un modello locale viene scaricato nel browser su richiesta. La mappa della famiglia è inclusa nell'app. La schermata Luoghi può caricare una mappa da OpenStreetMap, che vede l'area mostrata sullo schermo.
 
 **Cosa serve per farlo girare?**
 Un computer Mac o Linux, oppure un server Linux supportato con systemd e 512 MB di memoria. L'app è rimasta intorno ai 130 MB in una prova con una famiglia di 1.000 persone e 20 visitatori contemporanei.
@@ -276,8 +291,16 @@ Il server copia il database da solo ogni giorno e conserva le ultime sette copie
 pnpm install && pnpm dev
 ```
 
-L'app si apre su http://localhost:3417 con i dati in `./data`. `main` è ciò che viene rilasciato, e il lavoro va su `develop`. Vedi [CONTRIBUTING.md](CONTRIBUTING.md). Hai trovato una vulnerabilità? Vedi [SECURITY.md](SECURITY.md).
+L'app si apre su http://localhost:3417 con i dati in `./data`. `main` è ciò che viene rilasciato, e il lavoro va su `develop`. Vedi [CONTRIBUTING.md](CONTRIBUTING.md). Hai trovato una vulnerabilità? Vedi [SECURITY.md](SECURITY.md). [Rilasci](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## Come citare Folkbranch
+
+Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Versione ufficiale](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+
+Per i programmi di gestione bibliografica usa [CITATION.cff](CITATION.cff). Per altre versioni indica il tag e la data di pubblicazione.
 
 ## Licenza
+
+Consulta [NOTICE](NOTICE) per le condizioni aggiuntive della sezione 7 della AGPL e [TRADEMARKS.md](TRADEMARKS.md) per la scelta del nome dei progetti derivati.
 
 [AGPL-3.0](LICENSE). I nomi di aziende e prodotti e i loghi nell'app appartengono ai rispettivi proprietari e indicano soltanto a quale servizio ci si riferisce.

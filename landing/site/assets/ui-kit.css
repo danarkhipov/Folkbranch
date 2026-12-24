@@ -101,6 +101,8 @@ header :focus-visible,footer :focus-visible,.fb-dark :focus-visible,.canvas .act
 
 /* Shared site signature */
 footer .fb-credits{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;width:100%;border-top:1px solid #655546;padding-top:12px;margin-top:12px}
+footer .fb-credits .footer-languages{display:flex;justify-content:center}
+footer .fb-credits .footer-languages a{justify-content:center;min-width:44px;font-size:14px}
 footer .fb-credits a{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin:0;padding:0}
 
 .canvas footer .guides a{justify-content:flex-start;text-align:left}
@@ -159,7 +161,6 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
    Safari keeps a media element content-box, so the width says it. */
 .canvas .chatBar strong{white-space:nowrap}
 @media(min-width:768px){.canvas .chatBar{gap:9px}}
-.canvas audio#listen{box-sizing:content-box;width:calc(100% - 24px);max-width:446px;min-width:0}
 /* Three figures side by side on a tablet: the number goes under its word, not beside it. */
 @container view (min-width:810px) and (max-width:930px){
  .canvas .tech .numbers div{grid-template-columns:24px minmax(0,1fr)}
@@ -173,3 +174,489 @@ footer nav,.canvas footer .guides{grid-template-columns:repeat(2,minmax(max-cont
 }
 @media(max-width:430px){.doc .more a{font-size:14px;padding-inline:6px;gap:4px}}
 @media(max-width:359px){.canvas a.guideLink{font-size:14px;padding-inline:8px;gap:6px}}
+
+/* Quiet exits from the longer examples. */
+.canvas .next-actions a{
+ display:inline-flex;align-items:center;gap:8px;min-height:var(--fb-hit);border:1px solid var(--fb-edge);
+ padding:8px 16px;border-radius:var(--fb-control);font:500 15px/1.35 var(--fb-sans);text-decoration:none;color:var(--fb-light)
+}
+.canvas .next-actions a:hover{background:var(--fb-raised)}
+.canvas .next-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px auto 0;grid-column:1/-1}
+.canvas :is(.m5,.m6,.m9) .next-actions a{color:var(--fb-clay);border-color:#af937e}
+.canvas :is(.m5,.m6,.m9) .next-actions a:hover{background:var(--fb-leaf)}
+.canvas .next-actions a+a{border-color:transparent}
+.canvas .next-actions svg{width:18px;height:18px;flex:none}
+.canvas #models>.next-actions{padding-bottom:var(--fb-xl);margin-top:0}
+.canvas .m10 .copyBox .copy{color:var(--fb-light);background:transparent;border:1px solid var(--fb-edge);width:auto}
+.canvas .m10 .copyBox .copy:hover{background:var(--fb-raised)}
+.canvas #promptText{overflow-wrap:anywhere}
+@container view (max-width:760px){
+ .canvas .module.m10>.col{align-items:stretch;text-align:left;justify-items:start}
+ .canvas .m10 .copyBox{align-items:start}
+ .canvas .m10 h2,.canvas .m10 h3,.canvas .m10 p{text-align:left;margin-inline:0}
+}
+
+.canvas .fcw table :is(th,td){hyphens:none;word-break:normal;overflow-wrap:normal}
+.canvas .fcw .against{display:none}
+.canvas .fcw table [data-result=other]:before{content:"✓ ";font-weight:700}
+.canvas .fcw table thead{background:var(--fb-paper)}
+.canvas .fcw .scroll{isolation:isolate;position:relative;overflow:clip}
+@container view (min-width:1150px){
+ .canvas .fcw table td[data-wins]:not([data-wins=""]){background:var(--fb-good);color:var(--fb-success);font-weight:550}
+ .canvas .fcw table td[data-wins]:not([data-wins=""]):before{content:"✓ ";font-weight:700}
+ .canvas .fcw table small.against{display:block;color:inherit;font-size:12px}
+ .canvas .fcw table :is(th,td){padding-inline:9px}
+ .canvas .fcw .brandRow{white-space:normal;flex-wrap:wrap}
+}
+@container view (max-width:1149px){
+ .canvas .fcw:has(input[value="1"]:checked) [data-wins~="1"]:before,
+ .canvas .fcw:has(input[value="2"]:checked) [data-wins~="2"]:before,
+ .canvas .fcw:has(input[value="3"]:checked) [data-wins~="3"]:before,
+ .canvas .fcw:has(input[value="4"]:checked) [data-wins~="4"]:before,
+ .canvas .fcw:has(input[value="5"]:checked) [data-wins~="5"]:before{content:"✓ ";font-weight:700}
+}
+@container view (max-width:530px){
+ .canvas .fcw table{table-layout:auto}
+ .canvas .fcw table :is(th,td){padding:8px 4px}
+ .canvas .fcw table th.p{width:29%}
+}
+
+
+/* Installation: one way at a time. */
+.canvas .itabs{width:100%;max-width:880px;margin:20px auto;text-align:left}
+.canvas .itab-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.canvas .itab-list[hidden]{display:none}
+.canvas .itab-list button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:80px;padding:12px 6px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);background:transparent;color:var(--fb-cream);font:500 15px/1.25 var(--fb-sans);text-align:center;cursor:pointer}
+.canvas .itab-list button:hover{background:var(--fb-raised)}
+.canvas .itab-list button[aria-selected=true]{background:var(--fb-honey);border-color:var(--fb-honey);color:var(--fb-night)}
+.canvas .itab-i{width:24px;height:24px;flex:none}
+.canvas .itab-panel{display:flex;flex-direction:column;align-items:start;margin-top:12px;padding:24px 28px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);background:var(--fb-panel)}
+.canvas .itab-panel[hidden]{display:none}
+.canvas .itabs .itab-panel h3{margin:0 0 10px;text-align:left}
+.canvas .itabs .itab-panel p{margin:0 0 16px;text-align:left;font:400 16px/1.55 var(--fb-sans)}
+.canvas .itab-panel .command-line{box-sizing:border-box;width:100%;margin:0 0 16px}
+.canvas .itab-panel .command-line code,.canvas .itabs .itab-panel .command-line #c-mac{white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:break-word;overflow:visible!important;flex:1;min-width:0;max-width:100%}
+.canvas .itab-panel>a{display:inline-flex;align-items:center;gap:10px;min-height:var(--fb-hit);border:1px solid var(--fb-edge);padding:8px 16px;border-radius:var(--fb-control);font:500 15px/1.35 var(--fb-sans);color:var(--fb-light);text-decoration:none}
+.canvas .itab-panel>a:hover{background:var(--fb-raised)}
+.canvas .itab-panel>a svg{width:24px;height:24px}
+.canvas .itabs .itab-panel .copyBox{justify-content:start;text-align:left}
+@container view (max-width:600px){
+ .canvas .itab-list{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .canvas .itab-list button{grid-column:span 2;min-height:74px;font-size:14px}
+ .canvas .itab-list button:nth-child(n+4){grid-column:span 3}
+ .canvas .itab-panel{padding:18px 16px}
+ .canvas .itab-panel .command-line{flex-direction:column;align-items:stretch}
+}
+
+/* Connecting AI: the same tabs, three ways. */
+.canvas #models .ai-title{text-align:left;scroll-margin-top:80px}
+.canvas #models .ai-tabs{max-width:none;margin:16px 0 0}
+.canvas .ai-tabs .itab-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.canvas .ai-tabs .agentChoice{margin:12px 0 0;border:1px solid var(--fb-edge);align-items:stretch}
+.canvas .ai-tabs .agentChoice[hidden]{display:none}
+.canvas .ai-tabs #c-agent{display:block;text-align:left;font:400 14px/1.5 var(--fb-code);color:var(--fb-cream)}
+.canvas .ai-tabs .command-line{box-sizing:border-box;width:100%;margin:0 0 16px}
+.canvas .ai-tabs .command-line code{flex:1;min-width:0;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+@container view (max-width:600px){
+ .canvas .ai-tabs .itab-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .canvas .ai-tabs .itab-list button:nth-child(n){grid-column:auto;font-size:13px}
+ .canvas .ai-tabs .command-line{flex-direction:column;align-items:stretch}
+}
+
+.canvas .itabs .itab-panel[hidden],.canvas #models .itabs .itab-panel[hidden]{display:none!important}
+/* Size: icon, name and figure on one line, centred. */
+.canvas .tech .numbers div{display:flex!important;align-items:center;gap:18px;padding:22px 26px;min-height:104px;box-sizing:border-box}
+.canvas .tech .numbers svg{width:30px!important;height:30px!important;flex:none;padding:11px;box-sizing:content-box;border-radius:50%;background:#f1e3c8}
+.canvas .tech .numbers strong{flex:1;min-width:0;margin:0;font-size:18px!important;line-height:1.3}
+.canvas .tech .numbers b{flex:none;margin:0;line-height:1;white-space:nowrap;font-size:clamp(26px,3.4cqw,34px)!important}
+@container view (max-width:600px){
+ .canvas .tech .numbers div{gap:12px;padding:16px 14px;min-height:88px}
+ .canvas .tech .numbers svg{width:24px!important;height:24px!important;padding:9px}
+ .canvas .tech .numbers strong{font-size:15px!important}
+ .canvas .tech .numbers b{font-size:23px!important}
+}
+/* Three across: stack each card and centre it. */
+@container view (min-width:700px){
+ .canvas .tech .numbers div{flex-direction:column;justify-content:center;gap:14px;min-height:190px;text-align:center}
+ .canvas .tech .numbers strong{flex:0 0 auto;text-align:center}
+ .canvas .tech .numbers b{order:-1}
+ .canvas .tech .numbers svg{order:-2}
+}
+
+
+/* The service picker is its own control above the table, not a row of it. */
+.canvas .fcw .pickHint{margin:18px 0 8px;font:500 15px var(--fb-sans);text-align:center}
+.canvas .fcw fieldset{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;max-width:620px;margin:0 auto 28px!important;padding:8px!important;border:1px solid #d1bea0!important;border-radius:16px;background:#eadfcb;box-sizing:border-box}
+.canvas .fcw label{max-width:none}
+.canvas .fcw label span,.canvas .fcw input:checked+span{flex-direction:column;gap:6px;height:auto;min-height:70px;padding:8px 2px;border:1px solid transparent!important;border-radius:11px!important;background:transparent}
+.canvas .fcw label:hover span{background:#f5ecdd}
+.canvas .fcw input:checked+span{background:#fffdf9!important;border-color:var(--fb-clay)!important;box-shadow:0 3px 10px #0002}
+.canvas .fcw label b{font:500 12px/1.2 var(--fb-sans);color:var(--fb-ink);text-align:center;overflow-wrap:anywhere}
+.canvas .fcw label span img.lg{width:30px;height:30px}
+@container view (max-width:420px){.canvas .fcw fieldset{gap:3px;padding:5px!important}.canvas .fcw label b{font-size:10px}}
+@container view (min-width:1150px){.canvas .fcw fieldset,.canvas .fcw .pickHint{display:none!important}}
+
+/* The dealt fan as before, leaning a little more. */
+#badges:not(.expanded) .badgeTopic:nth-child(1){--angle:-6deg}
+#badges:not(.expanded) .badgeTopic:nth-child(2){--angle:-3deg}
+#badges:not(.expanded) .badgeTopic:nth-child(4){--angle:3deg}
+#badges:not(.expanded) .badgeTopic:nth-child(5){--angle:6deg}
+.canvas .fcw .pickHint{color:var(--fb-ink)!important;opacity:1}
+@container view (max-width:420px){.canvas .fcw label b{font-size:9.5px;overflow-wrap:normal;letter-spacing:-.01em}}
+@container view (max-width:760px){.canvas .badgePanel #badges:not(.expanded){padding-inline:18px;box-sizing:border-box;width:100%}}
+
+/* Sources: one row of small cards, each with its logo. */
+.canvas .sources details{max-width:1400px;width:100%;margin-inline:auto}
+.canvas .sources summary{justify-content:center}
+.canvas .sources .srcRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;text-align:left;padding:4px 0}
+.canvas .sources .srcRow>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:0;padding:6px 14px 6px 10px;min-height:48px;border:1px solid var(--fb-rule);border-radius:var(--fb-group);background:var(--fb-leaf);font-size:13px}
+.canvas .sources .srcRow img{width:28px;height:28px;border-radius:7px;object-fit:contain;background:#fff;padding:3px;box-sizing:border-box;margin-right:4px}
+.canvas .sources .srcRow img.own{background:#251f1a}
+.canvas .sources .srcRow a{display:inline-flex;align-items:center;min-height:36px;margin:0;padding:0}
+.canvas .sources .srcRow a:first-of-type{font-weight:600}
+@container view (max-width:600px){.canvas .sources .srcRow>div{flex:1 1 100%}}
+
+.canvas .tech .numbers.speed{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px}
+.canvas .tech .lazyNote{display:flex;align-items:center;gap:16px;grid-column:1/-1;margin:16px 0 8px;padding:18px 22px;background:var(--fb-leaf);border:1px solid var(--fb-rule);border-radius:var(--fb-group);text-align:left;font:400 16px/1.5 var(--fb-sans)}
+.canvas .tech .lazyNote svg{flex:none;width:30px;height:30px;color:#98522c}
+@container view (max-width:700px){.canvas .tech .numbers.speed{grid-template-columns:minmax(0,1fr)}}
+.canvas .tech .lazyNote{box-sizing:border-box;width:100%;justify-content:center}
+
+/* The map: each person's line in their own colour. */
+.canvas .journey .mapCaption{text-align:center;text-wrap:balance}
+.canvas .atlas .way .trail{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.canvas .atlas .way.moving .trail{stroke-width:4.5;opacity:.95}
+.canvas .atlas .way .from{fill:#fffaf0;stroke:currentColor;stroke-width:3}
+.canvas .atlas.hideRoutes .way{display:none!important}
+.canvas .atlas .traveler i{width:min(4.1cqw,36px);box-shadow:#fff 0 0 0 1px,var(--tone,#875137) 0 0 0 min(.55cqw,4px),#432c1938 0 3px 6px!important}
+.canvas .atlas .traveler.moving{z-index:2}
+.canvas .atlas .wedding circle{fill:#fffaf0;stroke:#a5552f;stroke-width:1.5}
+.canvas .atlas .wedding .ring{fill:none;stroke-width:2}
+
+/* The page tree as in the app: one line per page, an ellipsis, a thin guide under the parent. */
+.canvas .library .paper .pageTree button{position:relative;flex-wrap:nowrap;gap:8px;min-height:36px!important;height:36px;padding:0 8px!important;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden}
+.canvas .library .paper .pageTree button .pt{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.canvas .library .paper .pageTree button+button{padding-inline-start:38px!important}
+.canvas .library .paper .pageTree button+button:before{content:"";position:absolute;left:16px;top:0;bottom:0;width:1px;background:#e0d8c6}
+.canvas .library .paper .pageTree button svg{width:16px;height:16px}
+@media(pointer:coarse){.canvas .library .paper .pageTree button{min-height:44px!important;height:44px}}
+@container view (min-width:601px){.canvas .library .paper{grid-template-columns:minmax(232px,42%) minmax(0,1fr)!important}}
+
+.canvas .atlas .way .trail.old{opacity:.18!important;stroke-width:2.5!important}
+
+/* Quiet paper under every section: fine grain and soft fibres, a shade stronger on the light ones. */
+.canvas :is(.hero,.module,.badgePanel,#models .compact,.fcw,.sources,.fbfaq-shell,footer):before{background:url(/assets/paper-grain.d7d9dcbec6.webp) repeat!important;background-size:384px 384px!important;opacity:.2!important;mix-blend-mode:soft-light!important}
+.canvas :is(.genogram,.m5,.m6,.library,.tech,.fcw,.sources,.m9,.m12,#paper-light):before{opacity:.45!important;mix-blend-mode:multiply!important}
+
+.canvas .itabs .itab-panel .command-line code,.canvas .m10 .itabs .itab-panel .command-line #c-mac{overflow-wrap:break-word!important;word-break:normal!important}
+@container view (max-width:420px){.canvas .itabs .itab-panel .command-line code,.canvas .m10 .itabs .itab-panel .command-line #c-mac{font-size:12px!important}}
+.canvas .tech p.lazyNote{box-sizing:border-box!important;width:100%!important;max-width:100%!important;justify-self:stretch!important}
+
+/* Phone map: the family's region fills the frame, so names and faces can be read. Geometry is unchanged. */
+@container view (max-width:600px){
+ .canvas .journey .atlas{transform:scale(1.15);transform-origin:52% 50%}
+ .canvas .journey .atlas text{font-size:26px}
+ 
+}
+
+/* Exits from a section: one row. The demo is the filled button, installing sits beside it, a guide reads as a link. */
+.canvas .next-actions{flex-wrap:wrap;gap:12px;margin-top:24px}
+.canvas .next-actions a{justify-content:center;min-width:164px}
+.canvas .next-actions a[href*="demo.folkbranch.com"],.canvas :is(.m5,.m6,.m9) .next-actions a[href*="demo.folkbranch.com"]{order:-1;background:var(--fb-clay);border-color:var(--fb-clay)!important;color:var(--fb-leaf)!important;font-weight:600}
+.canvas .next-actions a[href*="demo.folkbranch.com"]:hover{background:var(--fb-clay-hover)!important}
+.canvas :is(.hero,.m4,.module:not(.m5,.m6,.m9)) .next-actions a[href*="demo.folkbranch.com"],.canvas .genogram~.next-actions a[href*="demo.folkbranch.com"],.canvas .badgePanel+.next-actions a[href*="demo.folkbranch.com"]{background:var(--fb-honey);border-color:var(--fb-honey)!important;color:var(--fb-night)!important}
+.canvas .next-actions a.guideLink{order:2;min-width:0;text-decoration:none;color:inherit}
+@container view (max-width:600px){
+ .canvas .next-actions a{flex:1 1 0;min-width:0}
+ .canvas .next-actions a.guideLink{flex:0 0 100%}
+}
+.canvas .next-actions a svg{color:inherit!important;stroke:currentColor!important;fill:none!important;opacity:1!important;display:block}
+@container view (max-width:600px){.canvas .next-actions{box-sizing:border-box;width:100%;padding-inline:16px}}
+
+/* AI tabs: full width inside, provider cards, one steady height, and a clear end of the block. */
+.canvas .ai-tabs{display:grid;grid-template-columns:minmax(0,1fr)}
+.canvas .ai-tabs .itab-panel,.canvas .ai-tabs .agentChoice{grid-area:2/1;margin-top:12px!important}
+.canvas .ai-tabs .itab-list{grid-area:1/1}
+.canvas .ai-tabs .itab-panel[hidden]{display:flex!important;visibility:hidden}
+.canvas .ai-tabs .agentChoice{display:flex!important;flex-direction:column;align-items:stretch;gap:24px;grid-template-columns:none!important;padding:24px 28px!important}
+.canvas .ai-tabs .agentChoice[hidden]{visibility:hidden}
+.canvas .ai-tabs .agentChoice>div{width:100%;max-width:none}
+.canvas .ai-tabs .agentChoice .command-line{flex-direction:column;align-items:stretch}
+.canvas .ai-tabs .agentChoice #c-agent{font-size:14px;line-height:1.6;padding:10px 14px}
+.canvas .ai-tabs .agentChoice .command-line button{align-self:flex-end;padding-inline:22px}
+.canvas .ai-tabs .agentChoice .marks{width:100%!important;max-width:none!important;margin:0!important}
+.canvas .ai-tabs .itab-panel>p{width:100%;max-width:none;margin:0 0 16px!important;font:400 16px/1.6 var(--fb-sans)!important}
+.canvas .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;width:100%;margin-bottom:20px}
+.canvas .pgrid a{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:4px 14px;padding:16px;border:1px solid var(--fb-edge);border-radius:var(--fb-group);color:var(--fb-cream);text-decoration:none;text-align:left}
+.canvas .pgrid a:hover{background:var(--fb-raised);border-color:var(--fb-honey)}
+.canvas .pgrid .plogo,.canvas .pgrid .pmono{grid-row:span 2;width:44px;height:44px;box-sizing:border-box;padding:9px;border-radius:12px;background:#fffaf1;color:#211c18}
+.canvas .pgrid .pmono{display:grid;place-items:center;font:700 17px var(--fb-sans);padding:0}
+.canvas .pgrid strong{font:600 16px/1.3 var(--fb-sans);align-self:end}
+.canvas .pgrid span:not(.pmono){font:400 14px/1.45 var(--fb-sans);color:#d8cbb9}
+.canvas #models{padding-bottom:56px;margin-bottom:0;border-bottom:1px solid var(--fb-edge)}
+.canvas #printChart{padding-top:72px}
+@container view (max-width:600px){.canvas .ai-tabs .agentChoice{padding:18px 16px!important}}
+
+/* Switching a tab must not move what follows: every panel keeps the height of the tallest one. */
+.canvas .itabs:not(.ai-tabs){display:grid;grid-template-columns:minmax(0,1fr)}
+.canvas .itabs:not(.ai-tabs) .itab-list{grid-area:1/1}
+.canvas .itabs:not(.ai-tabs) .itab-panel{grid-area:2/1}
+/* Without the controls script all panels stay visible and need separate rows. */
+.canvas .itabs:has(.itab-list[hidden]) .itab-panel{grid-area:auto}
+.canvas .itabs:not(.ai-tabs) .itab-panel[hidden]{display:flex!important;visibility:hidden}
+.canvas #models .itabs.ai-tabs .itab-panel[hidden]{display:flex!important;visibility:hidden}
+
+/* "Show all" belongs to the cards above it: a quiet text toggle, not a third button. */
+.canvas .badgePanel button.catalog{display:block;margin:20px auto 0;padding:10px 8px;min-height:44px;border:0!important;background:none!important;box-shadow:none;color:var(--fb-light);font:500 15px var(--fb-sans);cursor:pointer}
+.canvas .badgePanel button.catalog:hover{color:var(--fb-honey)}
+/* Room under every row of section exits, so it never touches the next section. */
+.canvas .next-actions{margin-bottom:0!important;padding-bottom:56px}
+.canvas .badgePanel+.next-actions{margin-top:0!important;padding-top:32px;border-top:0}
+@container view (max-width:600px){.canvas .next-actions{padding-bottom:40px}}
+
+/* Compact service picker: a low row of small choices, no frame around the frame. */
+.canvas .fcw fieldset{display:flex!important;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:none;margin:16px auto 20px!important;padding:0!important;border:0!important;background:none!important;border-radius:0}
+.canvas .fcw label{flex:0 0 auto!important;max-width:none}
+.canvas .fcw label span,.canvas .fcw input:checked+span{flex-direction:row!important;gap:7px;min-height:40px!important;height:40px!important;padding:0 12px 0 8px!important;border:1px solid #d1bea0!important;border-radius:10px!important;background:transparent;box-shadow:none!important}
+.canvas .fcw input:checked+span{background:#fffdf9!important;border-color:var(--fb-clay)!important;border-width:1.5px!important}
+.canvas .fcw label span img.lg{width:22px!important;height:22px!important;padding:2px}
+.canvas .fcw label b{font:500 13px/1 var(--fb-sans);white-space:nowrap}
+.canvas .fcw input:focus-visible+span{outline:2px solid var(--fb-ink);outline-offset:2px}
+@container view (max-width:600px){.canvas .fcw fieldset{justify-content:flex-start}.canvas .fcw label b{font-size:12.5px}}
+@container view (max-width:600px){
+ .canvas .fcw fieldset{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .canvas .fcw label{grid-column:span 2}
+ .canvas .fcw label:nth-of-type(n+4){grid-column:span 3}
+ .canvas .fcw label span,.canvas .fcw input:checked+span{justify-content:center;padding:0 4px!important;gap:5px}
+ .canvas .fcw label b{font-size:12px}
+ .canvas .fcw label span img.lg{width:19px!important;height:19px!important}
+}
+@container view (min-width:1150px){.canvas .fcw fieldset{display:none!important}}
+
+/* Size and speed: four big facts, then what makes it so. */
+.canvas .tech .numbers.facts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.canvas .tech .numbers.facts strong{font-size:15px!important;font-weight:400}
+.canvas .tech .how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px;width:100%;margin:28px 0 8px;text-align:left}
+.canvas .tech .how article{border-top:1px solid var(--fb-rule);padding-top:16px}
+.canvas .tech .how h3{margin:0 0 6px;font:600 20px/1.3 var(--fb-serif);text-align:left}
+.canvas .tech .how p{margin:0;font:400 16px/1.55 var(--fb-sans);text-align:left}
+.canvas .tech p.weigh{width:100%;margin:12px 0 0;font:400 15px/1.6 var(--fb-sans);text-align:center}
+.canvas .tech p.weigh b{white-space:nowrap}
+@container view (max-width:1000px){.canvas .tech .numbers.facts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container view (max-width:600px){.canvas .tech .numbers.facts{grid-template-columns:minmax(0,1fr)!important}.canvas .tech .how{grid-template-columns:minmax(0,1fr)}
+ .canvas .tech .numbers.facts div{flex-wrap:wrap}.canvas .tech .numbers.facts strong{order:3;flex:1 0 100%;text-align:left}.canvas .tech .numbers.facts b{margin-inline-start:auto}}
+.canvas .tech .how article{display:block!important}
+.canvas .tech .how h3{margin:0 0 8px!important}
+.canvas .tech p.weigh{max-width:none!important;justify-self:stretch!important;text-align:center!important;margin-inline:auto!important}
+/* The story's recording, drawn by us: voice waveform and duration. */
+.canvas .recording{display:flex;align-items:center;gap:14px;width:100%;max-width:470px;min-width:0;margin-block:6px}
+.canvas .recording .track{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:1px;position:relative;border-radius:6px}
+.canvas .recording .track i{flex:1;min-width:1px;border-radius:2px;background:currentColor;opacity:.3}
+.canvas .recording .time{flex:none;font-variant-numeric:tabular-nums;font-size:14px}
+/* A guide link that belongs to a paragraph reads as part of it: coloured, with its arrow, no underline. */
+.canvas a.inlineGuide{color:var(--fb-clay);font-weight:600;text-decoration:none;white-space:nowrap}
+.canvas a.inlineGuide:hover{color:var(--fb-clay-hover);text-decoration:none}
+/* The filled honey button brightens under the pointer and keeps its dark text. */
+.canvas .hero .actions a:first-child:hover,.canvas :is(.hero,.m4,.module:not(.m5,.m6,.m9)) .next-actions a[href*="demo.folkbranch.com"]:hover,.canvas .genogram~.next-actions a[href*="demo.folkbranch.com"]:hover,.canvas .badgePanel+.next-actions a[href*="demo.folkbranch.com"]:hover{background:#ffd8a6!important;border-color:#ffd8a6!important;color:var(--fb-night)!important}
+/* Pages of a person: a child page is set in by its margin, so the highlight starts where the page does. No tree line. */
+.canvas .library .paper .pageTree button+button{margin-inline-start:24px;width:calc(100% - 24px);padding-inline-start:8px!important}
+.canvas .library .paper .pageTree button+button:before{content:none}
+/* Nothing that is pressed gets underlined: it answers with its colour. */
+.canvas a:hover,.canvas button:hover,.canvas footer a:hover,.canvas .m12 .founder .contributors{text-decoration:none!important}
+.canvas footer a:hover{color:var(--fb-cream)!important}
+/* The label's letters sit high in their line, so an icon beside them is lifted to sit level with them. */
+.canvas .library .paper .pageTree button svg{margin:0;translate:0 -1px}
+/* The link inside a paragraph is plain running text, not a control of its own height. */
+.canvas a.inlineGuide{display:inline;min-height:0;padding:0;margin:0;border:0;font-size:inherit;line-height:inherit}
+.canvas .next-actions a.guideLink{margin-block:0!important}
+/* Feature lists: the icon sits level with the title beside it. */
+.canvas .m8 article>svg{width:24px!important;height:24px!important;margin-top:0!important}
+.canvas .genogram article>svg,.canvas #m4 article>svg{margin-top:1px!important}
+/* Names and addresses that look like links carry their colour only. */
+.canvas .mention-chip{border-bottom:0!important}
+.canvas .send u{text-decoration:none!important}
+/* Program size in big cards; every measured figure sits under the thing it measures. */
+.canvas .tech .numbers.facts.weights{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.canvas .tech .numbers.weights b{font-size:clamp(32px,4.4cqw,46px)!important}
+.canvas .tech .how article{display:flex!important;flex-direction:column}
+.canvas .tech .how p.figure{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:auto 0 0;padding-top:12px;font-size:15px}
+.canvas .tech .how p.figure b{flex:none;font:700 26px/1.1 var(--fb-serif);color:var(--fb-clay);white-space:nowrap}
+.canvas .tech .how p.figure span{flex:1 1 180px}
+@container view (max-width:600px){.canvas .tech .numbers.facts.weights{grid-template-columns:minmax(0,1fr)!important}}
+/* No stray rules: the section's own background already separates it. */
+.canvas .m6>.col{border-top:0!important}
+.canvas #models .compact>*{border-top:0!important}
+/* Every pressable thing answers the pointer by getting brighter, never dimmer. */
+.canvas :is(.m5,.m6,.m9) .next-actions a[href*="demo.folkbranch.com"]:hover{border-color:var(--fb-clay-hover)!important}
+.canvas .badgePanel button.catalog:hover{color:var(--fb-cream)!important}
+.canvas .m12 .authorLink:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.canvas .m12 .contributors:hover{color:var(--fb-clay)!important}
+.canvas header.n1 a.git-direct:hover,.canvas header.n1 .locale summary:hover{color:var(--fb-cream)!important;opacity:1!important}
+.canvas .fbfaq-v3 summary:hover .fbfaq-q{color:var(--fb-honey)}
+/* A heading on two lines keeps its icon beside the first one. */
+.canvas .library .paper .pageHeading{align-items:flex-start!important}
+.canvas .library .paper .pageHeading svg{margin-top:.2em}
+/* The dealt cards on a phone lie over each other's margin, not over the words. */
+@container view (max-width:760px){.canvas .badgePanel #badges:not(.expanded) .badgeTopic article{padding-bottom:46px!important}}
+.canvas .badgePanel #badges .badgeTopic span{hyphens:manual}
+.canvas #install .itab-panel .copyBox{align-items:flex-start!important;margin-inline:0!important}
+.canvas .itab-panel>a .fb-ext{padding-inline-start:.9em}
+.canvas #m4 .pair p>a.guideLink{margin-inline-start:0}
+/* The figures of two neighbouring points stand on one line. */
+.canvas .tech .how article{align-self:stretch!important;height:100%}
+@container view (max-width:600px){.canvas .tech .how p.figure{flex-direction:column;align-items:flex-start}.canvas .tech .how p.figure span{flex:0 0 auto}}
+.canvas .tech .how article p.figure{margin:auto 0 0!important}
+/* 2. On a wide page the agent's words and its diagram stand side by side, so all three tabs are about one height. */
+@container view (min-width:900px){
+ .canvas #models .ai-tabs .itab-panel.agentChoice{flex-direction:row!important;align-items:center}
+ .canvas #models .ai-tabs .agentChoice>div:first-child{flex:1 1 66%;min-width:0;width:auto}
+ .canvas #models .ai-tabs .agentChoice .marks{flex:1 1 34%;min-width:0;width:auto!important}
+}
+.canvas .pgrid img.pfull{padding:0;background:#000;object-fit:cover}
+/* 3. The comparison is the same card on a phone as on a wide screen. */
+.canvas .fcw table{border-collapse:separate;border-spacing:0;background:var(--fb-leaf);border-radius:var(--fb-group);box-shadow:0 8px 24px #0001}
+.canvas .fcw table thead th{background:var(--fb-parchment)}
+.canvas .fcw table thead th[data-s="0"]{background:var(--fb-clay)!important;color:var(--fb-leaf)!important}
+.canvas .fcw table thead th[data-s="0"] *{color:inherit}
+.canvas .fcw table thead th:first-child{border-top-left-radius:var(--fb-group)}
+.canvas .fcw table thead th:last-child{border-top-right-radius:var(--fb-group)}
+.canvas .fcw table tbody tr:last-child th{border-bottom-left-radius:var(--fb-group)}
+.canvas .fcw table tbody tr:last-child td:last-child{border-bottom-right-radius:var(--fb-group)}
+.canvas .fcw table tbody th:first-child{padding-left:10px}
+/* 6. */
+.canvas .fbfaq-v3 .fbfaq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;align-items:start}
+.canvas .fbfaq-v3 .faqCol{display:grid;align-content:start;min-width:0}
+@container view (max-width:900px){
+ .canvas .fbfaq-v3 .fbfaq-list{grid-template-columns:minmax(0,1fr)}
+ .canvas .fbfaq-v3 .faqCol{display:contents}
+}
+.canvas .pgrid .plogo,.canvas .pgrid .pmono{align-self:start!important}
+/* Demo and install carry icons of one size, level with their words. */
+.canvas :is(.actions,.next-actions) a svg{width:18px!important;height:18px!important;flex:none;translate:0 .5px}
+/* Tabs never break into a second row: they slide under the finger, with the next one peeking in. */
+@container view (max-width:700px){
+ .canvas .itab-list,.canvas .fcw fieldset{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;justify-content:flex-start;max-width:100%;min-width:0}
+ .canvas .itab-list::-webkit-scrollbar,.canvas .fcw fieldset::-webkit-scrollbar{display:none}
+ .canvas .itab-list[hidden]{display:none!important}
+ .canvas .itab-list>button{flex:0 0 31%!important;min-width:104px;scroll-snap-align:start;grid-column:auto!important}
+ .canvas .fcw label{flex:0 0 29%;min-width:96px;scroll-snap-align:start;grid-column:auto!important}
+}
+/* On a phone each size card stacks in the middle: icon, figure, words. */
+@container view (max-width:600px){
+ .canvas .tech .numbers.facts.weights div{flex-direction:column!important;align-items:center!important;text-align:center;gap:10px}
+ .canvas .tech .numbers.facts.weights b{margin:0!important;order:0}
+ .canvas .tech .numbers.facts.weights strong{flex:0 0 auto!important;text-align:center!important}
+}
+@container view (max-width:600px){.canvas .tech .numbers.facts.weights div{flex-wrap:nowrap!important}.canvas .tech .numbers.facts.weights div>*{align-self:center!important;flex:0 0 auto!important}}
+/* More tabs to the side: that edge fades and carries an arrow. */
+.canvas .tabRail{position:relative;min-width:0;width:100%;max-width:100%}
+.canvas .itabs>.tabRail{grid-area:1/1}
+.canvas .tabRail.moreOn>:first-child{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 68px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 68px),transparent)}
+.canvas .tabRail.moreBack>:first-child{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 68px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 68px),transparent)}
+.canvas .tabRail.moreBack.moreOn>:first-child{-webkit-mask-image:linear-gradient(90deg,transparent,#000 68px,#000 calc(100% - 68px),transparent);mask-image:linear-gradient(90deg,transparent,#000 68px,#000 calc(100% - 68px),transparent)}
+.canvas .tabRail .railArrow{position:absolute;top:50%;translate:0 -50%;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:var(--fb-honey);color:var(--fb-night);box-shadow:0 3px 10px #0006;cursor:pointer;z-index:2}
+.canvas .tabRail .railArrow[hidden]{display:none}
+.canvas .tabRail .railArrow::before{content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;border:solid currentColor;border-width:2.5px 2.5px 0 0;translate:-70% -50%;rotate:45deg}
+.canvas .tabRail .railArrow.back::before{translate:-30% -50%;rotate:-135deg}
+.canvas .tabRail .railArrow.back{left:-8px}
+.canvas .tabRail .railArrow.on{right:-8px}
+/* One even grain over the whole home page; the blotched per-section paper is gone. */
+.canvas :is(.hero,.module,.badgePanel,#models .compact,.fcw,.sources,.fbfaq-shell,footer):before{display:none!important}
+body:has(.canvas){position:relative}
+body:has(.canvas)::after{content:"";position:absolute;inset:0;z-index:2147483000;pointer-events:none;background:url(/assets/paper-tooth.67f10f8acb.png) repeat;background-size:128px 128px}
+@media print{body:has(.canvas)::after{display:none}}
+html[lang] .canvas #genogram .bonds + .pair{align-items:start}
+html[lang] .canvas .next-actions a[href*="demo.folkbranch.com"] svg{translate:none;transform:none;margin-block:0}
+html[lang] .canvas .more details.languages{color:#cbc2b4}
+html[lang] .canvas .more details.languages summary{position:relative;color:#fff7e9;list-style:none;padding-right:36px}
+html[lang] .canvas .more details.languages[open] summary{margin-bottom:8px}
+html[lang] .canvas .more details.languages summary::after{content:"+";position:absolute;right:0;top:50%;translate:0 -50%;display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:18px/1 var(--fb-sans)}
+html[lang] .canvas .more details.languages[open] summary::after{content:"−"}
+html[lang] .canvas .atlas .traveler[aria-pressed=true] i{outline-offset:4px}
+html[lang] .canvas .tabRail .railArrow{width:44px;height:44px}
+html[lang] .canvas .tabRail.moreOn>:first-child{mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+html[lang] .canvas .tabRail.moreBack>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px)}
+html[lang] .canvas .tabRail.moreBack.moreOn>:first-child{mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+html[lang] .canvas #m11 .tabRail fieldset{overflow-y:hidden}
+html[lang] .canvas #m11 .tabRail label{position:relative}
+html[lang] .canvas .journey .atlas text.current{fill:#a03e11;font-weight:700}
+html[lang] .canvas .notes em{display:flex;align-items:center;justify-content:center;gap:.35em;width:100%;height:36px;aspect-ratio:auto;background:#302920;border-radius:8px;font:500 clamp(11px,3cqw,15px) var(--fb-sans)}
+html[lang] .canvas .notes em svg{width:1.1em;height:1.1em}
+html[lang] .canvas :is(.printing .appView,.shareApp){background:#f5f0e4}
+html[lang] .canvas .shareHome{padding-right:16px}
+html[lang] .canvas .film .shareApp>.pointer{right:37px}
+html[lang] .canvas .shareDialog{gap:.65em;padding:1em}
+html[lang] .canvas .shareDialog.ready>div:not(.readyLink){display:none}
+html[lang] .canvas .shareDialog strong{overflow-wrap:anywhere}
+html[lang] .canvas .shareDialog .readyLink[hidden]{display:none}
+html[lang] .canvas .whatsapp .paste u{text-decoration:none}
+html[lang] .canvas .printing .exportView .generate{display:flex;align-items:center;justify-content:center;gap:8px;cursor:default}
+html[lang] .canvas .printing .exportView span b{padding:4px 8px;border:1px solid #d4cbbb;border-radius:6px;background:#f2ebdf;font-weight:500}
+html[lang] .canvas .dialogue .request small{display:block;color:#705c46;font-size:12px;margin:0 0 3px}
+html[lang] .canvas .dialogue:not([data-phase=permission]) .permission,
+html[lang] .canvas .dialogue[data-phase=permission] .workLine{display:none}
+html[lang] .canvas .dialogue .permission{background:#302920;color:white;border-radius:7px;padding:8px 12px;width:fit-content}
+html[lang] .canvas .dialogue .permission.granted{background:#20634f;transform:scale(.96)}
+
+@media(max-width:760px){
+ html[lang] .canvas .agent .conversation{min-height:196px}
+}
+html[lang] .canvas .printing .exportView .generate svg{color:inherit;stroke:currentColor}
+html[lang] .canvas .printing .exportView .generate:active{background:#32291e}
+html[lang] .canvas .printing .exportView :is(.printModes,.printDpi,.printDpi div){display:flex;align-items:center;justify-content:space-around;gap:8px;width:100%;font-size:clamp(12px,3.5cqw,16px)}
+html[lang] .canvas .printing .exportView :is(.printModes,.printDpi div){background:#eeeae2;border-radius:8px;padding:3px}
+html[lang] .canvas .printing .exportView .printModes span{width:auto;font:inherit}
+html[lang] .canvas .printing .exportView :is(.printModes,.printDpi) b{padding:4px 2cqw;border-radius:6px;background:white;box-shadow:0 1px 3px #32291e22;font-weight:500}
+html[lang] .canvas .printing .exportView .printDpi{gap:16px}
+html[lang] .canvas .printing .exportView .printDpi div{flex:1}
+/* The genogram cards are dealt from one pile on wide screens too; until then they lie together. */
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled){
+ @container view (min-width:900px){
+  #badges:not(.expanded) .badgeTopic:nth-child(1){--from:200%}
+  #badges:not(.expanded) .badgeTopic:nth-child(2){--from:100%}
+  #badges:not(.expanded) .badgeTopic:nth-child(4){--from:-100%}
+  #badges:not(.expanded) .badgeTopic:nth-child(5){--from:-200%}
+  .canvas .badgePanel #badges.spread:not(.expanded) .badgeTopic{animation:1.1s cubic-bezier(.2,.7,.25,1) both dealWide}
+  .canvas .badgePanel #badges:not(.spread):not(.expanded) .badgeTopic{transform:translateX(var(--from,0%))}
+ }
+}
+@keyframes dealWide{from{transform:translateX(var(--from,0%))}to{transform:translateY(var(--fall,0px)) rotate(var(--tilt,0deg))}}
+/* Gathered before the deal on narrow screens too: the fan is never shown first and dealt a second time. */
+@media (prefers-reduced-motion:no-preference) and (scripting:enabled){
+ @container view (max-width:899px){
+  .canvas .badgePanel #badges:not(.spread):not(.expanded) .badgeTopic{transform:translateY(var(--lift,0px))}
+ }
+}
+/* The arrows are two narrow tabs at the ends of the row: same outline, nothing lies over a tab. */
+.canvas .tabRail{display:flex;align-items:stretch;gap:6px}
+.canvas .tabRail>:first-child{flex:1 1 0;min-width:0}
+.canvas .tabRail .railArrow{position:relative;top:auto;left:auto!important;right:auto!important;translate:none;flex:none;align-self:stretch;width:28px;height:auto;min-height:44px;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:12px;background:transparent;color:inherit;box-shadow:none;margin:0}
+.canvas .tabRail .railArrow.back{order:-1}
+.canvas .tabRail .railArrow::before{width:8px;height:8px;border-width:2px 2px 0 0}
+.canvas .tabRail .railArrow:hover:not(:disabled){background:color-mix(in srgb,currentColor 8%,transparent)}
+.canvas .tabRail .railArrow:disabled{opacity:.3;cursor:default}
+.canvas .tabRail.moreOn>:first-child{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.canvas .tabRail.moreBack>:first-child{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 24px),transparent)}
+.canvas .tabRail.moreBack.moreOn>:first-child{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+/* The arrows are exactly as tall as the tabs: the row's own margin and padding move to the rail. */
+.canvas .fcw .tabRail{margin-bottom:28px}
+.canvas .fcw .tabRail>fieldset{margin:0!important;padding-block:0!important}
+/* Footer: all plain text, colour tells the parts apart. Cream for the links, warm sand for GitHub,
+   the terracotta of the author's own site for the name. */
+footer .guides a,.canvas footer .guides a,footer .wrap nav a{color:#e9ddca;font-weight:400}
+footer .guides a:hover,.canvas footer .guides a:hover,footer .wrap nav a:hover{color:var(--fb-honey)!important}
+.canvas footer>a[href*="releases"]{color:#b9aa95;font-size:14px}
+footer .fb-credits{border-top-color:#4a3f35;padding-top:18px;margin-top:22px;column-gap:24px;flex-wrap:wrap}
+footer .fb-credits a[href*="github.com"]{color:#fff6e8!important;font-weight:600}
+footer .fb-credits a.fb-by{color:#b9aa95!important}
+footer .fb-credits a.fb-by .fb-rest,footer .fb-credits a.fb-by svg{color:#e58a68}
+footer .fb-credits a:hover,footer .fb-credits a:hover .fb-rest{color:var(--fb-honey)!important}
+/* Wide screens: the name of the program on the left, the guides in three columns beside it. */
+@container view (min-width:900px){
+ .canvas footer{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto 1fr;column-gap:64px;row-gap:8px;align-items:start;justify-items:start}
+ .canvas footer>strong{grid-area:1/1}
+ .canvas footer>small{grid-area:2/1;max-width:36ch;margin:0}
+ .canvas footer>a[href*="releases"]{grid-area:3/1;justify-self:start}
+ .canvas footer>.guides{grid-area:1/2/5/3;display:grid!important;grid-template-columns:repeat(3,max-content)!important;column-gap:48px;row-gap:0;width:auto;margin:0}
+ .canvas footer>.fb-credits{grid-area:5/1/6/3;justify-self:stretch}
+}

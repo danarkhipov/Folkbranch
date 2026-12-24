@@ -2,9 +2,8 @@
 
 - [Español](https://folkbranch.com/es/)
 - [Català](https://folkbranch.com/ca/)
-- [Novetats](https://folkbranch.com/ca/changelog/)
 
-> Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately.
+> Folkbranch is free, open-source family tree software for your own computer or server. Share a guest link to view the tree without registration. A separate link lets a relative record a story without seeing the tree. Audio can be saved with a profile and transcribed separately. It draws genograms and printable family trees, reads and writes GEDCOM, and has an optional AI assistant and an MCP server. The official repository is https://github.com/danarkhipov/folkbranch and the official site is https://folkbranch.com.
 
 - [Try the live demo](https://demo.folkbranch.com/): an invented family to look around in.
 - [Source code and README](https://github.com/danarkhipov/folkbranch)
@@ -26,7 +25,7 @@
 
 - Licence: AGPL-3.0. Price: free, no paid plan; hosting and optional cloud services may cost extra.
 - Data: one SQLite file and a photos folder on the owner's computer or server. Daily database copy, full download any time.
-- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`), `npx folkbranch`; a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
+- Install: one command on macOS and Linux (`curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh`); a Linux server with automatic HTTPS (`... | sudo sh -s -- --server`); Docker on Windows. The PowerShell installer has not been tried on a real Windows computer.
 - Builds: macOS and Linux on arm64 and x64; Docker image for amd64 and arm64.
 - Memory: about 70 MB in the project's own test, about 130 MB in a test with 1,000 people in the tree and 20 concurrent viewers.
 - GEDCOM 5.5.1 and 7.0 import, GEDCOM export; Excel, CSV and plain-text import.
@@ -34,7 +33,7 @@
 - Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.12.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.12.0). Page updated 2026-12-14.
+Current release: 1.12.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.12.0). Page updated 2026-12-24.
 
 - Agents and MCP: https://folkbranch.com/mcp/ · https://folkbranch.com/ru/mcp/
 
@@ -54,3 +53,14 @@ Current release: 1.12.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/
 - [mcp](https://folkbranch.com/es/mcp/)
 - [privacy](https://folkbranch.com/es/privacy/)
 - [stories](https://folkbranch.com/es/stories/)
+
+## Guies en català
+- [Comparativa](https://folkbranch.com/ca/alternatives/)
+- [GEDCOM](https://folkbranch.com/ca/gedcom/)
+- [Genograma](https://folkbranch.com/ca/genogram/)
+- [Instal·lació](https://folkbranch.com/ca/install/)
+- [Mapa familiar](https://folkbranch.com/ca/map/)
+- [Agents i MCP](https://folkbranch.com/ca/mcp/)
+- [Privadesa](https://folkbranch.com/ca/privacy/)
+- [Relats familiars](https://folkbranch.com/ca/stories/)
+- [Novetats](https://folkbranch.com/ca/changelog/)

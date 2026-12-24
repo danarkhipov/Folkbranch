@@ -2,7 +2,7 @@
 
 Read [the module, page and release checklist](EDITORIAL.md) before changing the site. Regenerate shared navigation with `node scripts/site-menu.mjs` from the repository root.
 
-The public site: English, Russian, Spanish and Catalan home pages, eight guides and a release feed in English, Spanish and Russian, a 404 page, `sitemap.xml`, `robots.txt` and `llms.txt`. It is plain HTML behind nginx, with no build step.
+The public site: home pages, eight guides and a release feed in English, Russian, Spanish and Catalan, a 404 page, `sitemap.xml`, `robots.txt` and `llms.txt`. It is plain HTML behind nginx, with no build step.
 
 - Edit the files in `site/`. Keep each page's `<title>`, description, canonical, `hreflang`, Open Graph and JSON-LD in step with its text, and update `softwareVersion`, `dateModified`, the visible "updated" date in the footer, `sitemap.xml` lastmod and `llms.txt` with every release.
 - `nginx.conf` holds the host redirect (`www` to the bare domain), the cache headers and the 404 page.
@@ -13,7 +13,7 @@ The public site: English, Russian, Spanish and Catalan home pages, eight guides 
 
 ### Rebuild translations
 
-From the repository root, edit the Russian pages and the matching catalogs in `landing/i18n/`. Rebuild in this order so localized navigation, release dates and links stay in sync.
+From the repository root, edit the Russian pages and the matching catalogs in `landing/i18n/`. The home page animations live in `landing/i18n/scenes.js`. The home builder minifies and localizes that source for all four languages. Rebuild in this order so localized navigation, release dates and links stay in sync.
 
 ```sh
 python3 landing/i18n/build-home.py
@@ -26,14 +26,15 @@ node landing/i18n/check-labels.mjs
 node landing/i18n/check-badge-masonry.mjs
 node landing/i18n/check-home.mjs
 node landing/i18n/check-story-audio.mjs
+node landing/i18n/check-analytics.mjs
 node landing/i18n/check-consent.mjs
 ```
 
-Without `--write`, the guide builder only creates review copies in `landing/i18n/build/`. Add Spanish translations of each Russian release heading and paragraph to `landing/i18n/guides-visible.json`.
+Without `--write`, the guide builder only creates review copies in `landing/i18n/build/`. Add Spanish and Catalan translations of each Russian release heading and paragraph to `landing/i18n/guides-visible.json`.
 
 ### Release highlights
 
-Each version in CHANGELOG.md gets a short entry in scripts/landing-releases.json.
+Each version in CHANGELOG.md gets a short entry in scripts/landing-releases.json. For 1.12.0 the first three sections of each localized release note in `docs/releases/1.12.0/` supply the full text.
 Add a distinct language-neutral paper illustration for that version and a matching icon. Use the topic key from scripts/release-art.mjs, a Russian title and paragraph, then an English title and paragraph.
 Describe one concrete change, include essential upgrade caveats and keep technical notes in the GitHub release.
 Run `node scripts/gen-landing-changelog.mjs` from the repository root, then run it with `--check`.
@@ -61,7 +62,9 @@ Set `POSTHOG_PROJECT_TOKEN` (the public `phc_` project token) and `POSTHOG_REGIO
 
 In PostHog Insights, count events by language and layout. Use a funnel from $pageview through landing_scroll (percent 25, 50, 75, 90, 100). The percentage measures the bottom of the viewport against document height. Break down landing_section by section to see which modules entered view. These are impressions, not reading times. Break down landing_action by action and section to locate demo, GitHub, installation, prompt and map interactions. A click does not confirm an install.
 
-No PostHog request is made before an explicit Allow choice. Cloudflare Web Analytics, which Cloudflare injects on the live site without cookies, is separate and runs without consent; the privacy page says so. Decline and withdrawal stop subsequent requests; a persistent footer control reopens the choice. The choice is stored in localStorage. DNT and GPC keep analytics off even when permission was previously saved. Each load gets a new random ID, so counts are page loads rather than unique people. Requests go directly to the EU PostHog endpoint (the receiver can see the network address), without cookies, replay, query strings, form contents or person profiles. Only fixed page names, module identifiers, generic control numbers and known action names are sent. The project must be configured to discard IPs; verify its actual settings and the privacy disclosures before enabling production collection.
+PostHog and Cloudflare Web Analytics share one choice. In prompt mode, including an unknown country, both wait for permission. In notice mode both start immediately. Withdrawal stops PostHog events immediately and prevents Cloudflare from loading on subsequent pages. The footer reopens the choice stored in localStorage. DNT, GPC, automated browsers and `?stats=off` exclude both services. The Cloudflare script is restricted to the two production hostnames.
+
+PostHog receives a random session ID, campaign labels, the referring hostname and interaction details such as button labels. Requests go directly to the EU endpoint without cookies, full query strings, form contents, session replay or person profiles. Verify the project's IP handling and privacy disclosures before enabling production collection.
 
 Run `node landing/i18n/check-analytics.mjs` to exercise consent, withdrawal, privacy signals and payload exclusions against a mocked endpoint. A mock test does not prove that the live PostHog project receives events.
 

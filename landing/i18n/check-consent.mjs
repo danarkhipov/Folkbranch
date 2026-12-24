@@ -39,7 +39,7 @@ try {
     await page.goto(origin + prefix + '?code=private-test-value#private-test-value')
     const panel = page.locator('#fb-consent-panel')
     await panel.waitFor({ state: 'visible', timeout: 4000 })
-    assert.equal(await panel.locator('a').getAttribute('href'), (lang === 'ca' ? '/' : prefix) + 'privacy/')
+    assert.equal(await panel.locator('a').getAttribute('href'), prefix + 'privacy/')
     assert.equal(events.length, 0)
     await panel.locator('button').last().click()
     await page.locator('#fb-consent-choice').click()
