@@ -13,7 +13,7 @@
 
 <div align="center">
 
-[Сайт](https://folkbranch.com/ru/) · [Установка](#установка) · [Посмотреть, как это работает](docs/images/demo.gif) · [Релизы](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Сайт](https://folkbranch.com/ru/) · [Установка](#установка) · [Посмотреть, как это работает](docs/images/demo.webp) · [Релизы](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Языки README: [English](README.md) · **Русский** · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Помочь с переводом](docs/TRANSLATING.md)
 
@@ -71,7 +71,6 @@ HTTPS настроится сам, приложение запускается �
 <details>
 <summary>Другие способы: npx, Docker, Windows, Railway и другие хостинги</summary>
 
-- Если есть Node: `npx folkbranch`. Повторный запуск откроет приложение.
 - Если на сервере есть Docker: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` запустит образ с автоматическим HTTPS.
 - Windows: архив и установщик `install.ps1` при каждом выпуске собираются и запускаются на сервере сборки с Windows, но на настоящем компьютере с Windows их ещё никто не пробовал. Надёжный путь там Docker.
 - Railway, Render, Fly.io и другие хостинги, по странице на каждый: [развёртывание](docs/DEPLOY.md) (на английском).
@@ -80,7 +79,7 @@ HTTPS настроится сам, приложение запускается �
 
 Копии, обновления и серверы описаны в [руководстве на английском](docs/SELF_HOSTING.md). Программа занимает около 70 МБ памяти.
 
-![Открываем карточку родственника, отмечаем его маркером, проводим на схеме линию отношений, видим оба изменения в истории и семью на карте](docs/images/demo.gif)
+![Семейное древо, биография, маркеры и линия отношений на генограмме, карта со шкалой времени и предпросмотр печати](docs/images/demo.webp)
 
 ## Как это выглядит
 

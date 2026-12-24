@@ -13,13 +13,13 @@ Invite relatives by link. They look at the tree on a phone and send a story with
 
 <div align="center">
 
-[Website](https://folkbranch.com) · [Get started](#install) · [Watch the walkthrough](docs/images/demo.gif) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Website](https://folkbranch.com) · [Get started](#install) · [Watch the walkthrough](docs/images/demo.webp) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 README languages: **English** · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Help translate](docs/TRANSLATING.md)
 
 </div>
 
-[![Folkbranch 1.12.0 on a laptop and a phone](docs/images/release-1.12.0.png)](CHANGELOG.md#1120---2026-12-24)
+![Five generations of the Folkbranch family tree with portraits, kinship labels, coloured relationship lines and an open Genogram card](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
@@ -71,7 +71,6 @@ In **Claude Code** you can also add the plugin, then ask *"Install Folkbranch"*:
 <details>
 <summary>Other ways: npx, Docker, Windows, Railway and other hosts</summary>
 
-- With Node at hand: `npx folkbranch`. Run it again to open the app.
 - With Docker on a server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` runs the image with automatic HTTPS.
 - Windows: an archive and an installer, `install.ps1`, are built and started on a Windows build server with every release, but nobody has tried them on a real Windows computer yet. Docker is the sure way there.
 - Railway, Render, Fly.io and other hosts, one page each: [deploying](docs/DEPLOY.md).
@@ -80,7 +79,7 @@ In **Claude Code** you can also add the plugin, then ask *"Install Folkbranch"*:
 
 Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It runs in about 70 MB of memory.
 
-![Opening a relative's card, marking him with a marker, drawing a relationship line on the chart, seeing both in history, and the family on a map](docs/images/demo.gif)
+![From the family tree to a biography, genogram markers and a relationship line, the map timeline and print preview](docs/images/demo.webp)
 
 ## A look inside
 

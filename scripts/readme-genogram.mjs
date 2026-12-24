@@ -1,5 +1,5 @@
 // The README pictures show the genogram: on top of the demo family's own markers, a few more on the people the chart shows,
-// and relationship lines of several kinds between them. Everyone is invented. Used by scripts/readme-shots.mjs and readme-gif.mjs.
+// and relationship lines of several kinds between them. Everyone is invented. Used by scripts/readme-shots.mjs and readme-demo.mjs.
 const MARKERS = [
   ['Stephen', ['kinkeeper', 'entrepreneur', 'longevity']],
   ['Lucy', ['early-death']],
@@ -11,6 +11,8 @@ const MARKERS = [
 ]
 // [a, b, kind, direction]: closeness, conflict, care (runs one way), a cut-off.
 const TIES = [
+  ['Stephen', 'John', 'close-conflict'],
+  ['Anne', 'Stephen', 'care', 'forward'],
   ['Stephen', 'Lucy', 'close'],
   ['Stephen', 'Grace', 'conflict'],
   ['Lucy', 'Dana', 'care', 'forward'],

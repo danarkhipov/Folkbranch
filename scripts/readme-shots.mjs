@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Real screenshots of the app on the invented demo family, for the README, the website and GitHub's social preview.
 // Nothing real is read: a built copy (pnpm build) starts on a throwaway data folder.
-//   node scripts/readme-shots.mjs [outDir]       default docs/images
+//   node scripts/readme-shots.mjs [outDir] [--heroes]       default docs/images
 // With --landing <dir> it writes only the website's how-it-works shots instead (see below).
 // Writes chart-<lang>.png, hero-<lang>.png, map-<lang>.png, story-phone-<lang>.png and social-preview.png (1280x640).
 import { chromium } from 'playwright-core'
@@ -17,11 +17,11 @@ const out = path.resolve(process.argv[2]?.startsWith('--') ? path.join(root, 'do
 mkdirSync(out, { recursive: true })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // Playwright's own bundled Chromium by default; FG_CHANNEL=chrome (or msedge) picks an installed browser instead.
-const br = await chromium.launch({ ...(process.env.FG_CHANNEL && process.env.FG_CHANNEL !== 'bundled' ? { channel: process.env.FG_CHANNEL } : {}), headless: true })
+const br = await chromium.launch({ ...(process.env.FG_CHANNEL && process.env.FG_CHANNEL !== 'bundled' ? { channel: process.env.FG_CHANNEL } : {}), headless: true, args: ['--use-mock-keychain', '--password-store=basic'] })
 const P = (name) => path.join(out, name)
 
-async function session(app, size, { phone = false, lang = 'en' } = {}) {
-  const ctx = await br.newContext({ viewport: size, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : 1, locale: lang === 'ru' ? 'ru-RU' : 'en-GB' })
+async function session(app, size, { phone = false, lang = 'en', scale = 1 } = {}) {
+  const ctx = await br.newContext({ viewport: size, isMobile: phone, hasTouch: phone, deviceScaleFactor: phone ? 2 : scale, locale: lang === 'ru' ? 'ru-RU' : 'en-GB' })
   await ctx.addCookies(cookiesFor(app.B, app.cookie))
   await ctx.addInitScript(() => { try { localStorage.setItem('folkbranch-tour', '1') } catch {} })
   return { ctx, page: await ctx.newPage() }
@@ -137,6 +137,26 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
       await page.getByText(/wider than the screen|шире экрана/).waitFor({ state: 'detached', timeout: 20000 }).catch(() => {})
     }
 
+    // Frame five generations around the selected portrait, leaving the card and toolbars clear.
+    const hero = await session(app, { width: 1440, height: 946 }, { lang, scale: 2 })
+    const h = hero.page
+    await h.goto(`${app.B}/?p=${hub}`)
+    await h.getByRole('tab', { name: tr('Genogram'), exact: true }).click()
+    await sleep(2500)
+    await settle(h)
+    await h.getByRole('button', { name: tr('Zoom out_far'), exact: true }).first().click()
+    await sleep(1000)
+    const face = await h.locator(`.pcard[data-person="${hub}"] .ava`).boundingBox()
+    await h.mouse.move(700, 370)
+    await h.mouse.down()
+    await h.mouse.move(700 + 502 - face.x - face.width / 2, 370 + 452 - face.y - face.height / 2, { steps: 12 })
+    await h.mouse.up()
+    await h.mouse.move(1320, 895)
+    await sleep(1000)
+    await h.screenshot({ path: P(`hero-${lang}.png`) })
+    await hero.ctx.close()
+    if (process.argv.includes('--heroes')) continue
+
     // The whole chart: a few generations, faces, names, markers and lines readable, with the Legend open.
     let { ctx, page } = await session(app, { width: 1600, height: 1100 }, { lang })
     await page.goto(`${app.B}/`)
@@ -158,20 +178,6 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
     await page.screenshot({ path: P(`chart-${lang}.png`) })
     // The legend folds away again for the next pictures (it keeps its state per device).
     await page.getByRole('button', { name: tr('Legend_panel') }).first().click()
-    // The same family with Stephen's card open beside it, on its Genogram tab.
-    await page.goto(`${app.B}/?p=${hub}`)
-    await sleep(3000)
-    await settle(page)
-    await page.getByRole('tab', { name: tr('Genogram'), exact: true }).click()
-    await sleep(1200)
-    // The card takes the right third; slide the chart right a little so nobody at the left edge is cut off.
-    await page.getByRole('button', { name: tr('Zoom out_far') }).click()
-    await sleep(1200)
-    // Slide the chart right and down so nobody at the left or top edge is cut off (the drag starts on empty ground).
-    await page.mouse.move(900, 960); await page.mouse.down(); await page.mouse.move(1090, 1010, { steps: 8 }); await page.mouse.up()
-    await page.mouse.move(1350, 900)
-    await sleep(800)
-    await page.screenshot({ path: P(`hero-${lang}.png`) })
     // The family on the map: zoomed to the coast where most of them lived, the timeline playing, people moving between places.
     await page.goto(`${app.B}/?view=map&y=1990`)
     await page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 })
@@ -196,8 +202,10 @@ for (const [i, lang] of ['en', 'ru'].entries()) {
       await page.screenshot({ path: P(`story-phone-${lang}.png`) })
       await ctx.close()
     }
-  } finally { app.stop() }
+  } finally { await app.stop() }
 }
+
+if (process.argv.includes('--heroes')) { await br.close(); process.exit(0) }
 
 // The social preview: one headline, a big real screen, three words. Legible at 600x300.
 const uri = (file, type) => `data:${type};base64,${readFileSync(file).toString('base64')}`

@@ -15,7 +15,7 @@ Laden Sie Verwandte per Link ein. Sie sehen den Stammbaum auf dem Handy und schi
 
 <div align="center">
 
-[Website](https://folkbranch.com) · [Loslegen](#install) · [Rundgang ansehen](docs/images/demo.gif) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Website](https://folkbranch.com) · [Loslegen](#install) · [Rundgang ansehen](docs/images/demo.webp) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 README-Sprachen: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · **Deutsch** · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Beim Übersetzen helfen](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install 
 <details>
 <summary>Weitere Wege: npx, Docker, Windows, Railway und andere Hoster</summary>
 
-- Wenn Node vorhanden ist: `npx folkbranch`. Führen Sie den Befehl erneut aus, um die App zu öffnen.
 - Mit Docker auf einem Server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` startet das Image mit automatischem HTTPS.
 - Windows: Ein Archiv und ein Installationsprogramm, `install.ps1`, werden bei jedem Release auf einem Windows-Build-Server gebaut und gestartet, aber auf einem echten Windows-Computer hat sie noch niemand ausprobiert. Docker ist dort der sichere Weg.
 - Railway, Render, Fly.io und andere Hoster, je eine Seite: [Bereitstellung](docs/DEPLOY.md).
@@ -83,7 +82,7 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Install 
 
 Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.md). Das Programm kommt mit etwa 70 MB Arbeitsspeicher aus.
 
-![Die Karte eines Verwandten öffnen, ihn mit einer Markierung versehen, im Diagramm eine Beziehungslinie ziehen, beides im Verlauf sehen und die Familie auf einer Karte](docs/images/demo.gif)
+![Stammbaum, Biografie, Genogramm mit Markierungen und Beziehungslinie, Karte mit Zeitachse und Druckvorschau](docs/images/demo.webp)
 
 ## Ein Blick ins Innere
 

@@ -15,7 +15,7 @@ Convide os parentes por um link. Eles veem a árvore no celular e enviam um rela
 
 <div align="center">
 
-[Site](https://folkbranch.com) · [Comece aqui](#install) · [Veja a demonstração](docs/images/demo.gif) · [Versões](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Site](https://folkbranch.com) · [Comece aqui](#install) · [Veja a demonstração](docs/images/demo.webp) · [Versões](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Idiomas do README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · **Português (Brasil)** · [Français](README.fr.md) · [Ajude a traduzir](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ No **Claude Code** você também pode adicionar o plugin e depois pedir *"Instal
 <details>
 <summary>Outras formas: npx, Docker, Windows, Railway e outras hospedagens</summary>
 
-- Se você tem o Node à mão: `npx folkbranch`. Execute de novo para abrir o app.
 - Com Docker em um servidor: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` executa a imagem com HTTPS automático.
 - Windows: a cada versão são gerados um pacote e um instalador, o `install.ps1`, e ambos são executados em um servidor de build Windows, mas ninguém ainda os testou em um computador Windows de verdade. Com Docker, o caminho é seguro.
 - Railway, Render, Fly.io e outras hospedagens, uma página para cada: [implantação](docs/DEPLOY.md).
@@ -83,7 +82,7 @@ No **Claude Code** você também pode adicionar o plugin e depois pedir *"Instal
 
 Cópias de segurança, atualizações e servidores: o [guia de hospedagem própria](docs/SELF_HOSTING.md). Ele roda com cerca de 70 MB de memória.
 
-![Abrindo a ficha de um parente, marcando-o com um marcador, traçando uma linha de relacionamento no gráfico, vendo os dois no histórico e a família em um mapa](docs/images/demo.gif)
+![Árvore genealógica, biografia, marcadores e linha de relacionamento no genograma, mapa com linha do tempo e prévia de impressão](docs/images/demo.webp)
 
 ## Uma olhada por dentro
 

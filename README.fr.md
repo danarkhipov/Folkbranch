@@ -15,7 +15,7 @@ Invitez vos proches par un lien. Ils regardent l’arbre sur leur téléphone et
 
 <div align="center">
 
-[Site web](https://folkbranch.com) · [Pour commencer](#install) · [Voir la visite guidée](docs/images/demo.gif) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Site web](https://folkbranch.com) · [Pour commencer](#install) · [Voir la visite guidée](docs/images/demo.webp) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Langues du README : [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · **Français** · [Aider à traduire](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Install
 <details>
 <summary>Autres méthodes : npx, Docker, Windows, Railway et autres hébergeurs</summary>
 
-- Si Node est disponible : `npx folkbranch`. Relancez la commande pour ouvrir l’application.
 - Avec Docker sur un serveur : `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` lance l’image avec HTTPS automatique.
 - Windows : une archive et un installateur, `install.ps1`, sont construits et exécutés sur un serveur de build Windows à chaque version, mais personne ne les a encore essayés sur un vrai ordinateur Windows. Docker y est la voie sûre.
 - Railway, Render, Fly.io et autres hébergeurs, une page chacun : [déploiement](docs/DEPLOY.md).
@@ -83,7 +82,7 @@ Dans **Claude Code**, vous pouvez aussi ajouter le plugin, puis dire *« Install
 
 Sauvegardes, mises à jour et serveurs : le [guide d’auto-hébergement](docs/SELF_HOSTING.md). L’application tourne avec environ 70 Mo de mémoire.
 
-![Ouvrir la fiche d’un proche, le repérer par un marqueur, tracer une ligne de relation sur le schéma, voir les deux dans l’historique, et la famille sur une carte](docs/images/demo.gif)
+![Arbre généalogique, biographie, marqueurs et lien sur le génogramme, carte avec frise chronologique et aperçu avant impression](docs/images/demo.webp)
 
 ## Un aperçu de l’intérieur
 

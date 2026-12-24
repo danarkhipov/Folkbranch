@@ -15,7 +15,7 @@ Convida els teus familiars amb un enllaç. Ells miren l'arbre des del mòbil i e
 
 <div align="center">
 
-[Lloc web](https://folkbranch.com) · [Comença](#install) · [Mira el recorregut](docs/images/demo.gif) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Lloc web](https://folkbranch.com) · [Comença](#install) · [Mira el recorregut](docs/images/demo.webp) · [Versions](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 Idiomes del README: [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Català** · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Ajuda a traduir](docs/TRANSLATING.md)
 
@@ -74,7 +74,6 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Install Folk
 <details>
 <summary>Altres maneres: npx, Docker, Windows, Railway i altres allotjaments</summary>
 
-- Si tens Node a mà: `npx folkbranch`. Torna'l a executar per obrir l'aplicació.
 - Amb Docker en un servidor: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` executa la imatge amb HTTPS automàtic.
 - Windows: amb cada versió es compilen i s'executen en un servidor de compilació Windows un arxiu i un instal·lador, `install.ps1`, però encara ningú no els ha provat en un ordinador Windows real. Docker és la via segura allà.
 - Railway, Render, Fly.io i altres allotjaments, una pàgina per a cadascun: [desplegament](docs/DEPLOY.md).
@@ -83,7 +82,7 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Install Folk
 
 Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md). Funciona amb uns 70 MB de memòria.
 
-![Obrir la fitxa d'un familiar, posar-li una marca, traçar una línia de relació a l'arbre, veure ambdues coses a l'historial i la família en un mapa](docs/images/demo.gif)
+![Arbre familiar, biografia, marques i línia de relació al genograma, mapa amb línia de temps i previsualització de la impressió](docs/images/demo.webp)
 
 ## Una mirada a l'interior
 
