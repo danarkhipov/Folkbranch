@@ -419,11 +419,11 @@
     "en_reviewed": true,
     "ca": "Folkbranch en comparació amb Gramps Web i webtrees"
   },
-  "Folkbranch: семейное дерево с фотографиями и страницей человека": {
-    "en": "Folkbranch: a family tree with photos and a person’s page",
-    "es": "Folkbranch: árbol familiar con fotos y fichas personales",
+  "Генограмма семьи в Folkbranch с открытой карточкой Сергея Соколова": {
+    "en": "Family genogram in Folkbranch with Stephen Whitlock’s profile open",
+    "es": "Genograma familiar en Folkbranch con la ficha de Stephen Whitlock abierta",
     "en_reviewed": true,
-    "ca": "Folkbranch, arbre genealògic amb fotos i fitxes personals"
+    "ca": "Genograma familiar a Folkbranch amb la fitxa de Stephen Whitlock oberta"
   },
   "Gramps Web и webtrees — зрелые проекты с открытым кодом, и инструментов для исследования в них больше. Как и Folkbranch, их ставят на свой сервер. Разница в том, как ими пользуется семья изо дня в день.": {
     "en": "Gramps Web and webtrees are mature open-source projects with more tools for research. Like Folkbranch, you run them yourself. The differences are in how a family uses them day to day.",
