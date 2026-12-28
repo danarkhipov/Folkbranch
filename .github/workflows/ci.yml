@@ -48,7 +48,7 @@ jobs:
         run: pnpm verify --only i18n,ratchets,unit
       - name: Keep the stage logs
         if: failure()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verify-logs-test
           path: .local/verify
@@ -144,7 +144,7 @@ jobs:
         run: pnpm verify --only ui --ui smoke,layout,save-indicator,release-112
       - name: Keep the screenshots of every state it looked at
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ui-screenshots
           path: ui-shots
@@ -152,7 +152,7 @@ jobs:
           if-no-files-found: ignore
       - name: Keep each check's log
         if: failure()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verify-logs-ui
           path: .local/verify
@@ -188,7 +188,7 @@ jobs:
         run: pnpm rehearse --fixture all
       - name: Keep the rehearsal reports
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rehearsal-reports
           path: .local/rehearsals
