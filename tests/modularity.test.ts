@@ -59,7 +59,7 @@ describe('every module has one address', () => {
     const ENTRIES = ['lib/graph/layout.ts']
     const files = ['app', 'components', 'lib'].flatMap((dir) => (fs.readdirSync(path.join(root, dir), { recursive: true }) as string[]).map((f) => path.posix.join(dir, f)))
     expect(files.filter((f) => /(^|\/)\.(?!DS_Store$)|~$|\.(orig|rej|swp)$/.test(f))).toEqual([])
-    const passesOn = files.filter((f) => /\.tsx?$/.test(f) && !/\/index\.ts$/.test(f) && /^(?:\s*(?:\/\/.*)?\n)*export (?:\*|\{[^}]*\}) from '[^']+';?\s*$/.test(fs.readFileSync(path.join(root, f), 'utf8')))
+    const passesOn = files.filter((f) => /\.tsx?$/.test(f) && !/\/index\.ts$/.test(f) && /^(?:[^\S\n]*(?:\/\/[^\n]*)?\n)*export (?:\*|\{[^}]*\}) from '[^']+';?\s*$/.test(fs.readFileSync(path.join(root, f), 'utf8')))
     expect(passesOn.filter((f) => !ENTRIES.includes(f)), 'import it by its own address').toEqual([])
   })
 })

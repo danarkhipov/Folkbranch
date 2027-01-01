@@ -43,6 +43,10 @@ describe('the rule for everything else', () => {
     const scripts = directive(all, 'script-src')
     expect(scripts).not.toContain('unsafe-inline')
     expect(scripts).not.toContain('telegram')
-    expect(scripts).toContain(hash(/<script>([\s\S]*?)<\/script>/.exec(readFileSync('public/offline.html', 'utf8'))![1]))
+    const html = readFileSync('public/offline.html', 'utf8')
+    const start = html.indexOf('<script>') + '<script>'.length
+    const end = html.indexOf('</script>', start)
+    expect(end).toBeGreaterThan(start)
+    expect(scripts).toContain(hash(html.slice(start, end)))
   })
 })

@@ -12,7 +12,12 @@ const dev = process.env.NODE_ENV !== 'production'
 // The About card's "Check for updates" fetches one small file from the project's website, and only when a person presses the button
 // (lib/site-version.ts). The page may reach exactly that origin, and none at all where FOLKBRANCH_UPDATE_URL is set empty.
 const updateOrigin = (() => { try { return updateUrl() ? new URL(updateUrl()).origin : '' } catch { return '' } })()
-const scriptOfOfflinePage = () => `sha256-${createHash('sha256').update(/<script>([\s\S]*?)<\/script>/.exec(readFileSync('public/offline.html', 'utf8'))![1]).digest('base64')}`
+const scriptOfOfflinePage = () => {
+  const parts = readFileSync('public/offline.html', 'utf8').split('<script>')
+  const script = parts[1]?.split('</script>')
+  if (parts.length !== 2 || script?.length !== 2 || !script[0]) throw new Error('Expected one offline script')
+  return `sha256-${createHash('sha256').update(script[0]).digest('base64')}`
+}
 const CSP = contentPolicy({ dev, updateOrigin, hashes: [scriptOfOfflinePage()] })
 
 // This build, for the handshake between an open page and the server (lib/sync/protocol.ts, docs/UPDATE-SAFETY.md): the version,

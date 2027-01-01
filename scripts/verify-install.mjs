@@ -57,13 +57,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // ---------------------------------------------------------------------------------------------------------- what is tested
 const ref = value('--ref') ?? 'HEAD'
-let sha; try { sha = git('rev-parse', '--short=12', `${ref}^{commit}`) } catch { die(`no such commit: ${ref}`) }
-const fullSha = git('rev-parse', `${ref}^{commit}`)
+let sha; try { sha = git('rev-parse', '--verify', '--short=12', '--end-of-options', `${ref}^{commit}`) } catch { die(`no such commit: ${ref}`) }
+const fullSha = git('rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`)
 const tags = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').filter(Boolean)
 const isAncestor = (a, b) => spawnSync('git', ['-C', repo, 'merge-base', '--is-ancestor', a, b]).status === 0
-const oldRef = value('--old-ref') ?? tags.find((t) => git('rev-parse', `${t}^{commit}`) !== fullSha && isAncestor(t, fullSha))
+const oldRef = value('--old-ref') ?? tags.find((t) => git('rev-parse', '--verify', '--end-of-options', `${t}^{commit}`) !== fullSha && isAncestor(t, fullSha))
 if (!oldRef) die('no release before this one found: give --old-ref')
-const oldSha = git('rev-parse', '--short=12', `${oldRef}^{commit}`)
+const oldSha = git('rev-parse', '--verify', '--short=12', '--end-of-options', `${oldRef}^{commit}`)
 const versionOf = (r) => JSON.parse(git('show', `${r}:package.json`)).version
 const nodeOf = (r) => git('show', `${r}:install.sh`).match(/^NODE_VERSION=(.*)$/m)?.[1]
 
@@ -187,7 +187,12 @@ async function source(r, key) {
   if (!sources.has(key)) sources.set(key, (async () => {
     const dir = path.join(RUN, `src-${key}`)
     fs.mkdirSync(dir, { recursive: true })
-    execFileSync('sh', ['-c', `git -C "${repo}" archive "${r}" | tar -x -C "${dir}"`])
+    const commit = git('rev-parse', '--verify', '--end-of-options', `${r}^{commit}`)
+    const archive = path.join(RUN, `src-${key}.tar`)
+    try {
+      execFileSync('git', ['-C', repo, 'archive', '--format=tar', '-o', archive, commit])
+      execFileSync('tar', ['-xf', archive, '-C', dir])
+    } finally { fs.rmSync(archive, { force: true }) }
     return dir
   })())
   return sources.get(key)
@@ -361,7 +366,7 @@ async function macRows(s) {
         const port = await freePort()
         const env = { HOME: home, TMPDIR: home, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', FB_M: m.dir, FB_PORT: String(port) }
         const r = await exec(`mac-${mode}`, 'sh', [path.join(m.dir, 'guest.sh'), mode], { cwd: home, env, clean: true, check: false, timeout: 1500000 })
-        spawnSync('sh', ['-c', `cd "${home}/folkbranch" 2>/dev/null && ./folkbranch stop </dev/null >/dev/null 2>&1`], { env: { ...process.env, ...env } })
+        spawnSync('./folkbranch', ['stop'], { cwd: path.join(home, 'folkbranch'), stdio: 'ignore', env })
         const p = parse(r.out, r.code)
         record(s.id, mode, p.ok ? 'PASS' : 'FAIL', t, p.ok ? '' : p.detail)
       }

@@ -174,7 +174,11 @@ export function isolation() {
       // Files are removed a moment after the row that named them.
       await new Promise((r) => setImmediate(r))
       if (sqlite.inTransaction) sqlite.exec('ROLLBACK')
-      for (const [f, data] of files) if (!fs.existsSync(f)) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data) }
+      for (const [f, data] of files) {
+        fs.mkdirSync(path.dirname(f), { recursive: true })
+        try { fs.writeFileSync(f, data, { flag: 'wx' }) }
+        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
+      }
     }
   }
 }

@@ -72,7 +72,12 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
   await page.evaluate(() => document.fonts.ready)
   const grandparents = await win(page).locator('[data-look-preview] .nm').evaluateAll(nodes => nodes
     .filter(n => n.offsetWidth && /^Grand(mother|father)$/.test(n.innerText))
-    .map(n => n.scrollWidth <= n.clientWidth + 1 && n.scrollHeight <= parseFloat(getComputedStyle(n).lineHeight) + 1))
+    .map(n => {
+      // Ink can extend past the line box. Count the actual text fragments instead.
+      const range = document.createRange()
+      range.selectNodeContents(n)
+      return n.scrollWidth <= n.clientWidth + 1 && range.getClientRects().length === 1
+    }))
   ok(`${name}: the grandparent labels fit on one line`, grandparents.length >= 4 && grandparents.every(Boolean), JSON.stringify(grandparents))
   await shot(page, `chart-look-${name}-ready`)
   // Three things are changed; the picture follows each at once and nothing in it jumps.

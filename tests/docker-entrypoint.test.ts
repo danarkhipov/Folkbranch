@@ -30,7 +30,7 @@ describe.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('the c
     fs.writeFileSync(path.join(work, 'meminfo'), `MemTotal:       ${total * 1024} kB\n`)
     fs.writeFileSync(path.join(work, 'memory.max'), limit)
     // FOLKBRANCH_CGROUP is a space-separated list. Use a path relative to the fixture directory.
-    const r = spawnSync('sh', [script, 'sh', '-c', 'echo $NODE_OPTIONS'], { cwd: work, encoding: 'utf8', env: { ...process.env, NODE_OPTIONS: options, FOLKBRANCH_MEMINFO: path.join(work, 'meminfo'), FOLKBRANCH_CGROUP: 'memory.max', FOLKBRANCH_MOUNTINFO: path.join(work, 'none') } })
+    const r = spawnSync('sh', [script, 'printenv', 'NODE_OPTIONS'], { cwd: work, encoding: 'utf8', env: { ...process.env, NODE_OPTIONS: options, FOLKBRANCH_MEMINFO: path.join(work, 'meminfo'), FOLKBRANCH_CGROUP: 'memory.max', FOLKBRANCH_MOUNTINFO: path.join(work, 'none') } })
     return r.stdout.trim().split('--max-old-space-size=')[1]
   }
 
