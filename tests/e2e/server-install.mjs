@@ -11,6 +11,7 @@ import { promisify } from 'node:util'
 const run = promisify(execFile)
 const repo = fileURLToPath(new URL('../..', import.meta.url))
 const arch = process.env.FG_ARCH ?? (spawnSync('docker', ['info', '--format', '{{.Architecture}}'], { encoding: 'utf8' }).stdout.trim() === 'aarch64' ? 'arm64' : 'x64')
+if (!['arm64', 'x64'].includes(arch)) throw new Error('Unsupported Linux architecture')
 const distFile = path.join(repo, `dist/folkbranch-linux-${arch}.tar.xz`)
 const bundleFile = path.resolve(process.env.FG_BUNDLE ?? distFile)
 if (!fs.existsSync(bundleFile)) { console.error(`No Linux archive at ${bundleFile}. Build one on Linux: pnpm build && node scripts/make-bundle.mjs`); process.exit(1) }
@@ -24,13 +25,19 @@ const DISTROS = {
 }
 const TOO_OLD = new Set(['almalinux:8'])
 const wanted = process.env.FG_DISTROS?.split(',') ?? Object.keys(DISTROS)
-const NODE_VERSION = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^NODE_VERSION=(\d+\.\d+\.\d+)$/m)[1]
-const CADDY_VERSION = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^CADDY_VERSION=(\d+\.\d+\.\d+)$/m)[1]
+const installer = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8')
+function version(pattern) {
+  const parts = installer.match(pattern)?.[1].split('.').map(Number)
+  if (!parts?.every(Number.isSafeInteger)) throw new Error('Invalid installer version')
+  return parts.join('.')
+}
+const NODE_VERSION = version(/^NODE_VERSION=(\d+\.\d+\.\d+)$/m)
+const CADDY_VERSION = version(/^CADDY_VERSION=(\d+\.\d+\.\d+)$/m)
 
 // Node and Caddy are downloaded once, for real, checksums included; the systems then take them from a folder.
 const work = fs.realpathSync(fs.mkdtempSync(path.join(process.env.FG_WORK ?? os.tmpdir(), 'folkbranch-server-')))
 const dist = path.join(work, 'dist')
-const get = (url, file) => { fs.mkdirSync(path.dirname(file), { recursive: true }); const r = spawnSync('curl', ['-fsSL', '--proto', '=https', url, '-o', file]); if (r.status) throw new Error(`could not download ${url}`) }
+const get = (url, file) => { fs.mkdirSync(path.dirname(file), { recursive: true }); const r = spawnSync('curl', ['-fsSL', '--proto', '=https', '--proto-redir', '=https', url, '-o', file]); if (r.status !== 0) throw new Error(`could not download ${url}`) }
 const nodeBase = `https://nodejs.org/dist/v${NODE_VERSION}`
 const caddyBase = `https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}`
 const caddyArch = arch === 'x64' ? 'amd64' : arch
@@ -168,7 +175,7 @@ async function extras(distro) {
   try {
     spawnSync('docker', ['rm', '-fv', box])
     const r = spawnSync('docker', ['run', '-d', '--name', box, '--privileged', '--cgroupns=host', '--tmpfs', '/run', '--tmpfs', '/run/lock', '-v', '/sys/fs/cgroup:/sys/fs/cgroup:rw', '-v', `${dist}:/m:ro`, `folkbranch-server-test:${slug}`], { encoding: 'utf8' })
-    if (r.status) throw new Error(r.stderr)
+    if (r.status !== 0) throw new Error(r.stderr)
     for (let i = 0; i < 60 && !/running|degraded/.test(sh('systemctl is-system-running').out); i++) await new Promise((s) => setTimeout(s, 1000))
 
     // No domain: the name comes from the public address. A private one is refused rather than promised.

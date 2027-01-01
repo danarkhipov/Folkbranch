@@ -43,6 +43,8 @@ const die = (m, code = 2) => { console.error(`verify-install: ${m}`); process.ex
 if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); process.exit(0) }
 
 const CACHE = path.resolve(process.env.FB_INSTALL_CACHE ?? path.join(os.homedir(), '.cache', 'folkbranch-install-check'))
+if (/[:\r\n]/.test(CACHE) || CACHE === path.parse(CACHE).root || CACHE === os.homedir()) die('Invalid install cache directory')
+const guestScript = path.join(repo, 'scripts', 'verify-install-guest.sh')
 const ID = randomBytes(3).toString('hex')
 const PREFIX = `fbic-${ID}`
 const RUN = path.join(CACHE, 'runs', PREFIX)
@@ -300,7 +302,7 @@ function mount(os_, arch, { newBuild = true, oldBuild = false } = {}) {
     if (old) { put(old, 'old.tar.xz'); put(`${old}.sha256`, 'old.tar.xz.sha256') }
     fs.writeFileSync(path.join(dir, 'install.sh'), git('show', `${ref}:install.sh`) + '\n')
     fs.writeFileSync(path.join(dir, 'install-old.sh'), git('show', `${oldRef}:install.sh`) + '\n')
-    fs.copyFileSync(path.join(repo, 'scripts', 'verify-install-guest.sh'), path.join(dir, 'guest.sh'))
+    fs.copyFileSync(guestScript, path.join(dir, 'guest.sh'))
     if (nu || old) for (const v of new Set([nodeOf(ref), nodeOf(oldRef)].filter(Boolean))) {
       const n = await nodeMirror(v, os_, os_ === 'linux' ? arch : 'arm64')
       const to = path.join(dir, 'node', `v${v}`)
@@ -365,7 +367,7 @@ async function macRows(s) {
         fs.mkdirSync(home, { recursive: true })
         const port = await freePort()
         const env = { HOME: home, TMPDIR: home, PATH: '/usr/bin:/bin:/usr/sbin:/sbin', FB_M: m.dir, FB_PORT: String(port) }
-        const r = await exec(`mac-${mode}`, 'sh', [path.join(m.dir, 'guest.sh'), mode], { cwd: home, env, clean: true, check: false, timeout: 1500000 })
+        const r = await exec(`mac-${mode}`, 'sh', [guestScript, mode], { cwd: home, env, clean: true, check: false, timeout: 1500000 })
         spawnSync('./folkbranch', ['stop'], { cwd: path.join(home, 'folkbranch'), stdio: 'ignore', env })
         const p = parse(r.out, r.code)
         record(s.id, mode, p.ok ? 'PASS' : 'FAIL', t, p.ok ? '' : p.detail)
@@ -391,7 +393,7 @@ async function dockerRows(s) {
       // What a person who installed the release before has in the folder: its own compose file, kept by the installer.
       for (const f of ['docker-compose.yml', 'Caddyfile', 'folkbranch']) fs.writeFileSync(path.join(dir, f), git('show', `${oldRef}:${f}`) + '\n', { mode: f === 'folkbranch' ? 0o755 : 0o644 })
       const port = await freePort()
-      const r = await exec('docker-mode', 'sh', [path.join(m.dir, 'guest.sh'), 'docker'], { cwd: dir, env: { FB_M: m.dir, FB_PORT: String(port), FB_DIR: dir, FB_IMAGE_OLD: imgOld, FB_IMAGE_NEW: imgNew, HOME: os.homedir(), PATH: process.env.PATH }, clean: true, check: false, timeout: 1500000 })
+      const r = await exec('docker-mode', 'sh', [guestScript, 'docker'], { cwd: dir, env: { FB_M: m.dir, FB_PORT: String(port), FB_DIR: dir, FB_IMAGE_OLD: imgOld, FB_IMAGE_NEW: imgNew, HOME: os.homedir(), PATH: process.env.PATH }, clean: true, check: false, timeout: 1500000 })
       const p = parse(r.out, r.code)
       record(s.id, 'docker', p.ok ? 'PASS' : 'FAIL', t, p.ok ? '' : p.detail)
     } finally { release() }

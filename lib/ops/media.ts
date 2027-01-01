@@ -1,3 +1,4 @@
+import { soundType } from '../util/sound-type'
 import fs from 'node:fs/promises'
 import http from 'node:http'
 import https from 'node:https'
@@ -75,19 +76,6 @@ export async function storeUpload(buf: Buffer, originalName: string, uploadedBy:
     id, kind: copies ? 'image' : 'file', filename, originalName: cleanText(originalName), mime: copies ? `image/${meta!.format}` : 'application/octet-stream',
     width: copies?.width ?? 0, height: copies?.height ?? 0, size: buf.length, uploadedBy, createdAt: Date.now(),
   }
-}
-
-/** What a sound file says it is, from its first bytes: a browser's recording, a phone's, or an old tape turned into a file. */
-function soundType(b: Buffer): { mime: string; ext: string } | null {
-  const ascii = (from: number, to: number) => b.subarray(from, to).toString('latin1')
-  if (b.length < 12) return null
-  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { mime: 'audio/webm', ext: '.webm' }
-  if (ascii(0, 4) === 'OggS') return { mime: 'audio/ogg', ext: '.ogg' }
-  if (ascii(4, 8) === 'ftyp') return { mime: 'audio/mp4', ext: '.m4a' }
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WAVE') return { mime: 'audio/wav', ext: '.wav' }
-  if (ascii(0, 4) === 'fLaC') return { mime: 'audio/flac', ext: '.flac' }
-  if (ascii(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return { mime: 'audio/mpeg', ext: '.mp3' }
-  return null
 }
 
 export function audioUsed() {

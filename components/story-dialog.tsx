@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Circle, Square } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useFormCopy, api, useApp, useDates, savePersonFields } from '@/lib/client'
+import { audioPreview } from '@/lib/util/sound-type'
 import { newId } from '@/lib/util/id'
 import { localToday } from '@/lib/dates-format'
 import { activeApiTransport } from '@/lib/api-transport'
@@ -24,6 +25,27 @@ import { Notice } from '@/components/ui/notice'
 import { FieldGrid } from '@/components/ui/section'
 
 const NO_MIC = { insecure: 'Voice recording works only on a secure address (https). You can choose a file.', unsupported: 'This browser cannot record sound. You can choose a file.', denied: 'No access to the microphone. Allow it in the browser, or choose a file.' }
+
+function useAudioPreview(preview: Blob | null) {
+  // One address per recording: a new one on each key press would restart the player.
+  const [player, setPlayer] = useState<{ source: Blob; url: string; name: string } | null>(null)
+  useEffect(() => {
+    setPlayer(null)
+    if (!preview) return
+    let disposed = false
+    let url = ''
+    void audioPreview(preview).catch(() => null).then((audio) => {
+      if (disposed) return
+      if (audio) url = URL.createObjectURL(audio.blob)
+      setPlayer({ source: preview, url, name: audio?.name ?? '' })
+    })
+    return () => {
+      disposed = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [preview])
+  return player?.source === preview ? player : null
+}
 
 /** A voice from the microphone or from a file, with the words as far as anyone has written them down. */
 export function StoryDialog({ person, story, onClose, onAsk }: { person: Person; story: Story | null; onClose: () => void; onAsk?: () => void }) {
@@ -83,14 +105,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
       setBusy(false)
     }
   }
-  // One address per recording: a new one on each key press would restart the player.
-  const [previewUrl, setPreviewUrl] = useState('')
-  useEffect(() => {
-    if (!preview) return setPreviewUrl('')
-    const url = URL.createObjectURL(preview)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [preview])
+  const current = useAudioPreview(preview)
   return (
     <Dialog open onOpenChange={(v) => { if (!v) void close(onClose) }}>
       <DialogContent>
@@ -116,8 +131,10 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
               )}
               {preview && !rec.recording && (
                 <div className="flex items-center gap-2">
-                  <audio controls className="h-9 min-w-0 flex-1" src={previewUrl || undefined} />
-                  {previewUrl && <Button asChild variant="link" size="xs"><a href={previewUrl} download={file?.name ?? (preview.type.includes('mp4') ? 'voice.m4a' : 'voice.webm')}>{t('Download')}</a></Button>}
+                  {current && (current.url.startsWith('blob:') ? <>
+                    <audio controls className="h-9 min-w-0 flex-1" src={current.url} />
+                    <Button asChild variant="link" size="xs"><a href={current.url} download={current.name}>{t('Download')}</a></Button>
+                  </> : <Notice>{t('This file does not look like a sound recording')}</Notice>)}
                   <CloseButton size="inline" action="remove" className="text-ink-soft hover:text-ink" label={t('Remove the recording')} onClick={() => { rec.reset(); setFile(null) }} />
                 </div>
               )}
@@ -159,7 +176,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
           </Field>
           {!demo && (preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
           {error && <Notice size="sm">{error}</Notice>}
-          <Button className="self-start" disabled={busy || rec.recording || (!story && !preview && !body.trim())}>{t('Save')}</Button>
+          <Button className="self-start" disabled={busy || rec.recording || (!!preview && !current?.url) || (!story && !preview && !body.trim())}>{t('Save')}</Button>
           </fieldset>
         </form>
       </DialogContent>

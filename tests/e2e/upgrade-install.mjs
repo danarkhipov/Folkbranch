@@ -29,13 +29,14 @@ if (!oldBundle || !oldInstaller) {
 const newBundle = process.env.FG_BUNDLE ?? path.join(repo, `dist/folkbranch-${target}.tar.xz`)
 const dir = path.join(work, 'folkbranch'), PORT = 3517, B = `http://localhost:${PORT}`
 const withSum = (f, sub) => { fs.mkdirSync(path.join(work, sub)); const c = path.join(work, sub, path.basename(f)); fs.copyFileSync(f, c); fs.writeFileSync(c + '.sha256', `${createHash('sha256').update(fs.readFileSync(c)).digest('hex')}  ${path.basename(c)}\n`); return c }
-const env = { HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: work }
+const env = { FOLKBRANCH_NO_OPEN: '1', HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: work }
 const run = (script, bundle) => spawnSync('sh', [script, '--local', '--dir', dir, '--port', String(PORT)], { cwd: work, env: { ...env, FOLKBRANCH_BUNDLE: pathToFileURL(bundle).href }, encoding: 'utf8', timeout: 300000 })
 try {
   const a = run(oldInstaller, withSum(oldBundle, 'old'))
-  ok('the released version installs with its own installer', a.status === 0, (a.stdout + a.stderr).slice(-300))
+  ok('the released version installs with its own installer', a.status === 0, String(a.stderr).slice(-300))
   await waitUp(B, 90000)
-  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=([a-zA-Z0-9]{24})$/m)[1]
+  const code = a.stdout.match(/\/setup\?code=([a-zA-Z0-9]{24})[ \t]*$/m)?.[1]
+  if (!code) throw new Error('Installer did not print the setup link')
   const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Проверка', language: 'ru', demo: true, code }) })
   const cookie = setup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const api = async (m, p, body) => (await fetch(`${B}/api/v1/${p}`, { method: m, headers: { cookie, origin: B, 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json()
@@ -58,7 +59,7 @@ try {
   const t = Date.now()
   const b = run(path.join(repo, 'install.sh'), withSum(newBundle, 'new'))
   live.abort()
-  ok('the same install command updates it', b.status === 0, (b.stdout + b.stderr).slice(-400))
+  ok('the same install command updates it', b.status === 0, String(b.stderr).slice(-400))
   ok(`and does not hang on the open page (${Math.round((Date.now() - t) / 1000)} s)`, Date.now() - t < 120000)
   await waitUp(B, 90000)
   const v = await api('GET', 'update')
