@@ -141,7 +141,7 @@ const dateLabels: Record<Lang, [string, string, string]> = {
   ru: ['р.', 'ум.', 'ок.'], en: ['b.', 'd.', 'c.'], es: ['n.', 'f.', 'ca.'],
   ca: ['n.', 'm.', 'ca.'], 'pt-BR': ['n.', 'f.', 'c.'], fr: ['°', '†', 'v.'],
   de: ['geb.', 'gest.', 'ca.'], it: ['n.', 'm.', 'ca.'], uk: ['нар.', 'пом.', 'бл.'],
-  pl: ['ur.', 'zm.', 'ok.'], xx: ['b.', 'd.', 'c.'],
+  pl: ['ur.', 'zm.', 'ok.'], gu: ['b.', 'd.', 'c.'], 'gu-Latn': ['b.', 'd.', 'c.'], xx: ['b.', 'd.', 'c.'],
 }
 
 export function lifeLine(p: Person, dates: DateStyle) {

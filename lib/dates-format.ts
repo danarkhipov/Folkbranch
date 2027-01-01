@@ -21,7 +21,7 @@ export const isDateFormat = (v: unknown): v is DateFormat => typeof v === 'strin
 export const AUTO_FORMAT: Record<Lang, ShownFormat> = {
   ru: 'dmy-dot', uk: 'dmy-dot', pl: 'dmy-dot', de: 'dmy-dot',
   es: 'dmy-slash', ca: 'dmy-slash', 'pt-BR': 'dmy-slash', it: 'dmy-slash', fr: 'dmy-slash',
-  en: 'short', xx: 'short',
+  en: 'short', gu: 'short', 'gu-Latn': 'short', xx: 'short',
 }
 
 /** How dates are read on this page or in this text: the person's choice and the language the words are in. */

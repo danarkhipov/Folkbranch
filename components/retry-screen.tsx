@@ -18,6 +18,8 @@ const WORDS: Record<Exclude<Lang, 'xx'>, Words> = {
   it: { title: 'L’archivio è in aggiornamento o non è raggiungibile', text: 'La pagina si riaprirà appena l’archivio risponderà. Se l’attesa si prolunga, controlla la connessione.', again: 'Riprova' },
   uk: { title: 'Архів оновлюється або недоступний', text: 'Сторінка відкриється автоматично, щойно архів відповість. Якщо очікування затягнулося, перевірте з’єднання.', again: 'Спробувати ще раз' },
   pl: { title: 'Archiwum jest aktualizowane lub niedostępne', text: 'Strona otworzy się automatycznie, gdy archiwum odpowie. Jeśli trwa to dłużej, sprawdź połączenie.', again: 'Spróbuj ponownie' },
+  gu: { title: 'આર્કાઇવ અપડેટ થઈ રહી છે અથવા પહોંચી શકાતી નથી', text: 'આમાં એક મિનિટથી ઓછો સમય લાગશે. પૃષ્ઠ જાતે ફરી ખૂલશે; તમારો ડેટા સુરક્ષિત છે.', again: 'હમણાં ખોલો' },
+  'gu-Latn': { title: 'Aarkive apdet thai rahi chhe athva pahonchi shakati nathi', text: 'Aama ek minute thi ochho samay lagashe. Prushth jaate farI khulashe; tamaro data surakshit chhe.', again: 'Hamna kholo' },
 }
 const subscribe = () => () => {}
 const serverLang = () => null

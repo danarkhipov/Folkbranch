@@ -38,6 +38,8 @@ export const LANGUAGES = {
   it: { name: 'Italiano', openEnd: 'oggi', locale: 'it', dir: 'ltr', nameOrder: 'given-first', patronymic: false, status: 'draft', whisper: 'italian' },
   uk: { name: 'Українська', openEnd: 'дотепер', locale: 'uk', dir: 'ltr', nameOrder: 'given-first', patronymic: true, status: 'draft', whisper: 'ukrainian' },
   pl: { name: 'Polski', openEnd: 'obecnie', locale: 'pl', dir: 'ltr', nameOrder: 'given-first', patronymic: false, status: 'draft', whisper: 'polish' },
+  gu: { name: 'ગુજરાતી', openEnd: 'આજ સુધી', locale: 'gu', dir: 'ltr', ...given, status: 'draft', whisper: 'gujarati' },
+  'gu-Latn': { name: 'Gujlish',  openEnd: 'aaj sudhi', locale: 'en', dir: 'ltr', ...given, status: 'draft', whisper: 'gujarati' },
   // The pseudo-language: every phrase wrapped and accented, so a screen that still shows plain English is a phrase nobody wrapped in t().
   xx: { name: 'Pseudo', openEnd: 'now', locale: 'en', dir: 'ltr', ...given, status: 'draft', hidden: true },
 } as const satisfies Record<string, LanguageDef>
