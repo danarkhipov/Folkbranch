@@ -1,10 +1,11 @@
 'use client'
 import { FileInput } from '@/components/ui/file-input'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Circle, Square } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useFormCopy, api, useApp, useDates, savePersonFields } from '@/lib/client'
+import { saveBlob } from '@/lib/util/download'
 import { audioPreview } from '@/lib/util/sound-type'
 import { newId } from '@/lib/util/id'
 import { localToday } from '@/lib/dates-format'
@@ -27,24 +28,30 @@ import { FieldGrid } from '@/components/ui/section'
 const NO_MIC = { insecure: 'Voice recording works only on a secure address (https). You can choose a file.', unsupported: 'This browser cannot record sound. You can choose a file.', denied: 'No access to the microphone. Allow it in the browser, or choose a file.' }
 
 function useAudioPreview(preview: Blob | null) {
-  // One address per recording: a new one on each key press would restart the player.
-  const [player, setPlayer] = useState<{ source: Blob; url: string; name: string } | null>(null)
+  const [result, setResult] = useState<{ source: Blob; audio: Awaited<ReturnType<typeof audioPreview>> } | null>(null)
   useEffect(() => {
-    setPlayer(null)
-    if (!preview) return
+    if (!preview) return setResult(null)
     let disposed = false
-    let url = ''
     void audioPreview(preview).catch(() => null).then((audio) => {
-      if (disposed) return
-      if (audio) url = URL.createObjectURL(audio.blob)
-      setPlayer({ source: preview, url, name: audio?.name ?? '' })
+      if (!disposed) setResult({ source: preview, audio })
     })
-    return () => {
-      disposed = true
-      if (url) URL.revokeObjectURL(url)
-    }
+    return () => { disposed = true }
   }, [preview])
-  return player?.source === preview ? player : null
+  return result?.source === preview ? result.audio : undefined
+}
+
+function VoicePlayer({ blob }: { blob: Blob }) {
+  const ref = useRef<HTMLAudioElement>(null)
+  useEffect(() => {
+    const player = ref.current!
+    const url = URL.createObjectURL(blob)
+    player.src = url
+    return () => {
+      player.removeAttribute('src')
+      URL.revokeObjectURL(url)
+    }
+  }, [blob])
+  return <audio ref={ref} controls className="h-9 min-w-0 flex-1" />
 }
 
 /** A voice from the microphone or from a file, with the words as far as anyone has written them down. */
@@ -131,10 +138,11 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
               )}
               {preview && !rec.recording && (
                 <div className="flex items-center gap-2">
-                  {current && (current.url.startsWith('blob:') ? <>
-                    <audio controls className="h-9 min-w-0 flex-1" src={current.url} />
-                    <Button asChild variant="link" size="xs"><a href={current.url} download={current.name}>{t('Download')}</a></Button>
-                  </> : <Notice>{t('This file does not look like a sound recording')}</Notice>)}
+                  {current === null && <Notice>{t('This file does not look like a sound recording')}</Notice>}
+                  {current && <>
+                    <VoicePlayer blob={current.blob} />
+                    <Button type="button" variant="link" size="xs" onClick={() => saveBlob(current.blob, current.name)}>{t('Download')}</Button>
+                  </>}
                   <CloseButton size="inline" action="remove" className="text-ink-soft hover:text-ink" label={t('Remove the recording')} onClick={() => { rec.reset(); setFile(null) }} />
                 </div>
               )}
@@ -174,9 +182,9 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
           <Field label={t('Text or transcript')}>
             <Textarea className="min-h-24" maxLength={20000} prose value={body} onChange={(e) => setBody(e.target.value)} />
           </Field>
-          {!demo && (preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
+          {!demo && (current || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (current) return current.blob; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
           {error && <Notice size="sm">{error}</Notice>}
-          <Button className="self-start" disabled={busy || rec.recording || (!!preview && !current?.url) || (!story && !preview && !body.trim())}>{t('Save')}</Button>
+          <Button className="self-start" disabled={busy || rec.recording || (!!preview && !current) || (!story && !preview && !body.trim())}>{t('Save')}</Button>
           </fieldset>
         </form>
       </DialogContent>
