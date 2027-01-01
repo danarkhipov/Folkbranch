@@ -35,7 +35,7 @@ const badges = (page) => page.evaluate(() => [...document.querySelectorAll('.gen
 }))
 /** A badge that the open list does not cover, other than `not`. */
 const another = async (page, not) => {
-  const list = await page.locator('.geno-list').boundingBox().catch(() => null)
+  const list = await page.evaluate(() => document.querySelector('.geno-list')?.getBoundingClientRect().toJSON() ?? null)
   return (await badges(page)).find((b) => !not.includes(b.id) && (!list || b.x < list.x - 4 || b.x > list.x + list.width + 4 || b.y < list.y - 4 || b.y > list.y + list.height + 4))
 }
 /** A point of the chart with nothing on it, nor near it: a browser moves a finger's tap onto a button close by. */
@@ -77,7 +77,7 @@ for (const touch of [true, false]) {
   const tag = touch ? 'finger' : 'mouse'
   const { ctx, page, errors, press, pressOn } = await open(touch)
   const layers = page.locator('.view-tools').getByRole('button', { name: 'Chart layers', exact: true })
-  const who = page.locator('.view-tools').getByRole('button', { name: 'Who to show', exact: true })
+  const who = page.locator('.bottom-row').getByRole('button', { name: 'Who to show', exact: true })
   const only = async (name, want) => { await sleep(450); const have = await floats(page); ok(`${tag}: ${name}`, have.join(' ') === want.join(' '), JSON.stringify(have)) }
 
   const [first] = await badges(page)

@@ -104,6 +104,8 @@ button.crow-lead-btn:focus-visible { outline: var(--focus-w) solid var(--focus-c
 
 /* Keep a clear gap between parallel strokes as the chart zooms out. */
 .world .links .union.double { stroke-width: calc(var(--union-w, 1.5px) * clamp(1, var(--ln, 1), 2)); }
+/* The sample uses relationship words, which can outgrow the caption at the distant zoom. */
+[data-look=window] [data-look-preview] .pcard .nm { font-size: min(16px, calc(15px * var(--lbl, 1))); }
 [data-look=window] [data-kit=range]:focus { outline: none; }
 html:not([data-pointer-focus]) [data-look=window] [data-kit=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 50%; }
 html:not([data-pointer-focus]) [data-look=window] [data-kit=range]:focus-visible::-moz-range-thumb { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 50%; }

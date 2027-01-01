@@ -33,7 +33,7 @@
 - Limits: 6 of the 10 app languages are machine translations in beta; no hosted version; no record collections or DNA.
 - Languages: English, Russian, Spanish, Catalan, and in beta Portuguese, French, German, Italian, Ukrainian, Polish.
 
-Current release: 1.13.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.13.0). Page updated 2026-12-30.
+Current release: 1.13.0 (https://github.com/danarkhipov/Folkbranch/releases/tag/v1.13.0). Page updated 2027-01-01.
 
 - Agents and MCP: https://folkbranch.com/mcp/ · https://folkbranch.com/ru/mcp/
 

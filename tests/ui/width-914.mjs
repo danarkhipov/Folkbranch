@@ -68,7 +68,7 @@ const tip = (page) => page.locator('.geno-list')
 {
   const { page, ctx, errors } = await open(br, SIZE)
   await chart(page)
-  const marks = await page.locator('.pcard .geno-mark').evaluateAll((els) => els.map((el, i) => { const r = el.getBoundingClientRect(); return { i, x: r.left + r.width / 2, y: r.top + r.height / 2, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el } }).filter((m) => m.top && m.x > 4 && m.x < innerWidth - 4 && m.y > 4 && m.y < innerHeight - 4))
+  const marks = await page.locator('.pcard .geno-mark').evaluateAll((els) => els.map((el, i) => { const r = el.getBoundingClientRect(); return { i, person: el.closest('.pcard').dataset.person, x: r.left + r.width / 2, y: r.top + r.height / 2, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el } }).filter((m) => m.top && m.x > 4 && m.x < innerWidth - 4 && m.y > 4 && m.y < innerHeight - 4))
   ok('tip: badges are reachable on the chart', marks.length > 8, String(marks.length))
   // Eight badges spread over the chart: nearest the corners and the middle, where the bars and the legend are.
   const pick = [...marks].sort((a, b) => (a.x + a.y * 3) - (b.x + b.y * 3))
@@ -76,7 +76,11 @@ const tip = (page) => page.locator('.geno-list')
   const bad = []
   for (const m of some) {
     await page.mouse.move(m.x, m.y)
-    await tip(page).waitFor({ timeout: 5000 }).catch(() => {})
+    // A visible Playwright locator may still be on the first, transparent frame.
+    await page.waitForFunction(person => {
+      const list = document.querySelector('.geno-list:not(.is-closing)')
+      return list?.dataset.person === person && Number(getComputedStyle(list).opacity) === 1
+    }, m.person, { timeout: 5000 })
     const l = await layout(page, ['.geno-list', ...RAILS])
     if (l.boxes['.geno-list'] && (l.outside.length || l.overlaps.length)) bad.push(`${Math.round(m.x)},${Math.round(m.y)}: ${l.outside.concat(l.overlaps).join('; ')}`)
     if (!l.boxes['.geno-list']) bad.push(`${Math.round(m.x)},${Math.round(m.y)}: no tip`)

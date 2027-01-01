@@ -34,7 +34,7 @@ Without `--write`, the guide builder only creates review copies in `landing/i18n
 
 ### Release highlights
 
-Each version in CHANGELOG.md gets a short entry in scripts/landing-releases.json. For 1.12.0 the first three sections of each localized release note in `docs/releases/1.12.0/` supply the full text.
+Each version in CHANGELOG.md gets a short entry in scripts/landing-releases.json. From 1.12.0 on, the first three sections of each localized release note in `docs/releases/<version>/` supply the full text.
 Add a distinct language-neutral paper illustration for that version and a matching icon. Use the topic key from scripts/release-art.mjs, a Russian title and paragraph, then an English title and paragraph.
 Describe one concrete change, include essential upgrade caveats and keep technical notes in the GitHub release.
 Run `node scripts/gen-landing-changelog.mjs` from the repository root, then run it with `--check`.
