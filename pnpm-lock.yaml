@@ -46,8 +46,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource-variable/literata':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.2
+        version: 6.0.2
       '@huggingface/transformers':
         specifier: 4.3.2
         version: 4.3.2(@types/node@26.6.12)
@@ -924,8 +924,8 @@ packages:
   '@fontsource-variable/golos-text@5.3.1':
     resolution: {integrity: sha512-ECpitUEGUqJyKxKO3J3ZAMLcJ4oQmhDBamWTQ4bXgjiuKDJ8+8QsX97CdvDa8SoTGYMAz6YxSRweCnoh8xfgrA==}
 
-  '@fontsource-variable/literata@5.3.1':
-    resolution: {integrity: sha512-7RoXGs8zRVm1XR8YIkRrc07hTm+63elDGzMLqBpxI4k99USlITpRBhAYUK7gpl/rNY1ZrMGAdHbi9yg7omPthA==}
+  '@fontsource-variable/literata@6.0.2':
+    resolution: {integrity: sha512-rKauGgAFYiDh+6QVd1tsgCCiWJJWBtUpB60Etuh+CkHChJeHwmCxSjZV+pfXD8OjS6qz7B1nI+EvyNYc5OeOOQ==}
 
   '@graphql-typed-document-node/core@3.2.0':
     resolution: {integrity: sha512-mB9oAsNCm9aM3/SOv4YtBMqZbYj10R7dkq8byBqxGY/ncFwhf2oQzMV+LCRlWoDSEBJ3COiR1yeDvMtsoOsuFQ==}
@@ -5440,6 +5440,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -6389,7 +6390,7 @@ snapshots:
 
   '@fontsource-variable/golos-text@5.3.1': {}
 
-  '@fontsource-variable/literata@5.3.1': {}
+  '@fontsource-variable/literata@6.0.2': {}
 
   '@graphql-typed-document-node/core@3.2.0(graphql@16.15.0)':
     dependencies:
