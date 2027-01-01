@@ -14,9 +14,11 @@ const KEEP = 0.4
 const REFILL = 0.1
 /** Zooming in leaves far too much on the page; past this share of the screen it is dropped. */
 const TOO_MUCH = 8
+/** A fourfold pinch leaves over fifty screenfuls in the old box. */
+const PINCH_LIMIT = 50
 
 export const touches = (a: Box, b: Box) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]
-const covers = (outer: Box, inner: Box) => outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3]
+export const covers = (outer: Box, inner: Box) => outer[0] <= inner[0] && outer[1] <= inner[1] && outer[2] >= inner[2] && outer[3] >= inner[3]
 const area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1])
 
 export function boxOf(points: [number, number][]): Box {
@@ -30,10 +32,12 @@ function seen(x: number, y: number, k: number, w: number, h: number, margin: num
 }
 
 /**
- * The new box to keep on the page, or null while the current one still serves: most frames of a pan change nothing. While the
- * chart is `moving`, having too much is no reason either: taking it off waits for the hand to stop.
+ * The new box to keep on the page, or null while the current one still serves. An animated jump needs the old
+ * drawing until its transition ends. A deep pinch can release distant branches as soon as they leave the window.
  */
-export function nextView(current: Box | null, x: number, y: number, k: number, w: number, h: number, moving = false): Box | null {
-  if (current && covers(current, seen(x, y, k, w, h, REFILL)) && (moving || area(current) <= TOO_MUCH * area(seen(x, y, k, w, h, 0)))) return null
+export function nextView(current: Box | null, x: number, y: number, k: number, w: number, h: number, moving: boolean | 'pinch' = false): Box | null {
+  if (current && covers(current, seen(x, y, k, w, h, REFILL))) {
+    if (moving === true || area(current) <= (moving ? PINCH_LIMIT : TOO_MUCH) * w * h / (k * k)) return null
+  }
   return seen(x, y, k, w, h, KEEP)
 }

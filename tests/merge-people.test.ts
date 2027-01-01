@@ -135,26 +135,26 @@ describe('merging two cards', () => {
 })
 
 describe('finding duplicates', () => {
-  it('finds likely pairs, spares relatives, and forgets nothing it was told', () => {
+  it('finds likely pairs, spares relatives, and forgets nothing it was told', async () => {
     const a = make({ givenName: 'Мефодий', surname: 'Пастухов', birthDate: '1850', sex: 'M' })
     const b = make({ givenName: 'мефодий', surname: 'пастухов', birthDate: '1850', sex: 'M' })
     const son = make({ givenName: 'Мефодий', surname: 'Пастухов', birthDate: '1850', sex: 'M' })
     people.linkPeople(owner, 'son', a, son)
-    const pairs = () => duplicateCandidates(owner).map((p) => [p.a, p.b].sort().join())
-    expect(pairs()).toContain([a, b].sort().join())
-    expect(pairs()).not.toContain([a, son].sort().join())
+    const pairs = async () => (await duplicateCandidates(owner)).map((p) => [p.a, p.b].sort().join())
+    expect(await pairs()).toContain([a, b].sort().join())
+    expect(await pairs()).not.toContain([a, son].sort().join())
     const far = make({ givenName: 'Мефодий', surname: 'Пастухов', birthDate: '1920', sex: 'M' })
     const woman = make({ givenName: 'Мефодий', surname: 'Пастухов', birthDate: '1850', sex: 'F' })
     // Positive controls: the same name and year, with the matching sex, are found. Without them the
     // two absences below would pass even if duplicate detection returned nothing at all.
     const farTwin = make({ givenName: 'Мефодий', surname: 'Пастухов', birthDate: '1920', sex: 'M' })
     const womanTwin = make({ givenName: 'Мефодий', surname: 'Пастухов', birthDate: '1850', sex: 'F' })
-    expect(pairs()).toContain([far, farTwin].sort().join())
-    expect(pairs()).toContain([woman, womanTwin].sort().join())
-    expect(pairs().filter((p) => p.includes(far) && p.includes(a))).toEqual([])
-    expect(pairs().filter((p) => p.includes(woman) && p.includes(a))).toEqual([])
+    expect(await pairs()).toContain([far, farTwin].sort().join())
+    expect(await pairs()).toContain([woman, womanTwin].sort().join())
+    expect((await pairs()).filter((p) => p.includes(far) && p.includes(a))).toEqual([])
+    expect((await pairs()).filter((p) => p.includes(woman) && p.includes(a))).toEqual([])
     dismissDuplicate(owner, a, b)
-    expect(pairs()).not.toContain([a, b].sort().join())
+    expect(await pairs()).not.toContain([a, b].sort().join())
   })
 })
 
@@ -163,7 +163,7 @@ describe('random families', () => {
     let seed = 7
     const rnd = (n: number) => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed % n }
     const names = ['Иван', 'Анна', 'Пётр', 'Мария', 'Олег']
-    const ids = Array.from({ length: 70 }, (_, i) => make({
+    const ids = Array.from({ length: 70 }, (_, _i) => make({
       givenName: names[rnd(5)], surname: rnd(2) ? 'Рандомов' : '', patronymic: rnd(3) ? '' : 'Ильич', sex: ['M', 'F', 'U'][rnd(3)],
       birthDate: rnd(2) ? String(1850 + rnd(100)) : '', deathDate: rnd(2) ? String(1950 + rnd(50)) : '', birthPlace: rnd(3) ? '' : `Город${rnd(4)}`,
       tags: rnd(2) ? [`Г${rnd(3)}`] : [], facts: rnd(3) ? [] : [{ kind: 'Факт', date: String(rnd(3)), place: '', note: '' }], sources: rnd(3) ? [] : [{ id: `r${rnd(3)}`, title: 'Т', ref: '', page: '', url: '' }],

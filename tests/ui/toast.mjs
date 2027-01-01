@@ -140,13 +140,13 @@ for (const lang of ['en', 'ru', 'de']) for (const [size, vp] of Object.entries({
   await shot(page, 'toast-queue-en-1440')
   await hideAll(page); await sleep(250)
 
-  // Long messages: three lines, then an ellipsis; the whole text in a tooltip and on a click.
-  const w200 = 'This is a very long message that goes on and on to see what a notice does with two hundred characters of text: it must stop after three lines, show the whole text in a tooltip and open fully when it is pressed.'
+  // Long messages: five lines, then an ellipsis; the whole text in a tooltip and on a click.
+  const w200 = 'This is a very long message that goes on and on to see what a notice does with four hundred characters of text: it must stop after five lines, show the whole text in a tooltip and open fully when it is pressed. '.repeat(2).trim()
   await show(page, { text: w200, variant: 'info', duration: null })
   await sleep(300)
   const p = page.locator('.toast-text')
   const lh = 20, closed = (await p.boundingBox()).height
-  ok('long: 200 characters stop after three lines', closed <= lh * 3 + 12 + 1 && (await p.getAttribute('data-clamped')) !== null, String(closed))
+  ok('long: 400 characters stop after five lines', closed <= lh * 5 + 12 + 1 && (await p.getAttribute('data-clamped')) !== null, String(closed))
   ok('long: the whole text is in the tooltip', (await p.getAttribute('title')) === w200)
   await shot(page, 'toast-long-en-1440-clamped')
   await p.click(); await sleep(200)

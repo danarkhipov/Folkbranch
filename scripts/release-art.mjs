@@ -45,6 +45,7 @@ const map = path('M0 45l84 31 35-64 78 54 88-54 45 51 110-42M45 0l16 134 91-34 1
  +path('M32 142h376m-310 0v-8m75 8v-8m75 8v-8m75 8v-8')+dot(173,142,7,paper,red)
 const calendar=box(45,23,136,117)+path('M45 53h136M76 14v20M150 14v20')+repeat(15,i=>dot(64+i%5*24,70+Math.floor(i/5)*25,5,[1,8,10].includes(i)?red:'#cbbfa8'))
 const art={
+ '1.13.0':panel(28,15,152,124)+tree(104,57,.7)+arrow(190,80,32)+box(252,22,152,112,8)+repeat(7,i=>box(264+i*19,36,15,15,3,i===6?'#ccdfd6':paper)+path(`M${268+i*19} 44h7`))+mark('archive',296,98,46)+badge('lock',376,112,red)+path('M322 94h38M322 106h26'),
  '1.12.0':panel(33,15,192,124)+tree(129,57,.85)+path('M22 140h214l-10 8H32Z',ink,paper)+phone(302,17)+tree(341,57,.52)+arrow(242,80,42),
  '1.11.0':panel(48,15,204,134)+tree(150,61,.89)+phone(293,17)+person(332,58,green,17)+box(302,84,27,13,3,green)+box(332,84,30,13,3,'#ead9bc')+arrow(314,111,31)+cursor(220,102,red),
  '1.10.0':tree(110,46,1.13)+path('M62 94Q110 54 158 94M62 88Q110 48 158 88',green)+badge('book',131,30)+badge('spark',181,96,red)+sheet(246,19)+path('M258 98v25h37')+sheet(289,68)+cursor(271,43,red)+cursor(351,99,green),

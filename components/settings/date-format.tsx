@@ -5,6 +5,7 @@ import { Section } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { DATE_FORMATS, FORMAT_PATTERN, formatDate, SAMPLE, type DateFormat } from '@/lib/dates-format'
 import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
+import { Notice } from '@/components/ui/notice'
 
 type Choice = DateFormat | 'archive'
 
@@ -38,7 +39,7 @@ export function DateFormatChoice({ own = false }: { own?: boolean }) {
       <ChoiceGroup label={title} data-date-format={own ? 'mine' : 'archive'} value={current} onChange={(c) => void pick(c as Choice)}>
         {choices.map((c) => <ChoiceCard key={c} value={c} data-choice={c} title={name(c)} description={<span className="tabular-nums" data-sample>{preview(c)}</span>} />)}
       </ChoiceGroup>
-      {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}</p>}
+      {failed && <Notice>{t('Could not save')}</Notice>}
     </Section>
   )
 }

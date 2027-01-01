@@ -1,11 +1,11 @@
 'use client'
 // One legend for the chart and the map: a panel beside the right rail, opened and closed by the legend button on it
 // (LegendButton in chart-bars), in the same place in both views. Its header stays; the list unfolds under it.
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsStrip, TabsTrigger } from '@/components/ui/tabs'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BookMarked } from 'lucide-react'
 import { useEscape } from './hooks/use-escape'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { useLegendRight } from './legend-anchor'
 import { setLegendOpen, setLegendTab, type LegendTab, type LegendView } from '@/lib/legend-open'
@@ -41,7 +41,7 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
   tab?: LegendTab
   children?: ReactNode
 }) {
-  const { t } = useApp()
+  const t = useT()
   const right = useLegendRight()
   // A tap on the rail may leave keyboard focus on the canvas or body.
   useEscape((event) => {
@@ -64,11 +64,11 @@ export function LegendPanel({ open, view, summary, className, tabs, tab, childre
           </div>
           {tabs && tabs.length > 1 && (
             <Tabs value={shown?.id} onValueChange={(id) => setLegendTab(view, id as LegendTab)} className="gap-0">
-              <TabsList aria-label={t('Legend_panel')} className="mx-3 mt-2 flex h-auto flex-wrap">
+              <TabsStrip value={shown?.id} aria-label={t('Legend_panel')} className="mx-3 mt-2">
                 {tabs.map((x) => (
                   <TabsTrigger key={x.id} value={x.id} id={`legend-tab-${view}-${x.id}`} aria-controls={`legend-tabpanel-${view}`} className="legend-tab h-auto min-h-(--h-xs) min-w-0 flex-auto px-2 py-1 text-sm leading-snug font-normal whitespace-nowrap">{x.label}</TabsTrigger>
                 ))}
-              </TabsList>
+              </TabsStrip>
             </Tabs>
           )}
           <LegendList open={open} tabbed={!!tabs && tabs.length > 1} view={view} tabId={shown?.id}>{shown ? shown.content : children}</LegendList>

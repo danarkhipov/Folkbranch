@@ -10,12 +10,11 @@ import { FIRST, SECOND } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 import { TURN_MS } from './loader-css'
-import { hasProgress, progressDone, progressMark, progressMarkup } from './loader-progress'
+import { FIRST_OPEN_JS, hasProgress, progressDone, progressMark, progressMarkup, SEEN_KEY } from './loader-progress'
 export { LOADER_CSS, TURN_MS } from './loader-css'
 /** A load quicker than this shows nothing. */
 export const SHOW_AFTER_MS = 400
-/** Set once the first opening in this browser begins to reveal the chart. */
-export const SEEN_KEY = 'folkbranch-loader-seen'
+export { SEEN_KEY }
 
 /** The mark, turning. Below about 24 px its hooks run together, so buttons keep their small spinner. */
 export function LoaderMark({ size = 34, className }: { size?: number; className?: string }) {
@@ -78,7 +77,7 @@ const GROW_AT_MS = SPIN_MS + POINT_MS - GROW_EARLY_MS
  * `steps`: how far the opening has come, by these steps (components/ui/loader-progress.ts).
  * `onLeaving`: it begins to go in `ms`; returns what calls that off.
  */
-export function LoaderScreen({ ready, label, first = false, cover = false, steps, className, onLeaving }: { ready: boolean; label: string; first?: boolean; cover?: boolean; steps?: readonly string[]; className?: string; onLeaving?: (ms: number) => () => void }) {
+export function LoaderScreen({ ready, label, first = false, cover = false, steps, note, className, onLeaving }: { ready: boolean; label: string; first?: boolean; cover?: boolean; steps?: readonly string[]; /** A sentence under the mark, for a wait that needs explaining. */ note?: string; className?: string; onLeaving?: (ms: number) => () => void }) {
   const fresh = useSyncExternalStore(noSubscribe, () => first && isFirstVisit(), onServer)
   const box = useRef<HTMLDivElement>(null)
   const since = useRef(0)
@@ -151,9 +150,10 @@ export function LoaderScreen({ ready, label, first = false, cover = false, steps
         <div className="fb-loader-size"><div className="fb-loader-spin"><LoaderMark size={56} /></div></div>
         {/* Filled in by the page's own script, never drawn again by React: the bar goes on from where it stands. */}
         {steps && hasProgress() && <div className="fb-progress-host" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: progressMarkup(steps, label) }} />}
+        {note && <p data-loader-note className="mx-auto max-w-xs px-4 pt-4 text-center text-sm text-ink-soft">{note}</p>}
       </div>
       {/* Before the page's code runs: the first opening in this browser shows the mark at once. */}
-      {first && <script dangerouslySetInnerHTML={{ __html: `try{if(!localStorage.getItem(${JSON.stringify(SEEN_KEY)})){var b=document.currentScript.parentNode;b.classList.remove('fb-wait');b.setAttribute('data-first','')}}catch(e){}` }} />}
+      {first && <script dangerouslySetInnerHTML={{ __html: FIRST_OPEN_JS }} />}
     </div>
   )
 }

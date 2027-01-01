@@ -1,12 +1,12 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { App, type AppCtx } from '../lib/client'
+import { AppProvider, type AppCtx } from '../lib/client'
 import type { Entry, Shape } from '../lib/chronicle'
-import { ChronicleMapDescription } from '../components/chronicle-map-description'
+import { ChronicleMapDescription } from '../components/map/chronicle-map-description'
 
 const entry = (key: string, fromYear: number, toYear: number, title: Entry['title'] = { en: key }) => ({ key, fromYear, toYear, title }) as Entry
-const render = (entries: Entry[], shapes: Map<string, Shape>, year: number, story: string | null = null, showTitles = true) => renderToStaticMarkup(createElement(App.Provider, { value: { t: (key: string) => key, lang: 'en', archiveLang: 'en' } as AppCtx }, createElement(ChronicleMapDescription, { entries, shapes, year, story, showTitles })))
+const render = (entries: Entry[], shapes: Map<string, Shape>, year: number, story: string | null = null, showTitles = true) => renderToStaticMarkup(createElement(AppProvider, { value: { t: (key: string) => key, lang: 'en', archiveLang: 'en' } as AppCtx }, createElement(ChronicleMapDescription, { entries, shapes, year, story, showTitles })))
 
 describe('the text counterpart of the chronicle map', () => {
   it('describes the active zones and their dated positions without including inactive entries', () => {

@@ -9,11 +9,12 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { api, useApp, useDates, useLinkOrigin } from '@/lib/client'
+import { useFormCopy, api, useApp, useDates, useLinkOrigin, useT } from '@/lib/client'
 import { READY, toggleLine } from '@/lib/story-questions'
 import { personName, type Person } from '@/lib/types'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 export interface StoryRequest {
   id: string
@@ -29,7 +30,7 @@ export interface StoryRequest {
 
 /** Ready questions to press and a box for one's own, one a line. */
 export function QuestionPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useApp()
+  const t = useT()
   return (
     <div className="flex min-w-0 flex-col gap-1.5 text-xs text-ink-soft">
       <span>{t('Questions, up to five (optional). The person chooses which to answer.')}</span>
@@ -46,13 +47,14 @@ export function QuestionPicker({ value, onChange }: { value: string; onChange: (
 
 /** The new link: to copy, and on a phone to hand straight to a messenger. */
 export function LinkResult({ link, about }: { link: string; about: string }) {
-  const { t } = useApp()
+  const t = useT()
   const origin = useLinkOrigin()
   const hereOnly = /^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(origin)
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   return (
     <div className="flex flex-col gap-2">
       <CopyField value={link} primary />
+      <p className="text-xs leading-snug text-ink-soft">{t('The link works for 60 days.')}</p>
       {canShare && <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => navigator.share({ title: t('Tell us about someone dear'), text: `${t('Record a story')}: ${about}`, url: link }).catch(() => {})}><Share2 /> {t('Share')}</Button>}
       {hereOnly && <p role="status" className="text-xs leading-snug text-ink-soft">{t('This address works only on this computer for now. For a relative to open the link, the app must be reachable from outside: on a server or through ./folkbranch share.')}</p>}
     </div>
@@ -61,19 +63,20 @@ export function LinkResult({ link, about }: { link: string; about: string }) {
 
 /** The person is already the subject: only who is asked and what to ask. */
 export function AskDialog({ person, preset, onClose }: { person: Person; preset?: { tellerName: string; question: string }; onClose: () => void }) {
-  const { t } = useApp()
+  const t = useT()
   const qc = useQueryClient()
   const origin = useLinkOrigin()
   const [tellerName, setTellerName] = useState(preset?.tellerName ?? '')
   const [question, setQuestion] = useState(preset?.question ?? '')
+  const accepted = useFormCopy(personName(person), [tellerName, question].join('\n'))
   const [link, setLink] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const about = personName(person)
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-md max-h-[calc(var(--app-h)-32px)] overflow-auto">
-        <DialogTitle className="pr-9 font-serif text-lg font-medium">{t('Ask to tell by a link')}</DialogTitle>
+      <DialogContent>
+        <DialogTitle className="pr-9">{t('Ask to tell by a link')}</DialogTitle>
         {link ? (
           <div className="flex flex-col gap-3">
             <p className="flex items-start gap-1.5 text-sm"><Check size={15} className="mt-0.5 flex-none" /> {t('The link is ready. Send it to the person: their story will appear on the card and wait for your review.')}</p>
@@ -87,6 +90,7 @@ export function AskDialog({ person, preset, onClose }: { person: Person; preset?
             setError('')
             try {
               const { token } = await api<{ token: string }>('story-requests', { json: { personId: person.id, tellerName: tellerName.trim(), question: question.trim() } })
+              accepted()
               setLink(`${origin}/tell/${token}`)
               qc.invalidateQueries({ queryKey: qk.storyRequests })
             } catch (x) {
@@ -97,7 +101,7 @@ export function AskDialog({ person, preset, onClose }: { person: Person; preset?
             <p className="text-sm text-ink-soft">{t('Who the story is about')}: <b className="font-medium text-ink">{about}</b>. {t('A link for one person: open it on a phone, press one big button and talk. No account, the archive stays out of sight, and the recording waits for your review.')}</p>
             <Field label={t('Who you are asking')}><Input maxLength={120} placeholder={t('For example, Grandma Nina')} value={tellerName} onChange={(e) => setTellerName(e.target.value)} /></Field>
             <QuestionPicker value={question} onChange={setQuestion} />
-            {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+            {error && <Notice>{error}</Notice>}
             <Button className="self-start" disabled={busy}><Mic /> {t('Create a story link')}</Button>
           </form>
         )}

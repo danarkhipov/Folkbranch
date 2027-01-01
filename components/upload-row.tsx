@@ -1,11 +1,11 @@
 'use client'
 import { Button } from '@/components/ui/button'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { percent, type Upload } from '@/lib/upload'
 
 /** One file on its way: its picture, how far it has got, and a way to stop it. */
 export function UploadRow({ upload }: { upload: Upload }) {
-  const { t } = useApp()
+  const t = useT()
   const done = percent(upload)
   const which = upload.count > 1 ? ` ${upload.index} ${t('of')} ${upload.count}` : ''
   // All sent, not yet answered: the server is making the smaller sizes.

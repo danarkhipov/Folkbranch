@@ -9,7 +9,7 @@ import { AVATAR, COLORS, MARK_ICON, MARK_R, cardText, markPill, caption, caption
 import { CIVIL_DASH, endMarks, LINE_DASH } from './legend-symbols'
 import { avatarHalf, avatarInk, avatarOutline, avatarSvg } from './chart-avatar'
 import { GRID_W, sheetMarks, tileBlob, type SheetStyle } from './chart-sheet'
-import { paperStrokes, scaleDash } from './graph/edge-paths'
+import { paperStrokes, scaleDash, yearAxis } from './graph/edge-paths'
 import { boxPath, KEY_BOX, type LaidOutLegend } from './legend-layout'
 import type { PrintPlan } from './graph/print-plan'
 import { META_PT, TITLE_PT } from './print-legend'
@@ -111,6 +111,11 @@ export async function chartToSvg({ layout, persons, plan, title, hiddenLabel, ma
   // The chart, in chart units under one transform; stroke widths keep a hair of a point at any scale.
   const hair = (w: number) => n(Math.max(w, 0.35 / s))
   let chart = ''
+  for (const m of yearAxis(layout, COLORS.soft)) {
+    if (m.k === 'line') chart += `<path d="M${n(m.x)} ${n(m.y1)}V${n(m.y2)}" fill="none" stroke="${m.color}" stroke-width="${hair(1)}" stroke-dasharray="${m.dash.join(' ')}"/>`
+    else if (m.k === 'dot') chart += `<circle cx="${n(m.x)}" cy="${n(m.y)}" r="${n(m.r)}" fill="${m.color}"/>`
+    else chart += text(sans, m.px, m.text, m.x, m.y, m.color, 'middle')
+  }
   const ink = paperStrokes(layout.style), frame = layout.style.avatar
   const lineInk = ink.lineColor ?? COLORS.line, unionInk = ink.unionColor ?? COLORS.line, dotInk = ink.dotColor ?? COLORS.ink, paper = ground?.paper ?? '#fff'
   for (const e of layout.edges) {

@@ -3,11 +3,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { saveAttachment } from '../lib/agent/attachments'
-import { declaredSizes, MAX_PART, MAX_UNPACKED, safeToUnpack } from '../lib/zip-guard'
+import { readAttachmentText, saveAttachment } from '../lib/agent/attachments'
+import { gridSize, MAX_CELLS, MAX_UNPACKED, safeSpreadsheet, unpackParts } from '../lib/zip-guard'
 import { owner } from './fixture-family'
 
-/** A zip with one stored-by-deflate part; `declared` is the unpacked size the directory claims (the guard reads the claim). */
+/** A zip with one stored-by-deflate part; `declared` is the unpacked size the directory claims (a claim is all it is). */
 function zip(parts: { name: string; data: Buffer; declared?: number }[]) {
   const locals: Buffer[] = [], centrals: Buffer[] = []
   let offset = 0
@@ -29,30 +29,58 @@ function zip(parts: { name: string; data: Buffer; declared?: number }[]) {
   return Buffer.concat([...locals, dir, end])
 }
 
-describe('a zip is measured before it is unpacked', () => {
-  it('reads the declared sizes of every part', () => {
-    const z = zip([{ name: 'a.xml', data: Buffer.alloc(1000, 65) }, { name: 'b.xml', data: Buffer.alloc(500, 66) }])
-    expect(declaredSizes(z)).toEqual({ total: 1500, largest: 1000, parts: 2 })
-    expect(safeToUnpack(z)).toBe(true)
+const book = (sheet: string, declared?: number) => zip([
+  { name: 'xl/workbook.xml', data: Buffer.from('<workbook xmlns:r="r"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>') },
+  { name: 'xl/_rels/workbook.xml.rels', data: Buffer.from('<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>') },
+  { name: 'xl/worksheets/sheet1.xml', data: Buffer.from(`<worksheet><sheetData>${sheet}</sheetData></worksheet>`), declared },
+])
+const text = async (buf: Buffer, name = 'таблица.xlsx') => (await saveAttachment(owner, buf, name)).kind
+
+describe('a spreadsheet is unpacked with a hard stop, whatever its directory says', () => {
+  it('gives the parts of a plain file, and only the ones a table is read from', () => {
+    const z = zip([{ name: 'xl/a.xml', data: Buffer.alloc(1000, 65) }, { name: 'xl/media/image1.png', data: Buffer.alloc(500, 66) }])
+    expect(unpackParts(z)!.map((p) => [p.name, p.data.length])).toEqual([['xl/a.xml', 1000]])
   })
-  it('refuses a part, or a total, past the limits, and anything that is not a zip', () => {
-    expect(safeToUnpack(zip([{ name: 'bomb.xml', data: Buffer.from('x'), declared: MAX_PART + 1 }]))).toBe(false)
-    expect(safeToUnpack(zip(Array.from({ length: 3 }, (_, i) => ({ name: `p${i}.xml`, data: Buffer.from('x'), declared: MAX_UNPACKED / 2 }))))).toBe(false)
-    expect(safeToUnpack(zip([{ name: 'big.xml', data: Buffer.from('x'), declared: 0xffffffff }]))).toBe(false)
-    for (const junk of [Buffer.alloc(0), Buffer.from('PK'), Buffer.from('not a zip at all, but long enough to hold a record'), Buffer.alloc(100_000, 0x50)]) expect(safeToUnpack(junk)).toBe(false)
+  it('stops at the limit when the directory lies, in one part or in all together', () => {
+    expect(unpackParts(zip([{ name: 'xl/a.xml', data: Buffer.alloc(MAX_UNPACKED + 1, 32), declared: 1000 }]))).toBeNull()
+    expect(unpackParts(zip(Array.from({ length: 3 }, (_, i) => ({ name: `xl/p${i}.xml`, data: Buffer.alloc(MAX_UNPACKED / 2, 32), declared: 10 }))))).toBeNull()
   })
-  it('a directory that lies about where it is does not crash the reader', () => {
-    const z = zip([{ name: 'a.xml', data: Buffer.from('x') }])
-    z.writeUInt32LE(0xfffffff0, z.length - 6)
-    expect(declaredSizes(z)).toBeNull()
+  it('anything that is not a readable zip is refused, never a crash', () => {
+    const lost = zip([{ name: 'xl/a.xml', data: Buffer.from('x') }])
+    lost.writeUInt32LE(0xfffffff0, lost.length - 6)
+    for (const junk of [lost, Buffer.alloc(0), Buffer.from('PK'), Buffer.from('not a zip at all, but long enough to hold a record'), Buffer.alloc(100_000, 0x50)]) expect(safeSpreadsheet(junk)).toBeNull()
   })
-  it('a spreadsheet that would unpack to gigabytes is kept as a plain file, not read into memory', async () => {
-    const bomb = zip([{ name: 'xl/worksheets/sheet1.xml', data: Buffer.from('<x/>'), declared: 3 * 1024 ** 3 }])
-    const a = await saveAttachment(owner, bomb, 'таблица.xlsx')
-    expect(a.kind).toBe('binary')
+  it('a file that claims a thousand bytes and holds far more stays a plain file', async () => {
+    expect(await text(book(`<row r="1"><c r="A1"><v>1</v></c></row>${' '.repeat(MAX_UNPACKED)}`, 1000))).toBe('binary')
   })
-  it('a real small spreadsheet still becomes text', async () => {
-    const a = await saveAttachment(owner, fs.readFileSync(path.join(__dirname, 'fixtures/small-table.xlsx')), 'люди.xlsx')
-    expect(a.kind).toBe('text')
+})
+
+describe('the table is measured before it is laid out', () => {
+  it('counts rows and columns as the reader does', () => {
+    expect(gridSize('<row r="3"><c r="B3"/><c/></row><row><c/></row>')).toBe(4 * 3)
+    expect(gridSize('<x:row><x:c r=\'AA2\'/></x:row>')).toBe(2 * 27)
+    expect(gridSize('<sst><si><t>row c</t></si></sst>')).toBe(0)
+  })
+  it.each([
+    ['one cell in the far corner', '<row r="1048576"><c r="XFD1048576"><v>1</v></c></row>'],
+    ['a million bare rows and one wide one', `${'<row/>'.repeat(MAX_CELLS / 1000 + 1)}<row><c r="ALM${MAX_CELLS / 1000 + 2}"/></row>`],
+    ['an address hidden behind an entity', '<row r="1"><c r="&#88;FD1048576"/></row>'],
+    ['an address hidden behind a comment', '<row r="1"><!-- <c \' --><c r="XFD1048576"/><!-- \' --></row>'],
+  ])('%s is kept as a plain file', async (_name, sheet) => {
+    expect(await text(book(sheet))).toBe('binary')
+  })
+  it('one long value repeated in every cell does not become gigabytes of text', async () => {
+    const z = zip([
+      ...[['xl/workbook.xml', '<workbook xmlns:r="r"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+        ['xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>'],
+        ['xl/sharedStrings.xml', `<sst><si><t>${'ы'.repeat(500_000)}</t></si></sst>`],
+        ['xl/worksheets/sheet1.xml', `<worksheet><sheetData>${'<row><c t="s"><v>0</v></c></row>'.repeat(5000)}</sheetData></worksheet>`]].map(([name, data]) => ({ name, data: Buffer.from(data) })),
+    ])
+    expect(await text(z)).toBe('binary')
+  })
+  it('an ordinary table still becomes text', async () => {
+    expect(await text(fs.readFileSync(path.join(__dirname, 'fixtures/small-table.xlsx')))).toBe('text')
+    const a = await saveAttachment(owner, book('<row r="1"><c r="A1"><v>1890</v></c><c r="C1"><v>5</v></c></row><row r="3"><c r="B3"><v>7</v></c></row>'), 'годы.xlsx')
+    expect((await readAttachmentText(owner, a.id)).text).toBe('"1890","","5"\n"","",""\n"","7",""')
   })
 })

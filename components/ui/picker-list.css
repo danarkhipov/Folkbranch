@@ -1,0 +1,13 @@
+/* The groups of a list of choices (picker-list.tsx). A hairline with room on both sides stands between two
+   groups: the way from the last row to the next heading is several times the way between rows, and a heading keeps to its own rows. */
+.picker-group + .picker-group {
+  margin-top: 6px; padding-top: 6px;
+  background: linear-gradient(var(--border), var(--border)) 8px 0 / calc(100% - 16px) 1px no-repeat;
+}
+.picker-heading { padding: 4px 8px; font-size: 12px; line-height: 18px; font-weight: 500; color: var(--ink-soft); }
+.picker-heading { position: sticky; top: 0; z-index: 1; background: var(--popover); }
+/* It stops below the list's own padding: that strip is covered too, or half a row would show above the heading. */
+[cmdk-list] .picker-heading { box-shadow: 0 -4px var(--popover); }
+/* The heading that stays at the top says there is more above it: the fade of a plain list would wash its words out. */
+.edge-y[data-before]:has(.picker-heading) { mask-image: none; }
+.edge-y[data-before][data-after]:has(.picker-heading) { mask-image: linear-gradient(to top, transparent, #000 var(--fade)); }

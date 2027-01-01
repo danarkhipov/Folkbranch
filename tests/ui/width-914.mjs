@@ -72,7 +72,7 @@ const tip = (page) => page.locator('.geno-list')
   ok('tip: badges are reachable on the chart', marks.length > 8, String(marks.length))
   // Eight badges spread over the chart: nearest the corners and the middle, where the bars and the legend are.
   const pick = [...marks].sort((a, b) => (a.x + a.y * 3) - (b.x + b.y * 3))
-  const some = Array.from(new Set([0, 1, Math.floor(pick.length / 3), Math.floor(pick.length / 2), Math.floor(pick.length * 2 / 3), pick.length - 2, pick.length - 1].map((k) => pick[k]).filter(Boolean)))
+  const some = Array.from({ length: Math.min(8, pick.length) }, (_, i) => pick[Math.round(i * (pick.length - 1) / 7)])
   const bad = []
   for (const m of some) {
     await page.mouse.move(m.x, m.y)
@@ -85,7 +85,7 @@ const tip = (page) => page.locator('.geno-list')
   }
   ok('tip: on eight badges it stays in the window and off the bars', !bad.length, bad.join(' | '))
 
-  // With the legend open, a tip over it is on top. A pinned tip takes the pointer, so elementFromPoint can name it.
+  // With the legend open, a tip over it is on top. An open tip takes the pointer, so elementFromPoint can name it.
   if (!(await expanded(page))) await toggle(page)
   const lg0 = await box(page, 'section.chart-legend')
   const free = marks.filter((m) => !(m.x > lg0.l - 30 && m.x < lg0.r + 30 && m.y > lg0.t - 30 && m.y < lg0.b + 30))

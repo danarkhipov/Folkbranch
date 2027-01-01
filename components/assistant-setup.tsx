@@ -7,7 +7,7 @@ import { ASSISTANT_PLANS } from '@/lib/agent/plans'
 import { PRESETS, type Preset, type PresetId } from '@/lib/agent/presets'
 import { recommended, resultFor } from '@/lib/agent/tested'
 import { PayChoice, PlanLines, type Pay } from './plan-badge'
-import { api, useApp } from '@/lib/client'
+import { api, useT } from '@/lib/client'
 import type { AssistantState } from '@/lib/types'
 import { Brand } from './brand-icons'
 import { PanelEdge } from './panel-size'
@@ -15,12 +15,13 @@ import { assistantAside } from './assistant-dock'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { CloseButton } from '@/components/ui/icon-button'
 import { Field } from '@/components/ui/field'
 import { CheckRow } from '@/components/ui/checkbox'
 import { Disclosure } from '@/components/ui/section'
 import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
+import { PanelHeader } from '@/components/ui/panel'
 
 export interface ProviderStatus { auto?: boolean; autoPossible?: boolean; connected: boolean; provider: PresetId | 'local' | null; label: string | null; model: string | null; source: 'server' | 'app' | null; keyEnding: string | null }
 export const useProviderStatus = () => useQuery({ queryKey: qk.provider, queryFn: () => api<ProviderStatus>('assistant/provider') })
@@ -30,7 +31,7 @@ const REGIONS: [Preset['region'], string][] = [['world', 'Europe and America'], 
 
 /** The provider's cheap models, cheapest good one first; any other can be typed in. */
 export function ModelSelect({ presetId, value, onChange }: { presetId: PresetId; value: string; onChange: (model: string) => void }) {
-  const { t } = useApp()
+  const t = useT()
   const { models } = PRESETS.find((p) => p.id === presetId)!
   const listed = !value || models.some((m) => m.id === value)
   const [custom, setCustom] = useState(!listed)
@@ -55,7 +56,7 @@ interface ModelChoices { current: string | null; models: { id: string; label: st
 
 /** What the connected provider lists today, newest first; nothing is kept in the app. Models that take pictures can be asked for alone. */
 export function LiveModelSelect({ value, onChange }: { value: string; onChange: (model: string) => void }) {
-  const { t } = useApp()
+  const t = useT()
   const [sightOnly, setSightOnly] = useState(false)
   const { data, isLoading, isError } = useQuery({ queryKey: qk.providerModels, queryFn: () => api<ModelChoices>('assistant/provider/models'), staleTime: 5 * 60_000 })
   if (isLoading) return <p className="text-xs text-ink-soft">{t('Loading the list of models…')}</p>
@@ -68,7 +69,7 @@ export function LiveModelSelect({ value, onChange }: { value: string; onChange: 
         <Select aria-label={t('Model')} value={value} onChange={onChange} options={shown.map((m) => ({ value: m.id, label: `${m.label}${m.price ? `, ${m.price}` : ''}${m.vision ? ` · ${t('sees pictures')}` : ''}` }))} />
       </Field>
       <CheckRow checked={sightOnly} onChange={(e) => setSightOnly(e.target.checked)} label={t('Only models that see pictures')} />
-      {current?.vision === false && <p role="status" className="text-destructive">{t('This model cannot see pictures, so the assistant will not read scans, letters or photos. Choose another marked “sees pictures”.')}</p>}
+      {current?.vision === false && <Notice role="status" size="inherit">{t('This model cannot see pictures, so the assistant will not read scans, letters or photos. Choose another marked “sees pictures”.')}</Notice>}
       {current && current.vision === null && <p>{t('The service does not say whether this model sees pictures. If the assistant cannot read scans, choose another.')}</p>}
     </div>
   )
@@ -76,7 +77,7 @@ export function LiveModelSelect({ value, onChange }: { value: string; onChange: 
 
 /** Choose a provider, make a key there, paste it here. */
 export function ProviderForm({ onDone }: { onDone?: () => void }) {
-  const { t } = useApp()
+  const t = useT()
   const qc = useQueryClient()
   const router = useRouter()
   const [id, setId] = useState<PresetId>('openrouter')
@@ -132,11 +133,11 @@ export function ProviderForm({ onDone }: { onDone?: () => void }) {
           <Input autoComplete="off" aria-label={t('Folder ID')} placeholder={t('Folder ID')} mono value={folder} onChange={(e) => { setFolder(e.target.value); setError('') }} />
         </li>}
       </ol>
-      {!preset.models.some((m) => resultFor(preset.id, m.id)) && <p role="status" className="rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft">{t('We have not tested this service\'s models. OpenRouter is the safer pick.')}</p>}
+      {!preset.models.some((m) => resultFor(preset.id, m.id)) && <Notice tone="info" boxed role="status">{t('We have not tested this service\'s models. OpenRouter is the safer pick.')}</Notice>}
       <Disclosure title={t('For experts: choose the model yourself')}>
         <div className="mt-2"><p className="mb-1 text-xs text-ink-soft">{t('If you do not choose, the app takes a tested model and then moves by itself to the newest one in its line.')}</p><ModelSelect presetId={id} value={model} onChange={setModel} /></div>
       </Disclosure>
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      {error && <Notice>{error}</Notice>}
       <Button disabled={busy || key.trim().length < 10 || (!!preset.folder && folder.trim().length < 10)}>{t(busy ? 'Checking the key…' : 'Check and connect')}</Button>
     </form>
   )
@@ -144,7 +145,7 @@ export function ProviderForm({ onDone }: { onDone?: () => void }) {
 
 /** In place of the chat while the assistant cannot answer: why, and what to do about it. */
 export default function AssistantSetup({ state, open, onClose, width, dock, onWidth, browserDemo = false }: { state: Extract<AssistantState, { ready: false }>; open: boolean; onClose: () => void; width: number; dock: number; onWidth: (w: number) => void; browserDemo?: boolean }) {
-  const { t } = useApp()
+  const t = useT()
   const router = useRouter()
   const { reason } = state
   const enable = async () => {
@@ -154,10 +155,7 @@ export default function AssistantSetup({ state, open, onClose, width, dock, onWi
   return (
     <aside aria-label={t('Assistant')} {...assistantAside(open, width, dock)}>
       <PanelEdge width={dock || width} onWidth={onWidth} />
-      <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
-        <h2 className="flex-1 font-serif text-lg font-medium">{t('Assistant')}</h2>
-        <CloseButton onClick={onClose} />
-      </header>
+      <PanelHeader size="bar" level={2} title={t('Assistant')} onClose={onClose} />
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         {browserDemo && <p>{t('The AI assistant is not available in this browser preview.')}</p>}
         {!browserDemo && reason === 'no-key' && !state.canFix && <p>{t('The assistant is not connected yet. The owner of the archive can connect it.')}</p>}

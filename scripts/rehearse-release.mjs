@@ -249,11 +249,11 @@ async function rehearse(t) {
       if (s.media !== after.media) bad(`export → import: ${s.media} photo files, expected ${after.media}`)
       comparePages(after, s, 'export → import', { exactShape: true })
       // The shared editing states a restore brings back keep their epochs: a browser that holds the same epoch (offline, or a tab
-      // open across the restore) can merge text typed after the copy back in. Reported, not failed: docs/ROADMAP-NEXT.md, risk 2.
+      // open across the restore) can merge text typed after the copy back in. Reported, not failed: a known limit of restore, kept in the maintainer's private notes.
       const epochs = (dir) => { try { const d = new Database(path.join(dir, 'family.db'), { readonly: true }); try { return new Map(d.prepare('select page_id, epoch from page_ydocs').all().map((r) => [r.page_id, r.epoch])) } finally { d.close() } } catch { return new Map() } }
       const had = epochs(from), got = epochs(into)
       const same = [...got].filter(([id, ep]) => had.get(id) === ep).length
-      if (same) notes.push(`a restore keeps ${same} shared editing state(s) with their epochs: a browser holding one can merge text typed after the copy back in (ROADMAP-NEXT risk 2)`)
+      if (same) notes.push(`a restore keeps ${same} shared editing state(s) with their epochs: a browser holding one can merge text typed after the copy back in`)
       report.exportImport = { ...(report.exportImport ?? {}), statesKeptWithEpoch: same }
       report.exportImport = { ...report.exportImport, exportMs: e.ms, zipMB: +(e.bytes / 1048576).toFixed(1), importMs: i.ms + m.ms }
       fs.rmSync(into, { recursive: true, force: true }); fs.rmSync(zip, { force: true }); fs.rmSync(path.join(tmp, 'collab'), { recursive: true, force: true })
@@ -285,11 +285,11 @@ async function rehearse(t) {
       report.server = { startMs: Date.now() - s0, port }
       const auth = { authorization: `Bearer ${token}` }
       const v = await fetch(`${B}/api/version`).then((r) => r.json()).catch(() => null)
-      if (v?.state !== 'ready') bad(`/api/version says ${JSON.stringify(v)}`)
-      if (!sameBuild(v?.build, localBuild()?.build)) bad(`the server answers build ${v?.build}, .next holds ${localBuild()?.build}`)
-      const g = await fetch(`${B}/api/v1/graph`, { headers: auth }).then((r) => (r.ok ? r.json() : r.status)).catch((e) => e.message)
-      if (typeof g !== 'object') bad(`/api/v1/graph with the token answered ${g}`)
-      else if ((g.persons?.length ?? 0) !== people) notes.push(`the API shows ${g.persons?.length} of ${people} people to an editor token (hidden people are left out)`)
+      if (v?.state !== 'ready') bad('/api/version did not report a ready archive')
+      if (!sameBuild(v?.build, localBuild()?.build)) bad(`the server build does not match .next (${localBuild()?.build})`)
+      const g = await fetch(`${B}/api/v1/graph`, { headers: auth }).then((r) => (r.ok ? r.json() : r.status)).catch(() => null)
+      if (!Array.isArray(g?.persons)) bad(`/api/v1/graph with the token answered ${typeof g === 'number' ? g : 'without a graph'}`)
+      else if (g.persons.length !== people) notes.push(`the API shows ${g.persons.length} of ${people} people to an editor token (hidden people are left out)`)
       for (const p of biggest) {
         const r = await fetch(`${B}/api/v1/pages/${p.id}`, { headers: auth })
         const j = r.ok ? await r.json().catch(() => null) : null
@@ -302,7 +302,7 @@ async function rehearse(t) {
       const login = await fetch(`${B}/login`).then((r) => r.text()).catch(() => '')
       const asset = login.match(/\/_next\/static\/[^"'\s)]+\.js/)?.[0]
       if (!asset) bad('the sign-in page names no script')
-      else { const a = await fetch(B + asset); if (a.status !== 200) bad(`${asset} answered ${a.status}`) }
+      else { const a = await fetch(B + asset); if (a.status !== 200) bad(`the sign-in script answered ${a.status}`) }
       if (!testArchive) { notes.push('a real archive: checked over HTTP with a token only (no session is made in it)'); return }
 
       // A test archive: an owner through first-run setup, the test mark, then developer sign-in like a person.

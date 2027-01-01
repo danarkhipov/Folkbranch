@@ -2,7 +2,8 @@ import { headers } from 'next/headers'
 import { fromOurPages } from '@/lib/same-origin'
 import { assistantRefusal } from '@/lib/agent/agent'
 import { saveAttachment } from '@/lib/agent/attachments'
-import { getActor, hasBearer } from '@/lib/api-auth'
+import { bodyRefusal, MAX_BODY } from '@/lib/api/body-limit'
+import { enter } from '@/lib/api/enter'
 import { langOfRequest, withViewerLang } from '@/lib/ops/app-config'
 import { OpError } from '@/lib/ops/core'
 
@@ -12,13 +13,11 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   const h = await headers()
   return withViewerLang(langOfRequest(h), async () => {
-    if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
+    const actor = await enter(h, 'assistant.use')
+    if (actor instanceof Response) return actor
     if (!fromOurPages(h)) return Response.json({ error: 'bad origin' }, { status: 403 })
-    // A body of unstated length could be any size: it is refused rather than counted in memory.
-    if (h.get('transfer-encoding')?.includes('chunked')) return Response.json({ error: 'length required' }, { status: 411 })
-    if (Number(h.get('content-length') ?? 0) > 41 * 1024 * 1024) return Response.json({ error: 'file too large' }, { status: 413 })
-    const actor = await getActor(h)
-    if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
+    const big = bodyRefusal(h, MAX_BODY.chatFile, 'file too large')
+    if (big) return big
     const refusal = assistantRefusal(actor)
     if (refusal) return Response.json({ error: refusal }, { status: 403 })
     try {

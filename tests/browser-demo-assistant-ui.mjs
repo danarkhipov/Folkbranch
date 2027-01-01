@@ -75,7 +75,7 @@ try {
   await approval.waitFor()
   assert.match(await approval.innerText(), /Previewtest\s+Person/)
   assert.equal(await page.locator('.pcard', { hasText: 'Previewtest' }).count(), 0)
-  assert.equal(await page.getByRole('button', { name: 'Allow and stop asking' }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Allow without further asking' }).count(), 0)
   await page.getByRole('button', { name: 'Allow once' }).click()
   await page.locator('.pcard', { hasText: 'Previewtest' }).first().waitFor()
   assert.equal(await page.locator('html').getAttribute('data-test-ai-calls'), '1')

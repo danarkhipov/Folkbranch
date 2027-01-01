@@ -44,8 +44,8 @@ export function AvatarButton({ person }: { person: Person }) {
         e.target.value = ''
       }} />
       <Dialog open={!!src} onOpenChange={(o) => { if (!o) close() }}>
-        <DialogContent className="max-w-md">
-          <DialogTitle className="font-serif font-medium">{t('Crop avatar')}</DialogTitle>
+        <DialogContent>
+          <DialogTitle className="leading-none">{t('Crop avatar')}</DialogTitle>
           <div className="relative h-80 rounded-lg overflow-hidden bg-ink">
             <Cropper image={srcUrl} crop={crop} zoom={zoom} aspect={1} cropShape="round" showGrid={false} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={setArea} />
           </div>

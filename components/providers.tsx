@@ -5,6 +5,7 @@ import { Hints } from '@/components/ui/hints'
 import { ToastHost } from '@/components/ui/toast'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { watchPictures } from '@/lib/image-retry'
+import { watchVersion } from '@/lib/sync/version'
 
 export function Providers({ children, browserDemo = false }: { children: React.ReactNode; browserDemo?: boolean }) {
   // The demo's queries and writes talk to the local SQLite worker even in airplane mode.
@@ -31,6 +32,8 @@ export function Providers({ children, browserDemo = false }: { children: React.R
       delete root.dataset.pointerFocus
     }
   }, [])
+  // Everyone, readers and visitors by a link included, learns that the server was updated (who edits, through the outbox too).
+  useEffect(() => { if (!browserDemo) watchVersion() }, [browserDemo])
   // Pictures lost on a bad line come back without a reload.
   useEffect(() => watchPictures({ document, window }), [])
   // A trackpad pinch arrives as ctrl+wheel. Over the canvas it zooms the chart; anywhere else, or at

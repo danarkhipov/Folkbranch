@@ -1,6 +1,6 @@
 # Privacy: what leaves your server
 
-Folkbranch keeps your archive on your own server. This page lists everything the server sends out by itself, and how to stop it.
+Folkbranch keeps your archive on your own server. This page lists what leaves it: what the server calls by itself, what happens only after you connect or switch something on, what a browser fetches from elsewhere, and what the installer asks while it installs.
 
 ## What the server calls by itself
 
@@ -8,17 +8,52 @@ Folkbranch keeps your archive on your own server. This page lists everything the
 | --- | --- | --- | --- |
 | Update check, to GitHub | when the owner opens the app, with a 12-hour cache for successful checks and a one-hour cache for failures | nothing about you or your archive: a plain request for the latest release | `FOLKBRANCH_UPDATE_CHECK=off` |
 
-Everything else (an AI provider, cloud speech or faces, the OpenStreetMap map) happens only when you connect or choose it, and is described in the [README](../README.md#privacy).
+## Only after you connect or choose it
 
-## Planned daily summary for 1.13
+| What | What it carries | Where it goes |
+| --- | --- | --- |
+| The assistant, or an agent with a token | what it reads in the archive, and files attached to the chat; the assistant sends a photo or a scan from the archive only after the person allows that one | the AI provider you chose, or the program that holds the token |
+| Cloud speech | the recording | the speech service you chose |
+| Cloud face recognition | the photo and the tagged faces | the face service you chose |
+| Ways to sign in (Google, Yandex ID, VK ID, Telegram, a code by email) | what signing in needs: the person's account there, or their e-mail address | that service, or your mail server |
+| `./folkbranch share` | all traffic to the app while it is open | Cloudflare (the tunnel program is downloaded from GitHub) |
 
-The following describes the unreleased feature. In 1.12 the server sends no summaries, even if you enabled statistics in an earlier version. Your saved preference is preserved.
+## What a browser fetches from elsewhere
+
+The service on the other side sees the browser's IP address. No content of the archive is sent with these.
+
+| From | When | What it learns besides |
+| --- | --- | --- |
+| huggingface.co (and `*.hf.co`), or the mirror hf-mirror.com when it does not answer | a face or speech model, on pressing its button | which model |
+| unpkg.com or cdn.jsdelivr.net | the engine that runs those models | which file |
+| telegram.org | the sign-in page and account settings, only with Telegram sign-in switched on | that the page was opened |
+| folkbranch.com/version.json | **Check for updates** in the About card, when pressed (`FOLKBRANCH_UPDATE_URL=` hides it) | that someone checked |
+
+## While installing
+
+`install.sh` and `install.ps1` download the app from GitHub and, when the computer has none that fits, Node from nodejs.org. A server install also downloads Caddy from GitHub, and Caddy asks Let's Encrypt for a certificate. A server install **without** `--domain` asks `checkip.amazonaws.com` for the server's public address. Docker installs pull the image from ghcr.io.
+
+## Conversations with the assistant
+
+They are kept in the archive's database, so they are there on every device a person signs in on. Each belongs to one account: nobody else is shown it, the owner included, and no access key or view link reaches it. Because they are part of the database, they are in the full copy of the archive and in the daily copies, which only the owner makes and which hold everything. Whoever runs the server can read the database. A person deletes their own under **Past conversations**; removing someone's access deletes theirs with the account, as it deletes their sign-ins. What an answer said stays in a conversation when the person's role changes later.
+
+## What stays on a device
+
+Signing out removes nothing a person wrote. Text, changes and conversations that have not reached the server stay in that browser under the account that wrote them, and are sent or offered again when it signs in there; the app says so before signing out. Signing out removes the copies of pages the server already holds and the face prints worked out on that device, which are kept apart for each account. The list is `lib/device-data.ts`.
+
+## What the access log keeps
+
+Settings → Users and access has a log for the owner alone: who gave or took away access, and when. It stays on your server, in the archive's database, and goes with its copies. A line holds the names of the accounts, their roles and the time. It never holds a link, a key, a password, an address or a device, and a link that asks for a story is written down without the names in it.
+
+## A daily summary, not switched on
+
+The following describes a feature that is not released. Versions 1.12 and 1.13 send no summaries, even if you enabled statistics in an earlier version. Your saved preference is preserved.
 
 It tells the people who make Folkbranch which features are used and what is not needed or does not work, how many copies are in use, and which versions and kinds of install to look after. It carries **no content of the archive**.
 
 It is **off until the owner agrees**. The question is a screen of its own: the last step of setting an archive up, and once on the owner's next visit to an archive set up before. **Yes, I'll help** and **No, thanks** look alike, nothing is chosen beforehand, and nothing is sent until one is pressed. **See what is sent** shows the message itself before answering. Editors, readers and visitors by a link are never asked. The choice can be changed at any time in **Settings → General settings**.
 
-**Who receives it.** Daniel Arkhipov, the author of Folkbranch. Contact: **TODO: working e-mail address** (until then, [an issue on GitHub](https://github.com/danarkhipov/folkbranch/issues)). The receiver runs on Cloudflare (Workers and a D1 database restricted to the EU).
+**Who receives it.** Daniel Arkhipov, the author of Folkbranch. Contact: **support@folkbranch.com**. The receiver runs on Cloudflare (Workers and a D1 database restricted to the EU).
 
 **Legal basis:** consent (GDPR art. 6(1)(a), and art. 5(3) of the ePrivacy Directive for reading it off your server). Withdrawing it is as easy as giving it.
 

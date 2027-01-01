@@ -9,9 +9,11 @@ import { DOC_FRAGMENT, DOC_TITLE } from '../page-schema'
 
 /** The words of a document's text, for a person reading a copy kept aside. */
 export function plainText(node: unknown, out: string[] = []): string[] {
-  const n = node as { text?: string; content?: unknown[]; type?: string }
+  const n = node as { text?: string; content?: unknown; children?: unknown[]; type?: string }
   if (typeof n?.text === 'string') out.push(n.text)
-  n?.content?.forEach((c) => plainText(c, out))
+  if (Array.isArray(n?.content)) n.content.forEach((c) => plainText(c, out))
+  // A block of a draft, as BlockNote keeps it: the blocks under it are on lines of their own.
+  if (n?.children) { out.push('\n'); n.children.forEach((c) => plainText(c, out)) }
   if (n?.type === 'blockContainer') out.push('\n')
   return out
 }
@@ -20,15 +22,18 @@ const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 
 
 /**
  * What a browser keeps aside when the server made a page's shared state anew (a restore, a replacing import, a rebuilt cache) and
- * its own copy cannot be merged: its text, title and full state. Nothing (null) when the copy holds nothing the server does not,
- * so a rebuilt cache with the same words leaves no entry; anything not yet sent (`unsent`) is always kept.
+ * its own copy cannot be merged, or no longer has the page (`serverUpdate` is null): its text, title and full state. Nothing
+ * (null) when the copy holds nothing the server does not, so a rebuilt cache with the same words leaves no entry; anything not
+ * yet sent (`unsent`) is always kept.
  */
-export function keptCopy(doc: Y.Doc, serverUpdate: Uint8Array, pageId: string, unsent: boolean) {
-  const prosemirror = yXmlFragmentToProsemirrorJSON(doc.getXmlFragment(DOC_FRAGMENT))
+export function keptCopy(doc: Y.Doc, serverUpdate: Uint8Array | null, pageId: string, unsent: boolean) {
+  const fragment = doc.getXmlFragment(DOC_FRAGMENT)
+  const prosemirror = yXmlFragmentToProsemirrorJSON(fragment)
   const title = doc.getText(DOC_TITLE).toString()
+  if (!fragment.length && !title) return null
   const text = plainText(prosemirror).join('').trim()
-  let differs = unsent
-  if (!differs) {
+  let differs = unsent || !serverUpdate
+  if (!differs && serverUpdate) {
     const theirs = new Y.Doc()
     try {
       Y.applyUpdate(theirs, serverUpdate)
@@ -46,13 +51,13 @@ export interface KeptPage {
   personId: string | null
   /** The first words, for the list. */
   preview: string
-  /** BlockNote paragraphs, one per line of the text. */
-  blocks: { type: 'paragraph'; content: { type: 'text'; text: string; styles: Record<string, never> }[] }[]
+  /** The page's own blocks when the copy has them (a draft); otherwise paragraphs, one per line of the text. */
+  blocks: { type: string; content: { type: 'text'; text: string; styles: Record<string, never> }[] }[]
   newTitle: (suffix: string) => string
 }
 
 export function pageFromKept(value: unknown): KeptPage | null {
-  const v = value as { pageId?: unknown; title?: unknown; text?: unknown; personId?: unknown } | null
+  const v = value as { pageId?: unknown; title?: unknown; text?: unknown; content?: unknown; personId?: unknown } | null
   if (!v || typeof v !== 'object' || typeof v.pageId !== 'string') return null
   const text = typeof v.text === 'string' ? v.text : ''
   const title = typeof v.title === 'string' ? v.title : ''
@@ -62,7 +67,7 @@ export function pageFromKept(value: unknown): KeptPage | null {
     title,
     personId: typeof v.personId === 'string' && v.personId ? v.personId : null,
     preview: text.replace(/\s+/g, ' ').slice(0, 120),
-    blocks: lines.map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line, styles: {} }] })),
+    blocks: Array.isArray(v.content) ? v.content as KeptPage['blocks'] : lines.map((line) => ({ type: 'paragraph', content: [{ type: 'text', text: line, styles: {} }] })),
     newTitle: (suffix) => `${title || '…'} (${suffix})`.slice(0, 200),
   }
 }

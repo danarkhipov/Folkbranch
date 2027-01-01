@@ -169,6 +169,13 @@
       "when": 1796804350247,
       "tag": "0023_sync_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798142168711,
+      "tag": "0024_assistant_chats",
+      "breakpoints": true
     }
   ]
 }

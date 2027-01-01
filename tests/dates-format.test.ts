@@ -109,6 +109,15 @@ describe('every format, the same sample', () => {
   })
 })
 
+describe('the first day of a month', () => {
+  it('is written "1er" in French, in letters only, and reads back', () => {
+    expect(formatDate('1950-05-01', 'fr', { format: 'long' })).toBe('1er mai 1950')
+    expect(formatDate('1950-05-02', 'fr', { format: 'long' })).toBe('2 mai 1950')
+    expect(formatDate('1950-05-01', 'fr')).toBe('01/05/1950')
+    expect(toStored('1er mai 1950', { format: 'long', lang: 'fr' })).toMatchObject({ ok: true, iso: '1950-05-01' })
+  })
+})
+
 describe('reading what was typed', () => {
   const ok = (text: string, s: DateStyle) => { const r = parseTyped(text, s); return r.ok ? r.iso : r.reason }
   it('a dotted date is day first in every format', () => {

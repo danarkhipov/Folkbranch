@@ -1,21 +1,14 @@
 // An English archive from the first screen: no Russian word anywhere a person can reach, including tooltips and placeholders.
 // FB_BASE points at a running empty server; otherwise a throwaway container is started.
 import { chromium } from 'playwright-core'
-import { IMAGE, sh, waitUp } from './lib.mjs'
+import { ownContainer, waitUp } from './lib.mjs'
 
 const fails = []
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' · ' + x : ''}`); if (!c) { fails.push(n); process.exitCode = 1 } }
 const SHOTS = process.env.SHOTS
 
 let B = process.env.FB_BASE
-let created = false
-if (!B) {
-  B = 'http://localhost:3453'
-  // Never remove a container this script did not create: stop and ask instead.
-  if (sh('docker ps -aq --filter name=^fb-en$')) throw new Error('container fb-en exists and this script did not create it: remove it by hand or set FB_BASE')
-  sh(`docker run -d --name fb-en -p 127.0.0.1:3453:3000 -e BETTER_AUTH_URL=${B} -e SETUP_TOKEN=x ${IMAGE}`)
-  created = true
-}
+if (!B) ({ B } = await ownContainer('fb-en'))
 await waitUp(B, 180000)
 
 const br = await chromium.launch({ channel: 'chrome', headless: true })
@@ -60,11 +53,13 @@ const pageErrors = []
 page.on('pageerror', (e) => pageErrors.push(e.message))
 await page.goto(`${B}/setup?code=x`)
 await page.waitForLoadState('networkidle')
-ok('English comes first', (await page.locator('form button.bar-btn').first().textContent()) === 'English')
+const setupLanguage = page.locator('form [role=combobox]').first()
+const choose = async (code) => { await setupLanguage.click(); await page.locator(`[cmdk-item][data-value="${code}"]`).click() }
+ok('English comes first', (await setupLanguage.textContent())?.includes('English'))
 // The choice can still be changed, and the screen follows.
-await page.getByRole('button', { name: 'Русский' }).click()
+await choose('ru')
 await page.getByRole('heading', { name: 'Семейный архив' }).waitFor()
-await page.getByRole('button', { name: 'English' }).click()
+await choose('en')
 await page.getByRole('heading', { name: 'Family archive' }).waitFor()
 await check(page, 'setup')
 await page.getByLabel('Your name').pressSequentially('Ann')
@@ -232,5 +227,4 @@ for (const name of ['Русский', 'Українська · beta']) seen.dele
 ok('no Russian on any screen', seen.size === 0, `${seen.size} found`)
 for (const [text, where] of seen) console.log(`  [${where}] ${text}`)
 await br.close()
-if (created) sh('docker rm -fv fb-en')
 if (fails.length) console.log('FAILED:', fails.join(', '))

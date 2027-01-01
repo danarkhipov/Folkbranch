@@ -1,10 +1,10 @@
 // An agent never decides who is shown as living or private, whichever operation it comes through (docs/FOR_AGENTS.md).
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Actor } from '../lib/ops/core'
-import { getPersonRow } from '../lib/ops/people'
+import { getGraph, getPersonRow } from '../lib/ops/people'
 import { acceptProposal, dispatch } from '../lib/ops/proposals'
 import { assistantActor } from '../lib/agent/agent'
-import { loadFamily, owner } from './fixture-family'
+import { loadFamily, owner, reader } from './fixture-family'
 
 let f: Awaited<ReturnType<typeof loadFamily>>
 beforeAll(async () => { f = await loadFamily() })
@@ -31,6 +31,13 @@ describe.each([['an API token', token], ['the assistant', assistant]])('%s and a
   })
   it('can still change other things', async () => {
     await dispatch(who, 'update_person', { id: f.living.id, patch: { birthPlace: 'Тайноград' } })
+  })
+  it('cannot create a new card shown as not living, which readers would see', async () => {
+    await refused(dispatch(who, 'create_person', { person: { givenName: 'Ласточка', surname: 'Новичкова', birthDate: '1995', living: false } }))
+    expect(getGraph(reader).persons.filter((p) => p.surname === 'Новичкова' || p.givenName === 'Ласточка')).toHaveLength(0)
+    // A card that is not living by its own data is still the agent's to write.
+    await dispatch(who, 'create_person', { person: { givenName: 'Прадед', surname: `Давний-${_n.length}`, birthDate: '1850', living: false } })
+    expect(getGraph(owner).persons.some((p) => p.surname === `Давний-${_n.length}` && !p.living)).toBe(true)
   })
   it('cannot make a dead person living (hide them) either', async () => {
     await refused(dispatch(who, 'update_person', { id: f.pyotr.id, patch: { living: true } }))

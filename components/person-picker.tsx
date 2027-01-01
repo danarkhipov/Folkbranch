@@ -4,10 +4,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { Check, UserRound } from 'lucide-react'
 import { PickerList, PickerRow } from './ui/picker-list'
-import { PersonRow } from '@/components/ui/person-row'
+import { PersonRow } from './person-row'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PickerButton } from '@/components/ui/select'
-import { useApp } from '@/lib/client'
+import { useApp, useT } from '@/lib/client'
 import { matchPeople, personSearchText } from '@/lib/person-search'
 import { compareNames, lifeYearsShort, personName, type Person } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -15,7 +15,7 @@ import { Mini } from './person-mini'
 
 /** One line of the list: a person of the archive, or someone only a file being read knows (a name and a year). */
 export interface PickerItem { id: string; name: string; search: string; years?: string; person?: Person }
-/** A choice that is not a person ("New person", "—"): below the people, whatever is typed. */
+/** A choice that is not a person ("New person", "Not chosen"): above the people, whatever is typed. */
 export interface PickerExtra { id: string; label: ReactNode }
 
 const PAGE = 60
@@ -31,7 +31,7 @@ export function usePersonItems({ persons, only, exclude }: { persons?: Person[];
 }
 
 export function PersonList({ items, value, onPick, extra }: { items: PickerItem[]; value?: string; onPick: (id: string) => void; extra?: PickerExtra[] }) {
-  const { t } = useApp()
+  const t = useT()
   const [query, setQuery] = useState('')
   const found = useMemo(() => matchPeople(items, query), [items, query])
   // The one chosen before is lit and brought into view; a new search lights its first line, so Enter takes it.
@@ -47,6 +47,12 @@ export function PersonList({ items, value, onPick, extra }: { items: PickerItem[
   }, [])
   return (
     <PickerList short={items.length + (extra?.length ?? 0) <= 8} query={query} onQuery={type} active={active} onActive={setActive} placeholder={t('Search by name…')}>
+        {extra?.map((x) => (
+          <PickerRow key={x.id} value={x.id} onSelect={() => onPick(x.id)}>
+            <span className="min-w-0 flex-1">{x.label}</span>
+            {x.id === value && <Check size={14} className="flex-none text-ink-soft" aria-hidden />}
+          </PickerRow>
+        ))}
         {!found.length && <p role="status" data-people="none" className="px-3 py-5 text-center text-sm text-ink-soft">{t('Nobody found_hint')}</p>}
         {found.slice(0, cap).map((x) => (
           <PickerRow key={x.id} value={x.id} onSelect={() => onPick(x.id)}>
@@ -61,12 +67,6 @@ export function PersonList({ items, value, onPick, extra }: { items: PickerItem[
           </PickerRow>
         ))}
         {found.length > cap && <div key={cap} ref={more} aria-hidden className="h-px" />}
-        {extra?.map((x) => (
-          <PickerRow key={x.id} value={x.id} onSelect={() => onPick(x.id)}>
-            <span className="min-w-0 flex-1">{x.label}</span>
-            {x.id === value && <Check size={14} className="flex-none text-ink-soft" aria-hidden />}
-          </PickerRow>
-        ))}
     </PickerList>
   )
 }
@@ -85,7 +85,7 @@ export function PersonPicker({ value, onChange, items, extra, placeholder, size 
   disabled?: boolean
   'aria-label': string
 }) {
-  const { t } = useApp()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const chosen = items.find((x) => x.id === value)
   const other = chosen ? undefined : extra?.find((x) => x.id === value)
@@ -95,19 +95,20 @@ export function PersonPicker({ value, onChange, items, extra, placeholder, size 
     // Modal: inside a dialog the list must still take the wheel and the finger.
     <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverTrigger asChild>
-        <PickerButton size={size} open={open} aria-label={label} disabled={disabled} className={cn(size === 'md' && 'h-(--h-md) py-0', !chosen && !other && 'text-ink-soft', className)} data-person-picker="">
+        <PickerButton size={size} open={open} aria-label={label} disabled={disabled} className={cn('@container/picker', size === 'md' && 'h-(--h-md) py-0', !chosen && !other && 'text-ink-soft', className)} data-person-picker="">
           {chosen ? (
             <>
               {chosen.person && <Mini person={chosen.person} size={size === 'md' ? 26 : 20} />}
+              {/* In a narrow field the years give way first: who it is matters more than when. */}
               <span className="min-w-0 truncate">{chosen.name}</span>
-              {years && <span className="flex-none text-xs tabular-nums text-ink-faint">{years}</span>}
+              {years && <span className="hidden shrink-0 text-xs tabular-nums text-ink-faint @min-[17rem]/picker:inline">{years}</span>}
             </>
           ) : <span className="min-w-0 truncate">{other?.label ?? placeholder ?? t('Choose a person')}</span>}
         </PickerButton>
       </PopoverTrigger>
       <PopoverContent listTitle={label}
         align="start" collisionPadding={8}
-        className="z-[60] w-(--radix-popover-trigger-width) min-w-[min(18rem,calc(var(--app-w)-16px))] max-w-[min(max(420px,var(--radix-popover-trigger-width)),calc(var(--app-w)-16px))] bg-[#fffdf8] p-0"
+        className="z-[60] w-(--radix-popover-trigger-width) min-w-[min(18rem,calc(var(--app-w)-16px))] max-w-[min(max(420px,var(--radix-popover-trigger-width)),calc(var(--app-w)-16px))] bg-background p-0"
         // Under a finger the keyboard does not jump up over the list: it comes when the search box is touched.
         onOpenAutoFocus={(e) => { if (matchMedia('(pointer: coarse)').matches) { e.preventDefault(); (e.target as HTMLElement).focus({ preventScroll: true }) } }}
       >

@@ -1,6 +1,22 @@
+import type * as React from 'react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { CardRow, CardRowMain } from './card-row'
+
+/** A whole settings screen: its sections, one under another. */
+export function SettingsPage({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div className={cn('flex min-w-0 flex-col gap-7 text-sm', className)} {...props} />
+}
+
+/** Fields side by side where there is room: by the width of what holds them (`card`), or of the screen. */
+export function FieldGrid({ by = 'card', className, ...props }: React.ComponentProps<'div'> & { by?: 'card' | 'screen' }) {
+  return <div className={cn(by === 'card' ? 'grid grid-cols-1 gap-3 @md:grid-cols-2' : 'grid grid-cols-2 gap-2 max-sm:grid-cols-1', className)} {...props} />
+}
+
+/** A line under a choice that says what it does. */
+export function Hint({ className, ...props }: React.ComponentProps<'span'>) {
+  return <span className={cn('block text-xs leading-snug text-ink-soft', className)} {...props} />
+}
 
 /** One block of a settings screen: what it is, then what can be done. */
 export function Section({ title, description, danger, children }: { title: ReactNode; description?: ReactNode; danger?: boolean; children?: ReactNode }) {
@@ -39,5 +55,5 @@ export function ListRow({ title, meta, actions, dim }: { title: ReactNode; meta?
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <div className="flex min-w-0 flex-col gap-0.5">{children}</div>
+  return <div className="flex min-w-0 flex-col gap-1">{children}</div>
 }

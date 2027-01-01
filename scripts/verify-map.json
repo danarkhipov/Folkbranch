@@ -2,6 +2,7 @@
   "$comment": "Which browser checks `pnpm verify --since <ref>` runs for the files changed since <ref>. Globs: * is any run of characters but /, ** any path. A changed file that matches an `all` glob runs every check; one that matches nothing runs `fallback`. Check names are the base names in tests/ui/checks.mjs (every variant of a base runs). A changed check file always runs itself.",
   "all": [
     "app/globals.css",
+    "app/styles/**",
     "app/layout.tsx",
     "app/page.tsx",
     "components/family-app.tsx",
@@ -56,7 +57,7 @@
         "components/chart-bars.tsx",
         "components/chart-view-menu.tsx",
         "components/about-popover.tsx",
-        "components/map-layers.tsx"
+        "components/map/map-layers.tsx"
       ],
       "checks": [
         "panel-exclusivity",
@@ -136,6 +137,8 @@
       ],
       "checks": [
         "chart-drag",
+        "line-hits",
+        "keyboard",
         "chart-marks",
         "fit-all",
         "plus-axis",
@@ -143,6 +146,7 @@
         "avatar-zoom",
         "zoom-frames",
         "zoom-large",
+        "zoom-thousands",
         "portrait-frames",
         "icon-centering",
         "tie-dialogs",
@@ -213,6 +217,7 @@
         "components/page-*",
         "components/person-pages.tsx",
         "components/editor-*",
+        "components/editor/**",
         "components/mention-menu.tsx",
         "lib/page-*",
         "lib/icons.ts",
@@ -234,6 +239,7 @@
         "editor-caret",
         "editor-save",
         "editor-save-leaving",
+        "page-restore",
         "sync-collab"
       ]
     },
@@ -251,6 +257,7 @@
       ],
       "checks": [
         "sync-collab",
+        "page-restore",
         "phone-bar",
         "update-safety",
         "editor-save",
@@ -275,8 +282,10 @@
     },
     {
       "paths": [
-        "components/map-*",
-        "lib/map-*",
+        "components/map/map-*",
+        "components/map/use-map-*",
+        "components/map/load-map.ts",
+        "lib/map/**",
         "components/place-map.tsx",
         "components/places-tab.tsx",
         "lib/land.ts",
@@ -293,9 +302,9 @@
     },
     {
       "paths": [
-        "components/chronicle-*",
+        "components/map/chronicle-*",
         "lib/chronicle*",
-        "components/map-chronicle*"
+        "components/map/map-chronicle*"
       ],
       "checks": [
         "map-chronicle",
@@ -307,6 +316,7 @@
     {
       "paths": [
         "components/assistant-*",
+        "components/ai-elements/**",
         "components/model-prompt.tsx",
         "lib/agent/**",
         "lib/ai/**",
@@ -330,6 +340,7 @@
       ],
       "checks": [
         "settings-layout",
+        "access-questions",
         "settings-ai",
         "stats-choice",
         "open-state",
@@ -339,11 +350,10 @@
     },
     {
       "paths": [
-        "components/print-dialog.tsx",
-        "components/print-classic.tsx",
-        "components/print-model.ts",
+        "components/print/**",
+        "components/print/print-model.ts",
         "lib/release-flags.ts",
-        "components/print-preview.tsx",
+        "components/print/print-preview.tsx",
         "components/person-picker.tsx",
         "lib/chart-paper.ts",
         "lib/chart-image.ts",
@@ -351,9 +361,9 @@
         "lib/chart-svg.ts"
       ],
       "checks": [
-        "release-112",
         "print-legend",
         "print-gallery",
+        "print-saving",
         "print-image-options",
         "person-picker",
         "print-own-family",
@@ -488,7 +498,9 @@
       ],
       "checks": [
         "perf-sidebars",
-        "map-reload"
+        "map-reload",
+        "zoom-large",
+        "zoom-thousands"
       ]
     },
     {

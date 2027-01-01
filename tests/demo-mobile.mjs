@@ -58,7 +58,7 @@ try {
  }
  assert.deepEqual(issues,[])
  await page.setViewportSize({width:360,height:632})
- await page.locator('.view-tools [role=radio]').last().tap()
+ await page.getByRole('radio',{name:'Карта',exact:true}).tap()
  const track=page.locator('.map-track')
  await track.waitFor({timeout:20000})
  for (const [width,height] of [[320,568],[390,844],[844,390],[360,632]]) {

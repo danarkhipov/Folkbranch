@@ -19,7 +19,7 @@ const people = [
   await person('a title', { givenName: 'Archpriest John', surname: 'Voskresensky', sex: 'M' }),
   await person('no name', { sex: 'M' }),
   await person('one unbroken', { givenName: 'Konstantinopolskopolitanskij', surname: 'Dostoprimechatelnostnyj', sex: 'M' }),
-  await person('markers', { givenName: 'Basil', surname: 'Sokolov', sex: 'M', markers: ['patriarch', 'breadwinner', 'emigrant', 'longevity', 'orphan', 'peacemaker', 'caregiver'].map((kind, i) => ({ id: `ch-${i}`, kind })) }),
+  await person('markers', { givenName: 'Basil', patronymic: 'Stepanovich', surname: 'Sokolov', sex: 'M', markers: ['patriarch', 'breadwinner', 'emigrant', 'longevity', 'orphan', 'peacemaker', 'caregiver'].map((kind, i) => ({ id: `ch-${i}`, kind })) }),
 ]
 
 const br = await browser()
@@ -37,8 +37,11 @@ const measure = (page) => page.evaluate(() => {
   const card = document.querySelector('aside.panel'), top = card.getBoundingClientRect().top
   const box = (el) => el.getBoundingClientRect()
   const head = box(card.querySelector('.person-card-header')), name = card.querySelector('.pch-name')
+  const marker = card.querySelector('.geno-strip')
   const controls = [...card.querySelectorAll('.pch-ctl > button')].map(box).sort((a, b) => a.left - b.left)
   return {
+    markerGap: marker ? box(marker).top - box(name.querySelector('.pch-name-box')).bottom : null,
+    maidenInHeader: !!card.querySelector('header #f-maiden') || /maiden name/i.test(card.querySelector('.person-card-header').innerText),
     header: Math.round(head.height), tabs: Math.round(box(card.querySelector('.panel-tabs')).top - top),
     nameLines: Math.round(box(name.querySelector('.pch-name-box')).height / parseFloat(getComputedStyle(name).lineHeight)),
     clipped: name.hasAttribute('data-clipped'), title: name.title,
@@ -68,6 +71,11 @@ for (const [label, size, touch] of SIZES) {
     ok(`${tag}: the tabs stand at one height`, spread('tabs') <= 1, spread('tabs') > 1 ? list('tabs') : `${found[0].tabs}px`)
     ok(`${tag}: a name takes two lines at most`, found.every((f) => f.nameLines <= 2), list('nameLines'))
     ok(`${tag}: a cut name has the whole of it as its tooltip`, found.every((f) => !f.clipped || f.title.length > 20), found.filter((f) => f.clipped).map((f) => `${f.key}: ${f.title}`).join(', '))
+    ok(`${tag}: the maiden name field belongs in Details only`, found.every((f) => !f.maidenInHeader))
+    if (size.width <= 640) {
+      const marked = found.find((f) => f.key === 'markers')
+      ok(`${tag}: the genogram button stays below a two-line name`, marked.nameLines === 2 && marked.markerGap !== null && marked.markerGap >= 4, `${marked.nameLines} lines, gap ${marked.markerGap}`)
+    }
     // On a phone the three stand in the row of the name, 40 px each.
     const [min, gap] = !touch ? [32, 8] : size.width <= 640 ? [40, 8] : [44, 8]
     ok(`${tag}: the card's buttons are ${min} px and ${gap} px apart`, found.every((f) => f.size >= min - 0.5 && f.gap >= gap - 0.5 && f.inside), `size ${found[0].size}, gap ${found[0].gap}`)

@@ -10,16 +10,17 @@ import { useModel } from '@/lib/smart/models'
 import { ModelPrompt } from './model-prompt'
 import type { FaceSuggestion } from '@/lib/smart/face-id'
 import { personName, type Box, type Media } from '@/lib/types'
-import { PersonRow } from '@/components/ui/person-row'
+import { PersonRow } from './person-row'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
 import { importRetry } from '@/lib/import-retry'
+import { Notice } from '@/components/ui/notice'
 
 const PER_RUN = 20
 
 /** Faces across all the photos: the app suggests who it is, a person says yes or no. Runs only when asked to. */
 export function FaceReview() {
-  const { t, byId, focus, notify } = useApp()
+  const { t, byId, focus, notify, me } = useApp()
   const qc = useQueryClient()
   const { data: photos = [] } = useQuery({ queryKey: qk.media, queryFn: () => api<Media[]>('media') })
   const [found, setFound] = useState<FaceSuggestion[]>([])
@@ -61,11 +62,11 @@ export function FaceReview() {
       if (cloud.use) {
         const references = await learnCloudFaces(shots, byId)
         if (!references.length) { setProgress(null); return notify(t('First tag faces on a few photos: the app has nothing to compare with yet.')) }
-        result = await scanPhotosCloud(shots, references, { limit: PER_RUN, signal: run.signal, onProgress: progress, onFound })
+        result = await scanPhotosCloud(me.id, shots, references, { limit: PER_RUN, signal: run.signal, onProgress: progress, onFound })
       } else {
-        const known = (await learnFaces(tags, (p) => setProgress(p.stage === 'model' ? t('Getting the recognition model ready…') : `${t('Comparing with tagged faces')}: ${p.done} ${t('of')} ${p.total}`), run.signal)).filter((k) => byId.has(k.personId))
+        const known = (await learnFaces(me.id, tags, (p) => setProgress(p.stage === 'model' ? t('Getting the recognition model ready…') : `${t('Comparing with tagged faces')}: ${p.done} ${t('of')} ${p.total}`), run.signal)).filter((k) => byId.has(k.personId))
         if (!known.length) { setProgress(null); return notify(t('First tag faces on a few photos: the app has nothing to compare with yet.')) }
-        result = await scanPhotos(shots, known, { limit: PER_RUN, signal: run.signal, onProgress: progress, onFound })
+        result = await scanPhotos(me.id, shots, known, { limit: PER_RUN, signal: run.signal, onProgress: progress, onFound })
       }
       setLeft(result.left)
     } catch (e) {
@@ -88,7 +89,7 @@ export function FaceReview() {
     setFound((all) => all.filter((x) => x.key !== s.key))
     try {
       const { refuseFace } = await importRetry(() => import('@/lib/smart/face-id'))
-      await refuseFace(s)
+      await refuseFace(me.id, s)
     } catch (e) {
       notify(`${t('Could not save')}: ${(e as Error).message}`)
     }
@@ -96,7 +97,7 @@ export function FaceReview() {
   const again = async () => {
     try {
       const { forgetScans } = await importRetry(() => import('@/lib/smart/face-id'))
-      await forgetScans()
+      await forgetScans(me.id)
     } catch { setFailed(true); return }
     setFound([])
     setLeft(null)
@@ -132,7 +133,7 @@ export function FaceReview() {
           : <Button variant="secondary" onClick={scan}><ScanFace /> {t(left ? 'Look through more' : 'Find familiar faces in photos')}</Button>}
         {!progress && left !== null && <ActionButton action="retry" variant="ghost" size="sm" onClick={again}>{t('Look through everything again')}</ActionButton>}
       </div>
-      {failed && <p role="alert" className="text-xs text-destructive">{t('Could not start face recognition')}</p>}
+      {failed && <Notice>{t('Could not start face recognition')}</Notice>}
       {!progress && left !== null && !found.length && <p className="text-xs text-ink-soft">{t(left ? 'Nobody recognised yet. You can look through more.' : 'No new matches.')}</p>}
       {found.map((s) => {
         const p = byId.get(s.personId)

@@ -1,19 +1,23 @@
 'use client'
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Trash2 } from 'lucide-react'
+import { KeyRound } from 'lucide-react'
+import { ActionIcon } from '@/components/ui/action-button'
 import { Button } from '@/components/ui/button'
-import { Section, Disclosure } from '@/components/ui/section'
+import { Section, Disclosure, SettingsPage } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useT } from '@/lib/client'
 import { AssistantHiddenNote } from './assistant-shown'
 import { LiveModelSelect, ProviderForm, useProviderStatus } from '../assistant-setup'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 /** Which provider answers, and changing it. */
 function ProviderSettings() {
   const { t, confirm: ask } = useApp()
   const qc = useQueryClient()
+  const router = useRouter()
   const { data } = useProviderStatus()
   const [changing, setChanging] = useState(false)
   const [modelError, setModelError] = useState('')
@@ -32,7 +36,8 @@ function ProviderSettings() {
     if (!await ask(t('Disconnect the assistant from this service?'), t('Disconnect'), t('The key stays in the list of providers on the AI page: the service can be picked there again without pasting the key.'))) return
     await api('assistant/provider', { method: 'DELETE' })
     await qc.invalidateQueries({ queryKey: qk.provider })
-    location.reload()
+    // The chat's button is drawn by the server: asked again, with the settings window left open.
+    router.refresh()
   }
   return (
     <Section title={t('Service and model')} description={t('The assistant runs on your key: you pay the service yourself, and what the assistant reads goes there.')}>
@@ -48,36 +53,45 @@ function ProviderSettings() {
           </div>
         </Disclosure>
       )}
-      {modelError && <p role="alert" className="text-xs text-destructive">{modelError}</p>}
+      {modelError && <Notice>{modelError}</Notice>}
       {data.source !== 'server' && (changing || !data.connected ? <ProviderForm onDone={() => setChanging(false)} /> : (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" onClick={() => setChanging(true)}><KeyRound /> {t('Change the key')}</Button>
-          <Button type="button" variant="secondary" onClick={remove}><Trash2 /> {t('Disconnect')}</Button>
+          <Button type="button" variant="secondary" onClick={remove}><ActionIcon action="unlink" /> {t('Disconnect')}</Button>
         </div>
       ))}
     </Section>
   )
 }
 
-/** The built-in assistant: off until the owner connects a provider. */
-export function AssistantSettings() {
-  const { t } = useApp()
+export function AssistantAccess({ on, readers }: { on: boolean; readers: boolean }) {
+  const t = useT()
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: qk.settings, queryFn: () => api<{ assistantEnabled: boolean; assistantForReaders: boolean; assistantProvider: string | null; assistantModel: string | null }>('settings') })
-  if (!data) return null
+  const router = useRouter()
   const set = async (key: string, on: boolean) => {
     await api('settings', { method: 'PATCH', json: { [key]: on ? '1' : '0' } })
-    await qc.invalidateQueries({ queryKey: qk.settings })
-    location.reload()
+    await Promise.all([qk.settings, qk.access].map((queryKey) => qc.invalidateQueries({ queryKey })))
+    router.refresh()
   }
   return (
-    <div className="flex min-w-0 flex-col gap-7 text-sm">
+    <>
+      <SwitchRow title={t('Turn on the assistant')} description={t('Appears for editors and the owner. What it reads goes to the connected service, which you pay.')} checked={on} onChange={(on) => set('assistantEnabled', on)} />
+      <SwitchRow title={t('Allow readers')} description={t('Readers can ask but not change anything. The assistant will not show them living relatives.')} disabled={!on} checked={readers} onChange={(on) => set('assistantForReaders', on)} />
+    </>
+  )
+}
+
+/** The built-in assistant: off until the owner connects a provider. */
+export function AssistantSettings() {
+  const t = useT()
+  const { data } = useQuery({ queryKey: qk.settings, queryFn: () => api<{ assistantEnabled: boolean; assistantForReaders: boolean }>('settings') })
+  return (
+    <SettingsPage>
       <AssistantHiddenNote />
       <Section title={t('Who can use it')}>
-        <SwitchRow title={t('Turn on the assistant')} description={t('Appears for editors and the owner.')} checked={data.assistantEnabled} onChange={(on) => set('assistantEnabled', on)} />
-        <SwitchRow title={t('Allow readers')} description={t('Readers can ask but not change anything. The assistant will not show them living relatives.')} disabled={!data.assistantEnabled} checked={data.assistantForReaders} onChange={(on) => set('assistantForReaders', on)} />
+        {data && <AssistantAccess on={data.assistantEnabled} readers={data.assistantForReaders} />}
       </Section>
       <ProviderSettings />
-    </div>
+    </SettingsPage>
   )
 }

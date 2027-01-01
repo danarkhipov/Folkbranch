@@ -9,7 +9,8 @@ import { getDb, schema } from './db'
 import { refuseInDemo } from './demo-mode'
 import { isLang } from './languages'
 import { getSetting, setSetting, tell } from './ops/app-config'
-import { type Actor, requireRole } from './ops/core'
+import { may } from './access/policy'
+import { type Actor, requireAccess } from './ops/core'
 import { installKind } from './self-update'
 import { ERROR_CODES, FEATURES, forgetMarks, readMarks, statsBlocked, statsUrl, type Blocked, type ErrorCode, type Feature } from './stats-marks'
 
@@ -138,7 +139,7 @@ export interface StatsStatus {
 /** What the owner's screen shows. The payload is built fresh, so it is exactly what the next ping would carry; with counting off it makes no id. */
 export function statsStatus(actor: Actor): StatsStatus {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   const choice = getSetting('stats.choice')
   const result = getSetting('stats.lastResult')
   const sent = Number(getSetting('stats.lastSent') ?? 0)
@@ -166,14 +167,14 @@ export interface StatsAsk { extended: boolean; payload: StatsPayload; url: strin
  * present list of fields.
  */
 export function statsAsk(actor: { role: Actor['role']; guest?: unknown }, env: Record<string, string | undefined> = process.env): StatsAsk | null {
-  if (actor.role !== 'owner' || actor.guest || statsBlocked(env) || getSetting('stats.choice') === 'off' || statsOn()) return null
+  if (!may(actor, 'server.manage') || statsBlocked(env) || getSetting('stats.choice') === 'off' || statsOn()) return null
   return { extended: agreedEarlier(), payload: previewPayload(), url: statsUrl(env)!, docs: DOCS_URL }
 }
 
 /** The owner's own answer: yes, or no. A no forgets the id and what was remembered, so a later yes is a new, unlinked install. */
 export function setStats(actor: Actor, on: boolean) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   setSetting('stats.choice', on ? 'on' : 'off')
   setSetting('stats.consent', CONSENT)
   if (on) { idOf(); setSetting('stats.lastAttempt', '0') }
@@ -187,7 +188,7 @@ export function setStats(actor: Actor, on: boolean) {
 /** A new random id: the old one can no longer be linked to this copy. */
 export function rotateStatsId(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   if (getSetting('stats.choice') === 'on') setSetting('stats.id', randomUUID())
   return statsStatus(actor)
 }

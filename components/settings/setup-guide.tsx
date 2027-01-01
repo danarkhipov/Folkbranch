@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRight, Check, ChevronDown, Circle, Upload, UserPlus, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyField } from '@/components/ui/copy'
-import { api, useApp } from '@/lib/client'
+import { api, useT, useWords } from '@/lib/client'
 import { ProviderForm } from '../assistant-setup'
 import { Brand, type BrandName } from '../brand-icons'
 import { Access } from './access'
@@ -13,6 +13,7 @@ import { TokensTab } from './tokens'
 import { UpdateNotice } from './update-notice'
 import { qk } from '@/lib/query-keys'
 import { NoAnswer, unanswered } from '@/components/ui/no-answer'
+import { Notice } from '@/components/ui/notice'
 
 interface Status { address: string; addressWrong: string | null; insecure: boolean; dataDir: string; freeBytes: number | null; lowDisk: boolean; people: number; users: number; agents: number; assistant: string | null; assistantOn: boolean; signIn: boolean; mcpUrl: string }
 
@@ -20,12 +21,12 @@ type State = 'done' | 'todo' | 'problem' | 'optional'
 const MARK: Record<State, [LucideIcon, string, string]> = { done: [Check, 'text-[#2f7d4f]', 'Done'], problem: [AlertTriangle, 'text-destructive', 'Needs fixing'], todo: [Circle, 'text-ink-faint', 'Not done yet'], optional: [Circle, 'text-ink-faint', ''] }
 
 function Step({ title, state, logos = [], open, onToggle, children }: { title: string; state: State; logos?: BrandName[]; open: boolean; onToggle: () => void; children: React.ReactNode }) {
-  const { t } = useApp()
+  const t = useT()
   const [Icon, color, word] = MARK[state]
   return (
     <section className="rounded-lg border border-border bg-white min-w-0">
       <div className="flex items-center gap-2 pr-3 min-h-11">
-        <Button variant="bare" type="button" aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 self-stretch pl-3 text-left" onClick={onToggle}>
+        <Button variant="bare" type="button" aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-l-lg pl-3 text-left hover:bg-muted/60" onClick={onToggle}>
           <Icon size={15} className={`flex-none ${color}`} aria-hidden="true" />
           <span className="min-w-0 flex-1 font-medium wrap-break-word">{t(title)}</span>
           <ChevronDown size={14} className={`flex-none text-ink-soft transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -40,7 +41,7 @@ function Step({ title, state, logos = [], open, onToggle, children }: { title: s
 
 /** Everything the app needs, one step each, with what is missing saying so. Each step can be skipped and come back to. */
 export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () => void; onFirstPerson?: () => void; onGo?: (section: 'people' | 'signin' | 'assistant' | 'agents' | 'data') => void }) {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const qc = useQueryClient()
   const asked = useQuery({ queryKey: qk.setup, queryFn: () => api<Status>('setup/status') })
   const s = asked.data
@@ -86,10 +87,10 @@ export function SetupGuide({ onImport, onFirstPerson, onGo }: { onImport?: () =>
       </Step>
       <Step title={'Address and storage'} state={addressState} open={open === 'address' || addressState === 'problem'} onToggle={toggle('address')}>
         <p><span className="text-ink-soft">{t('Address')}:</span> <code className="break-all">{s.address}</code></p>
-        {s.addressWrong && <p role="alert" className="text-destructive break-anywhere">{t('The settings name another address, so sign-in will not work')}: <b>{s.addressWrong}</b>.{!demo && ` ${t('Change BETTER_AUTH_URL and restart the app.')}`}</p>}
-        {s.insecure && <p role="alert" className="text-destructive">{t('No https: sign-in links travel in the open. On a server, install with --domain.')}</p>}
+        {s.addressWrong && <Notice size="inherit" className="break-anywhere">{t('The settings name another address, so sign-in will not work')}: <b>{s.addressWrong}</b>.{!demo && ` ${t('Change BETTER_AUTH_URL and restart the app.')}`}</Notice>}
+        {s.insecure && <Notice size="inherit">{t('No https: sign-in links travel in the open. On a server, install with --domain.')}</Notice>}
         {!demo && <p><span className="text-ink-soft">{t('Data is in')}:</span> <code className="break-all">{s.dataDir}</code>{gb && ` · ${t('free_available')} ${gb} ${t('GB')}`}</p>}
-        {s.lowDisk && <p role="alert" className="text-destructive">{t('The disk is almost full. Free some room or new files will not be saved.')}</p>}
+        {s.lowDisk && <Notice size="inherit">{t('The disk is almost full. Free some room or new files will not be saved.')}</Notice>}
       </Step>
     </div>
   )

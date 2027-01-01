@@ -6,7 +6,7 @@ Status: accepted, December 2026. Owner's request: one place that saves changes t
 
 | What | Engine | Where |
 | --- | --- | --- |
-| Page text (BlockNote) | **Yjs** CRDT through BlockNote's own collaboration (`withCollaboration`, `@blocknote/core/yjs`), **y-indexeddb** for the browser copy, **y-protocols** awareness for cursors and names | `lib/sync/doc-provider.ts`, `components/page-editor.tsx` (`CollabPage`), `components/collaborators.tsx` (browser), `lib/sync-server/doc-store.ts`, `lib/sync-server/page-doc.ts` (server) |
+| Page text (BlockNote) | **Yjs** CRDT through BlockNote's own collaboration (`withCollaboration`, `@blocknote/core/yjs`), **y-indexeddb** for the browser copy, **y-protocols** awareness for cursors and names | `lib/sync/doc-provider.ts`, `components/editor/page-editor.tsx` (`CollabPage`), `components/collaborators.tsx` (browser), `lib/sync-server/doc-store.ts`, `lib/sync-server/page-doc.ts` (server) |
 | Cards, relationship lines, relations, chart placements | an **outbox**: every change kept in IndexedDB before it is sent, sent in order with an id, applied once by the server (receipts), field-level merge with last-writer-wins by server order | `lib/sync/engine.ts`, `lib/sync/store.ts`, `lib/sync/index.ts` (browser), `lib/sync-server/push.ts` (server) |
 | Transport | plain HTTP: `POST` for changes, Server-Sent Events for what others typed. Same port, same session cookie, same proxy rules as the existing live channel | `lib/api/routes/sync.ts` |
 | Retry | one policy for all of it: 1, 2, 4, 8, 15 s then every 30 s, ±20 % jitter, `Retry-After` up to 5 min; at once on `online`, focus, a shown tab, Retry | `lib/sync/retry.ts` (also used by `lib/save-queue.ts`) |
@@ -44,7 +44,7 @@ flowchart LR
     UI[Card, chart, ties] -- sync.mutate --> OB[Outbox engine]
     OB <-- kept first --> IDB[(IndexedDB folkbranch-sync:user)]
     ED[BlockNote editor] <--> YD[Y.Doc]
-    YD <--> YI[(y-indexeddb fb-page:user:page)]
+    YD <--> YI[(page copy fb-page:user:page)]
     YD <--> PR[Doc provider]
     OB --> ST[Status store] --> IND[Global indicator]
     PR --> ST
@@ -78,7 +78,7 @@ flowchart LR
 - One change sent by the outbox is one operation, so one history entry, with the usual merging of a burst (`key: person:<id>`, 10 minutes, the same person). A change replayed after a lost answer is answered from its receipt and makes no entry.
 - Shared page editing is written by `updatePage` with the key `page:<id>`, as the editor's saves were: a burst is one entry. Edits by several people in one persist are one entry named "Anna, Boris".
 - An undo or rollback from the History panel writes the JSON; the doc store merges that into the open copies. `api()` waits for the outbox and the open pages (`flushSaves`, `sync.settled`) before an undo, so it takes back the latest edit.
-- An agent's stamp rules are unchanged: tokens cannot use the sync routes at all (`human`).
+- An agent's stamp rules are unchanged: tokens cannot use the sync routes at all (`lib/access/policy.ts`).
 
 ### Failure matrix
 
@@ -92,29 +92,42 @@ flowchart LR
 | 401 | waits for sign-in (indicator), resumes on focus | same | engine tests |
 | 403, 404, 422 | held with the reason; Retry or Discard (to recovery) | — | engine tests, push tests |
 | 409 list conflict | held: Resolve conflict | — | engine tests |
-| offline for long | kept in IndexedDB, count shown | y-indexeddb keeps the document; merges on reconnect | sim, `tests/ui/sync-collab.mjs` |
-| tab killed mid-edit | outbox on disk | y-indexeddb | `tests/ui/sync-collab.mjs` |
-| IndexedDB full or missing | memory, indicator says not kept on this device | y-indexeddb errors are caught; the server copy is the safety | store tests |
+| offline for long | kept in IndexedDB, count shown | the page's copy keeps the document; merges on reconnect | sim, `tests/ui/sync-collab.mjs` |
+| tab killed mid-edit | outbox on disk | the page's copy | `tests/ui/sync-collab.mjs` |
+| IndexedDB full, missing or taken away while open | memory, indicator says not kept on this device; the tab asks before it closes | the edit is sent all the same; the text is put into a new connection, or the person is told that it lives in this tab only | store tests, `tests/sync-doc-restore.test.ts` |
+| a store that opens late, or that another tab wrote into | — | the page is not called saved before the store has been read through | `tests/sync-doc-restore.test.ts` |
+| the page is gone (deleted, or not in the restored copy) | `404`, held | the unsent text goes to the recovery list, the person is told once, the asking stops | `tests/sync-doc-restore.test.ts` |
+| 401, 403, 5xx or no line for a page edited together | — | the text stays in IndexedDB, marked unsent, and is sent when the server takes it; never moved | `tests/sync-doc-restore.test.ts` |
+| the recovery list cannot be written | the change stays in the outbox | the device's copy stays as it was; the page opens without it, and the next visit tries again | `tests/sync-engine.test.ts`, `tests/sync-doc-restore.test.ts` |
 | unreadable record | moved to the recovery list, never sent or dropped | — | store tests |
 | cache missing or broken | — | rebuilt from JSON under a new epoch; a browser with the old epoch keeps its copy in the recovery list | doc-store tests |
 | a restore or a replacing import while a page is open or offline | a batch made against the old archive is refused 410 `restored` and kept aside whole | every page gets a new epoch; an old-epoch edit is refused 409 `restored`; the browser keeps its text in the recovery list and reads the page again | `tests/sync-restore.test.ts`, `tests/archive.test.ts` |
 | the page written another way meanwhile | — | three-way merge into the live state | doc-store tests |
 | JSON refused (too big, title too long) | — | edits stay in the log; tried at the next edit | doc-store tests |
+| a page is deleted, moved, copied, compared or taken back while someone types in it (its person deleted or merged, an undo, a rollback, a draft accepted) | — | `settlePages()` writes open pages first, at the doors of the operations, so the last seconds are in the history and come back with an undo | `tests/pages-settled.test.ts` |
 | export or copy while typing | — | `writeOut()` writes open pages first | doc-store "copy of the archive" |
+
+## A page's copy on the device, and several tabs
+
+Every tab with the page open writes into one IndexedDB database (`lib/sync/page-store.ts`), in the form y-indexeddb gave it, so 1.12 opens it after a return and 1.13 opens what 1.12 wrote. Web Locks exist only on https and localhost, and a family server is often a plain address on the home network, so tabs agree through transactions alone: IndexedDB runs one at a time over a store.
+
+- Three notes stand beside the words: `born`, a name of its own for every time the store was begun (another tab may have emptied or deleted it meanwhile); `epoch`, the state they are of (a tab of another state neither adds nor takes away), and `sent`, the last update the server has confirmed. Marks in `localStorage` (`:epoch`, `:dirty`, `:owed`, `:synced`) say the same without opening anything; when the two disagree, the page is taken for unsent. A copy 1.12 left has no notes: from the moment 1.13 reads it, it counts as unsent until the server has confirmed it. At the start of the app the copies without any mark (the browser had no room for one) are looked into, and what is unsent there is sent (`unknownPages`).
+- A copy goes in one order (`partWith` in `lib/sync/page-aside.ts`): all of it is read, also what other tabs have put there since; the text is written into the recovery list and seen to be on the disk; then the copy is emptied, in one transaction that is refused when a word was added after the reading or the copy is of another state by now. Refused, it begins again. Unreadable, the copy stays. Words that neither the copy nor the list could take stay in the tab, which says so, and are tried again every 5 s.
+- `tests/sync-tabs.test.ts` walks two devices with up to three tabs each through random orders of typing, closing, killed and frozen tabs, a full, nearly full, slow or failing disk, no network, refusals, restores, deleted pages, other accounts and copies that 1.12 left, with one rule: every word typed is on the server, on the device or in the recovery list, and nobody sees another account's. At the end the app is started without opening a page, and has to find by itself what is not sent. `pnpm test:tabs 5000` walks on from a new seed.
 
 ## Restore and import: epochs
 
 A restore puts back an older copy of the database, and a replacing import swaps the whole tree. Both used to keep the shared-editing state (`page_ydocs`, `page_yupdates`) and its epoch, so an open tab, or a browser offline for a week, held a Yjs state with the *same* epoch and could merge text typed after the backup back over the restored page. Now there are two epochs, both rotated by those two events:
 
-- **Page epoch** (`page_ydocs.epoch`): a restore deletes every row of `page_ydocs` and `page_yupdates` in the copy while it is checked (`inspectDatabase` in `lib/ops/archive.ts`, before the swap at the next start); a replacing import calls `pagesReplaced(ids)` (`lib/live.ts`) for the pages it removed, which runs `forgetSharedStates` in `lib/sync-server/doc-store.ts`: open lines are closed and the rows go. Each page is made again from its JSON, under a new epoch, at its next load. An update carrying the old epoch is refused `409 {code: 'restored'}`, never merged. The browser (`lib/sync/doc-provider.ts`) reconnects, sees the new epoch in `init`, and if its copy has words the server does not (or anything unsent) keeps it aside whole (`keptCopy` in `lib/sync/kept-page.ts`), announces it, clears its local document and reads the page from the server. A copy with the same words leaves no entry.
+- **Page epoch** (`page_ydocs.epoch`): a restore deletes every row of `page_ydocs` and `page_yupdates` in the copy while it is checked (`inspectDatabase` in `lib/ops/archive.ts`, before the swap at the next start); a replacing import calls `pagesReplaced(ids)` (`lib/live.ts`) for the pages it removed, which runs `forgetSharedStates` in `lib/sync-server/doc-store.ts`: open lines are closed and the rows go. Each page is made again from its JSON, under a new epoch, at its next load. An update carrying the old epoch is refused `409 {code: 'restored'}`, never merged. The browser (`lib/sync/doc-provider.ts`) reconnects, sees the new epoch in `init`, and if its copy has words the server does not (or anything unsent) keeps it aside whole (`keptCopy` in `lib/sync/kept-page.ts`), announces it, clears its local document and reads the page from the server. A copy with the same words leaves no entry. The order is fixed (`lib/sync/page-copy.ts`): keep, see that it is on the disk, delete the copy, then its marks; stopped anywhere, the next visit begins again, and the entry's key is made from the text, so there is one. A page the server no longer has gives an EventSource nothing but a closed line, so the browser asks with an ordinary request (`askWhy`): only a `404` from a server whose `sync/config` answers and edits pages together means the page is gone.
 - **Archive epoch** (`settings.syncEpoch`, `lib/sync-server/epoch.ts`): the outbox sends the epoch it last heard (from `GET sync/config` or an earlier push answer, kept in `localStorage`). A restore writes a new one into the copy, a replacing import rotates it; a batch naming another epoch is refused as a whole, `410 {code: 'restored', epoch}`. The engine moves every waiting change into the recovery list (`restored:<id>`), the page learns the new epoch, refreshes what it shows and says so once. A browser that has heard no epoch yet (first visit, an older page) is not refused.
 - **Recovery list** (Settings): a page copy shows its title and first words with **Restore as a new page** (a page of the same person, one paragraph a line; marks are not carried) when the page still exists, and Export as a file always holds the full state; kept changes show what they were.
 
-Not covered: text typed on a device that never reconnects stays in that browser (its y-indexeddb copy is only cleared when the page meets the new epoch); a restored copy older than this change has no epoch setting, so the first reader of it makes one.
+Not covered: text typed on a device that never reconnects stays in that browser (its copy there is only emptied when the page meets the new epoch); a restored copy older than this change has no epoch setting, so the first reader of it makes one.
 
 ## Privacy and permissions
 
-- Sync routes are `human`: tokens and viewing links are refused. Each change is checked by its operation as on REST.
+- Sync routes are for the app's own pages: tokens and viewing links are refused. Each change is checked by its operation as on REST.
 - Only editors and the owner join a shared page, and only pages they can see (`getPage`). **Readers never receive the Yjs state**: it holds mentions of hidden relatives by name, which `getPage` scrubs from the JSON for them. Readers read the JSON as before and see changes through the live channel.
 - The browser stores are per account (`folkbranch-sync:<user>`, `fb-page:<user>:<page>`); another account on the same device is never shown or sent them.
 
@@ -130,7 +143,7 @@ The service worker caches application code and public map geography, never `/api
 
 ## Bundle and speed
 
-Yjs, y-prosemirror, y-indexeddb and awareness load only with the page editor (`components/page-editor.tsx` is already loaded on the Biography tab), not on the card or the chart. The outbox is a few kilobytes and loads with the app. Numbers are in the release notes of the commit that measured them (see "Measured" below).
+Yjs, y-prosemirror, the page's copy and awareness load only with the page editor (`components/editor/page-editor.tsx` is already loaded on the Biography tab), not on the card or the chart. The outbox is a few kilobytes and loads with the app. Numbers are in the release notes of the commit that measured them (see "Measured" below).
 
 ## What is done, and what is left
 
@@ -144,7 +157,7 @@ Left for follow-ups (they still save through their REST routes, with the existin
 
 ## Risks
 
-- y-indexeddb grows with every load of a document ([issue 31](https://github.com/yjs/y-indexeddb/issues/31)); the browser copy is cleared when the page's epoch changes; clearing copies of pages unused for a long time is a follow-up.
+- A page's copy grows with every edit until the page is opened again, which folds more than 200 updates into one; copies all on the server and unused for long are emptied (`lib/sync/page-cache.ts`).
 - Two browsers that each made a Yjs state from the JSON on their own would duplicate text when merged. Only the server makes a state; a browser without one waits for the server (offline first visit: read-only).
 - Many people on one page over HTTP/1.1 use one SSE connection each beside the live channel (browsers allow six per host); Caddy speaks HTTP/2.
 - A broken cache loses the edits logged since its last persist on the server; every browser that typed them still has them and puts them in the recovery list.

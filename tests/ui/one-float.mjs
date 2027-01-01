@@ -77,7 +77,7 @@ for (const touch of [true, false]) {
   const tag = touch ? 'finger' : 'mouse'
   const { ctx, page, errors, press, pressOn } = await open(touch)
   const layers = page.locator('.view-tools').getByRole('button', { name: 'Chart layers', exact: true })
-  const who = page.locator('.bottom-row').getByRole('button', { name: 'Who to show', exact: true })
+  const who = page.locator('.view-tools').getByRole('button', { name: 'Who to show', exact: true })
   const only = async (name, want) => { await sleep(450); const have = await floats(page); ok(`${tag}: ${name}`, have.join(' ') === want.join(' '), JSON.stringify(have)) }
 
   const [first] = await badges(page)

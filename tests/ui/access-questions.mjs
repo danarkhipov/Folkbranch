@@ -1,0 +1,111 @@
+// The choices that decide who sees what ask first, and say what changes: another role, an owner made, a hidden living person
+// marked as deceased. Nothing changes until the answer. A new key lasts three months unless asked otherwise. Phone and laptop.
+import { browser, COOKIE, finish, ok, open, O, pressBar, shot, sleep, SIZES } from './lib.mjs'
+
+const api = (path, init = {}) => fetch(`${O}/api/v1/${path}`, { ...init, headers: { origin: O, cookie: COOKIE, 'content-type': 'application/json' } }).then((r) => r.json())
+/** The opening screen lies over the page until the faces are in. */
+const opened = (page) => page.waitForFunction(() => !document.querySelector('.fb-loader'), null, { timeout: 60000 })
+const br = await browser()
+for (const size of ['phone-390', 'desktop-1440']) {
+  const name = `Wilhelmina Featherstonehaugh ${size}`
+  const { token } = await api('invites', { method: 'POST', body: JSON.stringify({ name, role: 'editor' }) })
+  const signedIn = await fetch(`${O}/api/auth/family/accept`, { method: 'POST', headers: { origin: O, 'content-type': 'application/json' }, body: JSON.stringify({ token }) })
+  const member = signedIn.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
+  const addPerson = () => fetch(`${O}/api/v1/persons`, { method: 'POST', headers: { origin: O, cookie: member, 'content-type': 'application/json' }, body: JSON.stringify({ person: { givenName: name, living: true } }) })
+  const written = async () => (await api('graph')).persons.filter((p) => p.givenName === name).length
+  const role = async () => (await api('users')).find((u) => u.name === name)?.role
+
+  const { page, ctx, errors } = await open(br, SIZES[size])
+  const question = page.getByRole('alertdialog')
+  await page.goto(O + '/')
+  await page.locator('.pcard').first().waitFor({ timeout: 60000 })
+  await opened(page)
+  await pressBar(page, /^Settings/)
+  await page.getByRole('button', { name: /^Users and access/ }).first().click()
+  const choose = async (option) => {
+    await page.getByRole('combobox', { name: `What they can do: ${name}` }).click()
+    await page.getByRole('option', { name: option, exact: true }).click()
+  }
+  await page.getByRole('combobox', { name: `What they can do: ${name}` }).scrollIntoViewIfNeeded()
+  await sleep(300)
+  const more = page.getByRole('button', { name: `More: ${name}` })
+  const row = more
+  const [box, view] = [await row.boundingBox(), page.viewportSize()]
+  ok(`${size}: the row of a person fits the screen`, box && box.x >= 0 && box.x + box.width <= view.width, JSON.stringify(box))
+  await shot(page, `access-row-${size}`)
+  await page.getByRole('combobox', { name: `What they can do: ${name}` }).click()
+  ok(`${size}: "owner" is not among the roles one can slip onto`, !(await page.getByRole('option').allInnerTexts()).includes('owner'))
+  await page.keyboard.press('Escape')
+
+  await choose('reader')
+  await question.waitFor()
+  ok(`${size}: another role asks, with what the person loses`, /editor → reader/.test(await question.innerText()) && /no longer see living relatives/.test(await question.innerText()))
+  await sleep(300)
+  await shot(page, `access-role-${size}`)
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  await question.waitFor({ state: 'detached' })
+  ok(`${size}: Cancel changes nothing`, (await role()) === 'editor')
+  ok(`${size}: the editor can write after Cancel`, (await addPerson()).ok && await written() === 1)
+  await choose('reader')
+  await question.getByRole('button', { name: 'Change the role' }).click()
+  await question.waitFor({ state: 'detached' })
+  await sleep(500)
+  ok(`${size}: the answer changes it`, (await role()) === 'reader')
+  ok(`${size}: the same session loses write access immediately and the original edit stays`, (await addPerson()).status === 403 && await written() === 1)
+
+  await more.click()
+  await page.getByRole('menuitem', { name: 'Make an owner' }).click()
+  await question.waitFor()
+  ok(`${size}: making an owner is its own question`, (await question.innerText()).includes(`Make ${name} an owner?`) && /download the whole archive/.test(await question.innerText()))
+  await sleep(300)
+  await shot(page, `access-owner-${size}`)
+  await question.getByRole('button', { name: 'Cancel' }).click()
+  ok(`${size}: and Cancel leaves the role`, (await role()) === 'reader')
+  await ctx.close()
+
+  // A living person's card, opened by its address.
+  const living = (await api('graph')).persons.find((p) => p.living && !p.keepPrivate && !p.deathDate)
+  const person = async () => (await api('graph')).persons.find((p) => p.id === living.id)
+  const card = await open(br, SIZES[size])
+  await card.page.goto(`${O}/?p=${living.id}`)
+  await card.page.getByRole('tab', { name: 'Details' }).waitFor({ timeout: 60000 })
+  await opened(card.page)
+  await card.page.getByRole('tab', { name: 'Details' }).click()
+  const dead = card.page.getByRole('radio', { name: /^Deceased/ })
+  const asks = card.page.getByRole('alertdialog')
+  await dead.click()
+  await asks.waitFor()
+  ok(`${size}: marking a hidden person as deceased says who will see the card`, /people with a view link, will see it/.test(await asks.innerText()))
+  await sleep(300)
+  await shot(card.page, `access-deceased-${size}`)
+  await asks.getByRole('button', { name: 'Cancel' }).click()
+  await asks.waitFor({ state: 'detached' })
+  ok(`${size}: Cancel keeps the person living`, (await person()).living === true)
+  await dead.click()
+  await asks.getByRole('button', { name: 'Mark as deceased' }).click()
+  await sleep(1200)
+  ok(`${size}: the answer marks them`, (await person()).living === false)
+  // One an editor keeps back stays hidden, so there is nothing to warn about.
+  await api(`persons/${living.id}`, { method: 'PATCH', body: JSON.stringify({ living: true, keepPrivate: true }) })
+  await sleep(1500)
+  await dead.click()
+  await sleep(1200)
+  ok(`${size}: no question for a card kept for editors`, (await asks.count()) === 0 && (await person()).living === false)
+  await api(`persons/${living.id}`, { method: 'PATCH', body: JSON.stringify({ living: true, keepPrivate: false }) })
+  ok(`${size}: no script error`, [...errors, ...card.errors].length === 0, [...errors, ...card.errors].join(' | '))
+  await card.ctx.close()
+}
+
+const { page, ctx } = await open(br, SIZES['desktop-1440'])
+await page.goto(O + '/')
+await page.locator('.pcard').first().waitFor({ timeout: 60000 })
+await opened(page)
+await pressBar(page, /^Settings/)
+await page.getByRole('button', { name: /^AI$/ }).first().click()
+await page.getByRole('button', { name: /^Create an access key/ }).first().click()
+await page.getByRole('combobox', { name: 'Valid for' }).waitFor({ timeout: 15000 })
+ok('a new key lasts three months unless asked otherwise', /three months/.test(await page.getByRole('combobox', { name: 'Valid for' }).innerText()))
+await shot(page, 'access-key-term')
+await ctx.close()
+await br.close()
+finish()

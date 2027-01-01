@@ -3,17 +3,18 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Section } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
-import { api, useApp } from '@/lib/client'
+import { api, useT } from '@/lib/client'
 import type { ChronicleSwitches } from '@/lib/chronicle'
 import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 type Show = 'owner' | 'all'
 const KEY = qk.chronicleSwitches
 
 /** The owner's switches for what agents write about the times around the family: shapes on the map, words beside it. */
 export function MapSettings() {
-  const { t } = useApp()
+  const t = useT()
   const qc = useQueryClient()
   const { data } = useQuery({ queryKey: KEY, queryFn: () => api<ChronicleSwitches>('chronicle/switches') })
   const [failed, setFailed] = useState(false)
@@ -31,8 +32,8 @@ export function MapSettings() {
   }
   const show: Show = data.show === 'all' ? 'all' : 'owner'
   const who: [Show, string, string][] = [
-    ['owner', t('Only you'), t('You and editors using an agent token can see entries.')],
-    ['all', t('Everyone with access'), t('Editors, readers and share links, each without the relatives hidden from them.')],
+    ['owner', t('You and the editors'), t('Readers and people with a link do not see entries')],
+    ['all', t('Everyone with access'), t('Editors, readers and share links, each without the relatives hidden from them')],
   ]
   return (
     <div className="flex min-w-0 max-w-xl flex-col gap-7 text-sm">
@@ -46,7 +47,7 @@ export function MapSettings() {
             {who.map(([value, title, about]) => <ChoiceCard key={value} value={value} title={title} description={about} />)}
           </ChoiceGroup>
       </Section>
-      {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}</p>}
+      {failed && <Notice>{t('Could not save')}</Notice>}
     </div>
   )
 }

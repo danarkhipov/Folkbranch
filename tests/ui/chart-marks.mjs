@@ -84,8 +84,14 @@ for (const lang of ['es', 'ca', 'en']) {
     await status.click()
     await page.getByRole('option', { name: 'No end', exact: true }).click()
     await mark.waitFor({ state: 'detached' })
-    const saved = (await call('graph', null, 'GET')).unions.find((u) => u.id === divorcedId)
-    ok('the union is married again without slashes and both end fields are cleared', saved.kind === 'marriage' && saved.endKind === '' && saved.endDate === '')
+    // The chart updates optimistically. Check the stored union after the queued write.
+    const readUnion = async () => (await call('graph', null, 'GET')).unions.find((u) => u.id === divorcedId)
+    let saved = await readUnion()
+    for (let i = 0; i < 30 && (saved.kind !== 'marriage' || saved.endKind || saved.endDate); i++) {
+      await sleep(100)
+      saved = await readUnion()
+    }
+    ok('the union is married again without slashes and both end fields are cleared', saved.kind === 'marriage' && saved.endKind === '' && saved.endDate === '', JSON.stringify(saved))
     await page.keyboard.press('Escape')
     await union.focus()
     await page.keyboard.press('Enter')

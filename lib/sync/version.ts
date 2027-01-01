@@ -70,6 +70,23 @@ const CHUNK = /ChunkLoadError|Loading chunk [\w-]+ failed|Loading CSS chunk|Fail
 /** An error that means a file of this build did not load. The file may be gone (an update) or the line bad: `checkNewBuild` tells. */
 export const isStaleChunk = (e: unknown) => CHUNK.test(String((e as Error)?.message ?? e)) || (e as Error)?.name === 'ChunkLoadError'
 
+/** How often a server that does not answer is asked again which version it runs, ms. */
+const ASK_AGAIN_MS = 3000
+/**
+ * Whether the server runs this build now: asked anew, for what was heard before may be from before a rollback. Until it
+ * answers (it restarts, there is no line) nothing is known, so nothing is resolved, and the question is put again.
+ */
+export async function serverRunsThis(): Promise<boolean> {
+  for (;;) {
+    try {
+      const r = await (plainFetch ?? fetch)('/api/version', { cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+      const v = r.ok ? await r.json() as { build?: string } : null
+      if (v?.build) return v.build === BUILD
+    } catch { /* not now */ }
+    await new Promise((again) => setTimeout(again, ASK_AGAIN_MS))
+  }
+}
+
 let started = false
 let lastAsked = 0
 let checking: Promise<boolean> | null = null

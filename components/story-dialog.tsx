@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Circle, Square } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp, useDates } from '@/lib/client'
+import { useFormCopy, api, useApp, useDates, savePersonFields } from '@/lib/client'
+import { newId } from '@/lib/util/id'
 import { localToday } from '@/lib/dates-format'
 import { activeApiTransport } from '@/lib/api-transport'
 import { clock, useRecorder } from '@/lib/use-recorder'
@@ -19,12 +20,14 @@ import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { CloseButton } from '@/components/ui/icon-button'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
+import { FieldGrid } from '@/components/ui/section'
 
 const NO_MIC = { insecure: 'Voice recording works only on a secure address (https). You can choose a file.', unsupported: 'This browser cannot record sound. You can choose a file.', denied: 'No access to the microphone. Allow it in the browser, or choose a file.' }
 
 /** A voice from the microphone or from a file, with the words as far as anyone has written them down. */
 export function StoryDialog({ person, story, onClose, onAsk }: { person: Person; story: Story | null; onClose: () => void; onAsk?: () => void }) {
-  const { t, me, canEdit, byId, notify } = useApp()
+  const { t, me, canEdit, byId, notify, confirm } = useApp()
   const fmt = useDates()
   const demo = !!activeApiTransport()
   const qc = useQueryClient()
@@ -41,6 +44,16 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
   const teller = tellerId ? byId.get(tellerId) : null
   const hidden = [...byId.values()].filter((p) => p.hidden).map((p) => p.id)
   const nameOf = (id: string) => { const p = byId.get(id); return p ? personName(p) : '' }
+  const preview = rec.clip?.blob ?? file
+  const contents = [title, body, tellerId ? nameOf(tellerId) : tellerName, toldOn, about.map(nameOf).join(', ')].join('\n')
+  const [original] = useState(contents)
+  const accepted = useFormCopy(t('Text or transcript') + ' · ' + personName(person), contents, { warn: !!preview || rec.recording, local: canEdit })
+  const close = async (next: () => void) => {
+    if (busy) return
+    if ((contents !== original || preview || rec.recording) && !await confirm(t('Discard unsaved changes?'), t('Discard'))) return
+    accepted()
+    next()
+  }
   const save = async () => {
     setBusy(true)
     setError('')
@@ -58,10 +71,11 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
         form.set('story', JSON.stringify({ ...fields, ...(rec.clip ? { durationSec: rec.clip.seconds } : {}) }))
         if (voice) form.set('audio', voice, file?.name ?? 'voice')
         await api('stories', { method: 'POST', body: form })
-        if (!canEdit) notify(t('Story sent. The archive owner will review it.'))
+        if (!canEdit) notify(t('Story sent. The owner or an editor will review it.'))
       }
       await qc.invalidateQueries({ queryKey: qk.stories })
       await qc.invalidateQueries({ queryKey: qk.proposals })
+      accepted()
       onClose()
     } catch (e) {
       const { status, message } = e as Error & { status?: number }
@@ -69,7 +83,6 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
       setBusy(false)
     }
   }
-  const preview = rec.clip?.blob ?? file
   // One address per recording: a new one on each key press would restart the player.
   const [previewUrl, setPreviewUrl] = useState('')
   useEffect(() => {
@@ -79,11 +92,12 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
     return () => URL.revokeObjectURL(url)
   }, [preview])
   return (
-    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-lg max-h-[calc(var(--app-h)-32px)] overflow-auto">
-        <DialogTitle className="font-serif text-lg font-medium">{t(story ? 'Edit the story' : 'Add a story')}</DialogTitle>
+    <Dialog open onOpenChange={(v) => { if (!v) void close(onClose) }}>
+      <DialogContent>
+        <DialogTitle>{t(story ? 'Edit the story' : 'Add a story')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save() }}>
-          {!story && onAsk && !demo && <Button type="button" variant="link" size="sm" className="self-start" onClick={onAsk}>{t('Or ask someone to tell it by a link')}</Button>}
+          <fieldset disabled={busy} className="contents">
+          {!story && onAsk && !demo && <Button type="button" variant="link" size="sm" className="self-start" onClick={() => void close(onAsk)}>{t('Or ask someone to tell it by a link')}</Button>}
           {!story && !demo && (
             <div className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
               {!rec.recording && !preview && (
@@ -103,16 +117,17 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
               {preview && !rec.recording && (
                 <div className="flex items-center gap-2">
                   <audio controls className="h-9 min-w-0 flex-1" src={previewUrl || undefined} />
+                  {previewUrl && <Button asChild variant="link" size="xs"><a href={previewUrl} download={file?.name ?? (preview.type.includes('mp4') ? 'voice.m4a' : 'voice.webm')}>{t('Download')}</a></Button>}
                   <CloseButton size="inline" action="remove" className="text-ink-soft hover:text-ink" label={t('Remove the recording')} onClick={() => { rec.reset(); setFile(null) }} />
                 </div>
               )}
-              {rec.problem && <p role="alert" className="text-xs text-destructive">{t(NO_MIC[rec.problem])}</p>}
+              {rec.problem && <Notice>{t(NO_MIC[rec.problem])}</Notice>}
             </div>
           )}
           <Field label={t('Title_name')}>
             <Input maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+          <FieldGrid by="screen">
             <Field group label={t('Who is telling')}>
               <div className="flex items-center gap-1">
                 <PersonPopover onPick={setTellerId} exclude={hidden}>
@@ -125,7 +140,7 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
             <Field label={t('When it was told')}>
               <Input maxLength={60} value={toldOn} onChange={(e) => setToldOn(e.target.value)} />
             </Field>
-          </div>
+          </FieldGrid>
           <Field group label={t('Whom it is about')}>
             <div className="flex flex-wrap items-center gap-1.5">
               {about.map((id) => (
@@ -143,8 +158,9 @@ export function StoryDialog({ person, story, onClose, onAsk }: { person: Person;
             <Textarea className="min-h-24" maxLength={20000} prose value={body} onChange={(e) => setBody(e.target.value)} />
           </Field>
           {!demo && (preview || story?.hasAudio) && !rec.recording && <TranscribeButton current={body} onText={setBody} getAudio={async () => { if (preview) return preview; const r = await fetch(`/api/v1/stories/${story!.id}/audio`); if (!r.ok) throw new Error(r.statusText); return r.blob() }} />}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <Notice size="sm">{error}</Notice>}
           <Button className="self-start" disabled={busy || rec.recording || (!story && !preview && !body.trim())}>{t('Save')}</Button>
+          </fieldset>
         </form>
       </DialogContent>
     </Dialog>
@@ -166,8 +182,8 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
   const source = [`${t('Story')}${story.title ? ` «${story.title}»` : ''}`, teller && `${t('As told by').toLowerCase()}: ${teller}`, fmt.date(story.toldOn)].filter(Boolean).join(', ')
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-md">
-        <DialogTitle className="font-serif text-lg font-medium">{t('A fact from a story')}</DialogTitle>
+      <DialogContent>
+        <DialogTitle>{t('A fact from a story')}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault()
           const stored = fmt.store(date)
@@ -175,8 +191,8 @@ export function StoryFactDialog({ story, teller, person, onClose }: { story: Sto
           setBusy(true)
           const target = byId.get(personId)!
           try {
-            await api(`persons/${personId}`, { method: 'PATCH', json: { facts: [...target.facts, { kind: kind.trim(), date: stored, place: place.trim(), note: note.trim(), source }] } })
-            await qc.invalidateQueries({ queryKey: qk.graph })
+            await savePersonFields(target, { facts: [...target.facts, { id: newId(), kind: kind.trim(), date: stored, place: place.trim(), note: note.trim(), source }] })
+            void qc.invalidateQueries({ queryKey: qk.graph })
             onClose()
           } catch (x) {
             notify(String((x as Error).message))

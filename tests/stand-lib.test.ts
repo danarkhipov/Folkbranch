@@ -18,6 +18,12 @@ const made: string[] = []
 afterAll(() => { for (const f of made) fs.rmSync(path.join(stand.RUN_DIR, `${f}.json`), { force: true }) })
 
 describe('ports', () => {
+  it('skips the ports that fetch refuses even on loopback', async () => {
+    const port = await stand.takePort(6666)
+    try { expect(port).toBeGreaterThan(6669) } finally { stand.releasePort(port) }
+    await expect(stand.takePort(6697, { exact: true })).rejects.toThrow(/blocked by fetch/)
+  })
+
   it('skips a port in use and reserves the one it gives, so a second taker gets another', async () => {
     const busy = net.createServer()
     await new Promise<void>((r) => busy.listen(0, '127.0.0.1', () => r()))

@@ -44,17 +44,17 @@ const open = async (p) => {
 await open(pa); await open(pb)
 const addFact = async (p, kind, label, text) => {
   await p.getByRole('button', { name: 'Добавить факт' }).click(); await p.waitForTimeout(200)
-  await p.getByRole('menuitem', { name: kind }).or(p.getByRole('button', { name: kind })).first().click(); await p.waitForTimeout(300)
+  await p.locator(`[cmdk-item][data-value="${kind}"]`).click(); await p.waitForTimeout(300)
   await p.getByLabel(label).last().click(); await p.keyboard.type(text); await p.keyboard.press('Tab'); await p.waitForTimeout(1200)
 }
-await addFact(pa, 'Ранение', 'Какое', 'в ногу, 1943')
-await addFact(pb, 'Плен', 'Где содержался', 'шталаг 326')
+await addFact(pa, 'Wound', 'Какое', 'в ногу, 1943')
+await addFact(pb, 'Captivity', 'Где содержался', 'шталаг 326')
 await pa.waitForTimeout(2500)
 let facts = (await graph(A)).persons.find((x) => x.id === P.id).facts
 const kept = JSON.stringify(facts)
 ok('both devices add a fact: neither is lost', kept.includes('в ногу') && kept.includes('шталаг'), kept.slice(0, 300))
 ok('device A sees B\'s fact without reloading', (await pa.getByText('шталаг 326').count()) > 0 || (await pa.locator('textarea, input').evaluateAll((es) => es.some((e) => e.value.includes('шталаг')))))
-ok('device B sees A\'s fact without reloading', (await pb.locator('textarea, input').evaluateAll((es) => es.some((e) => e.value.includes('в ногу')))))
+ok('device B sees A\'s fact without reloading', (await pb.getByText('в ногу').count()) > 0 || (await pb.locator('textarea, input').evaluateAll((es) => es.some((e) => e.value.includes('в ногу')))))
 
 // same fact text edited on both, the second without seeing the first
 const fid = facts.find((f) => JSON.stringify(f).includes('в ногу')).id
@@ -121,8 +121,9 @@ const before = await pc.evaluate(async () => ({ ls: Object.keys(localStorage), i
 await pc.goto(B + '/'); await pc.locator('.pcard').first().waitFor(); await pc.waitForTimeout(500)
 await pc.getByRole('button', { name: 'Настройки' }).first().click(); await pc.waitForTimeout(500)
 await pc.getByRole('button', { name: /Мой аккаунт/ }).or(pc.getByRole('tab', { name: /Мой аккаунт/ })).first().click(); await pc.waitForTimeout(500)
-await pc.getByRole('button', { name: 'Выйти с этого устройства' }).click(); await pc.waitForTimeout(600)
-const warned = await pc.getByText(/ещё не дошёл до сервера/).count()
+await pc.getByRole('button', { name: 'Выйти с этого устройства' }).click()
+// Sign-out first gives what is unsent up to 5 s to go (lib/sign-out.ts): with the line down the question comes after that.
+const warned = await pc.getByText(/ещё не дошла до сервера/).first().waitFor({ timeout: 10_000 }).then(() => 1, () => 0)
 ok('signing out with unsent text asks first', warned > 0)
 await pc.keyboard.press('Escape')
 await pc.getByRole('button', { name: 'Выйти с этого устройства' }).waitFor()
@@ -134,15 +135,15 @@ await pc.getByRole('alertdialog').or(pc.getByRole('dialog')).getByRole('button',
 await pc.waitForURL(/login/, { timeout: 8000 }).catch(() => {})
 await pc.waitForTimeout(800)
 const after = await pc.evaluate(async (u) => {
-  const draft = Object.keys(localStorage).filter((k) => k.startsWith('page-draft')).map((k) => localStorage.getItem(k))
+  const draft = Object.keys(localStorage).filter((k) => k.startsWith('page-draft') || k.startsWith('kept-draft')).map((k) => localStorage.getItem(k))
   let photo = null
   if (u) { try { const r = await fetch(u, { cache: 'only-if-cached', mode: 'same-origin' }); photo = r.status } catch { photo = 'not cached' } }
   return { url: location.pathname, ls: Object.keys(localStorage), draft, idb: (await indexedDB.databases?.())?.map((d) => d.name) ?? [], caches: await caches.keys(), photo }
 }, avatar)
 ok('this account had a local biography', before.idb.some((name) => name.startsWith(`fb-page:${owner.id}:`)))
-ok('sign-out removes the cached biography and its markers', ![...after.idb, ...after.ls].some((name) => name.startsWith(`fb-page:${owner.id}:`)))
+// Signing out removes nothing a person wrote: the page edited together stays with its mark, or the draft under its author's name.
+ok('sign-out keeps the unsent text for its author', after.draft.some((d) => d?.includes('Тайная')) || after.ls.some((name) => name.startsWith(`fb-page:${owner.id}:`) && name.endsWith(':dirty')), after.ls.join(' '))
 ok('sign-out leads to the sign-in page', after.url.startsWith('/login'), after.url)
-ok('no unsent family text left in the browser', !after.draft.some((d) => d?.includes('Тайная')), after.draft.join('|').slice(0, 200))
 ok('a living relative\'s photo is not left in the browser cache', after.photo !== 200, String(after.photo))
 // a reader signs in on the same browser
 checkStatus('reader signs in on the same browser', await accept(C, readerToken))

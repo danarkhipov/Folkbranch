@@ -5,7 +5,10 @@ import { fromCache, ort, prepare, session } from './ort-files'
 
 const send = (m: unknown) => (self as unknown as Worker).postMessage(m)
 
-self.onmessage = async ({ data: job }: MessageEvent<{ samples: Float32Array; threads: number }>) => {
+// Dedicated workers receive trusted messages over their private port, with no window origin or source.
+self.onmessage = async (event: MessageEvent<{ samples: Float32Array; threads: number }>) => {
+  if (!event.isTrusted || event.origin !== '' || event.source !== null) return
+  const job = event.data
   try {
     await prepare(job.threads)
     const alphabet = (await (await fromCache('gigaam-vocab.txt')).text()).trim().split('\n').map((line) => line.slice(0, line.lastIndexOf(' ')))

@@ -4,7 +4,8 @@ export interface Fetched { blob: Blob; name: string; headers: Headers }
 
 /** The server answered, and said no. `message` is its own reason. */
 export class Refused extends Error {
-  constructor(message: string, readonly status: number) { super(message); this.name = 'Refused' }
+  readonly status: number
+  constructor(message: string, status: number) { super(message); this.status = status; this.name = 'Refused' }
 }
 
 export async function ask(url: string, signal: AbortSignal) {

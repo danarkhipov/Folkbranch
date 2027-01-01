@@ -7,8 +7,6 @@ import { lucideName } from './icon-search'
 export const ICON_PREFIX = 'lucide:'
 /** A page with no icon of its own, and what anything unreadable becomes. */
 export const DEFAULT_PAGE_ICON = 'file-text'
-/** The icon of a person's biography page. */
-export const BIOGRAPHY_ICON = 'spool'
 
 /** Icons the page picker offers before a search, suited to a family archive. Any other Lucide icon can be found by search. */
 export const PAGE_ICON_CHOICES: readonly string[] = (
@@ -57,8 +55,6 @@ const strip = (s: string) => s.replace(/[\uFE0E\uFE0F\u{1F3FB}-\u{1F3FF}]/gu, ''
 const EMOJI: Record<string, string> = Object.fromEntries(Object.entries(EMOJI_RAW).map(([k, v]) => [strip(k), v]))
 const GROUPS = new Set(['👨‍👩‍👧', '👨‍👩‍👧‍👦', '👨‍👩‍👦', '👩‍👩‍👧', '👨‍👨‍👧', '👩‍❤️‍👨', '👩‍❤‍👨', '💑', '👭', '👬', '👫', '👥', '👤'].map(strip))
 
-const CHOICE = new Set(PAGE_ICON_CHOICES)
-
 /** `lucide:name` for a Lucide name (or an older name of one), undefined for a name Lucide does not know. */
 const stored = (name: string) => {
   const known = lucideName(name.trim().toLowerCase())
@@ -96,9 +92,6 @@ export const iconName = (value: unknown): string => normalizeIcon(value).slice(I
 
 /** The stored form of a Lucide name chosen in the picker. */
 export const iconValue = (name: string): string => ICON_PREFIX + name
-
-/** True for a name the picker offers without a search. */
-export const isChoice = (name: string) => CHOICE.has(name)
 
 /** Every Lucide name the emoji table can answer with (a test checks that each exists in the installed Lucide). */
 export const emojiTargets = (): string[] => [...new Set(Object.values(EMOJI))]

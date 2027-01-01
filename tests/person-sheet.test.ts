@@ -25,6 +25,12 @@ describe('a person on paper', () => {
     expect(html).toContain('&lt;b&gt;Твери')
     expect(html).not.toContain('evil.example')
   })
+  // Its window is on the app's own site: a mistake in escaping must still not run anything there.
+  it('shuts its window in: nothing in it runs or calls out', () => {
+    const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)![1]
+    expect(policy).toContain("default-src 'none'")
+    expect(policy).not.toContain('script-src')
+  })
   it('leaves out a relative hidden from this reader', () => {
     expect(html).not.toContain('Скрытая')
   })

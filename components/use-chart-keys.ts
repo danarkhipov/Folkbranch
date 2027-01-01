@@ -3,6 +3,7 @@ import { useEffect, type MutableRefObject, type RefObject } from 'react'
 import type { Family } from '@/lib/kinship'
 import type { Person } from '@/lib/types'
 import type { CanvasHandle } from './graph-canvas'
+import { selectedId } from '@/lib/selection'
 
 /** On the chart, arrows walk the family: up and down through generations, sideways to a spouse or a brother or sister. */
 export function useChartKeys(canvasRef: RefObject<CanvasHandle | null>, lookupsRef: MutableRefObject<{ family: Family; byId?: Map<string, Person> } | null>, rootsBelowRef: MutableRefObject<boolean>) {
@@ -14,6 +15,12 @@ export function useChartKeys(canvasRef: RefObject<CanvasHandle | null>, lookupsR
         if (e.key === '+' || e.key === '=') { e.preventDefault(); return canvasRef.current?.zoomBy(1.33) }
         if (e.key === '-' || e.key === '−') { e.preventDefault(); return canvasRef.current?.zoomBy(0.75) }
         if (e.key === '0') { e.preventDefault(); return canvasRef.current?.fit() }
+      }
+      // Escape on a person with no card open leads out of the chart, to the buttons around it: Tab alone walks the whole family.
+      if (e.key === 'Escape' && !e.defaultPrevented && !selectedId() && target.matches?.('.card-main')) {
+        e.preventDefault()
+        document.querySelector<HTMLElement>('.view-tools button, .bottom-row button, nav.main-bar button')?.focus()
+        return
       }
       const here = target.closest?.<HTMLElement>('.pcard[data-person]')
       const family = lookupsRef.current?.family

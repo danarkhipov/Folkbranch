@@ -1,6 +1,5 @@
 // A page's icon, from the value stored with the page: a Lucide icon whatever the page held (a legacy emoji, nothing, a
 // name without its prefix; see lib/icons.ts). Always an <svg>, never text, so no emoji is ever drawn.
-import { FileText } from 'lucide-react'
 import { iconName } from '@/lib/icons'
 import { cn } from '@/lib/utils'
 import { MARKER_ICONS, MarkerIcon } from './genogram-icons'
@@ -14,5 +13,3 @@ export function PageIcon({ icon, size = 16, className }: { icon?: string | null;
   // Another Lucide icon found by search: it loads when first shown, and the page's own default stands in meanwhile.
   return <span className="contents" data-icon={name}><MarkerIcon name={name} size={size} className={cls} aria-hidden /></span>
 }
-
-export { FileText as DefaultPageIcon }

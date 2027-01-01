@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import sharp from 'sharp'
 import { expect, it } from 'vitest'
-import { DEMO_FAMILY } from '../lib/demo-family'
-import { PORTRAIT_YEARS } from '../lib/demo-portraits'
+import { DEMO_FAMILY } from '../lib/demo-data/demo-family'
+import { PORTRAIT_YEARS } from '../lib/demo-data/demo-portraits'
 
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 

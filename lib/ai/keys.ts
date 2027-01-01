@@ -1,10 +1,11 @@
 // The owner's keys to AI services, one per service, kept encrypted in one place. Each function (the assistant,
 // speech recognition) then picks a service and a model from what is here, so a key is pasted once however many
 // functions use it. Face services keep their own keys: they are not language models and sign their requests.
+import { PRESET_IDS } from '../agent/presets'
 import { seal, unseal } from '../sealed'
 import { getSetting, setSetting } from '../ops/settings'
 
-export const SERVICES = ['openrouter', 'anthropic', 'openai', 'google', 'yandex', 'cloudru', 'deepseek', 'moonshot', 'groq', 'mistral', 'siliconflow'] as const
+export const SERVICES = [...PRESET_IDS, 'groq', 'mistral', 'siliconflow'] as const
 export type Service = (typeof SERVICES)[number]
 /** `baseUrl` is only for a provider the owner added: the key is bound to the address it was saved with, and is read for no other. */
 export interface KeyEntry { key: string; folder?: string; baseUrl?: string; addedAt: number }

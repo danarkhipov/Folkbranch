@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { getActor, hasBearer } from '@/lib/api-auth'
+import { enter } from '@/lib/api/enter'
 import { langOfRequest, withViewerLang } from '@/lib/ops/app-config'
 import { OpError } from '@/lib/ops/core'
 import { buildFamilyFile } from '@/lib/ops/family-file'
@@ -10,9 +10,8 @@ export const dynamic = 'force-dynamic'
 /** The file to send to relatives. People only: a token could otherwise carry the family away. */
 export async function GET() {
   const h = await headers()
-  if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
-  const actor = await getActor(h)
-  if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const actor = await enter(h, 'archive.download')
+  if (actor instanceof Response) return actor
   try {
     return await withViewerLang(langOfRequest(h), async () => {
       const { html, filename, stats } = await buildFamilyFile(actor)

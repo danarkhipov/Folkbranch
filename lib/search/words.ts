@@ -1,12 +1,13 @@
 // What makes two words "the same" for a person looking for a relative: case endings, sound, keyboard, nicknames.
+import { fold } from '../util/fold'
 
-/** Lower case, "ё" as "е", and Latin accents dropped (García as garcia; ç stays). One letter for one, so a match is marked where it stands. */
-export const normal = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[\u00e0-\u024f]/g, (c) => { const b = c.normalize('NFD').replace(/[\u0300-\u0326\u0328-\u036f]/g, ''); return b.length === 1 ? b : c })
+/** The shared base (lib/util/fold.ts), under the name the search uses. */
+export const normal = fold
 
-const CASE_ENDINGS = ['ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ами', 'ями', 'ая', 'яя', 'ую', 'юю', 'ой', 'ей', 'ий', 'ый', 'ое', 'ее', 'ые', 'ие', 'ых', 'их', 'ым', 'им', 'ам', 'ям', 'ах', 'ях', 'ом', 'ем', 'ию', 'ия', 'ии', 'ью', 'а', 'я', 'ы', 'и', 'у', 'ю', 'е', 'о', 'ь', 'й']
+const CASE_ENDINGS = ['ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ами', 'ями', 'ією', 'ії', 'ію', 'єю', 'ая', 'яя', 'ую', 'юю', 'ой', 'ей', 'ий', 'ый', 'ое', 'ее', 'ые', 'ие', 'ых', 'их', 'ым', 'им', 'ам', 'ям', 'ах', 'ях', 'ом', 'ем', 'ию', 'ия', 'ии', 'ью', 'а', 'я', 'ы', 'и', 'у', 'ю', 'е', 'о', 'ь', 'й', 'і', 'ї', 'є']
 const MIN_STEM = 3
 
-/** A word without its Russian case ending: "Соколовой" and "Соколова" both give "соколов", "Туле" and "Тула" both "тул". */
+/** A word without its Russian or Ukrainian case ending: "Соколовой" and "Соколова" both give "соколов", "Туле" and "Тула" both "тул". */
 export function stem(word: string) {
   if (!/[а-я]/.test(word)) return word
   for (const end of CASE_ENDINGS) if (word.endsWith(end) && word.length - end.length >= MIN_STEM) return word.slice(0, -end.length)

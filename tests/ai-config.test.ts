@@ -35,6 +35,7 @@ describe('reading the settings', () => {
   it('holds what was chosen and never a key', async () => {
     stub()
     await connectProvider(owner, { provider: 'openrouter', key: KEY })
+    setSetting('assistantEnabled', '1')
     const out = exportAiSettings(owner)
     expect(out.assistant).toMatchObject({ enabled: true, provider: 'openrouter', model: 'auto' })
     expect(JSON.stringify(out)).not.toContain(KEY)

@@ -1,12 +1,15 @@
 // A link that asks someone to tell a story. Whoever holds it can only send a recording, which waits for review: they
 // read nothing from the archive beyond the name they were asked about, and they never get a session.
-import { createHash, randomBytes } from 'node:crypto'
-import { and, desc, eq, isNull, like, sql } from 'drizzle-orm'
+import { announceChange } from '../live'
+import { randomBytes } from 'node:crypto'
+import { and, desc, eq, isNull, like, lt, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { personName } from '../types'
-import { Actor, newId, OpError, requireRole } from './core'
+import { type Actor, newId, OpError, requireAccess } from './core'
 import * as media from './media'
+import { tokenHash as hash } from '../../scripts/grant-token.mjs'
+import { logAccess } from './access-log'
 import { getPersonRow } from './people'
 import { enqueue } from './proposals'
 import { getSetting, say, tell } from './settings'
@@ -18,7 +21,6 @@ const MAX_PER_LINK = 30
 /** Up to five, each on its own line, none empty. */
 export const questionsOf = (s: string) => s.split('\n').map((q) => q.trim()).filter(Boolean).slice(0, 5)
 
-const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 type Row = typeof schema.storyRequests.$inferSelect
 const live = (r: Row | undefined): r is Row => !!r && !r.revokedAt && (!r.expiresAt || r.expiresAt > Date.now())
 const byToken = (token: string) => getDb().select().from(schema.storyRequests).where(eq(schema.storyRequests.tokenHash, hash(token))).get()
@@ -32,18 +34,23 @@ const input = z.object({
 })
 
 export function createRequest(actor: Actor, raw: unknown) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'story.ask')
   const v = input.parse(raw)
   getPersonRow(v.personId)
   const token = randomBytes(24).toString('base64url')
   const now = Date.now()
-  getDb().insert(schema.storyRequests).values({ id: newId(), tokenHash: hash(token), personId: v.personId, tellerName: v.tellerName, question: v.question, createdBy: actor.userId, createdAt: now, expiresAt: now + v.expiresInDays * DAY }).run()
+  const id = newId()
+  getDb().transaction(() => {
+    logAccess(actor.name, 'story_link_made', { of: id })
+    getDb().insert(schema.storyRequests).values({ id, tokenHash: hash(token), personId: v.personId, tellerName: v.tellerName, question: v.question, createdBy: actor.userId, createdAt: now, expiresAt: now + v.expiresInDays * DAY }).run()
+  })
+  announceChange('stories')
   return { token }
 }
 
 /** Open links, each with the recordings that came through it and still wait for review. The token is stored hashed, so a link cannot be shown again. */
 export function listRequests(actor: Actor) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'editors.read')
   const q = schema.storyRequests
   const p = schema.proposals
   const waiting = getDb().select().from(p).where(and(eq(p.status, 'pending'), like(p.authorId, 'request:%'))).orderBy(desc(p.createdAt)).all()
@@ -53,11 +60,6 @@ export function listRequests(actor: Actor) {
       return [{ id: r.id, personId: r.personId, about: personName(getPersonRow(r.personId)), tellerName: r.tellerName, question: r.question, received: r.received, expiresAt: r.expiresAt, createdAt: r.createdAt, waiting: mine }]
     } catch { return [] }
   })
-}
-
-export function closeRequest(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
-  getDb().update(schema.storyRequests).set({ revokedAt: Date.now() }).where(eq(schema.storyRequests.id, id)).run()
 }
 
 /** What the page shows: the family's name, who it is about, and the question. Nothing else leaves. */
@@ -74,11 +76,15 @@ export function requestInfo(token: string) {
 export async function submitRecording(token: string, file: { buf: Buffer; name: string }, seconds: number | null, topic: number | null = null) {
   const r = byToken(token)
   if (!live(r)) throw new OpError(404, tell('This link is not valid'))
-  if (r.received >= MAX_PER_LINK) throw new OpError(429, tell('This link has many recordings already. Ask for a new one.'))
   const person = getPersonRow(r.personId)
+  // A place in the count is taken before the recording is written: many sent at once cannot pass the limit together.
+  const counted = getDb().update(schema.storyRequests).set({ received: sql`${schema.storyRequests.received} + 1` }).where(and(eq(schema.storyRequests.id, r.id), lt(schema.storyRequests.received, MAX_PER_LINK))).run()
+  if (!counted.changes) throw new OpError(429, tell('This link has many recordings already. Ask for a new one.'))
+  const giveBack = () => getDb().update(schema.storyRequests).set({ received: sql`${schema.storyRequests.received} - 1` }).where(eq(schema.storyRequests.id, r.id)).run()
   // Its own author, so one link's recordings wait together and can be told from anyone else's.
-  const actor: Actor = { userId: `request:${r.id}`, name: r.tellerName || say('Recording by link'), role: 'reader', personId: null }
-  const audio = await media.storeAudio(file.buf, file.name || 'voice', actor.userId)
+  const actor: Actor = { userId: `request:${r.id}`, name: r.tellerName || say('Recording by link'), role: 'reader', personId: null, link: true }
+  requireAccess(actor, 'story.tell')
+  const audio = await media.storeAudio(file.buf, file.name || 'voice', actor.userId).catch((e) => { giveBack(); throw e })
   try {
     // Only a question the link asks can name the story: anything else from the page is ignored.
     const asked = questionsOf(r.question)
@@ -87,9 +93,10 @@ export async function submitRecording(token: string, file: { buf: Buffer; name: 
     const durationSec = seconds !== null && seconds >= 0 && seconds <= 86400 ? Math.round(seconds) : null
     enqueue(actor, [{ op: 'create_story', args: { title, body: '', tellerName: r.tellerName, about: [person.id], toldOn: '', durationSec, audio, createdBy: actor.name }, details: [] }] as never)
   } catch (e) {
+    giveBack()
     await media.discardUpload(audio.id)
     throw e
   }
-  getDb().update(schema.storyRequests).set({ received: sql`${schema.storyRequests.received} + 1` }).where(eq(schema.storyRequests.id, r.id)).run()
+  announceChange('stories')
   return { ok: true }
 }

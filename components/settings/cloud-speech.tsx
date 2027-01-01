@@ -3,9 +3,10 @@ import { DataTerms } from './data-terms'
 import { formatMoney } from '@/lib/ai/format'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FlaskConical, KeyRound, Trash2 } from 'lucide-react'
+import { FlaskConical, KeyRound } from 'lucide-react'
+import { ActionIcon } from '@/components/ui/action-button'
 import { Button } from '@/components/ui/button'
-import { Section, Disclosure } from '@/components/ui/section'
+import { Section, Disclosure, SettingsPage } from '@/components/ui/section'
 import { Select } from '@/components/ui/select'
 import { api, useApp } from '@/lib/client'
 import { PayChoice, PlanLines, type Pay } from '../plan-badge'
@@ -15,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { CheckRow } from '@/components/ui/checkbox'
 import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 interface Status {
   presets: SttPreset[]
@@ -56,7 +58,7 @@ export function CloudSpeech() {
   // The key already on the list for this service, or the assistant's for the same service, can be used again.
   const canBorrow = (cur?.provider === provider && cur.sameKey) || (!!preset?.assistantKey && data.assistant === preset.assistantKey)
   return (
-    <div className="flex min-w-0 flex-col gap-7 text-sm">
+    <SettingsPage>
       <Section title={t('Cloud transcription')} description={t('You connect one speech recognition service and pay for it yourself. All editors of the archive use it without keys of their own; the recording goes through your server and is not kept anywhere in the archive. Anyone who does not want their voice sent out stays with the models on their own device.')}>
         {/* What answers now, in one line on top, before anything that could be mistaken for it. */}
         <div className="rounded-xl border border-border bg-white px-4 py-3" role="status">
@@ -65,10 +67,10 @@ export function CloudSpeech() {
           {!cur && <div className="text-xs text-ink-soft">{t('Each device recognises speech itself, with the model from “Models on this device”. Nothing leaves it.')}</div>}
         </div>
         {cur ? (
-          <p className="rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft">
+          <Notice tone="info" boxed>
             {t('Connected')}: {t(sttPreset(cur.provider)!.label)}, {cur.model}{cur.keyEnding ? `, ${t('key')} …${cur.keyEnding}` : cur.sameKey ? `, ${t('assistant\'s key')}` : ''}{locked ? `. ${t('Set in the server\'s settings_neuter')}` : ''}.
             {' '}{t('This month')}: {data.usage.minutes} {t('min')}, {data.usage.requests} {t('requests')}, {data.usage.dollars === 0 && data.usage.unpriced > 0 ? t('price unknown') : formatMoney(data.usage.dollars, lang)}{cur.limitMinutes ? ` · ${t('limit')} ${cur.limitMinutes} ${t('min')}` : ''}
-          </p>
+          </Notice>
         ) : null}
         {!locked && (
           <>
@@ -116,13 +118,13 @@ export function CloudSpeech() {
             <div className="flex flex-wrap gap-2">
               <Button type="button" loading={busy === 'save'} onClick={save}><KeyRound /> {cur ? t('Save') : t('Connect')}</Button>
               {cur && <Button type="button" variant="secondary" loading={busy === 'test'} onClick={() => run('test', () => api('transcription/test', { method: 'POST', json: {} }), 'Works: the service accepted a test recording. It cost a fraction of a cent')}><FlaskConical /> {t('Test with a silent recording')}</Button>}
-              {cur && <Button type="button" variant="danger" onClick={async () => { if (await ask(t('Disconnect cloud transcription?'), t('Disconnect'), t('Editors go back to the models on their own devices.'))) run('remove', () => api('transcription', { method: 'DELETE' }), 'Disconnected') }}><Trash2 /> {t('Disconnect')}</Button>}
+              {cur && <Button type="button" variant="danger" onClick={async () => { if (await ask(t('Disconnect cloud transcription?'), t('Disconnect'), t('Editors go back to the models on their own devices.'))) run('remove', () => api('transcription', { method: 'DELETE' }), 'Disconnected') }}><ActionIcon action="unlink" /> {t('Disconnect')}</Button>}
             </div>
             </>}
           </>
         )}
         {message && <p role={message.bad ? 'alert' : 'status'} className={`text-xs ${message.bad ? 'text-destructive' : 'text-ink-soft'}`}>{message.text}</p>}
       </Section>
-    </div>
+    </SettingsPage>
   )
 }

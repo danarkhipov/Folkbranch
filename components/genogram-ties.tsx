@@ -8,7 +8,7 @@ import { useId, useMemo, useState } from 'react'
 import { EyeOff, Lock } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { OptionList } from '@/components/ui/picker-list'
-import { useApp } from '@/lib/client'
+import { useApp, useT } from '@/lib/client'
 import { Portrait } from './portrait'
 import { tieOther, tieYears, type TieKind } from '@/lib/genogram-ties'
 import { fitWay, tieHiddenFromReaders, tiesOf, tieWays, wayAsStored, wayFrom, type TieWay } from '@/lib/tie-edit'
@@ -45,7 +45,7 @@ function useShortName() {
 
 /** The kinds by category, with search, to choose one. A lock marks the kinds readers do not see unless an editor shows them. */
 export function TieKindPicker({ value, anyLiving, onPick }: { value: string; anyLiving: boolean; onPick: (k: TieKind) => void }) {
-  const { t } = useApp()
+  const t = useT()
   const options = useTieOptions(value)
   return (
     <div className="flex flex-col gap-2">
@@ -109,9 +109,9 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
   const heading = tie && kind ? words.label(kind) : tie ? t('Unknown relationship') : t('Add relationship')
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="tie-editor flex max-h-[calc(var(--app-h)-32px)] max-w-lg flex-col gap-3 p-4 sm:max-w-lg">
+      <DialogContent className="tie-editor flex flex-col gap-3 p-4">
         <div className="pr-10 max-sm:pr-8">
-          <DialogTitle className="font-serif text-lg font-medium">{heading}</DialogTitle>
+          <DialogTitle>{heading}</DialogTitle>
           <DialogDescription className="text-sm text-ink-soft max-sm:sr-only">{t('A line between two people: close, distant, in conflict, one caring for the other.')}</DialogDescription>
         </div>
         {!canEdit ? (
@@ -147,7 +147,7 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
                     <TieSwatch kind={kind} way={way} />
                     <span className="min-w-0 flex-1 break-anywhere text-sm">{words.label(kind)}</span>
                     {byDefault && <Lock size={12} className="flex-none text-ink-soft" aria-hidden />}
-                    <span className="flex-none text-xs text-ink-soft underline underline-offset-2">{t('Change')}</span>
+                    <span className="flex-none text-xs text-ink-soft">{t('Change')}</span>
                   </Button>
                   {words.description(kind) && <p className="line-clamp-2 text-xs leading-snug text-ink-soft max-sm:line-clamp-1" title={words.description(kind)}>{words.description(kind)}</p>}
                 </>
@@ -156,7 +156,7 @@ export function TieEditor({ tie, a, b, kind: presetKind, onClose }: TieEditorOpe
             {kind && ways.length > 0 && (
               <section className="flex flex-col gap-1">
                 <h3 className="text-xs font-medium text-ink-soft" id="tie-way">{t('Direction')}</h3>
-                <Segmented wrap className="self-start" label={t('Direction')} value={way} onChange={setWay} options={ways.map((w) => ({ value: w, label: <span className="break-anywhere">{wayLabel(w)}</span> }))} />
+                <Segmented className="self-start" label={t('Direction')} value={way} onChange={setWay} options={ways.map((w) => ({ value: w, label: wayLabel(w) }))} />
               </section>
             )}
             {kind && (
@@ -198,7 +198,7 @@ export function TieList({ person }: { person: Person }) {
   return (
     <section aria-labelledby={`ties-${person.id}`} className="tie-list">
       <GenoHeading id={`ties-${person.id}`} title={t('Relationships')}>
-        {canEdit && list.length > 0 && <DialogControl action="add" label={t('Add relationship')} aria-haspopup="dialog" aria-expanded={adding} onClick={add} />}
+        {canEdit && list.length > 0 && <ActionButton action="add" variant="ghost" size="xs" aria-haspopup="dialog" aria-expanded={adding} onClick={add}>{t('Add relationship')}</ActionButton>}
       </GenoHeading>
       {list.length ? (
         <ul className="flex flex-col">

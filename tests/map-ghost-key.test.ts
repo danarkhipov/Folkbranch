@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { drawGhost, ghostKey, type TrailState } from '../components/map-trails'
-import { mercator } from '../lib/map-motion'
-import type { Track, TimedStop } from '../lib/map-timeline'
+import { drawGhost, ghostKey, type TrailState } from '../components/map/map-trails'
+import { mercator } from '../lib/map/map-motion'
+import type { Track, TimedStop } from '../lib/map/map-timeline'
 
 /** A canvas context that logs every call and every globalAlpha change, in order, so two passes can be compared exactly. */
 function logger() {

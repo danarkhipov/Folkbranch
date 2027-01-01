@@ -1,7 +1,7 @@
 // Thirteen groups, thirteen colours a person can tell apart, readable as text, the same on the cards and on the lines.
-import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { MARKER_CATEGORIES, MARKER_COLORS, MARKER_PALETTE } from '../lib/genogram'
+import { globalCss } from '../scripts/global-css.mjs'
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
 const luminance = (hex: string) => { const [r, g, b] = rgb(hex); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
@@ -29,6 +29,6 @@ describe.each(['light', 'dark'] as const)('the %s palette', (mode) => {
 })
 
 it('draws each relationship line in its colour of the palette', () => {
-  const css = fs.readFileSync('app/globals.css', 'utf8')
+  const css = globalCss()
   for (const c of MARKER_COLORS) expect(css).toMatch(new RegExp(`\\.tie\\.c-${c} +\\{ --tie-light: ${MARKER_PALETTE[c].light.fg}; --tie-dark: ${MARKER_PALETTE[c].dark.fg}; \\}`))
 })

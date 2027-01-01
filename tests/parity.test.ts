@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- tool answers are read as the JSON they are */
 // What a person does on the screen, an outside agent over MCP and the built-in assistant can do too, unless it is
 // listed here with the reason it must not. A new route or operation with no tool and no reason fails the last test.
+import { ruleOf } from '../lib/access/policy'
+import { forPrograms, type Route } from '../lib/api/route-primitives'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import sharp from 'sharp'
@@ -17,12 +19,12 @@ import { speechRoutes } from '../lib/api/routes/speech'
 import { buildMcpServer } from '../lib/mcp'
 import { OpError, type Actor } from '../lib/ops/core'
 import { uploadMedia } from '../lib/ops/media'
-import { requestInfo } from '../lib/ops/story-requests'
+import { createRequest, requestInfo } from '../lib/ops/story-requests'
 import { OPS } from '../lib/ops/registry'
-import { TOOLS, toolsFor } from '../lib/ops/tools'
+import { offered, TOOLS, toolsFor } from '../lib/ops/tools'
 import { OUTPUTS } from '../lib/ops/outputs'
 import { stepLabel, TOOL_NAMES } from '../lib/agent/labels'
-import { dispatch } from '../lib/ops/proposals'
+import { acceptProposal, dispatch, listProposals } from '../lib/ops/proposals'
 import { z } from 'zod'
 import { editor, loadFamily, owner, reader } from './fixture-family'
 
@@ -35,11 +37,12 @@ const run = (a: Actor, name: string, args: Record<string, unknown> = {}) => { co
 const asAssistant = (a: Actor) => assistantActor(a)
 
 describe('links that ask a relative for a story', () => {
-  it('an editor token gets the link in the answer; a list never shows it', async () => {
-    const made = await run(token(false), 'create_story_request', { personId: f.nikolai.id, tellerName: 'Тётя Нина', question: 'Как вы познакомились?' })
-    expect(made).toMatchObject({ created: true })
-    expect(made.url).toMatch(/\/tell\/[\w-]{20,}$/)
-    const secret = made.url.split('/tell/')[1]
+  it('no token makes one, however far it is trusted; a list of them never shows the link', async () => {
+    for (const t of [token(true), token(false), { ...token(false), trustBulk: true }]) {
+      await expect(run(t, 'create_story_request', { personId: f.nikolai.id })).rejects.toMatchObject({ status: 403 })
+      expect(toolsFor(t, 'mcp').map((x) => x.name)).not.toContain('create_story_request')
+    }
+    const { token: secret } = createRequest(editor, { personId: f.nikolai.id, tellerName: 'Тётя Нина', question: 'Как вы познакомились?' })
     expect(requestInfo(secret)).toMatchObject({ about: expect.stringContaining('Соколов') })
     const listed = await run(token(false), 'list_story_requests')
     expect(listed).toHaveLength(1)
@@ -56,19 +59,19 @@ describe('links that ask a relative for a story', () => {
     expect(def.forModel!(out)).toMatchObject({ created: true })
   })
 
-  it('a token whose edits go to review cannot make one, and a reader cannot see or make any', async () => {
-    await expect(run(token(true), 'create_story_request', { personId: f.ivan.id })).rejects.toMatchObject({ status: 403 })
-    for (const name of ['list_story_requests', 'create_story_request', 'revoke_story_request']) expect(toolsFor(reader, 'mcp').map((t) => t.name), name).not.toContain(name)
+  it('a reader cannot see or make any', async () => {
+    for (const name of ['list_story_requests', 'create_story_request', 'revoke_story_request']) expect(toolsFor(reader, 'assistant').map((t) => t.name), name).not.toContain(name)
     await expect(run(reader, 'list_story_requests')).rejects.toBeInstanceOf(OpError)
   })
 
-  it('revoking closes the link, and an unknown id is an error', async () => {
-    const made = await run(token(false), 'create_story_request', { personId: f.maria.id })
-    const secret = made.url.split('/tell/')[1]
-    const id = (await run(token(false), 'list_story_requests')).find((r: any) => r.personId === f.maria.id).id
-    expect(await run(token(false), 'revoke_story_request', { id })).toMatchObject({ ok: true })
+  it('closing one ends the link; a token’s wish to close it waits for a person, and an unknown id is an error', async () => {
+    const { token: secret } = createRequest(editor, { personId: f.maria.id })
+    const id = (await run(editor, 'list_story_requests')).find((r: any) => r.personId === f.maria.id).id
+    expect(await run(token(false), 'revoke_story_request', { id })).toMatchObject({ status: 'pending_review' })
+    expect(requestInfo(secret)).not.toBeNull()
+    acceptProposal(editor, listProposals(editor)[0].id)
     expect(requestInfo(secret)).toBeNull()
-    await expect(run(token(false), 'revoke_story_request', { id })).rejects.toMatchObject({ status: 404 })
+    await expect(run(asAssistant(editor), 'revoke_story_request', { id })).rejects.toMatchObject({ status: 404 })
   })
 })
 
@@ -102,7 +105,7 @@ describe('merging', () => {
     await run(asAssistant(editor), 'merge_places', { keepId: a.id, dropId: b.id })
     expect(getDb().select().from(schema.history).all().length).toBe(before + 1)
     expect(places.listPlaces(owner).some((p) => p.id === b.id)).toBe(false)
-    expect(tool('merge_places')).toMatchObject({ risk: 'danger', minRole: 'editor' })
+    expect(ruleOf(tool('merge_places').access)).toMatchObject({ risk: 'danger', min: 'editor' })
     // A token whose edits go to review only queues it.
     const c = places.savePlace(owner, null, { name: 'Берёзки' })
     const d = places.savePlace(owner, null, { name: 'берёзки' })
@@ -113,8 +116,8 @@ describe('merging', () => {
 
 describe('rolling back', () => {
   it('rollback_to is the owner’s, in the chat only; undo_person is an editor’s, and both are asked for every time', () => {
-    expect(tool('rollback_to')).toMatchObject({ risk: 'danger', minRole: 'owner', surfaces: ['assistant'] })
-    expect(tool('undo_person')).toMatchObject({ risk: 'danger', minRole: 'editor', surfaces: ['mcp', 'assistant'] })
+    expect(ruleOf(tool('rollback_to').access)).toMatchObject({ risk: 'danger', min: 'owner', doors: ['session', 'assistant'] })
+    expect(ruleOf(tool('undo_person').access)).toMatchObject({ risk: 'undo', min: 'editor', doors: ['session', 'token', 'assistant'] })
     expect(toolsFor(editor, 'assistant').map((t) => t.name)).not.toContain('rollback_to')
     expect(toolsFor(token(false), 'mcp').map((t) => t.name)).not.toContain('rollback_to')
     expect(toolsFor(owner, 'assistant').map((t) => t.name)).toContain('rollback_to')
@@ -208,7 +211,7 @@ const HUMAN_TOOL: Record<string, string> = {
 /** Screen-only on purpose, by the start of the path. */
 const UI_ONLY: [RegExp, string][] = [
   [/^(ai\/|ai-settings|assistant\/)/, 'secrets and settings of the AI itself: a key must never pass through a model'],
-  [/^(tokens|sign-in-methods|shares|update|backups|setup|users\/:id|invites)/, 'access, sign-in, sharing, updates and backups: the owner’s own screens'],
+  [/^(access(\/log)?|tokens|sign-in-methods|shares|update|backups|setup|users\/:id|invites)/, 'access, sign-in, sharing, updates and backups: the owner’s own screens'],
   [/^stats/, 'whether this install is counted is the owner’s own privacy choice about what leaves the server: an agent must not switch it on, and it holds no archive data to read'],
   [/^(faces|transcri)/, 'cloud services with their own keys and a person’s recordings and scans'],
   [/^(proposals\/:id|proposals\/suggest)/, 'accepting or rejecting a draft is a person’s decision; an agent’s own drafts are my_proposals'],
@@ -228,8 +231,8 @@ const routes = [...accessRoutes, ...chronicleRoutes, ...contentRoutes, ...exchan
 
 describe('every operation and route has a tool, or a reason', () => {
   it('every registry operation is a tool on MCP, or listed here with its reason', () => {
-    const onMcp = new Set(TOOLS.filter((t) => t.surfaces.includes('mcp')).map((t) => t.name))
-    const onAssistant = new Set(TOOLS.filter((t) => t.surfaces.includes('assistant')).map((t) => t.name))
+    const onMcp = new Set(TOOLS.filter((t) => offered(t.access, 'mcp')).map((t) => t.name))
+    const onAssistant = new Set(TOOLS.filter((t) => offered(t.access, 'assistant')).map((t) => t.name))
     for (const name of Object.keys(OPS)) {
       if (OP_ALLOWLIST[name]) { expect(onMcp.has(name) || onAssistant.has(name), `${name} is listed as having no tool but has one`).toBe(false); continue }
       expect(onAssistant.has(name), `${name} has no tool for the assistant`).toBe(true)
@@ -240,14 +243,14 @@ describe('every operation and route has a tool, or a reason', () => {
 
   it('every API route maps to a tool, or is screen-only for a stated reason', () => {
     const unmapped: string[] = []
-    for (const r of routes as { method: string; path: string; op?: string; human?: boolean }[]) {
+    for (const r of routes as Route[]) {
       if (!r?.method) continue
       const key = `${r.method} ${r.path}`
-      if (r.op) { expect(TOOLS.some((t) => t.name === r.op && t.surfaces.includes('assistant')), `${key} → ${r.op}`).toBe(true); continue }
-      const named = (r.human ? HUMAN_TOOL : ROUTE_TOOL)[key] ?? HUMAN_TOOL[key] ?? ROUTE_TOOL[key]
+      if (r.op) { expect(TOOLS.some((t) => t.name === r.op && offered(t.access, 'assistant')), `${key} → ${r.op}`).toBe(true); continue }
+      const named = (forPrograms(r) ? ROUTE_TOOL : HUMAN_TOOL)[key] ?? HUMAN_TOOL[key] ?? ROUTE_TOOL[key]
       if (named === 'GAP') continue
       if (named) { expect(TOOLS.some((t) => t.name === named), `${key} → ${named}`).toBe(true); continue }
-      if (r.human && UI_ONLY.some(([re]) => re.test(r.path))) continue
+      if (!forPrograms(r) && UI_ONLY.some(([re]) => re.test(r.path))) continue
       unmapped.push(key)
     }
     expect(unmapped, 'a route with no tool and no reason: add the tool, or list it with its reason').toEqual([])
@@ -291,26 +294,27 @@ const WIDENS: Record<string, () => Record<string, unknown>> = {
 describe('every operation is ready for agents', () => {
   it('has a label for the chat, in the list that matches how far it asks, a step label, and a declared answer', () => {
     for (const [name, d] of Object.entries(OPS)) {
-      if (d.internal) continue
-      const list = d.risk === 'write' ? TOOL_NAMES.write : TOOL_NAMES.careful
-      expect(list, `${name}: add its label to ${d.risk === 'write' ? 'WRITE' : 'CAREFUL'} in lib/agent/labels.ts`).toContain(name)
+      if (!TOOLS.some((t) => t.name === name)) continue
+      const list = ruleOf(d.access).risk === 'write' ? TOOL_NAMES.write : TOOL_NAMES.careful
+      expect(list, `${name}: add its label to ${ruleOf(d.access).risk === 'write' ? 'WRITE' : 'CAREFUL'} in lib/agent/labels.ts`).toContain(name)
       expect(stepLabel(name, 'en'), `${name}: add its step to DOING in lib/agent/labels.ts`).not.toBe(name)
       expect(OUTPUTS[name], `${name}: declare its answer in lib/ops/outputs.ts`).toBeDefined()
     }
-    for (const t of TOOLS) expect(OUTPUTS[t.name], `${t.name}: declare its answer in lib/ops/outputs.ts`).toBeDefined()
+    // A tool that only reads declares its answer beside itself (lib/ops/agent-tools/); one that changes something, in outputs.ts.
+    for (const t of TOOLS) expect(t.output, `${t.name}: declare its answer`).toBeDefined()
   })
 
   it('an agent cannot open anything to readers through an operation’s input, over any surface', async () => {
-    const withPrivacy = Object.entries(OPS).filter(([, d]) => !d.internal && [...fieldNames(d.input)].some((k) => PRIVACY_FIELDS.has(k))).map(([n]) => n).sort()
-    expect(withPrivacy, 'an operation can say who sees something: make prepare refuse it from an agent, and list the attempt in WIDENS').toEqual(Object.keys(WIDENS).sort())
+    const withPrivacy = Object.entries(OPS).filter(([n, d]) => TOOLS.some((t) => t.name === n) && [...fieldNames(d.input)].some((k) => PRIVACY_FIELDS.has(k))).map(([n]) => n).sort()
+    expect(withPrivacy, 'an operation can say who sees something: leave the field out of its agentInput, and list the attempt in WIDENS').toEqual(Object.keys(WIDENS).sort())
     for (const [name, args] of Object.entries(WIDENS)) {
       const tool = TOOLS.find((t) => t.name === name)!
       // The schema a model is given has no such field: MCP and the assistant refuse it before the operation runs.
       expect([...fieldNames(tool.input)].filter((k) => PRIVACY_FIELDS.has(k)), `${name} offers a privacy field to models`).toEqual([])
-      // And REST, which hands the operation its whole input, is refused by the operation itself.
+      // And REST, whose body is the operation's whole input, is held to the same fields.
       for (const who of [token(false), asAssistant(owner)]) {
-        await expect(dispatch(who, name, args()), `${name} as ${who.tokenId ? 'a token' : 'the assistant'}`).rejects.toMatchObject({ status: expect.any(Number) })
-        await dispatch(who, name, args()).catch((e) => expect([400, 403, 404], `${name}: ${e.message}`).toContain(e.status))
+        await expect(dispatch(who, name, args()), `${name} as ${who.tokenId ? 'a token' : 'the assistant'}`).rejects.toThrow()
+        await dispatch(who, name, args()).catch((e) => expect([400, 403, 404], `${name}: ${e.message}`).toContain(e instanceof z.ZodError ? 400 : e.status))
       }
     }
   })

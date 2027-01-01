@@ -3,6 +3,7 @@
 // it: the assistant, an MCP token and a REST token take and return ISO under every setting. What the server writes for
 // people (history, confirmations, the review queue) reads in the format of the person it is for. A typed date is read in
 // that person's order, and one that could be two days is refused, never guessed.
+import { admit } from '../lib/api/route-primitives'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { MockLanguageModelV4 } from 'ai/test'
@@ -59,7 +60,7 @@ describe('the setting', () => {
     const get = accessRoutes.find((r) => r.method === 'GET' && r.path === 'settings')!
     const patch = accessRoutes.find((r) => r.method === 'PATCH' && r.path === 'settings')!
     const mine = familyRoutes.find((r) => r.method === 'PUT' && r.path === 'me/date-format')!
-    const call = (route: typeof get, actor: Actor, body: unknown = null) => route.handler({ actor, params: {}, req: new Request('http://localhost/x'), query: new URLSearchParams(), body: async () => body }) as Promise<any>
+    const call = async (route: typeof get, actor: Actor, body: unknown = null) => { admit(actor, route); return route.handler({ actor, params: {}, req: new Request('http://localhost/x'), query: new URLSearchParams(), body: async () => body }) as Promise<any> }
     await call(patch, owner, { dateFormat: 'dmy-slash' })
     expect(getSetting('dateFormat')).toBe('dmy-slash')
     await expect(call(patch, reader, { dateFormat: 'iso' })).rejects.toThrow()
@@ -101,7 +102,7 @@ describe.each(DATE_FORMATS)('under the format %s', (format) => {
     expect(family.unions[0].startDate).toBe('1995-05-04')
     await run(direct, 'add_marker', { personId: a.id, marker: { kind: 'patriarch', from: '1990-01-02', to: '2000' } })
     expect(((await person(a.id)).markers ?? []).map((m: any) => [m.from, m.to])).toContainEqual(['1990-01-02', '2000'])
-    await run(direct, 'add_tie', { aId: a.id, bId: b.id, kind: 'cut-off', from: '2001-03-04', to: '2005' })
+    await run(direct, 'add_tie', { aId: a.id, bId: b.id, kind: 'distant', from: '2001-03-04', to: '2005' })
     const ties = (await run(direct, 'get_person', { id: a.id })).ties
     expect(JSON.stringify(ties)).toContain('2001-03-04')
     const key = `entry-${format}`

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { drawGhost, drawTrails, GHOST_YEARS, ghostInk, ghostKey, legTooFar, recentInk, type TrailState } from '../components/map-trails'
-import { leader, marksAt } from '../lib/map-layout'
-import { mercator } from '../lib/map-motion'
-import type { Track } from '../lib/map-timeline'
+import { drawGhost, drawTrails, GHOST_YEARS, ghostInk, ghostKey, legTooFar, recentInk, type TrailState } from '../components/map/map-trails'
+import { leader, marksAt } from '../lib/map/map-layout'
+import { mercator } from '../lib/map/map-motion'
+import type { Track } from '../lib/map/map-timeline'
 
 /** A canvas context that only records what a drawing pass did. */
 function recorder() {

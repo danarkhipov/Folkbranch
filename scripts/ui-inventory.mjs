@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { globalCss } from './global-css.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ts = createRequire(import.meta.url)('typescript')
@@ -35,7 +36,7 @@ const KIT = new Set(readdirSync(path.join(root, 'components/ui')).filter((f) => 
 const inKit = (f) => f.startsWith('components/ui/')
 
 // ---- CSS: globals.css classes ----
-const css = readFileSync(path.join(root, 'app/globals.css'), 'utf8')
+const css = globalCss(root)
 const cssLines = css.split('\n')
 const cssClasses = new Map() // name -> { rules, firstLine }
 cssLines.forEach((line, i) => {

@@ -3,46 +3,63 @@
 What checks Folkbranch, what each layer catches, how long it takes, and which command to run when. The aim: nothing breaks when a
 release reaches people's real archives.
 
-**Before you upload anything: `pnpm verify`.** One command, in order, stopping at the first failure, with a summary table.
+Three sets, one command each:
+
+| Set | Command | When | Time (M-series Mac) |
+|---|---|---|---|
+| Fast | `pnpm test` | after every change | about 20 s on a quiet machine, 35 s on a busy one |
+| One area, slow files included | `pnpm test:area map` (or `access`, `chart`, `data`, `pages`, `print`, `sync`, …) | when you change that area | seconds to a minute |
+| Full, before a release | `pnpm verify --jobs 4` | before a release, and before a pull request with `--since develop` | about 45 min with `--jobs 4`, two hours one check at a time |
+
+A bare `vitest run` runs every test file. The split is in `vitest.config.mts`:
+
+- **fast**: every file not named below;
+- **slow**: files that take seconds by themselves (the list, with the reason for each, is `SLOW`): generated families, the demo family with its pictures, password-sealed copies, real processes, the access matrix. `pnpm test:all` is fast and slow together;
+- **site**: the public site's files (`tests/landing*`, `tests/site-version.test.ts`), generated again at release time: `pnpm test:site`.
+- **the walk of several tabs** is not a project of its own: a fixed set of seeds runs in the fast tests (`tests/sync-tabs.test.ts`), and `pnpm test:tabs [walks] [seed]` goes on from a new one, for a night or before a release. It prints the steps and the seed of a walk that broke; that seed is then added to the list in the test.
 
 ## Which command when
 
-| When | Command | Time (M-series Mac) |
-|---|---|---|
-| While you work, after each change | `pnpm verify --quick` (types, translations, ESLint, every unit test) | about 1 min |
-| You changed a screen | `pnpm verify --since develop` (the unit tests and browser checks your changes touch) | 3 to 15 min |
-| Before you push or open a pull request | `pnpm verify` (everything, the build and every browser check included) | 30 to 45 min (estimate: 73 browser checks, 20 s to 1 min each) |
-| One browser check | `pnpm verify --only ui --ui layout,toast` | 30 s to 1 min per check |
-| Before a release reaches real archives | `pnpm build && pnpm rehearse /path/to/a/backup/copy` (and `pnpm rehearse --fixture all`) | 1 to 2 min for all 15 fixtures; a real archive: its copy time plus about a minute |
-| Right after a deploy | `pnpm smoke https://your.address` | 5 s |
-| To look at the app yourself | `pnpm review:restart` (prints the address) | 20 s, plus a build when sources changed |
-| A page says "The archive is updating or unreachable" | `pnpm check:stale` | 1 s |
+| When | Command |
+|---|---|
+| While you work | `pnpm test`, or `pnpm test:area <area>` |
+| Types, rules, translations | `pnpm lint && pnpm i18n:check` |
+| Before a quick commit | `pnpm verify --quick` (types, translations, ESLint, the fast set) |
+| You changed a screen | `pnpm verify --since develop` (the tests and browser checks your changes touch) |
+| One browser check | `pnpm verify --only ui --ui layout,toast` |
+| Before a release | `pnpm verify --jobs 4`, then `pnpm rehearse --fixture all`, `pnpm test:browser-demo`, `pnpm check:full` where Docker is |
+| Before a release reaches real archives | `pnpm build && pnpm rehearse /path/to/a/backup/copy` |
+| Right after a deploy | `pnpm smoke https://your.address` |
+| To look at the app yourself | `pnpm review:restart` (prints the address) |
+| A page says "The archive is updating or unreachable" | `pnpm check:stale` |
 
 ## Layers
 
-| Layer | Tool | Where | What it catches | Time |
-|---|---|---|---|---|
-| Types | TypeScript | `pnpm verify` stage `tsc` | Type errors | 5 to 20 s |
-| Translations | `scripts/i18n-check.ts` | stage `i18n` | A phrase missing, unused or duplicated in any of the 10 languages, changed placeholders, plural forms | 5 s |
-| Lint | ESLint | stage `eslint` | React, hooks, accessibility, module boundaries; 0 errors allowed (old findings are listed in `eslint-suppressions.json`) | 20 to 60 s |
-| Ratchets | `tests/modularity.test.ts`, `tests/ui-inventory.test.ts`, madge | stage `ratchets` | The UI-kit and modularity numbers (`docs/ui-inventory.json`, `docs/modularity-baseline.json`) may only go down; no new import cycle | 15 s |
-| Unit, integration, migrations | Vitest, `tests/*.test.ts(x)` | stage `unit` | Operations, the API, privacy, the agent tools, the sync engine; every released version's archive opened by this code (`tests/migration-*.test.ts`, `tests/fixtures/archives`) | about 50 s for 3,238 tests |
-| Build | `next build` | stage `build` | What only the bundler finds. Skipped when `.next` is newer than every source (`--build` forces it) | about 1 min |
-| Browser checks | Playwright with its own Chromium, `tests/ui/*.mjs` | stage `ui` | Layout at phone and laptop sizes, every panel, the editor, sync, update safety, print; each on a fresh copy of the app and an invented family | 20 s to 1 min each |
-| Release rehearsal | `scripts/rehearse-release.mjs` | `pnpm rehearse` | This version on an archive made by an older one: migrations, every page by hash, backup and restore, shared editing, export and import, the server | seconds per fixture |
-| Deployed smoke | `scripts/smoke-deployed.mjs` | `pnpm smoke <url>` | A deploy that answers wrongly: health, version, headers, the shell, its scripts, the live channel through the proxy (with a session: not compressed, `no-cache, no-transform`, `X-Accel-Buffering: no`, first event at once); the browser check `tests/ui/smoke.mjs` runs it against a throwaway instance | 5 s |
-| Speed budgets | `tests/ui/map-reload.mjs`, `tests/budgets.json` | `pnpm check:perf` | Map reload and zoom on 2,000 people. Weekly in CI, not a gate: noisy on shared machines | 3 min |
-| Docker scenarios | Docker, `tests/e2e`, `tests/stability` | `pnpm check:full` | Install, upgrade, crash and restore in throwaway containers | 30 min or more |
+| Layer | Tool | Where | What it catches |
+|---|---|---|---|
+| Types | TypeScript | `verify` stage `tsc` | Type errors |
+| Translations | `scripts/i18n-check.ts` | stage `i18n` | A phrase missing, unused or duplicated in any language, changed placeholders, plural forms |
+| Lint | ESLint | stage `eslint` | React, hooks, accessibility, module boundaries; 0 errors allowed (old findings are listed in `eslint-suppressions.json`) |
+| Ratchets | `tests/modularity.test.ts`, `tests/ui-inventory.test.ts`, madge | stage `ratchets` | Sizes, imports between areas and UI-kit numbers may only go down; no import cycle |
+| Unit, integration, migrations | Vitest, `tests/*.test.ts(x)` | stage `unit` | Operations, the API, privacy, the agent tools, sync; every released version's archive opened by this code |
+| Public site | Vitest, project `site` | stage `site` | The site was not generated again for this version |
+| Build | `next build` | stage `build` | What only the bundler finds. Skipped when `.next` is newer than every source (`--build` forces it) |
+| Browser checks | Playwright's Chromium, `tests/ui/*.mjs` | stage `ui` | Layout at phone and laptop sizes, every panel, the editor, sync, update safety, print; each on a fresh copy of the app and an invented family |
+| Release rehearsal | `scripts/rehearse-release.mjs` | `pnpm rehearse` | This version on archives made by every released one: migrations, pages by hash, backup and restore, shared editing, export and import, the server |
+| Deployed smoke | `scripts/smoke-deployed.mjs` | `pnpm smoke <url>` | A deploy that answers wrongly |
+| Speed budgets | `tests/ui/map-reload.mjs`, `tests/ui/zoom-thousands.mjs`, `tests/budgets.json` | `pnpm check:perf` | Map reload with 2,000 people and deep chart zoom with 5,000. The map also runs weekly in CI |
+| Whole installs | `tests/e2e`, `tests/stability` (Docker) | `pnpm check:full` | Install, upgrade, crash and restore in throwaway containers. Scripts run by hand are listed in `tests/e2e/README.md` |
 
 ## pnpm verify
 
 ```bash
-pnpm verify                      # tsc → i18n → eslint → ratchets → unit → build → ui, stops at the first failure
-pnpm verify --quick              # tsc, i18n, eslint, unit
+pnpm verify                      # tsc → i18n → eslint → ratchets → unit → site → build → ui, stops at the first failure
+pnpm verify --quick              # tsc, i18n, eslint, the fast set
+pnpm verify --jobs 4             # four browser checks at a time
 pnpm verify --ui layout,toast    # the browser stage runs only these (a name from tests/ui/checks.mjs, or part of a file name)
-pnpm verify --since develop      # unit tests related to the changed files; browser checks from scripts/verify-map.json
+pnpm verify --since develop      # tests related to the changed files; browser checks from scripts/verify-map.json
 pnpm verify --keep-going         # every stage even after a failure
-pnpm verify --only ui --shard 2/3   # one stage; every third browser check from the second (CI's matrix)
+pnpm verify --only ui --shard 2/3   # one stage; every third browser check from the second (a CI matrix)
 pnpm verify --skip build         # leave a stage out
 pnpm verify --verbose            # stream each stage's output instead of only writing it to .local/verify/<stage>.log
 ```
@@ -50,13 +67,14 @@ pnpm verify --verbose            # stream each stage's output instead of only wr
 - **The summary.** Every stage with its result and time, then every browser check, slowest first. The logs are in
   `.local/verify/` (one per stage, one per browser check in `.local/verify/ui/`), the screenshots in `ui-shots/`, the whole run
   in `.local/verify/summary.json`. In GitHub Actions the table also goes to the job's summary page.
+- **Side by side.** With `--jobs` the checks that measure frames or milliseconds (`TIMED` in `tests/ui/checks.mjs`) still run
+  one at a time, after the others.
 - **Flaky or broken.** A browser check that fails is run once more, alone, on a fresh copy of the app. Passing then, it is
   reported as `FLAKY` (look at its first log, named in the summary), and the run does not fail. Failing twice, it fails the run.
 - **Never Google Chrome.** `pnpm verify` always uses Playwright's own Chromium (`FG_CHANNEL=bundled`; `tests/ui/browser-guard.mjs`
   makes every check's `chromium.launch()` use it). Install it once: `pnpm exec playwright-core install chromium`.
 - **Ports.** Each browser check prefers its own port (`tests/ui/checks.mjs`); a port in use, or reserved by another run on this
-  computer, is skipped for the next free one (`scripts/stand-lib.mjs`, reservations in the system temp folder). `UI_PORT_SHIFT=16000`
-  still moves every preferred port, for a second worktree.
+  computer, is skipped for the next free one (`scripts/stand-lib.mjs`, reservations in the system temp folder).
 - **One at a time.** `.local/locks/next.lock` keeps a second `pnpm verify`, a rehearsal or a `review:restart` build in the same folder
   from replacing the `.next` the first one is testing. The message names the process that holds it.
 - **The `--since` map.** `scripts/verify-map.json` maps paths (globs) to browser checks. A changed check file runs itself, a file under
@@ -142,16 +160,16 @@ reload). With `SMOKE_COOKIE` it also checks that the live channel's first event 
 
 ## CI
 
-| Job | What | Same as |
-|---|---|---|
-| `test` | `pnpm lint` (strict: a stale ESLint suppression fails too), then `pnpm verify --only i18n,ratchets,unit`, the audit | `pnpm verify --quick` plus ratchets |
-| `ui` (3 shards) | `pnpm build`, `pnpm verify --only ui --shard i/3` with Playwright's Chromium (cached); screenshots always, logs on failure | `pnpm verify` stage `ui` |
-| `rehearsal` | the migration suites on their own, `pnpm build`, `pnpm rehearse --fixture all`; reports kept | `pnpm rehearse --fixture all` |
-| `local-install`, `server-install`, `docker` | install without Docker, the update from the last release, concurrent writers, the image | `pnpm check:full` (parts) |
+| Job | What |
+|---|---|
+| `test` | `pnpm lint`, then `pnpm verify --only i18n,ratchets,unit` (fast and slow sets), the audit |
+| `ui` | `pnpm build`, three browser checks (`smoke`, `layout`, `save-indicator`); the full browser suite runs on the release Mac |
+| `rehearsal` | the migration suites on their own, so a failure there is named as one, then `pnpm rehearse --fixture all` |
+| `local-install`, `server-install`, `docker` | install without Docker, the update from the last release, concurrent writers, the image |
+| `site` (its own workflow) | `pnpm test:site`, when the site or its generators change |
 
-CI runs on every pull request whatever its base, so a stacked pull request aimed at another `release/*` branch is checked like one
-aimed at `develop`, and on every push to `main`, `develop` and `release/**`. The release workflow rehearses on every fixture before
-it builds the image.
+CI runs on every pull request whatever its base, and on every push to `main`, `develop` and `release/**`. The release workflow
+rehearses on every fixture before it builds the image.
 
 ## What each browser check guards
 
@@ -166,12 +184,14 @@ it builds the image.
 | `tests/ui/story-ask.mjs` | A person's Stories tab at 375x812 and 1440x900 | The card offers a link for a relative; the person is already filled in; a link comes out with Copy; the card lists the waiting link; a recording sent through it waits for review with the teller's name and is accepted in place; no list without a session | A flow that asks for the person again; a link that cannot be copied; a recording that comes back and is not seen on the card |
 | `tests/ui/genogram.mjs` | The chart, a card, the picker and Settings → Genogram at 390x844 and 1440x900; a reader | Markers show on the chart; the legend lists what the chart holds; a category or all markers turned off leave the cards and the legend, and the choice survives a reload; a card's chip opens its details; the picker adds two at once and offers no identity markers until the owner turns them on; Manage markers opens settings, where an own marker is made, sensitive by default. A relationship added on a card is listed with the other person and its direction, and deleting it removes it from the archive. On a phone the legend waits folded inside the screen and the picker fits. A reader is never sent a sensitive marker or own kind, and the legend never names one | A sensitive marker reaching a reader; a legend naming what the chart does not show; a layer choice lost on reload; a picker or legend wider than a phone |
 | `tests/ui/open-state.mjs` | The Chart layers menu, the History panel and the Settings dialog at 1440x900 | Each button is not marked open while closed, says it is open (`aria-expanded` or `data-state`) and looks different while open, and goes back to its resting look when closed. No script errors | A button that gives no sign that its panel is open; a look that stays after the panel closes; a trigger a screen reader cannot tell is open |
+| `tests/ui/access-questions.mjs` | Users and access, and a living person's card, at 390x844 and 1440x900 | Another role, making an owner and marking a hidden living person as deceased ask first and say what changes; Cancel changes nothing; a card kept for editors asks nothing; a new key lasts three months | A role changed by one slip; a living relative shown to readers without a word |
 | `tests/ui/settings-layout.mjs` | Settings at 320x640, 390x844, 640x900 and 768x1024, in Russian and English | The dialog follows its own width: a list you step into on a phone, a rail of icons at 640, icons with names at 768. No section scrolls sideways. The usage tiles wrap instead of squeezing, and no title or word is cut in the middle. The assistant's picker is never empty, and it names the model in use even when the list lacks it | A phone dialog with two cramped columns; a section wider than the dialog; broken words in the usage tiles; an empty assistant picker |
 | `tests/ui/person-pages.mjs` | A person's Biography tab at 1440x900 and 390x844 | Folded, the page tree waits in a switcher with a **+** button and long titles end in an ellipsis. Escape cancels a rename without closing the switcher. Headings give a contents list, in a popover when folded and beside the page when expanded. The sidebar is as wide as it is dragged. A page dragged into another, or moved with Alt+Shift and the arrows, changes its parent. A copy brings the pages inside it, as one history entry. The index lists every page. On a phone nothing scrolls sideways and a long press lifts a page | A page tree that pushes the page down; a drag that does not change the parent; a copy that loses the pages inside; a row menu that needs hover on a touch screen |
 | `tests/ui/page-icons.mjs` | A person whose pages were made the old way, with an emoji as the icon, at 914x900 | The tree, the open page and its path draw Lucide icons and no emoji text. The picker offers 150 to 250 icons, finds one by an English or Russian word and saves the new `lucide:name` form | An emoji drawn in the card; a picker that offers emoji; an old page that shows a blank icon |
 | `tests/ui/perf-sidebars.mjs` | The chart on 600 people with a stand's genogram data (markers on many people, 40 on one, 30 relationship lines), 914x992 on a processor 4x slower | A person's card shows its frame within 150 ms of the click and nothing blocks the page for over 120 ms while it opens; the Family and Genogram tabs, History and Settings answer within 150 ms; the card still has its content, the chart marks the person and the address names them once things settle | The card, its tabs or a side panel lagging again: the whole chart drawn again for a click, a tab's content built before its frame, a read of the page's layout as a panel is attached, a long list drawn at once |
 | `tests/e2e/map.mjs` | The original map scenario | Year slider, play, stacks and place cards, a person's route, line of descent. A reader sees no living relatives. The page asks nothing of another server | Living people shown to readers; broken map controls; a page calling out to another server |
 | `tests/ui/map-reload.mjs` (`pnpm check:perf`) | Map on 2,000 invented people and 300 towns | Faces shown within 3 s on a laptop and 7 s on a phone (4x slower processor). First zoom answers within 1.5 s and 3.5 s. Long tasks at most 2 s and 6 s | A map that is slow in the first seconds after a reload; work done for every person that could be done once |
+| `tests/ui/zoom-thousands.mjs` (`pnpm check:perf`) | Pinch out to the overview of 5,000 people, zoom in, reverse direction and finish close up | Over 1,500 people stay available on reversal. At rest the cache shrinks to 1,000 cards or fewer and Enter opens the focused person | Cards evicted mid-gesture or retained indefinitely |
 
 At the time of writing, the speed numbers are a fifth to a half of the budgets.
 
@@ -194,9 +214,9 @@ At the time of writing, the speed numbers are a fifth to a half of the budgets.
 
 ## Reading a CI failure
 
-1. Open the pull request's checks and find the failed job. A failure in the browser checks is in one of the `ui` shards; one in types, lint, ratchets, unit tests or the audit is in job `test`; one in a migration or the rehearsal is in job `rehearsal`. The job's summary page has the table of stages and checks.
+1. Open the pull request's checks and find the failed job. A failure in the browser checks is in job `ui`; one in types, lint, ratchets, unit tests or the audit is in job `test`; one in a migration or the rehearsal is in job `rehearsal`. The job's summary page has the table of stages and checks.
 2. In the `ui` job, find which check failed (`FAIL` in the summary; `FLAKY` ones passed alone and do not fail the job, but look at them). The names are the files in `tests/ui/` (and `tests/e2e/map.mjs`), with `@variant` when one file runs more than once.
-3. Download the `ui-screenshots-<shard>` and `verify-logs-ui-<shard>` artifacts from the run (each check's own log is in `ui/<name>.log`). GitHub keeps them for 14 days.
+3. Download the `ui-screenshots` and `verify-logs-ui` artifacts from the run (each check's own log is in `ui/<name>.log`). GitHub keeps them for 14 days.
 4. Open the screenshot of the failing state at phone and laptop size.
 5. Reproduce on your computer: `pnpm verify --only ui --ui <check name>` (after `pnpm build`).
 6. If the screenshot shows a real problem, fix the code. If the check itself is wrong, change the check and say why in the pull request.

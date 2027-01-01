@@ -195,6 +195,42 @@ describe('a kinship case in the archive', () => {
     expect(card.facts.map((f) => f.note).join('')).toBe(long.trim())
   })
 
+  it('says by name what of a case did not fit on a card, and cuts nothing that is there', () => {
+    const many: CaseFiles = {
+      caseId: 'many', persons: 'person_id,preferred_label,living_status\nP-1,Ян Многий,deceased\n',
+      claims: `claim_id,claim_text,subject_person_ids,status\n${Array.from({ length: 1030 }, (_, i) => `C-${i},Сведение ${i},P-1,corroborated`).join('\n')}\n`,
+      artifacts: `artifact_id,source_title,person_ids\n${Array.from({ length: 105 }, (_, i) => `A-${i},Дело ${i},P-1`).join('\n')}\n`,
+    }
+    const off = [{ caseId: 'P-1', name: 'Ян Многий', facts: 30, sources: 5 }]
+    expect(ops.previewCase(owner, many).leftOff).toEqual(off)
+    expect(ops.importCase(owner, many).leftOff).toEqual(off)
+    const card = () => people.getGraph(owner).persons.find((p) => p.tags.includes(caseTag('many', 'P-1')))!
+    expect(card().facts).toHaveLength(1000)
+    expect(card().sources).toHaveLength(100)
+    // The same case again: what stayed out is still named, and the card is as it was.
+    expect(ops.previewCase(owner, many)).toMatchObject({ updated: 0, leftOff: off })
+    expect(ops.importCase(owner, many).leftOff).toEqual(off)
+
+    // A card with room for one more: that one goes in, what the person wrote stays.
+    const mine = { kind: 'Мой рассказ', date: '', place: '', note: 'от бабушки' }
+    people.updatePerson(owner, card().id, { facts: [mine, ...card().facts.slice(0, 998)], sources: card().sources.slice(0, 99) })
+    expect(ops.previewCase(owner, many).leftOff).toEqual([{ caseId: 'P-1', name: 'Ян Многий', facts: 31, sources: 5 }])
+    ops.importCase(owner, many)
+    expect(card().facts).toHaveLength(1000)
+    expect(card().facts[0]).toMatchObject(mine)
+    expect(card().sources).toHaveLength(100)
+  })
+
+  it('leaves a full card as it is', () => {
+    const one: CaseFiles = { caseId: 'full', persons: 'person_id,preferred_label,living_status\nP-1,Ян Полный,deceased\n' }
+    ops.importCase(owner, one)
+    const card = () => people.getGraph(owner).persons.find((p) => p.tags.includes(caseTag('full', 'P-1')))!
+    people.updatePerson(owner, card().id, { facts: Array.from({ length: 1000 }, (_, i) => ({ kind: 'Мой рассказ', date: '', place: '', note: `${i}` })) })
+    const grown = { ...one, claims: 'claim_id,claim_text,subject_person_ids,status\nC-1,Ещё одно,P-1,corroborated\n' }
+    expect(ops.importCase(owner, grown).leftOff).toEqual([{ caseId: 'P-1', name: 'Ян Полный', facts: 1, sources: 0 }])
+    expect(card().facts).toHaveLength(1000)
+  })
+
   it('refuses what is not a case', () => {
     expect(() => ops.previewCase(owner, { caseId: 'x', persons: 'a,b\n1,2\n' })).toThrow()
   })

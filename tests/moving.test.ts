@@ -10,7 +10,7 @@ describe('from Gramps', () => {
   const g = parseGedcom(file('gramps'))
   const [petr, anna] = g.persons
   it('keeps names, the patronymic, the surname from birth, and dates in any form', () => {
-    expect(petr).toMatchObject({ givenName: 'Пётр', patronymic: 'Иванович', surname: 'Миронов', birthDate: '12.03.1890', deathDate: '~1950', deathPlace: 'Москва' })
+    expect(petr).toMatchObject({ givenName: 'Пётр', patronymic: 'Иванович', surname: 'Миронов', birthDate: '1890-03-12', deathDate: '~1950', deathPlace: 'Москва' })
     expect(anna).toMatchObject({ givenName: 'Анна', surname: 'Миронова', maidenName: 'Котова', birthDate: '1892–1894' })
   })
   it('keeps baptism, occupation and burial as facts, and the shared note', () => {
@@ -24,8 +24,8 @@ describe('from Gramps', () => {
   it('keeps both families, with the date and place of the marriage', () => {
     expect(g.families[0]).toMatchObject({ date: '1915', place: 'Тверь', children: [{ xref: '@I0002@', adopted: false }] })
   })
-  it('leaves nothing unread', () => {
-    expect(unreadTags(file('gramps'))).toEqual([])
+  it('leaves only the author of a source unread, and says so', () => {
+    expect(unreadTags(file('gramps'))).toEqual([{ tag: 'SOUR.AUTH', count: 1, kept: true }])
   })
 })
 
@@ -44,7 +44,7 @@ describe('from webtrees', () => {
     expect(g.families[0]).toMatchObject({ date: '1903', end: '1912' })
   })
   it('says before importing that photos do not come across', () => {
-    expect(unreadTags(file('webtrees'))).toEqual([{ tag: 'OBJE', count: 1 }])
+    expect(unreadTags(file('webtrees'))).toEqual([{ tag: 'OBJE', count: 1, kept: true }])
   })
 })
 

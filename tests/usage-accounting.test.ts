@@ -1,12 +1,24 @@
 // What the AI screen says was spent: the provider's stated cost, and the request counted as unpriced when it states none.
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { overLimit, tokensToday } from '../lib/agent/limits'
 import { assistantResponse } from '../lib/agent/respond'
 import { editor, owner } from './fixture-family'
 import { monthTotal, recordUse, usageReport } from '../lib/ai/usage'
 
 describe('assistant spending', () => {
+  it('keeps an attempted call without guessing tokens or a price when the service fails', async () => {
+    const before = monthTotal('assistant')
+    const model = new MockLanguageModelV4({ doStream: async () => { throw new Error('service unavailable') } })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const res = await assistantResponse(editor, { messages: [{ id: 'u', role: 'user', parts: [{ type: 'text', text: 'hi' }] }] }, { model })
+      await res.text()
+      expect(model.doStreamCalls).toHaveLength(1)
+      expect(monthTotal('assistant')).toMatchObject({ requests: before.requests + 1, unpriced: before.unpriced + 1, dollars: before.dollars, tokens: before.tokens })
+    } finally { log.mockRestore() }
+  })
+
   it('a real answer is counted once per model call, and the daily limit then stops the next one', async () => {
     const usage = { inputTokens: { total: 700, noCache: 500, cacheRead: 200, cacheWrite: 0 }, outputTokens: { total: 300, text: 300, reasoning: 0 } }
     const model = new MockLanguageModelV4({ doStream: async () => ({ stream: simulateReadableStream({ chunks: [{ type: 'stream-start', warnings: [] }, { type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: 'ok' }, { type: 'text-end', id: 't' }, { type: 'finish', finishReason: { unified: 'stop', raw: 'stop' }, usage }] as never[] }) }) })

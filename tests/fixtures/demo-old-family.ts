@@ -1,4 +1,4 @@
-// The demo family as it was before the 82-person family (lib/demo-family.ts): 27 people and their unions.
+// The demo family as it was before the 82-person family (lib/demo-data/demo-family.ts): 27 people and their unions.
 // Frozen on purpose. The layout tests (tests/layout-metrics.ts, smallDemoGraph) were tuned on this family,
 // so their numbers stay comparable after the demo changes. This is plain data copied from commit 5289a37,
 // lib/demo.ts, lines 10 to 93. Do not edit it to follow the demo.

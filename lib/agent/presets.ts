@@ -1,5 +1,6 @@
 // The providers a person can connect from the app. Plain data, so the browser can show them too.
-export type PresetId = 'openrouter' | 'anthropic' | 'openai' | 'google' | 'yandex' | 'cloudru' | 'deepseek' | 'moonshot'
+export const PRESET_IDS = ['openrouter', 'anthropic', 'openai', 'google', 'yandex', 'cloudru', 'deepseek', 'moonshot'] as const
+export type PresetId = (typeof PRESET_IDS)[number]
 
 /**
  * Only cheap models are offered: about the price of DeepSeek Flash, up to $0.20 per million tokens in and $1 out.

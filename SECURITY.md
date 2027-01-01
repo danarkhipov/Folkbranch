@@ -6,9 +6,9 @@ Only the latest version is supported.
 
 ## What the app promises
 
-- Readers and reader tokens never receive living people, in any response.
+- Readers and reader tokens are not given living people's records: the server filters every answer. A reader whom the owner linked to their own card sees that one card. Two more limits: what someone typed into a page, a story or a caption is shown as written and may name a living relative, and a photo on which no hidden person is marked, and which is nobody hidden's portrait, is visible to readers whoever is in it.
 - Tokens and invitations are stored only as hashes. Tokens can expire and be revoked.
-- Every write is recorded in history under the name of whoever made it.
+- Changes to the family's records (people, relations, pages, stories, photos, places, markers) are recorded in history under the name of whoever made them. Access and settings (accounts and roles, invitations, view links, access tokens, service keys) are not in that history.
 - Links to remote images cannot reach private network addresses.
 
 ## What is up to you
@@ -38,4 +38,4 @@ If the variable is set and a gate fails, the app logs one warning at start and i
 
 ## The assistant and prompt injection
 
-Text in pages, sources and attached files can address the model, and no prompt can stop that for certain. So the app limits what a fooled model can do: nothing on a page loads from another site (Content-Security-Policy), any tool call containing an outside address always asks the person and shows the address, the chat does not render links or pictures from the model, invitation links never reach the model, and role checks run on the server whatever the model says. What the assistant reads, and what is attached in chat, goes to the chosen AI provider.
+Text in pages, sources and attached files can address the model, and no prompt can stop that for certain. So the app limits what a fooled model can do: a page can load only from the few other sites its Content-Security-Policy names (`next.config.ts`: OpenStreetMap's pictures, model files, Telegram's sign-in button, the version file on folkbranch.com), so text cannot make it fetch a picture or script from anywhere else, any tool call containing an outside address always asks the person and shows the address, the chat does not render links or pictures from the model, invitation links never reach the model, a photo from the archive goes to the provider only after the person allows it, the assistant cannot replace the whole tree, and what each role, token and link may do is checked on the server ([docs/ACCESS.md](docs/ACCESS.md)) whatever the model says. What the assistant reads, and what is attached in chat, goes to the chosen AI provider.

@@ -12,6 +12,11 @@ if (!/tour\.mjs$/.test(process.argv[1] ?? '')) {
     browser.newContext = async (options = {}, ...rest) => {
       const context = await newContext({ ...(/english/.test(process.argv[1] ?? '') ? {} : { locale: 'ru-RU' }), ...options }, ...rest)
       await context.addInitScript(() => { try { localStorage.setItem('folkbranch-tour', '1') } catch {} })
+      // The reminder about a full copy on another disk stands in front of the screen eight seconds after it opens, on every test stand
+      // (none has a drive mounted for the copies). Only a check of the reminder itself wants it: it says there is a copy.
+      await context.route(/\/api\/v1\/backups\/full(\?|$)/, (route) => route.request().method() === 'GET'
+        ? route.fulfill({ json: { last: Date.now(), same: false, enabled: true, encrypted: false, root: '/backups', folder: '/backups/test' } })
+        : route.continue())
       return context
     }
     browser.newPage = async (options) => (await browser.newContext(options)).newPage()

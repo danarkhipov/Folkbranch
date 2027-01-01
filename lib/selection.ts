@@ -1,18 +1,26 @@
-// Who is selected, in a small store of its own. The card opens from this at once (components/card-host.tsx), while the
-// rest of the app, which has a great deal to redraw for a new selection (the chart's rings, labels and bars), follows in a
-// render that can wait (family-app.tsx). The card's first frame no longer waits for the chart.
+// Who is selected, and the one place that says so: this store, which also keeps the address (?p=) in step, so that a
+// reload or a sent link opens the same card. The card draws from it at once (components/card-host.tsx); the rest of the
+// app, which has a great deal to redraw for a new person, follows in a render that can wait (components/use-selection.ts).
 import { useSyncExternalStore } from 'react'
 
-let current: string | null = null
+let current: string | null | undefined
 const listeners = new Set<() => void>()
 
+const fromAddress = () => (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('p'))
+
 /** The selected person, or null. */
-export const selectedId = () => current
+export const selectedId = () => (current === undefined ? (current = fromAddress()) : current)
 
 /** Selects someone (or no one). Listeners hear of it in the same task, so what they draw comes out in the next frame. */
 export function selectPerson(id: string | null) {
-  if (id === current) return
+  if (id === selectedId()) return
   current = id
+  if (typeof location !== 'undefined') {
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('p', id)
+    else url.searchParams.delete('p')
+    history.replaceState(null, '', url)
+  }
   for (const l of [...listeners]) l()
 }
 

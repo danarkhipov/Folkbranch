@@ -3,7 +3,7 @@
 // keyboard-focused or touched on. One tiny store, so the panel's rows set it and the chart reads it without either side
 // re-rendering the other. The chart's root gets data-focus plus data-focus-hit on what stays lit (see applyChartFocus), and
 // the dimming is plain CSS (app/globals.css, "chart focus"): opacity on layers, no filters, no layout. Nothing here moves the view.
-import { useCallback, useEffect, useRef, useSyncExternalStore, type FocusEvent } from 'react'
+import { useCallback, useEffect, useRef, type FocusEvent } from 'react'
 
 export type ChartFocus =
   | { kind: 'tie'; id: string; people: readonly string[] }
@@ -27,9 +27,6 @@ export const focusTie = (id: string | null, people: readonly string[] = []) => s
 /** Points at one marker kind on a person's card, or at nothing with null. */
 export const focusMarker = (person: string | null, marker?: string) => set(person && marker ? { kind: 'marker', person, marker } : null)
 export const clearChartFocus = () => set(null)
-
-/** The relationship now pointed at, or null; re-renders only what reads it. */
-export const useFocusedTie = () => useSyncExternalStore(subscribeChartFocus, () => (current?.kind === 'tie' ? current.id : null), () => null)
 
 const esc = (s: string) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(s) : s.replace(/["\\]/g, '\\$&'))
 

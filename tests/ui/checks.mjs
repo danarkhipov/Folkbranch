@@ -2,7 +2,7 @@
 // Each entry: its file, the port it prefers (another free one is taken when that is busy: scripts/stand-lib.mjs), the family it
 // needs, and whether it only runs with --perf. `name` is what --ui and scripts/verify-map.json use: the file's base name, with
 // `@variant` when one file runs more than once.
-import { CHART_LOOK, NEW_PRINT, STATS_CONSENT } from '../../lib/release-flags.ts'
+import { STATS_CONSENT } from '../../lib/release-flags.ts'
 import { createServer } from 'node:http'
 import { createWriteStream, mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -55,6 +55,8 @@ const LIST = [
   { file: 'tests/ui/chart-zoom-paper.mjs', port: 3744, people: 1000, variant: '1000' },
   { file: 'tests/ui/settings-ai.mjs', port: 3594, stubOnly: true, stubPort: 3794 },
   { file: 'tests/ui/settings-layout.mjs', port: 3596 },
+  { file: 'tests/ui/access-questions.mjs', port: 3596 },
+  { file: 'tests/ui/access-overview.mjs', port: 3597, env: { ANTHROPIC_API_KEY: 'test' } },
   // The one question about the daily summary. Counting is switched on for these alone, to an address nothing listens at.
   { file: 'tests/ui/stats-choice.mjs', port: 3702, variant: '1440', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', CI: '', FG_SIZE: 'desktop-1440', FOLKBRANCH_TELEMETRY: 'on' } },
   { file: 'tests/ui/stats-choice.mjs', port: 3703, variant: '390', env: { FOLKBRANCH_STATS_URL: 'http://127.0.0.1:9/v1/ping', DO_NOT_TRACK: '0', CI: '', FG_SIZE: 'phone-390', FOLKBRANCH_TELEMETRY: 'on' } },
@@ -79,6 +81,7 @@ const LIST = [
   { file: 'tests/ui/card-head.mjs', port: 3713 },
   { file: 'tests/ui/marker-list.mjs', port: 3706 },
   { file: 'tests/ui/marker-hover.mjs', port: 3712 },
+  { file: 'tests/ui/keyboard.mjs', port: 3702 },
   { file: 'tests/ui/person-pages.mjs', port: 3698 },
   { file: 'tests/ui/pages-layout.mjs', port: 3829 },
   { file: 'tests/ui/pages-ux.mjs', port: 3861 },
@@ -89,6 +92,7 @@ const LIST = [
   { file: 'tests/ui/editor-save.mjs', port: 3963, env: { FOLKBRANCH_COLLAB: 'off' } },
   { file: 'tests/ui/editor-save-leaving.mjs', port: 3964, env: { FOLKBRANCH_COLLAB: 'off' } },
   { file: 'tests/ui/sync-collab.mjs', port: 3971 },
+  { file: 'tests/ui/page-restore.mjs', port: 3976, demo: false },
   { file: 'tests/ui/update-safety.mjs', port: 3973 },
   { file: 'tests/ui/editor-icons.mjs', port: 3881 },
   { file: 'tests/ui/editor-side-menu.mjs', port: 3883 },
@@ -121,6 +125,7 @@ const LIST = [
   { file: 'tests/ui/phone-card.mjs', port: 3999 },
   { file: 'tests/ui/panels-follow-card.mjs', port: 3764 },
   { file: 'tests/ui/link-panel.mjs', port: 3751 },
+  { file: 'tests/ui/line-hits.mjs', port: 3750, demo: false },
   { file: 'tests/ui/perf-sidebars.mjs', port: 3736, people: 600 },
   { file: 'tests/ui/date-format.mjs', port: 3754 },
   { file: 'tests/ui/family-overview.mjs', port: 3941 },
@@ -128,7 +133,6 @@ const LIST = [
   { file: 'tests/ui/family-overview.mjs', port: 3943, people: 1000, variant: '1000' },
   { file: 'tests/ui/about-popover.mjs', port: 3877 },
   { file: 'tests/ui/legend-one.mjs', port: 3917, stub: true },
-  { file: 'tests/ui/release-112.mjs', port: 3898 },
   { file: 'tests/ui/print-legend.mjs', port: 3919 },
   { file: 'tests/ui/print-gallery.mjs', port: 3921 },
   { file: 'tests/ui/print-image-options.mjs', port: 3925 },
@@ -136,22 +140,24 @@ const LIST = [
   { file: 'tests/ui/print-own-family.mjs', port: 3929, demo: false },
   { file: 'tests/ui/print-gallery.mjs', port: 3923, demo: false, people: 300, variant: '300' },
   { file: 'tests/ui/print-preview-sharp.mjs', port: 3933 },
+  { file: 'tests/ui/print-saving.mjs', port: 3934 },
   { file: 'tests/ui/print-i18n.mjs', port: 3935, language: 'ru' },
   { file: 'tests/ui/export-progress.mjs', port: 3929 },
   { file: 'tests/ui/export-progress.mjs', port: 3931, demo: false, people: 1000, variant: '1000' },
+  { file: 'tests/ui/zoom-thousands.mjs', port: 4073, demo: false, people: 5000, perf: true },
   { file: 'tests/ui/map-reload.mjs', port: 3593, people: 2000, perf: true, chronicle: true },
 ]
 
 /** Every check, with its name. */
 const enabled = ({ file }) => {
-  if (/\/(chart-look(-large)?|chart-zoom-paper)\.mjs$/.test(file)) return CHART_LOOK
   if (file.endsWith('/stats-choice.mjs')) return STATS_CONSENT
-  if (/\/(print-|export-progress)/.test(file)) return NEW_PRINT
-  if (file.endsWith('/release-112.mjs')) return !NEW_PRINT && !CHART_LOOK
   return true
 }
 
-export const CHECKS = LIST.map((c) => ({ ...c, base: path.basename(c.file, '.mjs'), name: path.basename(c.file, '.mjs') + (c.variant ? `@${c.variant}` : '') }))
+// These measure frames or milliseconds, or gave up under load: with --jobs they run one at a time, after the others.
+const TIMED = new Set(['avatar-zoom', 'chart-look-large', 'chart-undo', 'chart-zoom-paper', 'export-progress', 'family-overview', 'loader', 'loader-reveal', 'loader-smooth', 'map-reload', 'marker-hover', 'perf-sidebars', 'toast', 'zoom-early', 'zoom-frames', 'zoom-large', 'zoom-thousands'])
+
+export const CHECKS = LIST.map((c) => { const base = path.basename(c.file, '.mjs'); return { ...c, base, name: base + (c.variant ? `@${c.variant}` : ''), alone: TIMED.has(base) } })
 
 /**
  * The checks a list of words picks: a word that is a check's name or base name picks that check (all variants of a base);

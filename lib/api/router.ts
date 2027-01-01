@@ -2,21 +2,21 @@
 import { z } from 'zod'
 import { dispatch } from '@/lib/ops/proposals'
 import { OPS } from '@/lib/ops/registry'
-import type { Ctx, Route } from './route-primitives'
-export { get, human, open, match } from './route-primitives'
+import { type Ctx, forPrograms, type Route } from './route-primitives'
+export { match, route } from './route-primitives'
 export type { Ctx, Handler, Route } from './route-primitives'
 
 export const role = z.enum(['owner', 'editor', 'reader'])
 /** A write through the operation registry, so a token's call lands in the review queue. */
 export const op = (method: string, path: string, name: string, toArgs: (c: Ctx, body: any) => unknown = (_, b) => b): Route => ({
-  method, path, op: name, summary: OPS[name].description,
+  method, path, op: name, access: OPS[name].access, summary: OPS[name].description,
   handler: async (c) => dispatch(c.actor, name, toArgs(c, method === 'DELETE' || path.endsWith('/undo') ? null : await c.body())),
 })
 
 export function openApi(routes: Route[]) {
   const paths: Record<string, Record<string, unknown>> = {}
   for (const r of routes) {
-    if (r.human) continue
+    if (!forPrograms(r)) continue
     const path = `/api/v1/${r.path.replace(/:(\w+)/g, '{$1}')}`
     const parameters = [...r.path.matchAll(/:(\w+)/g)].map((m) => ({ name: m[1], in: 'path', required: true, schema: { type: 'string' } }))
     if (r.versionHeader) parameters.push({ name: 'If-Match', in: 'header', required: false, schema: { type: 'string' } })

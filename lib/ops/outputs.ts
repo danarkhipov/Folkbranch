@@ -1,91 +1,12 @@
-// What each tool answers. An agent gets exactly these fields: anything else a function returns stays
-// behind, and an answer of the wrong shape is an error rather than garbage in the conversation.
+// What each tool that changes something answers (a tool that only reads keeps its answer beside itself, in agent-tools/).
+// An agent gets exactly these fields: anything else a function returns stays behind, and an answer of the wrong shape is
+// an error rather than garbage in the conversation.
 import { z } from 'zod'
-
-const id = z.string()
-const text = z.string()
-/** A place a write named that the map cannot show; the reply keeps it, so the model can say why and fix it. */
-const placeNote = z.object({ name: text, problem: z.enum(['unknown', 'no-coords', 'ambiguous']), message: text, choices: z.array(z.object({ id, name: text })).optional() })
-const ok = z.object({ ok: z.literal(true), places: z.array(placeNote).optional() })
-
-const brief = z.object({ id, hidden: z.literal(true).optional(), name: text.optional(), years: text.optional(), sex: text.optional(), living: z.boolean().optional(), place: text.optional() })
-const fact = z.object({ id, kind: text, date: text, place: text, note: text, source: text,
-  fields: z.record(text, text), people: z.array(z.object({ personId: id.nullable(), name: text, role: text })),
-}).partial()
-const source = z.object({ id, title: text, ref: text, page: text, url: text, record: text, date: text, transcription: text, reliability: text, repositoryId: id }).partial()
-const claim = z.object({ id, field: text, value: text, sourceId: id.nullable(), status: text, reason: text, at: z.number() })
-const marker = z.object({ id, kind: text, note: text, from: text, to: text, source: text, certainty: text, visibility: text }).partial()
-/** A relationship line as the person asking may see it; `direction` forward runs from aId to bId. */
-const tie = z.object({ id, aId: id, bId: id, kind: text, direction: text, note: text.optional(), from: text.optional(), to: text.optional(), source: text.optional(), certainty: text.optional(), visibility: text.optional() })
-const fullPerson = z.object({
-  id, givenName: text, surname: text, maidenName: text, patronymic: text, otherNames: text, sex: text,
-  birthDate: text, birthPlace: text, deathDate: text, deathPlace: text, living: z.boolean(), certainty: text, avatarMediaId: id.nullable(), updatedAt: z.number(),
-  tags: z.array(text), facts: z.array(fact), sources: z.array(source), claims: z.array(claim), markers: z.array(marker).optional(),
-})
-/** A write answers with what was written, short: the model already knows the rest. */
-const written = z.object({ id, givenName: text, surname: text, birthDate: text, deathDate: text, living: z.boolean(), factId: id.optional(), markerId: id.optional(), places: z.array(placeNote).optional() })
-const relative = z.object({ name: text.optional() })
-const pageMeta = z.object({ id, personId: id, parentPageId: id.nullable(), title: text, icon: text, position: z.number().optional(), updatedAt: z.number() })
-const photo = z.object({ id, kind: text, originalName: text, caption: text, date: text, place: text, tags: z.array(z.object({ id, personId: id.nullable(), label: text.nullable() })).optional() })
-const proposal = z.object({
-  id, status: text, error: text.nullable(), authorName: text, authorKind: text, createdAt: z.number(),
-  ops: z.array(z.object({ op: text, text, details: z.array(text).optional() })),
-  people: z.array(z.object({ id, name: text })), morePeople: z.number(), operations: z.array(z.object({ op: text, count: z.number() })),
-})
-const applied = z.object({ applied: z.number(), ids: z.record(z.string(), z.string()), people: z.array(z.object({ name: text, id, parents: z.array(text).optional(), spouses: z.array(text).optional() })).optional(), check: z.object({ unlinked: z.array(text) }).optional(), places: z.array(placeNote).optional() })
-const importCount = z.object({ persons: z.number(), ids: z.record(z.string(), z.string()).optional() })
-
-/** A token's write can wait for a person instead of running. */
-const pending = z.object({ status: z.literal('pending_review'), proposalId: id, tempId: id.optional(), id: id.optional(), tempIds: z.array(id).optional(), message: text, places: z.array(placeNote).optional() })
-const write = (shape: z.ZodType) => z.union([pending, shape])
+import { applied, briefShape, id, importCount, ok, text, tie, write, written } from './agent-tools/shapes'
 
 export const OUTPUTS: Record<string, z.ZodType> = {
-  get_overview: z.object({
-    family: text, you: z.object({ role: text, writes: text }),
-    people: z.object({ total: z.number(), links: z.number(), unions: z.number() }),
-    values: z.object({ documented: z.number(), told: z.number(), unsourced: z.number(), conflicts: z.number() }),
-    dates: z.object({ format: text, order: text, language: text, tools: text }),
-    yourDrafts: z.number(), next: text,
-  }),
-  find_gaps: z.array(brief.extend({ missing: z.array(text), unsourced: z.number(), conflicts: z.array(text) })),
-  parse_table: z.object({ columns: z.record(z.string(), z.string()), text, people: z.number(), warnings: z.array(z.object({ key: text, detail: text.optional() })) }),
-  search_people: z.array(brief),
-  get_person: z.object({
-    person: fullPerson,
-    parents: z.array(relative.extend({ linkId: id, personId: id, kind: text, certainty: text })),
-    children: z.array(relative.extend({ linkId: id, personId: id, kind: text, certainty: text })),
-    unions: z.array(relative.extend({ linkId: id, personId: id, kind: text, startDate: text, endDate: text, /** How it stands: '' together, 'separated', 'divorced' or 'widowed'. */ endKind: text, place: text })),
-    pages: z.array(pageMeta),
-    /** Relationship lines (close, cut off, in conflict) with tieId for update_tie and remove_tie. */
-    ties: z.array(tie.extend({ tieId: id, personId: id, name: text.optional() })),
-  }),
-  get_people: z.array(z.object({
-    id, missing: z.literal(true).optional(), name: text.optional(), maidenName: text.optional(), sex: text.optional(), years: text.optional(), living: z.boolean().optional(),
-    birthDate: text.optional(), birthPlace: text.optional(), deathDate: text.optional(), deathPlace: text.optional(), certainty: text.optional(), tags: z.array(text).optional(),
-    facts: z.array(z.object({ kind: text, date: text, place: text })).optional(), parentIds: z.array(id).optional(), childIds: z.array(id).optional(), spouseIds: z.array(id).optional(),
-  })),
-  get_relatives: z.array(brief.extend({ relation: text, blood: z.boolean(), kind: text })),
-  count_relatives: z.union([z.object({ ambiguous: z.array(brief), note: text }), z.object({
-    person: z.object({ id, name: text }), total: z.number(), byKind: z.record(z.string(), z.number()), bloodByDegree: z.record(z.string(), z.number()), definition: text,
-    immediateFamily: z.array(brief.extend({ relation: text, kind: text, degree: z.number().optional() })).optional(),
-    matching: z.number().optional(), more: z.number().optional(), list: z.array(brief.extend({ relation: text, kind: text, degree: z.number().optional() })).optional(),
-  })]),
-  get_statistics: z.object({ by: text, people: z.number(), groups: z.array(z.object({ group: text, people: z.number(), died: z.number(), averageAgeAtDeath: z.number().nullable(), ageKnownFor: z.number(), marriages: z.number(), divorced: z.number() })) }),
-  find_overlaps: z.array(z.object({ place: text, people: z.array(z.object({ id, name: text, years: text })), overlapping: z.number(), pairs: z.array(z.object({ a: id, b: id, from: z.number(), to: z.number() })) })),
-  how_related: z.object({ relation: text.nullable(), blood: z.boolean().optional(), path: z.array(z.object({ id, name: text })).optional() }),
-  list_pages: z.array(pageMeta),
-  get_page: pageMeta.extend({ markdown: text, content: z.array(z.unknown()).optional() }),
-  list_photos: z.array(photo),
-  list_places: z.array(z.object({ id, name: text, kind: text, parentId: id.nullable(), otherNames: z.array(z.object({ name: text, years: text })), lat: z.number().nullable(), lon: z.number().nullable(), note: text })),
-  export_text: text,
-  preview_text: z.object({ creates: z.array(text), updates: z.array(z.unknown()), relations: z.number(), ambiguous: z.array(z.unknown()), errors: z.array(z.unknown()), operations: z.number() }),
-  export_gedcom: text,
-  preview_gedcom: z.object({ version: text, persons: z.number(), families: z.number(), sample: z.array(text), existing: z.number() }),
-  get_history: z.array(z.object({ id, at: z.number(), actorName: text, byAgent: z.boolean(), summary: text, kind: text.optional(), pageId: id.optional(), pageIcon: text.optional(), details: z.array(z.object({ label: text, before: text.nullable(), after: text.nullable(), personId: id.optional(), prose: z.boolean().optional() })).optional(), people: z.array(z.object({ id, name: text, change: z.enum(['added', 'updated', 'removed']) })).optional(), personIds: z.array(id), undoOf: id.nullable(), undoneAt: z.number().nullable() })),
-  my_proposals: z.array(proposal),
-  query_people: z.object({ notes: z.array(text).optional(), total: z.number(), people: z.array(brief.extend({ birthPlace: text.optional(), deathPlace: text.optional() })), groups: z.array(z.object({ key: text, count: z.number() })).optional() }),
+  query_people: z.object({ notes: z.array(text).optional(), total: z.number(), people: z.array(briefShape.extend({ birthPlace: text.optional(), deathPlace: text.optional() })), groups: z.array(z.object({ key: text, count: z.number() })).optional() }),
   search_archive: z.object({ total: z.number(), results: z.array(z.object({ kind: text, id, personId: id.nullish(), title: text, snippet: text })) }),
-
   chronicle_put: write(z.object({ key: text, created: z.boolean() })),
   chronicle_delete: write(ok),
   create_person: write(written),
@@ -99,19 +20,9 @@ export const OUTPUTS: Record<string, z.ZodType> = {
   delete_marker_kind: write(z.object({ cards: z.number() })),
   set_tie_kind_hidden: write(z.object({ id, hidden: z.boolean() })),
   duplicate_page: write(z.object({ id, title: text })),
-  describe_app: z.object({ topic: text, title: text, text, topics: z.array(text) }),
-  list_chronicle: z.object({
-    shownOnMap: z.object({ history: z.boolean(), chronicle: z.boolean() }),
-    entries: z.array(z.object({
-      key: text, from: text, to: text.optional(), title: z.record(z.string(), text), body: z.record(z.string(), text), link: z.record(z.string(), text), lead: z.boolean(), namesPeople: z.boolean(),
-      people: z.array(z.object({ personId: id, at: text.optional(), text: z.record(z.string(), text) })), hasShape: z.boolean(), updatedAt: z.number(), shape: z.unknown().optional(),
-    })),
-  }),
   add_tie: write(tie),
   update_tie: write(tie),
   remove_tie: write(z.object({ id })),
-  list_tie_kinds: z.array(z.object({ id, category: text, label: text, description: text, direction: text, sensitive: z.boolean(), hidden: z.literal(true).optional() })),
-  list_markers: z.array(z.object({ id, category: text, label: text, description: text, sensitive: z.boolean(), hidden: z.literal(true).optional(), own: z.literal(true).optional(), icon: text.optional(), color: text.optional(), hasImage: z.literal(true).optional() })),
   update_people: write(applied),
   add_fact_to_people: write(applied),
   delete_people: write(applied),
@@ -144,37 +55,15 @@ export const OUTPUTS: Record<string, z.ZodType> = {
   reject_version: write(written),
   import_text: write(applied),
   import_gedcom: write(importCount),
-  import_kinship_case: write(z.object({ persons: z.number(), updated: z.number(), parents: z.number(), unions: z.number() })),
+  import_kinship_case: write(z.object({
+    persons: z.number(), updated: z.number(), parents: z.number(), unions: z.number(),
+    leftOff: z.array(z.object({ caseId: z.string(), name: z.string(), facts: z.number(), sources: z.number() })).describe('Facts and sources of the case that did not fit on a card, by person'),
+  })),
   undo: write(ok.extend({ undone: text.optional() })),
   rollback_to: write(z.object({ count: z.number() })),
   undo_person: write(z.object({ undone: z.boolean(), left: z.number() })),
   merge_places: write(z.object({ id })),
-  list_story_requests: z.array(z.object({ id, personId: id, about: text, tellerName: text, question: text, received: z.number(), expiresAt: z.number().nullable(), createdAt: z.number(), waiting: z.number(), state: text })),
-  create_story_request: z.object({ created: z.literal(true), link: text, url: text }),
   revoke_story_request: ok,
-  find_duplicates: z.array(z.object({ a: z.object({ id, name: text }), b: z.object({ id, name: text }), score: z.number(), why: z.array(text) })),
-  preview_merge: (() => {
-    const side = z.object({ id, name: text, updatedAt: z.number(), parents: z.number(), children: z.number(), unions: z.number(), pages: z.number(), photos: z.number(), stories: z.number(), contacts: z.number() })
-    return z.object({ blocked: text.nullable(), warnings: z.array(text), fields: z.array(z.object({ field: text, keep: text, drop: text })), keep: side, drop: side })
-  })(),
-  list_similar_places: z.array(z.object({ a: z.object({ id, name: text, kind: text, parentId: id.nullable() }), b: z.object({ id, name: text, kind: text, parentId: id.nullable() }) })),
-  get_place_suggestions: z.object({ snapshot: text.nullable(), candidates: z.array(z.object({ geonameId: z.number(), name: text, country: text, region: text, lat: z.number(), lon: z.number(), matched: text, why: z.array(text) })), note: text.optional() }),
-
-  get_settings: z.object({ familyName: text, language: text, dateFormat: text, myDateFormat: text.nullable() }),
-  update_settings: ok,
-  list_users: z.array(z.object({ id, name: text, role: text })),
-  set_user_role: ok,
-  list_invites: z.array(z.object({ id, name: text, role: text })),
-  create_invite: z.object({ link: text }),
-  revoke_invite: ok,
-  use_tools: z.object({ loaded: z.array(text) }),
-  set_plan: z.object({ steps: z.array(z.object({ text, done: z.boolean() })), note: text.optional() }),
-  focus_person: z.object({ id, name: text }),
-  show_branch: z.object({ id, name: text, scope: text }),
-  show_path: z.object({ path: z.array(id), relation: text }),
-  set_chart_direction: z.object({ rootsBelow: z.boolean() }),
-  list_views: z.array(z.object({ id, name: text, scope: text, focusId: id.nullable(), collapsed: z.array(id), pins: z.record(z.string(), z.number()) })),
-  list_archives: z.array(z.object({ id, name: text, address: text, url: text, note: text })),
   update_fact: write(written),
   remove_fact: write(written),
   delete_place: write(ok),
@@ -188,11 +77,4 @@ export const OUTPUTS: Record<string, z.ZodType> = {
   reset_card_positions: write(ok),
   reorder_markers: write(written),
   reorder_marker_kinds: write(ok),
-  set_chart_layers: z.object({ markers: z.boolean().optional(), ties: z.boolean().optional(), photos: z.boolean().optional(), dates: z.boolean().optional(), kinship: z.boolean().optional(), hidden: z.array(text).optional() }),
-  set_map_layers: z.object({ people: z.boolean().optional(), events: z.boolean().optional(), trails: z.boolean().optional(), routes: text.optional(), departed: z.boolean().optional(), chronicle: z.boolean().optional(), hidden: z.array(text).optional() }),
-
-  view_photo: z.object({ id, name: text, caption: text, date: text, place: text }),
-  read_attachment: z.object({ text, total: z.number(), more: z.boolean() }),
-  save_attachment: z.object({ id, kind: text, name: text }),
-  import_gedcom_attachment: importCount,
 }

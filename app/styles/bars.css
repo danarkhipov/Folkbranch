@@ -1,0 +1,211 @@
+/* The main bar: words where there is room, icons with tooltips where not, and on phones a tab bar. */
+.family-name { font-variant-numeric: lining-nums; position: relative; top: -2px; }
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 60; }
+.skip-link:focus { top: 12px; }
+aside.panel:focus { outline: none; }
+/* Folding: the bar itself narrows to a small pill around its logo and a chevron, so it reads as one folded control. */
+/* clip, not hidden: a focused button at the end must not scroll the folded bar's logo out of sight. */
+.main-bar { overflow: clip; transition: width .42s cubic-bezier(.45, 0, .2, 1), background-color .18s, box-shadow .18s; }
+.bar-logo { margin-left: 7px; margin-right: 7px; }
+.bar-logo-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 32px; border-radius: 8px; cursor: pointer; }
+.bar-logo-btn:hover { background: var(--muted); }
+.bar-logo-btn:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
+/* The arrow stands out of the flow, so the bar's content never moves; it fades in once the bar has folded. */
+.bar-open { position: absolute; right: 8px; top: 50%; margin-top: -8.5px; color: var(--ink-soft); opacity: 0; transform: translateX(-4px); pointer-events: none; transition: opacity .12s, transform .12s; }
+.main-bar.folded .bar-open { opacity: 1; transform: none; transition: opacity .2s .4s, transform .2s .4s; }
+.main-bar.folded:hover, .main-bar.folded:active { background: #f5f0e4; box-shadow: 0 1px 2px rgb(60 45 20 / .08), 0 10px 28px rgb(60 45 20 / .12); }
+.main-bar.folded:hover .bar-open { color: var(--ink); }
+.bar-rest { flex: none; transition: opacity .3s; }
+.main-bar.folded .bar-rest { opacity: 0; }
+.show-bars { position: absolute; inset: 0; display: none; }
+.main-bar.folded .show-bars { display: block; border-radius: 11px; }
+.main-bar.folded .show-bars:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
+.view-tools { right: var(--tools-right); }
+.view-bar, .view-tools, .assistant-entry { transition: transform .34s cubic-bezier(.3, .7, .2, 1), opacity .22s, left .2s; }
+.view-bar.folded, .view-tools.folded, .assistant-entry.folded { transform: translateY(24px); opacity: 0; visibility: hidden; transition: transform .34s, opacity .22s, visibility 0s .34s; }
+.panel header .grow-text { min-height: 24px; }
+.nav-label { display: none; }
+@media (width > 640px) { .main-bar:not(.compact) .nav-label { display: inline; } }
+.main-bar.no-name .family-name, .main-bar.no-name .sep { display: none; }
+.main-bar.no-name .bar-btn { padding: 0 7px; }
+@media (max-width: 1000px) { .main-bar.compact .family-name, .main-bar.compact .sep { display: none; } }
+@media (max-width: 640px) {
+  .main-bar { top: auto; left: 8px; right: 8px; bottom: 8px; justify-content: space-around; z-index: 40; }
+  .main-bar .family-name, .main-bar .sep { display: none; }
+  /* The logo and the buttons are one row of equal items: the group around the buttons gives up its own box (display: contents),
+     or it took half the row for itself and left the logo alone in a stretched hole. */
+  .main-bar .bar-rest { display: contents; }
+  .main-bar.folded .bar-rest > * { opacity: 0; }
+  .main-bar .bar-logo { margin: 0; }
+  .main-bar .bar-logo-btn { height: 44px; min-width: 0; }
+  .main-bar.folded { justify-content: flex-start; }
+  /* Icons only on a phone: the words did not fit and took room from the family; each button keeps its name for a
+     screen reader and its tooltip. */
+  .main-bar { padding: 2px; transition: background-color .18s, box-shadow .18s; }
+  /* A nonzero basis includes the assistant button’s border in its share. */
+  .main-bar .bar-btn, .main-bar .sync-slot:has(.sync-ind) { flex: 1 1 44px; min-width: 0; }
+  .main-bar .bar-btn { height: 44px; padding: 0; }
+  .main-bar .nav-label { display: none; }
+  .main-bar .hide-bars { display: none; }
+  /* As wide as the main bar under it, its buttons spread evenly: the two bars line up edge to edge. */
+  .main-bar { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .main-bar .assistant-entry-label { display: none; }
+  .view-tools, .view-tools [role=radiogroup] { flex-direction: row; align-items: center; }
+  .view-tools > span[aria-hidden] { width: 1px; height: 28px; }
+  #app-shell[data-settled]:has(aside.panel.full) .view-tools { visibility: hidden; }
+  #app-shell[data-settled]:has(.view-tools:not(.folded)) aside.panel:not(.full) { max-height: calc(100% - 136px); }
+  .view-tools { top: 8px; bottom: auto; right: 8px; }
+  .view-tools .view-zoom { display: none; }
+  .view-tools.folded { transform: translateY(-24px); }
+  .chart-hint { display: none; }
+  .panel { bottom: 68px; }
+  .panel.full { bottom: 68px; }
+  .side-sheet { top: 8px; bottom: 68px; left: 8px; right: 8px; width: auto !important; max-width: none !important; }
+}
+/* A phone's bar is five places in a row: two buttons, the assistant, two buttons, the assistant exactly in the middle (the middle
+   column is wider, the others equal, so it stays centred whatever the width). There is no logo and no save indicator in it:
+   the logo's card is a row of the More menu, and saving shows as a badge on More (.bar-badge). The bar is no taller than before. */
+@media (max-width: 640px) {
+  .main-bar.phone-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; justify-content: stretch; }
+  .main-bar.phone-bar.with-ai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .main-bar.phone-bar .bar-slot { display: flex; align-items: center; justify-content: center; min-width: 0; }
+  .main-bar.phone-bar .bar-slot > .bar-btn { flex: 0 1 auto; width: 100%; max-width: 60px; min-width: 44px; height: 44px; }
+  .main-bar.phone-bar .bar-slot > .assistant-entry { max-width: 92px; gap: 6px; padding: 0 10px; font-size: 15px; }
+  .main-bar.phone-bar .assistant-entry svg { width: 22px; height: 22px; }
+  .main-bar.phone-bar .assistant-entry .assistant-entry-label { display: inline; }
+  .main-bar.phone-bar .bar-open { left: 50%; right: auto; margin: -10px 0 0 -10px; }
+  .main-bar.phone-bar.folded { justify-content: center; }
+}
+.bar-badge { position: absolute; top: 5px; left: calc(50% + 5px); display: block; box-sizing: border-box; pointer-events: none; border-radius: 999px; }
+.bar-badge[data-kind="count"] { min-width: 16px; height: 16px; padding: 0 4px; background: var(--color-rust); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; left: calc(50% + 2px); }
+.bar-badge[data-kind="on"] { width: 8px; height: 8px; background: var(--accent); box-shadow: 0 0 0 1.5px #fffdf8; }
+.bar-badge[data-kind="saving"] { width: 9px; height: 9px; border: 2px solid var(--ink-faint); background: transparent; animation: bar-badge-pulse 1.4s ease-in-out infinite; }
+.bar-badge[data-kind="wait"] { width: 10px; height: 10px; background: #b8741a; box-shadow: 0 0 0 1.5px #fffdf8; }
+.bar-badge[data-kind="trouble"] { width: 16px; height: 16px; background: var(--destructive, #b3261e); color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 1.5px #fffdf8; left: calc(50% + 2px); }
+.bar-badge.in-row { position: static; margin-left: auto; box-shadow: none; }
+@keyframes bar-badge-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bar-badge[data-kind="saving"] { animation: none; } }
+.menu-sep { display: block; height: 1px; margin: 4px 0; background: var(--border); }
+/* What saving says, first in the menu: a button when there is something to press, a line of words when there is not. */
+.mobile-actions .sync-row, .mobile-actions .sync-row-info { height: auto; min-height: 44px; padding-block: 6px; white-space: normal; text-align: left; line-height: 1.3; }
+.mobile-actions .sync-row { color: var(--destructive); }
+.mobile-actions .sync-row-info { display: flex; align-items: center; gap: 10px; padding-inline: 9px; font-size: 14px; color: #8a5412; }
+.mobile-actions > [data-sync-row] { margin-bottom: 6px; border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.mobile-actions:has(.about-row[data-state="open"], .sync-row[data-state="open"]) { opacity: 0; pointer-events: none; }
+/* The menu goes at once. A window that a row of it opens fades in over the same 100 ms the menu would fade out in: for three frames the
+   menu showed through the half-drawn window and its dimmed page, a flash before the window stood. */
+.mobile-actions[data-state="closed"] { animation: none; }
+/* A small phone held sideways (568×320): 70 % of the height less the tools' room left a card whose name was scrolled away and
+   whose tab had 12 px. The card takes all the height above the bar, the name stays beside the portrait. */
+@media (max-width: 640px) and (max-height: 500px) {
+  .panel { top: 8px; height: auto; }
+  #app-shell[data-settled]:has(.view-tools:not(.folded)) aside.panel:not(.full) { max-height: none; }
+  #app-shell[data-settled]:has(aside.panel) .view-tools { visibility: hidden; }
+  .panel .panel-edge-top { display: none; }
+}
+.mobile-actions { max-height: var(--radix-popover-content-available-height); overflow-y: auto; }
+.mobile-actions > .bar-btn { width: 100%; justify-content: flex-start; gap: 10px; min-height: 44px; }
+.mobile-actions .nav-label { display: inline; }
+/* The chart's buttons are icons in a bar; in this menu each is a row like Review and History: icon, its name, a check where
+   it is on. One column, groups set apart by a rule. Print and the overview come first (the most wanted), then the rest of the chart's tools. */
+.row-label, .row-check { display: none; }
+.group-count { margin-left: 4px; }
+.mobile-actions .view-bar { padding: 0; display: flex; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; box-shadow: none; border: 0; }
+.mobile-actions .view-bar > .bar-btn { width: 100%; justify-content: flex-start; gap: 10px; min-height: 44px; }
+.mobile-actions .row-label { display: inline; text-align: left; }
+.mobile-actions .row-check { display: block; margin-left: auto; }
+.mobile-actions .group-count { margin-left: auto; }
+.mobile-actions .view-bar > [data-warm=print] { order: -2; }
+.mobile-actions .view-bar > [data-warm=overview] { order: -1; }
+.mobile-actions .view-bar > .hide-here { position: relative; margin-top: 7px; }
+.mobile-actions .view-bar > .hide-here::before { content: ''; position: absolute; left: 0; right: 0; top: -4px; height: 1px; background: var(--border); }
+/* A list that opens from a row (who to show, groups) stands where the row was and the menu steps aside: one popup at a time. */
+.mobile-actions:has(.view-bar button[data-state="open"]) { opacity: 0; pointer-events: none; }
+.mobile-actions > button + .view-bar { border-radius: 0; border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; }
+@media (max-width: 640px), (max-width: 999px) and (max-height: 500px) {
+  .side-sheet.assistant {
+    inset: var(--chat-top, 0px) 0 auto;
+    width: 100% !important; max-width: none; height: var(--chat-height, var(--app-h));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: 0; border-radius: 0; box-shadow: none; z-index: 45;
+  }
+  /* Embedded tabs can report an already reserved status bar. Keep the other edges protected. */
+  @media (display-mode: standalone), (display-mode: fullscreen) {
+    .side-sheet.assistant { padding-top: env(safe-area-inset-top); }
+  }
+  .assistant .panel-edge { display: none; }
+  .assistant > header { flex-shrink: 0; }
+  .assistant > header button { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+  .assistant > header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .assistant .new-chat-label { display: none; }
+  .assistant textarea, .assistant [contenteditable="true"] { font-size: 16px; }
+}
+@media (pointer: coarse) {
+  .view-tools .view-zoom { display: none; }
+  .main-bar .bar-logo-btn { min-width: 44px; min-height: 44px; }
+  .settings-window { height: calc(var(--app-h) - var(--notice-height, 0px) - 24px); max-height: 960px; }
+}
+/* A narrow phone: a long label in another language wraps inside its button instead of running past the window's edge. */
+@container dialog (max-width: 26rem) {
+  .settings-window [data-kit=button]:not([data-variant=bare], [data-variant=bar]) { max-width: 100%; height: auto; min-height: var(--h-md); padding-block: 6px; white-space: normal; }
+}
+/* Fingers need room: everything that can be tapped is at least 40 px. */
+@media (pointer: coarse) {
+  .panel summary { padding-block: 8px; }
+  .panel button, .side-sheet button, [role=dialog] button, [role=dialog] select, .view-bar button, .view-tools button, .main-bar button, .panel select, [data-slot=popover-content] button { min-height: 44px; min-width: 44px; }
+  .composer [data-align="block-end"] button { height: 44px; width: 44px; }
+  /* A switch keeps its own shape; stretched to 44 px it turned into a circle. Its row is the larger target. */
+  .panel button[role=switch], [role=dialog] button[role=switch] { min-height: 0; min-width: 0; }
+}
+
+/* One line of tabs or choices (components/ui/strip.tsx): words are never cut, what does not fit is scrolled to, and the side
+   with more fades out. The arrows sit beside an overflowing strip on desktop. */
+.strip-box { position: relative; display: flex; min-width: 0; max-width: 100%; }
+.strip { display: flex; flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.strip::-webkit-scrollbar { display: none; }
+.strip > :is([role=tab], [role=radio], .strip-item) { flex: 1 0 auto; white-space: nowrap; scroll-snap-align: center; }
+.strip, .edge-y { --gone: 0px; --fade: 28px; }
+.strip[data-before] { mask-image: linear-gradient(to right, transparent var(--gone), #000 var(--fade)); }
+.strip[data-after] { mask-image: linear-gradient(to left, transparent var(--gone), #000 var(--fade)); }
+.strip[data-before][data-after] { mask-image: linear-gradient(to right, transparent var(--gone), #000 var(--fade), #000 calc(100% - var(--fade)), transparent calc(100% - var(--gone))); }
+/* A list that scrolls inside itself says so the same way, and with an arrow: a fade between two lines shows nothing. */
+.edge-more { display: none; position: absolute; inset: auto 0 0; height: 22px; place-items: end center; padding-bottom: 2px; color: var(--ink-soft); pointer-events: none; }
+.edge-y[data-after] + .edge-more { display: grid; }
+.edge-y[data-before] { mask-image: linear-gradient(to bottom, transparent, #000 var(--fade)); }
+.edge-y[data-after] { mask-image: linear-gradient(to top, transparent, #000 var(--fade)); }
+.edge-y[data-before][data-after] { mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent); }
+.tab-arrow { display: none; position: absolute; top: 0; bottom: 0; z-index: 1; place-items: center; width: 28px; border-radius: 8px; color: var(--ink); cursor: pointer; }
+.tab-arrow[data-way=before] { left: 0; }
+.tab-arrow[data-way=after] { right: 0; }
+.tab-arrow:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  /* Keep the same width when the user scrolls from one end to the other. */
+  .strip-box:has(> .tab-arrow) > .strip:is([data-before], [data-after]) { margin-inline: 28px; --fade: 14px; }
+  .strip[data-before] ~ .tab-arrow[data-way=before], .strip[data-after] ~ .tab-arrow[data-way=after] { display: grid; }
+}
+.panel-tabstrip { display: flex; align-items: center; flex: none; margin-inline: .75rem; width: fit-content; max-width: calc(100% - 1.5rem); }
+.panel-tabs { position: relative; min-height: 36px; height: auto; padding: 4px; }
+.legend-ring.assumed { outline: 1.5px dashed var(--ink-faint); outline-offset: 2px; }
+
+/* The fan and the time scale are pages in the same shell, behind the ordinary person card. */
+.family-page {
+  position: absolute;
+  inset: 76px 70px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+@media screen and (min-width:641px) {
+  .app-shell:has(aside.panel:not(.full)) .family-page { right: min(calc(var(--panel-w, 480px) + 80px), 65%); }
+}
+@media screen and (max-width:640px) {
+  .family-page { inset: 64px 6px calc(58px + max(8px,env(safe-area-inset-bottom))) 6px; }
+}
+@media print {
+  body:has(.family-page) :is(.app-shell, #chart) { display: contents; }
+  body:has(.family-page) > :not(:has(.family-page)), .app-shell:has(.family-page) > :not(#chart) { display: none; }
+}

@@ -5,7 +5,8 @@ import { contentRoutes } from '../lib/api/routes/content'
 import type { Actor } from '../lib/ops/core'
 import { familyRoutes } from '../lib/api/routes/family'
 import { getGraph, setAvatar } from '../lib/ops/people'
-import { addTag, uploadMedia } from '../lib/ops/media'
+import { listHistory } from '../lib/ops/history'
+import { addTag, updateMedia, uploadMedia } from '../lib/ops/media'
 import { editor, loadFamily, owner, reader } from './fixture-family'
 
 let id: string, living: string, ivanId: string, livingId: string
@@ -85,4 +86,15 @@ it('gives the chart seen from afar a 64 px face, under its own tag and the same 
   expect((await avatar(owner, '64', { 'if-none-match': tags[1] })).status).toBe(304)
   expect((await avatar(owner, '64', { 'if-none-match': tags[0] })).status).toBe(200)
   await expect(avatar({ ...reader, guest: { viewId: 'branch', only: new Set([livingId]) } }, '64')).rejects.toMatchObject({ status: 404 })
+})
+
+it('indexes photo edits under each person in the picture without showing private changes to readers', async () => {
+  const jpeg = await sharp({ create: { width: 50, height: 40, channels: 3, background: '#332' } }).jpeg().toBuffer()
+  const photo = await uploadMedia(owner, jpeg, 'group.jpg', ivanId)
+  addTag(owner, photo.id, { personId: livingId }, null)
+  updateMedia(owner, photo.id, { place: 'Riga' })
+  const change = listHistory(owner)[0]
+  expect(change.details).toContainEqual(expect.objectContaining({ after: 'Riga' }))
+  for (const person of [ivanId, livingId]) expect(listHistory(owner, 100, person).map(e => e.id)).toContain(change.id)
+  expect(listHistory(reader, 100, ivanId).map(e => e.id)).not.toContain(change.id)
 })

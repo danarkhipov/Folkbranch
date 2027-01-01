@@ -1,26 +1,35 @@
 import { desc, eq, inArray, ne, sql } from 'drizzle-orm'
 import { getDb, schema } from '../db'
-import type { Media } from '../types'
-import { type Actor, OpError, seesOnlyPublic } from './core'
-import { hiddenPeople, hiddenFor } from './people'
+import type { Graph, Media, Person } from '../types'
+import { type Actor, isAgent, OpError, seesOnlyPublic } from './core'
+import { getGraph, hiddenPeople, hiddenFor } from './people'
 
-function row(id: string) {
+export function mediaRow(id: string) {
   const r = getDb().select().from(schema.media).where(eq(schema.media.id, id)).get()
   if (!r) throw new OpError(404, 'not found')
   return r
 }
 
-const isModel = (a: Actor) => !!(a.assistant || a.tokenId)
 
-/** Readers lose access to any photo that shows a relative hidden from them. */
+const everyone: Actor = { userId: '', name: '', role: 'owner', personId: null }
+const known = new WeakMap<Graph, Map<string, Person[]>>()
+/** Whose cards show each photo as their portrait. That says who is on it as surely as a mark does, so the photo follows the card. Worked out once per state of the family. */
+function portraits(): Map<string, Person[]> {
+  const g = getGraph(everyone)
+  let map = known.get(g)
+  if (!map) known.set(g, map = Map.groupBy(g.persons.filter((p) => p.avatarMediaId), (p) => p.avatarMediaId!))
+  return map
+}
+
+/** Readers lose access to any photo that shows a relative hidden from them. One nobody is marked on, and on no card, is shown to all: that is deliberate. */
 export function canSeeMedia(actor: Actor, mediaId: string) {
   // A voice is reached through its story, which has its own rules, and never by a model.
-  if ((seesOnlyPublic(actor) || isModel(actor)) && getDb().select({ kind: schema.media.kind }).from(schema.media).where(eq(schema.media.id, mediaId)).get()?.kind === 'audio') return false
+  if ((seesOnlyPublic(actor) || isAgent(actor)) && getDb().select({ kind: schema.media.kind }).from(schema.media).where(eq(schema.media.id, mediaId)).get()?.kind === 'audio') return false
   if (!seesOnlyPublic(actor) && !actor.guest?.only) return true
   // Check only the people in this picture. The media index avoids masking a whole tree per thumbnail.
   const { mediaTags, persons } = schema
-  const tags = getDb().select({ id: persons.id, living: persons.living, keepPrivate: persons.keepPrivate })
-    .from(mediaTags).innerJoin(persons, eq(persons.id, mediaTags.personId)).where(eq(mediaTags.mediaId, mediaId)).all()
+  const tags = [...getDb().select({ id: persons.id, living: persons.living, keepPrivate: persons.keepPrivate })
+    .from(mediaTags).innerJoin(persons, eq(persons.id, mediaTags.personId)).where(eq(mediaTags.mediaId, mediaId)).all(), ...(portraits().get(mediaId) ?? [])]
   return (!actor.guest?.only || tags.length > 0) && !tags.some((p) => hiddenFor(actor, p))
 }
 
@@ -39,10 +48,21 @@ export function withTags(rows: (typeof schema.media.$inferSelect)[], actor: Acto
   }))
 }
 
+/** The rule of canSeeMedia for a list already read, with its marks: nobody hidden on it, and for a link to one branch someone of that branch. */
+function whatShows(actor: Actor, hidden: Set<string>) {
+  const cards = portraits()
+  return (mediaId: string, marked: (string | null)[]) => {
+    const who = [...marked, ...(cards.get(mediaId) ?? []).map((p) => p.id)].filter((id) => id !== null)
+    return !who.some((id) => hidden.has(id)) && (!actor.guest?.only || who.length > 0)
+  }
+}
+
 export function visible(actor: Actor, list: Media[]) {
   const hidden = hiddenPeople(actor)
   // A link to one branch shows photos of that branch, not the untagged rest of the archive.
-  return hidden.size || actor.guest?.only ? list.filter((m) => !m.tags.some((t) => t.personId && hidden.has(t.personId)) && (!actor.guest?.only || m.tags.some((t) => t.personId))) : list
+  if (!hidden.size && !actor.guest?.only) return list
+  const shows = whatShows(actor, hidden)
+  return list.filter((m) => shows(m.id, m.tags.map((t) => t.personId)))
 }
 
 export function listPersonMedia(actor: Actor, personId: string): Media[] {
@@ -53,7 +73,7 @@ export function listPersonMedia(actor: Actor, personId: string): Media[] {
 
 export function getMedia(actor: Actor, id: string): Media {
   if (!canSeeMedia(actor, id)) throw new OpError(404, 'not found')
-  return withTags([row(id)], actor)[0]
+  return withTags([mediaRow(id)], actor)[0]
 }
 
 export function listAllMedia(actor: Actor, limit = 200): Media[] {
@@ -62,7 +82,8 @@ export function listAllMedia(actor: Actor, limit = 200): Media[] {
 
 /** Only searchable fields. Stream one photo at a time, including every tag for the privacy check. */
 export function* searchableMedia(actor: Actor) {
-  const hidden = hiddenPeople(actor)
+  // Before the rows: the database answers one question at a time while it is being read through.
+  const shows = whatShows(actor, hiddenPeople(actor))
   const rows = getDb().$client.prepare(`
     select m.id, m.original_name as originalName, m.caption, m.date, m.place,
       (select json_group_array(t.person_id) from media_tags t where t.media_id = m.id) as tags
@@ -70,7 +91,6 @@ export function* searchableMedia(actor: Actor) {
   `).iterate() as Iterable<{ id: string; originalName: string; caption: string; date: string; place: string; tags: string }>
   for (const { tags, ...photo } of rows) {
     const personIds: (string | null)[] = JSON.parse(tags)
-    if (actor.guest?.only && !personIds.some(Boolean)) continue
-    if (!personIds.some((id) => id && hidden.has(id))) yield { ...photo, personIds }
+    if (shows(photo.id, personIds)) yield { ...photo, personIds }
   }
 }

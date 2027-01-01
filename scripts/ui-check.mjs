@@ -2,7 +2,7 @@
 // Looks at the app the way a person does: starts a built copy on an invented family and runs the browser checks in
 // tests/ui (and the map scenario in tests/e2e). Phone and desktop sizes, the map's layers, the chronicle, speed after a reload.
 //   node scripts/ui-check.mjs                 the checks that gate a pull request
-//   node scripts/ui-check.mjs --perf          also the speed budgets (a family of 2,000; slower, for a nightly run)
+//   node scripts/ui-check.mjs --perf          also the map (2,000 people) and tree (5,000) stress checks
 //   node scripts/ui-check.mjs --no-build      use the build already in .next
 //   node scripts/ui-check.mjs layout          only the checks named "layout", or whose file name contains the word
 // Screenshots of every state it looked at go to ./ui-shots (UI_SHOTS=dir to move them), for the pull request.

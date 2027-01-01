@@ -65,17 +65,18 @@ const both = async (page, name, act, applied, back) => {
   { const { P, k } = await make('имя'); await ready(page, P); await tab(page, 'Сведения')
     const el = page.getByRole('textbox', { name: 'Имя', exact: true }); await el.click(); await el.pressSequentially('Ы', { delay: 20 }); await page.locator('.panel header').first().click()
     await blur(page); await page.keyboard.press(KEY.undo)
-    ok('name: Ctrl+Z straight after typing takes back that change, not an older one', await until(async () => (await me(P)).givenName === k && (await links(P)) === 1), (await me(P)).givenName) }
+    // The undo itself is waited for: the name is as before from the start, and the next scenario's person was taken back in its place.
+    ok('name: Ctrl+Z straight after typing takes back that change, not an older one', await until(async () => !!(await history())[0].undoOf && (await me(P)).givenName === k && (await links(P)) === 1), (await me(P)).givenName) }
 
   // 3. A new relative.
   { const { P } = await make('родня'); await ready(page, P); await tab(page, 'Семья')
     const count = async () => (await call('graph')).persons.length
     const before = await count()
-    await both(page, 'add', async () => { await page.locator('.panel').getByRole('button', { name: 'Добавить ребёнка' }).first().click(); await sleep(500); await page.locator('[role=dialog] input[aria-label="Имя и фамилия"]').fill('Новичок Отмена'); await page.locator('[role=dialog]').getByRole('button', { name: 'Добавить', exact: true }).click() }, async () => (await count()) === before + 1, async () => (await count()) === before) }
+    await both(page, 'add', async () => { await page.locator('.panel').getByRole('button', { name: 'Добавить ребёнка' }).first().click(); await sleep(500); await page.locator('[role=dialog]').getByRole('textbox', { name: 'Имя и фамилия' }).fill('Новичок Отмена'); await page.locator('[role=dialog]').getByRole('button', { name: 'Добавить', exact: true }).click() }, async () => (await count()) === before + 1, async () => (await count()) === before) }
 
   // 4. A deleted person with the links they had.
   { const { P } = await make('удалён'); await ready(page, P)
-    await both(page, 'delete', async () => { await page.locator('.panel').getByRole('button', { name: 'Ещё' }).last().click(); await sleep(300); await page.getByRole('menuitem', { name: 'Удалить человека' }).click(); await sleep(500); await page.locator('[role=dialog], [role=alertdialog]').getByRole('button', { name: /Удалить/ }).last().click() }, async () => !(await me(P)), async () => !!(await me(P)) && (await links(P)) === 1) }
+    await both(page, 'delete', async () => { await page.locator('.panel header').getByRole('button', { name: 'Действия с карточкой', exact: true }).click(); await sleep(300); await page.getByRole('menuitem', { name: 'Удалить человека' }).click(); await sleep(500); await page.locator('[role=dialog], [role=alertdialog]').getByRole('button', { name: /Удалить/ }).last().click() }, async () => !(await me(P)), async () => !!(await me(P)) && (await links(P)) === 1) }
 
   // 5. A genogram marker, taken back from the History panel's Undo button.
   { const { P } = await make('значок'); await ready(page, P); await tab(page, 'Генограмма')
@@ -129,7 +130,8 @@ const both = async (page, name, act, applied, back) => {
     const dir = async () => ((await page.evaluate(() => localStorage.getItem('chart-direction'))) === 'down' ? 'down' : 'up')
     const before = await dir()
     const entries = (await history()).length
-    await page.getByRole('button', { name: 'Перевернуть схему' }).click(); await sleep(400)
+    await page.getByRole('button', { name: 'Перевернуть схему', exact: true }).click()
+    await until(async () => (await dir()) !== before)
     ok('turn: the chart is turned over', (await dir()) !== before)
     await blur(page); await page.keyboard.press(KEY.undo); await sleep(500)
     ok('turn: Ctrl+Z turns it back', (await dir()) === before)

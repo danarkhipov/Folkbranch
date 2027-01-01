@@ -5,17 +5,16 @@ import { fromOurPages } from '@/lib/same-origin'
 import { TypeValidationError } from 'ai'
 import { z } from 'zod'
 import { assistantRefusal } from '@/lib/agent/agent'
-import { overLimit, takeRun } from '@/lib/agent/limits'
+import { overLimit, overShare, takeRun } from '@/lib/agent/limits'
 import { assistantResponse } from '@/lib/agent/respond'
-import { getActor, hasBearer } from '@/lib/api-auth'
+import { bodyRefusal, MAX_BODY } from '@/lib/api/body-limit'
+import { enter } from '@/lib/api/enter'
 import { langOfRequest, withViewerDates, withViewerLang } from '@/lib/ops/app-config'
 import { tell } from '@/lib/ops/settings'
 import { DEMO_FULL, demoOn } from '@/lib/demo-mode'
 import { markActive, markError, markUsed } from '@/lib/stats-marks'
 
 export const dynamic = 'force-dynamic'
-
-const MAX_BODY = 4 * 1024 * 1024
 
 /** For people in the app only. Agents with tokens bring their own model and use /api/mcp. */
 export async function POST(req: Request) {
@@ -25,15 +24,14 @@ export async function POST(req: Request) {
 }
 
 async function answer(req: Request, h: Headers) {
-  if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
+  const actor = await enter(h, 'assistant.use')
+  if (actor instanceof Response) return actor
   if (!fromOurPages(h)) return Response.json({ error: 'bad origin' }, { status: 403 })
-  if (h.get('transfer-encoding')?.includes('chunked')) return Response.json({ error: 'length required' }, { status: 411 })
-  if (Number(h.get('content-length') ?? 0) > (demoOn() ? 256 * 1024 : MAX_BODY)) return Response.json({ error: 'conversation too long' }, { status: 413 })
-  const actor = await getActor(h)
-  if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const big = bodyRefusal(h, demoOn() ? MAX_BODY.demoChat : MAX_BODY.chat, 'conversation too long')
+  if (big) return big
   const refusal = assistantRefusal(actor)
   if (refusal) return Response.json({ error: refusal, plain: true }, { status: 403 })
-  const limited = overLimit(actor.userId)
+  const limited = overLimit(actor.userId) ?? overShare(actor)
   if (limited) return Response.json({ error: limited, plain: true }, { status: 429 })
   const release = takeRun(actor.userId)
   if (!release) return Response.json({ error: tell('The assistant is answering another request. Please wait a moment and try again.'), plain: true }, { status: 429 })
@@ -49,7 +47,7 @@ async function answer(req: Request, h: Headers) {
   } catch (e) {
     release()
     if (e instanceof z.ZodError || e instanceof SyntaxError || TypeValidationError.isInstance(e)) return Response.json({ error: 'bad request' }, { status: 400 })
-    if (e instanceof OpError) return Response.json({ error: errorFor(e.message, langOfRequest(h)), plain: true }, { status: e.status })
+    if (e instanceof OpError) return Response.json({ error: errorFor(e, langOfRequest(h)), plain: true }, { status: e.status })
     if (['ENOSPC', 'SQLITE_FULL'].includes((e as { code?: string })?.code ?? '') && demoOn()) return Response.json({ error: DEMO_FULL, plain: true }, { status: 507 })
     markError('assistant')
     console.error(e)

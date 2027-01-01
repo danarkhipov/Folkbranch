@@ -9,7 +9,7 @@ import { AVATAR, COLORS, MARK_ICON, MARK_R, cardText, markPill, caption, caption
 import { CIVIL_DASH, endMarks, LINE_DASH } from './legend-symbols'
 import { alongOutline, avatarHalf, avatarInk, avatarOutline, type AvatarInk } from './chart-avatar'
 import { GRID_W, sheetMarks, tileBlob, type SheetStyle } from './chart-sheet'
-import { paperStrokes, scaleDash } from './graph/edge-paths'
+import { paperStrokes, scaleDash, yearAxis, yearMarkBox } from './graph/edge-paths'
 import { META_PT, TITLE_PT } from './print-legend'
 import { boxPath, KEY_BOX, type LaidOutLegend, type LegendOp } from './legend-layout'
 import type { PDFPage } from 'pdf-lib'
@@ -96,6 +96,25 @@ function drawLegend(page: PDFPage, legend: LaidOutLegend, left: number, top: num
     }
   }
   for (const op of legend.ops) draw(op)
+}
+
+function drawGround(page: PDFPage, plan: PrintPlan, ground: SheetStyle, grain: PDFImage | null | undefined) {
+  const s = plan.scale
+  page.drawRectangle({ x: 0, y: 0, width: plan.widthPt, height: plan.heightPt, color: hex(ground.paper) })
+  if (grain) {
+    // At the chart's scale, as on the screen; on a vast sheet larger, a few hundred of them at most.
+    let side = ground.tile!.side * s
+    while ((plan.widthPt / side) * (plan.heightPt / side) > 400) side *= 2
+    // Each a hair larger than its place, so that no seam of the paper under it is seen between two.
+    for (let x = 0; x < plan.widthPt; x += side) for (let y = plan.heightPt; y > 0; y -= side) page.drawImage(grain, { x, y: y - side, width: side + 0.2, height: side + 0.2 })
+  }
+  const d = sheetMarks(ground, 0, 0, plan.widthPt / s, plan.heightPt / s), mark = hex(ground.ink)
+  // pdf-lib overflows the call stack on one very long path (a dotted A3 sheet has tens of thousands of dots): the pattern
+  // goes in pieces of whole sub-paths, each a moveto, so the picture is the same.
+  const parts = d ? d.split(/(?=M)/) : []
+  for (let i = 0; i < parts.length; i += 256) {
+    page.drawSvgPath(parts.slice(i, i + 256).join(''), { x: 0, y: plan.heightPt, scale: s, ...(ground.pattern === 'dots' ? { color: mark } : { borderColor: mark, borderWidth: GRID_W * s }) })
+  }
 }
 
 /** The paper's grain as a JPEG; null where there is no canvas to turn it on. */
@@ -198,21 +217,17 @@ export async function chartToPdf({ layout, persons, plan, title, sheetLabel, hid
     const Y = (y: number) => oy - y * s
     const seen = (b: [number, number, number, number]) => b[2] >= sheet.x0 - 4 && b[0] <= sheet.x1 + 4 && b[3] >= sheet.y0 - 4 && b[1] <= sheet.y1 + 4
 
-    if (ground) {
-      page.drawRectangle({ x: 0, y: 0, width: plan.widthPt, height: plan.heightPt, color: paper })
-      if (grain) {
-        // At the chart's scale, as on the screen; on a vast sheet larger, a few hundred of them at most.
-        let side = ground.tile!.side * s
-        while ((plan.widthPt / side) * (plan.heightPt / side) > 400) side *= 2
-        // Each a hair larger than its place, so that no seam of the paper under it is seen between two.
-        for (let x = 0; x < plan.widthPt; x += side) for (let y = plan.heightPt; y > 0; y -= side) page.drawImage(grain, { x, y: y - side, width: side + 0.2, height: side + 0.2 })
-      }
-      const d = sheetMarks(ground, 0, 0, plan.widthPt / s, plan.heightPt / s), mark = hex(ground.ink)
-      if (d) page.drawSvgPath(d, { x: 0, y: plan.heightPt, scale: s, ...(ground.pattern === 'dots' ? { color: mark } : { borderColor: mark, borderWidth: GRID_W * s }) })
-    }
+    if (ground) drawGround(page, plan, ground, grain)
     // Lines end at the sheet's own cut, not at the edge of the paper.
     const left = X(sheet.x0), right = X(sheet.x1), top = Y(sheet.y0), bottom = Y(sheet.y1)
     page.pushOperators(pushGraphicsState(), moveTo(left, bottom), lineTo(right, bottom), lineTo(right, top), lineTo(left, top), closePath(), clip(), endPath())
+    for (const m of yearAxis(layout, COLORS.soft)) {
+      if (!seen(yearMarkBox(m))) continue
+      const color = hex(m.color)
+      if (m.k === 'line') page.drawLine({ start: { x: X(m.x), y: Y(m.y1) }, end: { x: X(m.x), y: Y(m.y2) }, thickness: Math.max(s, 0.35), color, dashArray: m.dash.map((d) => d * s) })
+      else if (m.k === 'dot') page.drawCircle({ x: X(m.x), y: Y(m.y), size: m.r * s, color })
+      else { const size = m.px * s; page.drawText(m.text, { x: X(m.x) - sans.widthOfTextAtSize(m.text, size) / 2, y: Y(m.y), size, font: sans, color }) }
+    }
     for (const e of layout.edges) {
       if (seen(e.box)) page.drawSvgPath(e.path, { x: ox, y: oy, scale: s, borderColor: lineInk, borderWidth: Math.max(0.35, ink.line * s), borderLineCap: e.style === 'assumed' ? 1 : 0, ...(LINE_DASH[e.style] ? { borderDashArray: scaleDash(LINE_DASH[e.style], layout.style)!.map((n) => n * s) } : {}) })
     }

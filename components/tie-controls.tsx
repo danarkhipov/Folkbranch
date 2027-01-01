@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, refreshAfter, useT } from '@/lib/client'
 import { sync, tempId } from '@/lib/sync'
 import { colorOf, OWN_CATEGORY } from '@/lib/genogram'
 import { TIE_CATEGORIES, tieCategory, tieKinds, type TieKind } from '@/lib/genogram-ties'
@@ -28,7 +28,7 @@ export const tieWords = (t: (phrase: string) => string) => ({
   category: (id: string) => { const c = tieCategory(id); return c ? t(c.label) : id === OWN_CATEGORY ? t('Own markers') : id },
 })
 export function useTieWords() {
-  const { t } = useApp()
+  const t = useT()
   return useMemo(() => tieWords(t), [t])
 }
 
@@ -94,7 +94,7 @@ export function useTieWrites() {
       try {
         // Dropped from the outbox if the server has not seen it, else taken back through its own history entry (said and retried there).
         const how = await sync.undo(await id, async (historyId) => { if (!(await app.undoEntry(historyId))) throw new Error('not undone') })
-        if (how === 'cancelled') await qc.invalidateQueries()
+        if (how === 'cancelled') await refreshAfter(qc, ['family'])
         else if (how === 'nothing') app.notify(t('Nothing to undo'))
       } catch { /* the notice for it has been shown */ }
     } }])

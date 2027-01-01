@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventYear, factKind, mapTimeline, MOVE_YEARS, positionAt, routePoints, routeStops, sinceAt, trackLegs } from '../lib/map-timeline'
+import { eventYear, factKind, mapTimeline, MOVE_YEARS, positionAt, routePoints, routeStops, sinceAt, trackLegs } from '../lib/map/map-timeline'
 import type { Graph, Person, Place } from '../lib/types'
 
 const person = (id: string, extra: Partial<Person> = {}): Person => ({ id, givenName: id, surname: 'Vela', maidenName: '', patronymic: '', otherNames: '', sex: 'U', birthDate: '', birthYear: null, birthPlace: '', deathDate: '', deathYear: null, deathPlace: '', living: false, certainty: 'documented', avatarMediaId: null, avatarCrop: null, updatedAt: 0, tags: [], facts: [], sources: [], claims: [], ...extra })

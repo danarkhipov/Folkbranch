@@ -18,7 +18,7 @@ A deploy never changes the version, and nothing is released by accident: only a 
 - Anything a person using the app would notice goes under **Unreleased** in `CHANGELOG.md`, in the same pull request, written for them and not for developers: what they can do now, not which file changed. Groups: Added, Changed, Fixed, Removed, Security. Security goes first.
 - Build and deploy the public browser demo from the same release commit. See [DEMO.md](DEMO.md).
 - A change to what the app promises (a feature, a way to sign in, a supported provider) also changes `README.md` and `README.ru.md` in the same pull request, and the matching page in `docs/`.
-- Run `pnpm check` before opening it. A screen needs a browser check in `tests/ui` (see [TESTING.md](TESTING.md)), and `pnpm build && pnpm check:ui` before you open the pull request.
+- Run `pnpm test` while you work and `pnpm check` before opening it. A screen needs a browser check in `tests/ui` (see [TESTING.md](TESTING.md)), and `pnpm build && pnpm check:ui` before you open the pull request.
 - No real family data in code, tests, screenshots or issues.
 
 ## Choosing the number
@@ -32,7 +32,7 @@ A deploy never changes the version, and nothing is released by accident: only a 
 
 Done by the maintainer, from a clean `main`. Agents prepare the commit and stop: they never merge to `main`, tag, push or publish without a clear yes for that step.
 
-1. `develop` is green: `pnpm check`, `pnpm check:ui`, the browser tests, and a check by hand of what is new.
+1. `develop` is green: `pnpm verify` (the full set, the site included), `pnpm test:browser-demo`, `pnpm check:full` where Docker is, and a check by hand of what is new. See [TESTING.md](TESTING.md).
 2. In `CHANGELOG.md` rename **Unreleased** to `## X.Y.Z - YYYY-MM-DD` and put a new empty **Unreleased** above it. Read the section once as a user: is anything missing, is anything internal?
    Start the section with a short opening paragraph for people who do not read changelogs (what changes in how they use the app), then `### Highlights` (a few bullets, each with a bold lead and one sentence) and `### Upgrading` (what to do, and what happens to their data), then the usual groups. `scripts/release-notes.mjs` turns this into the release page: the opening, the highlights, how to upgrade, everything that changed, the merged pull requests, the contributors and the link to the full comparison. Try it before tagging: `node scripts/release-notes.mjs X.Y.Z`.
 3. Set `version` to `X.Y.Z` in `package.json` and `npm/package.json`. `tests/release.test.ts` fails when they differ or the changelog has no section for that version.

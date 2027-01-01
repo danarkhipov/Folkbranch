@@ -45,7 +45,7 @@ describe('counting relatives', () => {
     const r = await call(owner, 'count_relatives', { id: root.id })
     const want = [...expected.values()]
     expect(r.total).toBe(want.length)
-    expect(r.byKind).toEqual({ blood: want.filter((x) => x.kind === 'blood').length, adopted: 0, step: 0, spouse: 0, marriage: want.filter((x) => x.kind === 'marriage').length })
+    expect(r.byKind).toEqual({ blood: want.filter((x) => x.kind === 'blood').length, adopted: 0, foster: 0, step: 0, spouse: 0, marriage: want.filter((x) => x.kind === 'marriage').length })
     expect(r.byKind.blood).toBe(60)
     expect(r.byKind.marriage).toBe(15)
     for (const d of [1, 2, 3, 4, 5, 6]) expect(r.bloodByDegree[d] ?? 0, `degree ${d}`).toBe(want.filter((x) => x.degree === d).length)
@@ -123,7 +123,7 @@ describe('what is said of siblings, adopted and step children', () => {
     linkPeople(owner, 'son', dad.id, adopted.id, mum.id, { kind: 'adopted' })
     linkPeople(owner, 'son', dad.id, stepSon.id, null, { kind: 'step' })
     expect(await rel(kid.id, full.id)).toBe('брат')
-    expect(await rel(kid.id, half.id)).toBe('сводный брат')
+    expect(await rel(kid.id, half.id)).toBe('единокровный брат')
     expect(await rel(kid.id, lone.id)).toBe('брат')
     expect(await rel(kid.id, adopted.id)).toBe('приёмный брат')
     expect(await rel(dad.id, stepSon.id)).toBe('пасынок')

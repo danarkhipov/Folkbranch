@@ -1,3 +1,6 @@
+import type { ChangeKind } from './live-kinds'
+import { perProcess } from './util/per-process'
+
 /**
  * Tells open pages that the archive changed and who else is here. One process serves everyone, so a
  * plain list is enough. Messages carry no names of relatives: each page fetches what it may see by itself.
@@ -9,6 +12,8 @@ export interface LiveClient {
   focusId: string | null
   /** Whether this client may know that someone looks at a card. */
   canSee: (personId: string) => boolean
+  /** Whether this client may know the other accounts by name (a reader may not: lib/ops/privacy.ts, accountName). */
+  seesAccounts: boolean
   send: (text: string) => void
   close: () => void
 }
@@ -20,7 +25,7 @@ const PING_MS = 25_000
 const CHANGE_MS = 400
 const PRESENCE_MS = 200
 
-const hub = ((globalThis as unknown as { __familyLive?: { clients: Set<LiveClient>; ping?: NodeJS.Timeout; change?: NodeJS.Timeout; presence?: NodeJS.Timeout } }).__familyLive ??= { clients: new Set() })
+const hub = ((globalThis as unknown as { __familyLive?: { clients: Set<LiveClient>; ping?: NodeJS.Timeout; change?: NodeJS.Timeout; kinds?: Set<ChangeKind>; presence?: NodeJS.Timeout } }).__familyLive ??= { clients: new Set() })
 
 const message = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
 
@@ -44,7 +49,8 @@ function sendPresence() {
       const ready = forUser.get(c.userId)
       if (ready) return ready
       const people = new Map<string, { id: string; name: string; focusId: string | null }>()
-      for (const o of hub.clients) {
+      // Without names there is nothing to say: who else is here is a line of names and first letters.
+      if (c.seesAccounts) for (const o of hub.clients) {
         if (o.userId === c.userId) continue
         const seen = o.focusId && c.canSee(o.focusId) ? o.focusId : null
         if (!people.has(o.userId) || seen) people.set(o.userId, { id: o.userId, name: o.name, focusId: seen })
@@ -97,41 +103,58 @@ export function setFocus(userId: string, clientId: string, focusId: string | nul
   }
 }
 
-const revoked = new Set<(userId: string) => void>()
-export function onAccessRevoked(fn: (userId: string) => void) { revoked.add(fn); return () => { revoked.delete(fn) } }
+// Registered by the routes and called by the server's start too (a stop, the daily copy): one set of each for the process.
+const registry = perProcess('live', () => ({
+  revoked: new Set<(userId: string) => void>(),
+  writers: new Set<(again: boolean, only?: string) => void>(),
+  replaced: new Set<(pageIds: string[] | null) => void>(),
+  announced: new Set<() => void>(),
+  announcing: false,
+}))
+
+export function onAccessRevoked(fn: (userId: string) => void) { registry.revoked.add(fn); return () => { registry.revoked.delete(fn) } }
 /** A fresh connection will go through the new role check. */
 export function revokeLiveAccess(userId: string) {
-  for (const fn of revoked) fn(userId)
+  for (const fn of registry.revoked) fn(userId)
   for (const c of hub.clients) if (c.userId === userId) leave(c)
 }
 
-const writers = new Set<() => void>()
 /** Work kept in memory that belongs in the archive (pages edited together) registers here, to be written before a copy is made or the server stops. */
-export function onWriteOut(fn: () => void) { writers.add(fn); return () => { writers.delete(fn) } }
-/** Writes out what is held in memory: called before an export, a copy of the database, and a stop. Never throws. */
-export function writeOut() { writers.forEach((f) => { try { f() } catch (e) { console.error(e) } }) }
+export function onWriteOut(fn: (again: boolean, only?: string) => void) { registry.writers.add(fn); return () => { registry.writers.delete(fn) } }
+/** Writes out what is held in memory: called before an export, a copy of the database, and a stop. Never throws. Not `again`: what was refused and is still the same is left. */
+export function writeOut(again = true, only?: string) { registry.writers.forEach((f) => { try { f(again, only) } catch (e) { console.error(e) } }) }
 
-const replaced = new Set<(pageIds: string[] | null) => void>()
 /** Something that holds a state of pages (the shared editing state) registers here to forget it when pages are replaced. */
-export function onPagesReplaced(fn: (pageIds: string[] | null) => void) { replaced.add(fn); return () => { replaced.delete(fn) } }
+export function onPagesReplaced(fn: (pageIds: string[] | null) => void) { registry.replaced.add(fn); return () => { registry.replaced.delete(fn) } }
 /** A restore or a replacing import put other pages where these were (all of them when `null`): what is held about them is out of date, and must not be merged back. */
-export function pagesReplaced(pageIds: string[] | null) { replaced.forEach((f) => { try { f(pageIds) } catch (e) { console.error(e) } }) }
+export function pagesReplaced(pageIds: string[] | null) { registry.replaced.forEach((f) => { try { f(pageIds) } catch (e) { console.error(e) } }) }
 
-const announced = new Set<() => void>()
-let announcing = false
 /** Called once after the writes of the current step are committed (pages edited together use it: lib/sync-server/doc-store.ts). */
-export function onAnnounce(fn: () => void) { announced.add(fn); return () => { announced.delete(fn) } }
+export function onAnnounce(fn: () => void) { registry.announced.add(fn); return () => { registry.announced.delete(fn) } }
 
-/** After a commit. A burst of writes, such as an import, reaches the pages as one message. */
-export function announceChange() {
-  if (announced.size && !announcing) {
-    announcing = true
+/**
+ * After a commit. A burst of writes, such as an import, reaches the pages as one message with the kinds of all of them.
+ * An empty list means "something changed": every page reads everything again.
+ */
+export function announceChange(kind: ChangeKind | readonly ChangeKind[]) {
+  if (registry.announced.size && !registry.announcing) {
+    registry.announcing = true
     // After the transaction this step is part of has ended, never inside it.
-    queueMicrotask(() => { announcing = false; announced.forEach((f) => { try { f() } catch (e) { console.error(e) } }) })
+    queueMicrotask(() => { registry.announcing = false; registry.announced.forEach((f) => { try { f() } catch (e) { console.error(e) } }) })
   }
-  if (!hub.clients.size || hub.change) return
+  if (!hub.clients.size) return
+  const kinds = typeof kind === 'string' ? [kind] : kind
+  // "Everything" swallows whatever else is waiting with it.
+  const all = !kinds.length || (hub.change !== undefined && !hub.kinds?.size)
+  hub.kinds ??= new Set()
+  if (all) hub.kinds.clear()
+  else kinds.forEach((k) => hub.kinds!.add(k))
+  if (hub.change) return
   hub.change = setTimeout(() => {
     hub.change = undefined
-    sendAll(() => message('change', {}))
+    const sent = [...(hub.kinds ?? [])]
+    hub.kinds = undefined
+    // A page of an older version ignores the data and reads again what it always did.
+    sendAll(() => message('change', { kinds: sent }))
   }, CHANGE_MS).unref()
 }

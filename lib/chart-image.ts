@@ -7,7 +7,7 @@ import { AVATAR, COLORS, MARK_ICON, MARK_R, cardText, markPill, caption, caption
 import { CIVIL_DASH, endMarks, LINE_DASH } from './legend-symbols'
 import { avatarHalf, avatarInk, avatarOutline, type AvatarInk, type AvatarStyle } from './chart-avatar'
 import { GRID_W, sheetMarks, tileBlob, type SheetStyle } from './chart-sheet'
-import { paperStrokes, scaleDash } from './graph/edge-paths'
+import { paperStrokes, scaleDash, yearAxis } from './graph/edge-paths'
 import { boxPath, KEY_BOX, type LaidOutLegend, type LegendOp } from './legend-layout'
 import type { PicturePlan } from './print-legend'
 import { loadPrintFonts } from './print-fonts'
@@ -234,6 +234,15 @@ export interface ChartDrawing {
 /** The chart itself, in its own units: lines, then each person's portrait, names, years and markers. */
 export async function drawChart(x: CanvasRenderingContext2D, { layout, persons, hiddenLabel, marks, ties, texts, dates = true, portrait, portraitPx, paper, hair = 0, only, later, onProgress, pace }: ChartDrawing) {
   const ink = paperStrokes(layout.style), frame = layout.style.avatar
+  x.save()
+  x.textAlign = 'center'
+  for (const m of yearAxis(layout, SOFT)) {
+    x.fillStyle = m.color; x.strokeStyle = m.color
+    if (m.k === 'line') { x.lineWidth = 1; x.setLineDash([...m.dash]); x.beginPath(); x.moveTo(m.x, m.y1); x.lineTo(m.x, m.y2); x.stroke() }
+    else if (m.k === 'dot') { x.beginPath(); x.arc(m.x, m.y, m.r, 0, 2 * Math.PI); x.fill() }
+    else { x.font = `${m.px}px "FB Sans"`; x.fillText(m.text, m.x, m.y) }
+  }
+  x.restore()
   x.strokeStyle = ink.lineColor ?? LINE
   x.lineCap = 'round'
   for (const e of layout.edges) {

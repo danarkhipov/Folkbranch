@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { OpError } from '@/lib/ops/core'
+import { isAgent, OpError } from '@/lib/ops/core'
+import { cleanText } from '@/lib/ops/clean-text'
 import * as media from '@/lib/ops/media'
 import * as pages from '@/lib/ops/pages'
 import { queuedAudio } from '@/lib/ops/proposals'
@@ -12,52 +13,52 @@ import { audioResponse } from '../audio'
 import { markUsed } from '@/lib/stats-marks'
 import { dispatch } from '@/lib/ops/proposals'
 import { OPS } from '@/lib/ops/registry'
-import { get, human, op, open, type Route } from '../router'
+import { type Route, op, route } from '../router'
 
 export const contentRoutes: Route[] = [
   searchRoute,
-  open('persons/:id/stories', 'Stories told about a person', ({ actor, params }) => stories.listStories(actor, params.id)),
-  open('stories/:id/audio', 'The voice of a story, with seeking', ({ actor, params, req }) => audioResponse(stories.storyAudio(actor, params.id), req)),
-  human('GET', 'stories/usage', 'Room taken by voices', ({ actor }) => stories.voiceUsage(actor)),
-  human('POST', 'stories', 'Add a story, or suggest one', async ({ actor, req }) => {
+  route('GET', 'persons/:id/stories', 'story.read', 'Stories told about a person', ({ actor, params }) => stories.listStories(actor, params.id)),
+  route('GET', 'stories/:id/audio', 'story.read', 'The voice of a story, with seeking', ({ actor, params, req }) => audioResponse(stories.storyAudio(actor, params.id), req)),
+  route('GET', 'stories/usage', 'server.manage', 'Room taken by voices', ({ actor }) => stories.voiceUsage(actor)),
+  route('POST', 'stories', 'story.tell', 'Add a story, or suggest one', async ({ actor, req }) => {
     const form = await req.formData()
     const file = form.get('audio')
-    const added = await addStory(actor, JSON.parse(String(form.get('story') ?? '{}')), file instanceof File ? { buf: Buffer.from(await file.arrayBuffer()), name: file.name } : null)
+    const added = await addStory(actor, cleanText(JSON.parse(String(form.get('story') ?? '{}'))), file instanceof File ? { buf: Buffer.from(await file.arrayBuffer()), name: file.name } : null)
     // Voice stories: a story typed as text alone is not one.
     if (file instanceof File) markUsed('stories')
     return added
   }),
-  human('GET', 'link-address', 'The address links should lead to', () => ({ address: sharedAddress() })),
-  human('GET', 'story-requests', 'Links asking someone to tell a story', ({ actor }) => requests.listRequests(actor)),
-  human('POST', 'story-requests', 'Ask someone to tell a story, by a link', async ({ actor, body }) => requests.createRequest(actor, await body())),
-  human('DELETE', 'story-requests/:id', 'Close such a link', ({ actor, params }) => requests.closeRequest(actor, params.id)),
-  human('PATCH', 'stories/:id', 'Change a story', async ({ actor, params, body }) => stories.updateStory(actor, params.id, await body())),
-  human('DELETE', 'stories/:id', 'Delete a story', ({ actor, params }) => stories.deleteStory(actor, params.id)),
-  human('GET', 'proposals/:id/ops/:index/audio', 'Hear a story before accepting it', ({ actor, params, req }) => audioResponse(queuedAudio(actor, params.id, Number(params.index)), req)),
+  route('GET', 'link-address', 'app.use', 'The address links should lead to', () => ({ address: sharedAddress() })),
+  route('GET', 'story-requests', 'story.ask', 'Links asking someone to tell a story', ({ actor }) => requests.listRequests(actor)),
+  route('POST', 'story-requests', 'story.ask', 'Ask someone to tell a story, by a link', async ({ actor, body }) => requests.createRequest(actor, await body())),
+  route('DELETE', 'story-requests/:id', 'story.unask', 'Close such a link', ({ actor, params }) => stories.closeRequest(actor, params.id)),
+  route('PATCH', 'stories/:id', 'story.edit', 'Change a story', async ({ actor, params, body }) => stories.updateStory(actor, params.id, await body())),
+  route('DELETE', 'stories/:id', 'story.delete', 'Delete a story', ({ actor, params }) => stories.deleteStory(actor, params.id)),
+  route('GET', 'proposals/:id/ops/:index/audio', 'draft.review', 'Hear a story before accepting it', ({ actor, params, req }) => audioResponse(queuedAudio(actor, params.id, Number(params.index)), req)),
 
   op('POST', 'pages', 'create_page'),
-  open('pages/:id', 'A page with its text', ({ actor, params }) => pages.getPage(actor, params.id)),
+  route('GET', 'pages/:id', 'tree.read', 'A page with its text', ({ actor, params }) => pages.readPage(actor, params.id)),
   op('PATCH', 'pages/:id', 'update_page', ({ params }, b) => ({ ...b, id: params.id })),
   op('POST', 'pages/:id/move', 'move_page', ({ params }, b) => ({ ...b, id: params.id })),
   op('DELETE', 'pages/:id', 'delete_page', ({ params, query }) => ({ id: params.id, ...(query.get('ifBlank') === '1' ? { ifBlank: true } : {}) })),
   op('POST', 'pages/:id/duplicate', 'duplicate_page', ({ params }, b) => ({ ...b, id: params.id })),
 
-  { method: 'POST', path: 'media', summary: OPS.upload_photo.description, op: 'upload_photo', handler: async ({ actor, req }) => {
+  { method: 'POST', path: 'media', summary: OPS.upload_photo.description, op: 'upload_photo', access: OPS.upload_photo.access, handler: async ({ actor, req }) => {
     if (!req.headers.get('content-type')?.includes('multipart/form-data')) return dispatch(actor, 'upload_photo', await req.json())
     const form = await req.formData()
     const file = form.get('file')
     if (!(file instanceof File)) throw new OpError(400, 'file required')
     const buf = Buffer.from(await file.arrayBuffer())
     const personId = form.get('personId')?.toString() || null
-    return actor.tokenId
+    return isAgent(actor)
       ? dispatch(actor, 'upload_photo', { base64: buf.toString('base64'), filename: file.name, personId })
       : media.uploadMedia(actor, buf, file.name, personId)
   } },
-  get('media', 'All photos', ({ actor }) => media.listAllMedia(actor)),
-  open('media/:id', 'A photo with its tags', ({ actor, params }) => media.getMedia(actor, params.id)),
+  route('GET', 'media', 'archive.survey', 'All photos', ({ actor }) => media.listAllMedia(actor)),
+  route('GET', 'media/:id', 'tree.read', 'A photo with its tags', ({ actor, params }) => media.getMedia(actor, params.id)),
   op('PATCH', 'media/:id', 'update_photo', ({ params }, b) => ({ ...b, id: params.id })),
   op('DELETE', 'media/:id', 'delete_photo', ({ params }) => ({ id: params.id })),
-  open('media/:id/file', 'The file itself; size=thumb, medium or orig', async ({ actor, params, query, req }) => {
+  route('GET', 'media/:id/file', 'tree.read', 'The file itself; size=thumb, medium or orig', async ({ actor, params, query, req }) => {
     const size = z.enum(['thumb', 'medium', 'orig']).catch('medium').parse(query.get('size'))
     // Permission first, and before any file is read: a copy kept from someone else's session opens only for those allowed to see it,
     // and a tag is confirmed only for the variant this person gets (a reader's original has no camera record).

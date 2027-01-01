@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { CloudOff } from 'lucide-react'
 import { ActionButton } from '@/components/ui/action-button'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { activeApiTransport } from '@/lib/api-transport'
 import { cn } from '@/lib/utils'
 
@@ -24,7 +24,7 @@ export function unanswered(q: { data: unknown; isError: boolean; error?: unknown
 }
 
 export function NoAnswer({ query, shape = 'rows', className }: { query: Asked; shape?: 'rows' | 'tiles' | 'text'; className?: string }) {
-  const { t } = useApp()
+  const t = useT()
   const stuck = query.fetchStatus === 'paused' || query.isError
   // A quick answer shows nothing in between.
   const [late, setLate] = useState(false)

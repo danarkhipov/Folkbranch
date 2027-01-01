@@ -3,19 +3,20 @@ import * as React from 'react'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { IconButton } from '@/components/ui/icon-button'
+import { radioKeys } from '@/components/ui/radio-keys'
 
 /**
  * A grid of icons or colours to choose one from (the marker's icon, a page's icon, a marker's colour): a radio group of
  * square kit IconButtons. An icon cell is the kit's large control (44 px); a colour cell its medium one (36, 44 under a finger); the chosen one is filled ink (an
- * icon) or ringed (a colour). The caller gives the group's `onKeyDown` (arrow keys move the choice) and one cell the Tab stop.
+ * icon) or ringed (a colour). Arrow keys move the choice; the caller gives one cell the Tab stop.
  *
- *   <IconGrid label={t('Icon')} onKeyDown={radioKeys}>
+ *   <IconGrid label={t('Icon')}>
  *     <IconGridItem label="star" selected={…} tabStop={…} onClick={…}><Icon/></IconGridItem>
  *   </IconGrid>
  */
 export function IconGrid({ label, className, children, ...rest }: Omit<React.HTMLAttributes<HTMLDivElement>, 'role' | 'aria-label'> & { label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} data-kit="icon-grid" className={cn('grid max-h-48 grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1 overflow-y-auto rounded-lg border border-border bg-white p-1', className)} {...rest}>
+    <div role="radiogroup" aria-label={label} onKeyDown={radioKeys} data-kit="icon-grid" className={cn('grid max-h-48 grid-cols-[repeat(auto-fill,minmax(40px,1fr))] gap-1 overflow-y-auto rounded-lg border border-border bg-white p-1', className)} {...rest}>
       {children}
     </div>
   )

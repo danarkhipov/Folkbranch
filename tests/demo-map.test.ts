@@ -1,10 +1,10 @@
 // The demo family gives the map something to draw, in either language: towns with a point, and lives that move.
 import { describe, expect, it } from 'vitest'
 import { loadDemo } from '../lib/demo'
-import { DEMO_FAMILY } from '../lib/demo-family'
+import { DEMO_FAMILY } from '../lib/demo-data/demo-family'
 import { translate } from '../lib/i18n'
-import { descentLine } from '../lib/map-line'
-import { mapTimeline } from '../lib/map-timeline'
+import { descentLine } from '../lib/map/map-line'
+import { mapTimeline } from '../lib/map/map-timeline'
 import type { Actor } from '../lib/ops/core'
 import { getGraph } from '../lib/ops/people'
 import { listPlaces } from '../lib/ops/places'

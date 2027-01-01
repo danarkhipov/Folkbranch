@@ -19,7 +19,7 @@ import { ChoiceCard, ChoiceGroup } from '@/components/ui/choice-card'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Disclosure } from '@/components/ui/section'
-import { App, type AppCtx } from '@/lib/client'
+import { AppProvider, type AppCtx } from '@/lib/client'
 import { Field } from '@/components/ui/field'
 import { ACTION_NAMES, ACTIONS } from '@/components/ui/actions'
 import { ActionButton, ActionIcon } from '@/components/ui/action-button'
@@ -185,11 +185,11 @@ export function KitGallery() {
         </Row>
         <Row label="Date input: empty, a date, a wrong date">
           {/* The date box asks the app for its words and the person's date format: a stub with the English ones. */}
-          <App.Provider value={{ t: (s: string) => s, dates: { lang: 'en', format: 'auto' } } as unknown as AppCtx}>
+          <AppProvider value={{ t: (s: string) => s, dates: { lang: 'en', format: 'auto' } } as unknown as AppCtx}>
             <DateInput label="Born" value="" onChange={() => {}} />
             <DateInput label="Died" value="1887-04-09" onChange={() => {}} />
             <DateInput label="Wrong" value="1887-13-45" onChange={() => {}} />
-          </App.Provider>
+          </AppProvider>
         </Row>
         <Row label="Textarea: grows with its text; prose spell-checks">
           <Textarea aria-label="Story" prose grow defaultValue="A longer text that the browser may spell-check." className="max-w-64" />
@@ -246,11 +246,11 @@ export function KitGallery() {
       </Block>
 
       <Block title="Segmented, Tabs and choice cards: pick one">
-        <Row label="Segmented: text, icon only, disabled option, a long label wrapping, focus ring">
+        <Row label="Segmented: text, icon only, disabled option, a long label in a scrolling strip, focus ring">
           <Segmented label="View" value={seg} onChange={setSeg} options={[{ value: 'a', label: 'Tree' }, { value: 'b', label: 'Map' }, { value: 'c', label: 'Chronicle' }]} />
           <Segmented label="Layout" iconOnly value={seg} onChange={setSeg} options={[{ value: 'a', label: 'Tree', title: 'Tree', icon: <Network /> }, { value: 'b', label: 'List', title: 'List', icon: <List /> }]} />
           <Segmented label="Sex" value="m" onChange={() => {}} options={[{ value: 'm', label: 'Man' }, { value: 'f', label: 'Woman' }, { value: 'x', label: 'Unknown', disabled: true }]} />
-          <div className="w-60"><Segmented wrap label="Way" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Looks after (the first one is the carer)' }, { value: 'b', label: 'Is looked after by' }]} /></div>
+          <div className="w-60"><Segmented label="Way" value="a" onChange={() => {}} options={[{ value: 'a', label: 'Looks after (the first one is the carer)' }, { value: 'b', label: 'Is looked after by' }]} /></div>
         </Row>
         <Row label="Tabs: one tab on; the same pill as Segmented">
           <div className="w-80 max-w-full">

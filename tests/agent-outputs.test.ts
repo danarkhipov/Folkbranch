@@ -5,7 +5,7 @@ import { assistantActor } from '../lib/agent/agent'
 import { saveAttachment } from '../lib/agent/attachments'
 import { getDb, schema } from '../lib/db'
 import type { Actor } from '../lib/ops/core'
-import { TOOLS } from '../lib/ops/tools'
+import { offered, TOOLS } from '../lib/ops/tools'
 import { entryVersion } from '../lib/ops/chronicle'
 import { loadFamily, owner } from './fixture-family'
 
@@ -75,7 +75,7 @@ async function cases(): Promise<[string, (made: Record<string, any>) => unknown,
     ['update_relation', () => ({ type: 'parent', id: parentLink(), kind: 'birth', certainty: 'documented' })],
     ['update_relation', () => ({ type: 'union', id: unionLink(), place: 'Тула', startDate: '1885' })],
     ['move_relation', () => ({ type: 'union', id: unionLink(), end: 'b', to: f.maria.id })],
-    ['set_parents', () => ({ childId: f.nikolai.id, parentIds: [f.maria.id] })],
+    ['set_parents', () => ({ childId: f.pyotr.id, parentIds: [f.ivan.id] })],
     ['create_page', () => ({ personId: f.maria.id, title: 'Заметка', markdown: 'Текст' })],
     ['update_page', (m) => ({ id: m.create_page.id, markdown: 'Другой текст' })],
     ['move_page', (m) => ({ id: m.create_page.id, position: 2 })],
@@ -119,7 +119,7 @@ async function cases(): Promise<[string, (made: Record<string, any>) => unknown,
     ['delete_person', (m) => ({ id: m.create_person.id })],
     ['undo', () => ({ historyId: getDb().select().from(schema.history).all().at(-1)!.id })],
     ['revoke_invite', (m) => ({ id: m.list_invites[0].id })],
-    ['link_people', () => ({ parentId: f.nikolai.id, childIds: [f.pyotr.id] })],
+    ['link_people', () => ({ parentId: f.varvara.id, childIds: [f.maria.id] })],
     ['delete_people', () => ({ ids: [f.living.id] })],
     ['list_views', () => ({})],
     ['list_archives', () => ({})],
@@ -165,7 +165,7 @@ describe('tool answers', () => {
     const failed: string[] = []
     for (const [name, args, as] of table) {
       const t = TOOLS.find((x) => x.name === name)!
-      const actor = as ?? (t.surfaces.includes('assistant') ? assistantActor(owner) : owner)
+      const actor = as ?? (offered(t.access, 'assistant') ? assistantActor(owner) : owner)
       try {
         const out = await t.run(actor, t.input.parse(args(made)))
         expect(t.output.safeParse(out).success, name).toBe(true)

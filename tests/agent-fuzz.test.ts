@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { assistantActor } from '../lib/agent/agent'
 import { OpError, type Actor } from '../lib/ops/core'
-import { TOOLS } from '../lib/ops/tools'
+import { offered, TOOLS } from '../lib/ops/tools'
 import { editor, loadFamily, owner, reader } from './fixture-family'
 
 let f: Awaited<ReturnType<typeof loadFamily>>
@@ -32,7 +32,7 @@ describe('every tool survives bad calls', () => {
     it(`${label}: wrong, huge and hostile values`, async () => {
       const crashes: string[] = []
       let ran = 0, wrote = 0
-      const tools = TOOLS.filter((t) => t.surfaces.includes(surface) && (actor.role === 'owner' || t.minRole !== 'owner') && !['import_gedcom_attachment', 'save_attachment', 'read_attachment', 'upload_photo'].includes(t.name))
+      const tools = TOOLS.filter((t) => offered(t.access, surface, actor.role === 'owner' ? 'owner' : 'editor') && !['import_gedcom_attachment', 'save_attachment', 'read_attachment', 'upload_photo'].includes(t.name))
       for (const t of tools) {
         const keys = Object.keys((t.input as z.ZodObject).shape ?? {})
         const tries: unknown[] = [undefined, null, 'x', [], {}]

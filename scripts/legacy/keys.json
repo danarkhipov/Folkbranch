@@ -11669,5 +11669,6 @@
   ["Меняет порядок значков", "Reordering markers", "Reordering markers"],
   ["Меняет порядок видов значков", "Reordering kinds of marker", "Reordering kinds of marker"],
   ["Изменить вид схемы", "Change a chart view", "Change a chart view"],
-  ["Меняет вид схемы", "Changing a chart view", "Changing a chart view"]
+  ["Меняет вид схемы", "Changing a chart view", "Changing a chart view"],
+  ["Отправить фото AI-сервису", "Send a photo to the AI service", "Send a photo to the AI service"]
 ]

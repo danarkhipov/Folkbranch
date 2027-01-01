@@ -2,17 +2,18 @@
 import { useRef, useState } from 'react'
 import { AudioLines, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { useModel } from '@/lib/smart/models'
 import { ModelPrompt } from './model-prompt'
 import { useSmart } from '@/lib/smart/settings'
 import { CloudError, useCloud } from '@/lib/smart/cloud'
 import type { SpeechProgress } from '@/lib/smart/speech'
 import { importRetry } from '@/lib/import-retry'
+import { Notice } from '@/components/ui/notice'
 
 /** Turns a recording into text in this browser. The text lands in the field beside it, for a person to correct. */
 export function TranscribeButton({ getAudio, current, onText }: { getAudio: () => Promise<Blob>; current: string; onText: (text: string) => void }) {
-  const { t, archiveLang } = useApp()
+  const { t, archiveLang } = useWords()
   const [on] = useSmart('speech')
   const model = useModel('speech')
   const cloud = useCloud()
@@ -53,7 +54,7 @@ export function TranscribeButton({ getAudio, current, onText }: { getAudio: () =
       {progress
         ? <><span role="status">{words}</span><Button type="button" variant="secondary" size="sm" onClick={() => stop.current?.abort()}><Square /> {t('Stop')}</Button></>
         : <><Button type="button" variant="secondary" size="sm" onClick={start}><AudioLines /> {t('Transcribe recording')}</Button><span>{t('Runs on this device. Check the text: the network gets names wrong.')}</span></>}
-      {problem && <p role="alert" className="w-full text-destructive">{problem}</p>}
+      {problem && <Notice size="inherit" className="w-full">{problem}</Notice>}
     </div>
   )
 }

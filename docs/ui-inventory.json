@@ -186,7 +186,7 @@
     "components/chart-bars.tsx:73 <nav>",
     "components/chart-bars.tsx:98 <div>",
     "components/chart-bars.tsx:243 <div>",
-    "components/chronicle-page.tsx:80 <aside>",
+    "components/map/chronicle-page.tsx:80 <aside>",
     "components/family-app.tsx:490 <Button>",
     "components/graph-canvas.tsx:281 <div>"
    ]
@@ -273,7 +273,7 @@
     "components/chart-bars.tsx:83 <span>",
     "components/genogram.tsx:97 <Button>",
     "components/import-dialog.tsx:200 <span>",
-    "components/map-follow-chip.tsx:38 <div>",
+    "components/map/map-follow-chip.tsx:38 <div>",
     "components/page-editor.tsx:50 <span>",
     "components/page-editor.tsx:58 <span>"
    ]
@@ -397,7 +397,7 @@
    ],
    "examples": [
     "components/genogram-chart.tsx:74 <Button>",
-    "components/map-layers.tsx:66 <Button>",
+    "components/map/map-layers.tsx:66 <Button>",
     "components/tell-screen.tsx:81 <Button>"
    ]
   },
@@ -593,7 +593,7 @@
     }
    ],
    "examples": [
-    "components/map-view.tsx:560 <Button>"
+    "components/map/map-view.tsx:560 <Button>"
    ]
   },
   {
@@ -1434,8 +1434,8 @@
    "count": 3,
    "files": 3,
    "examples": [
-    "components/chronicle-card.tsx:115",
-    "components/map-view.tsx:550",
+    "components/map/chronicle-card.tsx:115",
+    "components/map/map-view.tsx:550",
     "components/place-map.tsx:89"
    ]
   },
@@ -1443,7 +1443,7 @@
    "count": 17,
    "files": 13,
    "examples": [
-    "components/chronicle-page.tsx:83",
+    "components/map/chronicle-page.tsx:83",
     "components/family-overview.tsx:183",
     "components/family-overview.tsx:274",
     "components/fan-chart.tsx:60"
@@ -1471,7 +1471,7 @@
    "examples": [
     "components/genogram-chart.tsx:74",
     "components/genogram.tsx:311",
-    "components/map-layers.tsx:66"
+    "components/map/map-layers.tsx:66"
    ]
   },
   "tooltip": {
@@ -1486,7 +1486,7 @@
    "count": 1,
    "files": 1,
    "examples": [
-    "components/map-timeline-bar.tsx:160"
+    "components/map/map-timeline-bar.tsx:160"
    ]
   },
   "listbox": {
@@ -1570,14 +1570,14 @@
    "positioned": 1
   },
   {
-   "file": "components/map-gaps.tsx",
+   "file": "components/map/map-gaps.tsx",
    "portal": false,
    "outsideClick": false,
    "ariaExpanded": 1,
    "positioned": 1
   },
   {
-   "file": "components/map-view.tsx",
+   "file": "components/map/map-view.tsx",
    "portal": false,
    "outsideClick": false,
    "ariaExpanded": 1,

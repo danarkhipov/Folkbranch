@@ -4,9 +4,9 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
 import type { Contacts } from '../types'
-import { Actor, mutate, newId, OpError, requireRole } from './core'
+import { type Actor, mutate, newId, requireAccess } from './core'
 import { getPersonRow } from './people'
-import { say } from './settings'
+import { say } from './app-config'
 
 const input = z.object({
   phone: z.string().trim().max(80).default(''),
@@ -16,8 +16,7 @@ const input = z.object({
 })
 
 const allowed = (actor: Actor) => {
-  requireRole(actor, 'editor')
-  if (actor.tokenId || actor.assistant || actor.guest) throw new OpError(403, 'not available here')
+  requireAccess(actor, 'contact.edit')
 }
 
 export function getContacts(actor: Actor, personId: string): Contacts {

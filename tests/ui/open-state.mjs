@@ -119,14 +119,13 @@ for (const size of SIZES2) {
   await sweep(page, `${L} chart`)
 
   await card(/Details/)
-  await page.locator('[data-test=edit-basics]').click()
   await probe(page, `${L} details: a select`, await first(page, 'aside.panel button[role=combobox]'))
   await probe(page, `${L} details: + Add`, await first(page, 'aside.panel button.add-btn[aria-haspopup]'))
   await probe(page, `${L} details: Source`, await first(page, 'aside.panel button[aria-haspopup]:has(svg.lucide-file-plus-2)'))
   await sweep(page, `${L} details`, 'aside.panel')
 
   await card('Biography')
-  await probe(page, `${L} card: More`, await first(page, 'aside.panel button[aria-label=More]'))
+  await probe(page, `${L} card: Page actions`, await first(page, 'aside.panel button[aria-label="Page actions"]'))
   const exp = page.locator('aside.panel button[aria-label=Expand]')
   if (await exp.count()) await exp.click()
   await sleep(600)

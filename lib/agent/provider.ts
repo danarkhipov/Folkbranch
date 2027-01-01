@@ -5,10 +5,10 @@ import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import type { LanguageModel } from 'ai'
-import { PRESETS } from './presets'
+import { PRESETS, type PresetId } from './presets'
 import { safeFetch } from '../ai/safe-url'
 
-type ProviderId = 'anthropic' | 'openrouter' | 'openai' | 'google' | 'yandex' | 'cloudru' | 'deepseek' | 'moonshot' | 'local'
+type ProviderId = PresetId | 'local'
 interface Provider {
   label: string
   keyEnv?: string

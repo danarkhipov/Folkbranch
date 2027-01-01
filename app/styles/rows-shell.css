@@ -1,0 +1,141 @@
+/* ── card rows (components/ui/card-row.tsx) ──
+   One look for every row that shows a thing as a card. The hover, selected and focus looks cover the whole row, the actions
+   included; the actions keep a fixed hit area at the right and show on hover or keyboard focus with a mouse, always under a finger. */
+.crow { position: relative; display: flex; align-items: stretch; gap: 2px; min-height: 44px; border-radius: 10px; background: transparent; transition: background-color .12s; }
+.crow[data-density="sm"] { min-height: 36px; }
+.crow:hover, .crow:has(.crow-main:focus-visible), .crow:has(.crow-actions :focus-visible) { background: var(--muted); }
+.crow:has(.crow-main[aria-expanded="true"]), .crow[data-selected="true"] { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.crow:has(.crow-main:active) { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.crow[data-disabled="true"], .crow[data-disabled="true"]:hover { background: transparent; }
+.crow[data-disabled="true"] .crow-main { cursor: default; }
+.crow:has(.crow-main:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+.crow-main { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: inherit; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.crow-main[data-align="start"] { align-items: flex-start; }
+.crow-main:focus-visible { outline: none; }
+div.crow-main { cursor: default; }
+.crow-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.crow-title { font-size: var(--text-sm); font-weight: 500; line-height: 1.4; color: var(--ink); }
+.crow-meta { display: flex; min-width: 0; align-items: baseline; gap: 6px; font-size: var(--text-xs); line-height: 1.35; color: var(--ink-soft); }
+.crow-badge { --rb-size: 28px; display: inline-grid; flex: none; place-items: center; width: var(--rb-size); height: var(--rb-size); border-radius: 999px; border: 1px solid var(--rb-bd, var(--border)); background: var(--rb-bg, var(--muted)); color: var(--rb-fg, var(--ink-soft)); }
+.crow-actions { flex: none; display: flex; align-items: center; padding-right: 2px; }
+.crow[data-actions="always"] .crow-actions { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .crow:not([data-actions="always"]) .crow-actions { opacity: 0; transition: opacity .12s; }
+  .crow:hover .crow-actions, .crow:focus-within .crow-actions:has(:focus-visible), .crow:has(.crow-main:focus-visible) .crow-actions, .crow .crow-actions:has([aria-expanded="true"]) { opacity: 1; }
+}
+@media (pointer: coarse), (max-width: 640px) { .crow, .crow[data-density="sm"] { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .crow, .crow-actions, .crow:not([data-actions="always"]) .crow-actions { transition: none; } }
+/* The same for the other places where controls stood against each other: a row and its buttons, the buttons of a row, the
+   heading of a group of markers and the first row under it, a disclosure's summary, a search result. */
+@media (pointer: coarse) {
+  .crow-main ~ .crow-actions { margin-left: 6px; }
+  .crow-actions { gap: 8px; }
+  .geno-tab .geno-group > h4 { margin-bottom: 8px; }
+  .geno-tab .geno-group:first-child { margin-top: 4px; }
+  .geno-tab .geno-group + .geno-group { margin-top: 8px; }
+  .panel summary { min-height: 44px; }
+  [cmdk-item] { min-height: 44px; }
+}
+/* ── chart focus: a relationship or a marker a row of the card's Genogram tab points at (lib/chart-focus.ts). Opacity on layers
+   only; the line and its two people stay at full strength, the rest steps back. ── */
+.world[data-focus] .pcard > .card-main, .world[data-focus] svg.union-marks { transition: opacity .12s; }
+.world[data-focus="tie"] svg.links > :not([data-focus-hit]), .world[data-focus="tie"] svg.union-marks { opacity: .28; }
+.world[data-focus="tie"] .pcard:not([data-focus-hit]) > :is(.card-main, .folded), .world[data-focus="tie"] .pcard:not([data-focus-hit])::before { opacity: .3; }
+.world[data-focus="tie"] .pcard:not([data-focus-hit]) .geno-mark::before { opacity: .7; }
+.world[data-focus="tie"] .links .tie[data-focus-hit] { opacity: 1; }
+.world[data-focus="tie"] .links .tie[data-focus-hit] .tie-stroke { stroke-width: 3.5px; }
+.world[data-focus="tie"] .links .tie[data-focus-hit] .line-halo { stroke: color-mix(in srgb, currentColor 26%, transparent); stroke-width: 12; stroke-linecap: round; }
+.world[data-focus="tie"] .pcard[data-focus-hit] .ava, .world[data-focus="marker"] .pcard[data-focus-hit] .ava { outline: 2px solid var(--accent); outline-offset: 5px; }
+.world[data-focus="marker"] .pcard[data-focus-hit] .geno-dot:not([data-focus-hit]):not(:only-child) { opacity: .3; }
+.world[data-focus="marker"] .pcard[data-focus-hit] .geno-dot[data-focus-hit], .world[data-focus="marker"] .pcard[data-focus-hit] .geno-mark[data-focus-hit] { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: reduce) { .world[data-focus] .pcard > .card-main, .world[data-focus] svg.union-marks { transition: none; } }
+/* A leading control in a card row that is not the row's own press (the face that opens the person's card). */
+.crow-lead-btn { flex: none; display: grid; place-items: center; width: 44px; border-radius: 10px; background: transparent; }
+button.crow-lead-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+button.crow-lead-btn:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
+.crow[data-wrap="true"] { flex-wrap: wrap; row-gap: 4px; }
+.crow[data-wrap="true"] > .crow-main { flex: 1 1 10rem; }
+.crow[data-wrap="true"] > .crow-actions { flex: 0 1 auto; flex-wrap: wrap; gap: 6px; max-width: 100%; padding: 0 8px 6px 8px; }
+@media (min-width: 480px) { .crow[data-wrap="true"] > .crow-actions { padding: 0 8px 0 0; } }
+
+/* The app shell: the whole interface, as wide as the window less the docked chat. A layout-contained box is the
+   containing block of the fixed bars, rails, cards and the chart in it, so they all stand in the part right of the chat. */
+.app-shell { position: fixed; inset: 0 0 0 var(--dock-w, 0px); contain: layout; transition: left .22s cubic-bezier(.3, .7, .2, 1); }
+/* The chat as a column of its own: full height, slides in from the left, pushes the shell. */
+.assistant-docked { position: fixed; z-index: 20; top: 12px; bottom: 12px; left: 12px; display: flex; flex-direction: column; background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform .22s cubic-bezier(.3, .7, .2, 1), visibility 0s .22s; }
+.assistant-docked[data-open="true"] { transform: none; visibility: visible; transition: transform .22s cubic-bezier(.3, .7, .2, 1); }
+/* The chart lies under the floating chat: its canvas reaches the window's left edge, and only the bars and cards step aside. */
+.app-shell .canvas { left: calc(var(--dock-w, 0px) * -1); transition: left .22s cubic-bezier(.3, .7, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .app-shell, .app-shell .canvas, .assistant-docked, .assistant-docked[data-open="true"] { transition: none; } }
+
+/* Save indicator (docs/UI-KIT.md, "Save indicator"; timing in lib/sync/indicator.ts). A status, not a button: no hover, no focus,
+   the default cursor. The icon sits in a fixed box so nothing moves when it changes; the words unfold beside it and fold away. */
+.sync-slot { display: inline-flex; align-items: center; }
+.sync-ind { --sync-ok: #3d683a; --sync-wait: #8a5412; display: inline-flex; align-items: center; height: var(--h-md); padding-inline: 8px; color: color-mix(in srgb, var(--ink-faint) 55%, transparent); cursor: default; user-select: none; white-space: nowrap; transition: color .6s; }
+.sync-ind:is([data-sync-view='saving'], [data-sync-view='retrying']) { color: var(--ink-soft); transition-duration: .2s; }
+.sync-ind[data-sync-view='saved'] { color: var(--sync-ok); transition-duration: .2s; }
+.sync-ind:is([data-sync-view='offline'], [data-sync-view='paused'], [data-sync-view='restarting']) { color: var(--sync-wait); transition-duration: .2s; }
+.sync-ico { display: grid; place-items: center; flex: none; width: var(--icon-lg); height: var(--icon-lg); }
+.sync-ico > svg { transition: opacity .18s, scale .18s; }
+@starting-style { .sync-ico > svg { opacity: 0; scale: .7; } }
+/* The words: a grid column that opens from 0fr, so the bar's other buttons slide over instead of jumping. */
+.sync-label { display: grid; grid-template-columns: 0fr; opacity: 0; font-size: 12px; font-weight: 500; transition: grid-template-columns .25s ease, opacity .2s; }
+.sync-label > span { overflow: hidden; min-width: 0; }
+.sync-label > span > span { display: block; padding-inline-start: 6px; }
+.sync-ind:not([data-sync-view='resting']) .sync-label { grid-template-columns: 1fr; opacity: 1; }
+.main-bar.compact .sync-label, .main-bar.no-name .sync-label { display: none; }
+/* On a phone the status takes a slot of the row like the buttons around it (equal width, 44 px tall), so the items sit evenly. */
+@media (max-width: 640px) { .main-bar .sync-label { display: none; } .main-bar .sync-slot:has(.sync-ind) { display: flex; justify-content: center; } .main-bar .sync-ind { height: 44px; padding-inline: 0; } }
+.sync-action { flex: none; }
+/* Motion only for a person who has not asked for less: an arrow rises into the cloud while it saves; the check is drawn once saved. */
+@media (prefers-reduced-motion: no-preference) {
+  .sync-up > :is(:first-child, :last-child) { animation: sync-rise 1.3s ease-in-out infinite; }
+  .sync-ind[data-sync-view='saved'] .sync-check { animation: sync-pop .45s ease-out; }
+  .sync-ind[data-sync-view='saved'] .sync-check > :first-child { stroke-dasharray: 12; animation: sync-draw .5s .08s ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) { .sync-ico > svg, .sync-label { transition: none; } }
+@keyframes sync-rise { 0% { transform: translateY(3px); opacity: 0; } 30%, 65% { opacity: 1; } 100% { transform: translateY(-3px); opacity: 0; } }
+@keyframes sync-draw { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
+@keyframes sync-pop { 40% { transform: scale(1.12); } }
+
+@media (pointer: coarse) { :root { --menu-row: 44px; } }
+[data-kit=menu-item] { font-size: 14px; }
+[data-kit=menu-item] [data-kit=kbd] { background: transparent; color: var(--ink-faint); font-size: 12px; }
+
+/* Keep a clear gap between parallel strokes as the chart zooms out. */
+.world .links .union.double { stroke-width: calc(var(--union-w, 1.5px) * clamp(1, var(--ln, 1), 2)); }
+[data-look=window] [data-kit=range]:focus { outline: none; }
+html:not([data-pointer-focus]) [data-look=window] [data-kit=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 50%; }
+html:not([data-pointer-focus]) [data-look=window] [data-kit=range]:focus-visible::-moz-range-thumb { outline: 2px solid var(--focus-color); outline-offset: 3px; border-radius: 50%; }
+
+.canvas .card-main { -webkit-touch-callout: none; -webkit-user-select: none; }
+@media (any-pointer: coarse) {
+  .pcard.moving { translate: 0 -8px; filter: drop-shadow(0 7px 6px rgb(52 37 16 / .3)); }
+}
+.list-header { display: none; }
+.geno-list-header { border-bottom-color: rgb(60 45 20 / .12); }
+@media (max-width: 640px) {
+  :root {
+    --list-bottom: calc(100% - var(--app-h) + max(8px, env(safe-area-inset-bottom)));
+    --list-height: calc(var(--app-h) - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  }
+  .geno-list-header, .list-header { touch-action: none; }
+  [data-radix-popper-content-wrapper]:has(> [data-list-sheet]) {
+    inset: auto 8px var(--list-bottom) 8px !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  [data-radix-popper-content-wrapper] > [data-list-sheet] {
+    width: 100%;
+    max-width: none;
+    max-height: var(--list-height);
+    overscroll-behavior: contain;
+  }
+  [data-list-sheet]:has(> [data-picker-list]) { display: flex; flex-direction: column; }
+  [data-list-sheet] [cmdk-list] { max-height: none; }
+  .list-header {
+    position: sticky; top: 0; z-index: 2; flex: none; display: flex; align-items: center;
+    justify-content: space-between; padding: 3px 4px 3px 12px; background: #fffdf8;
+    border-bottom: 1px solid rgb(60 45 20 / .12);
+  }
+}

@@ -137,6 +137,10 @@ describe('privacy for readers', () => {
 })
 
 describe('invites', () => {
+  it('make nobody a new owner: an owner is invited only back to their own account', () => {
+    expect(() => settings.createInvite(owner, { name: 'Новый хозяин', role: 'owner' })).toThrow(/new owner/)
+    expect(() => settings.createInvite(owner, { name: 'Чужой', role: 'owner', userId: 'nobody' })).toThrow(/new owner/)
+  })
   it('stores only a hash, and honours expiry', () => {
     const { token } = settings.createInvite(owner, { name: 'Тётя', role: 'reader' })
     expect(settings.findInvite(token)?.name).toBe('Тётя')

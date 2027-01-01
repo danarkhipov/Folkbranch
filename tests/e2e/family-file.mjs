@@ -44,7 +44,7 @@ try {
   const file = path.join(work, download.suggestedFilename())
   await download.saveAs(file)
   ok('it is named after the family', download.suggestedFilename() === 'Лесные.html', download.suggestedFilename())
-  const report = await app.getByRole('status').filter({ hasText: 'Живых скрыто' }).innerText()
+  const report = await app.getByText('Живых скрыто').first().innerText()
   ok('the app says what went in', /Людей: \d+/.test(report), report)
   if (SHOTS) await app.screenshot({ path: `${SHOTS}/file-button.png` })
   const anon = await fetch(`${B}/api/family-file`)

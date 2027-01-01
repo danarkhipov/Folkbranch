@@ -1,6 +1,7 @@
 // What the family's dates add up to. Invented people only.
 import { describe, expect, it } from 'vitest'
-import { comingDays, familyCalendar, fanSlots, familyNumbers, lifeEvents } from '../lib/family-dates'
+import { fanSlots } from '../lib/graph/fan-slots'
+import { comingDays, familyCalendar, familyNumbers, lifeEvents } from '../lib/family-dates'
 import type { Graph, Person } from '../lib/types'
 
 const person = (id: string, extra: Partial<Person> = {}): Person => ({ id, givenName: id, surname: 'Лис', maidenName: '', patronymic: '', otherNames: '', sex: 'U', birthDate: '', birthYear: null, birthPlace: '', deathDate: '', deathYear: null, deathPlace: '', living: false, certainty: 'documented', avatarMediaId: null, avatarCrop: null, updatedAt: 0, tags: [], facts: [], sources: [], claims: [], ...extra })
@@ -39,6 +40,11 @@ describe('coming days', () => {
 })
 
 describe('a life in order', () => {
+  it('counts completed years when both days are known', () => {
+    const p = person('young', { birthDate: '02.03.1930', deathDate: '14.02.1932' })
+    expect(lifeEvents(p, graph).find(e => e.kind === 'death')?.age).toBe(1)
+    expect(lifeEvents({ ...p, deathDate: '02.03.1932' }, graph).find(e => e.kind === 'death')?.age).toBe(2)
+  })
   it('reads the card and the family, in years, with the age', () => {
     expect(lifeEvents(graph.persons[0], graph).map((e) => [e.year, e.title, e.age])).toEqual([
       [1890, 'Birth', null], [1914, 'Служба', 24], [1915, 'Marriage', 25], [1950, 'Birth of a child', 60], [1960, 'Death', 70],

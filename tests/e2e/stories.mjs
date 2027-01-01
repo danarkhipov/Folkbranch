@@ -115,7 +115,9 @@ await owner.locator('[role=dialog] input[type=file]').setInputFiles(fake); await
 await owner.getByRole('button', { name: 'Сохранить' }).click()
 await owner.locator('[role=dialog] [role=alert]').waitFor()
 ok('a file that is not sound is refused, in words', (await owner.locator('[role=dialog] [role=alert]').innerText()).includes('не похож'))
-await owner.keyboard.press('Escape'); await sleep(300)
+await owner.keyboard.press('Escape')
+await owner.getByRole('button', { name: 'Отменить изменения', exact: true }).click()
+await owner.getByRole('dialog').waitFor({ state: 'hidden' })
 
 // No microphone allowed.
 const noMic = await chromium.launch({ channel: 'chrome', headless: true })
@@ -146,9 +148,13 @@ ok('and it plays for them', heard.duration > 0 && !heard.error, JSON.stringify(h
 ok('a reader has no edit buttons', await R.getByRole('button', { name: 'Изменить рассказ' }).count() === 0 && await R.getByRole('button', { name: 'Сделать фактом' }).count() === 0)
 await record(R, 2)
 await R.getByLabel('Название').fill('Со слов тёти')
+// The words of the notice are translated; what a reader needs is that it was sent, the form closed, and a notice came.
+const sent = R.waitForResponse((x) => x.request().method() === 'POST' && new URL(x.url()).pathname === '/api/v1/stories', { timeout: 8000 })
 await R.getByRole('button', { name: 'Сохранить' }).click()
-await R.getByText('Рассказ отправлен').waitFor({ timeout: 8000 })
-ok('the reader is told it went', true)
+const sentOk = (await sent).ok()
+await R.locator('.toast').first().waitFor({ timeout: 8000 })
+const closed = await R.getByLabel('Название').waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false)
+ok('the reader is told it went', sentOk && closed, JSON.stringify({ sentOk, closed }))
 ok('nothing the reader does runs into a refusal', denials.length === 0, denials.slice(0, 3).join(', '))
 ok('it is not in the archive yet', !(await (await call('GET', `persons/${subject.id}/stories`)).json()).some((s) => s.title === 'Со слов тёти'))
 await sleep(1500)
@@ -177,7 +183,7 @@ ok('a guest cannot post one', (await fetch(`${O}/api/v1/stories`, { method: 'POS
 ok('a guest cannot change or delete one', (await call('DELETE', `stories/${story.id}`, null, gc)).status === 403 && (await call('GET', `stories/usage`, null, gc)).status === 403)
 ok('a stranger hears nothing', (await fetch(`${O}/api/v1/${audio}`)).status === 401)
 const { token: api } = await (await call('POST', 'tokens', { name: 'робот', role: 'editor' })).json()
-ok('a token hears nothing and tells nothing', (await fetch(`${O}/api/v1/${audio}`, { headers: { authorization: `Bearer ${api}` } })).status === 404 && (await fetch(`${O}/api/v1/persons/${subject.id}/stories`, { headers: { authorization: `Bearer ${api}` } })).status === 403)
+ok('a token hears nothing and tells nothing', await (async () => { const r = await fetch(`${O}/api/v1/${audio}`, { headers: { authorization: `Bearer ${api}` } }); return r.status === 403 && !(r.headers.get('content-type') ?? '').startsWith('audio') })() && (await fetch(`${O}/api/v1/persons/${subject.id}/stories`, { headers: { authorization: `Bearer ${api}` } })).status === 403)
 const someoneAlive = living[0]
 ok('a story cannot be told about someone hidden, through the API', (await fetch(`${O}/api/v1/stories`, { method: 'POST', headers: { cookie: (await R.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; '), origin: O }, body: (() => { const f = new FormData(); f.set('story', JSON.stringify({ about: [someoneAlive.id], body: 'x' })); return f })() })).status === 404)
 

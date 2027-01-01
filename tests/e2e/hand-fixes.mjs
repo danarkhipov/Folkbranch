@@ -16,7 +16,12 @@ const page = await context.newPage()
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)))
 const ok = (name, good, detail) => console.log(good ? 'ok  ' : 'FAIL', name, good || detail === undefined ? '' : JSON.stringify(detail))
-const home = async () => { await page.goto(B + '/'); await page.waitForSelector('.pcard'); await page.waitForTimeout(900) }
+// The chart grows out of the loader for a second or two: a point measured while it moves is not where the line will be.
+const home = async () => {
+  await page.goto(B + '/'); await page.waitForSelector('.pcard')
+  await page.locator('.fb-loader-screen').waitFor({ state: 'detached' }); await page.waitForFunction(() => !document.querySelector('.world-stage.growing'))
+  await page.waitForTimeout(600)
+}
 const park = async () => { await page.mouse.move(4, 896); await page.waitForTimeout(200) }
 
 // The visible text of the people's captions, line by line.

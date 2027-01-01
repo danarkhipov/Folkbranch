@@ -1,14 +1,15 @@
 'use client'
 import { Download, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { cancelPack, downloadPack, packSize, useModel, type Pack } from '@/lib/smart/models'
+import { Notice } from '@/components/ui/notice'
 
 const mb = (n: number) => Math.ceil(n / 1024 / 1024)
 
 /** Where a feature needs a model it does not have yet: says what it gives and what it costs, and fetches it on request. */
 export function ModelPrompt({ pack, children, compact }: { pack: Pack; children?: React.ReactNode; compact?: boolean }) {
-  const { t } = useApp()
+  const t = useT()
   const m = useModel(pack)
   if (m.status === 'ready' || m.status === 'unknown') return null
   if (m.status === 'unavailable') return <p className="text-xs text-ink-soft">{t('Models can only be downloaded on a secure address (https) or on this computer.')}</p>
@@ -23,8 +24,9 @@ export function ModelPrompt({ pack, children, compact }: { pack: Pack; children?
             <Button type="button" variant="ghost" size="sm" onClick={() => cancelPack(pack)}><Square /> {t('Stop')}</Button>
           </div>
         )
-        : <Button type="button" variant="secondary" size="sm" className="self-start" onClick={() => downloadPack(pack)}><Download /> {t('Download model')}, {packSize(pack)} {t('MB')}</Button>}
-      {m.failed && <p role="alert" className="text-xs text-destructive">{t('Could not download the model. Check your connection and try again.')}</p>}
+        // A long language never pushes the button past the panel: it takes a second line instead.
+        : <Button type="button" variant="secondary" size="sm" className="h-auto min-h-(--h-sm) max-w-full self-start whitespace-normal py-1 text-left" onClick={() => downloadPack(pack)}><Download /> {t('Download model')}, {packSize(pack)} {t('MB')}</Button>}
+      {m.failed && <Notice>{t('Could not download the model. Check your connection and try again.')}</Notice>}
       {!compact && m.status === 'none' && <p className="text-xs text-ink-soft">{t('Other models are under Settings, Smart features.')}</p>}
     </div>
   )

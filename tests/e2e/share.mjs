@@ -31,6 +31,7 @@ await owner.goto(O + '/'); await owner.locator('.pcard').first().waitFor({ timeo
 // The owner makes a link in the settings.
 await owner.getByRole('button', { name: 'Настройки' }).click()
 await owner.getByRole('button', { name: 'Пользователи и доступ' }).click()
+await owner.getByRole('button', { name: 'Создать ссылку для просмотра' }).click()
 await owner.getByLabel('Для кого').fill('Кузен')
 await owner.getByRole('button', { name: 'Создать ссылку', exact: true }).click()
 const code = owner.locator('code', { hasText: '/share/' })
@@ -38,6 +39,8 @@ await code.waitFor()
 const link = await code.innerText()
 ok('the owner gets a link', link.startsWith(`${O}/share/`))
 await owner.screenshot({ path: '.local/e2e/family-share-settings.png' })
+// The first closes the form, the second the settings.
+await owner.keyboard.press('Escape')
 await owner.keyboard.press('Escape')
 
 // What a messenger's preview sees.
@@ -108,8 +111,14 @@ ok('the page says the password is wrong', (await pw.locator('form [role=alert]')
 await pw.getByLabel('Пароль').fill('лес123'); await pw.getByRole('button', { name: 'Открыть архив' }).click()
 await pw.locator('.pcard').first().waitFor({ timeout: 20000 })
 ok('the right one opens the branch', await pw.locator('.pcard').count() <= branch.persons.length)
+// Where no address can be believed the door tells one browser from another by a cookie it sets; a guesser keeps it, like a browser.
 const guesses = []
-for (let i = 0; i < 12; i++) guesses.push((await open2('мимо')).status)
+let device = ''
+for (let i = 0; i < 12; i++) {
+  const r = await fetch(O + '/api/share', { method: 'POST', headers: { 'content-type': 'application/json', origin: O, ...(device ? { cookie: device } : {}) }, body: JSON.stringify({ token: t2, password: 'мимо' }) })
+  device = r.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('fb_try=')) ?? device
+  guesses.push(r.status)
+}
 ok('guessing is cut off', guesses.at(-1) === 429, guesses.join(' '))
 
 // Closing.

@@ -2,7 +2,7 @@
 // Each case is one thing a person writing a family story does, and what they see afterwards.
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Graph, Person, Place } from '../lib/types'
-import { mapTimeline, periodEnd, positionAt, routeStopLabel, routeStops } from '../lib/map-timeline'
+import { mapTimeline, periodEnd, positionAt, routeStopLabel, routeStops } from '../lib/map/map-timeline'
 import { lifeStops, placeProblem, unplacedStops } from '../lib/places'
 import { undatedEvents } from '../lib/family-dates'
 import { guessMapping } from '../lib/import-formats'

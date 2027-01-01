@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { eq } from 'drizzle-orm'
 import { certainty, relationType } from './op-defs'
+import { checkFields } from './check-fields'
 import { OpError } from '../op-error'
 import { getDb, schema } from '../db'
 import type { Actor } from './core'
@@ -60,4 +61,16 @@ export const removeRelationInput = z.object({ type: z.enum(['parent', 'union']),
 export const removeRelationWrite = {
   input: removeRelationInput,
   apply: (actor: Actor, args: z.infer<typeof removeRelationInput>) => people.removeRelation(actor, args.type, args.id),
+}
+
+export function updateSeenLink(actor: Actor, p: Record<string, unknown>) {
+  const args = updateRelationWrite.prepare(actor, updateRelationWrite.input.parse(p))
+  const { type, id: linkId, ...patch } = args
+  const table = type === 'parent' ? schema.parentChild : schema.unions
+  const row = getDb().select().from(table).where(eq(table.id, linkId)).get()
+  if (!row) throw new OpError(404, 'not found')
+  const ends = type === 'parent' ? ['parentId', 'childId'] : ['aId', 'bId']
+  if ('endKind' in patch || 'endDate' in patch) ends.push('endKind', 'endDate')
+  checkFields(row, patch, p.seen, ends)
+  return updateRelationWrite.apply(actor, args)
 }

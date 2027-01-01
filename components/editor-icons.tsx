@@ -74,7 +74,9 @@ type Any = { [prop: string]: any }
 const MantineButton = mantine.FormattingToolbar.Button as ComponentType<Any>
 const ToolbarButton = forwardRef<HTMLButtonElement, Any>(function ToolbarButton(props, ref) {
   const icon = useToolbarIcon(props as never)
-  return <MantineButton {...props} icon={icon} ref={ref as never} />
+  // BlockNote localizes the preview tooltip but hardcodes its accessible name.
+  const label = props.label === 'Toggle preview' && props.mainTooltip ? props.mainTooltip : props.label
+  return <MantineButton {...props} label={label} icon={icon} ref={ref as never} />
 })
 
 /** A row of a menu: its own tick and, for a submenu, its own arrow. */

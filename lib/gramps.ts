@@ -13,30 +13,92 @@ export interface XmlNode { name: string; attrs: Record<string, string>; children
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
 const unescape = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
-  if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1); return Number.isFinite(n) ? String.fromCodePoint(n) : m }
+  if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1); return n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m }
   return ENTITIES[e.toLowerCase()] ?? m
 })
 
-/** Enough XML for Gramps: elements, attributes, text, comments, CDATA. Prefixes are dropped; no DTD is read. */
+/** Where the tag opened at `from` ends: its ">" outside quotes, or the "<" that shows it was never closed; -1 at the end of the text. */
+function tagEnd(text: string, from: number) {
+  let quote = ''
+  for (let i = from + 1; i < text.length; i++) {
+    const c = text[i]
+    if (quote) { if (c === quote) quote = '' }
+    else if (c === '"' || c === "'") quote = c
+    else if (c === '>' || c === '<') return i
+  }
+  return -1
+}
+
+/** Both sticky: each is tried once at one place, so a long run of junk is passed over once. */
+const ATTRIBUTE = /\s*([^\s=/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y
+const JUNK = /\s*(?:[^\s=]+|=)/y
+
+function attributes(body: string, from: number) {
+  const attrs: Record<string, string> = {}
+  for (let at = from; at < body.length;) {
+    ATTRIBUTE.lastIndex = at
+    const a = ATTRIBUTE.exec(body)
+    if (a) { attrs[a[1].replace(/^.*:/, '')] = unescape(a[2] ?? a[3] ?? ''); at = ATTRIBUTE.lastIndex; continue }
+    JUNK.lastIndex = at
+    if (!JUNK.test(body)) break
+    at = JUNK.lastIndex
+  }
+  return attrs
+}
+
+/** Gramps nests a handful of elements; deeper ones are not followed, so nothing that walks the tree can run out of stack. */
+const MAX_DEPTH = 64
+
+/** What opens a stretch that is not an element, and what closes it. */
+const ASIDES: [string, string][] = [['<!--', '-->'], ['<![CDATA[', ']]>'], ['<?', '?>'], ['<!', '>']]
+
+/**
+ * Enough XML for Gramps: elements, attributes, text, comments, CDATA. Prefixes are dropped; no DTD is read.
+ * One pass, forwards only, so a crafted file costs no more than its length.
+ */
 export function parseXml(text: string): XmlNode {
   const root: XmlNode = { name: '#root', attrs: {}, children: [], text: '' }
   const stack = [root]
-  const re = /<!--[\s\S]*?-->|<!\[CDATA\[([\s\S]*?)\]\]>|<![^>]*>|<\?[\s\S]*?\?>|<\/\s*([^\s>]+)\s*>|<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g
-  for (let m; (m = re.exec(text)); ) {
+  let deeper = 0
+  for (let at = 0; at < text.length;) {
     const top = stack[stack.length - 1]
-    if (m[1] !== undefined) top.text += m[1]
-    else if (m[2]) { if (stack.length > 1) stack.pop() }
-    else if (m[3]) {
-      const attrs: Record<string, string> = {}
-      for (const a of m[4].matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].replace(/^.*:/, '')] = unescape(a[2] ?? a[3] ?? '')
-      const node: XmlNode = { name: m[3].replace(/^.*:/, ''), attrs, children: [], text: '' }
-      top.children.push(node)
-      if (!m[5]) stack.push(node)
-    } else if (m[6]) top.text += unescape(m[6])
+    if (text[at] !== '<') {
+      const next = text.indexOf('<', at)
+      const end = next < 0 ? text.length : next
+      top.text += unescape(text.slice(at, end))
+      at = end
+      continue
+    }
+    const aside = ASIDES.find(([open]) => text.startsWith(open, at))
+    if (aside) {
+      const [open, close] = aside
+      const end = text.indexOf(close, at + open.length)
+      if (end < 0) break
+      if (close === ']]>') top.text += text.slice(at + open.length, end)
+      at = end + close.length
+      continue
+    }
+    const end = tagEnd(text, at)
+    if (end < 0) break
+    if (text[end] === '<') { at = end; continue }
+    const body = text.slice(at + 1, end)
+    at = end + 1
+    if (body.startsWith('/')) {
+      if (deeper) deeper--
+      else if (stack.length > 1) stack.pop()
+      continue
+    }
+    const closed = body.endsWith('/')
+    const tag = /^[^\s/]+/.exec(body)?.[0]
+    if (!tag) continue
+    const node: XmlNode = { name: tag.replace(/^.*:/, ''), attrs: attributes(closed ? body.slice(0, -1) : body, tag.length), children: [], text: '' }
+    top.children.push(node)
+    if (closed) continue
+    if (stack.length < MAX_DEPTH) stack.push(node)
+    else deeper++
   }
   return root
 }
-
 
 const kid = (n: XmlNode | undefined, name: string) => n?.children.find((c) => c.name === name)
 const kids = (n: XmlNode | undefined, name: string) => n?.children.filter((c) => c.name === name) ?? []
@@ -84,6 +146,8 @@ const within = (span: [number | null, number | null] | null, year: number) => !!
 
 /** "-48.45", "48.45", "N48.45", "48°27'00\"N": Gramps keeps what was typed and accepts all of these. */
 export function grampsPoint(lat = '', lon = '') {
+  // No coordinate is this long, and the pattern below would be slow on a long run of spaces.
+  if (lat.length > 64 || lon.length > 64) return null
   const dms = (s: string) => {
     const m = s.trim().match(/^([NSEW])?\s*(-?\d+(?:[.,]\d+)?)\s*[°:]\s*(?:(\d+(?:[.,]\d+)?)\s*['′:]?\s*)?(?:(\d+(?:[.,]\d+)?)\s*(?:["″]|'')?\s*)?([NSEW])?$/i)
     if (!m) return s.replace(/\s+/g, '')

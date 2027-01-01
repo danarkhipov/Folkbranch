@@ -22,7 +22,7 @@ const tree = (personId: string) => {
 
 function family() {
   const person = people.createPerson(owner, { givenName: 'Basil', surname: 'Copy' })
-  const mk = (title: string, parentPageId: string | null, position: number, content: unknown[] = []) => pages.createPage(owner, { personId: person.id, title, parentPageId, icon: 'lucide:book-open', content })
+  const mk = (title: string, parentPageId: string | null, _position: number, content: unknown[] = []) => pages.createPage(owner, { personId: person.id, title, parentPageId, icon: 'lucide:book-open', content })
   const bio = mk('Bio', null, 1, text)
   const ports = mk('Ports', bio.id, 1)
   const war = mk('War', bio.id, 2, text)

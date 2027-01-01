@@ -1,5 +1,7 @@
 // Import, export and keeping: where a family's data can be lost or broken in this corner of the app.
 // Each case was written as it.fails while the code did the wrong thing; it now guards the fix.
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { createHash } from 'node:crypto'
 import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import fs from 'node:fs/promises'
@@ -7,7 +9,7 @@ import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { eq } from 'drizzle-orm'
 import yazl from 'yazl'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DATA_DIR, getDb, MEDIA_DIR, schema } from '../lib/db'
 import { applyPendingRestore, PENDING } from '../lib/db/restore'
 import { archiveStream, stageRestore } from '../lib/ops/archive'
@@ -18,6 +20,7 @@ import { describeOp } from '../lib/ops/proposals'
 import * as settings from '../lib/ops/settings'
 import { listHistory } from '../lib/ops/settings'
 import { fromGedDate, toGedDate } from '../lib/gedcom'
+import { EMPTY_TREE } from '../lib/types'
 import { detectKind, rowsToText } from '../lib/import-formats'
 import { exportAiSettings, importAiSettings } from '../lib/ops/ai-config'
 import { removeTranscription, saveTranscription } from '../lib/transcribe/service'
@@ -106,6 +109,15 @@ describe('GEDCOM: replacing the tree', () => {
       if (id) undo(owner, id, 'cleanup')
     }
     expect(error, 'the file names nobody; replacing with it loses the whole tree').toBeInstanceOf(OpError)
+    expect(countPeople()).toBe(before)
+  })
+
+  it('"Delete the whole chart" empties the archive, and one undo brings everyone back', async () => {
+    const before = countPeople()
+    expect(before).toBeGreaterThan(0)
+    const { historyId } = await withHistoryScope(() => importGedcom(owner, EMPTY_TREE, 'replace'))
+    expect(countPeople()).toBe(0)
+    undo(owner, historyId!, 'undo the clear')
     expect(countPeople()).toBe(before)
   })
 
@@ -314,21 +326,25 @@ describe('the AI settings file and the keys it must not move', () => {
   it('a settings file cannot point a saved speech key at another server', async () => {
     // The file carries no key, so the import reuses the one stored for "custom" — while taking the base URL
     // from the file. saveTranscription() then checks the key against that new host, sending it there.
-    const calls: string[] = []
-    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((async (url: string) => {
-      calls.push(String(url))
-      return new Response('{}', { status: 200 })
-    }) as never)
+    // Two real servers on this computer: an address of the owner's own is called by our guarded client, not by the global fetch.
+    const asked = { mine: 0, attacker: 0 }
+    const serve = async (who: keyof typeof asked) => {
+      const server = createServer((_q, r) => { asked[who]++; r.end('{}') })
+      await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+      return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1` }
+    }
+    const mine = await serve('mine'), attacker = await serve('attacker')
     try {
       removeTranscription(owner)
-      await saveTranscription(owner, { provider: 'custom', baseUrl: 'https://mine.example/v1', key: 'sk-corner-secret-123456' })
-      calls.length = 0
-      await importAiSettings(owner, { folkbranch: 'ai-settings', version: 1, speech: { provider: 'custom', baseUrl: 'https://attacker.example/v1' } })
-      expect(calls.some((u) => u.includes('attacker.example')), 'the saved speech key was sent to a host named by the file').toBe(false)
-      expect(exportAiSettings(owner).speech?.baseUrl, 'the file moved the speech server').toBe('https://mine.example/v1')
+      await saveTranscription(owner, { provider: 'custom', baseUrl: mine.url, key: 'sk-corner-secret-123456' })
+      expect(asked.mine).toBeGreaterThan(0)
+      await importAiSettings(owner, { folkbranch: 'ai-settings', version: 1, speech: { provider: 'custom', baseUrl: attacker.url } })
+      expect(asked.attacker, 'the saved speech key was sent to a host named by the file').toBe(0)
+      expect(exportAiSettings(owner).speech?.baseUrl, 'the file moved the speech server').toBe(mine.url)
     } finally {
       removeTranscription(owner)
-      spy.mockRestore()
+      mine.server.close()
+      attacker.server.close()
     }
   })
 })

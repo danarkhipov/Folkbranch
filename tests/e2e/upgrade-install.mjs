@@ -35,8 +35,8 @@ try {
   const a = run(oldInstaller, withSum(oldBundle, 'old'))
   ok('the released version installs with its own installer', a.status === 0, (a.stdout + a.stderr).slice(-300))
   await waitUp(B, 90000)
-  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=(.*)$/m)[1]
-  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Проверка', language: 'ru', demo: true, code }) })
+  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=([a-zA-Z0-9]{24})$/m)[1]
+  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Проверка', language: 'ru', demo: true, code }) })
   const cookie = setup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const api = async (m, p, body) => (await fetch(`${B}/api/v1/${p}`, { method: m, headers: { cookie, origin: B, 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json()
   const g0 = await api('GET', 'graph')

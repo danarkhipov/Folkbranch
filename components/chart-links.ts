@@ -1,14 +1,11 @@
 'use client'
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { AVATAR_CY, type EdgePos, type Layout, type UnionPos } from '@/lib/graph/layout'
-import { apiMade, useApp } from '@/lib/client'
-import { personName } from '@/lib/types'
-import { dropOnCouple, relationFor as rules, type LinkSource, type LinkVerdict } from '@/lib/graph/link-rules'
-import { openTieEditor } from './tie-controls'
-import { openLinkPanel } from './relationship-hosts'
-import type { GuessedLink } from './link-panel'
-import { qk } from '@/lib/query-keys'
+import { useApp } from '@/lib/client'
+import { handlesOf, type MoveHandle, type Source } from './chart-link-handles'
+import { useLinkWrites } from './chart-link-writes'
+
+export type { MoveHandle } from './chart-link-handles'
 
 // The second finger turns a drag into a pinch. Never treat its release as a drop.
 function trackDrag(start: React.PointerEvent, move: (e: PointerEvent) => void, end: (e: PointerEvent) => void, cancel: () => void) {
@@ -27,95 +24,13 @@ function trackDrag(start: React.PointerEvent, move: (e: PointerEvent) => void, e
   }, options)
 }
 
-type Source = LinkSource
-/** Moving one end of a link that is already there: which link and end it is, once the person to move it to is known. */
-type MovePlan = { type: 'parent' | 'union'; id: string; also?: string[]; end: 'parent' | 'child' | 'a' | 'b' } | { refuse: string }
-export interface MoveHandle { key: string; x: number; y: number; title: string; plan: (target: string) => MovePlan; exclude: string[]; anchorId: string }
-
 /** Drawing a link: drag from an avatar, a plus or a family dot. With Alt (⌥) held on release, a person to a person is a relationship line. */
 export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number) => { x: number; y: number }, onDragStart: () => void, anchorForEdit: (id: string) => () => void) {
   const app = useApp()
-  const { family, byId, t } = app
-  const qc = useQueryClient()
-  const rowOf = (id: string) => layout.cards.get(id)?.y ?? 0
-  const nameOf = (id: string) => personName(byId.get(id)!) || t('Hidden_neuter')
+  const { byId, t } = app
+  const { nameOf, verdictFor, finishLink, moveEnd } = useLinkWrites(layout, anchorForEdit)
 
   const [draft, setDraft] = useState<{ x1: number; y1: number; x2: number; y2: number; target: string | null; targetUnion: string | null; label: string; cx: number; cy: number } | null>(null)
-
-  /** What the target becomes for the source, judged by where it stands on the chart. */
-  const relationFor = (source: Source, target: string) => rules(
-    { parents: family.parents, spouses: family.spouses, sexOf: (id) => byId.get(id)?.sex, rowOf, rootsBelow: !!app.rootsBelow },
-    source, target,
-  )
-
-  /** The dot of a couple under the pointer is a drop target for a person dragged from their card. */
-  const coupleOf = (unionId: string): [string, string] | null => {
-    const u = layout.unions.find((x) => x.union.id === unionId)
-    return u ? [u.union.aId, u.union.bId] : null
-  }
-  const verdictFor = (source: Source, hit: { person: string | null; union: string | null }): LinkVerdict => {
-    if (hit.union) {
-      const couple = coupleOf(hit.union)
-      return couple && 'person' in source ? dropOnCouple({ parents: family.parents, spouses: family.spouses, sexOf: (id) => byId.get(id)?.sex, rowOf, rootsBelow: !!app.rootsBelow }, source.person, couple) : null
-    }
-    return hit.person ? relationFor(source, hit.person) : null
-  }
-
-  /** Makes the child's parents exactly these, as one change with one undo. */
-  const setParentsAndTell = async (childId: string, parentIds: string[], anchorId: string) => {
-    const cancelAnchor = anchorForEdit(anchorId)
-    let id: string | null
-    try {
-      id = (await apiMade('relations/set-parents', { json: { childId, parentIds } })).historyId
-    } catch (e) {
-      cancelAnchor()
-      app.notify(`${t('Could not save')}: ${(e as Error).message}`)
-      return
-    }
-    await qc.invalidateQueries({ queryKey: qk.graph })
-    qc.invalidateQueries({ queryKey: qk.history })
-    const text = parentIds.length === 2
-      ? t('Now a child of {a} and {b}').replace('{a}', () => nameOf(parentIds[0])).replace('{b}', () => nameOf(parentIds[1]))
-      : t('Now a child of {a} only').replace('{a}', () => nameOf(parentIds[0]))
-    app.notify(`${nameOf(childId)}: ${text}`, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
-  }
-
-  /** Runs a link change and offers to take it back. */
-  const linkAndTell = async (rel: { type: string; to: string; other: string; otherParentId?: string | null }, text: string) => {
-    const cancelAnchor = anchorForEdit(rel.to)
-    let id: string | null
-    try {
-      id = (await apiMade('relations', { json: rel })).historyId
-    } catch (e) {
-      cancelAnchor()
-      app.notify(`${t('Could not save')}: ${(e as Error).message}`)
-      return
-    }
-    await qc.invalidateQueries({ queryKey: qk.graph })
-    qc.invalidateQueries({ queryKey: qk.history })
-    app.notify(text, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
-  }
-
-  const finishLink = (source: Source, hit: { person: string | null; union: string | null }, alt = false, at = { x: 0, y: 0 }) => {
-    const pair: [string, string] | undefined = 'person' in source && hit.person ? [source.person, hit.person] : undefined
-    if (alt && pair) return openTieEditor({ a: pair[0], b: pair[1] })
-    const rel = verdictFor(source, hit)
-    // Two people: the card says what is between them and offers a family link or a relationship line. Only a drag that
-    // corrects the parents of a child (the "make a child of … only" kinds) still does it at once.
-    if (pair && (!rel || !('set' in rel))) {
-      const guess: GuessedLink | null = rel && 'type' in rel ? (rel.type === 'spouse' ? 'spouse' : ['mother', 'father', 'parent'].includes(rel.type) ? 'parent' : 'child') : null
-      return openLinkPanel({ a: pair[0], b: pair[1], x: at.x, y: at.y, anchor: () => anchorForEdit(pair[0]), guess })
-    }
-    if (!rel) return app.notify(t('These people are already linked'))
-    if ('refuse' in rel) return app.notify(t(rel.refuse))
-    const a = 'person' in source ? source.person : source.parents[0]
-    if ('set' in rel) return setParentsAndTell(rel.set.childId, rel.set.parentIds, a)
-    // A couple's dot dropped on a person: the person becomes their child.
-    if (!('parents' in source)) return
-    const target = hit.person!
-    const say = (label: string) => `${nameOf(target)} — ${t(label)}: ${nameOf(source.parents[0])}, ${nameOf(source.parents[1])}`
-    linkAndTell(rel, say(rel.label))
-  }
 
   /** A press becomes a drag only after a few pixels, so plain clicks keep working. */
   const startLink = (e: React.PointerEvent, source: Source, fromX: number, fromY: number, onEmpty: (dir: 'up' | 'down' | 'side') => void) => {
@@ -165,33 +80,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
     }
     trackDrag(e, move, up, () => setDraft(null))
   }
-  /** The handles on the ends of the selected link: drag one onto another person to move that end there. */
-  const handlesFor = (edges: EdgePos[], union?: UnionPos): MoveHandle[] => {
-    if (!app.canEdit) return []
-    if (union) return union.ends.map((end, i) => ({
-      key: `u${i}`, x: end.x, y: end.y, title: t('Drag this end onto another person to move the link'), exclude: union.ends.map((x) => x.id),
-      anchorId: end.id === union.union.aId ? union.union.bId : union.union.aId,
-      plan: () => ({ type: 'union', id: union.id, end: end.id === union.union.aId ? 'a' : 'b' }),
-    }))
-    if (edges.length !== 1) return []
-    const [e] = edges
-    const ids = e.links.map((l) => l.id)
-    return [
-      { key: 'child', x: e.childAt[0], y: e.childAt[1], title: t('Drag this end onto another person to move the link'), exclude: [e.childId], anchorId: e.parentIds[0], plan: () => ({ type: 'parent', id: ids[0], also: ids.slice(1), end: 'child' }) },
-      {
-        key: 'parent', x: e.parentAt[0], y: e.parentAt[1], title: t('Drag this end onto another person to move the link'), exclude: e.links.map((l) => l.parentId),
-        anchorId: e.childId,
-        plan: (target) => {
-          if (e.links.length === 1) return { type: 'parent', id: ids[0], end: 'parent' }
-          // Two parents: the new one takes the place of the one of the same sex.
-          const sex = byId.get(target)?.sex
-          const same = e.links.filter((l) => sex && sex !== 'U' && byId.get(l.parentId)?.sex === sex)
-          if (same.length === 1) return { type: 'parent', id: same[0].id, end: 'parent' }
-          return { refuse: sex && sex !== 'U' ? 'This person already has two parents' : 'Cannot tell which of the two parents to replace: the new parent\'s sex is not set' }
-        },
-      },
-    ]
-  }
+  const handlesFor = (edges: EdgePos[], union?: UnionPos) => handlesOf({ canEdit: app.canEdit, byId, t, edges, union })
 
   const startEndMove = (e: React.PointerEvent, h: MoveHandle) => {
     if (!app.canEdit || e.button || (e.pointerType === 'touch' && !e.isPrimary)) return
@@ -220,19 +109,7 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 200)
       const target = targetAt(ev.clientX, ev.clientY)
       if (!target) return
-      const plan = h.plan(target)
-      if ('refuse' in plan) return app.notify(t(plan.refuse))
-      const cancelAnchor = anchorForEdit(h.anchorId)
-      let id: string | null
-      try {
-        id = (await apiMade(`relations/${plan.type}/${plan.id}/move`, { json: { end: plan.end, to: target, also: plan.also } })).historyId
-      } catch (err) {
-        cancelAnchor()
-        return app.notify(`${t('Could not save')}: ${(err as Error).message}`)
-      }
-      await qc.invalidateQueries({ queryKey: qk.graph })
-      qc.invalidateQueries({ queryKey: qk.history })
-      app.notify(`${t('Link moved')}: ${nameOf(target)}`, id ? [{ label: t('Undo'), run: () => void app.undoEntry(id) }] : [])
+      await moveEnd(h, target)
     }
     trackDrag(e, move, up, () => setDraft(null))
   }
@@ -241,7 +118,6 @@ export function useLinkDrawing(layout: Layout, toChart: (cx: number, cy: number)
     if (!c) return
     startLink(e, { person: id }, c.x, c.y + AVATAR_CY, (dir) => {
       const type = dir === 'side' ? 'spouse' : (dir === 'up') === app.rootsBelow ? 'child' : 'parent'
-      if (type === 'parent' && (family.parents.get(id) ?? []).length >= 2) return app.notify(t('This person already has two parents'))
       app.quickAdd(type, id)
     })
   }

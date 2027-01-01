@@ -116,9 +116,12 @@ if (process.env.SMOKE_COOKIE) {
 const memo = path.join(root, '.local/smoke', `${new URL(B).host.replace(/[^a-zA-Z0-9.-]/g, '_')}.json`)
 let prev = null
 try { prev = JSON.parse(readFileSync(memo, 'utf8')) } catch {}
-if (prev && prev.build && build && prev.build !== build) {
+if (prev && prev.build && build && prev.build !== build && Array.isArray(prev.assets)) {
   let gone = 0
-  for (const a of prev.assets.slice(0, 20)) { try { const r = await get(a); if (r.status !== 200) gone++; await r.arrayBuffer() } catch { gone++ } }
+  for (const a of prev.assets.slice(0, 20)) {
+    if (typeof a !== 'string' || !/^\/_next\/static\/(?:[\w.~@+-]+\/)*[\w.~@+-]+\.(?:js|css)$/.test(a) || a.split('/').includes('..')) { gone++; continue }
+    try { const r = await get(a); if (r.status !== 200) gone++; await r.arrayBuffer() } catch { gone++ }
+  }
   check(!gone, 'the previous build\'s scripts still load (tabs left open keep working until they reload)', `${prev.assets.slice(0, 20).length - gone} of ${prev.assets.slice(0, 20).length} from build ${prev.build}`, true)
 } else if (prev) pass('previous build', `same build as the last smoke run (${build})`)
 if (build) { mkdirSync(path.dirname(memo), { recursive: true }); writeFileSync(memo, JSON.stringify({ build, assets, at: new Date().toISOString() }, null, 1)) }

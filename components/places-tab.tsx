@@ -1,16 +1,16 @@
 'use client'
+import { Resettable } from '@/components/ui/resettable'
 import { IconButton } from '@/components/ui/icon-button'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazyPart } from './lazy'
-import { ExternalLink, Plus } from 'lucide-react'
+import { PlaceMap, useLandAt } from './place-map'
+import { ExternalLink, MapPin, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SearchField } from '@/components/ui/search-field'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { api, useApp } from '@/lib/client'
-import { isOnLand, loadLand, type Land } from '@/lib/land'
+import { useFormCopy, api, useApp, useWords } from '@/lib/client'
 import { coordinateIssue, findPlace, mapSpots, onMap, parseCoords, placeChain, placesInUse, PLACE_KINDS, similarPlaces } from '@/lib/places'
 import { personName, type Place, type PlaceName, type Repository } from '@/lib/types'
 import { Segmented } from './person-fields'
@@ -20,36 +20,30 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
 import { NoAnswer, unanswered } from '@/components/ui/no-answer'
+import { Notice } from '@/components/ui/notice'
+import { FieldGrid } from '@/components/ui/section'
 
 export const usePlaces = () => useQuery({ queryKey: qk.places, queryFn: () => api<Place[]>('places') })
 export const useRepositories = () => useQuery({ queryKey: qk.repositories, queryFn: () => api<Repository[]>('repositories') })
 
 /** The map and its library load only when someone opens it. */
-const PlaceMap = lazyPart(() => Promise.all([import('./place-map'), import('leaflet')]).then(([m]) => m.PlaceMap), { frame: 'fill', rank: 24 })
 
 /** Coordinates also open in a map the person chooses, outside the archive. */
-const mapLink = (p: { lat: number | null; lon: number | null }) => (p.lat !== null && p.lon !== null ? `https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=12/${p.lat}/${p.lon}` : '')
 
 type Draft = Omit<Place, 'id'> & { id: string | null }
 
 function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; onDone: () => void }) {
-  const { t, notify } = useApp()
+  const { t, notify } = useWords()
   const qc = useQueryClient()
   const [d, setD] = useState(draft)
   const [lat, setLat] = useState(d.lat === null ? '' : String(d.lat))
   const [lon, setLon] = useState(d.lon === null ? '' : String(d.lon))
   const [busy, setBusy] = useState(false)
+  const accepted = useFormCopy(t('Place'), [d.name, d.kind, d.parentId, lat, lon, ...d.otherNames.map(n => n.name), d.note].join('\n'))
   // Nothing inside this place can become what it belongs to.
   const inside = useMemo(() => new Set(d.id ? places.filter((p) => placeChain(p, places).some((x) => x.id === d.id)).map((p) => p.id) : []), [d.id, places])
   const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
-  // The coast is only needed to tell a sea point from a harbour: without it the other checks still work.
-  const [land, setLand] = useState<Land | null>(null)
-  useEffect(() => {
-    let live = true
-    loadLand().then((l) => { if (live) setLand(l) }).catch(() => {})
-    return () => { live = false }
-  }, [])
-  const landAt = useMemo(() => (land ? (a: number, b: number) => isOnLand(a, b, land) : null), [land])
+  const landAt = useLandAt()
   const point = useMemo(() => coordinateIssue(num(lat), num(lon), landAt), [lat, lon, landAt])
   /**
    * A pair pasted into the latitude field is split into both: "55°45′N 37°37′E", "55.7558, 37.6173". Only a paste, or
@@ -68,6 +62,7 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
     try {
       const body = { name: d.name, kind: d.kind, parentId: d.parentId, otherNames: d.otherNames.filter((n) => n.name.trim()), lat: num(lat), lon: num(lon), note: d.note }
       await api(d.id ? `places/${d.id}` : 'places', { method: d.id ? 'PUT' : 'POST', json: body })
+      accepted()
       await qc.invalidateQueries({ queryKey: qk.places })
       qc.invalidateQueries({ queryKey: qk.placeGuesses })
       onDone()
@@ -82,10 +77,14 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-white p-3">
       <Field label={t('Title_name')}><Input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></Field>
-      <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-        <Field label={t('Kind')}><Select value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={[{ value: '', label: t('Not given') }, ...PLACE_KINDS.map((k) => ({ value: k, label: t(k) }))]} /></Field>
-        <Field label={t('Part of')}><Select value={d.parentId ?? ''} onChange={(v) => setD({ ...d, parentId: v || null })} options={[{ value: '', label: t('Nothing') }, ...places.filter((p) => !inside.has(p.id) && p.id !== d.id).map((p) => ({ value: p.id, search: p.otherNames.map((n) => n.name).join(' '), label: p.kind ? `${p.name} (${t(p.kind).toLowerCase()})` : p.name }))]} /></Field>
-      </div>
+      <FieldGrid by="screen">
+        <Field group label={t('Kind')}><Resettable active={!!d.kind} label={t('Clear') + ' · ' + t('Kind')} onReset={() => setD({ ...d, kind: '' })}>
+            <Select aria-label={t('Kind')} value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={[{ value: '', label: t('Not given') }, ...PLACE_KINDS.map((k) => ({ value: k, label: t(k) }))]} />
+          </Resettable></Field>
+        <Field group label={t('Part of')}><Resettable active={!!d.parentId} label={t('Clear') + ' · ' + t('Part of')} onReset={() => setD({ ...d, parentId: null })}>
+            <Select aria-label={t('Part of')} value={d.parentId ?? ''} onChange={(v) => setD({ ...d, parentId: v || null })} options={[{ value: '', label: t('Nothing') }, ...places.filter((p) => !inside.has(p.id) && p.id !== d.id).map((p) => ({ value: p.id, search: p.otherNames.map((n) => n.name).join(' '), label: p.kind ? `${p.name} (${t(p.kind).toLowerCase()})` : p.name }))]} />
+          </Resettable></Field>
+      </FieldGrid>
       <div className="flex flex-col gap-1 text-xs text-ink-soft">
         {t('Other and older names')}
         {d.otherNames.map((n, i) => (
@@ -101,7 +100,7 @@ function PlaceForm({ draft, places, onDone }: { draft: Draft; places: Place[]; o
         <Field label={t('Latitude')}><Input inputMode="decimal" value={lat} placeholder="56.86" onChange={(e) => setLat(e.target.value)} onPaste={(e) => { if (splitPair(e.clipboardData.getData('text'))) e.preventDefault() }} onBlur={(e) => splitPair(e.target.value)} /></Field>
         <Field label={t('Longitude')}><Input inputMode="decimal" value={lon} placeholder="35.90" onChange={(e) => setLon(e.target.value)} /></Field>
       </div>
-      {badCoords && <p role="alert" className="text-xs text-destructive">{t('Coordinates are numbers, such as 56.86')}</p>}
+      {badCoords && <Notice>{t('Coordinates are numbers, such as 56.86')}</Notice>}
       {point && (
         <p role={point.block ? 'alert' : 'status'} className={`text-xs ${point.block ? 'text-destructive' : 'text-rust'}`}>
           {point.kind === 'range' && t('Latitude runs from −90 to 90 and longitude from −180 to 180. Check the coordinates')}
@@ -130,6 +129,7 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
   const [editing, setEditing] = useState<Draft | null>(null)
   // Which row the form opened under: a place, or a place as written that has no record yet.
   const [at, setAt] = useState('')
+  const [mapId, setMapId] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
   const [view, setView] = useState<'list' | 'map'>('list')
   const uses = useMemo(() => placesInUse(graph), [graph])
@@ -138,6 +138,11 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
     note: [placeChain(s.place, places).slice(1).map((x) => x.name).join(' → '), s.place.otherNames.map((n) => n.name).join(', ')].filter(Boolean).join(' · '),
     people: s.people.flatMap((id) => { const p = byId.get(id); return p && !p.hidden ? [{ id, name: personName(p) }] : [] }),
   })), [graph, places, byId])
+  const spot = useMemo(() => {
+    const place = places.find(p => p.id === mapId)
+    if (!place || place.lat === null || place.lon === null) return []
+    return [marks.find(m => m.id === place.id) ?? { id: place.id, title: place.name, lat: place.lat, lon: place.lon, people: [] }]
+  }, [places, marks, mapId])
   // Written places grouped by the record they mean; a record with no mention still shows.
   const rows = useMemo(() => {
     const byPlace = new Map<string, { place: Place | null; texts: string[]; people: Set<string> }>()
@@ -208,7 +213,6 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
         {rows.map((r, i) => {
           const place = r.place
           const chain = place ? placeChain(place, places) : []
-          const link = place ? mapLink(place) : ''
           const rowKey = place?.id ?? `text:${r.texts[0]}`
           const isEditing = !!editing && at === rowKey
           return (
@@ -217,9 +221,10 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="font-medium break-anywhere">{place ? place.name : r.texts[0]}</span>
                 {place?.kind && <span className="text-xs text-ink-soft">{t(place.kind).toLowerCase()}</span>}
                 {chain.length > 1 && <span className="text-xs text-ink-soft break-anywhere">{chain.slice(1).map((x) => x.name).join(' → ')}</span>}
-                {link && <a className="inline-flex items-center gap-0.5 text-xs text-ink-soft underline" href={link} target="_blank" rel="noreferrer noopener">{t('on a map')} <ExternalLink size={11} /></a>}
+                {place && place.lat !== null && place.lon !== null && <Button variant="link" size="xs" leading={MapPin} aria-expanded={mapId === place.id} onClick={() => setMapId(mapId === place.id ? null : place.id)}>{mapId === place.id ? t('Hide the map') : t('on a map')}</Button>}
                 <span className="ml-auto text-xs text-ink-faint">{t('People_count')}: {r.people.size}</span>
               </div>
+              {place && mapId === place.id && <PlaceMap marks={spot} onPerson={onOpen} className="my-2 h-56" />}
               {place && place.otherNames.length > 0 && <span className="text-xs text-ink-soft break-anywhere">{t('Also')}: {place.otherNames.map((n) => (n.years ? `${n.name} (${n.years})` : n.name)).join(', ')}</span>}
               {r.texts.length > 1 && <span className="text-xs text-ink-faint break-anywhere">{t('Written as')}: {r.texts.join('; ')}</span>}
               {r.people.size > 0 && (
@@ -230,7 +235,7 @@ export function PlacesTab({ onOpen }: { onOpen: (id: string) => void }) {
               )}
               {canEdit && !isEditing && (
                 <span className="flex gap-3 text-xs text-ink-soft">
-                  <Button variant="link" onClick={() => { setAt(rowKey); setEditing(place ? { ...place } : blank(r.texts[0])) }}>{t(place ? 'Edit' : 'Add details')}</Button>
+                  <ActionButton action={place ? "edit" : "add"} variant="link" size="xs" onClick={() => { setAt(rowKey); setEditing(place ? { ...place } : blank(r.texts[0])) }}>{t(place ? 'Edit' : 'Add details')}</ActionButton>
                   {place && <ActionButton action="delete" variant="link" size="xs" className="no-underline" onClick={() => remove(place)}>{t('Delete')}</ActionButton>}
                 </span>
               )}
@@ -252,6 +257,7 @@ export function ArchivesTab() {
   const asked = useRepositories()
   const list = asked.data ?? []
   const [editing, setEditing] = useState<(Omit<Repository, 'id'> & { id: string | null }) | null>(null)
+  const savedArchive = useFormCopy(t('Archive'), editing ? [editing.name, editing.address, editing.url, editing.note].join('\n') : null)
   const uses = useMemo(() => {
     const n = new Map<string, number>()
     for (const p of graph.persons) for (const s of p.sources) if (s.repositoryId) n.set(s.repositoryId, (n.get(s.repositoryId) ?? 0) + 1)
@@ -262,6 +268,7 @@ export function ArchivesTab() {
     try {
       const { id, ...body } = editing
       await api(id ? `repositories/${id}` : 'repositories', { method: id ? 'PUT' : 'POST', json: body })
+      savedArchive()
       await qc.invalidateQueries({ queryKey: qk.repositories })
       setEditing(null)
     } catch (e) {
@@ -295,7 +302,7 @@ export function ArchivesTab() {
             {r.address && <span className="text-xs text-ink-soft break-anywhere">{r.address}</span>}
             {/^https?:\/\//i.test(r.url) && <a className="inline-flex items-center gap-0.5 self-start text-xs text-ink-soft underline break-all" href={r.url} target="_blank" rel="noreferrer noopener">{r.url} <ExternalLink size={11} /></a>}
             {r.note && <span className="text-xs break-anywhere">{r.note}</span>}
-            {canEdit && editing?.id !== r.id && <span className="flex gap-3 text-xs text-ink-soft"><Button variant="link" onClick={() => setEditing({ ...r })}>{t('Edit')}</Button><ActionButton action="delete" variant="link" size="xs" className="no-underline" onClick={() => remove(r)}>{t('Delete')}</ActionButton></span>}
+            {canEdit && editing?.id !== r.id && <span className="flex gap-3 text-xs text-ink-soft"><ActionButton action="edit" variant="link" size="xs" onClick={() => setEditing({ ...r })}>{t('Edit')}</ActionButton><ActionButton action="delete" variant="link" size="xs" className="no-underline" onClick={() => remove(r)}>{t('Delete')}</ActionButton></span>}
             {editing?.id === r.id && form}
           </li>
         ))}

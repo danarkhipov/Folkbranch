@@ -1,0 +1,162 @@
+@keyframes hint-in { from { opacity: 0; } }
+/* The size of a bar button is in a layer so the kit's size props (components/ui/button.tsx) win; the colours and states stay here. */
+@layer components { .bar-btn { height: var(--h-md); min-width: var(--h-md); padding: 0 9px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; cursor: pointer; white-space: nowrap; } }
+.bar-btn { color: var(--ink-soft); }
+@media (hover: hover) { :where(html:not([data-after-tap])) .bar-btn:hover { background: #efe9dc; color: var(--ink); } }
+.menu-item { display: flex; width: 100%; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; text-align: left; color: var(--ink); cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: #efe9dc; outline: none; }
+.bar-btn.on { background: var(--ink); color: #fffdf8; }
+/* The rail is as wide as its buttons: a keyboard ring stands inside them, light on the one that is on, so it never overhangs the rail or reads as a second frame. */
+.view-tools .bar-btn:focus-visible { outline-offset: -3px; }
+.view-tools .bar-btn.on:focus-visible { outline-color: #fffdf8; }
+/* A button that cannot be pressed yet looks it, here and in every dialog that uses this button. */
+.bar-btn:disabled { opacity: 0.45; cursor: default; }
+.bar-btn:disabled:hover { background: transparent; }
+.bar-btn.on:disabled:hover { background: var(--ink); }
+/* ── Open state: a button that opened a menu, panel or dialog stays filled while it is open ──
+   Radix triggers set data-state="open" and aria-expanded themselves; a panel or dialog the app opens sets aria-expanded.
+   The fill is stronger than hover so the two never look alike; a button that is already filled (.on) gets a ring. */
+.bar-btn:is([data-state="open"], [aria-expanded="true"], [aria-pressed="true"]):not(.on) { background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.bar-btn:is([data-state="open"], [aria-expanded="true"], [aria-pressed="true"]).on { box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3.5px var(--ink); }
+/* Every other button that opens a menu, popover, select or dialog gets the same fill: Radix triggers (popovers, selects)
+   say data-state="open", and a button that opens a dialog the app shows itself sets aria-haspopup and aria-expanded.
+   The ring is left out while the button has keyboard focus, so a focus ring is never covered.
+   A marker badge lies on the chart's lines: a see-through fill would show them, so it has its own (legend-genogram.css). */
+button:not(.bar-btn, .geno-mark):is([aria-haspopup]:not([aria-haspopup="false"]), [role="combobox"]):is([data-state="open"], [aria-expanded="true"]) { background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); }
+button:not(.bar-btn, .geno-mark):is([aria-haspopup]:not([aria-haspopup="false"]), [role="combobox"]):is([data-state="open"], [aria-expanded="true"]):not(:focus-visible) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+/* An open list hangs from its field: the field keeps its paper and gets a firm edge, a grey one looked switched off. */
+button.select-box.select-box.select-box.select-box:is([data-state="open"], [aria-expanded="true"]) { background: #fff; box-shadow: inset 0 0 0 1px var(--ink-soft); }
+/* A picker moves focus into its list. Its opener still reflects the input modality. */
+html:root[data-pointer-focus] button:is(.select-box, [data-picker-trigger]):focus:not([data-force-focus], [data-state="open"], [aria-expanded="true"]) {
+  outline: 0;
+  box-shadow: none;
+}
+html:root[data-pointer-focus] .tie-bar button.tie-kind[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  outline: 0;
+  box-shadow: none;
+}
+/* ── end of open state ── */
+/* The corner control of every dialog, sheet, popover, panel and banner: close, expand, collapse, full screen (components/ui/icon-button.tsx). */
+.dlg-ctl { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); cursor: pointer; transition: background-color .12s, color .12s; }
+.dlg-ctl:hover { background: #efe9dc; color: var(--ink); }
+.dlg-ctl:active, .dlg-ctl[aria-expanded=true], .dlg-ctl[data-state=open] { background: #e6dfcf; color: var(--ink); }
+.dlg-ctl:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
+.dlg-ctl:disabled { opacity: .45; cursor: default; pointer-events: none; }
+.dlg-ctl > svg { flex: none; pointer-events: none; }
+@media (pointer: coarse), (max-width: 640px) { .dlg-ctl, .panel button.dlg-ctl, [role=dialog] button.dlg-ctl { width: 44px; height: 44px; min-width: 44px; min-height: 44px; } }
+/* Under a finger, corner controls side by side are 8 px apart (their rows have a 2 px gap), so one is not taken for another.
+   The card's head spaces its own. */
+@media (pointer: coarse), (max-width: 640px) { .dlg-ctl + .dlg-ctl { margin-left: 6px; } .pch-ctl > .dlg-ctl + .dlg-ctl { margin-left: 0; } }
+/* The lane runs from the left edge (or the side sheet) to the rail. It is only a place for the row: the chart under its
+   empty part still takes the pointer. Where the chart's tools do not fit that place, one button holds them. */
+.bottom-lane { container: bottom-lane / inline-size; pointer-events: none; }
+.bottom-row { pointer-events: auto; }
+.bottom-row > .view-bar { flex: none; }
+.bar-btn.view-fold { display: none; flex: none; min-height: 44px; min-width: 44px; }
+.view-fold.folded { visibility: hidden; }
+@container bottom-lane (max-width: 319px) {
+  .bottom-row > .view-bar { display: none; }
+  .bar-btn.view-fold { display: inline-flex; }
+}
+/* The owner has one button more there (the chart's style). */
+@container bottom-lane (max-width: 363px) {
+  .bottom-row:has(.look-btn) > .view-bar { display: none; }
+  .bottom-row:has(.look-btn) > .view-fold { display: inline-flex; }
+}
+/* Without the assistant's button the tools fit a narrower place. */
+@container bottom-lane (min-width: 250px) and (max-width: 319px) {
+  .bottom-row:not(:has(.assistant-entry, .look-btn)) > .view-bar { display: flex; }
+  .bottom-row:not(:has(.assistant-entry, .look-btn)) > .view-fold { display: none; }
+}
+@container bottom-lane (min-width: 294px) and (max-width: 363px) {
+  .bottom-row:has(.look-btn):not(:has(.assistant-entry)) > .view-bar { display: flex; }
+  .bottom-row:has(.look-btn):not(:has(.assistant-entry)) > .view-fold { display: none; }
+}
+/* On the map the row stands above the timeline, which has the whole bottom edge. */
+.bottom-lane.on-map { bottom: calc(var(--map-timeline-top, 114px) + 4px); }
+/* The assistant's own button: the one accent in the bars. Ink with a rim of terracotta and gold and a slow sheen while it
+   waits; open, it is filled with the accent and its spark turns once. Never moved by what it opens. */
+.bar-btn.assistant-entry { position: relative; isolation: isolate; overflow: hidden; height: 44px; min-width: 44px; padding: 0 15px 0 13px; gap: 7px; border: 1.5px solid transparent; border-radius: 11px; color: #fffdf8; font-weight: 600; letter-spacing: .05em;
+  background: linear-gradient(var(--ink), var(--ink)) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box var(--ink); box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent); }
+/* Match the neighbouring chart toolbar when its touch targets make that toolbar taller. */
+.bottom-row > .bar-btn.assistant-entry { align-self: stretch; height: auto; min-height: 44px; }
+.assistant-entry::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; transform: translateX(-130%); background: linear-gradient(105deg, transparent 38%, rgb(255 226 190 / .34) 50%, transparent 62%); animation: ai-sheen 7s ease-in-out 1.5s infinite; }
+@keyframes ai-sheen { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+@media (hover: hover) { :where(html:not([data-after-tap])) .bar-btn.assistant-entry:hover { color: #fffdf8; background: linear-gradient(color-mix(in srgb, var(--ink) 80%, var(--accent)), color-mix(in srgb, var(--ink) 80%, var(--accent))) padding-box, linear-gradient(135deg, #e0a458, var(--accent) 55%, #d9794a) border-box var(--ink); box-shadow: 0 1px 2px rgb(60 45 20 / .18), 0 6px 20px color-mix(in srgb, var(--accent) 38%, transparent); } }
+.bar-btn.assistant-entry:active { transform: scale(.97); }
+.bar-btn.assistant-entry:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 3px; }
+/* Open: pressed in and filled with the accent, ringed like every filled button; the sheen rests. */
+.bar-btn.assistant-entry[aria-expanded="true"] { color: #fffdf8; background: linear-gradient(135deg, #ad542f, var(--accent) 60%, #8f4326) padding-box, linear-gradient(135deg, #e0a458, var(--accent)) border-box var(--accent); box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3.5px var(--accent), inset 0 1px 0 rgb(255 255 255 / .18); }
+.assistant-entry[aria-expanded="true"]::after { animation: none; opacity: 0; }
+.assistant-entry[aria-expanded="true"] svg { animation: ai-spark .7s cubic-bezier(.3, .7, .2, 1) 1; }
+@keyframes ai-spark { from { transform: rotate(-90deg) scale(.6); } 60% { transform: rotate(20deg) scale(1.25); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .assistant-entry::after { animation: none; opacity: 0; } .assistant-entry[aria-expanded="true"] svg { animation: none; } .bar-btn.assistant-entry:active { transform: none; } }
+@media (max-width: 640px) { .bar-btn.assistant-entry { flex: none; padding: 0 11px 0 10px; gap: 5px; } }
+kbd { font: 14px var(--font-sans); color: var(--ink-faint); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+
+.search-mark { background: #f6dfa6; color: var(--ink); border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+::highlight(search) { background-color: #f6dfa6; }
+.grow-marks { position: absolute; inset: 0; color: transparent; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; user-select: none; }
+.inline-input { background: transparent; border-radius: 0; padding: 4px 7px; width: 100%; text-overflow: ellipsis; }
+.break-anywhere { overflow-wrap: anywhere; }
+/* A field as tall and, when asked, as wide as its text: a hidden copy of the text sets the size. */
+.grow-text { position: relative; display: grid; width: 100%; min-width: 0; }
+.grow-text.fit { display: inline-grid; width: auto; max-width: 100%; min-width: 2ch; }
+.grow-text.fit::after { content: attr(data-value); padding-inline-end: .15em; }
+.grow-text::after { content: attr(data-value) ' '; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; grid-area: 1 / 1; min-width: 0; }
+.grow-text > textarea { position: absolute; inset: 0; width: 100%; height: 100%; display: block; resize: none; overflow: hidden; border: 0; min-width: 0; font: inherit; color: inherit; line-height: inherit; letter-spacing: inherit; overflow-wrap: anywhere; }
+/* Where the browser can size a text box to its text (field-sizing), it does: no mirror of the text is needed. The rules above stay as the fallback. */
+@supports (field-sizing: content) {
+  .grow-text, .grow-text.fit { display: block; }
+  .grow-text.fit { display: inline-block; vertical-align: bottom; }
+  .grow-text::after, .grow-text.fit::after { content: none; }
+  .grow-text > textarea { position: static; height: auto; field-sizing: content; }
+  .grow-text.fit > textarea { width: auto; max-width: 100%; min-width: 2ch; padding-inline-end: .15em; }
+}
+/* Keep the text aligned with its label. The same inset must reach the field,
+   its sizing mirror and any search highlights. Names and titles size to their text. */
+.grow-text:not(.fit):not(:has([data-page-title])) { margin-inline: -7px; width: calc(100% + 14px); }
+.grow-text:not(.fit):not(:has([data-page-title]))::after,
+.grow-text:not(.fit) > .grow-marks { padding: 4px 7px; }
+.grow-text.fit > textarea.inline-input, .inline-input[data-page-title] { padding: 0; }
+.grow-text.fit > textarea.inline-input { padding-inline-end: .15em; }
+.inline-input::placeholder { color: #787162; font-style: normal; }
+
+.panel { position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(var(--panel-w, 480px), calc(var(--app-w) - 24px)); background: #fffdf8; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16); display: flex; flex-direction: column; overflow: hidden; z-index: 20; animation: panel-in .16s cubic-bezier(.22, .8, .24, 1); }
+.panel.panel-still { animation: none; }
+.panel.full { width: calc(var(--app-w) - 24px); }
+/* A touch-sized main bar is taller than the desktop bar: keep every side sheet below it. */
+@media (min-width: 641px) {
+  .side-sheet { top: var(--main-bar-bottom, 60px); }
+  /* The map's timeline has the bottom edge: a side sheet ends above it. */
+  #app-shell[data-settled]:has(.map-bar) .side-sheet:not(.assistant) { bottom: var(--map-timeline-clearance, 12px); }
+  /* A card never takes the room the rail (52 px) and the bottom row (the assistant and the tools' one button, 126 px) need
+     beside a side sheet or the docked chat: it narrows. Expanded full, it covers the chart on purpose. */
+  .panel:not(.full) { max-width: max(340px, calc(var(--app-w) - var(--lane-left, 12px) - 212px)); }
+  /* On the map the timeline wants about 500 px beside the card, where its controls keep to one row: on a tablet the card gives them up. */
+  #app-shell[data-settled]:has(.map-bar) .panel:not(.full) { max-width: max(340px, min(calc(var(--app-w) - var(--lane-left, 12px) - 212px), calc(var(--app-w) - 592px))); }
+  /* The chart's hint would peep out from under a side sheet or the legend. */
+  #app-shell[data-settled]:has(.side-sheet:not([hidden]), .legend-panel[data-open]) .chart-hint { display: none; }
+}
+/* Touch screens: tabs and choices are big enough for a finger. */
+@media (pointer: coarse) {
+  [role=tablist] { height: auto; }
+  /* Under a finger a select is one box wherever it stands: 44 px tall, 16 px words, a frame, the chevron at its end. */
+  button.select-box.select-box { min-height: 44px; font-size: 16px; line-height: 1.35; padding-inline: 12px 10px; gap: 8px; border: 1px solid var(--input); border-radius: var(--r-md, 8px); background: #fff; color: var(--ink); }
+  button.select-box[data-placeholder] { color: var(--ink-soft); }
+  [role=listbox] [role=option] { font-size: 16px; }
+  button.select-box.select-box { height: auto; padding-block: 4px; }
+  /* A long value takes up to three lines before it ends in an ellipsis; the open list shows every value whole. */
+  button.select-box > .truncate { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
+  .select-box > svg, .select-box > :last-child > svg { width: 16px; height: 16px; }
+  .bar-btn { min-height: 44px; }
+}
+
+/* Phones: the editor becomes a sheet whose top can be dragged up, and the chart centres above it. */
+@media (max-width: 640px) {
+  .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: min(var(--panel-h, 70%), calc(100% - 76px)); }
+  .panel.full { top: 8px; left: 8px; right: 8px; bottom: 8px; width: auto; height: auto; }
+}
+/* A window comes in by its light alone, in its final place: what slid or grew as it opened was read as a jump (tests/ui/no-jumps.mjs). */
+@keyframes panel-in { from { opacity: 0; } }

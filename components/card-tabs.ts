@@ -1,5 +1,6 @@
 // Which tabs a person's card has and which one it opens on. Read by the card and by the frame that stands for it while its
 // file comes (window-frames.tsx): both draw the same line of tabs, so the tabs do not move when the card takes over.
+import { may } from '@/lib/access/policy'
 import type { Graph, Me, PageMeta, Person } from '@/lib/types'
 
 export type CardTab = 'details' | 'pages' | 'family' | 'photos' | 'stories' | 'genogram' | 'history'
@@ -10,7 +11,7 @@ export function cardTabs(person: Person, graph: Graph, me: Me, canEdit: boolean)
   return [
     ['details', 'Details_info'], ['pages', 'Biography'], ['family', 'Family'], ['photos', 'Photos_short'], ['stories', 'Stories'],
     ...(markers ? [['genogram', 'Genogram'] as [CardTab, string]] : []),
-    ...(me.guest ? [] : [['history', 'Change history'] as [CardTab, string]]),
+    ...(may(me, 'history.read') ? [['history', 'Change history'] as [CardTab, string]] : []),
   ]
 }
 

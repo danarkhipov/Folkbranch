@@ -1,6 +1,7 @@
 // The owner's own address, from the server's environment. With it on the owner's account, "Sign in with
 // Google" (or a code by mail) finds that account with no link to open first. The account is still the only
 // one that address opens: nobody new is made, and the provider has to vouch for the address at every sign-in.
+import { announceChange } from './live'
 import { eq } from 'drizzle-orm'
 import { getDb, schema } from './db'
 import { findOwnerId, getSetting, setSetting } from './ops/settings'
@@ -26,5 +27,6 @@ export function applyOwnerEmail() {
   const taken = db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email)).get()
   if (taken && taken.id !== id) return console.error('OWNER_EMAIL is already the address of another account; the owner keeps theirs')
   db.update(schema.user).set({ email, emailVerified: true, updatedAt: new Date() }).where(eq(schema.user.id, id)).run()
+  announceChange('access')
   setSetting('ownerEmailApplied', email)
 }

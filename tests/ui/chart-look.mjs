@@ -95,7 +95,7 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
   // Seen from afar the lines and faces are there to be seen, and nothing said in the window moves anything in it.
   if (size.width <= 640) await choose(page, 'From afar')
   const afar = await page.locator('[data-look-preview]').last().evaluate((el) => { const k = new DOMMatrix(getComputedStyle(el.querySelector('.world')).transform).a; return { face: el.querySelector('.ava').getBoundingClientRect().width, line: parseFloat(getComputedStyle(el.querySelector('.line')).strokeWidth) * k } })
-  ok(`${name}: from afar a face is 26 px or more and a line a pixel and a half`, afar.face >= 26 && afar.line >= 1.49, JSON.stringify(afar))
+  ok(`${name}: from afar a face is 26 px or more and a line keeps more than a pixel (lineScale tapers 1.5 px to 1 px)`, afar.face >= 26 && afar.line >= 1.1, JSON.stringify(afar))
   const moved = {
     'a hint comes': await steady(page, () => choose(page, 'Squares')),
     'and goes': await steady(page, () => choose(page, 'No pattern')),

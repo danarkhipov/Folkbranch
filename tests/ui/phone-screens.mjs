@@ -57,7 +57,8 @@ for (const size of [[320, 568], [667, 375], [568, 320]]) {
   const dialog = page.locator('[role=dialog]')
   await dialog.locator('img').first().waitFor(); await sleep(900)
   const seen = await dialog.evaluate((d) => {
-    const words = [...d.querySelectorAll('div')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.querySelector('button'))
+    const words = d.querySelector('textarea[aria-label="Caption"]').closest('div.overflow-auto')
+    if (!/auto|scroll/.test(getComputedStyle(words).overflowY)) throw new Error('Photo details cannot scroll')
     words.scrollTop = 9999
     const close = d.querySelector('button[aria-label="Close"]'), r = close.getBoundingClientRect()
     return { height: words.clientHeight, close: close.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }

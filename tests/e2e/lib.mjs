@@ -51,3 +51,31 @@ export function listen(B, cookie, ms) {
   if (ms) setTimeout(() => ac.abort(), ms)
   return { stop: () => ac.abort(), done }
 }
+/**
+ * The id of a person in a family, by the name stored in the data (not by a caption on the screen, which is
+ * translated, shortened or not drawn at all when the chart is far away). Names of the demo family live in
+ * one place, here, so a rename of the demo people is a one-line change in the scenarios.
+ */
+export async function personIds(B, cookie) {
+  const graph = await (await fetch(B + '/api/v1/graph', { headers: { cookie, origin: B } })).json()
+  const people = graph.persons
+  const find = (given, surname) => {
+    const hit = people.filter((p) => p.givenName === given && (surname === undefined || p.surname === surname))
+    if (hit.length !== 1) throw new Error(`expected one person ${given} ${surname ?? ''}, found ${hit.length}`)
+    return hit[0].id
+  }
+  return { find, people }
+}
+/**
+ * A container of this run alone: its own name and a free port, removed when the script ends however it ends.
+ * Never touches a container it did not start (another person's `fb-en`, `fb-all`).
+ */
+export async function ownContainer(prefix, image = IMAGE, env = '') {
+  const { createServer } = await import('node:net')
+  const port = await new Promise((resolve, reject) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => resolve(p)) }); s.on('error', reject) })
+  const name = `${prefix}-${process.pid}`
+  const B = `http://localhost:${port}`
+  docker('run', '-d', '--name', name, '-p', `127.0.0.1:${port}:3000`, '-e', `BETTER_AUTH_URL=${B}`, '-e', 'SETUP_TOKEN=x', ...env.split(/\s+/).filter(Boolean), imageRef(image))
+  process.on('exit', () => { try { sh(`docker rm -fv ${name}`) } catch {} })
+  return { B, name }
+}

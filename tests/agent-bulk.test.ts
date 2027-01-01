@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the tools' answers are read untyped, as the model reads them */
 // Whole sets in one call: many cards read at once, the same fact added to many people with one confirmation and one
 // undo, and what a running step says it is about.
+import { ruleOf } from '../lib/access/policy'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { assistantActor, assistantTools } from '../lib/agent/agent'
 import { stepDetail, stepLabel, toolLabel } from '../lib/agent/labels'
@@ -65,7 +66,7 @@ describe('add_fact_to_people', () => {
   })
   it('is always asked, once, with the people on the card', async () => {
     const def = toolsFor(assistantActor(editor), 'assistant').find((t) => t.name === 'add_fact_to_people')!
-    expect(def.risk).toBe('danger')
+    expect(ruleOf(def.access).risk).toBe('danger')
     expect(def.describe!(assistantActor(editor), { personIds: ids(), fact })).toMatch(/Операций: 3[\s\S]*Иван Соколов/)
   })
   it('one bad id or a repeated one changes nothing', async () => {

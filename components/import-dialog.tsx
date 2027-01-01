@@ -1,11 +1,12 @@
 'use client'
+import { may } from '@/lib/access/policy'
 import { FileInput } from '@/components/ui/file-input'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, TriangleAlert, Upload } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, apiMade, useApp } from '@/lib/client'
-import { COLUMN_FIELDS, detectKind, guessMapping, jsonToTable, parseCsv, rowsToText, sheetCell, type ColumnField, type ImportKind, type Mapping } from '@/lib/import-formats'
+import { api, apiMade, useApp, refreshAfter } from '@/lib/client'
+import { COLUMN_FIELDS, detectKind, guessMapping, jsonToTable, MAX_TREE_CHARS, MAX_TREE_MB, parseCsv, rowsToText, sheetCell, type ColumnField, type ImportKind, type Mapping } from '@/lib/import-formats'
 import { placesOffMap } from '@/lib/places'
 import type { Place } from '@/lib/types'
 import { familyWords, peopleWords } from '@/lib/names'
@@ -23,24 +24,31 @@ import { ExportButton, ExportProgress, useKeptExportStore, useRunning } from '@/
 import type { ExportRun } from '@/lib/export/progress'
 import { importRetry } from '@/lib/import-retry'
 import { isStaleChunk } from '@/lib/sync/version'
+import { decodeText, type TextEncoding } from '@/lib/gedcom-encoding'
+import { unreadSummary } from '@/lib/gedcom-unread'
+import { ImportEncoding, ImportLoops, type FileLoop } from './import-notes'
+import { Notice } from '@/components/ui/notice'
 
 const KIND_LABEL: Record<ImportKind, string> = { gedcom: 'GEDCOM', gramps: 'Gramps XML', table: 'CSV table', xlsx: 'Excel table', json: 'JSON', text: 'text format' }
 
 type Loaded =
-  | { kind: 'gedcom'; name: string; text: string; format?: 'gramps'; preview: { version: string; format?: 'gedcom' | 'gramps'; persons: number; families: number; sample: string[]; existing: number; unread: { tag: string; count: number }[]; points?: number; inArchive: number; matched: number; added: number; newLinks: number; knownLinks: number; people: FilePerson[]; media: FileLink[]; pairs: { xref: string; file: string; fileYear: number | null; card: string; cardYear: number | null }[] } }
+  | { kind: 'gedcom'; name: string; text: string; format?: 'gramps'; preview: { version: string; format?: 'gedcom' | 'gramps'; persons: number; families: number; sample: string[]; existing: number; unread: { tag: string; count: number; kept?: boolean }[]; points?: number; inArchive: number; matched: number; added: number; newLinks: number; knownLinks: number; people: FilePerson[]; media: FileLink[]; loops?: FileLoop[]; mergeLoops?: FileLoop[]; pairs: { xref: string; file: string; fileYear: number | null; card: string; cardYear: number | null }[] } }
   | { kind: 'text'; name: string; text: string }
   | { kind: 'table' | 'xlsx' | 'json'; name: string; headers: string[]; rows: string[][] }
 
-/** A .gramps file is gzipped XML; one saved unpacked is read as it is. */
-async function grampsText(f: File) {
-  const head = new Uint8Array(await f.slice(0, 2).arrayBuffer())
-  if (head[0] !== 0x1f || head[1] !== 0x8b) return f.text()
-  return new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text()
+/**
+ * The words of a picked file, in whatever encoding it was written. A .gramps file is gzipped XML; one saved unpacked
+ * is read as it is. Null when the file is larger than the app reads.
+ */
+async function fileText(f: File, chosen?: TextEncoding) {
+  if (f.size > MAX_TREE_CHARS * 2) return null
+  let bytes = new Uint8Array(await f.arrayBuffer())
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = new Uint8Array(await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+  const read = decodeText(bytes, chosen)
+  return read.text.length > MAX_TREE_CHARS ? null : read
 }
 
 /** One way in for every format: pick or drop a file, see what will change, then decide. */
-const TAG_WORDS: Record<string, string> = { OBJE: 'links to files', ASSO: 'links to other people', ALIA: 'other records of the person', SUBM: 'details of the author' }
-
 export function ImportDialog({ open, files, onOpenChange }: { open: boolean; files?: File[] | null; onOpenChange: (v: boolean) => void }) {
   const { t, lang, graph, familyName, notify, undoEntry, confirm } = useApp()
   const qc = useQueryClient()
@@ -58,31 +66,34 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
   const [extra, setExtra] = useState<File[]>([])
   const [chosen, setChosen] = useState<Record<string, string>>({})
   const more = useRef<HTMLInputElement>(null)
+  // The encoding the file was read in, kept when it is one a person may need to change.
+  const [coding, setCoding] = useState<{ file: File; encoding: TextEncoding; sure: boolean } | null>(null)
 
-  const reset = () => { setLoaded(null); setMapping([]); setChoices({}); setError(''); setMode('merge'); setExtra([]); setChosen({}) }
+  const reset = () => { setLoaded(null); setMapping([]); setChoices({}); setError(''); setMode('merge'); setExtra([]); setChosen({}); setCoding(null) }
   useEffect(() => { if (open) { reset(); store.reset() } }, [open, store])
 
-  const read = async (f: File) => {
-    reset()
+  /** `encoding`: the person chose another one for the same file, so the rest of the dialog stays as it is. */
+  const read = async (f: File, encoding?: TextEncoding) => {
+    if (encoding) { setLoaded(null); setError('') } else reset()
     setReading(true)
     try {
-      const head = detectKind(f.name, '') === 'xlsx' ? '' : await f.slice(0, 4000).text()
-      const kind = detectKind(f.name, head)
-      if (kind === 'xlsx') {
+      if (detectKind(f.name, '') === 'xlsx') {
         const { readSheet } = await importRetry(() => import('read-excel-file/browser'))
         const sheet = (await readSheet(f)).map((r) => r.map(sheetCell)).filter((r) => r.some(Boolean))
         if (sheet.length < 2) throw new Error(t('The table has no rows with people'))
         setMapping(guessMapping(sheet[0]))
-        return setLoaded({ kind, name: f.name, headers: sheet[0], rows: sheet.slice(1) })
+        return setLoaded({ kind: 'xlsx', name: f.name, headers: sheet[0], rows: sheet.slice(1) })
       }
-      if (kind === 'gramps') {
-        // Unpacked here, so the server gets the same XML either way.
-        const text = await grampsText(f)
-        return setLoaded({ kind: 'gedcom', format: 'gramps', name: f.name, text, preview: await api('gedcom/preview', { method: 'POST', body: text }) })
-      }
-      const text = await f.text()
+      const decoded = await fileText(f, encoding)
+      if (!decoded) return setError(t('The file is larger than {n} MB, the largest this app reads').replace('{n}', String(MAX_TREE_MB)))
+      const { text } = decoded
+      const kind = detectKind(f.name, text.slice(0, 4000))
+      if (encoding || !decoded.sure || !decoded.encoding.startsWith('utf')) setCoding({ file: f, encoding: decoded.encoding, sure: decoded.sure })
+      // Unpacked and decoded here, so the server gets the same words either way.
+      if (kind === 'gramps') return setLoaded({ kind: 'gedcom', format: 'gramps', name: f.name, text, preview: await api('gedcom/preview', { method: 'POST', body: text }) })
       if (kind === 'gedcom') return setLoaded({ kind, name: f.name, text, preview: await api('gedcom/preview', { method: 'POST', body: text }) })
       if (kind === 'text') return setLoaded({ kind, name: f.name, text })
+      if (kind === 'xlsx') return
       const table = kind === 'json' ? jsonToTable(text) : (() => { const rows = parseCsv(text); return rows.length > 1 ? { headers: rows[0], rows: rows.slice(1) } : null })()
       if (!table) throw new Error(t(kind === 'json' ? 'No list of people in this JSON' : 'The table has no rows with people'))
       setMapping(guessMapping(table.headers))
@@ -172,7 +183,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
           made = done.historyId
         } else made = (await apiMade('text/import', { json: { text, resolutions: choices } })).historyId
         const failed = await sendFiles(ids, job)
-        await qc.invalidateQueries()
+        await refreshAfter(qc)
         if (failed.length) setError(`${t('The tree is loaded, but these files failed')}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ` (+${failed.length - 5})` : ''}`)
         else {
           onOpenChange(false)
@@ -187,8 +198,8 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(1000px,calc(var(--app-w)-32px))] sm:max-w-[min(1000px,calc(var(--app-w)-32px))] max-h-[calc(var(--app-h)-64px)] overflow-auto flex flex-col gap-3 text-sm">
-        <DialogTitle className="font-serif font-medium text-lg">{t('Add people from a file')}</DialogTitle>
+      <DialogContent size="file" className="max-h-[calc(var(--app-h)-64px)] flex flex-col gap-3 text-sm">
+        <DialogTitle>{t('Add people from a file')}</DialogTitle>
         <FileInput ref={input} multiple onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) take(list) }} />
         <FileInput ref={more} multiple onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; if (list.length) setExtra((x) => [...x, ...list]) }} />
 
@@ -216,6 +227,8 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
           </p>
         )}
 
+        {coding && !reading && <ImportEncoding encoding={coding.encoding} sure={coding.sure} onChange={(v) => void read(coding.file, v)} />}
+
         {table && (
           <section className="flex flex-col gap-1.5">
             <h4 className="text-xs text-ink-soft">{t('What the columns hold')} · {t('rows')}: {table.rows.length}</h4>
@@ -232,7 +245,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
                 <tbody>{table.rows.slice(0, 4).map((r, i) => <tr key={i} className="border-t border-border">{table.headers.map((_, j) => <td key={j} className={`p-1.5 whitespace-nowrap max-w-48 truncate ${mapping[j] ? '' : 'text-ink-faint'}`}>{r[j]}</td>)}</tr>)}</tbody>
               </table>
             </div>
-            {!named && <p className="text-xs text-destructive">{t('Choose the column with the name')}</p>}
+            {!named && <Notice>{t('Choose the column with the name')}</Notice>}
             {built?.warnings.map((w) => <p key={w.key} className="text-xs text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t(w.key)}: {w.detail}</p>)}
             {offMap.length > 0 && (
               <p className="text-xs text-rust" data-testid="import-off-map">
@@ -260,7 +273,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
                     <li key={key(f) + i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1">
                       <span className="truncate" title={f.name}>{f.name}</span>
                       {who.length ? <span className="truncate text-ink-soft">→ {who.map(name).join(', ')}</span> : (
-                        <PersonPicker size="sm" aria-label={f.name} placeholder={t('Choose a person…')} value={chosen[key(f)] ?? ''} onChange={(v) => setChosen({ ...chosen, [key(f)]: v })} items={filePeople} extra={[{ id: '', label: '—' }]} />
+                        <PersonPicker size="sm" aria-label={f.name} placeholder={t('Choose a person…')} value={chosen[key(f)] ?? ''} onChange={(v) => setChosen({ ...chosen, [key(f)]: v })} items={filePeople} extra={[{ id: '', label: t('Not chosen') }]} />
                       )}
                       <CloseButton size="inline" action="remove" className="text-ink-faint hover:text-ink" label={t('Remove')} onClick={() => setExtra(extra.filter((_, j) => j !== i))} />
                     </li>
@@ -278,7 +291,7 @@ export function ImportDialog({ open, files, onOpenChange }: { open: boolean; fil
           </div>
         )}
 
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         {busy && <ExportProgress store={store} t={t} lang={lang} />}
         {loaded && (
           <div className="flex items-center justify-end gap-2">
@@ -298,12 +311,15 @@ type Preview = Extract<Loaded, { kind: 'gedcom' }>['preview']
 function GedcomPlan({ preview: p, mode, onMode, withFiles }: { preview: Preview; mode: 'add' | 'merge' | 'replace'; onMode: (m: 'add' | 'merge' | 'replace') => void; withFiles: boolean }) {
   const { t, lang, me } = useApp()
   const empty = p.inArchive === 0
+  const unread = unreadSummary(p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')))
+  const named = (list: typeof unread) => list.map((u) => `${u.words ? t(u.words) : u.tag} (${u.count})`).join(', ')
+  const kept = unread.filter((u) => u.kept), left = unread.filter((u) => !u.kept)
   type M = 'add' | 'merge' | 'replace'
   const modes: [M, string, string][] = [
     ['merge', 'Merge', 'People already here are not repeated: cards merge and gaps are filled.'],
     ['add', 'Add as new', 'Everything in the file becomes separate cards; repeats are possible.'],
   ]
-  if (me.role === 'owner') modes.push(['replace', 'Replace everything', 'The current tree is deleted; what is in the file stays.'])
+  if (may(me, 'tree.replace')) modes.push(['replace', 'Replace everything', 'The current tree is deleted; what is in the file stays.'])
   return (
     <div className="rounded-lg bg-muted p-3 flex flex-col gap-2">
       <p>{t('In the file')}: <b>{peopleWords(p.persons, lang)}</b>, <b>{familyWords(p.families, lang)}</b> <span className="text-ink-faint">({p.format === 'gramps' ? p.version : `GEDCOM ${p.version}`})</span>
@@ -335,11 +351,13 @@ function GedcomPlan({ preview: p, mode, onMode, withFiles }: { preview: Preview;
               <p className="text-xs text-ink-soft">{t('A match is found by name, surname, sex and birth year. Doubtful ones are not touched: they are added as new.')}</p>
             </div>
           )}
-          {mode === 'replace' && <p className="text-xs text-destructive">{t('All current cards, links and texts about people are deleted. Photos stay, without tags. Accounts are unlinked from cards. You can undo right after.')}</p>}
+          {mode === 'replace' && <Notice>{t('All current cards, links and texts about people are deleted. Photos stay, without tags. Accounts are unlinked from cards. You can undo right after.')}</Notice>}
         </>
       )}
+      <ImportLoops loops={(!empty && mode === 'merge' ? p.mergeLoops : p.loops) ?? []} />
       {!!p.points && <p className="text-xs text-ink-soft">{t('Map points for places')}: {p.points}. {t('Places without a point in the archive will get them; points already set are not changed.')}</p>}
-      {p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')).length > 0 && <p className="text-xs text-rust"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('Will not be imported')}: {p.unread.filter((u) => !(withFiles && u.tag === 'OBJE')).map((u) => `${TAG_WORDS[u.tag] ? t(TAG_WORDS[u.tag]) : u.tag} (${u.count})`).join(', ')}</p>}
+      {kept.length > 0 && <p className="text-xs text-ink-soft" data-testid="import-kept">{t('Kept for editors as a story “From the file” on each person')}: {named(kept)}</p>}
+      {left.length > 0 && <p className="text-xs text-rust" data-testid="import-unread"><TriangleAlert size={12} className="me-1 inline -mt-0.5" aria-hidden /> {t('Will not be imported')}: {named(left)}</p>}
     </div>
   )
 }

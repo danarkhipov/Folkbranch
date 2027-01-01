@@ -1,16 +1,19 @@
 'use client'
-import { memo, useEffect, useState, type RefObject } from 'react'
+import { isLiving } from '@/lib/life'
+import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import { Plus } from 'lucide-react'
 import { ActionButton } from './ui/action-button'
-import { junction, type Wave } from '@/lib/graph/lineage-flow'
+import { type Wave } from '@/lib/graph/lineage-flow'
 import { CARD_W, type EdgePos, type Layout } from '@/lib/graph/layout'
 import type { TiePos } from '@/lib/graph/ties'
 import { tieDirectionWords } from '@/lib/genogram-ties'
 import { tieWords } from './tie-controls'
 import type { QuickType } from '@/lib/client'
-import { CIVIL_DASH, endMarks, LINE_DASH } from '@/lib/legend-symbols'
+import { CIVIL_DASH, LINE_DASH } from '@/lib/legend-symbols'
 import { scaleDash, type FaceKind, type ResolvedChartStyle } from '@/lib/graph/edge-paths'
 import { ChartPortrait, Portrait } from './portrait'
+import { SoftLines } from './chart-views/soft-lines'
+import type { SoftLine } from '@/lib/graph/crossed-plates'
 import { colorOf, markerYears, MARKS_ON_CARD, type MarkerKind } from '@/lib/genogram'
 import { MarkerIcon } from './genogram-icons'
 import type { Sample } from '@/lib/marker-hover'
@@ -18,7 +21,7 @@ import { markerWords } from './use-marker-kinds'
 import { cn } from '@/lib/utils'
 import { translate } from '@/lib/i18n'
 import type { DateStyle } from '@/lib/dates-format'
-import { lifeParts, yearLabel, personName, unionEnd, type Lang, type Person } from '@/lib/types'
+import { lifeParts, yearLabel, personName, type Lang, type Person } from '@/lib/types'
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 
@@ -60,7 +63,7 @@ type Acts = RefObject<ChartActions>
 /** How a badge's list was opened (components/marker-list.tsx): by the mouse, the keyboard's focus, or a tap or Enter that keeps it. */
 export type MarkerListMode = 'hover' | 'focus' | 'pinned'
 
-export const Lines = memo(function Lines({ families, unions, active, hotPairs, lightMode, selIds, hoverIds, wave, chart }: { families: [string, EdgePos[]][]; unions: UnionItem[]; active: Set<string> | null; hotPairs: Set<string>; lightMode: LightMode; selIds: Set<string>; hoverIds: string[]; wave: Wave | null; /** The line style: dashes stretch with a thicker line; at the default width the stylesheet's dashes stand. */ chart?: ResolvedChartStyle }) {
+export const Lines = memo(function Lines({ compact, families, unions, active, hotPairs, lightMode, selIds, hoverIds, wave, chart }: { compact?: boolean; families: [string, EdgePos[]][]; unions: UnionItem[]; active: Set<string> | null; hotPairs: Set<string>; lightMode: LightMode; selIds: Set<string>; hoverIds: string[]; wave: Wave | null; /** The line style: dashes stretch with a thicker line; at the default width the stylesheet's dashes stand. */ chart?: ResolvedChartStyle }) {
   const dash = (d: readonly number[] | undefined) => (chart && chart.k !== 1 && d ? { strokeDasharray: scaleDash(d, chart)!.join(' ') } : undefined)
   /** A line is lit when both ends are in the highlighted set; a path is lit pair by pair. */
   const hotEdge = (e: EdgePos) =>
@@ -82,25 +85,41 @@ export const Lines = memo(function Lines({ families, unions, active, hotPairs, l
     <path key={w.source + ':' + id + ':' + i} d={s.path} pathLength={1} className={cn('flow', kind, s.reverse && 'rev', w === outgoing && 'leaving')}
       style={{ '--wd': s.delay + 'ms', animationDuration: s.duration + 'ms' } as React.CSSProperties} />
   )) ?? [])
+  const lineClass = (e: EdgePos) => cn('line', e.style !== 'solid' && e.style, !wave && hotEdge(e) && 'hot', selIds.has(e.id) && 'selected', hoverIds.includes(e.id) && 'hover')
+  const unionDash = (u: UnionItem) => u.union.certainty === 'assumed' ? LINE_DASH.assumed : u.union.kind === 'civil' ? CIVIL_DASH : undefined
+  const unionClass = (u: UnionItem) => {
+    const hot = hotPairs.has(pairKey(u.union.aId, u.union.bId)) || (!!active && active.has(u.union.aId) && active.has(u.union.bId))
+    return cn('union', chart?.doubleOffset && 'double', u.union.kind === 'civil' && 'civil', u.union.certainty === 'assumed' && 'assumed', !wave && hot && 'hot', selIds.has(u.id) && 'selected', hoverIds.includes(u.id) && 'hover')
+  }
+  // Below a pixel at crossings, paint matching strokes together. Each subpath
+  // keeps its own geometry and dash origin. Hit testing remains per relationship.
+  if (compact && !wave && !outgoing) {
+    const strokes = new Map<string, { parts: string[]; pattern?: readonly number[] }>()
+    const add = (key: string, d: string, pattern?: readonly number[]) => {
+      const stroke = strokes.get(key)
+      if (stroke) stroke.parts.push(d)
+      else strokes.set(key, { parts: [d], pattern })
+    }
+    for (const [, edges] of families) for (const e of edges) add(lineClass(e), e.path, LINE_DASH[e.style])
+    for (const u of unions) add(unionClass(u), u.path, unionDash(u))
+    return Array.from(strokes, ([key, { parts, pattern }]) => <path key={key} d={parts.join('')} style={dash(pattern)} className={key} />)
+  }
   return (
     <>
       {/* Each family is drawn over a paper-coloured halo, so crossings read as one line passing over another. */}
       {families.map(([key, edges]) => (
         <g key={key}>
           <path d={edges.map((e) => e.path).join('')} className="line-halo" />
-          {edges.map((e) => <path key={e.id} d={e.path} style={dash(LINE_DASH[e.style])} className={cn('line', e.style !== 'solid' && e.style, !wave && hotEdge(e) && 'hot', selIds.has(e.id) && 'selected', hoverIds.includes(e.id) && 'hover')} />)}
+          {edges.map((e) => <path key={e.id} d={e.path} style={dash(LINE_DASH[e.style])} className={lineClass(e)} />)}
           {edges.flatMap(e => flow(e.id, 'line-flow'))}
         </g>
       ))}
-      {unions.map((u) => {
-        const hot = hotPairs.has(pairKey(u.union.aId, u.union.bId)) || (!!active && active.has(u.union.aId) && active.has(u.union.bId))
-        return (
-          <g key={u.id}>
-            <path d={u.path} style={dash(u.union.certainty === 'assumed' ? LINE_DASH.assumed : u.union.kind === 'civil' ? CIVIL_DASH : undefined)} className={cn('union', chart?.doubleOffset && 'double', u.union.kind === 'civil' && 'civil', u.union.certainty === 'assumed' && 'assumed', !wave && hot && 'hot', selIds.has(u.id) && 'selected', hoverIds.includes(u.id) && 'hover')} />
-            {flow(u.id, 'union-flow')}
-          </g>
-        )
-      })}
+      {unions.map((u) => (
+        <g key={u.id}>
+          <path d={u.path} style={dash(unionDash(u))} className={unionClass(u)} />
+          {flow(u.id, 'union-flow')}
+        </g>
+      ))}
     </>
   )
 })
@@ -137,21 +156,20 @@ export function tieTitle({ tie, kind, stub }: TiePos, people: ReadonlyMap<string
 }
 
 // Short labels belong to the chart only. Other views keep the archive's date style.
-const dateLabels: Record<Lang, [string, string, string]> = {
-  ru: ['р.', 'ум.', 'ок.'], en: ['b.', 'd.', 'c.'], es: ['n.', 'f.', 'ca.'],
-  ca: ['n.', 'm.', 'ca.'], 'pt-BR': ['n.', 'f.', 'c.'], fr: ['°', '†', 'v.'],
-  de: ['geb.', 'gest.', 'ca.'], it: ['n.', 'm.', 'ca.'], uk: ['нар.', 'пом.', 'бл.'],
-  pl: ['ur.', 'zm.', 'ok.'], xx: ['b.', 'd.', 'c.'],
+const dateLabels: Record<Lang, [string, string]> = {
+  ru: ['р.', 'ум.'], en: ['b.', 'd.'], es: ['n.', 'f.'],
+  ca: ['n.', 'm.'], 'pt-BR': ['n.', 'f.'], fr: ['°', '†'],
+  de: ['geb.', 'gest.'], it: ['n.', 'm.'], uk: ['нар.', 'пом.'],
+  pl: ['ur.', 'zm.'], xx: ['b.', 'd.'],
 }
 
 export function lifeLine(p: Person, dates: DateStyle) {
-  const [born, died, circa] = dateLabels[dates.lang]
+  const [born, died] = dateLabels[dates.lang]
   const [birth, death] = lifeParts(p, '', '', dates)
-  const label = (text: string) => text.replace(/^~/, circa + ' ')
   const pair = (a: string, b: string) => a && b ? a + '–' + b : a ? born + ' ' + a : b ? died + ' ' + b : ''
-  const year = (date: string, fallback: number | null) => label(yearLabel(date || (fallback ? String(fallback) : '')))
-  const shown = pair(year(p.birthDate, p.birthYear), p.living ? '' : year(p.deathDate, p.deathYear))
-  const a = label(birth?.text ?? ''), b = label(death?.text ?? '')
+  const year = (date: string, fallback: number | null) => yearLabel(date || (fallback ? String(fallback) : ''))
+  const shown = pair(year(p.birthDate, p.birthYear), isLiving(p) ? '' : year(p.deathDate, p.deathYear))
+  const a = birth?.text ?? '', b = death?.text ?? ''
   const full = pair(a, b)
   return { shown, full, split: a && b && full.length > 15 && full !== shown ? `${born} ${a}\n${died} ${b}` : undefined }
 }
@@ -162,7 +180,7 @@ export const CARD_DOT = 0 as const, CARD_FACE = 1 as const, CARD_FULL = 2 as con
 /** The middle of the portrait, from the top of its card (.pcard .ava). */
 const FACE_Y = 34
 
-export const PersonCard = memo(function PersonCard({ p, left, top, wait, className, selected, label, mine, folded, canEdit, rootsBelow, lang, dates, acts, marks, detail = CARD_FULL, lbl = 1, mk = 1, face = 1, photo = true, faces, still = false }: { p: Person; left: number; top: number; /** Milliseconds from the start of the wave: when this card's glow starts. */ wait?: number; className: string; selected: boolean; label?: string; mine?: string; folded?: number; canEdit: boolean; rootsBelow: boolean; lang: Lang; /** How dates are written on the card. */ dates: DateStyle; acts: Acts; /** Genogram markers to draw around the portrait. */ marks?: MarkerKind[]; /** How much of the card is drawn, by the zoom. */ detail?: CardDetail; /** How large its words and its badge are, to stay readable zoomed out. */ lbl?: number; mk?: number; /** How much its face grows, seen from afar. */ face?: number; /** Off: a drawn portrait instead of the photo. */ photo?: boolean; /** The portrait of someone without a photo. */ faces?: FaceKind; /** A picture of a card (components/look-preview.tsx): its photo is its own, not the one the chart's keeper moves about. */ still?: boolean }) {
+export const PersonCard = memo(function PersonCard({ p, left, top, wait, className, selected, label, mine, folded, canEdit, rootsBelow, lang, dates, acts, marks, detail = CARD_FULL, lbl = 1, mk = 1, face = 1, photo = true, faces, behind, still = false }: { p: Person; left: number; top: number; /** Milliseconds from the start of the wave: when this card's glow starts. */ wait?: number; className: string; selected: boolean; label?: string; mine?: string; folded?: number; canEdit: boolean; rootsBelow: boolean; lang: Lang; /** How dates are written on the card. */ dates: DateStyle; acts: Acts; /** Genogram markers to draw around the portrait. */ marks?: MarkerKind[]; /** How much of the card is drawn, by the zoom. */ detail?: CardDetail; /** How large its words and its badge are, to stay readable zoomed out. */ lbl?: number; mk?: number; /** How much its face grows, seen from afar. */ face?: number; /** Off: a drawn portrait instead of the photo. */ photo?: boolean; /** The portrait of someone without a photo. */ faces?: FaceKind; /** The lines behind the name, to draw soft on its plate. */ behind?: readonly SoftLine[]; /** A picture of a card (components/look-preview.tsx): its photo is its own, not the one the chart's keeper moves about. */ still?: boolean }) {
   const t = (key: string) => translate(lang, key)
   const life = p.hidden ? null : lifeLine(p, dates)
   const overview = detail < CARD_FULL
@@ -171,12 +189,15 @@ export const PersonCard = memo(function PersonCard({ p, left, top, wait, classNa
   // The plus buttons exist only on the card in use: on every card they would be most of the page.
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
-  // Once its words have been drawn they stay, only out of sight from afar: coming back to them then draws nothing anew.
+  // Keep captions for a quick return from face scale. At dot scale release their DOM,
+  // leaving the same named keyboard target mounted throughout.
   const [worded, setWorded] = useState(!overview)
   if (!overview && !worded) setWorded(true)
+  if (detail === CARD_DOT && worded) setWorded(false)
   return (
     <div
       data-person={p.id}
+      data-dot={detail === CARD_DOT && !still ? '' : undefined}
       data-wave={wait ? '' : undefined}
       className={overview ? `${className} afar` : className}
       style={{ left, top, '--lbl': lbl, '--mk': mk, '--face': face, ...(wait !== undefined && { '--wd': wait + 'ms' }) } as React.CSSProperties}
@@ -193,9 +214,10 @@ export const PersonCard = memo(function PersonCard({ p, left, top, wait, classNa
       <div className="card-main" onPointerDown={canEdit && !p.hidden ? (e) => {
         if (e.pointerType !== 'mouse') acts.current.move(e, p.id)
       } : undefined} role="button" tabIndex={0} aria-label={p.hidden ? t('Living relative') : [personName(p), life?.full, label, mine, ...markNames].filter(Boolean).join(', ')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}>
-      <div className={cn('ava', canEdit && !p.hidden && 'link-start')} onPointerDown={canEdit && !p.hidden ? (e) => { if (e.pointerType === 'mouse') acts.current.drag(e, p.id) } : undefined}>{still ? <Portrait person={p} photo={photo} faces={faces} /> : detail > CARD_DOT && <ChartPortrait person={p} photo={photo} faces={faces} far={overview} x={left + CARD_W / 2} y={top + FACE_Y} />}</div>
-      {/* Opaque, so a line coming from below stops at the text however tall it wraps. */}
+      <div className={cn('ava', !overview && 'ava-full', canEdit && !p.hidden && 'link-start')} onPointerDown={canEdit && !p.hidden ? (e) => { if (e.pointerType === 'mouse') acts.current.drag(e, p.id) } : undefined}>{still ? <Portrait person={p} photo={photo} faces={faces} /> : detail > CARD_DOT && <ChartPortrait person={p} photo={photo} faces={faces} far={overview} x={left + CARD_W / 2} y={top + FACE_Y} />}</div>
+      {/* A plate, so a line coming from below fades at the text however tall it wraps (.cap). */}
       {worded && <div className={cn('cap', canEdit && 'movable')} onPointerDown={canEdit ? (e) => { if (e.pointerType === 'mouse') acts.current.move(e, p.id) } : undefined}>
+        {behind && <SoftLines lines={behind} />}
         <div className="nm" title={p.hidden ? undefined : personName(p) || undefined}>{p.hidden ? t('Living relative') : personName(p) || t('Untitled')}</div>
         {life?.full && <div className="yr" data-full={life.full !== life.shown ? life.full : undefined} data-split={life.split}><span>{life.shown}</span></div>}
       </div>}
@@ -205,7 +227,7 @@ export const PersonCard = memo(function PersonCard({ p, left, top, wait, classNa
       {/* Beside the card's own button, not inside it: one control never sits in another. */}
       {worded && marks && marks.length > 0 && !p.hidden && <CardMarks person={p} marks={marks} lang={lang} dates={dates} acts={acts} />}
       {folded !== undefined && <button className="folded" onClick={(e) => { e.stopPropagation(); acts.current.unfold(p.id) }}>{t('Show descendants')}: {folded}</button>}
-      {canEdit && !p.hidden && (hovered || focused || selected) && <CardTools id={p.id} rootsBelow={rootsBelow} lang={lang} acts={acts} />}
+      {canEdit && !p.hidden && (hovered || focused || selected) && <CardTools id={p.id} rootsBelow={rootsBelow} lang={lang} acts={acts} tabbable={selected} />}
     </div>
   )
 })
@@ -241,6 +263,8 @@ export const markSpoken = (lines: MarkTipLine[]) => lines.map((l) => [l.label, l
 function CardMarks({ person, marks, lang, dates, acts }: { person: Person; marks: MarkerKind[]; lang: Lang; dates: DateStyle; acts: Acts }) {
   const lines = markTip(person, marks, lang, dates)
   const show = (el: HTMLElement, mode: MarkerListMode, focusRow?: 'first' | 'last', pointerType?: string, sample?: Sample) => acts.current.openMarks(el, lines, mode, person.id, personName(person) || translate(lang, 'Untitled'), focusRow, pointerType, sample)
+  // What pressed the badge: a mouse's click opens a list that follows the mouse, a finger's or the keyboard's one that stays.
+  const pressed = useRef('')
   // The mouse is the state machine's business (lib/marker-hover.ts): it waits a moment before opening and sees to closing.
   const hover = (e: React.PointerEvent<HTMLElement>) => { if (e.pointerType !== 'touch') show(e.currentTarget, 'hover', undefined, e.pointerType, { x: e.clientX, y: e.clientY, t: e.timeStamp }) }
   return (
@@ -251,16 +275,16 @@ function CardMarks({ person, marks, lang, dates, acts }: { person: Person; marks
         data-kinds={marks.map((k) => k.id).join(' ')}
         aria-label={markSpoken(lines)}
         aria-haspopup="dialog"
-        onPointerDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => { e.stopPropagation(); pressed.current = e.pointerType }}
         onPointerEnter={hover}
         onPointerMove={hover}
         onPointerLeave={(e) => acts.current.leavePill(e.clientX, e.clientY, e.pointerType, e.timeStamp)}
         onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) show(e.currentTarget, 'focus') }}
         onBlur={(e) => acts.current.leaveMarks(e.currentTarget, e.relatedTarget as HTMLElement | null)}
-        onClick={(e) => { e.stopPropagation(); show(e.currentTarget, 'pinned') }}
+        onClick={(e) => { e.stopPropagation(); show(e.currentTarget, 'pinned', undefined, e.detail ? pressed.current : 'keyboard', { x: e.clientX, y: e.clientY, t: e.timeStamp }) }}
         onKeyDown={(e) => {
           const row = e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown' ? 'first' : e.key === 'ArrowUp' ? 'last' : null
-          if (row) { e.preventDefault(); e.stopPropagation(); show(e.currentTarget, 'pinned', row) }
+          if (row) { e.preventDefault(); e.stopPropagation(); show(e.currentTarget, 'pinned', row, 'keyboard') }
         }}
       >
         {marks.slice(0, MARKS_ON_CARD).map((k) => {
@@ -273,142 +297,15 @@ function CardMarks({ person, marks, lang, dates, acts }: { person: Person; marks
   )
 }
 
-/** The end of a line under a caption that is shorter than its estimate. Below the cards, so a click on a name still reaches the card. */
-export const HitTails = memo(function HitTails({ edges, acts }: { edges: EdgePos[]; acts: Acts }) {
-  return (
-    <>
-      {edges.filter((e) => e.tail).map((e) => (
-        <path
-          key={`t${e.id}`}
-          d={e.tail}
-          className="line-hit"
-          onMouseEnter={() => acts.current.enterLine(e.familyKey, [e.id])}
-          onMouseMove={(ev) => acts.current.tipEdge(ev, e)}
-          onMouseLeave={() => acts.current.leaveLine()}
-          onClick={(ev) => acts.current.pick(ev, 'edge', [e.id], e.barAt[0], e.barAt[1] - 14)}
-        />
-      ))}
-    </>
-  )
-})
-
-/** Wide invisible strokes make thin and dashed lines easy to hit, even in the gaps. */
-export const HitAreas = memo(function HitAreas({ layout, edges, unions, ties, groupHeads, acts, canEdit, people, lang }: { layout: Layout; edges: EdgePos[]; unions: UnionItem[]; ties: TiePos[]; groupHeads: EdgePos[]; acts: Acts; canEdit: boolean; people: ReadonlyMap<string, Person>; lang: Lang }) {
-  const inLang = translate.bind(null, lang)
-  const name = (id: string) => {
-    const p = people.get(id)
-    return p?.hidden ? translate(lang, 'Living relative') : (p && personName(p)) || translate(lang, 'Untitled')
-  }
-  const keyProps = (label: string, kind: 'edge' | 'union', id: string, x: number, y: number) => canEdit ? {
-    role: 'button', tabIndex: 0, 'aria-label': `${translate(lang, 'Relationship')}: ${label}`,
-    onKeyDown: (ev: React.KeyboardEvent<SVGPathElement>) => {
-      if (ev.key !== 'Enter' && ev.key !== ' ') return
-      ev.preventDefault()
-      if (!ev.repeat) acts.current.pick(ev, kind, [id], x, y)
-    },
-  } : undefined
-  return (
-    <>
-      {groupHeads.map((e) => {
-        const ids = () => layout.edges.filter((x) => x.group === e.group).map((x) => x.id)
-        return (
-          <path
-            key={`g${e.group}`}
-            d={e.shared}
-            className="line-hit"
-            onMouseEnter={() => acts.current.enterLine(e.familyKey, ids())}
-            onMouseMove={(ev) => acts.current.tipEdge(ev, e)}
-            onMouseLeave={() => acts.current.leaveLine()}
-            onClick={(ev) => acts.current.pick(ev, 'edge', ids(), e.groupAt[0], e.groupAt[1] - 14)}
-          />
-        )
-      })}
-      {edges.map((e) => (
-        <path
-          key={`o${e.id}`}
-          d={e.own}
-          data-edge-child={e.childId}
-          className="line-hit"
-          {...keyProps(`${e.parentIds.map(name).join(', ')} → ${name(e.childId)}`, 'edge', e.id, e.barAt[0], e.barAt[1] - 14)}
-          onMouseEnter={() => acts.current.enterLine(e.familyKey, [e.id])}
-          onMouseMove={(ev) => acts.current.tipEdge(ev, e)}
-          onMouseLeave={() => acts.current.leaveLine()}
-          onClick={(ev) => acts.current.pick(ev, 'edge', [e.id], e.barAt[0], e.barAt[1] - 14)}
-        />
-      ))}
-      {unions.map((u) => (
-        <path
-          key={u.id}
-          d={u.path}
-          data-union-hit={u.id}
-          {...keyProps(`${name(u.union.aId)} — ${name(u.union.bId)}`, 'union', u.id, u.x, u.y - 14)}
-          onClick={(ev) => acts.current.pick(ev, 'union', [u.id], u.x, u.y - 14)}
-          onMouseEnter={() => acts.current.enterLine(null, [u.id])}
-          className="line-hit"
-          onMouseMove={(ev) => acts.current.tipUnion(ev, u)}
-          onMouseLeave={() => acts.current.leaveLine()}
-        />
-      ))}
-      {ties.map((pos) => {
-        const { stub, mid, id, d } = pos
-        const activate = (ev: React.MouseEvent<SVGPathElement> | React.KeyboardEvent<SVGPathElement>) => {
-          ev.stopPropagation()
-          if (stub) acts.current.openTieStub(stub.missing)
-          else if (canEdit) acts.current.pick(ev, 'tie', [id], mid.x, mid.y - 14)
-          else acts.current.tipTie(ev, pos, true)
-        }
-        return (
-          <g key={id} onMouseEnter={() => acts.current.enterTie(pos)} onMouseMove={(ev) => acts.current.tipTie(ev, pos)} onMouseLeave={() => acts.current.leaveTie()}>
-            <path d={d} className="line-hit tie-hit" data-tie-hit={id} role="button" tabIndex={0}
-              aria-label={tieTitle(pos, people, inLang)}
-              onFocus={() => acts.current.enterTie(pos)} onBlur={() => acts.current.leaveTie()}
-              onClick={activate} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (!ev.repeat) activate(ev) } }} />
-            {stub && <circle cx={stub.at.x} cy={stub.at.y} r={14} className="tie-chip-hit" onClick={(ev) => { ev.stopPropagation(); acts.current.openTieStub(stub.missing) }} />}
-          </g>
-        )
-      })}
-    </>
-  )
-})
-
-
-/** Above the add-child dots: their larger touch targets must not intercept a tap on an end mark. */
-export const UnionEndMarks = memo(function UnionEndMarks({ unions, canEdit, acts, scale = 1 }: { unions: UnionItem[]; canEdit: boolean; acts: Acts; /** The slashes grow with a thicker line. */ scale?: number }) {
-  return unions.map((u) => {
-    const end = unionEnd(u.union)
-    if (end !== 'divorced' && end !== 'separated') return null
-    const d = endMarks(...u.endAt, end === 'separated' ? 1 : 2, scale)
-    return (
-      <g key={u.id} aria-hidden="true">
-        <path d={d} className="union-end" data-union-end={u.union.id} data-end={end} />
-        {canEdit && <path d={d} className="line-hit" style={{ strokeWidth: 6, strokeLinecap: 'round' }}
-          onMouseEnter={() => acts.current.enterLine(null, [u.id])}
-          onMouseMove={(ev) => acts.current.tipUnion(ev, u)}
-          onMouseLeave={() => acts.current.leaveLine()}
-          onClick={(ev) => acts.current.pick(ev, 'union', [u.id], u.x, u.y - 14)} />}
-      </g>
-    )
-  })
-})
-
-export const FamilyDots = memo(function FamilyDots({ wave, unions, active, canEdit, acts, drop, dotR = 5 }: { wave?: Wave | null; unions: UnionItem[]; active: Set<string> | null; canEdit: boolean; acts: Acts; drop: string | null; /** The dot's radius, from the line width (lib/graph/edge-paths.ts). */ dotR?: number }) {
-  return unions.map((u) => {
-    const hot = !!active && active.has(u.union.aId) && active.has(u.union.bId)
-    return (
-      <g key={u.id} data-union={u.union.id} className={cn('dot-group link-start', canEdit && 'can-add', drop === u.union.id && 'drop-target')} onPointerDown={(e) => acts.current.startDot(e, u)} onClick={canEdit ? (e) => { e.stopPropagation(); acts.current.addChild(u) } : undefined} onMouseEnter={(ev) => acts.current.tipDot(ev)} onMouseLeave={() => acts.current.hideTip()}>
-        <circle cx={u.x} cy={u.y} r={13} className="dot-hit" />
-        {u.hasChildren && dotR > 0 && <circle cx={u.x} cy={u.y} r={+dotR.toFixed(2)} style={{ '--wd': (wave?.arrival.get(junction(u.id)) ?? 0) + 'ms' } as React.CSSProperties} className={cn('dot', u.union.kind === 'civil' && 'open', hot && 'hot')} />}
-        {canEdit && <path d={`M${u.x - 4} ${u.y}H${u.x + 4}M${u.x} ${u.y - 4}V${u.y + 4}`} className="dot-plus" />}
-      </g>
-    )
-  })
-})
-
 /** A plus on every side, placed where the relative will stand. A click on the portrait opens the editor. */
-function CardTools({ id, rootsBelow, lang, acts }: { id: string; rootsBelow: boolean; lang: Lang; acts: Acts }) {
+/**
+ * The "+" buttons of a card. Only the chosen person's are Tab stops: on every focused card they made the chart five stops a
+ * person, with no end to it. From another card a relative is added through the card (Enter, then Family).
+ */
+function CardTools({ id, rootsBelow, lang, acts, tabbable }: { id: string; rootsBelow: boolean; lang: Lang; acts: Acts; tabbable: boolean }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation()
   const add = (type: QuickType, label: string, side: string, key = side) => (
-    <ActionButton action="add" variant="bare" withIcon={false} key={key} className={`tool add ${side}`} title={`${translate(lang, label)}. ${translate(lang, 'Drag to a person to link')}`} aria-label={translate(lang, label)} data-warm="add" onPointerDown={(e) => acts.current.drag(e, id)} onClick={() => acts.current.add(type, id)}><Plus strokeWidth={2.5} /></ActionButton>
+    <ActionButton action="add" variant="bare" withIcon={false} key={key} tabIndex={tabbable ? undefined : -1} className={`tool add ${side}`} title={`${translate(lang, label)}. ${translate(lang, 'Drag to a person to link')}`} aria-label={translate(lang, label)} data-warm="add" onPointerDown={(e) => acts.current.drag(e, id)} onClick={() => acts.current.add(type, id)}><Plus strokeWidth={2.5} /></ActionButton>
   )
   return (
     <div className="tools" onClick={stop} onPointerDown={stop} onMouseDown={stop} onDoubleClick={stop} onKeyDown={stop}>

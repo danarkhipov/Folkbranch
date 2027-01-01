@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { checkFamily, span, summarize, type Problem, type Severity } from '../lib/demo-family-check'
-import { TEXTS } from '../lib/demo-text'
+import { checkFamily, summarize } from './support/demo-family-check'
+import { span, type Problem, type Severity } from './support/demo-family-check/model'
+import { TEXTS } from '../lib/demo-data/demo-text'
 import { mentionLabel } from '../lib/demo'
-import type { DemoFamilyData, FactKind, FactRow, Lang, PersonNames, PersonRow, PhotoRow, PlaceRow, UnionRow } from '../lib/demo-family-types'
+import type { DemoFamilyData, FactKind, FactRow, Lang, PersonNames, PersonRow, PhotoRow, PlaceRow, UnionRow } from '../lib/demo-data/demo-family-types'
 
 // A tiny family, valid in both languages: every rule's good case is this family unchanged.
 const place = (key: string, kind: PlaceRow['kind'], parent: string, ru: string, en: string): PlaceRow => ({
@@ -399,9 +400,9 @@ describe('twins and the exemptions for adopted children', () => {
   })
 })
 
-// lib/demo-family.ts is written by a later wave; until it exists this test is skipped. Once it exists, the real family must have no errors, and its warnings are printed.
-const realFamily = resolve(process.env.DEMO_FAMILY_FILE ?? 'lib/demo-family.ts')
-it.skipIf(!existsSync(realFamily))('the demo family in lib/demo-family.ts has no errors', async () => {
+// lib/demo-data/demo-family.ts is written by a later wave; until it exists this test is skipped. Once it exists, the real family must have no errors, and its warnings are printed.
+const realFamily = resolve(process.env.DEMO_FAMILY_FILE ?? 'lib/demo-data/demo-family.ts')
+it.skipIf(!existsSync(realFamily))('the demo family in lib/demo-data/demo-family.ts has no errors', async () => {
   const mod = (await import(/* @vite-ignore */ realFamily)) as { DEMO_FAMILY: DemoFamilyData }
   const problems = checkFamily(mod.DEMO_FAMILY)
   const warnings = problems.filter((x) => x.severity === 'warn')

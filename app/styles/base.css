@@ -1,0 +1,182 @@
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* The chat docked at the left takes --dock-w of the window; the app lives in the rest (--app-w). */
+  --dock-w: 0px;
+  --app-w: calc(100vw - var(--dock-w));
+  /* What is seen of the window's height: measured for the app (components/use-app-viewport.ts). Heights inside the app
+     are taken from it, never from vh or dvh, which may measure more than the screen shows. */
+  --app-h: 100vh;
+  --paper: #f7f3ea;
+  --paper-dot: #d9d2c2;
+  --ink: #2a2620;
+  --ink-soft: #6f685b;
+  --ink-faint: #6b6455;
+  --male: #5c7a82;
+  --female: #b4694f;
+  --neutral: #8a8272;
+  --line: #948b7a;
+  --accent: #a4502e;
+
+  --radius: 0.625rem;
+  --background: #fffdf8;
+  --foreground: var(--ink);
+  --card: #fffdf8;
+  --card-foreground: var(--ink);
+  --popover: #fffdf8;
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #fffdf8;
+  --secondary: #efe9dc;
+  --secondary-foreground: var(--ink);
+  --muted: #f1ecdf;
+  --muted-foreground: var(--ink-soft);
+  --accent-ui: #efe9dc;
+  --destructive: #a4302e;
+  --border: #e6dfd0;
+  /* A page's text column: about 70 characters, however wide the card around it. */
+  --reading-width: 44rem;
+  /* A page of a biography with the margin its handles stand in: the text itself is some 47rem wide. */
+  --page-width: 52rem;
+  --input: #8f8877;
+  --ring: #7a7263;
+
+  /* ── UI kit tokens (docs/UI-KIT.md; lib/ui-tokens.ts mirrors the numbers): one scale each, defined once ── */
+  /* Radius: chip, control, surface, panel; full is for pills and dots. */
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 999px;
+  /* Control heights: xs for dense rows, sm for compact forms, md is the default, lg for a thumb or a main action. */
+  --h-xs: 28px; --h-sm: 32px; --h-md: 36px; --h-lg: 44px; --h-touch: 44px;
+  /* Icons: one size per job; the stroke is always 2. */
+  --icon-sm: 14px; --icon-md: 16px; --icon-lg: 20px; --icon-xl: 24px;
+  /* Shadows: a floating list, a sheet (dialog, panel). */
+  --sh-pop: 0 1px 2px rgb(60 45 20 / .06), 0 8px 24px rgb(60 45 20 / .08);
+  --sh-sheet: 0 2px 6px rgb(60 45 20 / .07), 0 24px 60px rgb(60 45 20 / .16);
+  /* Layers, lowest first. */
+  --z-canvas: 0; --z-bar: 10; --z-panel: 20; --z-dialog: 40; --z-pop: 50; --z-toast: 60; --z-hint: 70;
+  /* Focus: one ring for every control that is not a text field. */
+  --menu-row: 36px;
+  --focus-w: 1px; --focus-offset: 1px; --focus-color: var(--ink-soft);
+}
+
+/* A finger needs 44 px: every kit control that is shorter grows, written here once instead of in each component. */
+@media (pointer: coarse) {
+  :root { --h-xs: var(--h-touch); --h-sm: var(--h-touch); --h-md: var(--h-touch); }
+}
+
+/* A phone, upright or on its side (components/hooks/use-phone.ts asks the same). */
+@custom-variant phone {
+  @media (max-width: 640px), (max-height: 500px) { @slot; }
+}
+
+@theme inline {
+  /* One scale for the whole interface: caption, text, subheading, panel title, screen title. */
+  --text-xs: 14px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 15px;
+  --text-sm--line-height: 1.45;
+  --text-base: 16px;
+  --text-base--line-height: 1.4;
+  --text-lg: 18px;
+  --text-lg--line-height: 1.3;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 1.25;
+  --font-sans: "Golos Text Variable", ui-sans-serif, sans-serif;
+  --font-serif: "Literata Variable", ui-serif, Georgia, serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-ui);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-rust: var(--accent);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  /* The kit's radius scale (rounded-chip, rounded-control, rounded-surface, rounded-panel). */
+  --radius-chip: var(--r-sm);
+  --radius-control: var(--r-md);
+  --radius-surface: var(--r-lg);
+  --radius-panel: var(--r-xl);
+  --shadow-pop: var(--sh-pop);
+  --shadow-sheet: var(--sh-sheet);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body { height: 100%; }
+  body { @apply bg-paper text-ink font-sans antialiased; font-size: 15px; line-height: 1.45; }
+}
+
+@supports (height: 100svh) { :root { --app-h: 100svh; } }
+
+/* The app is the screen: the page does not scroll or bounce, and the body, as tall as what is seen, holds everything
+   fixed over it (dialogs, popovers, notices), so nothing is laid under the edge of the screen. Panels scroll inside. */
+html[data-app] { height: var(--app-h); overflow: hidden; overscroll-behavior-x: none; background: var(--paper); }
+html[data-app] body { position: relative; height: var(--app-h); overflow: hidden; overscroll-behavior-x: none; contain: layout; }
+/* Up and down the bounce and pull-to-refresh are a finger's: with a mouse and keyboard alone it stays off this rule, as
+   Chrome on a Mac takes a vertical `none` here for the End or Home key being used up, and the caret does not move. */
+@media (any-pointer: coarse) { html[data-app], html[data-app] body { overscroll-behavior-y: none; } }
+/* The print window keeps its own file's measures; here it is held to what is seen. */
+[data-slot=dialog-content]:has([data-print=preview]) { max-height: calc(var(--app-h) - 1rem); }
+/* The app stands above the on-screen keyboard (use-app-viewport.ts): what stood at the foot is under it, not above. */
+html[data-keyboard] :is(.bottom-row, .view-bar, .view-tools, .map-bar, .legend-panel) { visibility: hidden; }
+/* Little room over the keyboard: the search takes all of it and each person found is a name and one line, so several show. */
+html[data-keyboard=low] [data-search-list] { max-height: calc(var(--app-h) - 4.5rem); }
+html[data-keyboard=low] [data-search-match] { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html[data-keyboard=low] [data-search-match] ~ [data-search-match] { display: none; }
+
+/* Keys keep a thin outline. A pointer can leave :focus-visible on the
+   focused control when Radix restores focus or moves it into a tab. */
+:focus-visible:not([contenteditable], [cmdk-input]) { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+html[data-pointer-focus] :focus:not([data-force-focus]),
+html[data-pointer-focus] .crow:has(.crow-main:focus-visible) { outline: 0; }
+html[data-pointer-focus] :is(.card-main:focus-visible .ava, .map-face-in:focus-visible img, .map-track:focus-visible .map-handle) { box-shadow: none; }
+/* The keyboard outline sits on the existing edge. Pointer focus keeps only a soft shadow. */
+.bn-mantine input.mantine-TextInput-input { border-radius: var(--r-md); }
+:is(.kit-field:not([data-slot=input-group-control]), .bn-mantine input.mantine-TextInput-input) {
+  caret-color: var(--ink);
+  cursor: text;
+}
+html:not([data-pointer-focus]) :is(.kit-field:not([data-slot=input-group-control]), .bn-mantine input.mantine-TextInput-input):focus-visible,
+.kit-field[data-force-focus],
+html:not([data-pointer-focus]) [data-kit=date-input] input:focus-visible {
+  outline: var(--focus-w) solid var(--focus-color);
+  outline-offset: calc(-1 * var(--focus-w));
+}
+html[data-pointer-focus] :is(.kit-field:not([data-slot=input-group-control]), .bn-mantine input.mantine-TextInput-input):focus,
+html[data-pointer-focus] [data-kit=date-input] > div:first-child:has(input:focus) {
+  outline: none;
+  box-shadow: 0 1px 4px rgb(60 45 20 / .16);
+}
+@media (pointer: coarse) {
+  :is(.kit-field:not([data-slot=input-group-control]), [data-kit=date-input] input, .bn-mantine input.mantine-TextInput-input) { font-size: 16px; }
+}
+html[data-pointer-focus] .inline-input:not([data-page-title]):focus { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+:is(aside.panel, [role=tabpanel], [role=tab], [role=radio], [data-kit=menu-item]):focus-visible { outline-offset: -2px; }
+/* Test and gallery hook: the same ring on an element that is not focused (data-force-focus). */
+[data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+/* A row of a list that scrolls: the ring goes inside it, where the scrolling box cannot cut it off. */
+[data-tree-row]:focus-visible { outline-offset: -2px; }
+[contenteditable]:focus-visible { outline: none; }
+/* A frameless field is plain text until used: focus is the ring and the caret, no fill, no line. */
+.inline-input:focus-visible, .inline-input[data-force-focus] { background: transparent; box-shadow: none; text-decoration: none; }
+
+/* #app-shell[data-settled]: the rules that ask what is inside the app (:has) wait until the chart's people are all drawn. While
+   such a rule holds, each person put on the chart made the browser restyle the whole app, forty ms at a time under the loader. */

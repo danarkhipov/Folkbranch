@@ -1,4 +1,5 @@
 // What keeps the archive sound whatever a model decides. Everything here runs with a scripted model.
+import { decide } from '../lib/access/policy'
 import { z } from 'zod'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import { readUIMessageStream, type ModelMessage, type UIMessage, type UIMessageChunk } from 'ai'
@@ -66,14 +67,15 @@ describe('whose card is mine', () => {
     await expect(run('create_invite', { name: 'Х', role: 'reader', personId: f.nikolai.id }, owner)).rejects.toThrow(/живого/)
   })
   it('a link to someone who died counts as no link, and comes back on undo', () => {
-    expect(ownCard(f.living.id)).toBe(f.living.id)
-    expect(ownCard(f.nikolai.id)).toBeNull()
-    expect(ownCard(null)).toBeNull()
+    const mine = (personId: string | null) => ownCard({ role: 'editor', personId, createdAt: new Date() })
+    expect(mine(f.living.id)).toBe(f.living.id)
+    expect(mine(f.nikolai.id)).toBeNull()
+    expect(mine(null)).toBeNull()
     const updated = updatePerson(owner, f.living.id, { deathDate: '2020' })
     expect(updated.living).toBe(false)
-    expect(ownCard(f.living.id)).toBeNull()
+    expect(mine(f.living.id)).toBeNull()
     updatePerson(owner, f.living.id, { deathDate: '', living: true })
-    expect(ownCard(f.living.id)).toBe(f.living.id)
+    expect(mine(f.living.id)).toBe(f.living.id)
   })
 })
 
@@ -343,7 +345,7 @@ describe('building the chart from a description', () => {
   it('a plan is kept as given, and needs no permission', async () => {
     const out = await run('set_plan', { steps: [{ text: 'Найти Ивана' }, { text: 'Импортировать', done: true }], note: 'id ivan' })
     expect(out).toEqual({ steps: [{ text: 'Найти Ивана', done: false }, { text: 'Импортировать', done: true }], note: 'id ivan' })
-    expect(TOOLS.find((t) => t.name === 'set_plan')!.risk).toBe('ui')
+    expect(decide({ role: 'reader', assistant: true }, TOOLS.find((t) => t.name === 'set_plan')!.access)).toBe('allow')
   })
   it('it stops at the last step, and after three failed steps in a row', () => {
     const failed = { content: [{ type: 'tool-call' }, { type: 'tool-error' }] }
@@ -412,12 +414,26 @@ describe('tokens', () => {
     expect(seen).toContain('[Cut:')
     expect(seen.length).toBeLessThan(70_000)
   })
-  it('a photo from the archive reaches the model as a picture, and the chat keeps only its name', async () => {
-    const m = model(calls(['view_photo', { id: f.photo.id }]), reply('Вижу.'))
-    const r = await withAllTools(() => send([user('Что на фото?')], m))
+  it('a photo from the archive reaches the model as a picture only after the person allowed it, and the chat keeps only its name', async () => {
+    const first = model(calls(['view_photo', { id: f.photo.id }]), reply('Вижу.'))
+    // Letting ordinary edits through is no leave to send pictures.
+    const asked = await withAllTools(() => send([user('Что на фото?')], first, { trustWrites: true }))
+    const part = asked.parts.find((p) => p.type === 'tool-view_photo')
+    expect(part).toMatchObject({ state: 'approval-requested' })
+    expect(JSON.stringify(part.approval)).toContain('свадьба.jpg')
+    expect(first.doStreamCalls).toHaveLength(1)
+    Object.assign(part, { state: 'approval-responded', approval: { ...part.approval, approved: true } })
+    const changed = model(reply('Unexpected.'))
+    await expect(send([user('Что на фото?'), { ...asked.message, metadata: { recipient: 'previous provider' } }], changed)).rejects.toMatchObject({ status: 409 })
+    expect(changed.doStreamCalls).toHaveLength(0)
+    const m = model(reply('Вижу.'))
+    const r = await withAllTools(() => send([user('Что на фото?'), asked.message], m))
     expect(r.parts.find((p) => p.type === 'tool-view_photo').output).toMatchObject({ id: f.photo.id, name: 'свадьба.jpg' })
     expect(JSON.stringify(r.parts)).not.toContain('base64')
-    const result = m.doStreamCalls[1].prompt.flatMap((x) => (x.role === 'tool' ? x.content : [])).find((p) => p.type === 'tool-result')!
+    const result = m.doStreamCalls[0].prompt.flatMap((x) => (x.role === 'tool' ? x.content : [])).find((p) => p.type === 'tool-result')!
+    const later = model(reply('Understood.'))
+    await withAllTools(() => send([user('Что на фото?'), r.message, user('Спасибо')], later))
+    expect(JSON.stringify(later.doStreamCalls[0].prompt)).not.toContain('image/jpeg')
     expect(JSON.stringify(result.output)).toContain('image/jpeg')
   })
   it('tool calls from older questions are dropped, the last two stay, and no call loses its answer', () => {

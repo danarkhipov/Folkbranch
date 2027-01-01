@@ -2,8 +2,11 @@ import { assistantShown } from '../assistant-pref'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { formatDate, formatDateRange, isDateFormat, localiseDates, type DateFormat, type DateStyle } from '../dates-format'
 import { eq } from 'drizzle-orm'
+import { nanoid } from 'nanoid'
 import { getDb, schema } from '../db'
 import { translate, type Options } from '../i18n'
+import { announceChange } from '../live'
+import type { ChangeKind } from '../live-kinds'
 import { isLang, viewerLang } from '../languages'
 import type { Lang } from '../types'
 
@@ -32,8 +35,37 @@ export function getSetting(key: string): string | null {
   return getDb().select().from(schema.settings).where(eq(schema.settings.key, key)).get()?.value ?? null
 }
 
+/** Counters and bookkeeping the server writes by itself: no screen changes with them. */
+const QUIET = /^(stats\.(?!choice$)|agentTokens:|aiUsage:|syncEpoch$|ownerEmailApplied$|assistantUnasked$)/
+/** Settings that show on screens of another kind than the settings. */
+const KIND_OF: Record<string, ChangeKind> = { chartLook: 'look', chronicleShow: 'chronicle', mapHistory: 'chronicle', mapChronicle: 'chronicle', genogramIdentity: 'markers', tokenTrustBulk: 'access', accessLog: 'access', notDuplicates: 'family' }
+const announceSetting = (key: string) => { if (!QUIET.test(key)) announceChange(KIND_OF[key.split(':')[0]] ?? 'settings') }
+
 export function setSetting(key: string, value: string) {
   getDb().insert(schema.settings).values({ key, value }).onConflictDoUpdate({ target: schema.settings.key, set: { value } }).run()
+  announceSetting(key)
+}
+
+/** Set at archive creation, or on first read for archives predating sync. */
+export const EPOCH_KEY = 'syncEpoch'
+export const archiveEpoch = (): string => getSetting(EPOCH_KEY) || rotateArchiveEpoch()
+
+/** After a restore or replacement, edits queued against the old archive must stay in recovery. */
+export function rotateArchiveEpoch(): string {
+  const epoch = nanoid(12)
+  setSetting(EPOCH_KEY, epoch)
+  return epoch
+}
+
+/** Adds a row that nothing writes over: refused if it is there already (the access log, access-log.ts). */
+export function addSetting(key: string, value: string) {
+  getDb().insert(schema.settings).values({ key, value }).run()
+  announceSetting(key)
+}
+
+export function deleteSetting(key: string) {
+  getDb().delete(schema.settings).where(eq(schema.settings.key, key)).run()
+  announceSetting(key)
 }
 
 // ── How dates are shown ────────────────────────────────────────────────────────────────────────────────
@@ -54,7 +86,7 @@ export const personalDateFormat = (userId: string | null | undefined): DateForma
 /** Saves a person's own choice; null goes back to the archive's. */
 export function setPersonalDateFormat(userId: string, format: DateFormat | null) {
   if (format) setSetting(`dateFormat:${userId}`, format)
-  else getDb().delete(schema.settings).where(eq(schema.settings.key, `dateFormat:${userId}`)).run()
+  else deleteSetting(`dateFormat:${userId}`)
 }
 
 // ── The AI assistant on a person's screen ──────────────────────────────────────────────────────────────
@@ -66,7 +98,7 @@ export const assistantShownFor = (userId: string | null | undefined): boolean =>
 
 /** Saves a person's choice; switching it back on removes the row, as if they had never chosen. */
 export function setAssistantShownFor(userId: string, on: boolean) {
-  if (on) getDb().delete(schema.settings).where(eq(schema.settings.key, `assistantUi:${userId}`)).run()
+  if (on) deleteSetting(`assistantUi:${userId}`)
   else setSetting(`assistantUi:${userId}`, '0')
 }
 

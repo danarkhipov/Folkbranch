@@ -47,8 +47,8 @@ try {
   fs.appendFileSync(path.join(dir, '.env'), `\nFOLKBRANCH_RELEASES_API=${RELEASES}\nFOLKBRANCH_INSTALLER=${process.env.FG_INSTALLER ?? pathToFileURL(path.join(repo, "install.sh")).href}\nFOLKBRANCH_BUNDLE=${pathToFileURL(nextCopy).href}\n`)
   spawnSync('sh', ['-c', './folkbranch restart'], { cwd: dir, env, encoding: 'utf8' })
   await waitUp(B, 90000)
-  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=(.*)$/m)[1]
-  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Обновление', language: 'ru', demo: true, code }) })
+  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=([a-zA-Z0-9]{24})$/m)[1]
+  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Обновление', language: 'ru', demo: true, code }) })
   ok('an owner sets up the archive', setup.ok, String(setup.status))
   const cookie = setup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const api = async (m, p, body) => (await fetch(`${B}/api/v1/${p}`, { method: m, headers: { cookie, origin: B, 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json()
@@ -81,7 +81,8 @@ try {
   ok('the update log was written', fs.existsSync(path.join(dir, 'logs', 'update.log')))
   if (process.exitCode) console.log(fs.readFileSync(path.join(dir, 'logs', 'update.log'), 'utf8').slice(-1500))
   ok('the lock is gone, so the next update can run', !fs.existsSync(path.join(dir, 'update.lock')))
-  ok('the previous version was cleared away after a good start', !fs.existsSync(path.join(dir, 'app.old')))
+  // Kept until the next update, so that `./folkbranch rollback` has something to return to.
+  ok('the previous version is kept for going back, and nothing half-made is left', fs.existsSync(path.join(dir, 'app.old', '.sha256')) && fs.readFileSync(path.join(dir, 'app.old', '.sha256'), 'utf8').trim() === sum(first) && ['app.new', 'app.failed', 'app.gone'].every((d) => !fs.existsSync(path.join(dir, d))))
 
   const after = await api('GET', 'graph')
   // The archive installed over this build is only "another build": while this branch is ahead of the last release it is an

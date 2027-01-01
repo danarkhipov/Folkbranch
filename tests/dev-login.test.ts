@@ -1,7 +1,7 @@
 // Developer sign-in (/dev-login): on only for a marked test archive, on this computer, when asked for twice.
 // Every gate is flipped on its own and the route must answer a plain 404 with no cookie; with all of them met it signs in the owner.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { eq, ne } from 'drizzle-orm'
@@ -260,9 +260,10 @@ describe('where a test archive may live', () => {
     expect(refusal(into)).toBeNull()
     rmSync(into, { force: true })
   })
+  // Its own folder only: the temp folder is shared with every other run on the computer, and a run in another checkout
+  // may be in the middle of using a folder of the same prefix.
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 })
-
-afterAll(() => { for (const d of readdirSync(os.tmpdir())) if (d.startsWith('dev-login-roots-')) rmSync(path.join(os.tmpdir(), d), { recursive: true, force: true }) })
 
 describe('pnpm dev:mark', () => {
   const run = (dir: string, ...flags: string[]) => {

@@ -1,11 +1,12 @@
 'use client'
+import { focusPerson } from './focus-person'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { PersonRow } from '@/components/ui/person-row'
+import { PersonRow } from './person-row'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useT } from '@/lib/client'
 import type { SearchMatch, SearchResult } from '@/lib/search/engine'
 import { markParts } from '@/lib/search/mark'
 import { compareNames, personName, type Person } from '@/lib/types'
@@ -17,6 +18,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { qk } from '@/lib/query-keys'
 import { useEscape } from '@/components/hooks/use-escape'
 import { NoAnswer } from '@/components/ui/no-answer'
+import { Hint } from '@/components/ui/section'
 export interface SearchHit { personId: string; query: string; matches: SearchMatch[]; terms: string[] }
 
 export { Mini }
@@ -67,19 +69,19 @@ const MATCH_LABELS: Record<string, (t: (phrase: string) => string) => string> = 
 
 /** What the card shows at the top after a search: each line leads to its place. */
 export function MatchLine({ match }: { match: SearchMatch }) {
-  const { t } = useApp()
+  const t = useT()
   return <span className="min-w-0 break-anywhere">{match.tab === 'pages' && <PageIcon icon={match.pageIcon} className="mr-1 inline-block align-text-bottom" />}<span className="text-ink-faint">{MATCH_LABELS[match.label]?.(t) ?? match.label}: </span><Ranged text={match.text} ranges={match.ranges} /></span>
 }
 
 const NAME_KEYS = new Set(['givenName', 'surname'])
 
 function SearchRow({ result, person, onPick }: { result: SearchResult; person: Person; onPick: () => void }) {
-  const { t } = useApp()
+  const t = useT()
   const lines = result.matches.filter((m) => !NAME_KEYS.has(m.key)).slice(0, 3)
   return (
     <CommandItem value={person.id} onSelect={onPick} className="items-start">
       <PersonRow person={person} size={32} name={<span className="font-medium"><Marked text={personName(person) || t('Untitled')} terms={result.terms} /></span>}>
-        {lines.map((m, i) => <span key={i} data-search-match="" className="block text-xs leading-snug text-ink-soft"><MatchLine match={m} /></span>)}
+        {lines.map((m, i) => <Hint key={i} data-search-match=""><MatchLine match={m} /></Hint>)}
       </PersonRow>
     </CommandItem>
   )
@@ -91,7 +93,7 @@ const PAGE = 50
 export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (v: boolean) => void; onPick: (id: string, hit?: SearchHit) => void }) {
   const { t, byId, inView, viewInfo } = useApp()
   const opener = useRef<HTMLElement | null>(typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null)
-  const picked = useRef(false)
+  const picked = useRef<string | null>(null)
   // Searching follows the part of the family on the chart, unless the person asks for everyone.
   const [whole, setWhole] = useState(false)
   const inside = (id: string) => whole || !inView || inView.has(id)
@@ -119,17 +121,20 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
   const [active, setActive] = useState('')
   const firstId = results[0]?.personId ?? ''
   useEffect(() => setActive(firstId), [firstId])
-  const pick = (r: SearchResult) => { picked.current = true; onOpenChange(false); onPick(r.personId, { personId: r.personId, query, matches: r.matches, terms: r.terms }) }
+  const pick = (r: SearchResult) => { picked.current = r.personId; onOpenChange(false); onPick(r.personId, { personId: r.personId, query, matches: r.matches, terms: r.terms }) }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 overflow-hidden gap-0 max-w-xl sm:max-w-xl max-sm:top-3 max-sm:translate-y-0 [&>[data-slot=dialog-close]]:top-0 [&>[data-slot=dialog-close]]:right-0" onCloseAutoFocus={(e) => { if (!picked.current && opener.current?.isConnected) { e.preventDefault(); opener.current.focus() } }}>
+      <DialogContent size="xl" flush className="max-sm:top-3 max-sm:translate-y-0 [&>[data-slot=dialog-close]]:top-0 [&>[data-slot=dialog-close]]:right-0" onCloseAutoFocus={(e) => {
+        // Someone picked: the keyboard goes to them. Otherwise back to what opened the search.
+        if (picked.current) { e.preventDefault(); focusPerson(picked.current) } else if (opener.current?.isConnected) { e.preventDefault(); opener.current.focus() }
+      }}>
         <DialogTitle className="sr-only">{t('Search people')}</DialogTitle>
         <Command shouldFilter={false} value={active} onValueChange={setActive}>
           <CommandInput className="pr-14" value={typed} onValueChange={setTyped} placeholder={t('Name, date, place, job, "Ivan\'s wife"…')} aria-label={t('Search people')} />
-          {viewInfo && !whole && <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 break-anywhere">{t('Only:')} {viewInfo.label}</span><Button variant="link" onClick={() => setWhole(true)}>{t('Search the whole family')}</Button></p>}
+          {viewInfo && <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-3 py-1.5 text-xs text-ink-soft"><span className="min-w-0 break-anywhere">{whole ? t('The whole family_nominative') : <>{t('Only:')} {viewInfo.label}</>}</span><Button variant="link" onClick={() => setWhole(!whole)}>{whole ? <>{t('Only:')} {viewInfo.label}</> : t('Search the whole family')}</Button></p>}
           <CommandList data-search-list="" className="max-h-[min(460px,calc(var(--app-h)*.6),calc(var(--radix-popover-content-available-height,var(--app-h))-3rem))]">
             {!query && people.slice(0, cap).map((p) => (
-              <CommandItem key={p.id} value={p.id} onSelect={() => { picked.current = true; onOpenChange(false); onPick(p.id) }}>
+              <CommandItem key={p.id} value={p.id} onSelect={() => { picked.current = p.id; onOpenChange(false); onPick(p.id) }}>
                 <PersonRow person={p} />
               </CommandItem>
             ))}
@@ -147,7 +152,7 @@ export function SearchDialog({ open, onOpenChange, onPick }: { open: boolean; on
 }
 
 /** Everyone there is to choose from, read when the list opens. */
-function Choices({ exclude, onPick }: { exclude?: string[]; onPick: (id: string) => void }) {
+export function Choices({ exclude, onPick }: { exclude?: string[]; onPick: (id: string) => void }) {
   return <PersonList items={usePersonItems({ exclude })} onPick={onPick} />
 }
 
@@ -158,7 +163,7 @@ export function PersonPopover({ children, onPick, exclude, open, onOpenChange }:
   return (
     <Popover open={isOpen} onOpenChange={set}>
       <PopoverTrigger asChild data-picker-trigger="">{children}</PopoverTrigger>
-      <PopoverContent className="p-0 w-80 min-w-[min(var(--radix-popover-trigger-width),calc(var(--app-w)-16px))] max-w-[calc(var(--app-w)-16px)]" align="start" collisionPadding={8}>
+      <PopoverContent size="lg" className="p-0 min-w-[min(var(--radix-popover-trigger-width),calc(var(--app-w)-16px))]" align="start" collisionPadding={8}>
         <Choices exclude={exclude} onPick={(id) => { set(false); onPick(id) }} />
       </PopoverContent>
     </Popover>

@@ -10,12 +10,13 @@ data
 *.ged
 docs
 tests
-# The chart geometry scripts import these during TypeScript checking.
+# The build checks the types of scripts/ too, and these are what its files import (tests/docker-context.test.ts).
 !tests/chart-lines-fixtures.ts
 !tests/chart-lines-metrics.ts
 !tests/layout-metrics.ts
 !tests/layout-quality.ts
 !tests/fixtures/demo-old-family.ts
+!tests/support/demo-family-check
 START_PROMPT.md
 .railway
 dist*
@@ -36,3 +37,6 @@ test-results
 .DS_Store
 .local
 ui-shots
+
+# The public site and its data are not part of the app.
+landing

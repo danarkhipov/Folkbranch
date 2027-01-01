@@ -3,14 +3,15 @@
 // picker offers, and, for the owner, whether markers of sexuality and gender identity are offered at all. Editors
 // manage markers as they manage places: they are the family's data, in history and undo. The identity switch is the
 // owner's alone.
+import { may } from '@/lib/access/policy'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { SwitchRow } from '@/components/ui/switch'
-import { api, useApp } from '@/lib/client'
-import { catalogueCategory, editorsOnlyCategory, colorOf, MARKER_CATEGORIES, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
+import { api, useApp, useT } from '@/lib/client'
+import { catalogueCategory, editorsOnlyCategory, sensitiveCategory, sensitiveOwnKind, colorOf, MARKER_CATEGORIES, OWN_CATEGORY, OWN_COLOR, type MarkerColor, type MarkerKind } from '@/lib/genogram'
 import { TIE_CATEGORIES, type TieKind } from '@/lib/genogram-ties'
 import { isImageIcon } from '@/lib/marker-image'
 import { cn } from '@/lib/utils'
@@ -24,6 +25,7 @@ import { Field } from '@/components/ui/field'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
 import { qk } from '@/lib/query-keys'
+import { Hint, SettingsPage } from '@/components/ui/section'
 
 interface Draft { id: string | null; label: string; description: string; category: string; newCategory: string; color: MarkerColor; icon: string; image: string | null; sensitive: boolean; hidden: boolean }
 
@@ -67,7 +69,7 @@ export function GenogramSettings() {
 
   if (!ready) return null
   return (
-    <div className="flex min-w-0 flex-col gap-7 text-sm">
+    <SettingsPage>
       <section className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-serif text-base font-medium">{t('Your own markers')}</h3>
@@ -114,7 +116,7 @@ export function GenogramSettings() {
                     <CardRow as="div" density="sm" disabled={!canEdit} className={cn(k.optIn && !identity && 'opacity-60')}>
                     <CardRowMain as="label" align="start" lines="all" lead={<><Checkbox className="mt-1.5" disabled={!canEdit || busy} checked={!k.hidden} onChange={(e) => void toggleBuiltin(k, e.target.checked)} aria-label={`${t('Offer in the list')}: ${words.label(k)}`} /><MarkerBadge kind={k} size={26} /></>}
                       title={<>{words.label(k)}{(k.sensitive || k.sensitiveWhileLiving) && <Lock size={12} className="flex-none text-ink-soft" aria-label={k.sensitive ? t('Seen only by editors') : t('Seen only by editors while the person is alive')} />}</>}
-                      meta={<><span className="block text-xs leading-snug text-ink-soft">{words.description(k)}</span>{k.sensitiveWhileLiving && <span className="block text-xs text-ink-faint">{t('Readers see it once the person has died.')}</span>}</>} />
+                      meta={<><Hint>{words.description(k)}</Hint>{k.sensitiveWhileLiving && <span className="block text-xs text-ink-faint">{t('Readers see it once the person has died.')}</span>}</>} />
                   </CardRow>
                   </li>
                 ))}
@@ -144,7 +146,7 @@ export function GenogramSettings() {
                       <CardRow as="div" density="sm">
                         <CardRowMain as="label" align="start" lines="all" lead={<><Checkbox className="mt-1.5" disabled={busy} checked={!k.hidden} onChange={(e) => void toggleTie(k, e.target.checked)} aria-label={`${t('Offer in the list')}: ${tieWords.label(k)}`} /><TieSwatch kind={k} className="mt-2" /></>}
                           title={<><span className="break-anywhere">{tieWords.label(k)}</span>{(k.sensitive || k.sensitiveWhileLiving) && <Lock size={12} className="flex-none text-ink-soft" aria-label={k.sensitive ? t('Hidden from readers by default') : t('Seen only by editors while the person is alive')} />}</>}
-                          meta={<span className="block text-xs leading-snug text-ink-soft">{tieWords.description(k)}</span>} />
+                          meta={<Hint>{tieWords.description(k)}</Hint>} />
                       </CardRow>
                     </li>
                   ))}
@@ -155,21 +157,22 @@ export function GenogramSettings() {
         </section>
       )}
 
-      {me.role === 'owner' && (
+      {may(me, 'visibility.edit') && (
         <section className="flex flex-col gap-2">
           <h3 className="font-serif text-base font-medium">{t('Sexuality and gender identity')}</h3>
           <SwitchRow title={t('Offer the sexuality and gender markers')} description={t('Off by default. In some countries such data about a living person can put them at risk, even inside a family. Mark a living person only with their consent. These markers are never shown to readers or view links.')} checked={identity} disabled={busy} onChange={(on) => void setIdentity(on)} />
         </section>
       )}
-    </div>
+    </SettingsPage>
   )
 }
 
 /** A marker of the archive's own: its name, what it means, its category, colour and icon, and who sees it. */
 function KindForm({ draft, ownCategories, busy, onChange, onSave, onCancel }: { draft: Draft; ownCategories: string[]; busy: boolean; onChange: (fn: (d: Draft) => Draft) => void; onSave: (d: Draft) => void; onCancel: () => void }) {
-  const { t } = useApp()
+  const t = useT()
   const set = (patch: Partial<Draft>) => onChange((d) => ({ ...d, ...patch }))
   const editorsOnly = editorsOnlyCategory(draft.category)
+  const closed = sensitiveCategory(draft.category)
   const preview: MarkerKind = { id: 'preview', builtin: false, label: draft.label, description: draft.description, category: draft.category, color: draft.color, icon: draft.image ?? draft.icon, iconName: draft.icon, glyph: '•', sensitive: draft.sensitive, sensitiveWhileLiving: false, optIn: false, editorsOnly, hidden: draft.hidden, position: 0 }
   const pickCategory = (category: string) => {
     const c = catalogueCategory(category)
@@ -198,7 +201,7 @@ function KindForm({ draft, ownCategories, busy, onChange, onSave, onCancel }: { 
         )}
       </div>
       <MarkerKindFields value={draft} onChange={set} />
-      <SwitchRow title={t('Seen only by editors')} description={editorsOnly ? t('This kind is never shown to readers or view links.') : t('Readers and view links do not see it on any card.')} disabled={editorsOnly} checked={draft.sensitive || editorsOnly} onChange={(sensitive) => set({ sensitive })} />
+      <SwitchRow title={t('Seen only by editors')} description={editorsOnly ? t('This kind is never shown to readers or view links.') : closed ? t('Markers in this category are hidden from readers unless an editor opens one on a card.') : t('Readers and view links do not see it on any card.')} disabled={closed} checked={sensitiveOwnKind(draft)} onChange={(sensitive) => set({ sensitive })} />
       <SwitchRow title={t('Offer in the list')} description={t('Off: it is not offered when adding markers; cards that have it keep it.')} checked={!draft.hidden} onChange={(on) => set({ hidden: !on })} />
       <div data-marker-actions className="sticky bottom-0 z-10 -mx-3 -mb-3 flex gap-2 rounded-b-lg border-t border-border bg-paper px-3 py-2">
         <Button type="submit" variant="secondary" className="font-medium" disabled={busy || !draft.label.trim() || (draft.category === '+' && !draft.newCategory.trim())}>{t('Save')}</Button>

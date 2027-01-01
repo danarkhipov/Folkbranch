@@ -15,8 +15,6 @@ next-env.d.ts
 .claude/
 START_PROMPT.md
 
-# Written by next dev
-/AGENTS.md
 /AGENTS.original.md
 dist/
 dist*/
@@ -43,3 +41,4 @@ ui-shots
 
 # Developer copy made by pnpm dev:local: an invented family, never shipped
 .local/
+public/third-party-notices.txt

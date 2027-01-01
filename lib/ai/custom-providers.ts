@@ -4,7 +4,7 @@
 // with, so no settings file, restored copy or edit can send it to another server.
 import { z } from 'zod'
 import { customAlphabet } from 'nanoid'
-import { type Actor, OpError, requireRole } from '../ops/core'
+import { type Actor, OpError, requireAccess } from '../ops/core'
 import { getSetting, setSetting, tell } from '../ops/settings'
 import { vaultKey, writeKey } from './keys'
 import { checkBaseUrl, keyOptional, safeFetch, type UrlProblem } from './safe-url'
@@ -51,7 +51,7 @@ export const describe = (p: CustomProvider, activeId: string | null) => ({
 })
 
 export function listCustom(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const active = getSetting('agentProvider')
   return readCustom().map((p) => describe(p, active))
 }
@@ -85,7 +85,7 @@ const addressOrThrow = (raw: string) => {
 /** Adds a provider, or changes one. The address is only changed together with the key. */
 export function saveCustom(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const parsed = fields.safeParse(raw)
   if (!parsed.success) throw new OpError(400, tell('Give a name, an address and a model'))
   const b = parsed.data
@@ -111,7 +111,7 @@ export function saveCustom(actor: Actor, raw: unknown) {
 /** Removes the provider and its key. The caller switches the assistant off if it was this one. */
 export function removeCustom(actor: Actor, id: string) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   if (!isCustomId(id) || !customById(id)) throw new OpError(404, tell('This provider is not in the list'))
   writeCustom(readCustom().filter((p) => p.id !== id))
   writeKey(id, null)
@@ -146,7 +146,7 @@ const headersFor = (key: string | null): Record<string, string> => ({ 'content-t
 /** The models the server lists, so one can be picked. A failure is not an error: the name can be typed. */
 export async function customModels(actor: Actor, raw: unknown): Promise<{ models: string[]; listed: boolean }> {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const { baseUrl, key } = target(raw)
   try {
     const res = await safeFetch(join(baseUrl, '/models'), { headers: headersFor(key), signal: AbortSignal.timeout(TIMEOUT) })
@@ -175,7 +175,7 @@ const TEXT: Record<ProbeCode, () => string> = {
 /** One small request, and what it says in plain words. The key is only ever in the request's header. */
 export async function testCustom(actor: Actor, raw: unknown): Promise<{ ok: boolean; code: ProbeCode; message: string }> {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const { baseUrl, key, model } = target(raw)
   if (!model) throw new OpError(400, tell('Give a name, an address and a model'))
   const ask = async (withTools: boolean) => {

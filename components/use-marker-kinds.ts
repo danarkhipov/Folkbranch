@@ -2,8 +2,8 @@
 // The chart only needs the catalogue and its labels. Keep the editor and icon picker out of its initial imports.
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { api, useApp } from '@/lib/client'
-import { catalogueCategory, markerKinds, OWN_CATEGORY, type MarkerKind, type MarkerKindRow } from '@/lib/genogram'
+import { api, useT } from '@/lib/client'
+import { chartMarks, type MarkerFilter, catalogueCategory, markerKinds, OWN_CATEGORY, type MarkerKind, type MarkerKindRow } from '@/lib/genogram'
 import { qk } from '@/lib/query-keys'
 
 /** The kinds this archive uses, as this person may know them, and whether the owner offers identity markers. */
@@ -23,6 +23,12 @@ export const markerWords = (t: (phrase: string) => string) => ({
   category: (id: string) => { const c = catalogueCategory(id); return c ? t(c.label) : id === OWN_CATEGORY ? t('Own markers') : id },
 })
 export function useMarkerWords() {
-  const { t } = useApp()
+  const t = useT()
   return useMemo(() => markerWords(t), [t])
+}
+
+/** All family views use the same catalogue and category exclusions. */
+export function useChartMarks(persons: Parameters<typeof chartMarks>[0], { markers, hidden }: MarkerFilter) {
+  const { byId } = useMarkerKinds()
+  return useMemo(() => chartMarks(persons, byId, { markers, hidden }), [persons, byId, markers, hidden])
 }

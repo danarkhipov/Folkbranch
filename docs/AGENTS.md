@@ -1,13 +1,15 @@
 # Connecting agents
 
+> This page is for connecting your own AI agent to **your archive**. To work on Folkbranch's code, start at [AGENTS.md](../AGENTS.md).
+
 Agents use the same operations as the app, through MCP at `/api/mcp` or REST at `/api/v1`. Authentication is a bearer token.
 
 ## The assistant inside the app
 
 A chat panel for people signed in to the app. The owner pastes a provider's key right in the panel, where it is checked and kept encrypted in the database, or sets one on the server (see `.env.example`: Anthropic, OpenRouter, OpenAI, Google, Yandex AI Studio, Cloud.ru, DeepSeek, Moonshot, or a local model), then the owner turns it on under **Settings → Assistant**. It is off by default.
 
-- What it reads in the archive is sent to the model's provider. It works as the person talking to it, with everything they can see, living relatives included. Photos in the archive are not sent.
-- It acts as the person talking to it, with their role. Ordinary edits ask first, or can be allowed for one conversation. Deleting, importing, undoing and settings always ask.
+- What it reads in the archive is sent to the model's provider. It works as the person talking to it, with everything they can see, living relatives included. A photo or a scan from the archive goes to the provider only after the person allows that picture (`view_photo`).
+- It acts as the person talking to it, with their role. Ordinary edits ask first. A person can let three of them through without asking in one conversation; the server counts them, and then it asks again. Deleting, changing many people at once, importing, undoing and settings always ask. It cannot replace the whole tree.
 - Each answer's edits can be undone with one button, and show in history as `Assistant → name`.
 
 Files attached in the chat go to the provider too, and stay out of the archive until the person allows saving them. `AGENT_PROVIDER` and `AGENT_MODEL` choose what answers.
@@ -16,11 +18,13 @@ Agents learn what the app can do from [AGENT_GUIDE.md](AGENT_GUIDE.md): over MCP
 
 ## Get a token
 
-In the app, open **Settings → Agents and MCP**, or on the server:
+In the app, open **Settings → AI → MCP server and access keys**, or on the server:
 
 ```bash
 ./folkbranch token create --name my-agent --role editor --days 30
 ```
+
+Without `--days` a token works for 90 days, wherever it is made: in the app, by the command or over REST. `--no-expiry` (**no expiry** in the app, `"expiresInDays": null` over REST) makes one that lasts until you revoke it. Tokens made before 1.13 keep the end they had.
 
 The output includes the ready command for Claude Code:
 
@@ -41,10 +45,12 @@ Clients that accept only OAuth, such as some hosted connectors, cannot connect y
 | | Reads | Writes |
 |---|---|---|
 | `--role reader` | Everything except living relatives, like a reader in the app | None; write tools are not even listed |
-| `--role editor` | Everything, including living relatives | Queued as drafts for your review |
-| `--role editor --direct` | Everything | Applied at once and recorded in history. Bulk imports are still reviewed |
+| `--role editor` | Everything, including living relatives | Queued as drafts; the owner or any editor accepts them |
+| `--role editor --direct` | Everything | Applied at once and recorded in history. Deleting, and changing many people at once, still waits for review, unless you also turn on **Deleting and bulk edits apply at once** when you make the token in the app. Imports always wait |
 
-Use one token per agent, so its name shows up in history and you can cut it off alone. `--days N` makes it end by itself. `./folkbranch token revoke ID` ends it now. Tokens are stored hashed and shown only once.
+No token makes other tokens, invitations or links, story links included. Every action and who may do it: [ACCESS.md](ACCESS.md).
+
+Use one token per agent, so its name shows up in history and you can cut it off alone. `--days N` makes it end by itself. `./folkbranch token revoke ID` ends it now, and the edits it left waiting for review are rejected. Tokens are stored hashed and shown only once.
 
 ## The chronicle on the map
 
@@ -74,7 +80,7 @@ curl -X PUT "$FB_URL/api/v1/chronicle/harbour-opens" -H "authorization: Bearer $
 ## Good to know
 
 - `get_overview` and `find_gaps` are the best first calls for an agent. Prompts `research_person`, `fill_gaps` and `import_notes` set up common jobs.
-- Every applied change can be undone, by you in the history panel or by an agent with `undo`.
+- An applied change can be undone, by you in the history panel or by an agent with `undo`, as long as what it touched has not been changed since (then undo the newer edit first).
 - An agent reads what is written in your archive, and imported text can contain anything. Give an agent that also reads the web or other untrusted material a reader token, or leave review on.
 
 Tool list, REST and formats: [AI_AND_FORMATS.md](AI_AND_FORMATS.md).

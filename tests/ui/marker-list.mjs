@@ -28,7 +28,7 @@ const placed = (page) => page.evaluate((avoid) => {
 }, AVOID)
 const br = await browser()
 
-// Click a second visible badge while the first list is pinned.
+// Open badges on opposite sides of the chart.
 {
   const { page, ctx } = await open(br, { width: 1440, height: 900 })
   await chart(page)
@@ -42,7 +42,7 @@ const br = await browser()
       return side === 'left' ? choices[0] : choices.at(-1)
     }, side)
     await page.locator(`.pcard[data-person="${target.id}"] .geno-mark`).click({ timeout: 4000 })
-    await page.locator(`.geno-list[data-mode="pinned"][data-person="${target.id}"]`).waitFor({ timeout: 3000 })
+    await page.locator(`.geno-list:not(.is-closing)[data-person="${target.id}"]`).waitFor({ timeout: 3000 })
     const gap = await page.locator(`.pcard[data-person="${target.id}"]`).evaluate(card => {
       const l = document.querySelector('.geno-list').getBoundingClientRect()
       return Math.min(...[card, ...card.querySelectorAll('.cap,.ava,.tool,.geno-mark')].map(el => {
@@ -50,7 +50,7 @@ const br = await browser()
         return Math.max(l.left - r.right, r.left - l.right)
       }))
     })
-    ok(`desktop: pinned list beside the ${side} person`, gap >= 8 && gap <= 12, String(gap))
+    ok(`desktop: clicked list beside the ${side} person`, gap >= 8 && gap <= 12, String(gap))
   }
   await ctx.close()
 }
@@ -67,13 +67,25 @@ const br = await browser()
   await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2)
   await list(page).waitFor({ timeout: 3000 })
   await sleep(350)
+  const paint = await pill.evaluate(b => {
+    const bg = getComputedStyle(b).backgroundColor
+    let opacity = 1
+    for (let el = b; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity)
+    const pixel = document.createElement('canvas').getContext('2d')
+    pixel.fillStyle = bg
+    pixel.fillRect(0, 0, 1, 1)
+    return { bg, opacity, alpha: pixel.getImageData(0, 0, 1, 1).data[3] }
+  })
+  ok('desktop: the hovered badge and its count have a solid backing', paint.opacity === 1 && paint.alpha === 255, JSON.stringify(paint))
   const lb = await list(page).boundingBox()
   ok('desktop: the list clears the whole badge', lb.x >= pb.x + pb.width + 8 || lb.x + lb.width <= pb.x - 8, JSON.stringify({ lb, pb }))
   ok('desktop: each row says the marker, its years or note, and its category', /Patriarch/.test(await list(page).innerText()) && /1882–1930/.test(await list(page).innerText()) && /Family roles/.test(await list(page).innerText()))
   await shot(page, 'marker-list-hover-desktop')
   // The way in: slow, slanting, and once just past the edge, as a hand does. The list stays.
   const end = { x: lb.x + lb.width - 12, y: lb.y + lb.height - 12 }
-  await page.mouse.move(lb.x + lb.width + 8, lb.y + lb.height / 2, { steps: 12 })
+  const edge = lb.x + lb.width
+  await page.mouse.move(edge - 12, lb.y + lb.height / 2, { steps: 12 })
+  await page.mouse.move(edge + 8, lb.y + lb.height / 2, { steps: 3 })
   await sleep(120)
   await page.mouse.move(end.x, end.y, { steps: 12 })
   await sleep(300)

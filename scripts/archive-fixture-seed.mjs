@@ -91,6 +91,12 @@ if (sqlite.prepare("select 1 from sqlite_master where name = 'stories'").get()) 
   }
 }
 
+// A conversation with the assistant, where this version keeps them in the archive (1.13.0 on), for an account of its own.
+if (sqlite.prepare("select 1 from sqlite_master where name = 'assistant_chats'").get()) {
+  sqlite.prepare("insert or ignore into user (id, name, email, email_verified, role, created_at, updated_at) values ('fixture-user', 'Fixture', 'fixture@invite.invalid', 0, 'reader', 1600000000000, 1600000000000)").run()
+  sqlite.prepare("insert into assistant_chats (user_id, id, title, messages, created_at, updated_at) values ('fixture-user', 'fixture-chat', 'Кто это? / Who is this?', ?, 1600000000000, 1600000000000)").run(JSON.stringify([{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'Кто это? / Who is this? 🧵' }] }]))
+}
+
 // Pages: a tree per person made with the version's own createPage; sibling order is then set explicitly through updatePage.
 const perPerson = SIZE === 'large' ? 30 : 4
 const MAXDEPTH = SIZE === 'large' ? 8 : 2

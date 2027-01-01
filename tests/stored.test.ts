@@ -72,7 +72,7 @@ describe('the stores built on it keep their keys and saved shape', () => {
     const chart = await import('../lib/chart-layers')
     chart.setChartLayers({ photos: false })
     expect(JSON.parse(storage.data.get('folkbranch.chart.layers.2')!)).toEqual({ ...chart.DEFAULT_CHART_LAYERS, photos: false })
-    const map = await import('../lib/map-layers')
+    const map = await import('../lib/map/map-layers')
     map.setLayers({ routes: 'all' })
     expect(JSON.parse(storage.data.get('folkbranch.map.layers')!)).toEqual({ ...map.DEFAULT_LAYERS, routes: 'all' })
     // A new page starts from what was saved: a further change keeps the earlier one.
@@ -96,18 +96,13 @@ describe('the stores built on it keep their keys and saved shape', () => {
     expect(storage.data.has('folkbranch.legend.open')).toBe(false)
   })
 
-  it('the assistant conversations', async () => {
+  it('the assistant conversations a browser holds, in the shape earlier builds wrote', async () => {
     const chats = await import('../lib/chat-store')
-    const msg = (text: string) => ({ id: text, role: 'user' as const, parts: [{ type: 'text' as const, text }] })
-    chats.saveChat('u1', 'c1', [msg('Who was Anna?')])
-    chats.saveChat('u1', 'c2', [msg('And Boris?')])
+    storage.data.set('folkbranch-chats:u1', '[{"id":"c1","title":"Who was Anna?","at":1,"messages":[]},{"id":"c2","title":"And Boris?","at":2,"messages":[]},{"damaged":true}]')
     expect(chats.loadChats('u1').map((c) => c.id)).toEqual(['c2', 'c1'])
-    chats.forgetChat('u1', 'c2')
-    expect(chats.loadChats('u1').map((c) => c.title)).toEqual(['Who was Anna?'])
     storage.data.set('folkbranch-chats:u1', '{broken')
     expect(chats.loadChats('u1')).toEqual([])
     vi.stubGlobal('localStorage', memoryStorage(true))
-    expect(() => chats.saveChat('u1', 'c3', [msg('x')])).not.toThrow()
     expect(chats.loadChats('u1')).toEqual([])
   })
 })

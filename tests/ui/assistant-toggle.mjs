@@ -83,7 +83,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 914, height: 992 }, {
     await page.goto(`${O}/?view=map`)
     await page.locator('.map-face').first().waitFor({ state: 'attached', timeout: 60000 })
     await sleep(1200)
-    ok(`${L} on the map, the empty bottom row is not drawn`, (await page.locator('.bottom-row').count()) === 0 && (await page.locator('.assistant-entry').count()) === 0)
+    ok(`${L} on the map, the view controls remain without the assistant`, await page.locator('.bottom-row .view-bar').isVisible() && (await page.locator('.assistant-entry').count()) === 0)
     await shot(page, `assistant-toggle-map-off-${L}`)
   }
 

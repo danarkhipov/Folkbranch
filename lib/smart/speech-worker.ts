@@ -7,7 +7,10 @@ interface Job { samples: Float32Array | null; language: 'russian' | 'english' | 
 
 const send = (m: unknown) => (self as unknown as Worker).postMessage(m)
 
-self.onmessage = async ({ data: job }: MessageEvent<Job>) => {
+// Dedicated workers receive trusted messages over their private port, with no window origin or source.
+self.onmessage = async (event: MessageEvent<Job>) => {
+  if (!event.isTrusted || event.origin !== '' || event.source !== null) return
+  const job = event.data
   try {
     env.allowLocalModels = false
     env.useWasmCache = false

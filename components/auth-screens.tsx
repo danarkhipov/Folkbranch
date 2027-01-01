@@ -3,7 +3,8 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import { translate } from '@/lib/i18n'
 import { useTable } from '@/lib/i18n-load'
 import { LANGS, SOURCE_LANG, langOption, setLangCookie, setPageLang } from '@/lib/languages'
-import type { Lang } from '@/lib/types'
+import type { Lang, Role } from '@/lib/types'
+import { roleHelp } from './settings/roles'
 import { MailCode, OAuthButtons, TelegramButton, authPost } from './sign-in-buttons'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import { Logo } from './logo'
@@ -14,9 +15,8 @@ import { Select } from './ui/select'
 import { Field } from '@/components/ui/field'
 import { CheckRow } from '@/components/ui/checkbox'
 import { Disclosure } from '@/components/ui/section'
-
-export const shell = 'canvas !overflow-auto !cursor-default !touch-auto grid place-items-center p-4'
-export const card = 'float w-full max-w-sm p-6 flex flex-col gap-3'
+import { Notice } from '@/components/ui/notice'
+import { card, shell } from '@/components/ui/screen-card'
 
 const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
@@ -46,16 +46,16 @@ export function SetupScreen({ needsCode, initialCode = '', initialLang, wrongAdd
         <div className="flex items-center gap-2 font-serif text-lg font-medium"><Logo size={32} /> Folkbranch</div>
         <h1 className="font-serif text-2xl font-medium">{t('Family archive')}</h1>
         <p className="text-ink-soft -mt-2 text-sm">{t('You will become the owner of this archive.')}</p>
-        {wrongAddress && <p role="alert" className="rounded-lg bg-muted px-3 py-2 text-sm text-destructive break-anywhere">{t('This is not the address in the settings, and sign-in will not work. The settings say')}: <b>{wrongAddress}</b>. {t('Open that address or change BETTER_AUTH_URL.')}</p>}
+        {wrongAddress && <Notice boxed size="sm" className="break-anywhere">{t('This is not the address in the settings, and sign-in will not work. The settings say')}: <b>{wrongAddress}</b>. {t('Open that address or change BETTER_AUTH_URL.')}</Notice>}
         <Select aria-label={t('Interface language')} value={lang} searchPlaceholder={t('Search')} emptyText={t('Nothing found.')}
           options={[SOURCE_LANG, ...LANGS.filter((l) => l !== SOURCE_LANG)].map(langOption)}
           onChange={(next) => { setLangCookie(next as Lang); startTransition(() => setLang(next as Lang)) }} />
         <Field label={t('Your name')}><Input required autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label={t('Family name')}><Input required value={familyName} onChange={(e) => setFamilyName(e.target.value)} /></Field>
         {needsCode && <Field label={t('Setup code')}><Input required value={code} onChange={(e) => setCode(e.target.value)} /></Field>}
-        {needsCode && <p className="text-xs text-ink-soft -mt-1">{t('The program shows it on first start. If you cannot find it, ask whoever installed the archive.')}</p>}
+        {needsCode && <p className="text-xs text-ink-soft -mt-1">{t('The program shows it on first start (with Docker, in the container\'s log). If you cannot find it, ask whoever installed the archive.')}</p>}
         <CheckRow className="text-ink-soft text-sm" checked={demo} onChange={(e) => setDemo(e.target.checked)} label={t('Load the demo family')} />
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         <Button size="lg" disabled={busy}>{t('Create archive')}</Button>
         <Disclosure title={t('I have a copy of an archive')}>
           <div className="mt-2"><RestoreForm t={t} code={code} warning={t('The archive will be created from this file.')} /></div>
@@ -84,17 +84,17 @@ export function LoginScreen({ lang, familyName, providers, error }: { lang: Lang
         <p className="font-medium">{t('Sign-in by invitation only')}</p>
         <p className="text-ink-soft text-sm -mt-2">{any ? t('The first time, sign in with a link from a relative. After that you can sign in like this:') : t('Ask a relative to send you a link.')}</p>
         {/* A provider that refused, or an account not linked yet, comes back here with ?error= */}
-        {error && <p role="alert" className="text-sm text-destructive">{t('Could not sign in. If this is your first time signing in this way, open the invitation link first and link this way under My account.')}</p>}
+        {error && <Notice size="sm">{t('Could not sign in. If this is your first time signing in this way, open the invitation link first and link this way under My account.')}</Notice>}
         <OAuthButtons methods={providers} t={t} />
         {providers.telegram && <TelegramButton bot={providers.telegram} onAuth={telegram} />}
-        {telegramError && <p role="alert" className="text-sm text-destructive">{telegramError}</p>}
+        {telegramError && <Notice size="sm">{telegramError}</Notice>}
         {providers.email && <Disclosure title={t('Sign in with a code by email')}><div className="pt-1"><MailCode t={t} mode="sign-in" onDone={() => { location.href = '/' }} /></div></Disclosure>}
       </div>
     </main>
   )
 }
 
-export function InviteScreen({ token, lang, familyName, name, valid, auto }: { token: string; lang: Lang; familyName: string; name: string; valid: boolean; auto?: boolean }) {
+export function InviteScreen({ token, lang, familyName, name, role, valid, auto }: { token: string; lang: Lang; familyName: string; name: string; role?: Role; valid: boolean; auto?: boolean }) {
   useHtmlLang(lang)
   useTable(lang)
   const t = (k: string) => translate(lang, k)
@@ -121,6 +121,7 @@ export function InviteScreen({ token, lang, familyName, name, valid, auto }: { t
             <p className="text-ink-soft text-base">{t('You are invited to the family archive')}</p>
             <h1 className="font-serif text-2xl font-medium -mt-2">{familyName}</h1>
             {name && <p>{t('You will sign in as')}: {name}. {t('If this is not you, ask for a new link.')}</p>}
+            {role && <p className="text-sm text-ink-soft">{roleHelp(t, role)}</p>}
             {/* A button, not an automatic sign-in: link previews in messengers must not burn the one-time link. */}
             <Button size="lg" disabled={busy} onClick={accept}>{t('Accept invitation')}</Button>
           </>
@@ -164,7 +165,7 @@ export function ShareScreen({ token, valid, needsPassword, lang }: { token: stri
               <Input type="password" autoComplete="off" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
           )}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <Notice size="sm">{error}</Notice>}
           <Button size="lg" disabled={busy}>{t('Open the archive')}</Button>
         </form>
       ) : (

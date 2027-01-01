@@ -5,7 +5,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { findIcons, knownIcon } from '../lib/icon-search'
 import { DEFAULT_PAGE_ICON, emojiToLucide, iconName, normalizeIcon, PAGE_ICON_CHOICES } from '../lib/icons'
-import { TEXTS } from '../lib/demo-text'
+import { TEXTS } from '../lib/demo-data/demo-text'
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 const DEFAULT = `lucide:${DEFAULT_PAGE_ICON}`

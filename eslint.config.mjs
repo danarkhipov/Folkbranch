@@ -7,9 +7,9 @@ const BOUNDARY = '@typescript-eslint/no-restricted-imports'
 const NO_UI_IN_LIB = { regex: '^(@/|(\\.\\./)+)(components|app)(/|$)', message: 'lib/ is below the UI: move what both need into lib/ (docs/MODULES.md).' }
 const NO_APP = { regex: '^(@/|(\\.\\./)+)app(/|$)', message: 'Components do not import from app/: move the shared code into lib/ or components/ (docs/MODULES.md).' }
 const NO_SERVER_IN_CLIENT = {
-  regex: '^(@/lib/|(\\.\\./)+lib/|\\.\\.?/)(db|sync-server)(/|$)|^(@/|(\\.\\./)+)lib/.*-server$|^(better-sqlite3|sharp|server-only|nodemailer|yauzl|yazl)$|^node:',
+  regex: '^(@/lib/|(\\.\\./)+lib/|\\.\\.?/)(db|sync-server|ops|api)(/|$)|^(@/|(\\.\\./)+)lib/.*-server$|^(better-sqlite3|sharp|server-only|nodemailer|yauzl|yazl)$|^node:',
   allowTypeImports: true,
-  message: 'Browser code does not load the database or server modules; types are fine (import type). Ask the server through the API (docs/MODULES.md).',
+  message: 'Browser code does not load the database or server modules (lib/db, ops, api, sync-server; lib/agent has parts the browser may use); types are fine (import type). Ask the server through the API (docs/MODULES.md).',
 }
 // The action registry (components/ui/actions.ts, docs/UI-KIT.md "Actions and surfaces"): the icon of an action that is in the
 // registry comes from it, so the same action draws the same icon everywhere. Feature code writes <IconButton action="undo" />,

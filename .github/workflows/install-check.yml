@@ -1,0 +1,189 @@
+name: Install check
+# The PUBLISHED version, installed the way a person installs it, on the systems the release job and the Mac check do not try:
+# Windows (Intel/AMD), Windows on ARM and an Intel Mac. Nothing is built here: every step downloads what the release holds.
+# It runs after each release has put its archives up, and every Monday (the latest release), and by hand.
+#
+# Each system: install with the command a person pastes, make the demo family, stop and start the app, and see that the
+# family is still there and that the app is the version asked for. A Mac also does `npx folkbranch@<version>`; Windows has no
+# npx path on purpose (npm/bin.mjs sends it to PowerShell).
+#
+# What this adds to the counters, each run: GitHub release assets, one download of the archive and one of its .sha256 per
+# install (Windows x64 1+1, Windows ARM 1+1, Intel Mac 2+2: one-liner and npx) = 8 asset downloads a run, indistinguishable
+# from people's. npm: one tarball download of folkbranch@<version> from the Intel Mac run. The install scripts come from
+# raw.githubusercontent.com (no counter). Node comes from nodejs.org. The app runs with FOLKBRANCH_TELEMETRY=off and
+# FOLKBRANCH_UPDATE_CHECK=off: it sends nothing to our own statistics.
+#
+# Not verified until the first release after this file reaches GitHub has run it: the Windows x64, Windows on ARM and
+# Intel Mac jobs have never run. A red windows-11-arm job is an answer too: the installer then says why and names Docker.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'A published version, such as 1.13.0 (the latest release when empty)'
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  FOLKBRANCH_TELEMETRY: 'off'
+  FOLKBRANCH_UPDATE_CHECK: 'off'
+  FOLKBRANCH_NO_OPEN: '1'
+
+concurrency:
+  group: install-check
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    # After a release run only when it succeeded and was for a version tag (a manual run of Release has a branch name there).
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    strategy:
+      fail-fast: false
+      matrix:
+        # As a list read at run time: the linter in CI does not know the label windows-11-arm yet.
+        runner: ${{ fromJSON('["windows-latest", "windows-11-arm"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - name: Which version
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_RELEASE: ${{ github.event.workflow_run.head_branch }}
+          FROM_INPUT: ${{ github.event.inputs.version }}
+        run: |
+          v="${FROM_INPUT:-${FROM_RELEASE#v}}"
+          [ -n "$v" ] || v=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1)
+          case "$v" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a version: '$v'"; exit 1 ;; esac
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Checking $v on ${{ matrix.runner }}"
+      - name: The PowerShell command a person pastes
+        shell: powershell
+        env:
+          FOLKBRANCH_DIR: ${{ runner.temp }}\folkbranch
+          FOLKBRANCH_PORT: '3100'
+        run: |
+          irm https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.ps1 | iex
+      - name: The demo family, a restart, and the data still there
+        shell: powershell
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          FOLKBRANCH_DIR: ${{ runner.temp }}\folkbranch
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $Dir = $env:FOLKBRANCH_DIR
+          $B = 'http://localhost:3100'
+          function Wait-Health {
+            for ($i = 0; $i -lt 60; $i++) {
+              try { if ((Invoke-WebRequest "$B/api/health" -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) { return } } catch {}
+              Start-Sleep -Seconds 2
+            }
+            Get-Content (Join-Path $Dir 'logs\folkbranch.log') -Tail 30 -ErrorAction SilentlyContinue
+            throw "no answer from $B"
+          }
+          function People { ((& (Join-Path $Dir 'folkbranch.cmd') doctor) | Select-String '^People: *(\d+)').Matches[0].Groups[1].Value }
+          Wait-Health
+          $Build = (Invoke-RestMethod "$B/api/version").build
+          Write-Host "The app says it is $Build"
+          if (-not $Build.StartsWith($env:VERSION)) { throw "asked for $($env:VERSION), the app is $Build" }
+          $Code = ((Get-Content (Join-Path $Dir '.env')) | Where-Object { $_ -match '^SETUP_TOKEN=' }) -replace '^SETUP_TOKEN=', ''
+          $Body = @{ name = 'Check'; familyName = 'Install check'; language = 'en'; demo = $true; code = $Code } | ConvertTo-Json
+          $R = Invoke-WebRequest "$B/api/auth/family/setup" -Method Post -ContentType 'application/json' -Headers @{ origin = $B } -Body $Body -UseBasicParsing
+          if ($R.StatusCode -ne 200) { throw "the setup answered $($R.StatusCode)" }
+          $Before = [int](People)
+          if ($Before -lt 6) { throw "the demo family has $Before people" }
+          & (Join-Path $Dir 'folkbranch.cmd') restart
+          Wait-Health
+          $After = [int](People)
+          if ($After -ne $Before) { throw "$Before people before the restart, $After after" }
+          Write-Host "$After people, and the same after a restart"
+      - name: What the app wrote, when it did not work
+        if: failure()
+        shell: powershell
+        env:
+          FOLKBRANCH_DIR: ${{ runner.temp }}\folkbranch
+        run: |
+          Get-Content (Join-Path $env:FOLKBRANCH_DIR 'logs\folkbranch.log') -Tail 60 -ErrorAction SilentlyContinue
+          Get-ChildItem $env:FOLKBRANCH_DIR -ErrorAction SilentlyContinue | Select-Object Name
+      - name: Stop it
+        if: always()
+        shell: powershell
+        env:
+          FOLKBRANCH_DIR: ${{ runner.temp }}\folkbranch
+        run: |
+          if (Test-Path (Join-Path $env:FOLKBRANCH_DIR 'folkbranch.cmd')) { & (Join-Path $env:FOLKBRANCH_DIR 'folkbranch.cmd') stop }
+
+  intel-mac:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - name: Which version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_RELEASE: ${{ github.event.workflow_run.head_branch }}
+          FROM_INPUT: ${{ github.event.inputs.version }}
+        run: |
+          v="${FROM_INPUT:-${FROM_RELEASE#v}}"
+          [ -n "$v" ] || v=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/latest" | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1)
+          case "$v" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a version: '$v'"; exit 1 ;; esac
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Checking $v on an Intel Mac"
+      - name: What each install is checked with
+        run: |
+          cat > "$RUNNER_TEMP/check.sh" <<'EOF'
+          # check_family DIR PORT VERSION: the app answers as that version; the demo family is made; a restart keeps it.
+          check_family() {
+            d=$1; p=$2; want=$3; b=http://localhost:$p
+            wait_up() { i=0; until curl -fs -m 3 "$b/api/health" >/dev/null; do i=$((i + 1)); [ "$i" -gt 60 ] && { tail -n 30 "$d/logs/folkbranch.log"; echo "no answer from $b"; return 1; }; sleep 2; done; }
+            people() { "$d/folkbranch" doctor </dev/null | sed -n 's/^People: *//p'; }
+            wait_up || return 1
+            build=$(curl -s -m 5 "$b/api/version" | sed -n 's/.*"build":"\([^"]*\)".*/\1/p')
+            echo "The app says it is $build"
+            case "$build" in "$want"*) ;; *) echo "asked for $want, the app is '$build'"; return 1 ;; esac
+            code=$(sed -n 's/^SETUP_TOKEN=//p' "$d/.env")
+            st=$(curl -s -o /dev/null -w '%{http_code}' -H "origin: $b" -H 'content-type: application/json' -d "{\"name\":\"Check\",\"familyName\":\"Install check\",\"language\":\"en\",\"demo\":true,\"code\":\"$code\"}" "$b/api/auth/family/setup")
+            [ "$st" = 200 ] || { echo "the setup answered $st"; return 1; }
+            before=$(people)
+            [ "${before:-0}" -gt 5 ] || { echo "the demo family has '$before' people"; return 1; }
+            "$d/folkbranch" restart </dev/null
+            wait_up || return 1
+            after=$(people)
+            [ "$after" = "$before" ] || { echo "$before people before the restart, $after after"; return 1; }
+            echo "$after people, and the same after a restart"
+            "$d/folkbranch" stop </dev/null
+          }
+          EOF
+      - name: The command a person pastes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          . "$RUNNER_TEMP/check.sh"
+          curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --dir "$RUNNER_TEMP/one" --port 3101
+          check_family "$RUNNER_TEMP/one" 3101 "$VERSION"
+      - name: npx
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          . "$RUNNER_TEMP/check.sh"
+          npx --yes "folkbranch@$VERSION" --dir "$RUNNER_TEMP/npx" --port 3102
+          check_family "$RUNNER_TEMP/npx" 3102 "$VERSION"
+      - name: What the app wrote, when it did not work
+        if: failure()
+        run: |
+          tail -n 60 "$RUNNER_TEMP/one/logs/folkbranch.log" "$RUNNER_TEMP/npx/logs/folkbranch.log" 2>/dev/null || true
+      - name: Stop them
+        if: always()
+        run: |
+          for d in one npx; do
+            if [ -x "$RUNNER_TEMP/$d/folkbranch" ]; then "$RUNNER_TEMP/$d/folkbranch" stop </dev/null || true; fi
+          done

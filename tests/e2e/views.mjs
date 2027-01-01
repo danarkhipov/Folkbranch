@@ -1,6 +1,6 @@
 // Views by hand, in a browser: who is shown, saving, folding, moving a card, and a second person seeing it.
 import { chromium } from 'playwright-core'
-import { IMAGE, sh, sleep, waitUp } from './lib.mjs'
+import { IMAGE, personIds, sh, sleep, waitUp } from './lib.mjs'
 
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' · ' + x : ''}`); if (!c) process.exitCode = 1 }
 const O = 'http://localhost:3442'
@@ -24,8 +24,12 @@ const open = async (token) => {
   return p
 }
 const A = await open()
+// People are found by their id: at a far zoom a card draws no caption, and captions are translated.
+const { find } = await personIds(O, cookie)
+const IVAN = find('Иван', 'Соколов'), ANNA = find('Анна', 'Соколова'), NIKOLAI = find('Николай', 'Соколов'), VARVARA = find('Варвара', 'Соколова'), ALICE = find('Алиса')
+const person = (p, id) => p.locator(`.pcard[data-person="${id}"]`)
 const cards = (p) => p.locator('.pcard').count()
-const has = (p, name) => p.locator('.pcard', { hasText: name }).count()
+const has = (p, id) => person(p, id).count()
 const menu = (p) => p.getByRole('button', { name: 'Кого показать' }).first().click()
 const closeMenu = async (p) => { await p.keyboard.press('Escape'); await sleep(150) }
 const fit = async () => { await A.keyboard.press('0'); await sleep(850) }
@@ -34,30 +38,35 @@ const total = await cards(A)
 ok('the whole family shows at the start', total > 15, String(total))
 
 await menu(A)
-ok('branch choices wait until someone is chosen', await A.getByRole('button', { name: 'Предки' }).isDisabled())
+await A.getByRole('button', { name: /^Предки / }).click()
+await A.getByPlaceholder('Поиск по имени…').waitFor()
+ok('choosing ancestors asks for a person and keeps the chart intact', await cards(A) === total)
 await closeMenu(A)
-await A.locator('.pcard .nm', { hasText: 'Иван Соколов' }).first().click(); await A.locator('.panel').waitFor(); await sleep(400)
-await menu(A); await A.getByRole('button', { name: /^Предки/ }).click(); await sleep(700); await closeMenu(A)
+await person(A, IVAN).locator('.ava').click(); await A.locator('.panel').waitFor(); await sleep(400)
+await menu(A); await A.getByRole('button', { name: /^Предки / }).click(); await sleep(700); await closeMenu(A)
 const up = await cards(A)
-ok('ancestors: fewer people, the chosen one stays', up < total && await has(A, 'Иван Соколов') > 0, `${up} of ${total}`)
-ok('someone from another branch is gone', await has(A, 'Алиса') === 0)
-ok('the bar says what is shown', await A.getByText('Предки: Иван Соколов').count() > 0)
+ok('ancestors: fewer people, the chosen one stays', up < total && await has(A, IVAN) > 0, `${up} of ${total}`)
+ok('someone from another branch is gone', await has(A, ALICE) === 0)
+ok('the bar says what is shown', await A.getByText(/^Предки: /).count() > 0)
 await menu(A); await A.getByRole('button', { name: /^Потомки/ }).click(); await sleep(700); await closeMenu(A)
-ok('descendants bring the partners along', await has(A, 'Анна Соколова') > 0 && await has(A, 'Николай') === 0, `${await cards(A)}`)
+ok('descendants bring the partners along', await has(A, ANNA) > 0 && await has(A, NIKOLAI) === 0, `${await cards(A)}`)
 await menu(A)
 await A.getByPlaceholder('Мамина ветка').fill('Ветка Ивана')
-await A.getByRole('button', { name: 'Сохранить', exact: true }).click(); await sleep(500); await closeMenu(A)
+const savedBranch = A.getByRole('button', { name: 'Ветка Ивана', exact: true })
+await A.getByRole('button', { name: 'Сохранить', exact: true }).click()
+await savedBranch.waitFor()
+await closeMenu(A)
 await A.getByRole('button', { name: 'Показать всю семью' }).click(); await sleep(700)
 await fit()
 ok('back to everyone', await cards(A) === total)
 await A.reload(); await A.locator('.pcard').first().waitFor(); await sleep(700)
-await menu(A); await A.getByRole('button', { name: 'Ветка Ивана', exact: true }).click(); await sleep(700); await closeMenu(A)
-ok('a saved view opens after reloading the page', await cards(A) < total && await has(A, 'Николай') === 0, `${await cards(A)}`)
+await menu(A); await savedBranch.click(); await sleep(700); await closeMenu(A)
+ok('a saved view opens after reloading the page', await cards(A) < total && await has(A, NIKOLAI) === 0, `${await cards(A)}`)
 await A.getByRole('button', { name: 'Показать всю семью' }).click(); await sleep(700)
 await fit()
 
 // Folding, from the card of a grandparent.
-await A.locator('.pcard', { hasText: 'Николай Соколов' }).locator('.ava').click(); await A.locator('.panel').waitFor(); await sleep(300)
+await person(A, NIKOLAI).locator('.ava').click(); await A.locator('.panel').waitFor(); await sleep(300)
 await menu(A); await A.getByRole('button', { name: /^Свернуть потомков/ }).click(); await sleep(700); await closeMenu(A)
 const folded = await cards(A)
 ok('folding hides the descendants, the card offers them back', folded < total && await A.locator('.pcard .folded').count() === 1, `${folded} of ${total}`)
@@ -67,21 +76,20 @@ ok('unfolding brings everyone back', await cards(A) === total)
 await A.locator('.panel button[aria-label="Закрыть"]:visible').first().click(); await sleep(300)
 
 // Moving a card by its caption.
-const card = A.locator('.pcard', { hasText: 'Варвара' }).first()
-const box = async (p) => p.locator('.pcard', { hasText: 'Варвара' }).first().boundingBox()
-const place = (p) => p.locator('.pcard', { hasText: 'Варвара' }).first().evaluate((e) => parseFloat(e.style.left))
+const card = person(A, VARVARA)
+const box = async (p) => person(p, VARVARA).boundingBox()
+const place = (p) => person(p, VARVARA).evaluate((e) => parseFloat(e.style.left))
 // The full tree can be zoomed out far enough to hide captions. Centre the person before dragging.
-const id = await card.getAttribute('data-person')
-await A.goto(`${O}/?p=${id}`)
+await A.goto(`${O}/?p=${VARVARA}`)
 await A.locator('.panel button[aria-label="Закрыть"]:visible').first().click()
 await sleep(650)
 // The camera can follow the card. Measure in chart coordinates at the current scale.
-const position = () => card.evaluate((e) => {
+const position = () => card.evaluate((e, id) => {
   // Moving one person may change the space needed for lines between generations.
   // Her husband must still be alongside her even when the entire row shifts.
-  const husband = document.querySelector('.nm[title="Николай Соколов"]').closest('.pcard')
+  const husband = document.querySelector('.pcard[data-person="' + id + '"]')
   return { x: parseFloat(e.style.left), dy: e.offsetTop - husband.offsetTop, scale: e.getBoundingClientRect().width / e.offsetWidth }
-})
+}, NIKOLAI)
 const b0 = await position()
 const x0 = await place(A)
 const c0 = await card.locator('.nm').boundingBox()
@@ -103,7 +111,7 @@ await sleep(800)
 ok('live: the other screen follows', Math.abs((await place(B)) - x0) < 1)
 
 // A plain click and a pan still work.
-await A.locator('.pcard .nm', { hasText: 'Варвара' }).first().click(); await sleep(400)
+await person(A, VARVARA).locator('.nm').click(); await sleep(400)
 ok('a click on the caption still opens the card', await A.locator('.panel').count() === 1)
 await A.locator('.panel button[aria-label="Закрыть"]:visible').first().click(); await sleep(300)
 const free = await A.evaluate(() => { for (let y = 120; y < 860; y += 29) for (let x = 200; x < 1300; x += 37) { const e = document.elementFromPoint(x, y); if (e?.classList.contains('canvas') || e?.classList.contains('world')) return { x, y } } return null })

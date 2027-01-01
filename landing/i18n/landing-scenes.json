@@ -1,32 +1,184 @@
 {
-  "Скрыть текст": {"en":"Hide text","es":"Ocultar texto"},
-  "Скопируйте выделенный текст": {"en":"Copy the selected text","es":"Copia el texto seleccionado"},
-  "Промпт скопирован": {"en":"Prompt copied","es":"Prompt copiado"},
-  "Приостановить карту": {"en":"Pause the map","es":"Pausar el mapa"},
-  "Начать сначала": {"en":"Start again","es":"Empezar de nuevo"},
-  "✓ Ссылка скопирована": {"en":"✓ Link copied","es":"✓ Enlace copiado"},
-  "Добавь в древо 11 человек из нашей таблицы и прикрепи их фото.": {"en":"Add 11 people from our table to the tree and attach their photos.","es":"Añade al árbol las 11 personas de nuestra tabla y adjunta sus fotos."},
-  "Спросите или попросите изменить…": {"en":"Ask or request a change…","es":"Pregunta o pide un cambio…"},
-  "Думает…": {"en":"Thinking…","es":"Pensando…"},
-  "Добавляет человека…": {"en":"Adding a person…","es":"Añadiendo una persona…"},
-  "Готовит древо…": {"en":"Preparing the tree…","es":"Preparando el árbol…"},
-  "Добавление родственников": {"en":"Adding relatives","es":"Añadir familiares"},
-  "Добавил 11 родственников и их фотографии. Теперь в древе 22 человека.": {"en":"Added 11 relatives and their photos. The tree now has 22 people.","es":"He añadido 11 familiares y sus fotos. El árbol ahora tiene 22 personas."},
-  "Свернуть ↑": {"en":"Show less ↑","es":"Mostrar menos ↑"},
-  "Показать все ": {"en":"Show all ","es":"Mostrar los "},
-  " значков ↓": {"en":" symbols ↓","es":" símbolos ↓"},
-  "Анна выросла в Вологде. В 1945 году здесь прошла её свадьба с Иваном. В этой главе дочь Анны Елена вспоминает своё детство.": {"en":"Anna grew up in Vologda. She married Ivan here in 1945. In this chapter, their daughter Elena remembers her childhood.","es":"Anna creció en Vólogda. Allí se casó con Iván en 1945. En este capítulo, su hija Elena recuerda su infancia."},
-  "Ленинград": {"en":"Leningrad","es":"Leningrado"},
-  "Москва": {"en":"Moscow","es":"Moscú"},
-  "Вологда": {"en":"Vologda","es":"Vólogda"},
-  "Кострома": {"en":"Kostroma","es":"Kostromá"},
-  "Тверь": {"en":"Tver","es":"Tver"},
-  "Н. Новгород": {"en":"Nizhny Novgorod","es":"Nizhni Nóvgorod"},
-  "Новгород": {"en":"Novgorod","es":"Nóvgorod"},
-  "Ярославль": {"en":"Yaroslavl","es":"Yaroslavl"},
-  "Череповец": {"en":"Cherepovets","es":"Cherepovéts"},
-  "Нерехта": {"en":"Nerekhta","es":"Nerejta"},
-  "нет данных": {"en":"no data","es":"sin datos"},
-  "в пути": {"en":"in transit","es":"en camino"},
-  "Семья Соколовых": {"en":"The Sokolov family","es":"La familia Sokolov"}
+  "Скрыть текст": {
+    "en": "Hide text",
+    "es": "Ocultar texto"
+  },
+  "Скопируйте выделенный текст": {
+    "en": "Copy the selected text",
+    "es": "Copia el texto seleccionado"
+  },
+  "Просьба скопирована": {
+    "en": "Request copied",
+    "es": "Petición copiada"
+  },
+  "Приостановить карту": {
+    "en": "Pause the map",
+    "es": "Pausar el mapa"
+  },
+  "Начать сначала": {
+    "en": "Start again",
+    "es": "Empezar de nuevo"
+  },
+  "✓ Ссылка скопирована": {
+    "en": "✓ Link copied",
+    "es": "✓ Enlace copiado"
+  },
+  "Добавь в древо 11 человек из нашей таблицы и прикрепи их фото.": {
+    "en": "Add 11 people from our table to the tree and attach their photos.",
+    "es": "Añade al árbol las 11 personas de nuestra tabla y adjunta sus fotos."
+  },
+  "Спросите или попросите изменить…": {
+    "en": "Ask, or ask for a change…",
+    "es": "Pregunta o pide un cambio…"
+  },
+  "Думает…": {
+    "en": "Thinking…",
+    "es": "Pensando…"
+  },
+  "Добавляет человека…": {
+    "en": "Adding a person…",
+    "es": "Añadiendo una persona…"
+  },
+  "Готовит древо…": {
+    "en": "Preparing the tree…",
+    "es": "Preparando el árbol…"
+  },
+  "Добавление родственников": {
+    "en": "Adding relatives",
+    "es": "Añadir familiares"
+  },
+  "Добавил 11 родственников и их фотографии. Теперь в древе 22 человека.": {
+    "en": "Added 11 relatives and their photos. The tree now has 22 people.",
+    "es": "He añadido 11 familiares y sus fotos. El árbol ahora tiene 22 personas."
+  },
+  "Свернуть ↑": {
+    "en": "Show less ↑",
+    "es": "Mostrar menos ↑"
+  },
+  "Показать все ": {
+    "en": "Show all ",
+    "es": "Mostrar los "
+  },
+  " значков ↓": {
+    "en": " symbols ↓",
+    "es": " símbolos ↓"
+  },
+  "Анна выросла в Вологде. В 1945 году здесь прошла её свадьба с Иваном. В этой главе дочь Анны Елена вспоминает своё детство.": {
+    "en": "Anna grew up in Vologda. She married Ivan here in 1945. In this chapter, their daughter Elena remembers her childhood.",
+    "es": "Anna creció en Vólogda. Allí se casó con Iván en 1945. En este capítulo, su hija Elena recuerda su infancia."
+  },
+  "Яков": {"en": "Yakov", "es": "Yákov"},
+  "Илья": {"en": "Ilya", "es": "Iliá"},
+  "Владимир": {"en": "Vladimir", "es": "Vladímir"},
+  "Андрей": {"en": "Andrey", "es": "Andréi"},
+  "Надежда": {"en": "Nadezhda", "es": "Nadezhda"},
+  "Вера": {"en": "Vera", "es": "Vera"},
+  "Степан": {"en": "Stepan", "es": "Stepán"},
+  "Агафья": {"en": "Agafya", "es": "Agafia"},
+  "Свадьба Ивана и Анны · Вологда": {"en": "Ivan and Anna’s wedding · Vologda", "es": "Boda de Iván y Anna · Vólogda"},
+  " и ": {"en": " and ", "es": " y "},
+  "Санкт-Петербург": {
+    "en": "Saint Petersburg",
+    "es": "San Petersburgo"
+  },
+  "Москва": {
+    "en": "Moscow",
+    "es": "Moscú"
+  },
+  "Вологда": {
+    "en": "Vologda",
+    "es": "Vólogda"
+  },
+  "Кострома": {
+    "en": "Kostroma",
+    "es": "Kostromá"
+  },
+  "Тверь": {
+    "en": "Tver",
+    "es": "Tver"
+  },
+  "Н. Новгород": {
+    "en": "Nizhny Novgorod",
+    "es": "Nizhni Nóvgorod"
+  },
+  "Новгород": {
+    "en": "Novgorod",
+    "es": "Nóvgorod"
+  },
+  "Ярославль": {
+    "en": "Yaroslavl",
+    "es": "Yaroslavl"
+  },
+  "Череповец": {
+    "en": "Cherepovets",
+    "es": "Cherepovéts"
+  },
+  "Нерехта": {
+    "en": "Nerekhta",
+    "es": "Nerejta"
+  },
+  "нет данных": {
+    "en": "no data",
+    "es": "sin datos"
+  },
+  "в пути": {
+    "en": "in transit",
+    "es": "en camino"
+  },
+  "Семья Соколовых": {
+    "en": "The Sokolov family",
+    "es": "La familia Sokolov"
+  },
+  "Промпт скопирован": {
+    "en": "Prompt copied",
+    "es": "Prompt copiado"
+  },
+  "Скопировано": {
+    "en": "Copied",
+    "es": "Copiado"
+  },
+  "Скопировать": {
+    "en": "Copy",
+    "es": "Copiar"
+  },
+  "Добавь в древо 6 человек из нашей таблицы и прикрепи их фото.": {
+    "en": "Add the 6 people from our spreadsheet to the tree with their photos.",
+    "es": "Añade al árbol a las 6 personas de nuestra hoja de cálculo con sus fotos."
+  },
+  "Загружает фото": {
+    "en": "Uploading a photo",
+    "es": "Subiendo una foto"
+  },
+  "Добавляет человека": {
+    "en": "Adding a person",
+    "es": "Añadiendo una persona"
+  },
+  "Разбирает таблицу": {
+    "en": "Reading the table",
+    "es": "Leyendo la tabla"
+  },
+  "Добавил 6 родственников и их фотографии. Теперь в древе 13 человек.": {
+    "en": "I added 6 relatives and their photos. There are now 13 people in the tree.",
+    "es": "He añadido a 6 familiares y sus fotos. Ahora hay 13 personas en el árbol."
+  },
+  "рождение в ": {
+    "en": "born in ",
+    "es": "nacimiento en "
+  },
+  "год смерти — ": {
+    "en": "year of death: ",
+    "es": "año de defunción: "
+  },
+  "Скорость ": {
+    "en": "Speed ",
+    "es": "Velocidad "
+  },
+  "Разбирает таблицу · Добавляет человека · Загружает фото": {
+    "en": "Reading the table · Adding a person · Uploading a photo",
+    "es": "Leyendo la tabla · Añadiendo una persona · Subiendo una foto"
+  },
+  "«Ваня, пока ты в командировке, наша Лена уже пошла в первый класс! Вечером она усадила за стол всех кукол и стала учить их писать».": {
+    "en": "“Vanya, our Lena started school while you were away on business! That evening she sat all her dolls at the table and started teaching them to write.”",
+    "es": "«¡Vania, nuestra Lena ha empezado primero mientras estabas de viaje de trabajo! Por la tarde sentó a todas sus muñecas a la mesa y empezó a enseñarles a escribir»."
+  }
 }

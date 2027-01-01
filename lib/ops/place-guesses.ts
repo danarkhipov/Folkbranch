@@ -8,7 +8,7 @@ import { gazPlace, guessPlace, parseGazetteer, prepare, prepareInSlices, type Ca
 import { promisify } from 'node:util'
 import { findPlace, onMap, placeChain, placeMatches } from '../places'
 import { yearOf, type Graph, type Place } from '../types'
-import { type Actor, OpError, requireRole } from './core'
+import { type Actor, OpError, requireAccess } from './core'
 import { getGraph } from './people'
 import { getPlace, listPlaces, savePlace } from './places'
 import { archiveLang, say } from './settings'
@@ -87,7 +87,7 @@ function events(g: Graph): Event[] {
  * written on cards that have no record. A text two records answer to is left to the person to choose, not guessed.
  */
 export function placePointGuesses(actor: Actor): { snapshot: string | null; guesses: PointGuess[] } {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'editors.read')
   const gz = gazetteer()
   if (!gz) return { snapshot: null, guesses: [] }
   const places = listPlaces(actor)
@@ -135,7 +135,7 @@ export function placePointGuesses(actor: Actor): { snapshot: string | null; gues
  * from the page, and the place's note says where the point came from. A place written on cards with no record gets one.
  */
 export function applyPointGuess(actor: Actor, raw: unknown) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'place.edit')
   const body = (raw ?? {}) as { placeId?: unknown; text?: unknown; geonameId?: unknown }
   const gz = gazetteer()
   if (!gz) throw new OpError(503, 'the GeoNames extract is not installed')

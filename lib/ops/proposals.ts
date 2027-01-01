@@ -3,12 +3,14 @@ import { customAlphabet } from 'nanoid'
 import { getDb, schema } from '../db'
 import { type PlannedOp } from '../textformat'
 import { personName } from '../types'
-import { Actor, mutateGroup, newId, OpError, requireRole,  } from './core'
+import { type Action, decide, isAgent } from '../access/policy'
+import { type Actor, mutateGroup, newId, OpError, requireAccess, settlePages } from './core'
 import * as media from './media'
 import * as people from './people'
 import { dateStyleNow, localDates, say, tell, withDateFormat } from './settings'
 import { normaliseDates } from './dates-input'
-import { type Ctx, type Def, nameOfReal } from './op-defs'
+import { linksToCheck } from './people'
+import { type Ctx, type Def, isTemp, type Loose, nameOfReal } from './op-defs'
 import { announceChange } from '../live'
 import { OPS } from './registry'
 import { cleanText } from './clean-text'
@@ -19,7 +21,8 @@ const tmpId = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 10)
 
 const MAX_DRAFT_OPS = 5000
 
-export interface QueuedOp { op: string; args: any; tempId?: string; text: string; details?: string[] }
+/** `seenAt`: the version of the page a new text is to replace, as it stood when the draft was made; none in drafts of earlier versions. */
+export interface QueuedOp { op: string; args: any; tempId?: string; text: string; details?: string[]; seenAt?: number }
 
 export interface Proposal {
   id: string
@@ -39,6 +42,31 @@ const PEOPLE_SHOWN = 20
 
 const TABLES = { persons: schema.persons, pages: schema.pages, media: schema.media, mediaTags: schema.mediaTags, history: schema.history }
 
+/**
+ * A call as it will be carried out. An agent is held to what its tools offer (`agentInput`) whichever way it comes in, so REST and
+ * the tools take the same things. Dates arrive in the format the person writes them in and are stored in the one form; a doubtful
+ * one is asked about, not guessed.
+ */
+function readCall(actor: Actor, d: Def, raw: unknown): Loose {
+  const dated = normaliseDates(raw, dateStyleNow())
+  return cleanText(d.input.parse(isAgent(actor) && d.agentInput ? d.agentInput.parse(dated) : dated) as Loose)
+}
+
+/**
+ * The line of the table a call is: the operation's own, or the deletion it turns out to be as things stand (`takes`). The
+ * assistant asks by it before a call; `dispatch` decides by the same when it runs. A call that cannot be read is refused there.
+ */
+export function accessOfCall(actor: Actor, name: string, raw: unknown): Action {
+  const d = OPS[name]
+  try { return d.takes?.(actor, readCall(actor, d, raw))?.as ?? d.access } catch { return d.access }
+}
+
+/** An operation in words, and what it would take away besides. */
+function wordsOf(actor: Actor, d: Def, args: Loose, ctx: Ctx) {
+  const said = d.describe(args, ctx), gone = d.takes?.(actor, args)?.what ?? []
+  return { text: said.text, details: [...(said.details ?? []), ...(gone.length ? [`${tell('Delete')}: ${gone.slice(0, 10).join('; ')}${gone.length > 10 ? '; …' : ''}`] : [])].filter(Boolean) }
+}
+
 /** In words, what a call would do: shown to the person before they allow it. */
 export function describeOp(actor: Actor, name: string, raw: unknown): string {
   const d = OPS[name]
@@ -51,38 +79,39 @@ export function describeOp(actor: Actor, name: string, raw: unknown): string {
     if (name === 'undo') return getDb().select({ summary: schema.history.summary }).from(schema.history).where(eq(schema.history.id, args.historyId)).get()?.summary ?? ''
     if (d.expand) {
       const ops = d.expand(actor, args)
-      const lines = ops.slice(0, 8).map((o) => line(OPS[o.op].describe(o.args, { name: (id) => String((o.args as any)?.person?.givenName ?? nameInDraft(String(id), [])) })))
+      const lines = ops.slice(0, 8).map((o) => line(wordsOf(actor, OPS[o.op], o.args, { name: (id) => String((o.args as any)?.person?.givenName ?? nameInDraft(String(id), [])) })))
       return [`${tell('Operations')}: ${ops.length}`, ...lines, ...(ops.length > 8 ? ['…'] : [])].join('\n')
     }
-    return line(d.describe(args, ctx()))
+    return line(wordsOf(actor, d, args, ctx()))
   } catch {
     return ''
   }
 }
 
-/**
- * Characters that change how text is drawn or hide in it: bidirectional overrides (a name that reads backwards or shows
- * as another), zero-width marks and control codes. A joiner stays: some scripts need it.
- */
 /** The single entrance for writes. */
 export async function dispatch(actor: Actor, name: string, raw: unknown) {
   const d = OPS[name]
   if (!d) throw new OpError(404, 'unknown operation')
-  requireRole(actor, 'editor')
-  // Dates arrive in the format the person writes them in and are stored in the one form; a doubtful one is asked about, not guessed.
-  const parsed = cleanText(d.input.parse(normaliseDates(raw, dateStyleNow())))
-  // Imports always wait for a person; the owner can let a trusted token apply its other bulk edits at once.
-  const queue = !!actor.tokenId && !d.direct && (actor.review || (d.bulk && !(actor.trustBulk && d.trustable)))
+  const how = decide(actor, d.access)
+  // What a reader tells or suggests is checked and queued where it comes in (suggest.ts), not here.
+  if (how === 'deny' || (how === 'review' && !actor.tokenId)) throw new OpError(403, 'forbidden')
+  const parsed = readCall(actor, d, raw)
+  const refusal = d.refuse?.(actor, parsed)
+  if (refusal) throw new OpError(403, refusal)
+  if (d.settles) settlePages()
 
   if (d.expand) {
     const ops = d.expand(actor, parsed)
-    if (queue) return withPlaces(parsed, enqueue(actor, ops.map((o) => ({ ...o, args: OPS[o.op].input.parse(o.args) as PlannedOp['args'] }))))
+    if (how === 'review') return withPlaces(parsed, enqueue(actor, ops.map((o) => ({ ...o, args: OPS[o.op].input.parse(o.args) as PlannedOp['args'] }))))
     const { result, historyId, map } = applyOps(actor, ops, {}, d.summary?.(parsed) ?? say('Import and export_transfer'))
     return withPlaces(parsed, { ...result, ...readback(actor, ops, map), historyId })
   }
   // Ids a model got earlier may be temporary ones from a draft that has since been accepted.
-  const args = await (d.prepare ? d.prepare(actor, withKnownIds(actor, parsed)) : withKnownIds(actor, parsed))
-  if (queue) return withPlaces(args, enqueue(actor, [{ op: name, args: args as PlannedOp['args'] }]))
+  const known = withKnownIds(actor, parsed)
+  const args = await (d.prepare ? d.prepare(actor, known) : known)
+  // Looked at in the same breath as the write: nothing changes between the two.
+  const taking = isAgent(actor) ? d.takes?.(actor, known as Loose) : undefined
+  if (decide(actor, taking?.as ?? d.access) === 'review') return withPlaces(args, enqueue(actor, [{ op: name, args: args as PlannedOp['args'] }]))
   return withPlaces(args, d.apply(actor, args))
 }
 
@@ -102,7 +131,8 @@ function readback(actor: Actor, ops: PlannedOp[], map: Record<string, string>) {
 }
 
 function withKnownIds(actor: Actor, args: unknown) {
-  if (!actor.tokenId) return args
+  // Every accepted draft of the token is read only for a call that names a temporary id.
+  if (!actor.tokenId || !JSON.stringify(args)?.includes('tmp_')) return args
   const db = getDb()
   const rows = db.select({ idMap: schema.proposals.idMap }).from(schema.proposals).where(and(eq(schema.proposals.authorId, actor.tokenId), eq(schema.proposals.status, 'applied'))).all()
   return swapIds(args, Object.assign({}, ...rows.map((r) => JSON.parse(r.idMap))))
@@ -161,13 +191,28 @@ export function enqueue(actor: Actor, ops: (PlannedOp & { details?: string[] })[
       }
       checkRefs(d, args, known)
       // Written in ISO: the line is read later, by someone else, in their own format.
-      const said = withDateFormat('iso', () => d.describe(args, { name: (id) => nameInDraft(String(id), queued) }))
-      queued.push({ op: o.op, args, tempId, text: said.text, details: [...(said.details ?? []), ...(o.details ?? [])] })
+      const said = withDateFormat('iso', () => (isAgent(actor) ? wordsOf(actor, d, args, { name: (id) => nameInDraft(String(id), queued) }) : d.describe(args, { name: (id) => nameInDraft(String(id), queued) })))
+      queued.push({ op: o.op, args, tempId, ...(rewrites({ op: o.op, args }) ? { seenAt: pageVersion(String(args.id)) } : {}), text: said.text, details: [...(said.details ?? []), ...(o.details ?? [])] })
     }
-    announceChange()
+    announceChange('proposals')
     db.update(schema.proposals).set({ ops: JSON.stringify(queued), error: null }).where(eq(schema.proposals.id, draft.id)).run()
     return { status: 'pending_review', proposalId: draft.id, ...(temps.length === 1 ? { tempId: temps[0], id: temps[0] } : temps.length ? { tempIds: temps } : {}), message: 'Waiting for a person to accept the draft. Temporary ids work in further calls.' }
   })
+}
+
+/** Whether it puts a new name or text over a page that is there already. */
+const rewrites = (o: Pick<QueuedOp, 'op' | 'args'>) => o.op === 'update_page' && !isTemp(o.args.id) && (o.args.title !== undefined || o.args.content !== undefined)
+const pageVersion = (id: string) => getDb().select({ at: schema.pages.updatedAt }).from(schema.pages).where(eq(schema.pages.id, id)).get()?.at
+
+/**
+ * A whole text that waited for a person was written over the page as it was then. What somebody has typed since is not in it, so
+ * it is refused rather than put over that: looked at once for the draft, before its own changes of the same page.
+ */
+function assertPagesAsSeen(ops: QueuedOp[], madeAt: number) {
+  for (const o of ops.filter(rewrites)) {
+    const now = pageVersion(o.args.id)
+    if (now !== undefined && (o.seenAt === undefined ? now > madeAt : now !== o.seenAt)) throw new OpError(409, 'the page changed since this copy was read')
+  }
 }
 
 function checkRefs(d: Def, args: Record<string, unknown>, known: Set<string | undefined>) {
@@ -192,7 +237,7 @@ function nameInDraft(id: string, queued: QueuedOp[]) {
 }
 
 /** Runs operations in order as one undoable change; any failure rolls back all of them. */
-function applyOps(actor: Actor, ops: { op: string; args: any; tempId?: string }[], start: Record<string, string>, summary: string) {
+function applyOps(actor: Actor, ops: { op: string; args: any; tempId?: string }[], start: Record<string, string>, summary: string, alsoWrite?: (map: Record<string, string>) => void) {
   const map = { ...start }
   const { result, historyId } = mutateGroup(actor, summary, () => {
     for (const o of ops) {
@@ -202,14 +247,11 @@ function applyOps(actor: Actor, ops: { op: string; args: any; tempId?: string }[
         map[o.tempId] = r.id
       }
     }
+    // Written in the same transaction: the changes and the note that they were made are never found apart.
+    alsoWrite?.(map)
     return { applied: ops.length, ids: map }
-  })
+  }, linksToCheck)
   return { result, historyId, map }
-}
-
-const humanOnly = (actor: Actor) => {
-  requireRole(actor, 'editor')
-  if (actor.tokenId) throw new OpError(403, 'a token cannot review proposals')
 }
 
 /** Who a draft touches, so whoever accepts it sees the people before the changes: a new person's name, or a card's. */
@@ -246,7 +288,7 @@ const toPublic = (forPeople: boolean) => (r: typeof schema.proposals.$inferSelec
 }
 
 export function listProposals(actor: Actor): Proposal[] {
-  humanOnly(actor)
+  requireAccess(actor, 'draft.review')
   const p = schema.proposals
   return getDb().select().from(p).where(eq(p.status, 'pending')).orderBy(desc(p.createdAt)).all().map(toPublic(true))
 }
@@ -266,46 +308,55 @@ function pending(id: string) {
 
 /** A voice waiting for review, so whoever accepts it has heard it. */
 export function queuedAudio(actor: Actor, id: string, index: number) {
-  humanOnly(actor)
+  requireAccess(actor, 'draft.review')
   const op = (JSON.parse(pending(id).ops) as QueuedOp[])[index]
   if (op?.op !== 'create_story' || !op.args.audio) throw new OpError(404, 'not found')
   return op.args.audio as { filename: string; mime: string }
 }
 
 export function acceptProposal(actor: Actor, id: string) {
-  humanOnly(actor)
+  requireAccess(actor, 'draft.review')
   const db = getDb()
   const r = pending(id)
   const ops = JSON.parse(r.ops) as QueuedOp[]
+  if (ops.some((o) => OPS[o.op]?.settles || o.op === 'update_page')) settlePages()
   // A reader's correction goes in like a model's edit: a changed value keeps its versions and sources.
-  const author: Actor = { ...actor, name: `${r.authorName} → ${actor.name}`, ...(r.authorKind === 'token' ? { tokenId: r.authorId } : { assistant: true }) }
+  const author: Actor = { ...actor, accepted: true, name: `${r.authorName} → ${actor.name}`, ...(r.authorKind === 'token' ? { tokenId: r.authorId } : { assistant: true }) }
   try {
-    const { historyId, map } = applyOps(author, ops, {}, `${r.authorName}: ${ops.length} ${say('changes')}`)
-    db.update(schema.proposals).set({ status: 'applied', idMap: JSON.stringify(map), resolvedAt: Date.now(), resolvedBy: actor.name, historyId, error: null }).where(eq(schema.proposals.id, id)).run()
+    assertPagesAsSeen(ops, r.createdAt)
+    const { historyId } = applyOps(author, ops, {}, `${r.authorName}: ${ops.length} ${say('changes')}`, (map) => {
+      db.update(schema.proposals).set({ status: 'applied', idMap: JSON.stringify(map), resolvedAt: Date.now(), resolvedBy: actor.name, error: null }).where(eq(schema.proposals.id, id)).run()
+    })
+    // Which entry of the history it was is known only now; without it the draft is still accepted.
+    try { db.update(schema.proposals).set({ historyId }).where(eq(schema.proposals.id, id)).run() } catch (e) { console.error(e) }
+    announceChange('proposals')
     return { applied: ops.length, historyId }
   } catch (e) {
     // Nothing was applied. The draft stays, with the reason, so a person can drop the bad line.
     const message = e instanceof Error ? e.message : String(e)
     db.update(schema.proposals).set({ error: message }).where(eq(schema.proposals.id, id)).run()
+    announceChange('proposals')
     throw new OpError(409, message)
   }
 }
 
 export async function rejectProposal(actor: Actor, id: string) {
-  humanOnly(actor)
+  requireAccess(actor, 'draft.review')
   const r = pending(id)
   await discardFiles(JSON.parse(r.ops))
   getDb().update(schema.proposals).set({ status: 'rejected', resolvedAt: Date.now(), resolvedBy: actor.name }).where(eq(schema.proposals.id, id)).run()
+  announceChange('proposals')
 }
 
 export async function removeProposalOp(actor: Actor, id: string, index: number) {
-  humanOnly(actor)
+  requireAccess(actor, 'draft.review')
   const r = pending(id)
   const ops = JSON.parse(r.ops) as QueuedOp[]
   if (!ops[index]) throw new OpError(404, 'not found')
   const [removed] = ops.splice(index, 1)
   await discardFiles([removed])
   getDb().update(schema.proposals).set(ops.length ? { ops: JSON.stringify(ops), error: null } : { ops: '[]', status: 'rejected', resolvedAt: Date.now(), resolvedBy: actor.name }).where(eq(schema.proposals.id, id)).run()
+  announceChange('proposals')
 }
 
 async function discardFiles(ops: QueuedOp[]) {

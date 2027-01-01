@@ -13,13 +13,15 @@ Invite relatives by link. They look at the tree on a phone and send a story with
 
 <div align="center">
 
-[Website](https://folkbranch.com) · [Get started](#install) · [Watch the walkthrough](docs/images/demo.gif) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
+[Website](https://folkbranch.com) · [Get started](#install) · [Watch the walkthrough](docs/images/demo.webp) · [Releases](https://github.com/danarkhipov/folkbranch/releases/latest)
 
 README languages: **English** · [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Català](README.ca.md) · [Polski](README.pl.md) · [Italiano](README.it.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Help translate](docs/TRANSLATING.md)
 
 </div>
 
-[![Folkbranch 1.12.0 on a laptop and a phone](docs/images/release-1.12.0.png)](CHANGELOG.md#1120---2026-12-24)
+**This is the official Folkbranch repository**, created and maintained by Daniel Arkhipov ([@danarkhipov](https://github.com/danarkhipov)). The official sources are [this repository](https://github.com/danarkhipov/folkbranch) and [folkbranch.com](https://folkbranch.com/); repositories of the same name under other accounts are copies.
+
+![Five generations of the Folkbranch family tree with portraits, kinship labels, coloured relationship lines and a person card open on the Biography tab](docs/images/hero-en.png)
 
 [![CI](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml/badge.svg)](https://github.com/danarkhipov/folkbranch/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/danarkhipov/folkbranch)](https://github.com/danarkhipov/folkbranch/releases) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
@@ -41,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 No Docker and no Node needed: it brings its own. It prints a link; open it, name your family, and load the invented demo family if you want to look around first.
 
-Want to read the script first? [`install.sh`](install.sh) is short, and the [releases](https://github.com/danarkhipov/folkbranch/releases/latest) hold the archives and their checksums.
+Want to read the script first? [`install.sh`](install.sh) is one plain shell script, and the [releases](https://github.com/danarkhipov/folkbranch/releases/latest) hold the archives and their checksums.
 
 ### 2. One command on a Linux server, so relatives can reach it
 
@@ -49,7 +51,7 @@ Want to read the script first? [`install.sh`](install.sh) is short, and the [rel
 curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server
 ```
 
-The native server installer requires systemd and reachable ports 80 and 443. HTTPS sets itself up and the app starts with the server. Add `--domain family.example.com` for your own domain. Tested on Ubuntu, Debian, AlmaLinux, Rocky, Fedora and Amazon Linux, through a reboot, with 512 MB of memory.
+The native server installer requires systemd and reachable ports 80 and 443. HTTPS sets itself up and the app starts with the server. Add `--domain family.example.com` for your own domain. Tested in containers with 512 MB of memory, a restart included, on Ubuntu, Debian, AlmaLinux, Rocky, Fedora and Amazon Linux.
 
 ### 3. Or ask your AI to install it (Claude Code, Codex, Cursor)
 
@@ -69,18 +71,17 @@ In **Claude Code** you can also add the plugin, then ask *"Install Folkbranch"*:
 ```
 
 <details>
-<summary>Other ways: npx, Docker, Windows, Railway and other hosts</summary>
+<summary>Other ways: Docker, Windows, Railway and other hosts</summary>
 
-- With Node at hand: `npx folkbranch`. Run it again to open the app.
 - With Docker on a server: `curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s -- --domain family.example.com` runs the image with automatic HTTPS.
 - Windows: an archive and an installer, `install.ps1`, are built and started on a Windows build server with every release, but nobody has tried them on a real Windows computer yet. Docker is the sure way there.
 - Railway, Render, Fly.io and other hosts, one page each: [deploying](docs/DEPLOY.md).
 
 </details>
 
-Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It runs in about 70 MB of memory.
+Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It needs little memory: about 70 MB in our small test, near 130 MB with 1,000 people and 20 viewers at once.
 
-![Opening a relative's card, marking him with a marker, drawing a relationship line on the chart, seeing both in history, and the family on a map](docs/images/demo.gif)
+![From the family tree to a biography, genogram markers and a relationship line, the map timeline and print preview](docs/images/demo.webp)
 
 ## A look inside
 
@@ -95,18 +96,30 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - **Relatives join with a link.** No password to remember. They see the chart labelled from where they stand: "your grandfather", "your aunt". After that they sign in with Google, email code, Telegram, Yandex ID or VK ID, whichever you switch on.
 - **A grandmother can tell a story with one button.** Send her a link: no account, one big button, and her voice waits for your review before it joins the archive.
 - **Relatives get a copy that needs nothing.** One file with the chart, cards and photos opens in any browser, with no server and no internet, and the living stay hidden.
-- **The living stay private.** Readers, guests and read-only agents never see living relatives, or anyone and any story you choose to keep private. The server enforces it, not the page.
+- **The living stay private.** Readers, guests and read-only agents are not shown living relatives, or anyone and any story you choose to keep private. The server filters this, not the page; what someone typed into a page or a caption is shown as written.
 - **Mark what a family carries, the way a genogram does.** Markers on people and lines for how two people get on, with their own privacy rules, and one legend that explains them.
 - **Write a page together.** Two or more people can type in the same page and see each other's cursors, and nothing typed is lost when the network drops.
-- **Review the history.** Browse changes and undo supported edits. Disagreeing dates keep their sources side by side.
+- Open **Change history** on a relative’s profile to see who changed a date. Select **Undo** where available. Each version keeps its source.
 
 ## Features
+
+- **Family tree.** Choose a person to see how everyone is related to them. Show just ancestors or descendants, open a fan chart or trace the path between two people. Save a view to return to it later.
+- **Printing.** Save the tree as an image or PDF. Once the print tools have loaded, you can do this offline.
+- **Dates and places.** Add birthdays and anniversaries to your phone calendar. Follow one person or several generations on the map year by year. Search for Tsaritsyn to find Volgograd.
+- **Genogram.** Add symbols beside portraits and lines for close ties or conflicts. A legend explains the tree and map. Readers can’t see private marks.
+- **Biography.** Give school, work and family their own pages. Insert photos and use `@` to link to relatives and pages. Offline edits sync when you reconnect.
+- **Events and sources.** Record wedding witnesses or godparents. Keep conflicting dates with their sources. Print a profile or save it as a PDF.
+- **Your archive.** Your files and photos stay with you. The server backs up the database daily. Download a full copy with photos in Settings. Only with the owner’s consent does the app send a [daily usage summary](docs/PRIVACY.md), without names, places or archive content.
+- **Moving a tree.** Preview a file from [Gramps or webtrees](docs/MOVING.md), GEDCOM, Excel, CSV, JSON or plain text before you import it. Merge records with existing profiles or replace the tree. Export as GEDCOM 5.5.1.
+
+<details>
+<summary>All features</summary>
 
 **The tree**
 - All generations on one screen, with each relative labelled from the person you open.
 - Add a relative from any side of a card, or drag a line between two people. Drag either end of a line to move it, or drag a child's handle onto a parent, or onto the dot between two parents, to change whose child they are.
 - Unions and children drawn as in a genogram: unmarried partners dashed, a divorce two slashes, a separation one, and adopted, foster and step children each in their own style, with a legend on the chart.
-- Genogram markers on people, from a catalogue of 128 or your own with any icon, colour or picture, each with years, a note and a source, and relationship lines between two people (40 kinds: close, cut off, in conflict, care and more). Draw a line by holding Alt and dragging between two people. Sensitive ones stay hidden from readers, and one legend explains the chart and the map.
+- Genogram markers on people, from a catalogue of 176 or your own with any icon, colour or picture, each with years, a note and a source, and relationship lines between two people (40 kinds: close, cut off, in conflict, care and more). Draw a line by holding Alt and dragging between two people. Sensitive ones, family health among them, stay hidden from readers and out of GEDCOM files unless an editor includes them, and one legend explains the chart and the map.
 - Chart layers: turn markers, lines, the legend, photos, years and kinship words on and off. Print and the picture carry the markers, the lines and the legend, and can carry a small boxed key.
 - See how two people are related, and the path between them.
 - An ancestor fan for anyone: the whole line in one picture.
@@ -140,7 +153,7 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - Works in a browser on a phone or a computer. The interface is available in English, Spanish, Catalan and Russian, with Brazilian Portuguese, French, German, Italian, Ukrainian and Polish in beta. In the beta languages, relationship labels currently appear in English. [Help review a translation](docs/TRANSLATING.md). A short guide introduces the app on the first visit.
 
 **Your data stays yours**
-- One SQLite file and a folder of photos on your server. No telemetry, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, at most twice a day and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it.
+- One SQLite file and a folder of photos on your server. No telemetry, and closed to search engines. The one call the server makes by itself asks GitHub whether a newer release exists, when the owner opens the app (at most every 12 hours, or hourly while it gets no answer) and with nothing about your archive; `FOLKBRANCH_UPDATE_CHECK=off` stops it.
 - Import GEDCOM 5.5.1 and 7.0, Gramps files (.gramps and Gramps XML), Excel, CSV, JSON and plain text: add to the family, merge with the people already there, or replace it all, and bring the photos together with the file. Export GEDCOM or a full copy of the archive. [Moving from Gramps or webtrees](docs/MOVING.md) is checked on their own kind of files.
 - The server copies the database each day by itself, and the settings say when it last did.
 - Bring in a research case from the [ex-USSR kinship skill](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): what was proved goes on the chart, the rest stays a note.
@@ -152,6 +165,8 @@ Backups, updates and servers: the [self-hosting guide](docs/SELF_HOSTING.md). It
 - Face recognition and transcription can run locally. If an editor selects a configured cloud service, photos or audio are sent to that provider. See [AI and formats](docs/AI_AND_FORMATS.md).
 
 ![The whole family chart on one screen, with genogram markers beside the portraits, relationship lines between people and the legend open](docs/images/chart-en.png)
+
+</details>
 
 ## How it compares
 
@@ -167,7 +182,7 @@ Folkbranch is for a family keeping its history together on a server of its own. 
 | A relative tells a story | ✓ A link with your questions, one button to talk, no account. You review it first | Upload a recording made elsewhere | Upload a recording made elsewhere |
 | A page for each person | ✓ Block editor, photos in the text, links to relatives | ✓ Formatted notes with images, and a blog | Notes, and an HTML block |
 | Suggested edits wait for review | ✓ From readers and agents | ✗ Contributors add directly | ✓ Moderated edits, set per user |
-| History and undo | ✓ Any change, rolled back from the card | ✓ Changes compared and undone | Partly: history, and pending edits can be rejected |
+| History and undo | ✓ Rolled back from the card, unless edited since | ✓ Changes compared and undone | Partly: history, and pending edits can be rejected |
 | The living kept private | ✓ On the server, along with anyone or any story you choose | ✓ Private marks on records | ✓ Privacy rules, per person and by relationship |
 | A copy that needs nothing | ✓ One HTML file with the chart, cards and photos, the living left out | Reports in PDF and HTML | Reports in PDF and HTML |
 | **AI, on your terms** | | | |
@@ -241,13 +256,13 @@ Yes, if the service exports GEDCOM. Folkbranch shows what the file holds before 
 People you invite can sign in. A valid view-only link also grants access to the content permitted by that link, including photos. The site is closed to search engines, and readers do not see living relatives.
 
 **Does anything leave my server?**
-The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Connecting an AI provider sends what the assistant reads to that provider. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen.
+The server checks GitHub for releases unless `FOLKBRANCH_UPDATE_CHECK=off`. Connecting an AI provider sends what the assistant reads to that provider, a photo or scan it looks at included. When selected, cloud speech sends audio to its provider, and cloud face recognition sends the photo and tagged faces. A local model downloads to the browser when requested, from Hugging Face (or its mirror hf-mirror.com) and unpkg.com or jsDelivr. With Telegram sign-in switched on, the sign-in page loads Telegram's script. The family map comes with the app. The Places screen can load a map from OpenStreetMap, which sees the area on screen and the address of your app.
 
 **What does it need to run?**
 A Mac or Linux computer, or a supported Linux server with systemd and 512 MB of memory. The app itself stayed near 130 MB in a test with a family of 1,000 and 20 concurrent viewers.
 
 **How do I back it up?**
-The server copies the database by itself each day and keeps the last seven, and before each update that changes it. Those copies are on the same disk, so also download a full copy under **Settings → Data and backups**, or run `./folkbranch backup`, and keep it elsewhere.
+The server copies the database by itself each day and keeps the last seven, and before each update that changes it. Those copies are on the same disk, so also set up a **Daily full copy** to a mounted drive under **Settings → Data and backups** (seven verified dates with photos, optionally protected by a password), or download a full copy there, or run `./folkbranch backup`, and keep it elsewhere.
 
 ## Documentation
 
@@ -269,7 +284,15 @@ The server copies the database by itself each day and keeps the last seven, and 
 pnpm install && pnpm dev
 ```
 
-The app opens on http://localhost:3417 with its data in `./data`. `main` is what is released, and work goes to `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). Found a vulnerability? See [SECURITY.md](SECURITY.md).
+The app opens on http://localhost:3417 with its data in `./data`. `main` is what is released, and work goes to `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). Found a vulnerability? See [SECURITY.md](SECURITY.md). [Releasing](docs/RELEASING.md) · [CHANGELOG.md](CHANGELOG.md).
+
+## How to cite
+
+Arkhipov, Daniel (2027). *Folkbranch* (version 1.13.0) [Software]. https://github.com/danarkhipov/folkbranch
+
+Citation tools read [CITATION.cff](CITATION.cff). Authorship and the additional terms under AGPL section 7 are in [NOTICE](NOTICE); naming of forks is in [TRADEMARKS.md](TRADEMARKS.md).
+
+Copyright © 2026 Daniel Arkhipov.
 
 ## License
 

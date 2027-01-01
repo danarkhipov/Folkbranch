@@ -34,7 +34,7 @@ try {
   const made = await owner.request.post(`${B}/api/v1/story-requests`, { headers: { origin: B }, data: { personId: about.id, tellerName: 'Бабушка Нина', question: 'Как вы познакомились?' } })
   const { token } = await made.json()
   ok('the owner gets a link', made.ok() && !!token, String(made.status()))
-  const section = owner.getByRole('heading', { name: 'Попросить рассказать' })
+  const section = owner.getByRole('button', { name: 'Попросить рассказать' })
   await section.scrollIntoViewIfNeeded()
   ok('and can make one from settings', await section.isVisible())
   if (SHOTS) await owner.screenshot({ path: `${SHOTS}/tell-settings.png` })
@@ -72,6 +72,8 @@ try {
   const c = await br.newContext({ locale: 'ru-RU', viewport: { width: 375, height: 700 } })
   const p = await c.newPage()
   await p.goto(`${B}/tell/${token}`)
+  // A file chosen before the page's scripts have taken the input over goes nowhere; a person cannot be that quick.
+  await p.waitForLoadState('networkidle')
   await p.locator('input[type=file]').setInputFiles({ name: 'memo.ogg', mimeType: 'audio/ogg', buffer: Buffer.concat([Buffer.from('OggS'), Buffer.alloc(300)]) })
   await p.getByRole('button', { name: 'Отправить семье' }).click()
   await p.getByRole('status').filter({ hasText: 'Спасибо' }).waitFor()

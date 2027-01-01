@@ -37,7 +37,7 @@ export function useOpening({ graph, pins, rootsBelow, chart }: { graph: Graph | 
     startTransition(() => setStep(step + 1))
   })
   useEffect(() => { if (step) { progressMark(STEPS[step]); progress(STEP.people, step * STEP_SHARE, PLACED, STEP_SHARE) } }, [step])
-  useEffect(() => { if (step && step < STEPS.length - 1) return afterPaint(next) }, [step])
+  useEffect(() => (step && step < STEPS.length - 1 ? afterPaint(next) : undefined), [step])
   return useCallback((name: (typeof STEPS)[number]) => step >= STEPS.indexOf(name), [step])
 }
 
@@ -49,10 +49,6 @@ const LONG_MS = 45, SHORT_MS = 25
 const FIRST = 6
 /** Where frames come seldom (a device saving power), steps alone would take long: after this, the rest come together. */
 const STEPS_MS = 1200
-let slowest = 0
-/** The longest step of the opening so far, in ms: how the device copes (components/chart-reveal.ts). */
-export const slowestStep = () => slowest
-
 /**
  * How many of `total` are drawn now: all of them, unless `gradual`, when they come a few at a time, as many as the device
  * manages in a short step. `onAll` is called once they are all here.
@@ -71,7 +67,6 @@ export function useArrival(total: number, gradual: boolean, onAll?: () => void) 
     if (!asked.current) since.current = now
     else {
       const took = drew.current + paint
-      slowest = Math.max(slowest, took)
       size.current = took < SHORT_MS ? size.current * 2 : took > LONG_MS ? Math.max(FIRST, size.current >> 1) : size.current
     }
     if (count >= total) { progressMark('placed'); setCount(Infinity); onAll?.(); return }

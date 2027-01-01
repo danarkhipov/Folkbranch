@@ -7,14 +7,19 @@
  * docs/ARCHITECTURE-SYNC.md tells why.
  */
 import { activeApiTransport } from '../api-transport'
+import { announceRebase, draftPages } from '../autosave'
 import { createSyncEngine, type Mutation, type PushResult, type SyncEngine, type Transport } from './engine'
-import { announceRestored, bump, clientId, onRestored, reportDoc, session, type DocState, type ShownStatus } from './session'
+import { announceRestored, archiveHeard, bump, clientId, onRestored, reportDoc, session, type DocState, type ShownStatus } from './session'
 import { isRestarting, subscribeRestarting } from './restarting'
 
+import { pruneDocs, storeKey, typedPages, unknownPages } from './page-cache'
+import { emptySaved } from './page-store'
 import { indexedStore } from './store'
 import { announceSchema, prepareOutbox } from './outbox-schema'
-import { reloadSafely, setUpdateState, subscribeUpdate, watchVersion, writesAllowed } from './version'
+import { reloadSafely, serverRunsThis, setUpdateState, subscribeUpdate, watchVersion, writesAllowed } from './version'
 import { errorOf } from '../http'
+import { newId } from '../util/id'
+import { timeLimit } from '../util/time-limit'
 import { archiveTouched } from '../view-undo'
 let engine: SyncEngine | null = null
 /** Changes the server applied a moment ago: still shown on top until a graph read after them arrives. */
@@ -27,12 +32,12 @@ export type { DocState }
 
 /** The archive's epoch this account's browser last heard from the server: sent with the outbox, so a restore or a replacing import is noticed (docs/ARCHITECTURE-SYNC.md). */
 const epochKey = () => `folkbranch-sync-epoch:${user}`
-function heardEpoch() { try { return localStorage.getItem(epochKey()) } catch { return null } }
+const heardEpoch = () => archiveHeard(user)
 function hearEpoch(epoch: string) { try { localStorage.setItem(epochKey(), epoch) } catch {} }
 /** Asks the server for its epoch and keeps it. Only when nothing waits that was made against an older one. */
 async function learnEpoch() {
   try {
-    const res = await fetch('/api/v1/sync/config')
+    const res = await fetch('/api/v1/sync/config', { signal: timeLimit() })
     if (res.ok) { const epoch = (await res.json()).epoch; if (typeof epoch === 'string') hearEpoch(epoch) }
   } catch { /* offline: the next push or start learns it */ }
 }
@@ -58,7 +63,7 @@ const transport: Transport = {
 }
 
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false
-const kick = () => { engine?.flush(); docs.forEach((d) => d.retry()) }
+const kick = (asked = true) => { engine?.flush(); docs.forEach((d) => d.retry(asked)) }
 
 /** Starts the outbox of this account (and sends what an earlier visit left). Another account on the same device has its own. */
 export function startSync(userId: string) {
@@ -66,20 +71,26 @@ export function startSync(userId: string) {
   if (activeApiTransport()) return
   if (engine && user === userId) return engine
   engine?.stop()
+  applied = []
+  answers.clear()
   user = userId
   watchVersion()
   const store = indexedStore(`folkbranch-sync:${userId}`)
-  engine = createSyncEngine({ transport, store, user: userId, online, canSend: writesAllowed, onRestored: () => { void learnEpoch().then(announceRestored) }, prepare: () => prepareOutbox(store, `folkbranch-outbox:${userId}`), onResult: (m, r) => {
+  engine = createSyncEngine({ transport, store, user: userId, online, canSend: writesAllowed, onRestored: () => { void learnEpoch().then(() => announceRestored()) }, prepare: () => prepareOutbox(store, `folkbranch-outbox:${userId}`), onResult: (m, r) => {
     if (r.status === 'applied' || r.status === 'duplicate') { applied.push({ m, at: Date.now() }); applied = applied.filter((x) => Date.now() - x.at < 60_000) }
+    if (m.entity === 'page' && m.op === 'meta' && r.status === 'applied') {
+      announceRebase(String(m.payload.id), r.result, (m.payload.patch as { title?: string }).title)
+    }
     resultListeners.forEach((f) => f(m, r))
   } })
   session.engine = engine
+  session.user = userId
   engine.subscribe(bump)
-  void engine.start().then(() => { if (engine && !engine.all().length) return learnEpoch() })
+  void engine.start().then(() => { if (engine && !engine.all().length) return learnEpoch(); return undefined })
   if (typeof window !== 'undefined' && !listening) {
     listening = true
     // Another tab of a newer version already moved this outbox on: this one stops writing until it is reloaded.
-    announceSchema(userId, () => setUpdateState('newer-tab'))
+    announceSchema(userId, () => setUpdateState('newer-tab'), serverRunsThis)
     // The versions agree again (the server was updated after a rollback): what waited goes now.
     subscribeUpdate(() => { bump(); if (writesAllowed()) kick() })
     // The server is back after a restart: what waited goes now, without waiting for the next pause of the retry.
@@ -92,17 +103,25 @@ export function startSync(userId: string) {
     })
     window.addEventListener('online', () => { bump(); kick() })
     window.addEventListener('offline', bump)
-    window.addEventListener('focus', kick)
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) kick() })
+    window.addEventListener('online', () => moveGoneDrafts(user))
+    window.addEventListener('focus', () => kick(false))
+    // What waits and this browser would not keep goes with the tab: asked before it does.
+    window.addEventListener('beforeunload', (e) => { const s = status(); if (s.pending && !s.durable) e.preventDefault() })
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(false) })
   }
   bump()
   // Pages typed offline and closed before they were saved: their text is sent now (Yjs loads only when there are such pages).
-  try {
-    if (Object.keys(localStorage).some((k) => k.startsWith(`fb-page:${userId}:`) && k.endsWith(':dirty'))) void import('./doc-provider').then((m) => m.resumeDirtyDocs({ id: userId, name: '', color: '' }))
-  } catch {}
+  const resume = (pages: string[]) => { if (pages.length) void import('./doc-provider').then((m) => m.resumeDirtyDocs({ id: userId, name: '', color: '' }, pages)) }
+  resume(typedPages(userId))
+  void unknownPages(userId).then(resume).catch(() => {})
+  moveGoneDrafts(userId)
+  // Copies of pages nobody has opened for long, all on the server, go.
+  void pruneDocs(userId).catch(() => {})
   return engine
 }
 let listening = false
+/** Drafts of pages edited alone whose page is gone, of this version and earlier ones: nobody could open the page to be offered them. */
+const moveGoneDrafts = (userId: string) => { if (draftPages(userId).length) void import('./gone-drafts').then((m) => m.keepGoneDrafts(userId)).catch(() => {}) }
 
 export interface WriteAnswer { status: 'applied' | 'queued' | 'refused'; result?: unknown; error?: string; httpStatus?: number; historyId?: string | null; overwrote?: PushResult['overwrote'] }
 
@@ -170,11 +189,20 @@ function status(): ShownStatus {
   if (failed && (phase === 'idle' || phase === 'saving' || phase === 'offline')) phase = 'error'
   else if (waiting.length && phase === 'idle') phase = online() && !waiting.some((d) => d.offline) ? 'saving' : 'offline'
   else if (phase === 'saving' && !online()) phase = 'offline'
-  session.current = { ...base, phase, pending: base.pending + waiting.length, docs: waiting.length }
+  session.current = { ...base, durable: base.durable && waiting.every((d) => d.kept), phase, pending: base.pending + waiting.length, docs: waiting.length }
   return session.current
 }
 
 export const sync = {
+  archiveHeard,
+  // An unfinished field is a recovery copy, never an instruction to submit incomplete text.
+  fieldDraft(label: string, text: string, contact: boolean) {
+    const owner = engine
+    const key = 'field:' + newId()
+    const save = (value: string) => owner?.keepAside(key, 'field', { label, text: value, entity: contact ? 'contact' : 'field' })
+    void save(text)
+    return { save, clear: () => owner?.clearRecovery(key) }
+  },
   mutate,
   undo,
   status: { get: status, subscribe: (fn: () => void) => { changeListeners.add(fn); return () => { changeListeners.delete(fn) } }, version: () => session.version },
@@ -183,14 +211,28 @@ export const sync = {
   /** What to show over a graph read at `readAt`: what is still on its way, and what the server applied after that read. */
   shown: (readAt: number) => [...applied.filter((x) => x.at >= readAt).map((x) => x.m), ...(engine?.pending() ?? [])],
   held: () => engine?.held() ?? [],
-  retry: (id?: string, opts?: { force?: boolean }) => { void engine?.retry(id, opts); docs.forEach((d) => d.retry()) },
+  /** How many changes have not reached the server, whether this browser keeps them when the page is left, and how many open pages hold text it would not. */
+  async unsent() {
+    await engine?.start()
+    // On its way to a slow disk is not kept either: whoever asks is about to leave.
+    const kept = await Promise.all([...docs.values()].map(async (d) => !d.pending || (d.kept && await d.stored())))
+    return { count: engine?.all().length ?? 0, durable: engine?.status().durable ?? true, unkeptPages: kept.filter((k) => !k).length }
+  },
+  /** The stores of this account's pages whose text the server has not confirmed (lib/sync/page-cache.ts). */
+  unsentPages: (userId: string) => typedPages(userId).map((page) => storeKey(userId, page)),
+  /** Resolves once the words of every open page are on this device's disk, however slow it is. */
+  stored: () => Promise.all([...docs.values()].map((d) => d.stored())),
+  /** Empties a page's store, unless a word in it is not on the server or it cannot be read: then false, and it stays. */
+  emptySaved,
+  retry: (id?: string, opts?: { force?: boolean }) => { void engine?.retry(id, opts); docs.forEach((d) => d.retry(true)) },
   discard: (id: string) => engine?.discard(id),
   recovery: () => engine?.recovery() ?? Promise.resolve([]),
   clearRecovery: (key: string) => engine?.clearRecovery(key),
-  keepAside: (key: string, reason: string, value: unknown) => engine?.keepAside(key, reason, value),
   /** Everything not on the server, and everything kept aside, as one file the person can save. */
   async exportAll() {
-    return { exportedAt: new Date().toISOString(), user, waiting: engine?.all() ?? [], keptAside: await (engine?.recovery() ?? Promise.resolve([])) }
+    const waiting = engine?.all().filter(m => m.entity !== 'contact') ?? []
+    const keptAside = (await (engine?.recovery() ?? Promise.resolve([]))).filter(k => (k.value.value as Mutation | undefined)?.entity !== 'contact')
+    return { exportedAt: new Date().toISOString(), user, waiting, keptAside }
   },
   /** Called with the server's answer to each change (to say who else changed a field, and to refresh what it touched). */
   /** Called when what this browser had not saved was kept aside because the archive was restored or replaced meanwhile. */

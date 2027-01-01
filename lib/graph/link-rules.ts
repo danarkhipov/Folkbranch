@@ -5,6 +5,8 @@ export type LinkType = 'parent' | 'father' | 'mother' | 'child' | 'son' | 'daugh
 export type LinkSource = { person: string } | { parents: [string, string] }
 export interface LinkWorld {
   parents: Map<string, string[]>
+  /** Those of `parents` who are birth parents: only they fill a child's two places. */
+  birthParents: Map<string, string[]>
   spouses: Map<string, string[]>
   sexOf: (id: string) => Sex | undefined
   rowOf: (id: string) => number
@@ -18,8 +20,6 @@ export type LinkVerdict = Relation | SetParents | { refuse: string } | null
 
 /** Marks a phrase for the translation extractor; the shown text is looked up where the label is used. */
 const i18n = (phrase: string) => phrase
-const TWO_PARENTS = 'This person already has two parents'
-const SEX_UNKNOWN = i18n('Cannot tell which of the two parents to replace: the new parent\'s sex is not set')
 const ONLY_PARENT = i18n('This person is already the only parent')
 const BOTH = i18n('This person is already a child of both')
 
@@ -28,6 +28,7 @@ export function relationFor(w: LinkWorld, source: LinkSource, target: string): L
   const childType: LinkType = sex === 'F' ? 'daughter' : 'son'
   const childLabel = sex === 'F' ? 'daughter' : sex === 'M' ? 'son' : 'child'
   const parentsOf = (id: string) => w.parents.get(id) ?? []
+  const birthOf = (id: string) => w.birthParents.get(id) ?? []
   if ('parents' in source) {
     const [a, b] = source.parents
     if (a === target || b === target) return null
@@ -52,12 +53,12 @@ export function relationFor(w: LinkWorld, source: LinkSource, target: string): L
   // Positive means the target stands on a younger row.
   const dy = (w.rowOf(target) - w.rowOf(s)) * (w.rootsBelow ? -1 : 1)
   if (dy < 0) {
-    if (mine.length >= 2) {
-      // A third parent takes the place of the one of the same sex.
-      if (!sex || sex === 'U') return { refuse: SEX_UNKNOWN }
-      const same = mine.filter((id) => w.sexOf(id) === sex)
-      if (same.length !== 1) return { refuse: TWO_PARENTS }
-      return { set: { childId: s, parentIds: [target, mine.find((id) => id !== same[0])!] }, label: i18n('Replace the parent of the same sex'), name: target }
+    // With both birth parents there and nobody else, a third takes the place of the one of the same sex. Anything less
+    // clear is added as drawn, and the card that asks says what looks wrong.
+    const birth = birthOf(s)
+    if (birth.length === 2 && mine.length === 2 && sex && sex !== 'U') {
+      const same = birth.filter((id) => w.sexOf(id) === sex)
+      if (same.length === 1) return { set: { childId: s, parentIds: [target, birth.find((id) => id !== same[0])!] }, label: i18n('Replace the parent of the same sex'), name: target }
     }
     return { type: sex === 'F' ? 'mother' : 'father', to: s, other: target, otherParentId: null, label: sex === 'F' ? 'mother' : sex === 'M' ? 'father' : 'parent' }
   }
@@ -65,7 +66,6 @@ export function relationFor(w: LinkWorld, source: LinkSource, target: string): L
     // A child with no parents yet belongs to the couple, if there is exactly one.
     const spouses = w.spouses.get(s) ?? []
     const other = spouses.length === 1 && !parentsOf(target).length ? spouses[0] : null
-    if (parentsOf(target).length >= 2) return { refuse: TWO_PARENTS }
     return { type: childType, to: s, other: target, otherParentId: other, label: childLabel }
   }
   return { type: 'spouse', to: s, other: target, otherParentId: null, label: 'spouse' }

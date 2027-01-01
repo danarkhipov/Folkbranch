@@ -5,15 +5,16 @@ import { loadDemo } from './demo'
 import { setSetting } from './ops/app-config'
 import { hasUsers } from './ops/settings'
 import { archiveEpoch } from './sync-server/epoch'
-import { DEMO_NAMES } from './demo-names'
+import { demoNames } from './demo-data/names-of'
+import { LANGS, type Lang } from './languages'
 
-/** The language of the family a copy starts with: DEMO_LANG, English unless it says ru. */
-export const demoLang = (): 'en' | 'ru' =>(process.env.DEMO_LANG === 'ru' ? 'ru' : 'en')
+/** The language of the family a copy starts with: DEMO_LANG, English unless it names another of the app's languages. */
+export const demoLang = (): Lang => LANGS.find((l) => l === process.env.DEMO_LANG) ?? 'en'
 
 export async function seedDemo() {
   if (hasUsers()) return
   const lang = demoLang()
-  const w = DEMO_NAMES[lang]
+  const w = demoNames(lang)
   const context = await getAuth().$context
   // The same stand-in address as an invited relative's: Better Auth wants one, and nobody can use it.
   const adapter = context.internalAdapter as unknown as { createUser(user: Record<string, unknown>): Promise<{ id: string }> }

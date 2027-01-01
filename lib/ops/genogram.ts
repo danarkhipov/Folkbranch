@@ -4,12 +4,12 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
-import { catalogueMarker, editorsOnlyCategory, IDENTITY_SETTING, MARKER_COLORS, OWN_CATEGORY, OWN_COLOR, OWN_PREFIX, type MarkerKindRow } from '../genogram'
+import { catalogueMarker, editorsOnlyCategory, IDENTITY_SETTING, MARKER_COLORS, OWN_CATEGORY, OWN_COLOR, OWN_PREFIX, type MarkerKindRow, sensitiveCategory, sensitiveOwnKind } from '../genogram'
 import { knownIcon } from '../icon-search'
 import { checkMarkerImage, MARKER_IMAGE_URL_MAX } from '../marker-image'
 import type { Marker } from '../types'
 import type { ImportedMarker } from '../gedcom'
-import { Actor, type Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { type Actor, type Changes, mutate, newId, OpError, requireAccess, seesOnlyPublic } from './core'
 import { say, setSetting } from './app-config'
 import { getGraph } from './people'
 import { cardsWith, checkMarkers, identityMarkersOn, knownKinds, markerKindRows } from './marker-check'
@@ -75,24 +75,24 @@ export function listMarkerKinds(actor: Actor): MarkerKindRow[] {
   const all = rows().map(toRow)
   if (!seesOnlyPublic(actor)) return all
   const shown = new Set(getGraph(actor).persons.flatMap((p) => (p.markers ?? []).map((m) => m.kind)))
-  return all.filter((r) => !(r.sensitive || editorsOnlyCategory(r.category)) || shown.has(r.id))
+  return all.filter((r) => !sensitiveOwnKind(r) || shown.has(r.id))
 }
 
 export function setIdentityMarkers(actor: Actor, on: boolean) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'visibility.edit')
   setSetting(IDENTITY_SETTING, on ? '1' : '0')
   return { on }
 }
 
 export function saveMarkerKind(actor: Actor, id: string | null, raw: unknown) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.edit')
   const db = getDb()
   if (!id) {
     const v = kindInput.parse(raw)
     const position = Math.max(-1, ...rows().filter((r) => !r.builtin).map((r) => r.position)) + 1
     const created = `${OWN_PREFIX}${newId()}`
     return mutate(actor, { summary: `${say('Genogram marker')}: ${v.label}` }, (c) => {
-      c.insert('markerKinds', { id: created, builtin: false, ...v, sensitive: v.sensitive || editorsOnlyCategory(v.category), position, updatedAt: Date.now() })
+      c.insert('markerKinds', { id: created, builtin: false, ...v, sensitive: sensitiveOwnKind(v), position, updatedAt: Date.now() })
       return { id: created }
     })
   }
@@ -110,14 +110,14 @@ export function saveMarkerKind(actor: Actor, id: string | null, raw: unknown) {
   if (!was || was.builtin) throw new OpError(404, 'not found')
   const v = kindPatch.parse(raw)
   return mutate(actor, { summary: `${say('Genogram marker')}: ${v.label ?? was.label}` }, (c) => {
-    c.update('markerKinds', id, { ...v, ...(editorsOnlyCategory(v.category ?? was.category) ? { sensitive: true } : {}), updatedAt: Date.now() })
+    c.update('markerKinds', id, { ...v, ...(sensitiveCategory(v.category ?? was.category) ? { sensitive: true } : {}), updatedAt: Date.now() })
     return { id }
   })
 }
 
 /** Puts the archive's own kinds in this order. Ids left out keep their place after the listed ones. */
 export function orderMarkerKinds(actor: Actor, ids: string[]) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.edit')
   const own = rows().filter((r) => !r.builtin).sort((a, b) => a.position - b.position)
   const known = new Set(own.map((r) => r.id))
   const wanted = ids.filter((id, i) => known.has(id) && ids.indexOf(id) === i)
@@ -129,7 +129,7 @@ export function orderMarkerKinds(actor: Actor, ids: string[]) {
 
 /** How many cards carry a kind: said before deleting it. */
 export function markerUses(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.edit')
   return { cards: cardsWith(id).length }
 }
 
@@ -138,7 +138,7 @@ export function markerUses(actor: Actor, id: string) {
  * at a kind that is gone, and one undo brings the kind and every card's marker back.
  */
 export function deleteMarkerKind(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.delete')
   const db = getDb()
   const was = db.select().from(schema.markerKinds).where(eq(schema.markerKinds.id, id)).get()
   if (!was || was.builtin) throw new OpError(404, 'not found')

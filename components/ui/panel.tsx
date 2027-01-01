@@ -25,16 +25,41 @@ export type PanelProps = Omit<React.ComponentProps<"aside">, "aria-label"> & {
   variant?: "sheet" | "card"
   /** The element: an `aside` (a panel beside the work) or a `div` with role=dialog (a card that belongs to a point on the map). */
   as?: "aside" | "dialog"
+  /** A card opened by a press takes the keyboard, and gives it back where it was when it goes. Not for one a hover opens. */
+  takeFocus?: boolean
 }
 
-export function Panel({ label, onClose, variant = "sheet", as = "aside", className, onKeyDown, children, ...props }: PanelProps) {
+const give = (ref: React.Ref<HTMLElement> | undefined, node: HTMLElement | null) => {
+  if (typeof ref === "function") ref(node)
+  else if (ref) (ref as React.RefObject<HTMLElement | null>).current = node
+}
+
+/** Moves the keyboard into the panel when it appears, and back when it leaves with the keyboard still inside (or nowhere). */
+function useTakenFocus(on: boolean, ref: React.Ref<HTMLElement> | undefined) {
+  const [el, setEl] = React.useState<HTMLElement | null>(null)
+  React.useEffect(() => {
+    if (!on || !el) return
+    const from = document.activeElement as HTMLElement | null
+    el.focus({ preventScroll: true })
+    return () => {
+      const now = document.activeElement
+      if ((el.contains(now) || !now || now === document.body) && from?.isConnected) from.focus({ preventScroll: true })
+    }
+  }, [on, el])
+  // The caller's ref gets the element in the same commit, as it would without this: a card is placed by measuring it.
+  return React.useCallback((node: HTMLElement | null) => { setEl(node); give(ref, node) }, [ref])
+}
+
+export function Panel({ label, onClose, variant = "sheet", as = "aside", takeFocus = false, className, onKeyDown, children, ref, ...props }: PanelProps) {
+  const taken = useTakenFocus(takeFocus, ref)
   const keys = (e: React.KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(e)
     if (e.key === "Escape" && onClose && !e.defaultPrevented) { e.stopPropagation(); onClose() }
   }
   const cls = cn(variant === "sheet" ? SHEET : CARD, className)
-  if (as === "dialog") return <div role="dialog" aria-label={label} data-kit="panel" data-variant={variant} className={cls} onKeyDown={keys} {...(props as React.ComponentProps<"div">)}>{children}</div>
-  return <aside aria-label={label} data-kit="panel" data-variant={variant} className={cls} onKeyDown={keys} {...props}>{children}</aside>
+  const shared = { "aria-label": label, "data-kit": "panel", "data-variant": variant, className: cls, onKeyDown: keys, ref: taken, ...(takeFocus ? { tabIndex: -1 } : {}) }
+  if (as === "dialog") return <div role="dialog" {...shared} {...(props as React.ComponentProps<"div">)}>{children}</div>
+  return <aside {...shared} {...props}>{children}</aside>
 }
 
 export type PanelHeaderProps = Omit<React.ComponentProps<"header">, "title"> & {
@@ -49,16 +74,17 @@ export type PanelHeaderProps = Omit<React.ComponentProps<"header">, "title"> & {
   closeLabel?: string
   /** The heading level of the title. */
   level?: 2 | 3
-  size?: "md" | "sm"
+  /** `bar`: one row with a line under it, for a panel that scrolls its own body (the assistant). */
+  size?: "md" | "sm" | "bar"
 }
 
 export function PanelHeader({ title, subtitle, icon, actions, onClose, closeLabel, level = 3, size = "md", className, children, ...props }: PanelHeaderProps) {
   const H = level === 2 ? "h2" : "h3"
   return (
-    <header data-kit="panel-header" className={cn("flex flex-none items-center gap-1", size === "md" ? "px-3 pt-3 pb-2" : "px-1", className)} {...props}>
+    <header data-kit="panel-header" className={cn("flex flex-none items-center gap-1", size === "md" ? "px-3 pt-3 pb-2" : size === "bar" ? "border-b border-border py-1 pl-3 pr-1" : "px-1", className)} {...props}>
       {icon && <span className="flex-none text-ink-soft" aria-hidden>{icon}</span>}
       <div className="min-w-0 flex-1">
-        <H className={cn("font-serif font-medium", size === "md" ? "text-lg" : "truncate text-base text-ink")}>{title}</H>
+        <H className={cn("font-serif font-medium", size === "sm" ? "truncate text-base text-ink" : "text-lg")}>{title}</H>
         {subtitle && <div className="text-xs text-ink-soft">{subtitle}</div>}
       </div>
       {children}

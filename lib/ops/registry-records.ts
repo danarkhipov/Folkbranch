@@ -5,6 +5,7 @@ import { getDb, schema } from '../db'
 import { parseFamilyText, planFamilyText } from '../textformat'
 import * as claims from '../claims'
 
+import { may } from '../access/policy'
 import { newId, OpError } from './core'
 import { importGedcom } from './gedcom'
 import { caseFiles, importCase } from './kinship-case'
@@ -24,7 +25,7 @@ const sourcePatch = sourceInput.extend({ reliability: sourceInput.shape.reliabil
 
 export const RECORD_OPS: Record<string, Def> = {
   add_version: def({
-    risk: 'write',
+    access: 'person.edit',
     description: 'Record a value found in a source for a person (a birth or death date or place, a name). Keeps what was there: the first value of an empty field becomes the main one, otherwise a person chooses. Prefer it to update_person. Give `source`, or reuse one with `sourceId` from get_person. Returns claimId.',
     input: z.object({
       personId: z.string(),
@@ -50,7 +51,7 @@ export const RECORD_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.field} = ${x.value}`, details: [x.source?.title].filter(Boolean) }),
   }),
   add_source: def({
-    risk: 'write',
+    access: 'person.edit',
     description: 'Add a source to a person: an archive, a book or who told it. The answer has its sourceId, for add_version.',
     input: z.object({ personId: z.string() }).extend(sourceInput.shape),
     refs: { personId: 'persons' },
@@ -67,7 +68,7 @@ export const RECORD_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.title}`, details: [x.ref, x.page].filter(Boolean) }),
   }),
   update_source: def({
-    risk: 'write',
+    access: 'person.edit',
     description: 'Correct one source from get_person without breaking citations or versions. Only supplied fields change.',
     input: z.strictObject({ personId: z.string(), sourceId: z.string(), patch: sourcePatch }),
     refs: { personId: 'persons' },
@@ -87,7 +88,7 @@ export const RECORD_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${tell('Sources_plural')} · ${x.sourceId}`, details: Object.entries(x.patch).map(([k, v]) => `${k}: ${v}`) }),
   }),
   remove_source: def({
-    risk: 'danger',
+    access: 'person.delete_part',
     description: 'Remove a source from a person. Source ids come from get_person. Refused while a version of a value relies on it.',
     input: z.object({ personId: z.string(), sourceId: z.string() }),
     refs: { personId: 'persons' },
@@ -95,13 +96,13 @@ export const RECORD_OPS: Record<string, Def> = {
       const p = personFor(a, x.personId)
       if (!p.sources.some((s) => s.id === x.sourceId)) throw new OpError(404, `source ${x.sourceId} not found on this person`)
       const user = p.claims.find((c) => c.sourceId === x.sourceId)
-      if (user) throw new OpError(409, `the version ${user.value} of ${user.field} relies on this source`)
+      if (user) throw new OpError(409, 'the version {value} of {field} relies on this source', { value: String(user.value), field: user.field })
       people.updatePerson(a, x.personId, { sources: p.sources.filter((s) => s.id !== x.sourceId) })
     },
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${tell('Delete')} ${x.sourceId}` }),
   }),
   restore_version: def({
-    risk: 'write',
+    access: 'person.edit',
     description: 'Bring back a version marked as wrong. Version ids come from get_person (`claims`).',
     input: z.object({ personId: z.string(), field: claimField, versionId: z.string() }),
     refs: { personId: 'persons' },
@@ -113,7 +114,7 @@ export const RECORD_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.field} ← ${x.versionId}` }),
   }),
   choose_version: def({
-    risk: 'write',
+    access: 'person.edit',
     description: 'Make one version of a value the main one. Version ids come from get_person (`claims`). A value not yet saved as a version has the id cur:<field>:<value>.',
     input: z.object({ personId: z.string(), field: claimField, versionId: z.string() }),
     refs: { personId: 'persons' },
@@ -127,7 +128,7 @@ export const RECORD_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.field} → ${x.versionId}` }),
   }),
   reject_version: def({
-    risk: 'danger',
+    access: 'person.delete_part',
     description: 'Mark a version as wrong, with the reason. It is kept, so nobody accepts it again. If it was the main one, the next version takes over.',
     input: z.object({ personId: z.string(), field: claimField, versionId: z.string(), reason: z.string().min(1).max(200) }),
     refs: { personId: 'persons' },
@@ -139,13 +140,12 @@ export const RECORD_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${x.field} ✕ ${x.reason}` }),
   }),
   import_text: def({
-    risk: 'danger',
+    access: 'tree.import',
     description: `Add several people at once: one confirmation, one undo; only adds and changes. Always reviewed for tokens. One person per line: Name Surname b: 1880, bp: Tula, d: 1950, dp: Oryol, sex: m, maiden: Ivanova. "A + B m: 1905" is a couple; indented lines under it are their children (never a spouse). A name repeated is the same person; id: X points at someone already in the archive. Example:
 Иван Соколов id: abc + Анна Соколова
   Глеб Соколов b: 1950, sex: m
 The answer lists each new person's id.`,
     input: z.object({ text: z.string().min(1), resolutions: z.record(z.string(), z.string()).optional().describe('For ambiguous names reported in an error: reference → person id, or "new"') }),
-    bulk: true,
     expand: (a, x) => {
       const plan = planFamilyText(parseFamilyText(x.text), people.getGraph(a), x.resolutions)
       if (plan.errors.length || plan.ambiguous.length) throw new OpError(422, JSON.stringify({ errors: plan.errors, ambiguous: plan.ambiguous }))
@@ -156,10 +156,12 @@ The answer lists each new person's id.`,
     describe: () => ({ text: '' }),
   }),
   import_gedcom: def({
-    risk: 'danger',
+    access: 'tree.import',
+    settles: true,
     description: 'Import a GEDCOM 5.5.1 or 7.0 file as text. Always goes to review for tokens.',
     input: z.object({ text: z.string().min(1), mode: z.enum(['add', 'merge', 'replace']).default('add') }),
-    bulk: true,
+    // It deletes everyone there is. A token's draft with it waits for the owner; nobody else, the assistant included, starts it.
+    refuse: (a, x) => (x.mode === 'replace' && !a.tokenId && !may(a, 'tree.replace') ? 'only the owner replaces the whole tree, on the Import screen' : undefined),
     apply: (a, x) => importGedcom(a, x.text, x.mode),
     describe: (x) => {
       const n = (x.text.match(/^0 @[^@]+@ INDI/gm) ?? []).length
@@ -175,10 +177,9 @@ The answer lists each new person's id.`,
     },
   }),
   import_kinship_case: def({
-    risk: 'danger',
+    access: 'tree.import',
     description: 'Bring in a research case from the ex-USSR kinship skill: its case_id and the text of its four CSV registers. Candidates stay separate cards, hypotheses stay notes, never chart lines; everyone not known dead counts as living. Importing again adds only what is new. Always reviewed for tokens.',
     input: caseFiles,
-    bulk: true,
     apply: (a, x) => importCase(a, x),
     describe: () => ({ text: tell('Case import') }),
   }),

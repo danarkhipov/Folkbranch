@@ -165,6 +165,11 @@ export async function takePort(preferred, { exact = false, shift = false, span =
   const start = preferred + (shift ? Number(process.env.UI_PORT_SHIFT ?? 0) : 0)
   mkdirSync(RESERVED, { recursive: true, mode: 0o700 })
   for (let p = start; p < Math.min(65535, start + (exact ? 1 : span)); p++) {
+    // UI_PORT_SHIFT can put a free server in the IRC range. Both the browser and the health probe reject it.
+    if ((p >= 6665 && p <= 6669) || p === 6697) {
+      if (exact) throw new Error(`port ${p} is blocked by fetch`)
+      continue
+    }
     const r = reservedBy(p)
     if (r && r.pid !== process.pid && pidAlive(r.pid)) { if (exact) throw new Error(`port ${p} is reserved by another test run (pid ${r.pid}: ${r.what ?? ''})`); continue }
     if (!(await portIsFree(p))) { if (exact) throw new Error(`port ${p} is taken by ${describeOwner(portOwner(p))}`); continue }

@@ -13,8 +13,8 @@ import * as people from '../lib/ops/people'
 import { addTie } from '../lib/ops/ties'
 import { listHistory } from '../lib/ops/settings'
 import { createSyncEngine, type Mutation, type PushResult } from '../lib/sync/engine'
-import { migrateRecord, prepareOutbox, Unmigratable } from '../lib/sync/outbox-schema'
-import { clientHeader, MIN_CLIENT_PROTOCOL, parseClient, parseServer, serverHeader, skew, SYNC_PROTOCOL, OUTBOX_SCHEMA } from '../lib/sync/protocol'
+import { announceSchema, migrateRecord, prepareOutbox, Unmigratable } from '../lib/sync/outbox-schema'
+import { clientHeader, MIN_CLIENT_PROTOCOL, parseClient, parseServer, serverHeader, skew, SYNC_PROTOCOL, OUTBOX_SCHEMA, TAB_FORMAT } from '../lib/sync/protocol'
 import { memoryStore } from '../lib/sync/store'
 import { push } from '../lib/sync-server/push'
 import { applyEdit, join, resetDocs } from '../lib/sync-server/doc-store'
@@ -111,6 +111,19 @@ describe('every recorded payload of protocol 1 is still accepted, and applied on
     const r = await one(anna, { entity: 'page', op: 'delete', payload: { id: 'x' } }, 1)
     expect(r).toMatchObject({ status: 'rejected', httpStatus: 426 })
   })
+})
+
+it('replays a v2 subtree delete once, and refuses operations added after v2', async () => {
+  const a = card()
+  const root = pages.createPage(owner, { personId: a.id, title: 'Bio', content: [] })
+  const page = pages.createPage(owner, { personId: a.id, title: 'Note', parentPageId: root.id, content: [] })
+  const recorded = fs.readFileSync(path.join(__dirname, 'fixtures/sync-protocol/v2/page-delete.json'), 'utf8')
+  const body = JSON.parse(recorded.replaceAll('$page', page.id).replace('"$updated"', String(page.updatedAt)))
+  expect((await push(anna, body, 2)).results[0].status).toBe('applied')
+  expect((await push(anna, body, 2)).results[0].status).toBe('duplicate')
+  expect(pages.listPages(owner, a.id).map(p => p.id)).toEqual([root.id])
+  expect(await one(anna, { entity: 'contact', op: 'update', payload: { id: a.id, patch: { phone: '123' } } }, 2))
+    .toMatchObject({ status: 'rejected', httpStatus: 426 })
 })
 
 describe('the outbox carried across versions', () => {
@@ -229,14 +242,14 @@ describe('deletes after an update or offline are never applied blindly', () => {
     for (let i = 0; i < 50; i++) parent = pages.createPage(owner, { personId: a.id, title: `Глава ${i}`, parentPageId: i % 5 ? parent : top.id, content: [] }).id
     const ids = pages.subtreeIds(top.id)
     expect(ids).toHaveLength(51)
-    const before = listHistory(owner).length
+    const before = listHistory(owner, 100, a.id).length
     const m = { id: mid(), entity: 'page', op: 'delete', key: `page:${top.id}`, payload: { id: top.id, seen: { updatedAt: pages.getPage(owner, top.id).updatedAt, ids } } }
     expect((await push(anna, { clientId: 'a', mutations: [m] })).results[0].status).toBe('applied')
     expect(pages.listPages(owner, a.id).map((p) => p.id)).toEqual([root.id])
-    expect(listHistory(owner).length).toBe(before + 1)
+    expect(listHistory(owner, 100, a.id).length).toBe(before + 1)
     expect((await push(anna, { clientId: 'a', mutations: [m] })).results[0].status).toBe('duplicate')
-    expect(listHistory(owner).length).toBe(before + 1)
-    undo(anna, listHistory(owner)[0].id, 'undo')
+    expect(listHistory(owner, 100, a.id).length).toBe(before + 1)
+    undo(anna, listHistory(owner, 100, a.id)[0].id, 'undo')
     expect(pages.listPages(owner, a.id)).toHaveLength(52)
   })
   it('a delete a rule forbids (the main page while others are inside) is refused with the reason, never half done', async () => {
@@ -265,5 +278,43 @@ describe('deletes after an update or offline are never applied blindly', () => {
     const r = await one(anna, { entity: 'person', op: 'update', payload: { id: a.id, patch: { markers: [] }, seen: { markers: [marker] } } })
     expect(r).toMatchObject({ status: 'applied', kept: [{ field: 'markers', id: 'mk1' }] })
     expect(JSON.parse(people.getPersonRow(a.id).markers)).toHaveLength(1)
+  })
+})
+
+describe('tabs of one browser tell each other how they keep things', () => {
+  it('an older one is answered, a newer one stops this one, and after a rollback this one says nothing', async () => {
+    const said: unknown[] = [], channels: { onmessage?: (e: { data: unknown }) => void }[] = []
+    vi.stubGlobal('BroadcastChannel', class { onmessage?: (e: { data: unknown }) => void; constructor() { channels.push(this) } postMessage(m: unknown) { said.push(m) } close() {} })
+    const settle = () => new Promise((r) => setTimeout(r))
+    try {
+      const newer = vi.fn()
+      let answer: (yes: boolean) => void = () => {}
+      const asked = vi.fn(() => new Promise<boolean>((r) => { answer = r }))
+      announceSchema('u1', newer, asked)
+      // The server is restarting: an older tab says hello, and nothing is said to it yet.
+      channels[0].onmessage!({ data: { schema: 2 } })
+      await settle()
+      expect([asked.mock.calls.length, said]).toEqual([1, []])
+      answer(true)
+      await settle()
+      // Asked once more, for the tab that came while the first question was out.
+      expect([asked.mock.calls.length, said]).toEqual([2, [{ schema: TAB_FORMAT }]])
+      answer(true)
+      await settle()
+      expect(said).toHaveLength(2)
+      channels[0].onmessage!({ data: { schema: TAB_FORMAT } })
+      await settle()
+      expect([asked.mock.calls.length, said.length, newer.mock.calls.length]).toEqual([2, 2, 0])
+      channels[0].onmessage!({ data: { schema: TAB_FORMAT + 1 } })
+      expect(newer).toHaveBeenCalledTimes(1)
+      // Returned to an earlier version since: asked anew, and silent.
+      channels[0].onmessage!({ data: { schema: 2 } })
+      await settle()
+      answer(false)
+      await settle()
+      expect(said).toHaveLength(2)
+      // What is stored stays where 1.12 reads it.
+      expect(OUTBOX_SCHEMA).toBe(2)
+    } finally { vi.unstubAllGlobals() }
   })
 })

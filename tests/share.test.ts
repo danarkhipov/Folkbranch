@@ -1,4 +1,4 @@
-import { CHART_LOOK } from '../lib/release-flags'
+import { may } from '../lib/access/policy'
 import { familyRoutes } from '../lib/api/routes/family'
 import { contentRoutes } from '../lib/api/routes/content'
 import { exchangeRoutes } from '../lib/api/routes/exchange'
@@ -35,10 +35,10 @@ beforeAll(() => {
 
 describe('who a route lets in with a link', () => {
   it('is an explicit short list, and all of it reads', () => {
-    const allowed = [...familyRoutes, ...contentRoutes, ...exchangeRoutes, ...accessRoutes, ...chronicleRoutes].filter((r) => r.guest)
+    const allowed = [...familyRoutes, ...contentRoutes, ...exchangeRoutes, ...accessRoutes, ...chronicleRoutes].filter((r) => may({ role: 'reader', guest: true }, r.access))
     expect(allowed.every((r) => r.method === 'GET')).toBe(true)
     const open = allowed.map((r) => r.path)
-    expect(open.sort()).toEqual(['avatars', ...(CHART_LOOK ? ['chart-look'] : []), 'chronicle', 'chronicle/:key/shape', 'chronicle/switches', 'genogram', 'graph', 'marker-kinds', 'me', 'media/:id', 'media/:id/file', 'pages/:id', 'persons/:id/avatar', 'persons/:id/media', 'persons/:id/pages', 'persons/:id/stories', 'places', 'repositories', 'search', 'stories/:id/audio', 'tie-kinds', 'views'])
+    expect(open.sort()).toEqual(['avatars', 'chart-look', 'chronicle', 'chronicle/:key/shape', 'chronicle/switches', 'genogram', 'graph', 'marker-kinds', 'me', 'media/:id', 'media/:id/file', 'pages/:id', 'persons/:id/avatar', 'persons/:id/media', 'persons/:id/pages', 'persons/:id/stories', 'places', 'repositories', 'search', 'stories/:id/audio', 'tie-kinds', 'views'])
   })
 })
 

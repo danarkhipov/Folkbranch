@@ -8,10 +8,12 @@ import { AlertDialog as AlertPrimitive } from "radix-ui"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { WindowFloat } from "@/components/ui/float"
+import { useReturnFocus } from "@/components/ui/return-focus"
 
 const AlertDialog = AlertPrimitive.Root
 
-function AlertDialogContent({ className, children, ...props }: React.ComponentProps<typeof AlertPrimitive.Content>) {
+function AlertDialogContent({ className, children, onCloseAutoFocus, ...props }: React.ComponentProps<typeof AlertPrimitive.Content>) {
+  const back = useReturnFocus(onCloseAutoFocus)
   return (
     <AlertPrimitive.Portal>
       <AlertPrimitive.Overlay className="fixed inset-y-0 right-0 left-[var(--dock-w,0px)] z-50 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-100" />
@@ -22,7 +24,9 @@ function AlertDialogContent({ className, children, ...props }: React.ComponentPr
           className,
         )}
         {...props}
+        onCloseAutoFocus={back.onCloseAutoFocus}
       >
+        {back.marker}
         {children}
         <WindowFloat ask />
       </AlertPrimitive.Content>

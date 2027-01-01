@@ -6,14 +6,14 @@ import { useRouter } from 'next/navigation'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
-import { api, useApp } from '@/lib/client'
+import { api, useT } from '@/lib/client'
 import { LANGS, langOption } from '@/lib/languages'
 import { type Lang } from '@/lib/types'
 import { DateFormatChoice } from './date-format'
 import { StatsSettings } from './stats'
 
 export function Archive({ familyName, lang }: { familyName: string; lang: Lang }) {
-  const { t } = useApp()
+  const t = useT()
   const router = useRouter()
   const [name, setName] = useState(familyName)
   const [saved, setSaved] = useState(false)

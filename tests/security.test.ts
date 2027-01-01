@@ -7,7 +7,7 @@ import { changesWhoIsLiving, externalLinks } from '../lib/agent/agent'
 import { isMediaFileName } from '../lib/ops/archive'
 import { createPerson, deletePerson } from '../lib/ops/people'
 import { listHistory } from '../lib/ops/settings'
-import { countTokens, overLimit } from '../lib/agent/limits'
+import { countTokens, overLimit, overShare } from '../lib/agent/limits'
 import { assistantResponse } from '../lib/agent/respond'
 import { saveAttachment } from '../lib/agent/attachments'
 import { assistantActor } from '../lib/agent/agent'
@@ -94,6 +94,22 @@ describe('the owner key cannot be run down', () => {
     expect(overLimit('burner', t)).toMatch(/подряд/)
     expect(overLimit('someone-else', t)).toBeNull()
     expect(overLimit('burner', t + 61_000)).toBeNull()
+  })
+  it('one person cannot use up the day of everyone: each but the owner has a share of it', () => {
+    const had = process.env.AGENT_DAILY_TOKENS
+    process.env.AGENT_DAILY_TOKENS = '1000'
+    const editor = { userId: 'heavy', role: 'editor' as const, assistant: true }
+    try {
+      countTokens(499, 'heavy')
+      expect(overShare(editor)).toBeNull()
+      countTokens(1, 'heavy')
+      expect(overShare(editor)).toMatch(/AGENT_PERSON_DAILY_TOKENS/)
+      expect(overShare({ ...editor, userId: 'light' })).toBeNull()
+      expect(overShare({ userId: 'heavy', role: 'owner' })).toBeNull()
+    } finally {
+      if (had === undefined) delete process.env.AGENT_DAILY_TOKENS
+      else process.env.AGENT_DAILY_TOKENS = had
+    }
   })
   it('the daily limit stops everyone until the next day', () => {
     const had = process.env.AGENT_DAILY_TOKENS

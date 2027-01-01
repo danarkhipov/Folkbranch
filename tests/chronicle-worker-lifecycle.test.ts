@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { onMorph, wantMorph } from '../components/map-chronicle-morph'
+import { onMorph, wantMorph } from '../components/map/map-chronicle-morph'
 import type { Stage } from '../lib/chronicle'
 import { activateApiTransport } from '../lib/api-transport'
 
@@ -9,7 +9,8 @@ class FakeWorker {
   onmessage: ((event: { data: unknown }) => void) | null = null
   onerror: (() => void) | null = null
   terminate = vi.fn()
-  constructor(public url: string | URL) { FakeWorker.last = this }
+  url: string | URL
+  constructor(url: string | URL) { this.url = url; FakeWorker.last = this }
   postMessage(message: { type: string; id?: number }) { this.messages.push(message) }
   ready() { this.onmessage?.({ data: { type: 'ready' } }) }
 }

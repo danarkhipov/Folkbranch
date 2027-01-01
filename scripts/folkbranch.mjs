@@ -2,17 +2,17 @@
 // Access from the server's own command line, for when there is no browser at hand:
 // connect an agent, get back in as the owner, or take a backup. Writes straight to the database,
 // so it works whoever is signed in. Keep it small: everything else belongs in the app.
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
+import { DEFAULT_TOKEN_DAYS, endTokens, grantToken, tokenHash } from './grant-token.mjs'
 
 // A platform's shell opens as root, and a file made by root would lock the running app out of it.
 // Outside a container there may be no such user, and root is simply who installed it.
 if (process.getuid?.() === 0) { try { process.setgid('node'); process.setuid('node') } catch {} }
 const DATA_DIR = path.resolve(process.env.RAILWAY_VOLUME_MOUNT_PATH || process.env.DATA_DIR || './data')
 const dbFile = path.join(DATA_DIR, 'family.db')
-const hash = (t) => createHash('sha256').update(t).digest('hex')
 const newId = () => randomBytes(9).toString('base64url')
 const DAY = 86_400_000
 
@@ -42,19 +42,22 @@ const baseUrl = () => process.env.BETTER_AUTH_URL || (process.env.RAILWAY_PUBLIC
 
 function tokenCreate(o) {
   const name = o.name || o._[0]
-  if (!name) fail('Usage: token create --name my-agent [--role reader|editor] [--direct] [--days 90]')
+  if (!name) fail('Usage: token create --name my-agent [--role reader|editor] [--direct] [--days 90 | --no-expiry]')
   const role = o.role || 'reader'
   if (!['reader', 'editor'].includes(role)) fail('--role must be reader or editor')
-  const days = o.days === undefined ? null : Number(o.days)
-  if (days !== null && !(days > 0)) fail('--days must be a positive number')
-  const token = `fb_${randomBytes(32).toString('base64url')}`
-  const db = open()
-  const now = Date.now()
-  db.prepare('insert into api_tokens (id, name, token_hash, role, review, created_by, created_at, expires_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(newId(), name, hash(token), role, o.direct ? 0 : 1, 'cli', now, days ? now + days * DAY : null)
+  if (o['no-expiry'] && o.days !== undefined) fail('Give either --days or --no-expiry')
+  let made
+  try {
+    made = grantToken(open(), { name, role, review: !o.direct, expiresInDays: o['no-expiry'] ? null : o.days === undefined ? undefined : Number(o.days), createdBy: 'cli' })
+  } catch (e) {
+    fail(`Not made: ${e.message}.`)
+  }
+  const { token, expiresAt } = made
+  const ends = expiresAt ? new Date(expiresAt).toISOString().slice(0, 10) : null
   const url = `${baseUrl()}/api/mcp`
-  if (o.json) return console.log(JSON.stringify({ token, url, role, review: !o.direct }))
-  console.log(`Token for "${name}" (${role}${role === 'editor' ? (o.direct ? ', writes apply at once' : ', writes wait for your review') : ''}). Shown once, keep it safe.\n`)
+  if (o.json) return console.log(JSON.stringify({ token, url, role, review: !o.direct, expires: ends }))
+  console.log(`Token for "${name}" (${role}${role === 'editor' ? (o.direct ? ', writes apply at once; deleting, changing many at once and imports wait for review' : ', writes wait for review') : ''}). Shown once, keep it safe.`)
+  console.log(ends ? `It works until ${ends}.\n` : 'It has no expiry: revoke it when it is no longer needed.\n')
   console.log(`  ${token}\n`)
   console.log('Claude Code:\n')
   console.log(`  claude mcp add --transport http folkbranch ${url} --header "Authorization: Bearer ${token}"\n`)
@@ -77,9 +80,13 @@ function tokenList() {
 function tokenRevoke(o) {
   const id = o._[0]
   if (!id) fail('Usage: token revoke <id>  (ids come from token list)')
-  const r = open().prepare('update api_tokens set revoked_at = ? where id = ? and revoked_at is null').run(Date.now(), id)
-  if (!r.changes) fail(`No active token ${id}.`)
-  console.log('Revoked.')
+  const db = open()
+  const { ended, files } = db.transaction(() => endTokens(db, [id], 'cli'))()
+  if (!ended) fail(`No active token ${id}.`)
+  // Photos and recordings it had sent for review: nothing will use them now.
+  const media = path.join(DATA_DIR, 'media')
+  for (const f of files.length && fs.existsSync(media) ? fs.readdirSync(media) : []) if (files.some((x) => f.startsWith(`${x}.`))) fs.rmSync(path.join(media, f), { force: true })
+  console.log('Revoked. Edits it left waiting for review were rejected.')
 }
 
 /** Gets the owner back in: a one-time link, the same kind an invitation uses. */
@@ -90,25 +97,58 @@ function loginLink(atOnce) {
   const token = randomBytes(24).toString('base64url')
   const now = Date.now()
   db.prepare('insert into invites (id, token_hash, name, role, user_id, created_by, created_at, expires_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(newId(), hash(token), owner.name, 'owner', owner.id, 'cli', now, now + DAY)
+    .run(newId(), tokenHash(token), owner.name, 'owner', owner.id, 'cli', now, now + DAY)
   console.log(`One-time sign-in link for ${owner.name}, valid for a day:\n\n  ${baseUrl()}/invite/${token}${atOnce ? '?go=1' : ''}`)
 }
+
+/** A copy takes its final name only when the database and every photo are in it: a folder still ending in this is not a backup. */
+const UNFINISHED = '.unfinished'
 
 async function backup(o) {
   const dir = path.resolve(o._[0] || path.join(DATA_DIR, 'backups'))
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  const target = path.join(dir, `folkbranch-${stamp}`)
-  fs.mkdirSync(target, { recursive: true })
-  // A consistent copy, safe while the app is running.
-  await open(true).backup(path.join(target, 'family.db'))
-  const media = path.join(DATA_DIR, 'media')
-  if (fs.existsSync(media)) fs.cpSync(media, path.join(target, 'media'), { recursive: true })
+  const source = open(true)
+  fs.mkdirSync(dir, { recursive: true })
+  const left = fs.readdirSync(dir).filter((n) => n.startsWith('folkbranch-') && n.endsWith(UNFINISHED))
+  let target = path.join(dir, `folkbranch-${stamp}`)
+  for (let n = 2; fs.existsSync(target) || fs.existsSync(target + UNFINISHED); n++) target = path.join(dir, `folkbranch-${stamp}-${n}`)
+  const part = target + UNFINISHED
+  fs.mkdirSync(part)
+  try {
+    // A consistent copy, safe while the app is running.
+    await source.backup(path.join(part, 'family.db'))
+    const media = path.join(DATA_DIR, 'media')
+    if (fs.existsSync(media)) fs.cpSync(media, path.join(part, 'media'), { recursive: true })
+    fs.renameSync(part, target)
+  } catch (e) {
+    fs.rmSync(part, { recursive: true, force: true })
+    fail(`The backup did not finish: ${e.message}`)
+  }
   console.log(`Backup written to ${target}`)
+  for (const n of left) console.log(`Not a whole copy (a backup that did not finish): ${path.join(dir, n)}. Delete it, unless a backup is running right now.`)
+}
+
+/** The app's version, from the package beside this script (the image and the bundles) or above it (a clone). */
+function version() {
+  for (const at of ['./package.json', '../package.json']) {
+    try {
+      const found = JSON.parse(fs.readFileSync(new URL(at, import.meta.url), 'utf8')).version
+      if (found) return found
+    } catch {}
+  }
+  return '(unknown)'
 }
 
 function doctor() {
   const db = open(true)
   const n = (t) => db.prepare(`select count(*) n from ${t}`).get().n
+  // What to send along with a question: nothing here names anyone.
+  console.log(`System:  Folkbranch ${version()}, ${process.platform} ${process.arch}, Node ${process.versions.node}`)
+  try {
+    const { bavail, blocks, bsize } = fs.statfsSync(DATA_DIR)
+    const gb = (n) => (n * bsize / 1024 ** 3).toFixed(1)
+    console.log(`Disk:    ${gb(bavail)} GB free of ${gb(blocks)}`)
+  } catch {}
   console.log(`Data:    ${DATA_DIR}`)
   console.log(`Address: ${baseUrl()}${process.env.BETTER_AUTH_URL ? '' : '  (BETTER_AUTH_URL is not set)'}`)
   console.log(`People:  ${n('persons')}`)
@@ -119,13 +159,15 @@ function doctor() {
 
 const HELP = `Folkbranch, server commands
 
-  token create --name NAME [--role reader|editor] [--direct] [--days N] [--json]
+  token create --name NAME [--role reader|editor] [--direct] [--days N | --no-expiry] [--json]
                      Connect an agent. Readers never see living relatives. Editors'
-                     writes wait for your review unless you pass --direct.
+                     writes wait for review unless you pass --direct; with it,
+                     deleting, changing many at once and imports still wait.
+                     It works for ${DEFAULT_TOKEN_DAYS} days unless you say otherwise.
   token list         Tokens that are still active
-  token revoke ID    Cut a token off at once
+  token revoke ID    Cut a token off at once and reject what it left for review
   login-link [--now] A one-time sign-in link for the owner; --now signs in on opening, for this computer only
-  backup [DIR]       A consistent copy of the database and photos
+  backup [DIR]       A consistent copy of the database and photos. A folder ending in .unfinished is not one
   doctor             Where the data is and what is in it
 `
 

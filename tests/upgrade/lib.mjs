@@ -12,7 +12,8 @@ export const sha = (b) => createHash('sha256').update(b).digest('hex')
 /** `git archive` of the parts of a release the data layer needs, with this clone's node_modules linked in. Cached per ref. */
 export function extractRelease(ref, into) {
   fs.mkdirSync(into, { recursive: true })
-  const paths = ['lib', 'drizzle', 'locales', 'package.json', 'tsconfig.json'].filter((p) => { try { execFileSync('git', ['cat-file', '-e', `${ref}:${p}`], { cwd: repo, stdio: 'ignore' }); return true } catch { return false } })
+  // lib reads scripts/grant-token.mjs since 1.13 (the command line shares it with the app).
+  const paths = ['lib', 'drizzle', 'locales', 'package.json', 'tsconfig.json', 'scripts/grant-token.mjs'].filter((p) => { try { execFileSync('git', ['cat-file', '-e', `${ref}:${p}`], { cwd: repo, stdio: 'ignore' }); return true } catch { return false } })
   const tar = execFileSync('git', ['archive', ref, ...paths], { cwd: repo, maxBuffer: 1 << 30 })
   execFileSync('tar', ['-x', '-C', into], { input: tar })
   if (!fs.existsSync(path.join(into, 'node_modules'))) fs.symlinkSync(path.join(repo, 'node_modules'), path.join(into, 'node_modules'))

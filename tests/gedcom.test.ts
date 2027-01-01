@@ -45,7 +45,7 @@ describe('gedcom', () => {
     expect(g.version).toBe('7.0')
     expect(g.persons).toHaveLength(3)
     const [p, a] = g.persons
-    expect(p).toMatchObject({ givenName: 'Пётр', surname: 'Иванов', sex: 'M', birthDate: '~1880', birthPlace: 'Кострома', deathDate: '03.02.1950', dead: true })
+    expect(p).toMatchObject({ givenName: 'Пётр', surname: 'Иванов', sex: 'M', birthDate: '~1880', birthPlace: 'Кострома', deathDate: '1950-02-03', dead: true })
     expect(p.notes).toEqual(['Общая заметка'])
     expect(p.sources.map((x) => x.title)).toEqual(['Метрическая книга'])
     expect(a.maidenName).toBe('Смирнова')
@@ -53,11 +53,11 @@ describe('gedcom', () => {
   })
 
   it('converts dates both ways', () => {
-    expect(fromGedDate('12 MAR 1890')).toBe('12.03.1890')
+    expect(fromGedDate('12 MAR 1890')).toBe('1890-03-12')
     expect(toGedDate('12.03.1890')).toBe('12 MAR 1890')
     expect(toGedDate('~1876')).toBe('ABT 1876')
     expect(fromGedDate('BET 1880 AND 1890')).toBe('1880–1890')
-    expect(fromGedDate('BET 3 FEB 1880 AND ABT 1890')).toBe('03.02.1880–~1890')
+    expect(fromGedDate('BET 3 FEB 1880 AND ABT 1890')).toBe('1880-02-03–~1890')
     expect(toGedDate('1880–1890')).toBe('BET 1880 AND 1890')
     expect(fromGedDate('BEF 1900')).toBe('<1900')
     expect(toGedDate('>1900')).toBe('AFT 1900')
@@ -219,13 +219,13 @@ describe('what will not come across', () => {
   it('names what the importer does not read, and not what it does', async () => {
     const { unreadTags } = await import('../lib/gedcom')
     const text = '0 HEAD\n0 @I1@ INDI\n1 NAME Анна /Лес/\n1 BIRT\n2 DATE 1900\n1 OBJE @M1@\n1 OBJE @M2@\n1 _WEIRD x\n1 CHAN\n0 @F1@ FAM\n1 HUSB @I1@\n0 TRLR'
-    expect(unreadTags(text)).toEqual([{ tag: 'OBJE', count: 2 }, { tag: '_WEIRD', count: 1 }])
+    expect(unreadTags(text)).toEqual([{ tag: 'OBJE', count: 2, kept: true }, { tag: '_WEIRD', count: 1, kept: true }])
   })
 
   it('warns that family and marriage citations have no import destination', async () => {
     const { unreadTags } = await import('../lib/gedcom')
     const text = '0 HEAD\n0 @F1@ FAM\n1 SOUR @S1@\n1 MARR\n2 SOUR @S1@\n0 @S1@ SOUR\n1 TITL Register\n0 TRLR'
-    expect(unreadTags(text)).toEqual([{ tag: 'FAM.SOUR', count: 1 }, { tag: 'FAM.MARR.SOUR', count: 1 }])
+    expect(unreadTags(text)).toEqual([{ tag: 'FAM.SOUR', count: 1, kept: false }, { tag: 'FAM.MARR.SOUR', count: 1, kept: false }])
   })
 
   it('reads an event, a source and a page that run over several lines, with the spaces at the joins', () => {

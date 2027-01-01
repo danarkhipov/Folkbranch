@@ -5,6 +5,7 @@ import { assistantAside } from './assistant-dock'
 import { cardSize } from './panel-size'
 import { QUICK_CHOICES, QUICK_TITLE, quickRelative } from './quick-titles'
 import { CloseButton, DialogControl } from '@/components/ui/icon-button'
+import { DIALOG_FLUSH, DIALOG_SIZES, type DialogSize } from '@/components/ui/dialog'
 import { AsideFrame, DialogFrame, FrameBody, FrameTitle, SheetFrame, type FrameProps, type WindowFrame } from '@/components/ui/window-skeleton'
 import { frameUp } from '@/components/ui/window-swap'
 import { useApp, type QuickType } from '@/lib/client'
@@ -19,8 +20,10 @@ import { useTellCard } from '@/lib/follow-card'
 import { qk } from '@/lib/query-keys'
 import { personName, type PageMeta, type Person } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { PanelHeader } from '@/components/ui/panel'
 
-const WIDE = (px: number) => `max-w-[min(${px}px,calc(var(--app-w)-32px))] sm:max-w-[min(${px}px,calc(var(--app-w)-32px))]`
+/** The same widths as the windows: their own table (components/ui/dialog.tsx). */
+const size = (name: DialogSize, ...more: string[]) => cn(DIALOG_SIZES[name], ...more)
 
 /** A plain window: heading, the mark in the middle. */
 const dialog = (title: (frame: FrameProps) => string, box: string): WindowFrame => function frame(f) {
@@ -32,11 +35,11 @@ const dialog = (title: (frame: FrameProps) => string, box: string): WindowFrame 
 }
 
 const sheet = (title: (frame: FrameProps) => string, width: string): WindowFrame => function frame(f) {
-  return <SheetFrame title={title(f)} className={cn(width, '!bg-[#fffdf8]')} close={f.close}>{f.body}</SheetFrame>
+  return <SheetFrame title={title(f)} className={cn(width, '!bg-background')} close={f.close}>{f.body}</SheetFrame>
 }
 
 const search: WindowFrame = (f) => (
-  <DialogFrame title={f.t('Search people')} close={f.close} closeClass="top-0 right-0" box="h-[506px] pointer-coarse:h-[518px] max-w-xl gap-0 overflow-hidden p-0 sm:max-w-xl max-sm:top-3 max-sm:translate-y-0"
+  <DialogFrame title={f.t('Search people')} close={f.close} closeClass="top-0 right-0" box={size('xl', DIALOG_FLUSH, 'h-[506px] pointer-coarse:h-[518px] max-sm:top-3 max-sm:translate-y-0')}
     heading={<div className="flex h-12 flex-none items-center truncate border-b border-border pr-14 pl-3 text-sm text-ink-faint">{f.t('Name, date, place, job, "Ivan\'s wife"…')}</div>}>
     <FrameBody>{f.body}</FrameBody>
   </DialogFrame>
@@ -45,7 +48,7 @@ const search: WindowFrame = (f) => (
 // The list on the left, or the whole width on a narrow phone: laid out by the window's own width, like the window itself.
 const settings: WindowFrame = (f) => (
   <DialogFrame title={f.t('Settings')} close={f.close} closeClass="top-1 right-2"
-    box="settings-window @container/dialog h-[min(680px,calc(var(--app-h)-32px))] w-[calc(100%-2rem)] max-w-4xl gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(var(--app-h)-16px)] max-[480px]:max-h-[calc(var(--app-h)-16px)] max-[480px]:w-[calc(100%-1rem)]">
+    box={size('4xl', DIALOG_FLUSH, 'settings-window @container/dialog h-[min(680px,calc(var(--app-h)-32px))] w-[calc(100%-2rem)] max-[480px]:h-[calc(var(--app-h)-16px)] max-[480px]:max-h-[calc(var(--app-h)-16px)] max-[480px]:w-[calc(100%-1rem)] max-[480px]:max-w-none')}>
     <div className="flex min-h-0 flex-1 flex-col @[35rem]/dialog:flex-row">
       <div className="flex-none p-2 @[35rem]/dialog:w-14 @[35rem]/dialog:border-r @[35rem]/dialog:border-border @[35rem]/dialog:bg-muted/40 @[45rem]/dialog:w-[230px]">
         {/* The same two headings as the window's: a row with the X over the list on a phone, a plain one over the wide list. */}
@@ -67,7 +70,7 @@ function QuickFrame(f: FrameProps) {
   const rows = !state?.type || !QUICK_CHOICES[state.type] ? 0 : child && !!target && (family.spouses.get(target.id) ?? []).length ? 2 : 1
   const title = relative ? f.t(QUICK_TITLE[relative]) : f.t(graph.persons.length ? 'A new person, no relation yet' : 'First person in the archive')
   return (
-    <DialogFrame title={title} box={cn('max-w-sm gap-3', rows === 2 ? 'h-[331px] pointer-coarse:h-[371px]' : rows === 1 ? 'h-[287px] pointer-coarse:h-[319px]' : relative ? 'h-[243px] pointer-coarse:h-[259px]' : 'h-[260px]')} close={f.close}
+    <DialogFrame title={title} box={cn('gap-3', rows === 2 ? 'h-[331px] pointer-coarse:h-[371px]' : rows === 1 ? 'h-[287px] pointer-coarse:h-[319px]' : relative ? 'h-[243px] pointer-coarse:h-[259px]' : 'h-[260px]')} close={f.close}
       heading={<FrameTitle>{title}{target && <span className="mt-0.5 block font-sans text-xs font-normal text-ink-soft">{personName(target)}</span>}</FrameTitle>}>
       <FrameBody>{f.body}</FrameBody>
     </DialogFrame>
@@ -118,17 +121,14 @@ const assistant: WindowFrame = (f) => {
   const { open, width, dock } = f.props as { open: boolean; width: number; dock: number }
   return (
     <AsideFrame label={f.t('Assistant')} {...assistantAside(open, width, dock)} header={
-      <header className="flex items-center gap-1 border-b border-border py-1 pl-3 pr-1">
-        <h2 className="flex-1 font-serif text-lg font-medium">{f.t('Assistant')}</h2>
-        {f.close && <CloseButton onClick={f.close} />}
-      </header>
+      <PanelHeader size="bar" level={2} title={f.t('Assistant')} onClose={f.close ?? undefined} />
     }>{f.body}</AsideFrame>
   )
 }
 
 /** A window as large as the screen, its heading one row with the close button in it. */
 const wide = (title: (f: FrameProps) => string): WindowFrame => function WideFrame(f) {
-  return <DialogFrame title={title(f)} close={f.close} closeClass="top-1.5 right-2" heading={<div className="flex min-h-(--print-head) flex-none items-center border-b border-border py-1.5 pl-4 pr-2 [--print-head:calc(32px+.75rem)] pointer-coarse:[--print-head:calc(44px+.75rem)]"><h2 className="min-w-0 flex-1 font-serif text-lg font-medium">{title(f)}</h2></div>} box='h-[calc(var(--app-h)-1rem)] max-w-[calc(var(--app-w)-1rem)] gap-0 p-0 sm:max-w-[min(1280px,calc(var(--app-w)-1rem))]'><FrameBody>{f.body}</FrameBody></DialogFrame>
+  return <DialogFrame title={title(f)} close={f.close} closeClass="top-1.5 right-2" heading={<div className="flex min-h-(--print-head) flex-none items-center border-b border-border py-1.5 pl-4 pr-2 [--print-head:calc(32px+.75rem)] pointer-coarse:[--print-head:calc(44px+.75rem)]"><h2 className="min-w-0 flex-1 font-serif text-lg font-medium">{title(f)}</h2></div>} box={size('screen', DIALOG_FLUSH, 'h-[calc(var(--app-h)-1rem)] max-h-[calc(var(--app-h)-1rem)]')}><FrameBody>{f.body}</FrameBody></DialogFrame>
 }
 
 /** A window's frame by the name its place in the code gives it. */
@@ -142,20 +142,19 @@ export const FRAMES = {
   review: sheet((f) => f.t('Review'), 'w-96'),
   print: wide((f) => f.t('Print or picture')),
   look: wide((f) => f.t('Chart style')),
-  overview: dialog((f) => f.t('Family overview'), 'h-[calc(var(--app-h)-32px)] max-w-3xl sm:max-w-3xl'),
-  importFile: dialog((f) => f.t('Add people from a file'), cn('h-[267px] max-h-[calc(var(--app-h)-64px)] gap-3', WIDE(1000))),
-  text: dialog((f) => f.t('The chart as text_view'), cn('h-[calc(var(--app-h)-64px)] gap-3', WIDE(1200))),
+  overview: dialog((f) => f.t('Family overview'), size('3xl', 'h-[calc(var(--app-h)-32px)]')),
+  importFile: dialog((f) => f.t('Add people from a file'), size('file', 'h-[267px] max-h-[calc(var(--app-h)-64px)] gap-3')),
+  text: dialog((f) => f.t('The chart as text_view'), size('text', 'h-[calc(var(--app-h)-64px)] gap-3')),
   photo: (f) => (
-    <DialogFrame title={f.t('photo')} close={f.close} box={cn('h-[min(500px,calc(var(--app-h)-32px))] gap-0 overflow-hidden p-0', WIDE(1120))}>
+    <DialogFrame title={f.t('photo')} close={f.close} box={size('photo', DIALOG_FLUSH, 'h-[min(500px,calc(var(--app-h)-32px))]')}>
       <FrameBody>{f.body}</FrameBody>
     </DialogFrame>
   ),
-  story: dialog((f) => f.t(f.props.story ? 'Edit the story' : 'Add a story'), 'h-[606px] pointer-coarse:h-[680px] pointer-coarse:max-sm:h-[787px] max-h-[calc(var(--app-h)-32px)] max-w-lg'),
-  storyFact: dialog((f) => f.t('A fact from a story'), 'h-[360px] max-h-[calc(var(--app-h)-32px)] max-w-md'),
-  merge: dialog((f) => f.t('Merge the cards'), 'h-[min(932px,calc(var(--app-h)-32px))] max-w-xl'),
-  tie: dialog((f) => f.t(f.props.tie ? 'Relationship' : 'Add relationship'), 'h-[min(755px,calc(var(--app-h)-32px))] max-w-lg p-4 sm:max-w-lg'),
-  suggest: dialog((f) => `${f.t('Suggest a correction')}: ${personName(f.props.person as Person)}`, 'h-[420px] max-h-[calc(var(--app-h)-32px)] max-w-lg'),
-  fan: dialog((f) => f.t('Ancestor fan'), 'h-[calc(var(--app-h)-32px)] max-w-[min(860px,calc(var(--app-w)-16px))] sm:max-w-[min(860px,calc(var(--app-w)-32px))]'),
+  story: dialog((f) => f.t(f.props.story ? 'Edit the story' : 'Add a story'), 'h-[606px] pointer-coarse:h-[680px] pointer-coarse:max-sm:h-[787px]'),
+  storyFact: dialog((f) => f.t('A fact from a story'), 'h-[360px]'),
+  merge: dialog((f) => f.t('Merge the cards'), 'h-[min(932px,calc(var(--app-h)-32px))]'),
+  tie: dialog((f) => f.t(f.props.tie ? 'Relationship' : 'Add relationship'), 'h-[min(755px,calc(var(--app-h)-32px))] p-4'),
+  suggest: dialog((f) => `${f.t('Suggest a correction')}: ${personName(f.props.person as Person)}`, 'h-[420px]'),
   // The map is not a window over the chart but the chart's other face: its paper, and the mark on it.
   map: (f) => <div className="canvas flex cursor-default items-center justify-center">{f.failed && f.body}</div>,
 } satisfies Record<string, WindowFrame>

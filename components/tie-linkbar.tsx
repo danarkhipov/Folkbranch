@@ -7,7 +7,7 @@ import { Portal } from '@/components/ui/overlay'
 import { useFloatId } from '@/components/ui/float'
 import { Select } from './ui/select'
 import { ArrowRightLeft, SlidersHorizontal } from 'lucide-react'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import type { TiePos } from '@/lib/graph/ties'
 import { fitWay, nextWay, wayAsStored, wayFrom } from '@/lib/tie-edit'
 import type { Tie } from '@/lib/types'
@@ -30,8 +30,8 @@ const meets = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top 
  * the middle of the line, above it, or below when there is no room above, and clear of both people's portraits, names
  * and badges and of the panels over the chart. It follows the chart as it moves.
  */
-export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; world: RefObject<HTMLDivElement | null>; onRemove: () => void }>(function TieLinkbar({ tie, pos, world, onRemove }, ref) {
-  const { t } = useApp()
+export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; world: RefObject<HTMLDivElement | null>; onRemove: () => void; /** The line was chosen from the keyboard: the focus comes into the bar, also when its file came late. */ take?: boolean }>(function TieLinkbar({ tie, pos, world, onRemove, take }, ref) {
+  const t = useT()
   const { byId } = useTieKinds()
   const writes = useTieWrites()
   const floatId = useFloatId()
@@ -124,6 +124,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
     return () => { mo.disconnect(); ro.disconnect(); cancelAnimationFrame(raf); removeEventListener('resize', soon); w.removeEventListener('transitionend', soon) }
   }, [world])
 
+  useEffect(() => { if (take) bar.current?.querySelector<HTMLButtonElement>('[role=combobox]')?.focus({ preventScroll: true }) }, []) // eslint-disable-line react-hooks/exhaustive-deps -- once, as the bar comes
   const setRef = (el: HTMLDivElement | null) => {
     bar.current = el
     if (typeof ref === 'function') ref(el)
@@ -147,7 +148,7 @@ export const TieLinkbar = forwardRef<HTMLDivElement, { tie: Tie; pos: TiePos; wo
  * opens away from the line: upwards from a bar above it, downwards from a bar below it, when there is room.
  */
 function TieKindSelect({ value, onChange, below }: { value: string; onChange: (id: string) => void; below: boolean }) {
-  const { t } = useApp()
+  const t = useT()
   const options = useTieOptions(value)
   return <Select size="quiet" aria-label={t('Kind of relationship')} className="tie-kind max-w-[13rem]"
     panelClassName="tie-kind-list w-[min(19rem,calc(var(--app-w)-16px))]" side={below ? 'bottom' : 'top'}
@@ -156,7 +157,7 @@ function TieKindSelect({ value, onChange, below }: { value: string; onChange: (i
 
 /** “+ Relationship” in the bar over a family line: a relationship line between the two people it joins. */
 export function TieAddButton({ a, b }: { a: string; b: string }) {
-  const { t } = useApp()
+  const t = useT()
   const open = useTieEditorOpen((o) => !o.tie && o.a === a && o.b === b)
   return (
     <Button variant="ghost" aria-haspopup="dialog" aria-expanded={open} className="h-[26px] min-h-0 gap-1 px-1.5 text-xs font-normal text-ink-soft hover:text-ink" title={t('Add relationship')} onClick={() => openTieEditor({ a, b })}>

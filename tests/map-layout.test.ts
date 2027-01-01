@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { aheadPoints, cameraCall } from '../lib/map-camera'
-import { freeOffset, ringOffset, stackSpots, Taken } from '../lib/map-layout'
-import type { Track } from '../lib/map-timeline'
+import { aheadPoints, cameraCall } from '../lib/map/map-camera'
+import { freeOffset, ringOffset, stackSpots, Taken } from '../lib/map/map-layout'
+import type { Track } from '../lib/map/map-timeline'
 
 describe('where faces and words go', () => {
   it('stacks towns that touch on screen, and a small zoom does not make faces hop', () => {

@@ -26,9 +26,9 @@ describe('UI reuse ratchet', () => {
       expect(now[key], `${what}: ${now[key]} now, ${baseline[key]} in docs/ui-reuse-baseline.json`).toBeLessThanOrEqual(baseline[key])
     })
   }
-  it('uses the standard menu actions for the three history commands', () => {
-    for (const variant of ['undo: MenuItem Undo2', 'restore: MenuItem RotateCcw', 'redo: MenuItem Redo2']) {
-      expect(report.undoVariants[variant]).toContainEqual(expect.stringMatching(/^components\/side-panels\.tsx:\d+$/))
+  it('uses the standard row commands for undo and redo, with archive rollback in the menu', () => {
+    for (const variant of ['undo: ActionButton Undo2', 'restore: MenuItem RotateCcw', 'redo: ActionButton Redo2']) {
+      expect(report.undoVariants[variant]).toContainEqual(expect.stringMatching(/^components\/history\/actions\.tsx:\d+$/))
     }
   })
   it('every action of the registry is read', () => expect(now.registryActions).toBeGreaterThanOrEqual(48))

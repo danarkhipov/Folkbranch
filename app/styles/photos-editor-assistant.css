@@ -1,0 +1,88 @@
+/* Photo tags */
+.tagbox { position: absolute; border: 1.5px solid rgb(255 255 255 / .9); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); border-radius: 4px; opacity: 0; transition: opacity .15s; cursor: pointer; }
+.photo-stage:hover .tagbox, .photo-stage:focus-within .tagbox, .tagbox.show { opacity: 1; }
+.tagbox .tagname { position: absolute; left: -1px; top: calc(100% + 4px); background: var(--ink); color: #fffdf8; font-size: 14px; padding: 0 6px; border-radius: 4px; white-space: nowrap; }
+.tagbox.suggest { border-style: dashed; border-color: #ffd79c; opacity: 1; }
+/* In a big group the labels would cover the faces: each shows only when pointed at. */
+.tagbox.suggest.quiet .tagname { display: none; }
+.tagbox.suggest.quiet:hover .tagname { display: block; z-index: 2; }
+
+/* BlockNote: use the app's paper and fonts */
+.bn-container[data-color-scheme], .bn-editor { background: transparent; font-family: var(--font-sans); --bn-colors-editor-background: transparent; --bn-colors-editor-text: var(--ink); }
+/* BlockNote sets the editor's own font from its theme at a higher specificity than one class; two more classes win without a forced override. */
+.bn-container[data-color-scheme] .bn-editor.bn-editor { font-family: var(--font-sans); }
+.bn-block-content[data-content-type="heading"] { font-family: var(--font-serif); }
+[data-page-column] .bn-block-content[data-content-type="heading"] h1 { font-size: 1.375rem; }
+[data-page-column] .bn-block-content[data-content-type="heading"] h2 { font-size: 1.25rem; }
+.bn-block-content[data-content-type="quote"] { font-family: var(--font-serif); font-style: italic; }
+/* Inside the text, the Notion way: quiet until the cursor comes near. */
+.mention-chip { border-radius: 4px; padding: 0 2px; color: var(--ink); font-weight: 500; cursor: pointer; border-bottom: 1px solid var(--ink-faint); }
+.mention-chip:hover { background: #efe9dc; }
+.mention-at { color: var(--ink-faint); margin-right: 1px; font-weight: 400; }
+.bn-editor a { color: var(--ink-soft); text-decoration: none; border-bottom: 1px solid var(--ink-faint); cursor: pointer; transition: color .1s, border-color .1s; }
+.bn-editor a:hover { color: var(--accent); border-color: var(--accent); }
+.bn-editor:not(:focus-within) a.page-url { display: inline-block; max-width: min(100%, 38ch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.tag-chip { display: inline-block; border-radius: 4px; padding: 0 6px; font-size: .88em; line-height: 1.45; white-space: nowrap; }
+.tag-0 { background: #f1e9df; color: #6e5240; }
+.tag-1 { background: #f6e4d3; color: #8a4b1f; }
+.tag-2 { background: #f5ecc9; color: #75601a; }
+.tag-3 { background: #e2eddc; color: #41633c; }
+.tag-4 { background: #dfe9ef; color: #38596c; }
+.tag-5 { background: #ebe2ef; color: #5f4570; }
+.mark-chip { background: #efe5d3; border-radius: 5px; padding: 0 5px; font-size: 14px; font-family: var(--font-sans, inherit); font-weight: 400; color: var(--ink-soft); overflow-wrap: anywhere; }
+.mark-chip[data-citation] { cursor: pointer; }
+.mark-chip[data-citation]:hover { color: var(--accent); }
+.mark-chip.unverified { background: #f7e3d3; color: #8f4426; }
+
+/* The assistant's chat: a soft box for typing, as in the chat apps people know. */
+.panel-edge { position: absolute; z-index: 20; touch-action: none; }
+.panel-edge-right, .panel-edge-left { top: 12px; bottom: 12px; width: 10px; cursor: col-resize; }
+.panel-edge-right { right: -5px; }
+.panel-edge-left { left: 0; }
+.panel-edge-top { top: 0; left: 0; right: 0; height: 12px; cursor: row-resize; }
+.panel-edge::after { content: ''; position: absolute; border-radius: 2px; background: var(--line); opacity: 0; transition: opacity .12s; }
+.panel-edge-right::after, .panel-edge-left::after { top: 50%; left: 3.5px; width: 3px; height: 36px; margin-top: -18px; }
+.panel-edge-top::after { left: 50%; top: 4px; height: 3px; width: 36px; margin-left: -18px; opacity: .8; }
+.panel-edge:hover::after, .panel-edge:active::after, .panel-edge:focus-visible::after { opacity: 1; }
+
+.panel-edge:focus-visible { outline: none; }
+/* The edge of the page list: its grip is always drawn where nothing can hover, and is wide enough for a finger. */
+@media (pointer: coarse) {
+  .pages-edge { width: 28px; right: -18px; top: 0; bottom: 0; }
+  /* A row of the page list is itself the finger's target, 44 px tall: its small buttons keep their places and reach out past their edges. */
+  .panel [data-tree-row] button { min-width: 0; min-height: 0; }
+  .pages-edge::after { left: 8px; width: 4px; height: 44px; margin-top: -22px; background: var(--ink-faint); opacity: .55; }
+}
+.composer [data-slot="input-group"] { height: auto; flex-direction: column; align-items: stretch; border-radius: 16px; border: 1px solid var(--border); background: #fff; box-shadow: 0 1px 4px rgb(60 45 20 / .07); transition: border-color .12s, box-shadow .12s; }
+.composer [data-slot="input-group"]:has(textarea:focus) { border-color: color-mix(in oklab, var(--ink) 35%, var(--border)); box-shadow: 0 2px 10px rgb(60 45 20 / .12); }
+.composer textarea { width: 100%; min-height: 24px; max-height: 200px; overflow-y: auto; padding: 10px 14px 2px; font-size: 15px; line-height: 1.45; outline: none; border: 0; box-shadow: none; background: transparent; }
+.composer textarea:focus, .composer textarea:focus-visible { outline: none; box-shadow: none; }
+.composer [data-align="block-end"] { padding: 2px 6px 6px; border: 0; }
+.composer [data-align="block-end"] button { height: 28px; width: 28px; border-radius: 999px; }
+.composer button:focus-visible { outline-offset: 1px; }
+.tool-row > summary { display: flex; align-items: center; gap: 6px; list-style: none; font-size: 14px; color: var(--ink-soft, #6b6355); padding: 1px 0; }
+.tool-row > summary::-webkit-details-marker { display: none; }
+.tool-row > summary:hover { color: var(--ink); }
+
+/* Room on the left for the two handles beside a paragraph, which appear on hover, so neither is cut by the edge of the card. */
+.panel .bn-editor { padding-left: 56px; padding-right: 20px; overflow-wrap: break-word; }
+.panel .page-read .bn-editor { padding-left: 16px; padding-right: 16px; }
+.panel .bn-editor table { max-width: 100%; }
+/* The editor's menu scrolls by itself; at its own 600 px it runs off the bottom of the window. */
+html .bn-suggestion-menu.bn-suggestion-menu:not([data-block-types]) { max-height: min(320px, calc(var(--app-h) * .45), var(--menu-room, var(--app-h))); }
+.panel .bn-editor h1, .panel .bn-editor h2, .panel .bn-editor h3 { overflow-wrap: break-word; hyphens: auto; }
+/* Every way of adding something looks the same, so one look says "this adds". */
+/* A filled field looks like text; pointing at it says it can be changed. */
+/* Never a line under the text: a field at rest is plain text, pointed at it is tinted, and in use it is boxed with the app's focus ring. */
+.inline-input:not([data-page-title]) { border-radius: 4px; }
+@media (hover: hover) {
+  :where(html:not([data-after-tap])) textarea.inline-input:not([data-page-title], :focus):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: none; }
+}
+/* A file name or a record number in a text: there for whoever checks, quiet for whoever reads. */
+.bn-editor.bn-editor code { font-family: var(--font-sans); font-size: .84em; background: none; padding: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+/* Everything in the card that can be pressed is at least 24 px, on a screen with a mouse too. */
+.panel button, .panel select, .panel summary, [data-slot=popover-content] button, [data-slot=popover-content] select { min-height: 24px; }
+.panel .bn-editor button, .panel .bn-side-menu button { min-height: 0; }
+/* The editor's side buttons: 24 px under a mouse, 44 px under a finger. Their height is centred on the block's first line (components/editor-first-line.ts). */
+.bn-side-menu button { min-width: 24px; min-height: 24px; }
+@media (pointer: coarse) { .panel .bn-side-menu { height: 44px; } .panel .bn-side-menu button { min-width: 44px; min-height: 44px; } }

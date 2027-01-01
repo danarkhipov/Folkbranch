@@ -1,0 +1,7 @@
+{
+  "name": "folkbranch-windows-build",
+  "private": true,
+  "dependencies": {
+    "node-gyp": "13.2.0"
+  }
+}

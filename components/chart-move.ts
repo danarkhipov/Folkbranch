@@ -6,6 +6,9 @@ import type { ChartScope } from './chart-scope'
 import { useApp } from '@/lib/client'
 import type { Layout } from '@/lib/graph/layout'
 
+/** A finger lifts a card after resting this long on it, and no further from where it came down than this. */
+const HOLD_MS = 350, STILL_PX = 8
+
 /** Moving a card sideways by its caption. A press becomes a move only after a few pixels, so a click still opens the card. */
 export function useCardMove(layout: Layout, scope: ChartScope, zoom: () => number, panBy: (dx: number, dy: number) => void) {
   const app = useApp()
@@ -16,7 +19,7 @@ export function useCardMove(layout: Layout, scope: ChartScope, zoom: () => numbe
   const startMove = (e: React.PointerEvent, id: string) => {
     if (!app.canEdit || e.button || !e.isPrimary) return
     const pointer = e.pointerId
-    const from = e.clientX, fromY = e.clientY
+    const from = e.clientX, fromY = e.clientY, down = e.timeStamp
     const direct = e.pointerType === 'touch' || e.pointerType === 'pen'
     if (e.pointerType === 'pen') e.preventDefault()
     let active = false, panning = false
@@ -25,7 +28,14 @@ export function useCardMove(layout: Layout, scope: ChartScope, zoom: () => numbe
       active = true
       setMoving({ id, dx: 0 })
       navigator.vibrate?.(20)
-    }, 350) : undefined
+    }, HOLD_MS) : undefined
+    // A busy page can run the hold's timer before it hears what the finger had done by then: a swipe would lift the card
+    // and save it moved. What the finger did is told by the events' own times, not by when they are heard. The browser may
+    // hand over several moves as one: the earlier ones are asked for where it keeps them (not over plain http).
+    const early = (ev: PointerEvent) => ev.timeStamp - down < HOLD_MS
+    const swiped = (ev: PointerEvent) => [...(ev.getCoalescedEvents?.() ?? []), ev].some((m) => early(m) && Math.hypot(m.clientX - from, m.clientY - fromY) > STILL_PX)
+    /** The card was lifted by a timer that should not have run: it is put down, unmoved. */
+    const putDown = () => { active = false; setMoving(null) }
     // D3 owns touchstart/end and pinch. Keep single-finger motion from it until a swipe wins.
     const guard = (ev: TouchEvent) => {
       if (!panning && ev.touches.length === 1) ev.stopPropagation()
@@ -33,8 +43,9 @@ export function useCardMove(layout: Layout, scope: ChartScope, zoom: () => numbe
     const context = (ev: Event) => { ev.preventDefault(); ev.stopPropagation() }
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== pointer) return
+      if (direct && active && swiped(ev)) { putDown(); panning = true }
       if (direct && !active) {
-        if (!panning && Math.hypot(ev.clientX - from, ev.clientY - fromY) <= 8) return
+        if (!panning && Math.hypot(ev.clientX - from, ev.clientY - fromY) <= STILL_PX) return
         clearTimeout(hold)
         panning = true
         if (ev.pointerType === 'pen') panBy(ev.clientX - x, ev.clientY - y)
@@ -57,6 +68,8 @@ export function useCardMove(layout: Layout, scope: ChartScope, zoom: () => numbe
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
+      // Lifted from the glass before the hold was due: a tap, which opens the card as any other.
+      if (direct && active && ev.type === 'pointerup' && early(ev)) putDown()
       if (!active && !panning) return
       setMoving(null)
       if (ev.type !== 'pointerup') return
@@ -66,7 +79,7 @@ export function useCardMove(layout: Layout, scope: ChartScope, zoom: () => numbe
       }
       window.addEventListener('click', swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 200)
-      if (panning || (direct && Math.abs(ev.clientX - from) <= 8)) return
+      if (panning || (direct && Math.abs(ev.clientX - from) <= STILL_PX)) return
       const card = layout.cards.get(id)
       if (!card) return
       // Spouses share one block. A second pin on the other spouse would be ignored by layout.

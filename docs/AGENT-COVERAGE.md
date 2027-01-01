@@ -56,7 +56,7 @@ in the row), **GAP** (not available; why).
 | # | What | Tool | Status |
 |---|---|---|---|
 | 27 | Open a person on the chart / change the root | `focus_person({ id })`; a saved view with `focusId`: `create_view` | ASSISTANT (focus), COVERED (saved view) |
-| 28 | Scope: whole, branch, ancestors, descendants, near | `show_branch({ id, scope })` (screen); saved: `create_view({ scope, focusId })` | ASSISTANT + COVERED |
+| 28 | Scope: whole, branch, ancestors, descendants, hourglass, near | `show_branch({ id, scope })` (screen); saved: `create_view({ scope, focusId })` | ASSISTANT + COVERED |
 | 29 | Show how two people connect | `show_path({ from, to })` | ASSISTANT |
 | 30 | Flip direction (roots below) | `set_chart_direction({ rootsBelow })` | ASSISTANT (kept in the browser) |
 | 31 | Branches folded shut ("collapsed") | `create_view({ collapsed: [ids] })`; read in `list_views` | COVERED, closed |
@@ -72,7 +72,7 @@ in the row), **GAP** (not available; why).
 
 | # | What | Tool | Status |
 |---|---|---|---|
-| 39 | Marker kinds of the catalogue (128), kind, years from and to, ongoing, note, source, certainty | `list_markers`, `add_marker({ personId, marker })`, `update_marker`, `remove_marker` | COVERED |
+| 39 | Marker kinds of the catalogue (176), kind, years from and to, ongoing, note, source, certainty | `list_markers`, `add_marker({ personId, marker })`, `update_marker`, `remove_marker` | COVERED |
 | 40 | Change a marker's kind | `remove_marker` + `add_marker` | COVERED |
 | 41 | Order of markers on a card | **`reorder_markers({ personId, markerIds })`** | COVERED, closed |
 | 42 | Own marker kinds: add, rename, colour, Lucide icon, uploaded icon (PNG/SVG/WebP, 64 KB) | `create_marker_kind`, `update_marker_kind` (`image`, `imageType`), `delete_marker_kind` | COVERED |
@@ -161,7 +161,7 @@ Made by acting as the model through `POST /api/mcp` (an editor token, a reader t
 
 | # | Request | Tools | Result | Notes / fix |
 |---|---|---|---|---|
-| 0 | Build the app (`pnpm build`) | - | FAIL | `lib/ops/tools.ts` imported `KINDS` from `lib/map-layers.ts`, which imports React's `useSyncExternalStore`: `next build` stopped on `/api/mcp` and `app/page.tsx`. Fixed: `EVENT_KINDS` lives in `lib/map-timeline.ts` (pure); `map-layers` re-exports it. |
+| 0 | Build the app (`pnpm build`) | - | FAIL | `lib/ops/tools.ts` imported `KINDS` from `lib/map/map-layers.ts`, which imports React's `useSyncExternalStore`: `next build` stopped on `/api/mcp` and `app/page.tsx`. Fixed: `EVENT_KINDS` lives in `lib/map/map-timeline.ts` (pure); `map-layers` re-exports it. |
 | 1 | Give a person a "Combat veteran" marker 1914-1918, with a note and a source | list_markers, add_marker, get_person | PASS | Source goes in as text; `get_person` shows kind, years, note, source. |
 | 2 | Mark the link between two people as conflict since 1950 | list_tie_kinds, add_tie, get_person | PASS | Direction defaults to mutual. A second conflict line for the same pair is allowed (two periods). |
 | 3 | Same, with a kind the model invented (a Russian word for a quarrel) | add_tie | FAIL, fixed | Error was `unknown relationship kind: <the word>`; now ends `(ids are in list_tie_kinds)`. Same for `unknown marker kind` (`list_markers`). |

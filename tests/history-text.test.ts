@@ -44,11 +44,11 @@ describe('the history in words', () => {
     expect(readableSummary('Анна — Борис', [{ table: 'unions', id: 'u', before: null, after: { aId: 'a', bId: 'b' } }], names)).toBe('Новая связь: Анна — Борис')
   })
 
-  it('shows before and after for short values, and only names long ones', () => {
+  it('keeps complete text in display fields while hiding raw structured values', () => {
     const page = 'длинный текст '.repeat(100)
     const details = changeDetails([{ table: 'persons', id: 'p', before: { birthDate: '1900', birthPlace: page, facts: '[]' }, after: { birthDate: '1901', birthPlace: 'Тула', facts: '["x"]' } }])
     expect(details.find((d) => d.label === 'Рождение')).toEqual({ label: 'Рождение', before: '1900', after: '1901' })
-    expect(details.find((d) => d.label === 'Место рождения')!.before!.length).toBeLessThanOrEqual(61)
+    expect(details.find((d) => d.label === 'Место рождения')!.before).toBe(page)
     expect(details.find((d) => d.label === 'Факты')).toEqual({ label: 'Факты', before: null, after: null })
     expect(changeDetails([relation])[0]).toEqual({ label: 'Родство', before: 'родной, со слов семьи', after: 'приёмный, по документу' })
   })
@@ -123,4 +123,43 @@ it('keeps the changed fields of stories, photographs and marriages separate from
     { label: 'Подпись', before: 'Лето', after: 'Осень', prose: true },
     { label: 'Начальная дата', before: '1910', after: '1911', prose: false },
   ])
+})
+
+it('tells a change to a participant or an extra field even when the event itself stays the same', () => {
+  const row = (role: string, height: string) => ({ facts: JSON.stringify([{ kind: 'Record', fields: { Height: height }, people: [{ role, name: 'Eva', personId: 'private-id' }] }]) })
+  const detail = changeDetails([{ table: 'persons', id: 'a', before: row('Witness', '170'), after: row('Participant', '171') }])[0]
+  expect(detail.before).toContain('170')
+  expect(detail.before).toContain('Witness: Eva')
+  expect(detail.after).toContain('171')
+  expect(detail.after).toContain('Participant: Eva')
+  expect(JSON.stringify(detail)).not.toContain('private-id')
+})
+
+it('shows another occurrence of a fact and a changed transcription under the same source title', () => {
+  const event = { kind: 'Occupation', note: 'Writer' }
+  const row = (facts: typeof event[], transcription: string) => ({
+    facts: JSON.stringify(facts), sources: JSON.stringify([{ title: 'Book', transcription }]),
+  })
+  const details = changeDetails([{ table: 'persons', id: 'a', before: row([event], 'Ada'), after: row([event, event], 'Eva') }])
+  expect(details).toContainEqual(expect.objectContaining({ before: null, after: 'Occupation (Writer)' }))
+  expect(details).toContainEqual(expect.objectContaining({ before: 'Book · Ada', after: 'Book · Eva' }))
+})
+
+it('distinguishes a linked participant from the same written name alone', () => {
+  const row = (personId: string | null) => ({ facts: JSON.stringify([{ kind: 'Record', people: [{ role: 'Witness', name: 'Eva', personId }] }]) })
+  expect(changeDetails([{ table: 'persons', id: 'p', before: row('a'), after: row(null) }], names))
+    .toEqual([{ label: 'Факты', before: 'Record (Witness: Eva [карточка: Анна])', after: 'Record (Witness: Eva)' }])
+})
+
+it('names the archive and the reliability of a source', () => {
+  const row = (repositoryId: string, reliability: string) => ({ sources: JSON.stringify([{ title: 'Book', repositoryId, reliability }]) })
+  const details = (after: ReturnType<typeof row>) => changeDetails([{ table: 'persons', id: 'p', before: row('a', 'copy'), after }], names, undefined, undefined, undefined, id => id === 'a' ? 'East' : 'West')
+  const before = 'Book · копия или выписка · Архив: East'
+  expect(details(row('b', 'copy'))).toEqual([{ label: 'Источники', before, after: 'Book · копия или выписка · Архив: West' }])
+  expect(details(row('a', 'original'))).toEqual([{ label: 'Источники', before, after: 'Book · оригинал документа · Архив: East' }])
+})
+
+it('describes a change of union status with no change of date', () => {
+  expect(changeDetails([{ table: 'unions', id: 'u', before: { endKind: 'separated' }, after: { endKind: 'divorced' } }]))
+    .toEqual([{ label: 'Состояние союза', before: 'расстались', after: 'развод', prose: false }])
 })

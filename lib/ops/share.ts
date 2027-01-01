@@ -1,26 +1,31 @@
 // A link to look at the family without an account. It gives what a reader gets and nothing else; every API route has
 // to say that it lets such a visitor in, and only reads do.
+import { createAttempts } from '../attempts'
+import { announceChange } from '../live'
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
-import { hiddenByCollapse, peopleInScope, type Scope } from '../graph/select'
-import { Family } from '../kinship'
 import type { Graph } from '../types'
-import { Actor, newId, OpError, requireRole } from './core'
+import { type Actor, newId, OpError, requireAccess } from './core'
 import { getGraph } from './people'
 import { tell } from './app-config'
+import { refuseInDemo } from '../demo-mode'
+import { logAccess } from './access-log'
+import { everyone, type Link, live, peopleShown } from './share-scope'
+export { withoutWidening } from './share-scope'
+import { canOf } from './access-can'
 
 export const SHARE_COOKIE = 'fb_view'
 const DAY = 24 * 3600 * 1000
 const COOKIE_DAYS = 30
-const MAX_TRIES = 8
+// Wrong passwords: a few for each caller, and many more for the link as a whole, against a guesser who keeps changing.
 const TRY_WINDOW = 15 * 60 * 1000
+const byCaller = createAttempts({ max: 8, windowMs: TRY_WINDOW })
+const byLink = createAttempts({ max: 100, windowMs: TRY_WINDOW })
 
-type Link = typeof schema.shareLinks.$inferSelect
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
-const live = (r: Link | undefined): r is Link => !!r && !r.revokedAt && (!r.expiresAt || r.expiresAt > Date.now())
 
 const seal = (password: string) => {
   const salt = randomBytes(16).toString('hex')
@@ -39,24 +44,35 @@ const input = z.object({
 })
 
 export function createShare(actor: Actor, raw: unknown) {
-  requireRole(actor, 'owner')
+  // The demo's owner is a visitor: a link out of the demo would be a page of anyone's making under our address.
+  refuseInDemo()
+  requireAccess(actor, 'link.manage')
   const v = input.parse(raw)
   if (v.viewId && !getDb().select({ id: schema.views.id }).from(schema.views).where(eq(schema.views.id, v.viewId)).get()) throw new OpError(404, 'not found')
   const token = randomBytes(24).toString('base64url')
   const now = Date.now()
-  getDb().insert(schema.shareLinks).values({ id: newId(), tokenHash: hash(token), name: v.name, viewId: v.viewId, passwordHash: v.password ? seal(v.password) : null, createdBy: actor.userId, createdAt: now, expiresAt: v.expiresInDays ? now + v.expiresInDays * DAY : null }).run()
+  const id = newId()
+  getDb().transaction(() => {
+    logAccess(actor.name, 'link_made', { of: id })
+    getDb().insert(schema.shareLinks).values({ id, tokenHash: hash(token), name: v.name, viewId: v.viewId, passwordHash: v.password ? seal(v.password) : null, createdBy: actor.userId, createdAt: now, expiresAt: v.expiresInDays ? now + v.expiresInDays * DAY : null }).run()
+  })
+  announceChange('access')
   return { token }
 }
 
 export function listShares(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'link.manage')
   const l = schema.shareLinks
-  return getDb().select().from(l).where(isNull(l.revokedAt)).orderBy(desc(l.createdAt)).all().filter(live).map((r) => ({ id: r.id, name: r.name, viewId: r.viewId, hasPassword: !!r.passwordHash, expiresAt: r.expiresAt, opens: r.opens }))
+  return getDb().select().from(l).where(isNull(l.revokedAt)).orderBy(desc(l.createdAt)).all().filter(live).map((r) => ({ id: r.id, name: r.name, viewId: r.viewId, hasPassword: !!r.passwordHash, expiresAt: r.expiresAt, opens: r.opens, can: canOf(guestOf(r, null)) }))
 }
 
 export function revokeShare(actor: Actor, id: string) {
-  requireRole(actor, 'owner')
-  getDb().update(schema.shareLinks).set({ revokedAt: Date.now() }).where(eq(schema.shareLinks.id, id)).run()
+  requireAccess(actor, 'link.manage')
+  getDb().transaction(() => {
+    const l = schema.shareLinks
+    if (getDb().update(l).set({ revokedAt: Date.now() }).where(and(eq(l.id, id), isNull(l.revokedAt))).run().changes) logAccess(actor.name, 'link_closed', { of: id })
+  })
+  announceChange('access')
 }
 
 const byToken = (token: string) => getDb().select().from(schema.shareLinks).where(eq(schema.shareLinks.tokenHash, hash(token))).get()
@@ -67,31 +83,28 @@ export function shareInfo(token: string) {
   return live(r) ? { needsPassword: !!r.passwordHash } : null
 }
 
-const tries = new Map<string, { failed: number; since: number }>()
-
 /** Changing the password, or closing the link, ends every visit made with it. */
 const cookieFor = (r: Link) => `${r.id}.${hash(`${r.tokenHash}:${r.passwordHash ?? ''}`)}`
 
-export function openShare(token: string, password: string | undefined) {
+/** `caller`: the address or the device the password is typed at. */
+export function openShare(token: string, password: string | undefined, caller = '') {
   const r = byToken(token)
   if (!live(r)) throw new OpError(404, tell('This link is not valid'))
   if (r.passwordHash) {
-    const t = tries.get(r.id)
-    if (t && Date.now() - t.since > TRY_WINDOW) tries.delete(r.id)
-    if ((tries.get(r.id)?.failed ?? 0) >= MAX_TRIES) throw new OpError(429, tell('Too many tries. Try again later.'))
+    const own = `${r.id} ${caller}`
+    if (byCaller.full(own) || byLink.full(r.id)) throw new OpError(429, tell('Too many tries. Try again later.'))
     if (!password || !opens(r.passwordHash, password)) {
-      const now = tries.get(r.id) ?? { failed: 0, since: Date.now() }
-      tries.set(r.id, { ...now, failed: now.failed + 1 })
+      byCaller.add(own)
+      byLink.add(r.id)
       throw new OpError(403, tell('Wrong password'))
     }
-    tries.delete(r.id)
+    byCaller.clear(own)
   }
   getDb().update(schema.shareLinks).set({ opens: sql`${schema.shareLinks.opens} + 1` }).where(eq(schema.shareLinks.id, r.id)).run()
   const left = r.expiresAt ? Math.ceil((r.expiresAt - Date.now()) / 1000) : Infinity
   return { cookie: cookieFor(r), maxAge: Math.min(left, COOKIE_DAYS * 24 * 3600) }
 }
 
-const everyone: Actor = { userId: '', name: '', role: 'owner', personId: null }
 /** Photos and portraits ask one by one, so the people of a view are worked out once per state of the family. */
 const peopleCache = new WeakMap<Graph, Map<string, Set<string>>>()
 
@@ -102,13 +115,12 @@ function peopleOf(view: typeof schema.views.$inferSelect) {
   const key = `${view.id}.${view.updatedAt}`
   const ready = known.get(key)
   if (ready) return ready
-  const family = new Family(g)
-  const inScope = view.scope !== 'all' && view.focusId ? peopleInScope(family, view.scope as Exclude<Scope, 'all'>, view.focusId) : null
-  const gone = hiddenByCollapse(family, JSON.parse(view.collapsed) as string[])
-  const out = new Set(g.persons.filter((p) => (!inScope || inScope.has(p.id)) && !gone.has(p.id)).map((p) => p.id))
+  const out = peopleShown(g, view)
   known.set(key, out)
   return out
 }
+
+const guestOf = (r: Link, only: Set<string> | null): Actor => ({ userId: `guest:${r.id}`, name: tell('Guest'), role: 'reader', personId: null, guest: { viewId: r.viewId, only } })
 
 /** Who a cookie stands for, or nobody. A link to a view that was deleted shows nothing rather than everything. */
 export function guestFromCookie(value: string | undefined): Actor | null {
@@ -125,5 +137,5 @@ export function guestFromCookie(value: string | undefined): Actor | null {
     if (!view) return null
     only = peopleOf(view)
   }
-  return { userId: `guest:${r.id}`, name: tell('Guest'), role: 'reader', personId: null, guest: { viewId: r.viewId, only } }
+  return guestOf(r, only)
 }

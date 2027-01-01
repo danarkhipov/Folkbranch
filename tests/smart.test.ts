@@ -1,6 +1,6 @@
 // What runs on the device: how it is rated, how long recordings are cut, and when a face gets a name.
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { rateDevice } from '../lib/smart/device'
 import { splitAtQuiet } from '../lib/smart/audio'
 import { bestMatch, SAME_PERSON } from '../lib/smart/face-match'
@@ -77,5 +77,31 @@ describe('the speech runtime', () => {
   it('fetches the same version the package uses', () => {
     const lock = readFileSync('pnpm-lock.yaml', 'utf8').match(/onnxruntime-web@([^:\s'(]+)/)![1]
     expect(readFileSync('lib/smart/ort-version.ts', 'utf8')).toContain(`const ORT_VERSION = '${lock}'`)
+  })
+})
+
+describe('private worker channels', () => {
+  it('only reads messages delivered on the dedicated worker port', async () => {
+    vi.doMock('../lib/smart/ort-files', () => ({ prepare: () => { throw Error('offline') } }))
+    vi.doMock('@huggingface/transformers', () => ({ env: { backends: { onnx: { wasm: {} } } }, pipeline: () => { throw Error('offline') } }))
+    const worker = { onmessage: vi.fn<(event: MessageEvent) => Promise<void>>(), postMessage: vi.fn() }
+    vi.stubGlobal('self', worker)
+    try {
+      for (const load of [() => import('../lib/smart/face-worker'), () => import('../lib/smart/gigaam-worker'), () => import('../lib/smart/speech-worker')]) {
+        await load()
+        const read = vi.fn(() => ({ threads: 1, ort: {} }))
+        const job = { origin: '', source: null, isTrusted: true, get data() { return read() } }
+        for (const overrides of [{ origin: 'https://other.invalid' }, { source: {} }, { isTrusted: false }]) {
+          await worker.onmessage(Object.assign(Object.create(job), overrides))
+        }
+        expect(read).not.toHaveBeenCalled()
+        await worker.onmessage(job as unknown as MessageEvent)
+        expect(read).toHaveBeenCalledOnce()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+      vi.doUnmock('../lib/smart/ort-files')
+      vi.doUnmock('@huggingface/transformers')
+    }
   })
 })

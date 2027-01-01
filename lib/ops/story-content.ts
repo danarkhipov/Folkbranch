@@ -3,9 +3,9 @@ import { and, desc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { personName, type Story } from '../types'
-import { Changes, mutate, newId, OpError, requireRole, seesOnlyPublic, type Actor } from './core'
+import { Changes, mutate, newId, OpError, requireAccess, seesOnlyPublic, type Actor } from './core'
 import { personFor } from './op-defs'
-import { getPersonRow, hiddenPeople } from './people'
+import { getPersonRow, seesStory } from './people'
 import { say, tell } from './app-config'
 
 const fields = {
@@ -38,7 +38,7 @@ function linkPeople(c: Changes, storyId: string, about: string[], tellerId?: str
 
 /** The shared submission checks used by both the server's audio/text form and preview's text-only route. */
 export function validateStorySubmission(actor: Actor, raw: unknown, hasAudio: boolean) {
-  if (actor.tokenId || actor.assistant || actor.guest) throw new OpError(403, 'forbidden')
+  requireAccess(actor, 'story.tell')
   const input = newStory.parse(raw)
   for (const id of [...input.about, ...(input.tellerId ? [input.tellerId] : [])]) personFor(actor, id)
   if (!input.body && !hasAudio) throw new OpError(400, tell('A voice recording or text is needed'))
@@ -47,7 +47,7 @@ export function validateStorySubmission(actor: Actor, raw: unknown, hasAudio: bo
 
 /** Applied directly for an editor, and when someone accepts a reader's story. */
 export function createStory(actor: Actor, x: z.infer<typeof newStory> & { audio?: StoredStoryAudio | null; createdBy?: string }) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'story.edit')
   const about = [...new Set(x.about)].map(getPersonRow)
   if (x.tellerId) getPersonRow(x.tellerId)
   const id = newId()
@@ -66,7 +66,7 @@ export function createTextStory(actor: Actor, raw: unknown) {
 }
 
 export function updateStory(actor: Actor, id: string, raw: unknown) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'story.edit')
   const { baseUpdatedAt, about, tellerId, ...patch } = editStory.parse(raw)
   const db = getDb()
   const story = row(id)
@@ -86,7 +86,7 @@ export function updateStory(actor: Actor, id: string, raw: unknown) {
 
 /** The file stays on disk, as with a photo, so deleting a recorded story can be undone. */
 export function deleteStory(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'story.delete')
   const db = getDb()
   const story = row(id)
   const links = db.select().from(schema.storyPeople).where(eq(schema.storyPeople.storyId, id)).all()
@@ -108,16 +108,14 @@ function shape(actor: Actor, r: Row, links: { personId: string; role: string }[]
   const tellerId = links.find((l) => l.role === 'teller')?.personId ?? null
   const base = { id: r.id, title: r.title, body: r.body, toldOn: r.toldOn, durationSec: r.durationSec, about, tellerId, createdAt: r.createdAt, updatedAt: r.updatedAt }
   if (!seesOnlyPublic(actor)) return { ...base, keepPrivate: r.keepPrivate, tellerName: r.tellerName, createdBy: r.createdBy, hasAudio: !!r.mediaId }
-  if (r.keepPrivate) return null
-  const hidden = hiddenPeople(actor)
-  if (links.some((l) => hidden.has(l.personId))) return null
+  if (!seesStory(actor, r, links.map((l) => l.personId))) return null
   return { ...base, tellerName: '', createdBy: '', hasAudio: !!r.mediaId && !!tellerId }
 }
 
 const linksOf = (ids: string[]) => Map.groupBy(ids.length ? getDb().select().from(schema.storyPeople).where(inArray(schema.storyPeople.storyId, ids)).all() : [], (l) => l.storyId)
 
 export function listStories(actor: Actor, personId: string): Story[] {
-  if (actor.tokenId || actor.assistant) throw new OpError(403, 'not available to tokens')
+  requireAccess(actor, 'story.read')
   personFor(actor, personId)
   const db = getDb()
   const sp = schema.storyPeople
@@ -128,8 +126,9 @@ export function listStories(actor: Actor, personId: string): Story[] {
 }
 
 export function storyAudio(actor: Actor, id: string) {
+  requireAccess(actor, 'story.read')
   const story = row(id)
-  if (actor.tokenId || actor.assistant || !shape(actor, story, linksOf([id]).get(id) ?? [])?.hasAudio) throw new OpError(404, 'not found')
+  if (!shape(actor, story, linksOf([id]).get(id) ?? [])?.hasAudio) throw new OpError(404, 'not found')
   const file = getDb().select().from(schema.media).where(eq(schema.media.id, story.mediaId!)).get()
   if (!file) throw new OpError(404, 'not found')
   return { filename: file.filename, mime: file.mime }

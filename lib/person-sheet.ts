@@ -24,6 +24,9 @@ function blocks(list: Block[]): string {
   }).join('')
 }
 
+/** The sheet's window is on this site, so it is shut in: nothing in it runs or sends, and only this site's pictures load. */
+export const SHEET_POLICY = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+
 export interface SheetInput {
   person: Person
   graph: Graph
@@ -47,7 +50,7 @@ export function personSheet({ person, graph, pages, stories, avatar, t, lang }: 
   const life = lifeEvents(person, graph)
   const where = [person.birthPlace, person.deathPlace].filter(Boolean)
   const section = (title: string, body: string) => (body ? `<section><h2>${esc(t(title))}</h2>${body}</section>` : '')
-  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><title>${esc(personName(person))}</title><style>
+  return `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${SHEET_POLICY}"><title>${esc(personName(person))}</title><style>
 @page { margin: 16mm 14mm; }
 body { font: 11pt/1.5 Georgia, 'Times New Roman', serif; color: #1f1a14; margin: 0; }
 header { display: flex; gap: 14px; align-items: center; border-bottom: 1px solid #b9ae98; padding-bottom: 10px; margin-bottom: 12px; }

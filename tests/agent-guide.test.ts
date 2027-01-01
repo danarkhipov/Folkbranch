@@ -101,7 +101,7 @@ describe('describe_app', () => {
 
   it('is a plain read on both surfaces for every role', () => {
     const t = TOOLS.find((x) => x.name === 'describe_app')!
-    expect(t).toMatchObject({ risk: 'read', minRole: 'reader', surfaces: ['mcp', 'assistant'] })
+    expect(t).toMatchObject({ access: 'archive.survey' })
     expect(existsSync('docs/AGENT_GUIDE.md')).toBe(true)
   })
 })

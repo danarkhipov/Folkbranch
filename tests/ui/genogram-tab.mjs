@@ -144,9 +144,10 @@ for (const [view, size] of Object.entries(VIEWS)) {
   ok('keyboard: on a laptop a row\'s remove button waits unseen until the row is pointed at or focused', Number(hidden) < 0.1, hidden)
   // From the tab's own panel, which Radix lets a keyboard land on first.
   await tabpanel(page).focus()
+  // On the way: Add markers, the filter group, the group's Remove all, then a marker and its own remove button.
   const order = []
-  for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim().slice(0, 30))) }
-  ok('keyboard: Tab goes from the tab to Add markers, then into the rows and their remove buttons', /^Add markers/.test(order[0] ?? '') && order.some((x) => /^Remove: /.test(x ?? '')), order.join(' → '))
+  for (let i = 0; i < 8 && !/^Remove: /.test(order.at(-1) ?? ''); i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent?.trim().slice(0, 30))) }
+  ok('keyboard: Tab goes from the tab to Add markers, then into the rows and their remove buttons', /^Add markers/.test(order[0] ?? '') && /^Remove: /.test(order.at(-1) ?? ''), order.join(' → '))
   const focusedDel = page.locator(':focus')
   await sleep(250)
   if (/^Remove: /.test(await focusedDel.getAttribute('aria-label').catch(() => '') ?? '')) ok('keyboard: a focused remove button shows itself', Number(await focusedDel.evaluate((b) => getComputedStyle(b.closest('[data-card-row-actions]') ?? b).opacity)) > 0.9)

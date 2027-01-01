@@ -4,9 +4,10 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import path from 'node:path'
 import sharp from 'sharp'
 import { createHash } from 'node:crypto'
+import { DEMO_LANGS, type DemoLang } from '../lib/browser-demo/words'
 
-const lang = process.argv[2]
-if (lang !== 'ru' && lang !== 'en' && lang !== 'ca' && lang !== 'es') throw new Error('Expected seed language ru or en')
+const lang = process.argv[2] as DemoLang
+if (!(DEMO_LANGS as readonly string[]).includes(lang)) throw new Error(`Expected a seed language: ${DEMO_LANGS.join(', ')}`)
 const outputRoot = path.resolve(process.argv[3] ?? 'public/browser-demo')
 const temporary = await mkdtemp(path.join(path.resolve('node_modules/.cache'), 'folkbranch-browser-seed-'))
 process.env.DATA_DIR = temporary
@@ -15,12 +16,12 @@ delete process.env.RAILWAY_PROJECT_ID
 delete process.env.FOLKBRANCH_DEMO
 try {
   const { loadDemo } = await import('../lib/demo')
+  const { demoNames } = await import('../lib/demo-data/names-of')
   const { getDb } = await import('../lib/db')
   const { setSetting } = await import('../lib/ops/app-config')
   setSetting('language', lang)
   const { addTie } = await import('../lib/ops/ties')
-  const { DEMO_NAMES } = await import('../lib/demo-names')
-  setSetting('familyName', DEMO_NAMES[lang === 'ru' ? 'ru' : 'en'].family)
+  setSetting('familyName', demoNames(lang).family)
   const { people } = await loadDemo('demo', 'Demo', lang)
   const actor = { userId: 'demo', name: 'Demo', role: 'owner' as const, personId: null }
   for (const [kind, a, b] of [

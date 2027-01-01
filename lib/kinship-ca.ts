@@ -67,6 +67,14 @@ export const CA: KinWords = {
     return `${label} ${s === 'F' ? 'adoptiva' : 'adoptiu'}`
   },
   spouse: (s) => both(s, (x) => pick(['espòs', 'esposa'], x), 'cònjuge'),
+  foster: (label) => label.split('/').map((t) => `${t} d'acollida`).join('/'),
+  // A step relative is a relative by affinity; a step-brother or step-sister has a word of its own.
+  stepKin(label, s, up, down) {
+    if (up === 1 && down === 1) return both(s, (x) => pick(['germanastre', 'germanastra'], x))
+    const parts = label.split('/')
+    if (s !== 'M' && s !== 'F' && parts.length === 2) return `${parts[0]} polític/${parts[1]} política`
+    return `${label} ${s === 'F' ? 'política' : 'polític'}`
+  },
   stepParent: (s) => both(s, (x) => pick(['padrastre', 'madrastra'], x)),
   stepChild: (s) => both(s, (x) => pick(['fillastre', 'fillastra'], x)),
   partnersChild: (s, partner) => CA.spouseKin(both(s, (x) => pick(['fill', 'filla'], x)), partner),

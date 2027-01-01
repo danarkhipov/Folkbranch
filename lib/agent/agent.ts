@@ -2,7 +2,8 @@
 // checks as everyone else: it can do what they can, and is asked to confirm what matters.
 import { pruneMessages, stepCountIs, tool, ToolLoopAgent, type LanguageModel, type ModelMessage, type ToolSet } from 'ai'
 import { z } from 'zod'
-import { Actor, OpError, withHistoryScope } from '../ops/core'
+import { decide, isRead, may, ruleOf } from '../access/policy'
+import { type Actor, OpError, seesOnlyPublic, withHistoryScope } from '../ops/core'
 import { archiveLang, effectiveDateFormat, getSetting, say, tell } from '../ops/settings'
 import { viewerLangNow } from '../ops/app-config'
 import { datesInfo } from '../dates-format'
@@ -10,8 +11,9 @@ import { CORE_TOOLS, TOOL_GROUPS, toolsFor, type ToolDef } from '../ops/tools'
 import type { AssistantState, Lang } from '../types'
 import { currentProvider } from './provider-key'
 import type { ActiveProvider } from './provider'
-import { countTokens, dailyLimit, tokensToday } from './limits'
-import { recordUse } from '../ai/usage'
+import { unaskedHere, type Unasked } from './unasked'
+import { archiveLimitReached, countTokens, overShare } from './limits'
+import { beginUse } from '../ai/usage'
 import { DEMO_PROMPT, demoAssistantOff, demoOn } from '../demo-mode'
 
 const MAX_STEPS = 25
@@ -19,8 +21,6 @@ const MAX_STEPS = 25
 const maxSteps = () => (demoOn() ? 8 : MAX_STEPS)
 /** A model that keeps failing stops and explains, instead of paying for the same refusal again. */
 const MAX_FAILED_STEPS = 3
-/** Beyond this, an edit in one answer asks again even if the person allowed edits for the conversation. */
-const MAX_UNASKED_WRITES = 3
 /** Longer tool answers are cut before the model sees them: a big archive must not fill the context. */
 const MAX_TOOL_CHARS = 60_000
 /** Answers older than this many messages are shortened: what mattered in them is in the steps that followed. */
@@ -63,7 +63,7 @@ export const datesSituation = (userId: string) => {
   return `Dates: this person reads and writes them as ${info.format}${info.order === 'unstated' ? ' (their format does not fix the order of 03/04/1970: ask when day and month are both 12 or less)' : info.order === 'day-first' ? ' (day first: 03/04/1970 is 3 April)' : ' (month first: 03/04/1970 is 4 March)'}. Tools take and return ISO (YYYY-MM-DD, YYYY-MM or YYYY; ~ about, < before, > after) whatever the format is: convert what they write to ISO before calling a tool, and ask which day they mean when a date could be read two ways and their format does not settle it. Write dates in your replies the way they read them.`
 }
 
-/** Fixed per archive: living relatives stay away from the model unless the owner decided otherwise. */
+/** The person, marked as speaking through the assistant. What the model is given is what they see (living relatives too, for an editor), less what lib/ops/agent-view.ts keeps back. */
 export function assistantActor(actor: Actor, since?: number): Actor {
   return { ...actor, name: `${say('Assistant')} → ${actor.name}`, assistant: true, since }
 }
@@ -75,11 +75,11 @@ export const changesWhoIsLiving = (input: unknown) => /"(living|deathDate)"\s*:/
 
 /** What the assistant's button leads this person to: the chat, or why there is none and what to do. */
 export function assistantState(actor: Actor): AssistantState {
-  const canFix = actor.role === 'owner' && !demoOn()
+  const canFix = may(actor, 'ai.manage') && !demoOn()
   if (demoAssistantOff()) return { ready: false, reason: 'off', canFix }
   if (!currentProvider()) return { ready: false, reason: 'no-key', canFix }
   if (getSetting('assistantEnabled') !== '1') return { ready: false, reason: 'off', canFix }
-  if (actor.role === 'reader' && getSetting('assistantForReaders') !== '1') return { ready: false, reason: 'readers', canFix: false }
+  if (!may(actor, 'person.edit') && getSetting('assistantForReaders') !== '1') return { ready: false, reason: 'readers', canFix: false }
   return { ready: true }
 }
 
@@ -89,7 +89,7 @@ export function assistantRefusal(actor: Actor) {
   if (demoOff) return demoOff
   if (getSetting('assistantEnabled') !== '1') return tell('The assistant is turned off by the archive owner.')
   if (!currentProvider()) return tell('The assistant is not set up: the server has no API key or model.')
-  if (actor.role === 'reader' && getSetting('assistantForReaders') !== '1') return tell('The assistant is not available to readers.')
+  if (!may(actor, 'person.edit') && getSetting('assistantForReaders') !== '1') return tell('The assistant is not available to readers.')
   return null
 }
 
@@ -158,7 +158,9 @@ export function mustFinish(steps: readonly { content: readonly { type: string }[
 }
 
 function toAiTool(actor: Actor, def: ToolDef) {
-  const changes = def.risk === 'write' || def.risk === 'danger'
+  // Only an approved call executed in this turn may attach file bytes. History is metadata only.
+  const fresh = def.shown ? new Set<unknown>() : null
+  const changes = !isRead(def.access) && ruleOf(def.access).risk !== 'admin'
   return tool({
     description: def.description,
     inputSchema: def.input,
@@ -177,7 +179,11 @@ function toAiTool(actor: Actor, def: ToolDef) {
       }
     } : async (args: unknown) => {
       try {
-        if (!changes) return await def.run(actor, args)
+        if (!changes) {
+          const out = await def.run(actor, args)
+          fresh?.add(out)
+          return out
+        }
         // Each call's own entry, or none if it changed nothing, so the person can take back one answer exactly.
         return await withHistoryScope(() => def.run(actor, args))
       } catch (e) {
@@ -185,7 +191,7 @@ function toAiTool(actor: Actor, def: ToolDef) {
       }
     }) as never,
     toModelOutput: async ({ output }: { output: unknown }) => {
-      if (!def.shown) return forTheModel(def.forModel ? def.forModel(output) : output)
+      if (!def.shown || !fresh?.delete(output)) return forTheModel(def.forModel ? def.forModel(output) : output)
       const seen = await def.shown(actor, output).catch(() => null)
       if (!seen) return { type: 'text' as const, value: 'The file could not be opened.' }
       return { type: 'content' as const, value: [{ type: 'text' as const, text: JSON.stringify(output) }, { type: 'file' as const, mediaType: seen.mediaType, filename: seen.name, data: { type: 'data' as const, data: seen.file.toString('base64') } }] }
@@ -197,33 +203,29 @@ export function assistantTools(actor: Actor): ToolSet {
   return Object.fromEntries(toolsFor(actor, 'assistant').map((d) => [d.name, toAiTool(actor, d)]))
 }
 
-/** The person's standing choice for this conversation decides only ordinary edits. */
-export function approvalFor(risk: ToolDef['risk'] | undefined, trustWrites: boolean) {
-  if (risk === 'read' || risk === 'ui') return 'not-applicable' as const
-  if (risk === 'write' && trustWrites) return 'not-applicable' as const
-  return 'user-approval' as const
-}
-
-export function buildAgent(person: Actor, opts: { model?: LanguageModel; provider?: ActiveProvider | null; trustWrites?: boolean; focusId?: string | null; hasFiles?: boolean; since?: number; sees?: boolean | null } = {}) {
+export function buildAgent(person: Actor, opts: { model?: LanguageModel; provider?: ActiveProvider | null; trustWrites?: boolean; unasked?: Unasked; deleting?: Set<string>; focusId?: string | null; hasFiles?: boolean; since?: number; sees?: boolean | null } = {}) {
   const actor = assistantActor(person, opts.since)
   const provider = opts.model ? null : opts.provider ?? currentProvider()
   if (!opts.model && !provider) throw new OpError(503, 'no AI provider is set up')
   // A model the provider says cannot take pictures is not offered the tool that shows it one.
   const defs = new Map(toolsFor(actor, 'assistant').filter((d) => opts.sees !== false || d.name !== 'view_photo').map((d) => [d.name, d]))
-  let unasked = 0
+  const unasked = opts.unasked ?? unaskedHere()
   const language = ARCHIVE_LANGUAGE[archiveLang()]
   const situation = [
     `The person is ${person.name}, with the role ${person.role}.`,
     // The interface is in this language too: what the assistant writes into the archive should match it.
     language ? `The archive is kept in ${language}: write what you add to it in that language, and reply in it unless the person writes in another.` : '',
-    actor.role === 'reader' ? 'As a reader they do not see living relatives, and neither do you.' : '',
+    seesOnlyPublic(actor) ? 'As a reader they do not see living relatives, and neither do you.' : '',
     opts.hasFiles ? FILES : '',
     demoOn() ? DEMO_PROMPT : '',
     opts.sees === false ? 'The model answering cannot see pictures. Say so when asked to read a scan or photo, and suggest the owner choose a model that can under Settings.' : '',
     datesSituation(actor.userId),
     opts.focusId ? `They have this person open on the chart: id ${opts.focusId}.` : '',
   ].filter(Boolean).join(' ')
+  let finishUsage: ReturnType<typeof beginUse> | undefined
   return new ToolLoopAgent({
+    // The SDK otherwise prints the raw error before the UI stream handles it in providerFailure.
+    onError: () => {},
     model: opts.model ?? provider!.create(provider!.key, provider!.model, provider!.folder),
     // The fixed part first, cached; what changes per request comes after it.
     instructions: [
@@ -231,27 +233,50 @@ export function buildAgent(person: Actor, opts: { model?: LanguageModel; provide
       { role: 'system', content: situation },
     ],
     tools: assistantTools(actor),
-    toolApproval: ({ toolCall }) => {
+    toolApproval: ({ toolCall, messages = [] }) => {
       const def = defs.get(toolCall.toolName)
-      let status = approvalFor(def?.risk, !!opts.trustWrites)
+      if (!def) return 'user-approval'
+      const refusal = def.refuse?.(actor, (toolCall.input ?? {}) as Record<string, unknown>)
+      if (refusal) return { type: 'denied' as const, reason: refusal }
+      const reads = isRead(def.access)
+      // A call the person has answered comes by here again, before it runs: it was asked about, so it is not one of the few that
+      // are not. Some models give every call the same number, so a question whose call already has its result is an older one.
+      const parts = messages.flatMap((m) => (Array.isArray(m.content) ? m.content as { type: string; toolCallId?: string }[] : [])).filter((p) => p.toolCallId === toolCall.toolCallId)
+      const asked = parts.findLastIndex((p) => p.type === 'tool-approval-request') > parts.findLastIndex((p) => p.type === 'tool-result')
+      const access = def.accessOf?.(actor, toolCall.input) ?? def.access
+      const how = decide({ ...actor, unasked: !!opts.trustWrites && !asked && unasked.left() > 0 && !(toolCall.toolName.startsWith('update_') && changesWhoIsLiving(toolCall.input)) }, access)
       // A link written into the archive or fetched by the server can carry data out, so a person always sees it.
-      const outward = status === 'not-applicable' && def?.risk === 'read' ? [] : externalLinks(toolCall.input)
-      if (outward.length) return { type: 'user-approval' as const, reason: [def?.describe?.(actor, toolCall.input), `${tell('External links')}: ${outward.join(', ')}`].filter(Boolean).join('\n') }
-      if (status === 'not-applicable' && def?.risk === 'write' && ((toolCall.toolName.startsWith('update_') && changesWhoIsLiving(toolCall.input)) || ++unasked > MAX_UNASKED_WRITES)) status = 'user-approval'
-      // The reason reaches the person's confirmation card, not the model.
-      return status === 'user-approval' ? { type: status, reason: def?.describe?.(actor, toolCall.input) ?? '' } : status
+      const outward = reads ? [] : externalLinks(toolCall.input)
+      if (how === 'allow' && !outward.length) {
+        if (!reads) unasked.spend()
+        return 'not-applicable'
+      }
+      // The reason reaches the person's confirmation card, not the model. A call about something that is not there is refused when it runs.
+      if (access !== def.access) opts.deleting?.add(toolCall.toolCallId)
+      let words: string | undefined
+      try { words = def.describe?.(actor, toolCall.input) } catch {}
+      return { type: 'user-approval' as const, reason: [words, def.shown && provider && `${provider.label} · ${provider.model}`, outward.length && `${tell('External links')}: ${outward.join(', ')}`].filter(Boolean).join('\n') }
     },
-    // In the demo the loop also stops the moment the day's tokens are used up, whatever step it is on.
-    stopWhen: demoOn() ? [stepCountIs(maxSteps()), () => tokensToday() >= dailyLimit()] : stepCountIs(MAX_STEPS),
-    prepareStep: ({ messages, steps, stepNumber }) => ({ messages: trimHistory(messages, !!provider?.keepReasoning), ...(process.env.AGENT_ALL_TOOLS === '1' ? {} : { activeTools: activeToolNames(new Set(defs.keys()), messages, !!opts.hasFiles) as never }), ...(mustFinish(steps, stepNumber) ? { toolChoice: 'none' as const } : {}) }),
+    stopWhen: stepCountIs(maxSteps()),
+    prepareStep: ({ messages, steps, stepNumber }) => {
+      // Another answer, or the previous tool step, may have used the last tokens.
+      const limited = archiveLimitReached() ?? overShare(person)
+      if (limited) throw new ToolRefusal(limited)
+      return {
+        messages: trimHistory(messages, !!provider?.keepReasoning),
+        ...(process.env.AGENT_ALL_TOOLS === '1' ? {} : { activeTools: activeToolNames(new Set(defs.keys()), messages, !!opts.hasFiles) as never }),
+        ...(mustFinish(steps, stepNumber) ? { toolChoice: 'none' as const } : {}),
+      }
+    },
     maxOutputTokens: 16_000,
-    // Counted per call, so an answer stopped halfway still shows what it cost.
+    onStepStart: () => { finishUsage = beginUse('assistant', person.userId) },
     onStepEnd: (step) => {
       const cost = (step.providerMetadata?.openrouter as { usage?: { cost?: number } } | undefined)?.usage?.cost
       // Money only as the provider states it: a list price would be a guess, and the owner asked for real figures.
       const stated = typeof cost === 'number' ? cost : null
-      countTokens(step.usage.totalTokens ?? (step.usage.inputTokens ?? 0) + (step.usage.outputTokens ?? 0))
-      recordUse('assistant', person.userId, { requests: 1, tokens: step.usage.totalTokens ?? (step.usage.inputTokens ?? 0) + (step.usage.outputTokens ?? 0), dollars: stated })
+      const tokens = step.usage.totalTokens ?? (step.usage.inputTokens ?? 0) + (step.usage.outputTokens ?? 0)
+      countTokens(tokens, person.userId)
+      finishUsage?.({ tokens, dollars: stated })
     },
     providerOptions: (provider?.options ?? {}) as never,
   })

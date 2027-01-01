@@ -1,0 +1,1 @@
+{ "clientId": "older-tab", "mutations": [ { "id": "v2-delete-$page", "entity": "page", "op": "delete", "key": "page:$page", "payload": { "id": "$page", "seen": { "ids": ["$page"], "updatedAt": "$updated" } } } ] }

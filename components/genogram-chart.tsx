@@ -1,13 +1,14 @@
 'use client'
 // The chart's layers and the legend of its genogram markers. The layers sit in the view's corner where the map keeps
-// its own, and work the same way: each row changes the chart at once, the choice stays on this device, and a dot on
-// the button says something is off. The legend lists only what the chart now shows: the markers of the people in
+// its own, and work the same way: each row changes the chart at once, and the choice stays on this device.
+// The legend lists only what the chart now shows: the markers of the people in
 // view, in the categories left on. What a reader may not see never reaches the page, so it never reaches the legend.
-import { useMemo } from 'react'
+import { SelectionActions } from '@/components/ui/selection-actions'
+import { memo, useMemo } from 'react'
 import { Layers } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SwitchRow } from '@/components/ui/switch'
-import { useApp } from '@/lib/client'
+import { useApp, useT } from '@/lib/client'
 import { chartLayersChanged, resetChartLayers, setChartLayers, useChartLayers, useVisibleTieLegend } from '@/lib/chart-layers'
 import { chartMarks, colorOf, catalogueCategory, legendOf, MARKER_CATEGORIES, OWN_COLOR, type MarkerColor } from '@/lib/genogram'
 import { tieSwatch, TIE_SWATCH_W, TIE_SWATCH_H } from '@/lib/graph/ties'
@@ -39,21 +40,22 @@ function useCategoriesInUse() {
 }
 
 export function ChartLayers({ phone }: { phone: boolean }) {
-  const { t } = useApp()
+  const t = useT()
   const layers = useChartLayers()
   const words = useMarkerWords()
-  const categories = useCategoriesInUse()
+  const categories = useCategoriesInUse().filter(([id]) => id !== 'health')
+  const ids = categories.map(([id]) => id)
+  const other = layers.hidden.filter(id => !ids.includes(id))
   const changed = chartLayersChanged(layers)
   const toggle = (c: string) => setChartLayers({ hidden: layers.hidden.includes(c) ? layers.hidden.filter((x) => x !== c) : [...layers.hidden, c] })
   return (
     <Popover surface="view">
       <PopoverTrigger asChild>
-        <Button type="button" variant="bar" className="relative" aria-label={t('Chart layers')} title={changed ? t('Chart layers: something is turned off') : t('Chart layers')} data-hint={t('The genogram, the legend, photos, years and kinship on the chart.')}>
+        <Button type="button" variant="bar" className="relative" aria-label={t('Chart layers')} title={changed && !layers.rowYears ? t('Chart layers: something is turned off') : t('Chart layers')} data-hint={t('The genogram, the legend, photos, years and kinship on the chart.')}>
           <Layers size={16} />
-          {changed && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-accent ring-2 ring-paper" aria-hidden />}
         </Button>
       </PopoverTrigger>
-      <PopoverContent side={phone ? "bottom" : "left"} align="end" collisionPadding={8} className="chart-layers max-h-[min(var(--radix-popover-content-available-height),calc(var(--app-h)-16px))] w-72 max-w-[calc(var(--app-w)-24px)] overflow-y-auto p-3 text-sm">
+      <PopoverContent side={phone ? "bottom" : "left"} align="end" collisionPadding={8} className="chart-layers max-h-[min(var(--radix-popover-content-available-height),calc(var(--app-h)-16px))] overflow-y-auto p-3 text-sm">
         <div className="mb-1 flex items-baseline justify-between gap-2">
           <h3 className="font-serif text-base text-ink">{t('Chart layers')}</h3>
           {changed && <Button type="button" variant="link" size="sm" onClick={resetChartLayers}>{t('Reset')}</Button>}
@@ -61,13 +63,17 @@ export function ChartLayers({ phone }: { phone: boolean }) {
         <div className="flex flex-col divide-y divide-border">
           <SwitchRow title={t('Genogram')} description={t('Markers beside each portrait and the relationship lines between people')} checked={layers.markers} onChange={(on) => setChartLayers({ markers: on })} />
           {layers.markers && <SwitchRow title={t('Relationship lines')} checked={layers.ties} onChange={(on) => setChartLayers({ ties: on })} />}
+          {layers.markers && <SwitchRow title={t('Health')} checked={!layers.hidden.includes('health')} onChange={() => toggle('health')} />}
           <SwitchRow title={t('Photos')} description={t('Off: a drawn portrait instead of the photo')} checked={layers.photos} onChange={(on) => setChartLayers({ photos: on })} />
           <SwitchRow title={t('Life dates')} checked={layers.dates} onChange={(on) => setChartLayers({ dates: on })} />
+          <SwitchRow title={t('Birth years by row')} description={t('From the earliest to the latest known birth in each row')} checked={layers.rowYears} onChange={(rowYears) => setChartLayers({ rowYears })} />
           <SwitchRow title={t('Kinship words')} description={t('Who someone is to the person in focus, and to you')} checked={layers.kinship} onChange={(on) => setChartLayers({ kinship: on })} />
         </div>
         {layers.markers && categories.length > 0 && (
           <>
             <h3 className="mb-1 mt-3 font-serif text-base text-ink">{t('Which markers to show')}</h3>
+            <SelectionActions count={ids.filter(id => !layers.hidden.includes(id)).length} total={ids.length}
+              onAll={() => setChartLayers({ hidden: other })} onClear={() => setChartLayers({ hidden: [...other, ...ids] })} />
             <ul role="group" aria-label={t('Which markers to show')} className="flex flex-col">
               {categories.map(([c, color]) => {
                 const on = !layers.hidden.includes(c)
@@ -100,7 +106,8 @@ const KEYS = [['Tab', i18n('to the next person')], ['← ↑ → ↓', i18n('thr
  * only what the chart shows, so with the genogram turned off the markers tab holds nothing. Opened by the legend
  * button on the right rail; its summary says how many markers, people and relationships it holds.
  */
-export function GenogramLegend() {
+/** With no props and drawn by the shell, it would otherwise be drawn anew at every change of what is open or chosen. */
+export const GenogramLegend = memo(function GenogramLegend() {
   const { t, view, lang } = useApp()
   const layers = useChartLayers()
   const { byId } = useMarkerKinds()
@@ -168,4 +175,4 @@ export function GenogramLegend() {
     <LegendPanel open={open} view="chart" className="chart-legend" tabs={tabs} tab={tab}
       summary={[total && translate(lang, '{count} markers', { count: total }), total && peopleWords(people, lang), lines && translate(lang, '{count} relationships', { count: lines })].filter(Boolean).join(' · ')} />
   )
-}
+})

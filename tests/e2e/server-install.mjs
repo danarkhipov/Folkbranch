@@ -24,13 +24,13 @@ const DISTROS = {
 }
 const TOO_OLD = new Set(['almalinux:8'])
 const wanted = process.env.FG_DISTROS?.split(',') ?? Object.keys(DISTROS)
-const NODE_VERSION = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^NODE_VERSION=(.*)$/m)[1]
-const CADDY_VERSION = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^CADDY_VERSION=(.*)$/m)[1]
+const NODE_VERSION = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^NODE_VERSION=(\d+\.\d+\.\d+)$/m)[1]
+const CADDY_VERSION = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^CADDY_VERSION=(\d+\.\d+\.\d+)$/m)[1]
 
 // Node and Caddy are downloaded once, for real, checksums included; the systems then take them from a folder.
 const work = fs.realpathSync(fs.mkdtempSync(path.join(process.env.FG_WORK ?? os.tmpdir(), 'folkbranch-server-')))
 const dist = path.join(work, 'dist')
-const get = (url, file) => { fs.mkdirSync(path.dirname(file), { recursive: true }); const r = spawnSync('curl', ['-fsSL', url, '-o', file]); if (r.status) throw new Error(`could not download ${url}`) }
+const get = (url, file) => { fs.mkdirSync(path.dirname(file), { recursive: true }); const r = spawnSync('curl', ['-fsSL', '--proto', '=https', url, '-o', file]); if (r.status) throw new Error(`could not download ${url}`) }
 const nodeBase = `https://nodejs.org/dist/v${NODE_VERSION}`
 const caddyBase = `https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}`
 const caddyArch = arch === 'x64' ? 'amd64' : arch
@@ -63,11 +63,49 @@ async function check(distro) {
   const env = `env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin FOLKBRANCH_BUNDLE=file:///m/bundle.tar.xz FOLKBRANCH_NODE_DIST=file:///m/node FOLKBRANCH_CADDY_DIST=file:///m/caddy FOLKBRANCH_TLS=internal`
   const https = (host, p) => `curl -sk -m 10 --resolve ${host}:443:127.0.0.1 https://${host}${p}`
   const healthy = async (host) => { for (let i = 0; i < 45; i++) { if (/"?ok"?|status/.test((await inBox(`${https(host, '/api/health')}`, { allow: true })).out)) return true; await new Promise((s) => setTimeout(s, 1000)) } return false }
+  /** What the services are kept from, and that everything a family does still works inside that. */
+  async function confined() {
+    const api = (p, extra = '') => `${https('family.test', p)} -b /root/c -H 'origin: https://family.test' ${extra}`
+    const unit = (await inBox('for s in folkbranch folkbranch-caddy; do systemctl show $s -p NoNewPrivileges -p ProtectSystem -p PrivateDevices -p CapabilityBoundingSet; done; systemctl show folkbranch -p UMask')).out
+    ok('the services are confined', (unit.match(/^NoNewPrivileges=yes$/gm) ?? []).length === 2 && (unit.match(/^ProtectSystem=full$/gm) ?? []).length === 2 && /^CapabilityBoundingSet=$/m.test(unit) && /^CapabilityBoundingSet=cap_net_bind_service$/m.test(unit) && /^UMask=0077$/m.test(unit), unit)
+    const modes = (await inBox('cd /opt/folkbranch && stat -c %a data data/family.db data/media')).out.trim().split('\n')
+    ok('the data is its owner\'s alone', modes[0] === '700' && modes.every((m) => m.endsWith('00')), modes.join(' '))
+
+    const id = (await inBox(api('/api/v1/graph'))).out.match(/"id":"([^"]+)"/)?.[1]
+    await inBox('printf %s iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpQ0wAAAABJRU5ErkJggg== | base64 -d > /root/p.png')
+    const photo = (await inBox(api('/api/v1/media', `-F 'file=@/root/p.png;type=image/png' -F personId=${id}`), { allow: true })).out
+    const media = photo.match(/"id":"([^"]+)"/)?.[1]
+    const seen = async () => (await inBox(api(`/api/v1/media/${media}/file`, `-o /dev/null -w '%{http_code}'`), { allow: true })).out.trim()
+    ok('takes a photo and gives it back', media && (await seen()) === '200', photo)
+
+    await inBox('chown folkbranch /mnt/copies && cd /opt/folkbranch && echo FOLKBRANCH_BACKUP_ROOT=/mnt/copies >> .env && ./folkbranch restart')
+    await healthy('family.test')
+    const copy = (await inBox(api('/api/v1/backups/full', `-H 'content-type: application/json' -d '{"action":"save","folder":"/mnt/copies"}'`), { allow: true })).out
+    ok('makes a full copy in a mounted folder', /"last":\d+/.test(copy) && !copy.includes('"problem"') && (await inBox('find /mnt/copies -name index.zip | head -1')).out.trim(), copy)
+
+    await inBox(api('/api/archive', '-o /root/a.zip'))
+    await inBox(api('/api/v1/persons', `-H 'content-type: application/json' -d '{"person":{"givenName":"Лишний","living":false}}'`))
+    const restored = (await inBox(api('/api/archive', `-X POST -H 'content-type: application/zip' --data-binary @/root/a.zip`), { allow: true })).out
+    // The app ends itself to take the copy in, and is started again.
+    await new Promise((s) => setTimeout(s, 5000))
+    const back = await healthy('family.test')
+    const token = restored.match(/invite\/([A-Za-z0-9_-]+)/)?.[1]
+    await inBox(`${https('family.test', '/api/auth/family/accept')} -X POST -c /root/c -H 'content-type: application/json' -H 'origin: https://family.test' -d '{"token":"${token}"}'`, { allow: true })
+    const family = (await inBox(api('/api/v1/graph'), { allow: true })).out
+    ok('restores a full copy, restarting by itself', back && family.includes('Зоя') && !family.includes('Лишний') && (await seen()) === '200', `${restored}\n${family.slice(0, 200)}`)
+
+    const newer = await inBox(`rm -rf /tmp/r && mkdir /tmp/r && tar -xf /m/bundle.tar.xz -C /tmp/r && for d in /tmp/r/*; do touch "$d/NEWER"; done && (cd /tmp/r && tar -czf /root/newer.tar.gz *) && cd /root && sha256sum newer.tar.gz > newer.tar.gz.sha256 && cat /m/install.sh | ${env.replace('file:///m/bundle.tar.xz', 'file:///root/newer.tar.gz')} sh -s -- 2>&1`, { allow: true })
+    const state = (await inBox('cd /opt/folkbranch && ls app/NEWER app.old/server.js; stat -c %a data', { allow: true })).out
+    ok('updates to another build and keeps the data', newer.code === 0 && state.includes('app/NEWER') && state.includes('app.old/server.js') && (await healthy('family.test')) && (await seen()) === '200', `${newer.out}\n${state}`)
+    const rolled = await inBox('cd /opt/folkbranch && ./folkbranch rollback; ls app/NEWER 2>/dev/null; find app app.old -maxdepth 0 -user root', { allow: true })
+    ok('and rolls back', /previous version/.test(rolled.out) && !rolled.out.includes('app/NEWER') && (await healthy('family.test')) && (await seen()) === '200', rolled.out)
+  }
+
   try {
     const tag = `folkbranch-server-test:${slug}`
     await buildImage(tag, distro)
     spawnSync('docker', ['rm', '-fv', box], { encoding: 'utf8' })
-    await run('docker', ['run', '-d', '--name', box, '--memory', '512m', '--privileged', '--cgroupns=host', '--tmpfs', '/run', '--tmpfs', '/run/lock', '-v', '/sys/fs/cgroup:/sys/fs/cgroup:rw', '-v', `${dist}:/m:ro`, tag])
+    await run('docker', ['run', '-d', '--name', box, '--memory', '512m', '--privileged', '--cgroupns=host', '--tmpfs', '/run', '--tmpfs', '/run/lock', '--tmpfs', '/mnt/copies', '-v', '/sys/fs/cgroup:/sys/fs/cgroup:rw', '-v', `${dist}:/m:ro`, tag])
     await waitBoot()
 
     const first = await inBox(`cat /m/install.sh | ${env} sh -s -- --server --domain family.test 2>&1`, { allow: true })
@@ -108,6 +146,7 @@ async function check(distro) {
 
     const stop = await inBox('cd /opt/folkbranch && ./folkbranch stop && ./folkbranch status; ./folkbranch start', { allow: true })
     ok('stops and starts', /Stopped/.test(stop.out) && (await healthy('family.test')), stop.out)
+    await confined()
     return log
   } catch (e) {
     ok('did not finish', false, e.message)

@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { addTable, translate } from '../lib/i18n'
 import { ALL_LANGS, LANG_ENUM, LANGS, LANGUAGES, isLang, langOfTag, matchLanguage, viewerLang, type Lang } from '../lib/languages'
 import { checkTable } from '../scripts/i18n-check'
+import { phraseProblems } from '../scripts/i18n-phrase'
 import { pseudo } from '../scripts/i18n-pseudo'
 import { readTable } from '../scripts/i18n-lib'
 
@@ -97,6 +98,19 @@ describe('English is the key', () => {
 
   it('reads every phrase in Russian, English, Spanish and Catalan exactly as the old tables did (the codemod proof)', () => {
     expect(run('scripts/i18n-parity.ts')).toContain('reads exactly as before')
+  })
+})
+
+describe('adding a phrase to every language (pnpm i18n:phrase)', () => {
+  it('refuses a language left out, a lost placeholder, a lost quote and an overwrite, and takes a complete set', () => {
+    const phrases = { 'Keep {name} in «{list}»': { ru: 'Оставить {name} в «{list}»', de: '{name} in {list} behalten' } }
+    expect(phraseProblems(phrases, ['ru', 'de', 'fr'], {})).toEqual([
+      '"Keep {name} in «{list}»": de loses the «quotes»',
+      '"Keep {name} in «{list}»": no fr line',
+    ])
+    expect(phraseProblems({ Yes: { ru: 'Да' } }, ['ru'], { ru: { Yes: 'Ага' } })).toEqual(['"Yes": ru already has another line; change it in locales/ru.json'])
+    expect(phraseProblems({ 'Keep {name}': { ru: 'Оставить' } }, ['ru'], {})).toEqual(['"Keep {name}": ru changes the placeholders {name}'])
+    expect(phraseProblems({ Yes: { ru: 'Да' } }, ['ru'], { ru: {} })).toEqual([])
   })
 })
 

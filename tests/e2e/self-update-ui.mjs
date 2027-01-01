@@ -35,8 +35,8 @@ try {
   fs.appendFileSync(path.join(dir, '.env'), `\nFOLKBRANCH_RELEASES_API=http://127.0.0.1:${releases.address().port}/latest\nFOLKBRANCH_INSTALLER=${pathToFileURL(path.join(repo, 'install.sh')).href}\nFOLKBRANCH_BUNDLE=${pathToFileURL(nextCopy).href}\n`)
   spawnSync('sh', ['-c', './folkbranch restart'], { cwd: dir, env, encoding: 'utf8' })
   await waitUp(B, 90000)
-  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=(.*)$/m)[1]
-  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Соколовы', language: 'ru', demo: true, code }) })
+  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=([a-zA-Z0-9]{24})$/m)[1]
+  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Соколовы', language: 'ru', demo: true, code }) })
   const cookie = setup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const people = (await (await fetch(B + '/api/v1/graph', { headers: { cookie } })).json()).persons.length
 

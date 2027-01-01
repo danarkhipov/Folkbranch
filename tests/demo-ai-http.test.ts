@@ -213,7 +213,7 @@ describe('unmounted demo AI HTTP adapter', () => {
       const cancelled = new Promise<void>((resolve) => { markCancelled = resolve })
       const stream = new ReadableStream<Uint8Array>({
         pull() { markStarted() },
-        cancel() { markCancelled(); if (hangOnCancel) return new Promise<void>(() => {}) },
+        cancel() { markCancelled(); if (hangOnCancel) return new Promise<void>(() => {}); return undefined },
       }, { highWaterMark: 0 })
       return {
         started,

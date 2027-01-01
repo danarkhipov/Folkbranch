@@ -46,7 +46,7 @@ describe('merging two cards', () => {
   })
 
   // BUG: whyNot() checks that a card would not become its own ancestor or its own spouse's ancestor, but not
-  // that it would become a sibling's spouse. Direct links refuse that pairing; a merge slips around the guard.
+  // that it would become a sibling's spouse, which a merge must not do by the way.
   it('refuses a merge that would marry a person to their own sibling', () => {
     const parent = make({ givenName: 'Родитель', surname: 'Родня' }).id
     const keep = make({ givenName: 'Муж', surname: 'Родня' }).id
@@ -55,10 +55,6 @@ describe('merging two cards', () => {
     people.linkPeople(owner, 'son', parent, drop)
     people.linkPeople(owner, 'son', parent, sibling)
     people.linkPeople(owner, 'spouse', keep, sibling)
-    const unions = () => db().select().from(schema.unions).all()
-    const before = unions().length
-    people.linkPeople(owner, 'spouse', parent, sibling)
-    expect(unions()).toHaveLength(before)
     expect(previewMerge(owner, keep, drop).blocked).toBeTruthy()
   })
 

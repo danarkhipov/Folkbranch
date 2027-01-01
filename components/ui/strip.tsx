@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from './button'
+import { actionLabel } from './actions'
 import { useScrollEdges } from './scroll-edges'
 
 const CHOSEN = ':is([role="tab"], .strip-item)[data-state="active"], [role="radio"][data-state="checked"]'
@@ -43,15 +44,14 @@ export function useStrip(row: RefObject<HTMLElement | null>, chosen: string) {
 }
 
 /**
- * The two arrows of a line of tabs, for a mouse only: a finger drags the line. They lie over its faded ends and take no room,
- * so the tabs stand where they stand whether or not there are arrows. The keyboard moves along the tabs by itself.
+ * A mouse can use the gutters beside the strip. A finger drags it and the keyboard moves along the options directly.
  */
 export function StripArrows({ row }: { row: RefObject<HTMLElement | null> }) {
   const move = (way: 1 | -1) => row.current?.scrollBy({ left: way * row.current.clientWidth * 0.6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
   return (
     <>
-      <Button variant="bare" className="tab-arrow" tabIndex={-1} aria-hidden="true" data-way="before" onClick={() => move(-1)}><ChevronLeft size={18} /></Button>
-      <Button variant="bare" className="tab-arrow" tabIndex={-1} aria-hidden="true" data-way="after" onClick={() => move(1)}><ChevronRight size={18} /></Button>
+      <Button type="button" variant="bare" className="tab-arrow" tabIndex={-1} aria-label={actionLabel('previous')} data-way="before" onClick={() => move(-1)}><ChevronLeft size={18} /></Button>
+      <Button type="button" variant="bare" className="tab-arrow" tabIndex={-1} aria-label={actionLabel('next')} data-way="after" onClick={() => move(1)}><ChevronRight size={18} /></Button>
     </>
   )
 }
