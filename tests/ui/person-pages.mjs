@@ -233,6 +233,39 @@ const row = (scope, title) => scope.locator(`[role=treeitem]`, { hasText: title 
   await ctx.close()
 }
 
+// An open page has one title. Editing it in the sidebar and then in the document must not
+// introduce two independent replacements when the network comes back.
+{
+  const { page, ctx } = await open(br, SIZES['desktop-1440'])
+  await openBiography(page)
+  const panel = page.locator('aside.panel, [data-pages-sheet]')
+  await toList(panel)
+  const tree = panel.getByRole('tree', { name: 'Pages' })
+  await row(tree, 'Life in headings').click()
+  const title = panel.locator('[data-page-title]').first()
+  await title.waitFor()
+  await panel.getByRole('button', { name: 'Expand' }).click()
+  await sleep(800)
+  await ctx.setOffline(true)
+  const current = row(tree, 'Life in headings')
+  await current.hover()
+  await current.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: /^Rename/ }).click()
+  ok('offline rename uses the open document', await title.evaluate(el => document.activeElement === el))
+  await title.fill('Life in Tver')
+  await sleep(300)
+  await title.fill('Life by the river')
+  await title.blur()
+  await sleep(350)
+  await ctx.setOffline(false)
+  const readTitle = async () => (await pagesNow()).find(p => p.id === bio.id)?.title
+  for (let i = 0; i < 40 && await readTitle() !== 'Life by the river'; i++) await sleep(250)
+  await sleep(1400)
+  const saved = await readTitle()
+  ok('reconnecting keeps just the last title in the archive and editor', saved === 'Life by the river' && await title.inputValue() === saved, String(saved))
+  await ctx.close()
+}
+
 for (const p of [ports, letters, bio]) await api(`pages/${p.id}`, null, 'DELETE').catch(() => {})
 await br.close()
 finish()

@@ -24,7 +24,7 @@ describe('over MCP', () => {
     const c = await client(tokenOf('reader'))
     const r = (await c.callTool({ name: 'create_person', arguments: { person: { givenName: 'X' } } })) as { isError?: boolean }
     expect(r.isError).toBe(true)
-    expect(text(r)).toMatch(/read-only: writing needs an editor token/)
+    expect(text(r)).toMatch(/read-only: writing needs an editor key/)
     expect(text(r)).not.toMatch(/not found|-32602/)
     // A name that is no tool at all is still an error, in the protocol's own words.
     await expect(c.callTool({ name: 'no_such_tool', arguments: {} })).resolves.toMatchObject({ isError: true })

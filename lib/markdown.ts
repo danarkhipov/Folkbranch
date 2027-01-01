@@ -11,7 +11,9 @@ function inlineToMd(content: unknown): string {
   return (content as Inline[]).map((c) => {
     if (c.type === 'mention') return `[@${c.props?.label ?? ''}](person:${c.props?.personId ?? ''})`
     if (c.type === 'tag') return `[#${c.props?.name ?? ''}](tag:)`
-    if (c.type === 'unverified') return '[не проверено](unverified:)'
+    // A mark for programs, the same in every archive. Reading goes by the address alone, so any words before it do, the
+    // older «не проверено» too. Where people read the text, the word is put in their archive's language.
+    if (c.type === 'unverified') return '[not verified](unverified:)'
     if (c.type === 'citation') return `[${c.props?.label ?? ''}](source:${c.props?.sourceId ?? ''})`
     if (c.type === 'link') return `[${inlineToMd(c.content)}](${c.href})`
     let t = c.text ?? ''

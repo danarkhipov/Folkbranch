@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bearerAt, clipLeg, descentLine, lineFor, lineThread, threadPoints, withLine, type Bearer } from '../lib/map-line'
-import { mapTimeline, trackLegs } from '../lib/map-timeline'
+import { bearerAt, clipLeg, descentLine, lineFor, lineThread, threadPoints, withLine, type Bearer } from '../lib/map/map-line'
+import { mapTimeline, trackLegs } from '../lib/map/map-timeline'
 import type { Graph, Person, Place } from '../lib/types'
 
 const parents = (links: [string, string][]) => {

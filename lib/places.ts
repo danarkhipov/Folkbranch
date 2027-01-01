@@ -1,7 +1,8 @@
 // What a place written on a card means: the record for it, the levels above it, and every name it went by.
+import { foldText } from './util/fold'
 import { yearOf, type Graph, type Person, type Place } from './types'
 
-const key = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()
+const key = foldText
 /** The first part is the place itself; what follows a comma is usually what it belonged to. */
 export const placeKey = (text: string) => key(text.split(',')[0] ?? '')
 /**
@@ -355,7 +356,7 @@ const SAME_SPOT_KM = 2
  * points closer than 2 km with a shared name. Offered to be merged; never merged without a person saying so.
  */
 export function similarPlaces(all: Place[]): [Place, Place][] {
-  const loose = (s: string) => s.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const loose = (s: string) => foldText(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   const names = (p: Place) => new Set([p.name, ...p.otherNames.map((n) => n.name)].map(loose))
   const km = (a: Place, b: Place) => {
     if (a.lat === null || a.lon === null || b.lat === null || b.lon === null) return Infinity

@@ -60,6 +60,22 @@ describe('listWriter', () => {
     w.sync({ facts: ['с сервера'] })
     expect(w.get('facts')).toEqual(['с сервера'])
   })
+  it('keeps the next edit locally before a slow response, with the actual list it was based on', async () => {
+    const requests: string[][] = []
+    let finish!: () => void
+    const server = new Promise<void>(resolve => { finish = resolve })
+    const w = listWriter({ facts: ['a'] }, async (_, base, kept) => {
+      requests.push(base.facts!)
+      kept()
+      await server
+    })
+    w.edit('facts', l => [...l, 'b'])
+    w.sync({ facts: ['a', 'remote'] })
+    w.edit('facts', l => [...l, 'c'])
+    await new Promise(resolve => setTimeout(resolve, 0))
+    finish()
+    expect(requests).toEqual([['a'], ['a', 'b']])
+  })
   it('reports a failed write', async () => {
     const errors: unknown[] = []
     const w = listWriter({ facts: [] as string[] }, async () => { throw new Error('offline') }, (e) => errors.push(e))

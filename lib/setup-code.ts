@@ -1,6 +1,7 @@
 import path from 'node:path'
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { DATA_DIR } from './db'
+import { sameSecret } from './same-secret'
 import { readOrCreateSecret } from './secret-file'
 
 /**
@@ -17,7 +18,5 @@ export function setupCode(): string | null {
 
 export function setupCodeMatches(given: string | undefined) {
   const expected = setupCode()
-  if (!expected) return true
-  const a = Buffer.from(given ?? ''), b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
+  return !expected || sameSecret(given ?? '', expected)
 }

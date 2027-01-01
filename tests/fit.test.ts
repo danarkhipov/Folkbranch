@@ -1,11 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { contentBounds, fitView, MAX_FIT_ZOOM, MIN_ZOOM } from '@/lib/graph/fit'
+import { clearOpening, contentBounds, fitView, MAX_FIT_ZOOM, MIN_ZOOM } from '@/lib/graph/fit'
+import { AVATAR_CY, AVATAR_R, CARD_H } from '@/lib/graph/metrics'
 
 const none = { left: 0, top: 0, right: 0, bottom: 0 }
 /** Where a chart point lands on the screen. */
 const at = (r: { x: number; y: number; k: number }, x: number, y: number) => ({ x: x * r.k + r.x, y: y * r.k + r.y })
 
+describe('opening a cropped chart', () => {
+  const origin = { x: 0, y: 0, k: 0.65 }
+  const canvas = { w: 320, h: 460 }
+  const bar = { x: 8, y: 402, w: 304, h: 52 }
+  it('brings a portrait out from under the controls without zooming out or pushing it off screen', () => {
+    const p = { x: 169, y: 653 }
+    const r = clearOpening(origin, canvas, [bar], [p, { x: 246, y: 240 }])
+    const face = at(r, p.x, p.y + AVATAR_CY)
+    expect(r.k).toBe(origin.k)
+    expect(face.y + AVATAR_R * r.k).toBeLessThan(bar.y)
+    expect(at(r, p.x, p.y + CARD_H).y).toBeLessThan(bar.y)
+    expect(face.y).toBeGreaterThan(canvas.h / 2)
+    expect(r.x).toBe(origin.x)
+  })
+  it('among equal openings keeps the genogram badges within reach', () => {
+    const k = origin.k, tall = { w: 914, h: 992 }, bars = [{ x: 13, y: 13, w: 575, h: 44 }]
+    const under = { x: 300 / k, y: 12 / k - AVATAR_CY }, low = { x: 320 / k, y: 945 / k - AVATAR_CY }
+    const badgeY = (r: typeof origin) => at(r, low.x, low.y + AVATAR_CY - 40).y
+    const plain = clearOpening(origin, tall, bars, [under, low]), marked = clearOpening(origin, tall, bars, [under, { ...low, marked: true }])
+    expect(badgeY(plain)).toBeGreaterThan(tall.h - 4)
+    expect(badgeY(marked)).toBeLessThan(tall.h - 4)
+    expect(at(marked, under.x, under.y + AVATAR_CY).y).toBeGreaterThan(57)
+  })
+  it('keeps the initial centre when the tools miss, or the only shift would hide a neighbour', () => {
+    const p = { x: 170, y: 600 }
+    expect(clearOpening(origin, canvas, [{ ...bar, w: 50 }], [p])).toEqual(origin)
+    expect(clearOpening(origin, canvas, [bar, { ...bar, y: 0, h: 116 }], [p, { x: 170, y: 163 }])).toEqual(origin)
+  })
+})
+
 describe('fitView', () => {
+  it('keeps a chosen relative in a readable crop without pushing the short axis aside', () => {
+    const r = fitView({ x: 100, y: 0, w: 2000, h: 500 }, { w: 390, h: 800 }, none, { minK: 0.65, anchor: { x: 190, y: 60 } })
+    expect(r.fits).toBe(false)
+    expect(at(r, 100, 250)).toEqual({ x: 28, y: 400 })
+    expect(at(r, 190, 60).x).toBeCloseTo(86.5)
+  })
+
   it('fits a wide chart by its width and centres it', () => {
     const r = fitView({ x: 0, y: 0, w: 4000, h: 400 }, { w: 1000, h: 800 }, none, { margin: 0 })
     expect(r.k).toBeCloseTo(0.25)

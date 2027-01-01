@@ -9,9 +9,10 @@ import { api, useTr } from '@/lib/client'
 import { setPageLang } from '@/lib/languages'
 import type { StatsAsk } from '@/lib/stats'
 import type { Lang } from '@/lib/types'
-import { card, shell } from './auth-screens'
 import { Logo } from './logo'
 import { StatsPayloadView } from './stats-payload'
+import { Notice } from '@/components/ui/notice'
+import { card, shell } from '@/components/ui/screen-card'
 
 export function StatsConsent({ lang, ask }: { lang: Lang; ask: StatsAsk }) {
   const t = useTr(lang)
@@ -47,12 +48,12 @@ export function StatsConsent({ lang, ask }: { lang: Lang; ask: StatsAsk }) {
             </Button>
           ))}
         </div>
-        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         <div className="flex flex-col items-center text-center text-xs text-ink-soft">
           <Button type="button" variant="link" size="sm" className="min-h-11" aria-haspopup="dialog" onClick={() => setShown(true)}>{t('See what is sent')}</Button>
           <Dialog open={shown} onOpenChange={setShown}>
-            <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 overflow-hidden">
-              <DialogTitle className="pr-10 font-serif text-lg font-medium">{t('What is sent')}</DialogTitle>
+            <DialogContent className="flex flex-col gap-3 overflow-hidden">
+              <DialogTitle className="pr-10">{t('What is sent')}</DialogTitle>
               <DialogDescription className="text-xs text-ink-soft">{t('This is what would be sent today. Nothing else is sent.')}</DialogDescription>
               <StatsPayloadView lang={lang} payload={ask.payload} url={ask.url} docs={ask.docs} />
             </DialogContent>

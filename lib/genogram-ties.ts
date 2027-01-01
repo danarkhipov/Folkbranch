@@ -5,7 +5,7 @@
 //
 // Catalogue labels and descriptions are English phrases, the keys of the interface's tables. Pure: no database, no
 // React. Shared by the server (privacy, GEDCOM, history, merges) and the browser (the card, the picker, the chart).
-import { MARKER_PALETTE, OWN_CATEGORY, OWN_COLOR, OWN_PREFIX, isColor, markerYears, type MarkerColor } from './genogram'
+import { OWN_CATEGORY, OWN_COLOR, OWN_PREFIX, isColor, markerYears, type MarkerColor } from './genogram'
 import { TIE_CATEGORIES, TIES, type TieDef, type TieDirectionRule, type TieLine } from './genogram-ties-catalogue'
 import type { Tie, TieDirection } from './types'
 
@@ -52,7 +52,6 @@ const BY_ID = new Map(TIES.map((t) => [t.id, t]))
 const CATEGORY = new Map(TIE_CATEGORIES.map((c) => [c.id, c]))
 export const tieDef = (id: string): TieDef | undefined => BY_ID.get(id)
 export const tieCategory = (id: string) => CATEGORY.get(id)
-export const tieColorOf = (color: MarkerColor) => MARKER_PALETTE[color].light
 
 /** What a tie of an archive's own kind looks like until it can be styled: one plain line, either way round. */
 const OWN_LINE: TieLine = { rails: 1, dash: 'solid', zigzag: false, head: 'arrow' }
@@ -116,9 +115,6 @@ export function tieShownToReaders(
   if (rules.sensitive.has(t.kind)) return false
   return !(rules.whileLiving.has(t.kind) && (a.living || b.living))
 }
-
-/** Whether a tie would be hidden from readers if nobody chose otherwise: what the card says beside it. */
-export const tieHiddenByDefault = (kind: TieKind | undefined, anyLiving: boolean) => !kind || kind.sensitive || (anyLiving && kind.sensitiveWhileLiving)
 
 /** The direction a writer may ask for: B towards A is turned round on write. */
 export type TieDirectionInput = TieDirection | 'backward'

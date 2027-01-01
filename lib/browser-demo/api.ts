@@ -13,25 +13,28 @@ import { listPlaces } from '../ops/places'
 import { listHistory } from '../ops/history'
 import { movePageInput } from '../ops/op-defs'
 import * as pages from '../ops/pages'
-import { cleanText } from '../ops/clean-text'
+import { cleanBody } from '../ops/clean-text'
 import { withPlaces } from '../ops/place-warnings'
 import { createPageWrite, createPersonWrite, deletePageWrite, deletePersonWrite, updatePageWrite, updatePersonWrite } from '../ops/person-page-writes'
 import { addRelationWrite, removeRelationWrite, setParentsWrite, updateRelationWrite } from '../ops/relation-write'
 import { getMedia, listPersonMedia } from '../ops/media-read'
 import * as stories from '../ops/story-content'
-import { match } from '../api/route-primitives'
+import { admit, match } from '../api/route-primitives'
 import { viewRoutes } from '../api/routes/shared-views'
 import { duplicateRoutes, gapsRoute, searchRoute } from '../api/routes/shared-discovery'
 
 /** Only explicit local routes are allowed. Unsupported actions never reach the server. */
-export async function demoApi(actor: Actor, method: string, path: string, body: unknown) {
+export async function demoApi(actor: Actor, method: string, path: string, sent: unknown) {
   const url = new URL(path, 'https://demo.invalid/')
   if (url.origin !== 'https://demo.invalid') throw new OpError(400, 'Invalid local path')
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   const key = `${method} ${parts.join('/')}`
-  if (key === 'POST local-sync') return localSync(actor, body)
+  // The saved changes of a page are cleaned change by change; everything else here, once, as the server does at its door.
+  if (key === 'POST local-sync') return localSync(actor, sent)
+  const body = cleanBody(sent)
   if (key === 'GET graph') return getGraph(actor)
   const sharedRoute = match([...genogramRoutes, ...lookRoutes, ...viewRoutes, searchRoute, gapsRoute, ...duplicateRoutes], method, parts)
+  if (sharedRoute) admit(actor, sharedRoute.route)
   if (sharedRoute) return sharedRoute.route.handler({ actor, params: sharedRoute.params, req: new Request(url), query: url.searchParams, body: async () => body })
   if (key === 'POST ties') return ties.addTie(actor, body)
   if (parts.length === 2 && parts[0] === 'ties') {
@@ -39,13 +42,13 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
     if (method === 'DELETE') return ties.removeTie(actor, parts[1])
   }
   if (key === 'POST persons') {
-    const parsed = cleanText(createPersonWrite.input.parse(body))
+    const parsed = createPersonWrite.input.parse(body)
     const args = createPersonWrite.prepare(actor, parsed)
     return withPlaces(args, createPersonWrite.apply(actor, args))
   }
   if (parts.length === 2 && parts[0] === 'persons' && method === 'PATCH') {
     const { seen, ...patch } = z.record(z.string(), z.unknown()).parse(body)
-    const parsed = cleanText(updatePersonWrite.input.parse({ id: parts[1], patch, seen }))
+    const parsed = updatePersonWrite.input.parse({ id: parts[1], patch, seen })
     const args = updatePersonWrite.prepare(actor, parsed)
     return withPlaces(args, updatePersonWrite.apply(actor, args))
   }
@@ -62,15 +65,15 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'media') return listPersonMedia(actor, parts[1])
   if (method === 'GET' && parts.length === 2 && parts[0] === 'media') return getMedia(actor, parts[1])
   if (key === 'POST relations') {
-    const args = cleanText(addRelationWrite.input.parse(body))
+    const args = addRelationWrite.input.parse(body)
     return addRelationWrite.apply(actor, args)
   }
   if (key === 'POST relations/set-parents') {
-    const args = cleanText(setParentsWrite.input.parse(body))
+    const args = setParentsWrite.input.parse(body)
     return setParentsWrite.apply(actor, args)
   }
   if (parts.length === 3 && parts[0] === 'relations' && method === 'PATCH') {
-    const parsed = cleanText(updateRelationWrite.input.parse({ ...z.record(z.string(), z.unknown()).parse(body), type: parts[1], id: parts[2] }))
+    const parsed = updateRelationWrite.input.parse({ ...z.record(z.string(), z.unknown()).parse(body), type: parts[1], id: parts[2] })
     const args = updateRelationWrite.prepare(actor, parsed)
     return updateRelationWrite.apply(actor, args)
   }
@@ -80,7 +83,7 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
   }
   if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'pages') return pages.listPages(actor, parts[1])
   if (key === 'POST pages') {
-    const parsed = cleanText(createPageWrite.input.parse(body))
+    const parsed = createPageWrite.input.parse(body)
     const args = createPageWrite.prepare(actor, parsed)
     return withPlaces(args, createPageWrite.apply(actor, args))
   }
@@ -88,7 +91,7 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
     const id = parts[1]
     if (method === 'GET') return pages.getPage(actor, id)
     if (method === 'PATCH') {
-      const parsed = cleanText(updatePageWrite.input.parse({ ...z.record(z.string(), z.unknown()).parse(body), id }))
+      const parsed = updatePageWrite.input.parse({ ...z.record(z.string(), z.unknown()).parse(body), id })
       const args = updatePageWrite.prepare(actor, parsed)
       return withPlaces(args, updatePageWrite.apply(actor, args))
     }
@@ -101,13 +104,13 @@ export async function demoApi(actor: Actor, method: string, path: string, body: 
     }
   }
   if (parts[0] === 'pages' && parts.length === 3 && parts[2] === 'move' && method === 'POST') {
-    const args = cleanText(movePageInput.parse({ ...z.record(z.string(), z.unknown()).parse(body), id: parts[1] }))
+    const args = movePageInput.parse({ ...z.record(z.string(), z.unknown()).parse(body), id: parts[1] })
     const { id, ...patch } = args
     return pages.updatePage(actor, id, patch)
   }
   if (key === 'GET places') return listPlaces(actor)
-  if (key === 'GET history') return listHistory(actor, Math.min(Number(url.searchParams.get('limit')) || 100, 500))
-  if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'history') return listHistory(actor, 100, parts[1])
+  if (key === 'GET history') return listHistory(actor, Math.min(Number(url.searchParams.get('limit')) || 100, 500), undefined, Number(url.searchParams.get('offset')))
+  if (method === 'GET' && parts.length === 3 && parts[0] === 'persons' && parts[2] === 'history') return listHistory(actor, 100, parts[1], Number(url.searchParams.get('offset')))
   if (key === 'GET chronicle/switches') return chronicle.getSwitches(actor)
   if (key === 'GET chronicle') {
     const language = (name: string) => LANGS.find((lang) => lang === url.searchParams.get(name)) ?? ''

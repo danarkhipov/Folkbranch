@@ -1,9 +1,9 @@
-// One open panel on a control surface (lib/panel-surface.ts). On each surface (the main bar, the row under the chart, the view's
+// One open panel at a time (lib/panel-surface.ts). On each group of buttons (the main bar, the row under the chart, the view's
 // corner, the phone's bar and its More menu) every ordered pair of buttons: open A, open B, and A is closed (not drawn, not
-// aria-expanded), at most one panel is open, nothing lies over another. Then the same button again closes, Escape closes, and a
+// aria-expanded), at most one panel is open, nothing lies over another; and, at every width, the same between buttons of
+// different bars (History and the legend, Review and the layers, Who to show and the legend). Then the same button again closes, Escape closes, and a
 // press outside closes what is a popover or window. A window (a modal one) leaves nothing else open; on a phone every panel does.
 // Under a finger on a phone and a tablet, with the mouse on a laptop.
-import { CHART_LOOK } from '../../lib/release-flags.ts'
 import { browser, finish, ok, O, shot, sleep } from './lib.mjs'
 import { cookiesFor } from './serve.mjs'
 
@@ -44,11 +44,11 @@ const phoneOnly = (w) => w <= 640
 const SURFACES = [
   { id: 'top bar', when: (w) => !phoneOnly(w), names: ['About Folkbranch', 'Search people', 'Review', 'History', 'Settings'] },
   { id: 'view corner', when: () => true, names: ['Chart layers', 'Legend'] },
-  { id: 'row under the chart', when: (w) => !phoneOnly(w), names: ['Who to show', 'Groups', ...(CHART_LOOK ? ['Chart style'] : []), 'Family overview', 'Print or picture'] },
-  { id: 'phone bar and More', when: phoneOnly, names: ['Search people', 'Who to show', 'AI assistant', 'Review', 'More'], more: ['History', 'Settings', 'Groups', ...(CHART_LOOK ? ['Chart style'] : []), 'Family overview', 'Print or picture', 'About Folkbranch'] },
+  { id: 'row under the chart', when: (w) => !phoneOnly(w), names: ['Who to show', 'Groups', 'Chart style', 'Family overview', 'Print or picture'] },
+  { id: 'phone bar and More', when: phoneOnly, names: ['Search people', 'Who to show', 'AI assistant', 'Review', 'More'], more: ['History', 'Settings', 'Groups', 'Chart style', 'Family overview', 'Print or picture', 'About Folkbranch'] },
 ]
 
-const sizes = process.env.FG_SIZE ? SIZES.filter(([name]) => name === process.env.FG_SIZE) : SIZES
+const sizes = process.env.FG_SIZE ? SIZES.filter(([name]) => process.env.FG_SIZE.split(',').includes(name)) : SIZES
 if (!sizes.length) throw new Error('Unknown panel viewport')
 for (const [size, width, height, touch] of sizes) {
   const ctx = await br.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch && width <= 1180, locale: 'en-GB', serviceWorkers: 'block' })
@@ -81,11 +81,6 @@ for (const [size, width, height, touch] of sizes) {
         const b = await bare(page); if (b && (await read(page, [])).open.length) { await press(b); await sleep(350) }
       }
       if ((await read(page, [])).open.length) await fresh()
-    }
-    if (!CHART_LOOK && (s.more || s.id === 'row under the chart')) {
-      await clear()
-      if (s.more) { await tap('More'); await settle() }
-      ok(`${size}: chart style is unavailable in this release`, !(await where(page, 'Chart style')))
     }
     // which open at all
     const live = []
@@ -152,6 +147,22 @@ for (const [size, width, height, touch] of sizes) {
       }
     }
     await clear()
+  }
+  // Buttons of different bars close each other too, on every width: History and the legend, Review and the layers.
+  const cross = [['History', 'Legend'], ['Legend', 'History'], ['Review', 'Legend'], ['Legend', 'Review'], ['Review', 'Chart layers'], ['Chart layers', 'History'], ['Who to show', 'Legend'], ['Legend', 'Who to show'], ['History', 'Who to show'], ['Chart layers', 'Who to show']]
+  if (!phoneOnly(width)) {
+    const names = [...new Set(cross.flat())]
+    for (const [a, b] of cross) {
+      await fresh()
+      const pa = await where(page, a); if (!pa) { ok(`${size} · across the bars: ${a} is on the screen`, false); continue }
+      await press(pa); await settle()
+      const pb = await where(page, b)
+      if (!pb || pb.hit === 'other') continue
+      await press(pb); await settle()
+      const r = await read(page, names)
+      const closedByOutside = pb.hit === 'overlay' && r.open.length === 0
+      ok(`${size} · across the bars: ${a} then ${b} leaves one panel open, and ${a} is shut`, closedByOutside || (r.open.length === 1 && !r.expanded.includes(a) && !overlaps(r.open)), `${r.open.map((o) => o.kind).join(' + ') || 'nothing'}; expanded: ${r.expanded.join(', ')}`)
+    }
   }
   ok(`${size}: no script errors`, errors.length === 0, errors.join(' | '))
   await ctx.close()

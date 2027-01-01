@@ -1,0 +1,121 @@
+.presence { display: inline-flex; padding-inline: 4px; }
+.presence > span { width: 24px; height: 24px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--paper); background: var(--ink); color: #fffdf8; display: grid; place-items: center; font-size: 11px; font-weight: 500; }
+.presence > span:first-child { margin-left: 0; }
+@media (max-width: 640px) { .main-bar .presence { display: none; } }
+
+/* Secondary buttons read the same everywhere, and form marks take the ink colour. */
+.bar-btn.border { color: var(--ink); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ink); }
+/* A phone zooms the page into anything smaller while typing. */
+@media (max-width: 640px) { input, select, textarea { font-size: 16px; } .inline-input { font-size: inherit; } }
+/* A finger needs more than a mouse: the plus buttons grow and the tabs keep inside the card. */
+@media (pointer: coarse) {
+  .pcard { --s: 1.3; }
+  /* The side ones a little smaller, still on the axis. */
+  .tool.left, .tool.right { --s: 1.25; }
+}
+/* By the card's own width, not the window's: a narrow card on a wide screen has the same five tabs to fit. */
+.panel { container-type: inline-size; }
+/* The card's head is one height for every person, so the tabs under it stand still from card to card: the name has two
+   lines (components/card-name.tsx), everything else about the person one line. The controls are level with the name's first line. */
+.person-card-header { --line: 24px; --ctl: 32px; --meta: 32px; --head-pad: calc((var(--ctl) - var(--line)) / 2); position: relative; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto var(--meta); grid-template-areas: "ava name ctl" "ava meta ."; align-content: start; gap: 4px 12px; height: calc(12px + var(--head-pad) + 2 * var(--line) + var(--meta) + 6px); padding: 12px 8px 0 16px; }
+@media (pointer: coarse), (max-width: 640px) { .person-card-header { --ctl: 44px; --meta: 44px; } }
+/* A flex box: as a line of text it kept room under the letters and lifted the face 3 px. */
+.pch-ava { grid-area: ava; display: flex; align-items: flex-start; }
+.pch-name { grid-area: name; position: relative; min-width: 0; padding-top: var(--head-pad); line-height: var(--line); }
+.pch-name-box { max-height: calc(2 * var(--line)); }
+.pch-name-text { font-family: var(--font-serif); font-size: 18px; font-weight: 500; }
+.pch-name[data-clipped]:not(:focus-within) .pch-name-box { overflow: hidden; opacity: 0; }
+.pch-name-short { position: absolute; left: 0; right: 0; top: var(--head-pad); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; pointer-events: none; }
+.pch-name:focus-within .pch-name-short { display: none; }
+/* In use, a long name opens whole, over what lies under it. */
+.pch-name[data-clipped]:focus-within { z-index: 30; }
+.pch-name[data-clipped]:focus-within .pch-name-box { max-height: none; background: #fffdf8; box-shadow: 0 0 0 4px #fffdf8, 0 6px 16px 4px rgb(60 45 20 / .16); border-radius: 4px; }
+.person-card-header:has(.pch-name[data-clipped]:focus-within) .pch-meta { visibility: hidden; }
+.pch-meta { grid-area: meta; display: flex; align-items: center; gap: 12px; min-width: 0; height: var(--meta); padding: 0 16px 0 3px; margin-left: -3px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap; font-size: 13px; color: var(--ink-soft); mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+.pch-meta > * { flex: none; }
+.pch-years:not(:only-child) { display: none; }
+/* The row is as tall as its buttons: a ring outside them would be cut. */
+.pch-meta :focus-visible { outline-offset: -2px; }
+.pch-ctl { grid-area: ctl; display: flex; align-self: start; gap: 8px; margin-bottom: calc(-1 * var(--head-pad)); }
+/* A narrow card (a phone, or one dragged narrow): closing stays level with the name; expanding and the menu stand in the
+   corner below it, so the name and the line under it keep their width. Their places are the same on every card. */
+@container (max-width: 439px) {
+  .person-card-header { --ctl: 44px; --meta: 44px; height: calc(12px + var(--head-pad) + 2 * var(--line) + var(--meta) + 12px); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ava name" "ava meta"; column-gap: 10px; padding-left: 12px; }
+  .pch-name { margin-right: 48px; }
+  .pch-meta { margin-right: 100px; }
+  .pch-ctl { position: absolute; top: 12px; right: 8px; bottom: 8px; display: grid; grid-template-columns: 44px 44px; grid-template-rows: 44px 1fr 44px; gap: 0 8px; margin: 0; align-self: stretch; }
+  .pch-ctl > [data-kind=expand], .pch-ctl > [data-kind=collapse] { grid-area: 3 / 1; }
+  .pch-ctl > [data-action=more] { grid-area: 3 / 2; }
+  .pch-ctl > [data-kind=close] { grid-area: 1 / 2; }
+}
+/* In the expanded card the page navigation belongs beside the person's name, not above the biography. */
+@container (min-width: 760px) {
+  .panel.full .person-card-header { grid-template-columns: auto 216px minmax(0, 1fr); grid-template-areas: "ava name ctl" "ava meta ."; }
+  .panel.full .pch-ctl { justify-self: end; }
+  .panel.full .panel-tabstrip { position: absolute; top: 12px; left: 300px; right: 132px; width: auto; max-width: none; margin: 0; }
+}
+@media (pointer: coarse) { @container (min-width: 760px) { .panel.full .panel-tabstrip { right: 172px; } } }
+/* Expanded, the tabs stand beside the name: the same one height for every person, only lower. */
+@container (min-width: 760px) {
+  .panel.full .person-card-header { --head-pad: 2px; --meta: 34px; height: calc(12px + var(--head-pad) + 2 * var(--line) + var(--meta) + 6px); }
+  .panel.full .pch-ctl { margin-bottom: -40px; }
+}
+/* Typing on a tablet held on its side (components/editor-keyboard.ts): what little stands above the keyboard is for the text. */
+html[data-typing] .panel .person-card-header, html[data-typing] .panel .panel-tabstrip { display: none; }
+@container (max-width: 520px) {
+  .panel-tabstrip { align-self: stretch; width: auto; }
+  .panel-tabstrip > .strip-box { flex: 1 1 auto; }
+  .panel-tabs { padding: 2px; flex: 1 1 auto; }
+  .panel-tabs > * { padding-inline: 12px; }
+}
+/* On a narrow tablet a full-width control bar and the person card cannot share the same top edge. */
+@media (min-width: 641px) and (max-width: 959px) { .panel:not(.full) { top: var(--main-bar-bottom, 72px); } }
+/* The same where the docked chat leaves the bar no room beside the card, at any width of the window. */
+@media (min-width: 641px) { [data-card-under-bar] .panel:not(.full) { top: var(--main-bar-bottom, 72px); } }
+
+@media (hover: none) { .panel .bn-editor { padding-left: 16px; padding-right: 16px; } }
+.inline-input:placeholder-shown:not([data-page-title]) { background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: none; }
+.inline-input[data-page-title]:placeholder-shown { border-bottom: 1px dashed var(--ink-faint); }
+/* A page's title is a heading, not a form field: never underlined, filled or boxed, empty or filled, pointed at or typed in. In use it
+   has exactly ONE sign: a thin ring in the focus colour (--ring), a little off the text so the letters and the caret are never
+   touched or cut. An outline, not a shadow, so it follows the corners and takes no room. */
+.panel textarea[data-page-title] { border: 0; box-shadow: none; background: transparent; text-decoration: none; border-radius: 6px; outline: none; }
+html:not([data-pointer-focus]) .panel textarea[data-page-title]:focus-visible,
+.panel textarea[data-page-title][data-force-focus] { outline: var(--focus-w) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.panel .bn-editor[contenteditable]:focus { outline: none; box-shadow: none; }
+/* A page standing in the text (a row with its icon and title). Selected as a block, reached by the keyboard or aimed at while dragging, it
+   has the title's one sign: a thin ring in the focus colour, close enough that two rows in a row never touch. BlockNote's own blue
+   tint and frame on a selected block are taken off; pointing at the row is the soft tint every row has. */
+[data-page-link], [data-page-link-missing] { border-radius: 6px; }
+[data-page-link]:focus-visible, .ProseMirror-selectednode [data-page-link], .ProseMirror-selectednode [data-page-link-missing], .bn-block-outer[data-drop-target=true] [data-page-link] { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; }
+.bn-block-content[data-content-type=pageLink].ProseMirror-selectednode > :after, .ProseMirror-selectednode > .bn-block-content[data-content-type=pageLink] > :after, .bn-block-outer:has(> .bn-block > .bn-block-content[data-content-type=pageLink])[data-drop-target=true]:after { content: none; background: none; box-shadow: none; }
+/* The text's headings step down from the page's title: title, then H1, H2, H3, then the text. */
+.panel .bn-editor [data-content-type=heading] { --level: 1.6em; }
+.panel .bn-editor [data-content-type=heading][data-level="2"] { --level: 1.3em; }
+.panel .bn-editor [data-content-type=heading][data-level="3"] { --level: 1.12em; }
+
+/* Compact controls for a mouse. Touch uses the shared picker dimensions. */
+@media (pointer: fine) {
+  .relative-row button.select-box {
+    border: 1px solid var(--border);
+    background: var(--background);
+    color: var(--ink-soft);
+    padding-inline: 4px;
+    font-size: 0.875rem;
+    gap: 4px;
+  }
+  .relative-row button.select-box:is(:hover, [aria-expanded="true"]) { background: var(--muted); color: var(--ink); }
+}
+/* On a narrow touch card, keep both selectors together and unlink beside the name. */
+@media (pointer: coarse) {
+  .relative-row button.select-box { padding-inline: 8px; gap: 6px; }
+  .relative-row button.select-box:first-child { flex-shrink: 0; max-width: 48%; }
+  @container (max-width: 420px) {
+    .relative-row.has-link-fields { position: relative; }
+    .relative-row.has-link-fields > button { flex-basis: 100%; margin-inline-end: 48px; }
+    .relative-row.has-link-fields > .relative-controls { margin-inline-start: 0; width: 100%; align-items: stretch; gap: 8px; }
+    .relative-row button.select-box { flex-grow: 1; }
+    .relative-row.has-link-fields .unlink-relative { position: absolute; inset-inline-end: 4px; top: 6px; }
+  }
+}

@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react'
 import { DateInput } from '@/components/ui/date-input'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
-import { useApp } from '@/lib/client'
+import { useT, useWords } from '@/lib/client'
 import { markerYears } from '@/lib/genogram'
 import { rangeProblem } from '@/lib/date-segments'
 import { yearOf } from '@/lib/types'
@@ -16,6 +16,7 @@ import { CERTAINTY } from './person-fields'
 import { Field } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { CheckRow } from '@/components/ui/checkbox'
+import { Notice } from '@/components/ui/notice'
 
 const CERTAINTIES: Certainty[] = ['documented', 'family', 'assumed']
 
@@ -33,7 +34,7 @@ export function rangeBlocks(value: Pick<DetailValue, 'from' | 'to'>, saved?: Pic
 
 /** The details as a reader sees them: only what is filled in. */
 export function MarkerDetailList({ value: m }: { value: DetailValue }) {
-  const { t, dates } = useApp()
+  const { t, dates } = useWords()
   return (
     <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
       {markerYears(m, dates) && <><dt className="text-ink-soft">{t('Years')}</dt><dd className="tabular-nums">{markerYears(m, dates)}</dd></>}
@@ -51,7 +52,7 @@ export function MarkerDetailList({ value: m }: { value: DetailValue }) {
  * `editorsOnly`: no choice opens this kind to readers (the server never sends it), so none is offered, and why is said.
  */
 export function MarkerDetailFields({ value: m, set, commit, byDefault, editorsOnly, hiddenNote, start, hintId }: { editorsOnly?: boolean; hintId?: string; value: DetailValue; set: (patch: Partial<DetailValue>, now?: boolean) => void; commit: () => void; byDefault: boolean; hiddenNote: string; /** The year a first step in the dates begins from, as a person's birth. */ start?: number }) {
-  const { t } = useApp()
+  const t = useT()
   const field = (key: 'source', label: string, placeholder: string) => (
     <Field label={label}>
       <Input size="sm" value={m[key] ?? ''} placeholder={placeholder} maxLength={key === 'source' ? 300 : 60} onChange={(e) => set({ [key]: e.target.value })} onBlur={() => commit()} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
@@ -66,7 +67,7 @@ export function MarkerDetailFields({ value: m, set, commit, byDefault, editorsOn
         <div className="flex items-center gap-1.5"><DateInput label={t('From_year')} start={start} value={m.from ?? ''} onChange={(v) => set({ from: v })} /></div>
         <div className="flex items-center gap-1.5"><span className="flex h-9 items-center text-ink-faint pointer-coarse:h-10" aria-hidden>–</span><DateInput label={t('To_year')} disabled={ongoing} start={(m.from ? yearOf(m.from) : null) ?? start} value={ongoing ? '' : m.to ?? ''} onChange={(v) => set({ to: v })} /></div>
         <CheckRow className="ml-1.5 h-(--h-md) text-ink-soft" label={t('Still going')} checked={ongoing} onChange={(e) => { setOngoing(e.target.checked); if (e.target.checked && m.to) set({ to: '' }) }} />
-        {bad && !ongoing && <p id={hintId} role="alert" className="basis-full text-xs text-destructive">{t('The end is before the start')}</p>}
+        {bad && !ongoing && <Notice id={hintId} className="basis-full">{t('The end is before the start')}</Notice>}
       </div>
       <Field label={t('Note')}>
         <Textarea grow rows={1} className="min-h-(--h-sm)" value={m.note ?? ''} maxLength={800} placeholder={t('What exactly, in a few words')} aria-label={t('Note')} onChange={(e) => set({ note: e.target.value.replace(/\s*\n\s*/g, ' ') })} onBlur={() => commit()} />

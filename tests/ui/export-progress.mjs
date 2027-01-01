@@ -238,8 +238,8 @@ if (!BIG) {
 }
 
 // --- Without a connection, once the app has prepared itself for that (part of FULL_OFFLINE, lib/offline-flags.ts).
-if (!BIG && !FULL_OFFLINE) console.log('skipped: saving without a connection (FULL_OFFLINE is off)')
-if (!BIG && FULL_OFFLINE) {
+if (!BIG) {
+  ok('offline export is enabled in this build', FULL_OFFLINE)
   const { page, ctx, errors } = await app({ width: 1440, height: 900 })
   // The service worker takes the page over, then preparation runs; it is done when the line has been quiet for a while.
   await page.reload()
@@ -364,7 +364,7 @@ if (!BIG) {
   await page.locator('aside.panel').waitFor()
   let held = true
   await ctx.route('**/api/v1/persons/*/stories', async (r) => { while (held) await sleep(100); await r.continue() })
-  await page.locator('aside.panel header').getByRole('button', { name: 'More', exact: true }).click()
+  await page.locator('aside.panel header').getByRole('button', { name: 'Person actions', exact: true }).click()
   const opened = ctx.waitForEvent('page')
   await page.getByRole('menuitem', { name: /print/i }).click()
   const sheet = await opened

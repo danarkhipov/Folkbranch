@@ -1,6 +1,6 @@
 // The public demo: every copy is a throwaway archive of an invented family. Nothing here changes anything unless
 // FOLKBRANCH_DEMO=1 is set, so a normal install behaves exactly as before. docs/DEMO.md lists what is refused and why.
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { sameSecret } from './same-secret'
 import fs from 'node:fs'
 import path from 'node:path'
 import { count, sum } from 'drizzle-orm'
@@ -36,7 +36,7 @@ const REFUSED_ROUTES = [
   /^(PUT) ai\/keys$/, /^(DELETE) ai\/keys\/[^/]+$/, /^(PUT) ai\/custom$/, /^(DELETE) ai\/custom\/[^/]+$/, /^(POST) ai\/custom\/(models|test)$/,
   /^(PUT|PATCH|DELETE) assistant\/provider$/, /^(PUT) ai-settings$/,
   /^(POST) tokens$/, /^(PATCH) tokens\/[^/]+$/,
-  /^(POST) invites$/, /^(POST) backups\/now$/,
+  /^(POST) invites$/, /^(POST) shares$/, /^(POST) backups\/now$/,
   /^(PUT|DELETE) sign-in-methods\/[^/]+$/,
   /^(GET|POST) update$/, /^(GET|PUT|POST) stats(\/.*)?$/,
   /^(PUT|DELETE) transcription$/, /^(POST) transcription\/test$/, /^(POST) transcribe$/,
@@ -52,16 +52,14 @@ export function refuseInDemo() {
 /** The router's secret, compared in constant time. Without DEMO_ROUTER_SECRET set nothing matches. */
 export function demoSecretMatches(given: string | null | undefined) {
   const expected = process.env.DEMO_ROUTER_SECRET
-  if (!expected || !given) return false
-  const digest = (s: string) => createHash('sha256').update(s).digest()
-  return timingSafeEqual(digest(given), digest(expected))
+  return !!expected && !!given && sameSecret(given, expected)
 }
 
 /** Refuses a new person once the copy holds the most it may. */
 export function checkDemoPeople() {
   if (!demoOn()) return
   const n = getDb().select({ n: count() }).from(schema.persons).get()?.n ?? 0
-  if (n >= demoPeople()) throw new OpError(403, `The demo holds up to ${demoPeople()} people: install your own copy to add more.`)
+  if (n >= demoPeople()) throw new OpError(403, 'The demo holds up to {n} people: install your own copy to add more.', { n: demoPeople() })
 }
 
 /** Bytes of photos, recordings and files this copy already holds. */
@@ -71,12 +69,12 @@ const storageUsed = () => Number(getDb().select({ n: sum(schema.media.size) }).f
 export function checkDemoUpload(bytes: number, isPictureOrSound: boolean) {
   if (!demoOn()) return
   if (!isPictureOrSound) throw new OpError(403, 'The demo takes pictures and sound recordings only.')
-  if (bytes > demoUploadBytes()) throw new OpError(413, `The demo takes files up to ${mb(demoUploadBytes())} MB.`)
+  if (bytes > demoUploadBytes()) throw new OpError(413, 'The demo takes files up to {n} MB.', { n: mb(demoUploadBytes()) })
   if (storageUsed() + bytes > demoStorageBytes()) throw fullCopy()
 }
 
 /** The refusal for a copy with no room left. */
-export const fullCopy = () => new OpError(413, `The demo copy holds up to ${mb(demoStorageBytes())} MB of files: it is full.`)
+export const fullCopy = () => new OpError(413, 'The demo copy holds up to {n} MB of files: it is full.', { n: mb(demoStorageBytes()) })
 
 /** Why the assistant is not answering in the demo, or null. */
 export function demoAssistantOff() {

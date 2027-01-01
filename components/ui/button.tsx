@@ -15,8 +15,8 @@ import { ICON, ICON_FOR, ICON_STROKE, type ControlSize } from "@/lib/ui-tokens"
  *   danger     a destructive action that is not the main one (red text, bordered)
  *   bar        a button in a toolbar, bar or dialog row (no frame, `on` fills it; the `.bar-btn` rules in globals.css)
  *   pill       a small round bordered button (a suggestion, a filter)
- *   dashed     a round dashed button that adds something (the "+ Add" of a list)
- *   link       text that acts: underlined, no frame
+ *   dashed     a dashed button that adds something (the "+ Add" of a list)
+ *   link       text that acts: no frame, no underline at rest (underlined on hover and focus, so it is not taken for a page's address)
  *   bare       the clickable area of a row, a card or a picture: no look of its own, the container draws it (a person row, a
  *              swatch, a histogram bin). Use it only where the look comes from the thing the button is part of.
  * Icons come with `leading` / `trailing` (a Lucide icon, sized and stroked by the kit); an icon-only button is `icon`
@@ -61,11 +61,11 @@ export function buttonVariants({ variant = "primary", size = "md", icon = false,
     case "pill":
       return cn(BASE, "gap-1.5 rounded-full border border-border bg-white text-xs text-ink-soft hover:text-ink disabled:opacity-40", HEIGHT_CLASS[size], icon ? cn(WIDTH_CLASS[size], "px-0") : PAD_PILL[size])
     case "dashed":
-      return cn(BASE, "gap-1 rounded-full border border-dashed border-ink-faint text-xs text-ink-soft hover:border-ink hover:text-ink disabled:opacity-40", HEIGHT_CLASS[size], PAD_PILL[size])
+      return cn(BASE, "gap-1.5 rounded-control border border-dashed border-ink-faint text-xs text-ink-soft hover:border-ink hover:bg-muted hover:text-ink disabled:opacity-40", HEIGHT_CLASS[size], PAD_PILL[size])
     case "link":
       // Text that acts: no frame, at least 24 px to hit, and a 44 px box under a finger.
-      return cn("inline-flex min-h-6 items-center rounded-sm underline underline-offset-2 hover:text-ink disabled:no-underline disabled:opacity-50 pointer-coarse:min-h-(--h-touch)",
-        size === "xs" || size === "sm" ? "text-xs" : "text-sm", tone === "danger" ? "text-destructive" : tone === "accent" ? "text-rust" : "text-ink-soft", on && "text-ink")
+      return cn("inline-flex min-h-6 items-center gap-1.5 rounded-sm underline-offset-2 hover:text-ink hover:underline focus-visible:underline disabled:no-underline disabled:opacity-50 pointer-coarse:min-h-(--h-touch)",
+        size === "xs" || size === "sm" ? "text-xs" : "text-sm", tone === "danger" ? "text-destructive" : tone === "accent" ? "text-rust" : "text-ink", on && "text-ink")
   }
 }
 

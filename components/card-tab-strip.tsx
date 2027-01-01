@@ -1,15 +1,21 @@
 'use client'
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
+import { useApp } from '@/lib/client'
 import { StripBox, useStrip } from '@/components/ui/strip'
-import { TabsList } from '@/components/ui/tabs'
+import { TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type { CardTab } from './card-tabs'
 
-/** The card's tabs: one line that scrolls when they do not all fit (components/ui/strip.tsx). */
-export function CardTabStrip({ active, end, children }: { active: string; /** Stands at the end of the line, after the tabs. */ end?: React.ReactNode; children: React.ReactNode }) {
+export function CardTabStrip({ active, tabs, end }: { active: string; tabs: [CardTab, string][]; end?: ReactNode }) {
+  const { t } = useApp()
   const row = useRef<HTMLDivElement>(null)
   useStrip(row, active)
   return (
     <div className="panel-tabstrip">
-      <StripBox row={row}><TabsList ref={row} className="strip panel-tabs justify-start">{children}</TabsList></StripBox>
+      <StripBox row={row}>
+        <TabsList ref={row} className="strip panel-tabs justify-start">
+          {tabs.map(([id, key]) => <TabsTrigger key={id} value={id} data-warm={id === 'photos' ? 'photo' : id === 'pages' ? 'pages' : undefined}>{t(key)}</TabsTrigger>)}
+        </TabsList>
+      </StripBox>
       {end}
     </div>
   )

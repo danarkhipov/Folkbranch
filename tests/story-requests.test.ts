@@ -33,13 +33,13 @@ describe('asking for a story by a link', () => {
     const reader: Actor = { userId: 'r', name: 'Reader', role: 'reader', personId: null }
     expect(() => requests.createRequest(reader, { personId: aboutId })).toThrow()
     expect(() => requests.listRequests(reader)).toThrow()
-    expect(() => requests.closeRequest(reader, 'x')).toThrow()
+    expect(() => stories.closeRequest(reader, 'x')).toThrow()
     const { token: mine } = requests.createRequest(editor, { personId: aboutId, tellerName: 'Дядя Коля' })
     const row = requests.listRequests(editor).find((r) => r.tellerName === 'Дядя Коля')!
     expect(row).toMatchObject({ personId: aboutId, about: 'Дед Рассказный', received: 0, waiting: [] })
     // Only a hash is kept, so the link cannot be given back: a new one is made instead.
     expect(JSON.stringify(row)).not.toContain(mine)
-    requests.closeRequest(editor, row.id)
+    stories.closeRequest(editor, row.id)
     expect(requests.requestInfo(mine)).toBeNull()
   })
 
@@ -67,7 +67,7 @@ describe('asking for a story by a link', () => {
     await expect(requests.submitRecording(token, { buf: Buffer.from('<script>'), name: 'x.html' }, null)).rejects.toThrow()
     await expect(requests.submitRecording('nope', { buf: SOUND, name: 'v' }, null)).rejects.toThrow()
     expect(requests.requestInfo('nope')).toBeNull()
-    requests.closeRequest(owner, requests.listRequests(owner).find((r) => r.tellerName === 'Бабушка Нина')!.id)
+    stories.closeRequest(owner, requests.listRequests(owner).find((r) => r.tellerName === 'Бабушка Нина')!.id)
     expect(requests.requestInfo(token)).toBeNull()
     await expect(requests.submitRecording(token, { buf: SOUND, name: 'v' }, null)).rejects.toThrow()
   })
@@ -84,5 +84,25 @@ describe('a link with several questions', () => {
     const titles = stories.listStories(owner, aboutId).map((s) => s.title)
     expect(titles).toEqual(expect.arrayContaining(['Как жили?', 'Где родились?']))
     expect(titles.filter((x) => x === 'Где родились?')).toHaveLength(1)
+  })
+})
+
+describe('the most one link takes', () => {
+  it('holds when many recordings arrive at once', async () => {
+    const { getDb, schema } = await import('../lib/db')
+    const { eq } = await import('drizzle-orm')
+    const { token: mine } = requests.createRequest(owner, { personId: aboutId, tellerName: 'Много сразу' })
+    const row = () => getDb().select().from(schema.storyRequests).where(eq(schema.storyRequests.tellerName, 'Много сразу')).get()!
+    getDb().update(schema.storyRequests).set({ received: 29 }).where(eq(schema.storyRequests.id, row().id)).run()
+    const sent = await Promise.allSettled([1, 2, 3].map(() => requests.submitRecording(mine, { buf: SOUND, name: 'voice' }, 1)))
+    expect(sent.filter((s) => s.status === 'fulfilled')).toHaveLength(1)
+    expect(row().received).toBe(30)
+  })
+  it('gives the place back when the recording is refused', async () => {
+    const { getDb, schema } = await import('../lib/db')
+    const { eq } = await import('drizzle-orm')
+    const { token: mine } = requests.createRequest(owner, { personId: aboutId, tellerName: 'Не звук' })
+    await expect(requests.submitRecording(mine, { buf: Buffer.from('not a sound at all, only words'), name: 'x' }, 1)).rejects.toThrow()
+    expect(getDb().select().from(schema.storyRequests).where(eq(schema.storyRequests.tellerName, 'Не звук')).get()!.received).toBe(0)
   })
 })

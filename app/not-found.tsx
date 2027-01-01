@@ -10,8 +10,9 @@ export default async function NotFound() {
   const lang = viewerLang(h.get('cookie'), h.get('accept-language'), archiveLang())
   const t = (key: string) => translate(lang, key)
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-paper p-6">
-      <div className="flex max-w-sm flex-col items-center gap-3 text-center">
+    // The same canvas and card as the other pages a link leads to (sign-in, view link, invitation).
+    <main className="canvas !overflow-auto !cursor-default !touch-auto grid min-h-dvh place-items-center p-4">
+      <div className="float flex w-full max-w-sm flex-col items-center gap-3 p-6 text-center">
         <Logo size={40} />
         <h1 className="font-serif text-xl font-medium">{t('There is no such page')}</h1>
         <p className="text-sm text-ink-soft">{t('The link may be incomplete or out of date. Ask whoever sent it for a new one.')}</p>

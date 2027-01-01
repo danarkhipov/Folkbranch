@@ -1,20 +1,26 @@
 // A fictional family, so the app can be tried without real data.
-// The structure is lib/demo-family.ts, portraits are in scripts/demo-portraits, group scenes in lib/demo-art.ts, and the words are lib/demo-text.ts.
+// The structure is lib/demo-data/demo-family.ts, portraits are in scripts/demo-portraits, group scenes in lib/demo-data/demo-art.ts, and the words are lib/demo-data/demo-text.ts.
 import { readFile } from 'node:fs/promises'
-import { PORTRAIT_YEARS } from './demo-portraits'
+import { PORTRAIT_YEARS } from './demo-data/demo-portraits'
 import { count, sum } from 'drizzle-orm'
-import { groupJpeg, groupScene, type Look, type SceneKind } from './demo-art'
+import { groupJpeg, groupScene, type Look, type SceneKind } from './demo-data/demo-art'
 import { getDb, schema } from './db'
 import { demoOn, demoPeople, demoStorageBytes } from './demo-mode'
-import { DEMO_FAMILY } from './demo-family'
-import type { DemoFamilyData, FactRow, Lang as FamilyLang, PersonRow, PhotoRow, UnionRow } from './demo-family-types'
-import localA from './demo-local-a.json'
-import localB from './demo-local-b.json'
-import localC from './demo-local-c.json'
-import factsTable from './demo-local-facts.json'
-import { TEXTS } from './demo-text'
-import type { Bi, Block, Inline, Texts } from './demo-text-types'
-import { Actor, mutate, newId } from './ops/core'
+import localDe from './demo-data/local/de.json'
+import localFr from './demo-data/local/fr.json'
+import localIt from './demo-data/local/it.json'
+import localPt from './demo-data/local/pt-BR.json'
+import localPl from './demo-data/local/pl.json'
+import localUk from './demo-data/local/uk.json'
+import { DEMO_FAMILY } from './demo-data/demo-family'
+import type { DemoFamilyData, FactRow, Lang as FamilyLang, PersonRow, PhotoRow, UnionRow } from './demo-data/demo-family-types'
+import localA from './demo-data/demo-local-a.json'
+import localB from './demo-data/demo-local-b.json'
+import localC from './demo-data/demo-local-c.json'
+import factsTable from './demo-data/demo-local-facts.json'
+import { TEXTS } from './demo-data/demo-text'
+import type { Bi, Block, Inline, Texts } from './demo-data/demo-text-types'
+import { type Actor, mutate, newId } from './ops/core'
 import { addParent, addUnion, insertPerson } from './ops/people'
 import { insertPage } from './ops/pages'
 import { discardUpload, storeUpload, type StoredUpload } from './ops/media'
@@ -22,9 +28,20 @@ import { translate } from './i18n'
 import { fullName, type Box, type Lang, type Reliability, type UnionEnd, type UnionKind } from './types'
 
 /** The visible words of a mention: the hand-written case form in Russian, else the nominative full name. The link is the person's id, never this label. */
-export const mentionLabel = (x: { as?: string }, lang: Lang, nominative: string): string => (lang === 'ru' && x.as ? x.as : nominative)
+export const mentionLabel = (x: { as?: string }, lang: Lang, nominative: string): string => ((lang === 'ru' || lang === 'uk' || lang === 'pl') && x.as ? x.as : nominative)
 
 const SUMMARY = { ru: 'Демо-семья', en: 'Demo family', es: 'Familia de ejemplo', ca: 'Família d’exemple' }
+/** The Whitlock family in the other languages: the same people, photos and dates, with their own words (lib/demo-data/local). */
+type DemoLocal = {
+  summary: string
+  /** Fact and marker notes, captions, places and tags, by their English. */
+  terms: Record<string, string>
+  texts: Record<string, LocalText>
+  /** Given name, surname, maiden name and nickname, where the language writes them in its own letters. */
+  names?: Record<string, string[]>
+}
+const LOCAL: Partial<Record<Lang, DemoLocal>> = { de: localDe, fr: localFr, it: localIt, 'pt-BR': localPt, pl: localPl, uk: localUk }
+
 type LocalText = { note?: string; pages: { title: string; blocks: Block[] }[] }
 const localized: Record<string, Record<'es' | 'ca', LocalText>> = { ...localA, ...localB, ...localC }
 const terms: Record<string, Record<'es' | 'ca', string>> = factsTable
@@ -203,18 +220,24 @@ export async function loadDemo(userId: string, name: string, lang: Lang): Promis
 
 async function buildDemo(userId: string, name: string, lang: Lang, stored: string[]): Promise<DemoIds> {
   const actor: Actor = { userId, name, role: 'owner', personId: null }
-  // The Whitlocks share the same names, photos, dates and places in three languages.
+  // The Whitlocks share the same photos, dates and places in every language but Russian, which has its own family.
   const locale = lang === 'es' || lang === 'ca' ? lang : null
-  const label = (value: string) => locale ? terms[value]?.[locale] ?? value : value
+  const local = LOCAL[lang]
+  const label = (value: string) => (locale ? terms[value]?.[locale] : local?.terms[value]) ?? value
+  const localText = (key: string): LocalText | undefined => locale ? localized[key][locale] : local?.texts[key]
   const demo: FamilyLang = lang === 'ru' ? 'ru' : 'en'
   const data = DEMO_FAMILY
   const life = lifeOf(data)
   const personByKey = new Map(data.people.map((p) => [p.key, p]))
   const placeByKey = new Map(data.places.map((pl) => [pl.key, pl]))
   const placeName = (key: string) => (key ? label(placeByKey.get(key)!.names[demo].name) : '')
+  const namesOf = (p: PersonRow) => {
+    const [given, surname, maiden, nick] = local?.names?.[p.key] ?? []
+    return given ? { ...p.names[demo], given, surname, maiden: maiden || undefined, nick: nick || undefined } : p.names[demo]
+  }
   // The full name the page's language writes: with the patronymic where that language has one.
   const personName = (key: string) => {
-    const n = personByKey.get(key)!.names[demo]
+    const n = namesOf(personByKey.get(key)!)
     return fullName({ givenName: n.given, surname: n.surname, patronymic: n.patronymic ?? '' }, demo)
   }
 
@@ -266,7 +289,7 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
     return { type: 'image', props: { url: `/api/v1/media/${mediaOfPhoto(b.img)}/file?size=medium`, caption: b.caption ?? '', previewWidth: 520 } }
   }
 
-  return mutate(actor, { summary: SUMMARY[locale ?? demo] }, (c) => {
+  return mutate(actor, { summary: local?.summary ?? SUMMARY[locale ?? demo] }, (c) => {
     // Places the way the Places screen saves them, so the cards' words find their points on the map.
     const placeIds = new Map<string, string>()
     for (const pl of data.places) {
@@ -278,11 +301,11 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
 
     const ids = new Map<string, string>()
     for (const p of data.people) {
-      const n = p.names[demo]
+      const n = namesOf(p)
       const facts = data.facts.filter((f) => f.person === p.key).map((f) => ({ kind: translate(lang, f.kind), date: f.date, place: placeName(f.place), note: label(f.note[demo]) }))
       // The nickname goes in the field the app shows as "nickname, baptismal name". The person's note is kept as a source of the record.
       const note = TEXTS[p.key]?.note
-      const sources = note ? [{ id: newId(), title: locale ? localized[p.key][locale].note! : note[demo], ref: '', page: '', url: '', reliability: RELIABILITY[p.certainty] }] : []
+      const sources = note ? [{ id: newId(), title: localText(p.key)?.note ?? note[demo], ref: '', page: '', url: '', reliability: RELIABILITY[p.certainty] }] : []
       const id = insertPerson(c, {
         givenName: n.given, surname: n.surname, maidenName: n.maiden ?? '', patronymic: n.patronymic ?? '', otherNames: n.nick ?? '', sex: p.sex,
         birthDate: p.birth, birthPlace: placeName(p.birthPlace), deathDate: p.death, deathPlace: placeName(p.deathPlace), certainty: p.certainty, facts,
@@ -319,7 +342,7 @@ async function buildDemo(userId: string, name: string, lang: Lang, stored: strin
       if (!personId) throw new Error(`the demo text names ${key}, who is not in the family`)
       const pageIds = new Map<string, string>()
       text.pages.forEach((page, i) => {
-        const translation = locale ? localized[key][locale].pages[i] : null
+        const translation = localText(key)?.pages[i]
         const id = insertPage(c, {
           personId,
           title: translation ? translation.title : page.title[demo],

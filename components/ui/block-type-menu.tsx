@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, Search, Heading1, Heading2, Heading3, List, ListCollapse, ListOrdered, ListTodo, Pilcrow, Quote, SquareCode } from 'lucide-react'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { Button } from './button'
 import { SearchField } from './search-field'
 import './block-type-menu.css'
@@ -22,7 +22,7 @@ export const BLOCK_TYPES: { key: 'paragraph' | 'heading' | 'heading_2' | 'headin
 ]
 
 export function useBlockLabel() {
-  const { t } = useApp()
+  const t = useT()
   return (kind: typeof BLOCK_TYPES[number]) => {
     switch (kind.key) {
       case 'numbered_list': return t('Numbered list')
@@ -52,7 +52,7 @@ type Props = {
 }
 
 export function BlockTypeMenu({ title, empty, options, anchor, caret, query, onClose, onChoose }: Props) {
-  const { t } = useApp()
+  const t = useT()
   const id = useId()
   const root = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)

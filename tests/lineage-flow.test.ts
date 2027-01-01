@@ -12,7 +12,7 @@ const graph = {
     .map(([parentId, childId], i) => ({ id: String(i), parentId, childId, kind: 'birth', certainty: 'family' })),
 } as unknown as Graph
 const layout = layoutFamily(graph)
-const run = (source: string) => lineageFlow(layout, source, new Set(lineageOf(new Family(graph), source).pairs.keys()))
+const run = (source: string, hover = false) => lineageFlow(layout, source, new Set(lineageOf(new Family(graph), source).pairs.keys()), hover)
 
 it('starts from either physical end of a union and waits for the child before its own marriage', () => {
   const u = layout.unions.find(u => u.id === 'u0')!
@@ -23,6 +23,9 @@ it('starts from either physical end of a union and waits for the child before it
     expect(arrival.get('c')).toBeGreaterThan(arrival.get(junction(u.id))!)
     expect(Math.min(...strokes.get('u1')!.map(s => s.delay))).toBe(arrival.get('c'))
     expect(arrival.get('e')).toBeGreaterThan(arrival.get(junction('u1'))!)
+    const hover = run(end.id, true)
+    expect(Math.max(...hover.arrival.values())).toBeLessThanOrEqual(500)
+    expect(hover.arrival.get('e')).toBeCloseTo(arrival.get('e')! / 3)
     expect(Math.max(...arrival.values())).toBeLessThanOrEqual(1500)
   }
 })

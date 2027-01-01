@@ -1,5 +1,5 @@
 'use client'
-import { CHART_LOOK } from '@/lib/release-flags'
+import { may } from '@/lib/access/policy'
 import { useDeferredValue, useRef, useState, type ComponentType } from 'react'
 import { AudioLines, ChevronRight, Cpu, DatabaseBackup, DoorOpen, KeyRound, Lightbulb, Map as MapIcon, ScanFace, Shapes, Sparkles, ListChecks, Palette, SlidersHorizontal, UserRound, Users } from 'lucide-react'
 import { AssistantIcon } from '../assistant-icon'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { frameUp } from '@/components/ui/window-swap'
 import { Settled } from '@/components/ui/settled'
 import { Account } from './account'
-import { Access } from './access'
+import { AccessPage } from './access'
 import { Archive } from './archive'
 import { Files } from './files'
 import { LookSettings } from './look'
@@ -18,9 +18,8 @@ import { FeatureGuide } from '../feature-guide'
 import { CloudSpeech } from './cloud-speech'
 import { CloudFaces } from './cloud-faces'
 import { AiOverview } from './ai-overview'
-import { AssistantSettings } from './assistant'
+import { AssistantAccess, AssistantSettings } from './assistant'
 import { SetupGuide } from './setup-guide'
-import { ShareLinks } from './share-links'
 import { SignInMethods } from './sign-in-methods'
 import { SmartSettings } from './smart'
 import type { SignInMethods as Methods } from '@/lib/sign-in-methods'
@@ -45,7 +44,7 @@ const SECTIONS: Record<Section, [string, string, ComponentType<{ size?: number }
   signin: ['Ways to sign in', 'How relatives sign in after the first link: Yandex ID, VK ID, Telegram, Google or a code by email.', DoorOpen],
   people: ['Users and access', 'Who can sign in and what they can do, and who only needs a view link.', Users],
   assistant: ['Assistant', 'A chat in the app: it answers questions about the family and makes changes once you confirm.', AssistantIcon],
-  agents: ['MCP server and access tokens', 'The archive is an MCP server: Claude, ChatGPT, Cursor and other clients connect with an access token.', KeyRound],
+  agents: ['MCP server and access keys', 'The archive is an MCP server: Claude, ChatGPT, Cursor and other clients connect with an access key.', KeyRound],
   data: ['Data and backups', 'Add people from a file, download data, make a copy of the archive.', DatabaseBackup],
   map: ['Map', 'History on the family map and dated entries.', MapIcon],
   look: ['Chart style', 'Lines, portraits and paper: how the chart looks for the whole family.', Palette],
@@ -60,14 +59,14 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
   // The deferred section may mount several frames after the dialog has replaced its stand-in.
   const [fromFrame, setFromFrame] = useState(frameUp)
   const filled = useDeferredValue(true, false)
-  const isOwner = me.role === 'owner'
+  const isOwner = may(me, 'settings.edit')
   const [section, setSectionNow] = useState<Section>(browserDemo ? 'map' : initial ?? (isOwner ? 'setup' : 'account'))
   // On a phone the list and a section take turns on the screen; a row of tabs there hid most of the sections.
   const [inside, setInside] = useState(!!initial)
   const content = useRef<HTMLDivElement>(null)
   const setSection = (next: Section) => { if (browserDemo && next !== 'map' && next !== 'look') return; setFromFrame(false); setSectionNow(next); setInside(true) }
-  const groups: [string, Section[]][] = browserDemo ? [['', CHART_LOOK ? ['map', 'look'] : ['map']]] : isOwner
-    ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', ...(CHART_LOOK ? ['look' as const] : []), 'map', 'genogram', 'data', 'ai']]]
+  const groups: [string, Section[]][] = browserDemo ? [['', ['map', 'look']]] : isOwner
+    ? [['', ['setup', 'tips', 'account']], ['Main settings', ['general', 'people', 'signin', 'look', 'map', 'genogram', 'data', 'ai']]]
     : [['', ['account', 'tips', 'smart', ...(canEdit ? ['genogram' as const] : []), 'data']]]
   const [title, description] = SECTIONS[section]
   // For the owner the AI pages open from the AI screen: the list shows only "AI", and each page has a way back to it.
@@ -78,13 +77,15 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
   // under 35rem the list and a section take turns; 35–45rem the list is a rail of icons; wider, icons with names.
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent ref={content} showCloseButton={false}
-        className="settings-window @container/dialog flex h-[min(680px,calc(var(--app-h)-32px))] w-[calc(100%-2rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl max-[480px]:h-[calc(var(--app-h)-16px)] max-[480px]:max-h-[calc(var(--app-h)-16px)] max-[480px]:w-[calc(100%-1rem)]"
+      <DialogContent ref={content} showCloseButton={false} size="4xl" flush
+        className="settings-window @container/dialog flex h-[min(680px,calc(var(--app-h)-32px))] w-[calc(100%-2rem)] flex-col max-[480px]:h-[calc(var(--app-h)-16px)] max-[480px]:max-h-[calc(var(--app-h)-16px)] max-[480px]:w-[calc(100%-1rem)] max-[480px]:max-w-none"
         onEscapeKeyDown={(event) => {
           // Radix sees Escape before React key handlers. Cancel the focused editor first, or the last open one.
           const buttons = Array.from(content.current?.querySelectorAll<HTMLButtonElement>('[data-settings-cancel]') ?? [])
             .filter((button) => button.getClientRects().length > 0)
-          const focused = event.target instanceof Element ? event.target.closest('form') : null
+          // An inline form's close button is in its header, outside the nested HTML form.
+          const target = event.target instanceof Element ? event.target : null
+          const focused = target?.closest('[data-settings-form]') ?? target?.closest('form')
           const cancel = buttons.find((button) => focused?.contains(button)) ?? buttons.at(-1)
           if (cancel || event.repeat) event.preventDefault()
           if (!event.repeat) cancel?.click()
@@ -98,16 +99,16 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
             </div>
             <h2 className="hidden px-2 pt-1.5 pb-2 font-serif text-lg font-medium @[45rem]/dialog:block">{t('Settings')}</h2>
             {groups.map(([group, ids]) => (
-              <div key={group} className={cn('flex flex-col gap-0.5 self-stretch', group && 'mt-4 border-t border-[#d9d0bd] pt-3.5 @[35rem]/dialog:mt-2.5 @[35rem]/dialog:pt-2.5', '@min-[35rem]/dialog:@max-[45rem]/dialog:items-center')}>
+              <div key={group} className={cn('flex flex-col gap-1 self-stretch', group && 'mt-4 border-t border-[#d9d0bd] pt-3.5 @[35rem]/dialog:mt-2.5 @[35rem]/dialog:pt-2.5', '@min-[35rem]/dialog:@max-[45rem]/dialog:items-center')}>
                 {group && <div className="px-2.5 pb-1.5 font-serif text-sm font-semibold text-ink @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only @[45rem]/dialog:truncate @[45rem]/dialog:px-2 @[45rem]/dialog:pb-1">{t(group)}</div>}
                 {ids.map((id) => {
                   const Icon = SECTIONS[id][2]
                   const name = t(SECTIONS[id][0])
-                  // On the rail the name is read out and shown on hover; beside the icon a long name takes two lines, never a cut word.
+                  // On the rail the name is read out and shown on hover; beside the icon in the wide nav every name is one line, ending in an ellipsis when it is longer (the title holds the whole name), in the full-width list a long one takes two lines, never a cut word.
                   return (
                     <Button key={id} variant="ghost" title={name} className={cn('settings-item h-auto w-full justify-start whitespace-normal rounded-lg px-2.5 min-h-11 text-left font-normal text-sm @[35rem]/dialog:size-10 @[35rem]/dialog:min-h-0 @[35rem]/dialog:justify-center @[35rem]/dialog:px-0 @[45rem]/dialog:h-auto @[45rem]/dialog:min-h-8 @[45rem]/dialog:w-full @[45rem]/dialog:justify-start @[45rem]/dialog:gap-1.5 @[45rem]/dialog:px-2 @[45rem]/dialog:py-1.5', current === id ? 'on bg-muted font-medium text-ink' : 'text-[#5a5245] hover:bg-muted/60 hover:text-ink')} aria-current={current === id ? 'page' : undefined} onClick={() => setSection(id)}>
                       <span className="flex-none" aria-hidden><Icon size={15} /></span>
-                      <span className="min-w-0 flex-1 line-clamp-2 @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only">{name}</span>
+                      <span className="min-w-0 flex-1 line-clamp-2 @min-[35rem]/dialog:@max-[45rem]/dialog:sr-only @[45rem]/dialog:line-clamp-2">{name}</span>
                       <ChevronRight size={15} className="flex-none text-ink-faint @[35rem]/dialog:hidden" aria-hidden />
                     </Button>
                   )
@@ -127,7 +128,7 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
             {/* Controls inside size their grids by the width of this scroll area. */}
             <div key={section} data-settings-scroll className="@container [&_p]:max-w-[40em] min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pt-3 after:block after:h-3 has-[[data-marker-actions]]:scroll-pb-14 @[35rem]/dialog:px-5 @[35rem]/dialog:pt-4 @[35rem]/dialog:after:h-4 @[45rem]/dialog:px-6">
               {underAi && <Button variant="link" tone="accent" className="-ml-1 mb-1 gap-0.5 no-underline" onClick={() => setSectionNow('ai')}><ActionIcon action="back" size={16} className="rtl:-scale-x-100" /> {t('AI')}</Button>}
-              <DialogDescription className="mb-4 text-sm text-ink-soft @[35rem]/dialog:mb-5">{t(description)}</DialogDescription>
+              <DialogDescription className="mb-4 text-sm text-ink-soft @[35rem]/dialog:mb-5">{section === 'data' && !canEdit ? t('Where everything is kept, and what you can download.') : t(description)}</DialogDescription>
               {filled && <Settled fromFrame={fromFrame}>
               {section === 'ai' && isOwner && <AiOverview onGo={setSection} />}
               {section === 'setup' && isOwner && <SetupGuide onGo={setSection} />}
@@ -135,14 +136,14 @@ export function SettingsDialog({ open, onOpenChange, familyName, providers, onTe
               {section === 'account' && <Account providers={providers} />}
               {section === 'smart' && <SmartSettings />}
               {section === 'general' && isOwner && <Archive familyName={familyName} lang={archiveLang} />}
-              {section === 'people' && isOwner && <div className="flex min-w-0 flex-col gap-7"><Access /><ShareLinks /></div>}
+              {section === 'people' && isOwner && <AccessPage onGo={setSection} assistantAccess={AssistantAccess} />}
               {section === 'signin' && isOwner && <SignInMethods />}
               {section === 'speech' && isOwner && <CloudSpeech />}
               {section === 'faces' && isOwner && <CloudFaces />}
               {section === 'assistant' && isOwner && <AssistantSettings />}
               {section === 'agents' && isOwner && <TokensTab />}
               {section === 'map' && isOwner && <MapSettings />}
-              {CHART_LOOK && section === 'look' && isOwner && <LookSettings onOpen={() => onOpenChange(false)} />}
+              {section === 'look' && isOwner && <LookSettings onOpen={() => onOpenChange(false)} />}
               {section === 'genogram' && canEdit && <GenogramSettings />}
               {section === 'data' && <Files onText={() => { onOpenChange(false); onText() }} />}
               </Settled>}

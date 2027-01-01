@@ -50,13 +50,13 @@ try {
     await pinch(width / 2, height * 0.44)
     assert(await page.locator('.pcard').count())
     assert.equal(await page.locator('aside.panel, [role="dialog"]').filter({ visible: true }).count(), 0)
-    await page.locator('.view-tools [role=radio]').last().tap()
-    await page.locator('.leaflet-atlas-pane canvas').waitFor()
+    await page.getByRole('radio', { name: 'Карта', exact: true }).tap()
+    await page.locator('.leaflet-atlas-pane canvas.map-canvas').waitFor()
     await page.waitForTimeout(1200)
     await page.evaluate(() => {
       window.framesTest = []
       const tick = () => {
-        const el = document.querySelector('.leaflet-atlas-pane canvas')
+        const el = document.querySelector('.leaflet-atlas-pane canvas.map-canvas')
         const a = el.getBoundingClientRect(), v = document.querySelector('.leaflet-container').getBoundingClientRect()
         const gap = Math.max(0, a.left - v.left, a.top - v.top, v.right - a.right, v.bottom - a.bottom)
         window.framesTest.push({ gap, pixels: el.width * el.height, width: Math.round(a.width) })

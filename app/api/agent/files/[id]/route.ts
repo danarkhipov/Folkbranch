@@ -1,6 +1,6 @@
 import { headers } from 'next/headers'
 import { attachmentBytes, attachmentView, getAttachment } from '@/lib/agent/attachments'
-import { getActor, hasBearer } from '@/lib/api-auth'
+import { enter } from '@/lib/api/enter'
 import { langOfRequest, withViewerLang } from '@/lib/ops/app-config'
 import { OpError } from '@/lib/ops/core'
 
@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic'
 /** Back to the person who sent it, and nobody else. Only our own copy of a picture shows inline. */
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const h = await headers()
-  const actor = hasBearer(h) ? null : await getActor(h)
-  if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const actor = await enter(h, 'assistant.use')
+  if (actor instanceof Response) return actor
   const { id } = await ctx.params
   try {
     return await withViewerLang(langOfRequest(h), async () => {

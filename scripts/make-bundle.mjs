@@ -69,7 +69,9 @@ copy('.next/static', '.next/static')
 copy('public', 'public')
 copy('drizzle', 'drizzle')
 for (const f of ['folkbranch', 'folkbranch.ps1', 'folkbranch.cmd', 'LICENSE']) copy(f, f)
-copy('scripts/folkbranch.mjs', 'folkbranch.mjs')
+for (const f of ['folkbranch.mjs', 'grant-token.mjs']) copy(`scripts/${f}`, f)
+// Written by the build (scripts/third-party-notices.mjs); it is also under public/, where Settings links to it.
+copy('public/third-party-notices.txt', 'THIRD_PARTY_NOTICES.txt')
 
 // Left over from the build. The runtime's large files come from a CDN when someone asks for a model (lib/smart/models.ts).
 const media = path.join(stage, '.next/static/media')

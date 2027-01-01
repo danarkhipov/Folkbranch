@@ -23,6 +23,10 @@ Folkbranch is for families anywhere. The interface is written in English; every 
 
 A machine-translated language keeps `status: 'draft'`: the picker marks it **beta** until a native reader has gone through the long sentences (settings, data storage, privacy) and the kinship words, and the registry says `reviewed`. Their name and the date go at the end of the glossary.
 
+## Add a phrase
+
+A new phrase of the app goes into every language from one file, `{"English phrase": {"ru": "…", "uk": "…", …}}`, with `pnpm i18n:phrase phrases.json`. It refuses a language left out, a changed placeholder or a lost «quote», and writes nothing until all of it passes.
+
 ## Right to left, fonts, names, relatives
 
 - `dir: 'rtl'` in the registry sets the page's direction. Write new layout with logical CSS (`ms-`, `me-`, `ps-`, `pe-`, `start`, `end`), never `left`/`right`. Check it with `pnpm build && pnpm check:ui`, which also looks at the right-to-left screens.
@@ -43,7 +47,7 @@ A machine-translated language keeps `status: 'draft'`: the picker marks it **bet
 
 ## Moving the Russian-keyed code
 
-The English keys came from a one-time codemod, `scripts/i18n-codemod.ts`, which can run again on a branch that still adds Russian phrases: put that branch's old tables (`lib/i18n.ts`, `lib/i18n-es.ts`, `lib/i18n-ca.ts`) into `scripts/legacy/`, run `node --import ./scripts/ts-register.mjs scripts/i18n-codemod.ts --write`, then `pnpm i18n:check --prune`. `pnpm i18n:parity` proves that every phrase reads exactly as before in Russian, English, Spanish and Catalan.
+The English keys came from a one-time codemod, `scripts/i18n-codemod.ts`, which can run again on a branch that still adds Russian phrases: put that branch's old tables (its `i18n.ts`, `i18n-es.ts` and `i18n-ca.ts`) into `scripts/legacy/`, run `node --import ./scripts/ts-register.mjs scripts/i18n-codemod.ts --write`, then `pnpm i18n:check --prune`. `pnpm i18n:parity` proves that every phrase reads exactly as before in Russian, English, Spanish and Catalan.
 
 ## The README in other languages
 

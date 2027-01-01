@@ -2,6 +2,8 @@
 import { expect, it } from 'vitest'
 import { getDb } from '../lib/db'
 import { layoutFamily } from '../lib/graph/layout'
+import { RELATIVES } from '../lib/ops/agent-tools/relatives'
+import { getGraph } from '../lib/ops/people'
 import { canSeeMedia, listAllMedia, listPersonMedia } from '../lib/ops/media'
 import { searchArchive } from '../lib/ops/search'
 import { listPages } from '../lib/ops/pages'
@@ -46,4 +48,22 @@ it.runIf(process.env.FOLKBRANCH_SCALE === '1')('opens a large tree and browses a
   const hit = time('cold archive search', () => searchArchive(owner, 'oldestphotocaption'))
   expect(hit.results[0]).toMatchObject({ kind: 'photo', id: '0', personId: 'p0' })
   expect(time('warm archive search', () => searchArchive(owner, 'oldestphotocaption'))).toEqual(hit)
+}, 60_000)
+
+it.runIf(process.env.FOLKBRANCH_SCALE === '1')('counts overlaps and statistics on 10,000 people, half of them in one town, within a second each', () => {
+  const db = getDb().$client
+  const person = db.prepare('insert into persons(id,sex,birth_year,death_year,living,birth_place) values(?,?,?,?,0,?)')
+  const union = db.prepare("insert into unions(id,a_id,b_id,kind) values(?,?,?,'marriage')")
+  db.transaction(() => {
+    for (let i = 0; i < 10_000; i++) person.run(`s${i}`, i % 2 ? 'M' : 'F', 1800 + (i % 180), 1860 + (i % 180), i % 2 ? 'Onetown' : `Village${i % 700}`)
+    for (let i = 0; i + 1 < 10_000; i += 2) union.run(`su${i}`, `s${i}`, `s${i + 1}`)
+  })()
+  getGraph(owner)
+  for (const [name, run] of [['find_overlaps', () => RELATIVES.find_overlaps.run(owner, { limit: 20 })], ['get_statistics', () => RELATIVES.get_statistics.run(owner, { by: 'decade', limit: 40 })]] as const) {
+    const start = performance.now()
+    run()
+    const ms = Math.round(performance.now() - start)
+    console.log(name, ms, 'ms')
+    expect(ms, name).toBeLessThan(1000)
+  }
 }, 60_000)

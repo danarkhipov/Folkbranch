@@ -20,7 +20,7 @@ const NAME_LINES = 3
 const TEXT_LINE = 24
 const YEAR_LINE = 23
 /** A relation label such as "ваша троюродная прабабушка" wraps within its column, onto three lines at most (the font grows as the chart zooms out), so it never runs into a neighbour. */
-const BADGE_SPACE = 88
+export const BADGE_SPACE = 88
 
 /** How many lines a text takes when it wraps by words. */
 function wrappedLines(text: string, width: number) {

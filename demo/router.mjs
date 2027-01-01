@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { createRouter, startupProblem } from './router-lib.mjs'
+import { isLang } from '../lib/languages.ts'
 
 const env = process.env
 const num = (name, fallback) => { const n = Number(env[name]); return env[name] !== undefined && env[name] !== '' && Number.isFinite(n) && n > 0 ? n : fallback }
@@ -107,7 +108,7 @@ const router = createRouter({
   ttlMs: num('DEMO_TTL_MIN', 60) * 60_000,
   idleMs: num('DEMO_IDLE_MIN', 20) * 60_000,
   startsPerHour: num('DEMO_STARTS_PER_HOUR', 3),
-  defaultLang: env.DEMO_LANG === 'ru' ? 'ru' : 'en',
+  defaultLang: isLang(env.DEMO_LANG) ? env.DEMO_LANG : 'en',
   turnstile,
   totalTokensDay: num('DEMO_TOTAL_TOKENS_DAY', 5_000_000),
   budgetFile: path.join(path.resolve(env.DEMO_STATE_DIR || root), 'budget.json'),

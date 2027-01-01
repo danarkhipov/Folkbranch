@@ -66,6 +66,8 @@ for (const [label, size] of [['tablet', { width: 820, height: 1180 }], ['phone',
     for (const section of ['My account', 'Users and access', 'AI']) {
       const back = page.locator('[data-settings-back]:visible'); if (await back.count()) { await back.tap(); await sleep(250) }
       await page.locator('.settings-window nav button').filter({ hasText: new RegExp(`^${L(section)}$`) }).first().tap(); await sleep(1000)
+      // The selects of this page are in its forms, which wait behind their buttons.
+      if (section === 'Users and access') { await page.getByRole('button', { name: L('Invite someone') }).tap(); await sleep(400) }
       ok(`${label} ${lang}: ${section} has selects`, (await selectsOf(page, `${label} ${lang} ${section}`)) > 0)
     }
     await shot(page, `selects-${label}-${lang}`)

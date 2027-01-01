@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
+import { useWords } from "@/lib/client"
 import { cn } from "@/lib/utils"
 import { SearchField } from "./search-field"
 import { useScrollEdges } from "./scroll-edges"
@@ -40,10 +41,13 @@ function CommandList({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+  // cmdk names the list in English unless it is told otherwise.
+  const t = useWords()?.t ?? ((s: string) => s)
   const box = React.useRef<HTMLDivElement>(null)
   useScrollEdges(box, "y")
   return (
     <CommandPrimitive.List
+      label={t('Suggestions')}
       ref={box}
       data-slot="command-list"
       className={cn(

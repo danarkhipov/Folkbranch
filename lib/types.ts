@@ -1,8 +1,10 @@
 export type Role = 'owner' | 'editor' | 'reader'
+export const CHART_SCOPES = ['all', 'ancestors', 'descendants', 'near', 'hourglass'] as const
 export type Sex = 'M' | 'F' | 'U'
 export type Certainty = 'documented' | 'family' | 'assumed'
 export type ParentKind = 'birth' | 'adopted' | 'foster' | 'step'
 export type UnionKind = 'marriage' | 'civil'
+import { isLiving } from './life'
 import { collator, langDef, langOf, type Lang } from './languages'
 import { DASH, formatDate, ISO_STYLE, isDateFormat, parseStored, type DateStyle } from './dates-format'
 export type { Lang }
@@ -157,6 +159,9 @@ export interface ParentLink {
 }
 
 /** How a union stands: an end date with no stated reason reads as a divorce, as GEDCOM files write it. */
+/** A complete family file that holds nothing: what "Delete the whole chart" sends, and the one empty replacement the server takes. */
+export const EMPTY_TREE = '0 HEAD\n0 TRLR'
+
 export const unionEnd = (u: { endDate: string; endKind?: UnionEnd }): UnionEnd => u.endKind || (u.endDate ? 'divorced' : '')
 
 export interface Union {
@@ -251,6 +256,8 @@ export interface HistoryEntry {
   /** What kind of thing changed. Not sent to readers. */
   pageId?: string
   pageIcon?: string
+  /** Undoing creation removes these pages even if someone has edited them since. */
+  addsPages?: boolean
   kind?: HistoryKind
   /** What exactly changed, in words. Not sent to readers. */
   details?: { label: string; before: string | null; after: string | null; personId?: string; prose?: boolean }[]
@@ -311,7 +318,7 @@ export function lifeParts(p: Person, unknown = '?', open: string = openEnd(), st
   const b = raw(p.birthDate, p.birthYear), d = raw(p.deathDate, p.deathYear)
   const part = (v: string) => ({ text: formatDate(v, style.lang, { format: style.format }), whole: !!parseStored(v) })
   // One date alone would not say whether it is a birth or a death, so a living person's range stays open.
-  if (p.living) return b ? [part(b), { text: open, whole: false }] : []
+  if (isLiving(p)) return b ? [part(b), { text: open, whole: false }] : []
   if (!b && !d) return []
   return [b ? part(b) : { text: unknown, whole: false }, d ? part(d) : { text: unknown, whole: false }]
 }
@@ -332,13 +339,15 @@ export const yearLabel = (date: string): string => {
 export function lifeYearsShort(p: Person, unknown = '?', open: string = openEnd()): string {
   const b = yearLabel(p.birthDate || (p.birthYear ? String(p.birthYear) : ''))
   const d = yearLabel(p.deathDate || (p.deathYear ? String(p.deathYear) : ''))
-  if (p.living) return b ? `${b}${DASH}${open}` : ''
+  if (isLiving(p)) return b ? `${b}${DASH}${open}` : ''
   if (!b && !d) return ''
   return `${b || unknown}${DASH}${d || unknown}`
 }
 
 /** First number that looks like a year: "~1876" → 1876, "1883 или 1886" (1883 or 1886) → 1883. */
 export function yearOf(date: string): number | null {
+  // A year of another calendar or before our era is not a year to count ages by.
+  if (/\b(?:HEBREW|FRENCH_R)\b|\bBCE\b|\bB\.C\./i.test(date)) return null
   const m = date.match(/\b(\d{4})\b/) ?? date.match(/(\d{3,4})/)
   return m ? Number(m[1]) : null
 }
@@ -363,3 +372,6 @@ export interface Story {
 
 /** Groups a person can see. A `case:` tag only remembers which research case a card came from. */
 export const shownTags = (tags: string[]) => tags.filter((t) => !t.startsWith('case:'))
+
+/** How many facts and sources one card holds, as `personInput` has it (tests/import-room.test.ts): an import that stops earlier loses what the card has room for. */
+export const FACTS_PER_CARD = 1000, SOURCES_PER_CARD = 100

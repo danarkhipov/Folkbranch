@@ -4,6 +4,7 @@
 // restart window loses nothing; deletes made offline across an update are applied once, and one that meets a change made
 // meanwhile asks the person instead of deleting. Every update notice is tidy on a 320 to 430 px phone, and a server that is
 // restarting is told apart from being offline.
+import { readFile } from 'node:fs/promises'
 import { browser, finish, ok, open, O, COOKIE, shot, sleep } from './lib.mjs'
 
 const api = async (path, json, method) => {
@@ -22,10 +23,9 @@ const status = (page) => page.locator('[data-sync-status]').first().getAttribute
 const openCard = async (page, p, tab = 'Details') => {
   await page.goto(`${O}/?p=${p.id}`)
   await page.getByRole('tab', { name: tab }).click({ timeout: 60000 })
-  if (tab === 'Details' && page.viewportSize().width <= 1024) await page.locator('[data-test=edit-basics]').click()
 }
 /** Every answer from /api says it comes from another build of the server (a deploy), or answers some writes with a status. */
-async function fakeServer(page, { build, protocol = 2, refuse } = {}) {
+async function fakeServer(page, { build, protocol = 3, refuse } = {}) {
   await page.route('**/api/**', async (route) => {
     const req = route.request()
     if (refuse && req.method() !== 'GET' && refuse.match.test(req.url())) {
@@ -42,6 +42,85 @@ async function fakeServer(page, { build, protocol = 2, refuse } = {}) {
 }
 
 const br = await browser()
+
+// Closing a tab discards paused HTTP calls. Both edits must reach the server through a new tab.
+{
+  const a = await person({ living: true, deathDate: '', birthDate: '1985' }), b = await person({ sex: 'F' })
+  await api('relations', { type: 'spouse', to: a.id, other: b.id })
+  const union = async () => (await api('graph')).unions.find(u => [u.aId, u.bId].includes(a.id))
+  const { page, ctx } = await open(br, PHONE)
+  await openCard(page, a)
+  const phone = page.getByLabel('Phone', { exact: true })
+  await phone.waitFor()
+  await ctx.setOffline(true)
+  await phone.fill('555 123')
+  await phone.blur()
+  await page.getByRole('tab', { name: 'Family', exact: true }).click()
+  const place = page.getByLabel('Place', { exact: true }).first()
+  await place.fill('Test town')
+  await place.blur()
+  await sleep(450)
+  ok('Offline: both writes still wait on this device', (await union()).place === '' && !(await api(`persons/${a.id}/contacts`)).phone)
+  await page.close()
+  await ctx.setOffline(false)
+  const again = await ctx.newPage()
+  await again.goto(O)
+  ok('New tab: relationship and phone reach their own records', await until(async () =>
+    (await union()).place === 'Test town' && (await api(`persons/${a.id}/contacts`)).phone === '555 123'))
+  await ctx.close()
+}
+
+// Leaving the cursor in a phone field must keep a private copy without submitting unfinished text.
+{
+  const a = await person({ living: true, deathDate: '', birthDate: '1984' })
+  const { page, ctx } = await open(br, WIDE)
+  await openCard(page, a)
+  const phone = page.getByLabel('Phone', { exact: true })
+  await phone.waitFor()
+  await ctx.setOffline(true)
+  await phone.fill('555 789')
+  await sleep(350)
+  await page.close()
+  await ctx.setOffline(false)
+  const next = await ctx.newPage()
+  await next.goto(O)
+  await next.getByRole('button', { name: 'Settings' }).click()
+  await next.getByRole('button', { name: /Data and backups/ }).or(next.getByRole('tab', { name: /Data and backups/ })).first().click()
+  const copy = next.locator('[data-kept]').filter({ hasText: '555 789' })
+  await copy.waitFor({ timeout: 10000 })
+  ok('The unfinished phone is in Recovery, not submitted', !(await api(`persons/${a.id}/contacts`)).phone)
+  const download = next.waitForEvent('download', { timeout: 6000 })
+  await next.getByRole('button', { name: 'Export as a file' }).click()
+  const exported = await readFile(await (await download).path(), 'utf8')
+  ok('Recovery file omits private phone numbers', Array.isArray(JSON.parse(exported).keptAside) && !exported.includes('555 789'))
+  await ctx.close()
+}
+
+// Reload while the first write is still on the wire. Both edits must already be on this device.
+{
+  const p = await person({ sex: 'F' })
+  const { page, ctx } = await open(br, WIDE)
+  await openCard(page, p)
+  let release
+  const pending = new Promise(resolve => { release = resolve })
+  const firstPush = page.waitForRequest('**/sync/push')
+  await page.route('**/sync/push', async route => {
+    await pending
+    await route.abort().catch(() => {})
+  }, { times: 1 })
+  await page.locator('#f-birth-place').fill('First place')
+  const maiden = page.locator('#f-maiden')
+  await maiden.fill('Second name')
+  await maiden.blur()
+  await firstPush
+  await sleep(450)
+  try { await page.reload() } finally { release() }
+  ok('Reload during push keeps both edits on the server', await until(async () => {
+    const saved = await row(p.id)
+    return saved.birthPlace === 'First place' && saved.maidenName === 'Second name'
+  }))
+  await ctx.close()
+}
 
 // ---- A. A new build is out: a calm notice, Reload and Later ------------------------------------------------------------------
 for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
@@ -108,7 +187,7 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   // From now on, any file of this build not yet loaded is gone, and the server says it runs another build. (A file lost on
   // the same build is a bad line, not an update: tests/ui/lost-files.mjs.)
   await page.route('**/_next/static/**', (route) => route.fulfill({ status: 404, body: 'not found' }))
-  await page.route('**/api/version', (route) => route.fulfill({ json: { build: 'just-deployed', protocol: 2, minClientProtocol: 1, maxClientProtocol: 2 } }))
+  await page.route('**/api/version', (route) => route.fulfill({ json: { build: 'just-deployed', protocol: 3, minClientProtocol: 1, maxClientProtocol: 3 } }))
   // A part of the app that loads only when used asks for its file of the old build (the service worker had not kept it).
   await page.evaluate(() => { void import(/* webpackIgnore: true */ `/_next/static/chunks/old-build-${Date.now()}.js`) })
   ok('D: a file that cannot load offers a reload', await until(async () => (await page.getByText(/Folkbranch was updated\. Reload to continue\./).count()) > 0 || (await page.getByText(/updating or unreachable/).count()) > 0, 15000))
@@ -150,7 +229,7 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   const { page, ctx, errors } = await open(br, WIDE)
   await openCard(page, p)
   await ctx.setOffline(true)
-  await page.getByRole('button', { name: 'More' }).first().click()
+  await page.locator('aside.panel').getByRole('button', { name: 'Person actions', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Delete person' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
   ok('F: offline, the card is gone from the chart at once', await until(async () => (await page.locator(`[data-person="${p.id}"], [data-id="${p.id}"]`).count()) === 0, 5000))
@@ -167,7 +246,7 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   const q = await person()
   await openCard(page, q)
   await ctx.setOffline(true)
-  await page.getByRole('button', { name: 'More' }).first().click()
+  await page.locator('aside.panel').getByRole('button', { name: 'Person actions', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Delete person' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await sleep(300)
@@ -267,7 +346,7 @@ for (const width of [320, 390, 430]) {
     await page.goto(O)
     await page.locator('.pcard').first().waitFor({ timeout: 60000 })
     await page.route('**/_next/static/**', (route) => route.fulfill({ status: 404, body: 'not found' }))
-    await page.route('**/api/version', (route) => route.fulfill({ json: { build: 'just-deployed', protocol: 2, minClientProtocol: 1, maxClientProtocol: 2 } }))
+    await page.route('**/api/version', (route) => route.fulfill({ json: { build: 'just-deployed', protocol: 3, minClientProtocol: 1, maxClientProtocol: 3 } }))
     await page.evaluate(() => { void import(/* webpackIgnore: true */ `/_next/static/chunks/old-build-${Date.now()}.js`) })
     await tidy(page, `G ${label} stale`, /Folkbranch was updated\. Reload to continue\./)
     await snap(page, `update-stale-${label}`)

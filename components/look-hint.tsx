@@ -6,7 +6,7 @@ import { ChevronUp, Lightbulb } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { ChartLook, LookNote } from '@/lib/chart-look'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 
 /** Marks a phrase the translation tables must have: the words are looked up where they are shown. */
 const i18n = (phrase: string) => phrase
@@ -19,7 +19,7 @@ const NOTES: Record<LookNote['id'], { short: string; full: string }> = {
 }
 
 export function LookHint({ notes, rest, onFix }: { notes: LookNote[]; /** Said when there is nothing to advise. */ rest: string; onFix: (patch: Partial<ChartLook>) => void }) {
-  const { t } = useApp()
+  const t = useT()
   const first = notes[0], fixes = notes.filter((n) => n.fix)
   const full = (n: LookNote) => t(NOTES[n.id].full)
   return (
@@ -34,7 +34,7 @@ export function LookHint({ notes, rest, onFix }: { notes: LookNote[]; /** Said w
                 {notes.length > 1 ? <span className="flex-none text-xs text-ink-soft tabular-nums">+{notes.length - 1}</span> : <ChevronUp size={14} className="flex-none text-ink-soft" aria-hidden />}
               </Button>
             </PopoverTrigger>
-            <PopoverContent side="top" align="start" className="flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-3 p-3 text-sm">
+            <PopoverContent side="top" align="start" size="lg" className="flex flex-col gap-3 p-3 text-sm">
               {notes.map((n) => (
                 <div key={n.id} data-look-note={n.id} className="flex items-center gap-3">
                   <p className="min-w-0 flex-1 text-xs leading-snug text-ink">{full(n)}</p>

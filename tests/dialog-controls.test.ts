@@ -22,15 +22,14 @@ const ALLOWED: Array<[string, string, string]> = [
   ['components/ui/icon-button.tsx', '', 'the shared component itself'],
   ['components/ui/chip.tsx', 'removeLabel', 'the X that takes a tag off a chip; not a window control'],
   ['components/chart-view-menu.tsx', 'Show the whole family', 'clears a filter in the view menu; not a window control'],
-  ['components/map-follow-chip.tsx', 'Stop following', 'ends a mode on a chip; not a window control'],
+  ['components/map/map-follow-chip.tsx', 'Stop following', 'ends a mode on a chip; not a window control'],
 ]
 /** Dialogs that hide the kit's corner button, and what they show instead (a DialogControl or a Cancel button). */
 const NO_CLOSE: Array<[string, string]> = [
   ['components/look-window.tsx', 'draws its own CloseButton in a header that stays in sight while the choices scroll'],
-  ['components/person-pages.tsx', 'the list of pages on a phone draws its own CloseButton in the row of its heading'],
+  ['components/person-page-list.tsx', 'the list of pages on a phone draws its own CloseButton in the row of its heading'],
   ['components/photo-dialog.tsx', 'draws its own DialogControl close beside full screen and delete'],
-  ['components/print-classic.tsx', 'keeps its CloseButton beside the title above the scrolling print controls'],
-  ['components/print-dialog.tsx', 'draws its own CloseButton in a header that stays in sight while the options scroll'],
+  ['components/print/print-dialog.tsx', 'draws its own CloseButton in a header that stays in sight while the options scroll'],
   ['components/settings/settings-dialog.tsx', 'draws its own DialogControl close inside its header'],
 ]
 const allowed = (file: string, line: string) => ALLOWED.some(([f, needle]) => f === file && line.includes(needle))

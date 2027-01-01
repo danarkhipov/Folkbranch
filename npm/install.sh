@@ -21,6 +21,59 @@ DIR=""
 WANT=""
 SERVER=""
 NO_CADDY=""
+
+# What to type to run the install again, in the way it was started: npx says so itself (npm/bin.mjs).
+if [ -z "${FOLKBRANCH_AGAIN:-}" ]; then
+  if [ -f "$0" ] && [ "${0##*/}" = install.sh ]; then FOLKBRANCH_AGAIN="sh $0"; else FOLKBRANCH_AGAIN="curl -fsSL $REPO/install.sh | sh -s --"; fi
+fi
+export FOLKBRANCH_AGAIN
+
+usage() {
+  case "$FOLKBRANCH_AGAIN" in
+    'npx folkbranch') install="npx folkbranch" update="npx folkbranch update" run="npx folkbranch " where="" ;;
+    *) install=${FOLKBRANCH_AGAIN% -s --} update=$install run="./folkbranch " where=", in the install folder (~/folkbranch)" ;;
+  esac
+  cat <<EOF
+Folkbranch: your family tree, photos and voice stories, on your own computer or server.
+
+Install   $install
+Update    $update    (settings and data are kept)
+
+Run it$where
+  ${run}open        open in the browser, signed in
+  ${run}start       also: stop, restart, status, logs
+  ${run}backup      a copy of the database and photos
+  ${run}rollback    back to the version before the last update
+  ${run}help
+
+Options of install and update
+  --port N      the port (3000)
+  --dir PATH    the folder (~/folkbranch)
+  --docker      run with Docker
+  --server      on a server, with HTTPS; add --domain NAME for your own
+
+Windows, in PowerShell:  irm $REPO/install.ps1 | iex
+EOF
+}
+# A port nothing answers on, above the one asked for: named in the command that would move the app there.
+free_port() {
+  p=$(($1 + 1))
+  while [ "$p" -lt $(($1 + 100)) ]; do
+    rc=0
+    curl -s -m 1 -o /dev/null "http://127.0.0.1:$p/" || rc=$?
+    [ "$rc" = 7 ] && break
+    p=$((p + 1))
+  done
+  echo "$p"
+}
+# The command that installs on a free port, or moves an install there: with the folder, when it is not the usual one.
+on_another_port() {
+  printf '  %s --port %s' "$FOLKBRANCH_AGAIN" "$(free_port "$1")"
+  [ "$DIR" = "$HOME/folkbranch" ] || printf ' --dir "%s"' "$DIR"
+  [ "$MODE" = docker ] && printf ' --docker'
+  echo
+}
+
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain) DOMAIN="${2:-}"; shift 2 ;;
@@ -31,10 +84,26 @@ while [ $# -gt 0 ]; do
     --server) SERVER=1; shift ;;
     --no-caddy) NO_CADDY=1; shift ;;
     --no-open) export FOLKBRANCH_NO_OPEN=1; shift ;;
-    -h|--help) sed -n '2,9p' "$0" 2>/dev/null; exit 0 ;;
+    -h|--help|help) usage; exit 0 ;;
     *) echo "Unknown option: $1"; exit 1 ;;
   esac
 done
+case "$PORT" in ''|*[!0-9]*) echo "--port takes a number, such as 8080."; exit 1 ;; esac
+
+# A Raspberry Pi with the 32-bit system, whose kernel may still call itself 64-bit. A clone can try its own Docker build.
+arm32() {
+  case "$(uname -m)" in
+    armv6*|armv7*|armv8l|armhf|arm) return 0 ;;
+    aarch64|arm64) [ "$(getconf LONG_BIT 2>/dev/null)" = 32 ] ;;
+    *) return 1 ;;
+  esac
+}
+if arm32 && ! { [ "$WANT" = docker ] && [ -f "$(dirname -- "$0")/Dockerfile" ]; }; then
+  echo "This is a 32-bit ARM system ($(uname -m), $(getconf LONG_BIT 2>/dev/null || echo 32)-bit programs), and Folkbranch needs a 64-bit one:"
+  echo "there is no ready build for 32-bit, and the Docker image has none either."
+  echo "On a Raspberry Pi 3 or newer, install the 64-bit Raspberry Pi OS and run this again."
+  exit 1
+fi
 if [ -n "$DOMAIN" ] && [ -z "$SERVER" ]; then
   [ "$WANT" = local ] && { echo "--domain needs a server install or Docker, for its automatic HTTPS. Use --server instead of --local."; exit 1; }
   # A clean server has no Docker, and needs none.
@@ -87,13 +156,14 @@ OS=""
 ARCH=""
 EXT=gz
 OLD_LIBC=""
+MUSL=""
 platform() {
   case "$(uname -s)" in Darwin) OS=darwin ;; Linux) OS=linux ;; *) return 1 ;; esac
   case "$(uname -m)" in arm64|aarch64) ARCH=arm64 ;; x86_64|amd64) ARCH=x64 ;; *) return 1 ;; esac
   # A terminal under Rosetta reports Intel on an Apple chip.
   if [ "$OS" = darwin ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then ARCH=arm64; fi
   # The ready builds and Node's own are for the usual Linux, not for Alpine's.
-  if [ -f /etc/alpine-release ] || { command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; }; then return 1; fi
+  if [ -f /etc/alpine-release ] || { command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; }; then MUSL=1; return 1; fi
   # The database driver in the ready builds needs this. Red Hat 8 and its kin are older.
   if [ "$OS" = linux ] && command -v getconf >/dev/null 2>&1; then
     libc=$(getconf GNU_LIBC_VERSION 2>/dev/null | cut -d' ' -f2 || true)
@@ -124,6 +194,10 @@ if [ "$MODE" = local ]; then
     if [ -z "$WANT$HAVE" ] && command -v docker >/dev/null 2>&1; then
       echo "No ready build for this computer, so using Docker."
       MODE=docker
+    elif [ -n "$MUSL" ]; then
+      echo "This system (Alpine, or another with musl instead of glibc) is not one the ready build is made for, and it will not be."
+      echo "Use Docker: https://docs.docker.com/get-docker/ and add --docker."
+      exit 1
     elif [ -n "$OLD_LIBC" ]; then
       echo "This system is too old for the ready build: it has glibc $OLD_LIBC, and the app needs 2.29 or newer."
       echo "Ubuntu 22.04, Debian 12 and AlmaLinux 9 or newer will do. Or use Docker: https://docs.docker.com/get-docker/ and add --docker."
@@ -166,10 +240,10 @@ stop_app() {
   [ -f .server ] && return 0
   pid=$(cat folkbranch.pid 2>/dev/null || true)
   [ -n "$pid" ] || return 0
-  for c in $(ps -A -o pid= -o ppid= | awk -v p="$pid" '$2 == p { print $1 }'); do kill -9 "$c" 2>/dev/null || true; done
+  for c in $(ps -A -o pid= -o ppid= 2>/dev/null | awk -v p="$pid" '$2 == p { print $1 }'); do kill -9 "$c" 2>/dev/null || true; done
   kill -9 "$pid" 2>/dev/null || true
   i=0
-  while ps -p "$pid" >/dev/null 2>&1 && [ "$i" -lt 10 ]; do sleep 1; i=$((i + 1)); done
+  while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 10 ]; do sleep 1; i=$((i + 1)); done
   rm -f folkbranch.pid
 }
 is_address() { case "$1" in *[!0-9.]*) return 1 ;; *) return 0 ;; esac; }
@@ -214,9 +288,10 @@ EOF
   echo "Settings written to $DIR/.env"
 fi
 
-# Node for this install: a copy kept here if it has one, the computer's own if that can run the app, else a copy.
+# Node for this install: a copy kept here if it has one, the computer's own if that can run the app, else a copy. The database
+# driver loads its native part only when a database is opened, so it is opened (in memory) here.
 node_fits() {
-  (cd "$2" && "$1" -e "if (+process.versions.node.split('.')[0] < $NODE_MAJOR) process.exit(1); require('better-sqlite3'); require('sharp')") </dev/null >/dev/null 2>&1
+  (cd "$2" && "$1" -e "if (+process.versions.node.split('.')[0] < $NODE_MAJOR) process.exit(1); new (require('better-sqlite3'))(':memory:').close(); require('sharp')") </dev/null >/dev/null 2>&1
 }
 
 fetch_node() {
@@ -323,6 +398,20 @@ prepare_server() {
   fi
   printf '%s' "$owner" > .server
   if [ -z "$SUDO" ]; then chown -Rh "$owner" "$DIR"; fi
+  # A data folder that is its owner's alone gets files that are too; one opened to others on purpose is left as it was.
+  umask_line=""
+  case "$(ls -ldL data)" in d???------+*) ;; d???------*) umask_line="UMask=0077" ;; esac
+  # What neither service needs: new privileges, devices, and writing to the system's own folders or the kernel's settings.
+  # "full", not "strict": a copy to a mounted folder must still be written.
+  hardening="NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=full
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=\"$DIR\""
   # On Red Hat systems SELinux keeps services from running programs out of an ordinary folder.
   if command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled; then chcon -t bin_t folkbranch runtime/* 2>/dev/null || true; fi
 
@@ -338,8 +427,9 @@ Environment="HOME=$DIR"
 ExecStart=/bin/sh -c 'exec ./folkbranch _run >> logs/folkbranch.log 2>&1'
 Restart=on-failure
 RestartSec=5
-NoNewPrivileges=true
-PrivateTmp=true
+$hardening
+CapabilityBoundingSet=
+$umask_line
 
 [Install]
 WantedBy=multi-user.target
@@ -358,10 +448,10 @@ Environment="XDG_DATA_HOME=$DIR/runtime/caddy-data"
 Environment="XDG_CONFIG_HOME=$DIR/runtime/caddy-data"
 ExecStart=/bin/sh -c 'exec runtime/caddy run --config Caddyfile --adapter caddyfile >> logs/caddy.log 2>&1'
 AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 Restart=always
 RestartSec=5
-NoNewPrivileges=true
-PrivateTmp=true
+$hardening
 
 [Install]
 WantedBy=multi-user.target
@@ -400,26 +490,62 @@ wait_https() {
   echo
 }
 
+# A run that names another port moves the app there, and says so when it cannot: before anything is stopped or changed.
+port_moves() { [ -n "$PORT_GIVEN" ] && [ "$(value PORT)" != "$PORT" ]; }
+check_port() {
+  rc=0
+  curl -s -m 2 -o /dev/null "http://127.0.0.1:$PORT/" || rc=$?
+  [ "$rc" = 7 ] && return 0
+  echo "Port $PORT is in use by another program, so the app stays on port $(value PORT). Nothing was changed."
+  echo "To move it to a free port, run:"
+  on_another_port "$PORT"
+  exit 1
+}
+move_port() {
+  # One write and one rename, so a full disk cannot leave the port moved and the address not.
+  grep -q '^PORT=' .env || echo "PORT=$PORT" >> .env
+  sed -e "s|^PORT=.*|PORT=$PORT|" -e "s|^BETTER_AUTH_URL=http://localhost:.*|BETTER_AUTH_URL=http://localhost:$PORT|" .env > .env.new && mv .env.new .env || { rm -f .env.new; echo "Could not write .env, so the port was not changed. Free some disk space and run this again."; exit 1; }
+  case "$(value BETTER_AUTH_URL)" in
+    http://localhost:*) ;;
+    *) echo "The app now listens on port $PORT. Its address in .env stays $(value BETTER_AUTH_URL): point your proxy at the new port." ;;
+  esac
+}
+
 install_local() {
+  # A version that answers is one that works, whatever happens to the next one.
+  host=$(value BIND)
+  case "$host" in ''|0.0.0.0) host=127.0.0.1 ;; esac
+  if [ -d app ] && curl -fs -m 2 -o /dev/null "http://$host:$(value PORT)/api/health"; then : > app/.works; fi
   # Stopping first matters: the running app must not have its files swapped under it.
-  if [ -n "$PORT_GIVEN" ] && [ "$(value PORT)" != "$PORT" ]; then
+  if port_moves; then
+    check_port
     stop_app
-    sed "s|^PORT=.*|PORT=$PORT|" .env > .env.new && mv .env.new .env
-    case "$(value BETTER_AUTH_URL)" in
-      http://localhost:*) sed "s|^BETTER_AUTH_URL=.*|BETTER_AUTH_URL=http://localhost:$PORT|" .env > .env.new && mv .env.new .env ;;
-    esac
+    move_port
   fi
 
   if [ "$(cat app/.sha256 2>/dev/null || true)" != "$BUNDLE_SUM" ]; then
-    rm -rf app.new app.old
+    rm -rf app.new app.failed app.gone
     mkdir app.new
     tar -xf "$TMP/bundle" -C app.new --strip-components=1
     printf '%s' "$BUNDLE_SUM" > app.new/.sha256
     if [ -x runtime/node ] && [ "$(runtime/node -v </dev/null 2>/dev/null || true)" != "v$NODE_VERSION" ]; then fetch_node; fi
     # A service does not see the Node of the person installing it, say from nvm.
     if [ ! -x runtime/node ] && { [ -n "$SERVER" ] || ! command -v node >/dev/null 2>&1 || ! node_fits "$(command -v node)" app.new; }; then fetch_node; fi
+    # The Node that will run the app has to load the app's native parts, or nothing is replaced: a system older than the build
+    # needs ends here, in words, not at a start that never comes. Only a failure of the system itself counts.
+    if [ -x runtime/node ]; then run_node=$PWD/runtime/node; else run_node=$(command -v node); fi
+    probe=$(cd app.new && "$run_node" -e "new (require('better-sqlite3'))(':memory:').close(); require('sharp')" </dev/null 2>&1) || case "$probe" in
+      *GLIBC*|*ERR_DLOPEN_FAILED*|*"shared object"*|*"invalid ELF"*|*"Bad CPU type"*|*"Library not loaded"*)
+        rm -rf app.new
+        echo "The ready build does not load on this system: $(printf '%s\n' "$probe" | grep -m 1 '^Error: ' | cut -c1-200)"
+        echo "Nothing was replaced. Ubuntu 22.04, Debian 12 and AlmaLinux 9 or newer will do. Or use Docker: https://docs.docker.com/get-docker/ and add --docker."
+        exit 1 ;;
+    esac
     stop_app
-    if [ -d app ]; then mv app app.old; fi
+    if [ -d app ]; then
+      # Two bad versions in a row: app.old still holds the one that worked, and the one that never started goes.
+      if [ -f app.old/server.js ] && [ ! -f app/.works ]; then rm -rf app; else rm -rf app.old; mv app app.old; fi
+    fi
     mv app.new app
     cp app/folkbranch ./folkbranch
     chmod +x ./folkbranch
@@ -433,7 +559,8 @@ install_local() {
 
   # A failed update keeps the previous version next to it, in app.old, and says how to go back to it. The app's own
   # update notice shows the same line (lib/self-update.ts).
-  if ! ./folkbranch start </dev/null; then
+  # Started with the person's own umask: ./folkbranch decides by the data folder how private its files are.
+  if ! (umask "$was_umask" && ./folkbranch start </dev/null); then
     if [ -d app.old ]; then
       s=""
       [ -n "$SERVER" ] && s="sudo "
@@ -443,28 +570,64 @@ install_local() {
     fi
     exit 1
   fi
-  rm -rf app.old
+  : > app/.works
+  # app.old stays until the next update: ./folkbranch rollback returns to it, should the new one turn out wrong.
   if [ -n "$SERVER" ]; then wait_https </dev/null; fi
 }
 
 if [ "$MODE" = local ]; then
   # Family data stays private to this user, like .env.
+  was_umask=$(umask)
   umask 077
   install_local
 else
+  # Compose reads the port from .env, so a new one is written there; the container is made again with it.
+  if port_moves; then
+    check_port
+    move_port
+  fi
   DOMAIN=$(value DOMAIN)
   PORT=$(value PORT)
   IMAGE=${FOLKBRANCH_IMAGE:-ghcr.io/danarkhipov/folkbranch:latest}
   export FOLKBRANCH_IMAGE="$IMAGE"
 
   if [ -n "$DOMAIN" ]; then COMPOSE="docker compose --profile https"; else COMPOSE="docker compose"; fi
+  # Through curl this script arrives on stdin, so exec must not read it: </dev/null keeps the rest of the script.
+  healthy() { docker compose exec -T folkbranch node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" </dev/null >/dev/null 2>&1; }
+  # The image that answers now is the way back, should the new one not start. It gets a name of its own, one for each
+  # install folder. One that does not answer is not kept: the name then still means the last one that did.
+  PREVIOUS=folkbranch-previous:$(pwd -P | cksum | cut -d' ' -f1)
+  if healthy; then
+    cid=$(docker compose ps -q folkbranch </dev/null 2>/dev/null | head -n 1)
+    [ -n "$cid" ] && docker tag "$(docker inspect --format '{{.Image}}' "$cid" </dev/null)" "$PREVIOUS" </dev/null >/dev/null 2>&1 || true
+  fi
+  did_not_start() {
+    echo
+    echo "It did not start. See: cd $DIR && docker compose logs folkbranch"
+    if docker image inspect "$PREVIOUS" </dev/null >/dev/null 2>&1; then
+      echo "To go back to the version that answered before this run (your data stays in its volume):"
+      echo "  cd \"$DIR\" && FOLKBRANCH_IMAGE=$PREVIOUS $COMPOSE up -d --no-build"
+      echo "It holds until the next docker compose up without that setting."
+    fi
+    exit 1
+  }
+  # Docker's own words for a taken port do not say what to do. Ours is not running, so whatever answers there is another's.
+  if [ -z "$(docker compose ps -q folkbranch </dev/null 2>/dev/null)" ]; then
+    rc=0
+    curl -s -m 2 -o /dev/null "http://127.0.0.1:$PORT/" || rc=$?
+    if [ "$rc" != 7 ]; then
+      echo "Port $PORT is in use by another program, so the app was not started. To use a free port, run:"
+      on_another_port "$PORT"
+      exit 1
+    fi
+  fi
   echo "Getting the app. The first time takes a minute."
   # A ready image needs no build and no build machine. A clone can still build its own, say for an unreleased change.
   if docker compose pull -q folkbranch 2>/dev/null || docker image inspect "$IMAGE" >/dev/null 2>&1; then
-    $COMPOSE up -d --no-build
+    $COMPOSE up -d --no-build </dev/null || did_not_start
   elif [ -f Dockerfile ]; then
     echo "No ready image: building here, which takes a few minutes and about 2 GB of memory."
-    $COMPOSE up -d --build
+    $COMPOSE up -d --build </dev/null || did_not_start
   else
     echo "Could not download $IMAGE. Check the connection and run this again."
     exit 1
@@ -472,14 +635,15 @@ else
 
   printf "Waiting for the app"
   i=0
-  # Through curl this script arrives on stdin, so exec must not read it: </dev/null keeps the rest of the script.
-  until docker compose exec -T folkbranch node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" </dev/null >/dev/null 2>&1; do
+  until healthy; do
     i=$((i + 1))
-    [ "$i" -gt 60 ] && { echo; echo "It did not start. See: cd $DIR && docker compose logs folkbranch"; exit 1; }
+    [ "$i" -gt 60 ] && did_not_start
     printf "."
     sleep 2
   done
   echo
+  # A way back taken earlier named the old image in .env; the newest runs now.
+  if grep -q '^FOLKBRANCH_IMAGE=folkbranch-previous:' .env; then grep -v '^FOLKBRANCH_IMAGE=folkbranch-previous:' .env > .env.new; cat .env.new > .env; rm -f .env.new; fi
 fi
 
 URL=$(value BETTER_AUTH_URL)

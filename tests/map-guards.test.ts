@@ -4,8 +4,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Graph, Person, Place } from '../lib/types'
 import { dateProblem } from '../lib/date-checks'
-import { clipPlace, mapTimeline, routeStopLabel, stopAt, type RouteStop } from '../lib/map-timeline'
-import { canRing } from '../lib/map-layout'
+import { clipPlace, mapTimeline, routeStopLabel, stopAt, type RouteStop } from '../lib/map/map-timeline'
+import { canRing } from '../lib/map/map-layout'
 
 const place = (id: string, name: string, lat: number | null, lon: number | null): Place => ({ id, name, kind: '', parentId: null, otherNames: [], lat, lon, note: '' })
 const person = (id: string, patch: Partial<Person>): Person => ({

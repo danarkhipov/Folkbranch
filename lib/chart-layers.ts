@@ -1,8 +1,8 @@
 // What the chart shows on and around each card, chosen by the viewer as layers, the way the map keeps its own
-// (lib/map-layers.ts): genogram markers and which categories of them, the legend for them, and the card's own parts
+// (lib/map/map-layers.ts): genogram markers and which categories of them, the legend for them, and the card's own parts
 // that can be left out (portraits, years, kinship words). A preference of this device, remembered in this browser,
 // not of the archive. Privacy is not decided here: what a reader may not see never reaches the page.
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { tieLegendOf } from './graph/ties'
 import { readStored, storedValue } from './util/stored'
 
@@ -16,11 +16,13 @@ export interface ChartLayers {
   dates: boolean
   /** Kinship to the person in focus, and to you, under the name. */
   kinship: boolean
+  /** Span of known birth years in each row. */
+  rowYears: boolean
   /** Marker categories left out, by id (`custom` for the archive's own); the relationship lines are one switch. */
   hidden: string[]
 }
 
-export const DEFAULT_CHART_LAYERS: ChartLayers = { markers: true, ties: true, photos: true, dates: true, kinship: true, hidden: [] }
+export const DEFAULT_CHART_LAYERS: ChartLayers = { markers: true, ties: true, photos: true, dates: true, kinship: true, rowYears: false, hidden: [] }
 
 /** What was saved, read back safely: anything unknown or damaged falls back to the default for that part. */
 export function parseChartLayers(raw: string | null): ChartLayers {
@@ -29,7 +31,7 @@ export function parseChartLayers(raw: string | null): ChartLayers {
   if (!j || typeof j !== 'object') j = {}
   const flag = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d)
   return {
-    markers: flag(j.markers, true), ties: flag(j.ties, true), photos: flag(j.photos, true), dates: flag(j.dates, true), kinship: flag(j.kinship, true),
+    markers: flag(j.markers, true), ties: flag(j.ties, true), photos: flag(j.photos, true), dates: flag(j.dates, true), kinship: flag(j.kinship, true), rowYears: flag(j.rowYears, false),
     // `tie:<category>` rows were kept by an earlier build for the per-category list; that list is gone.
     hidden: Array.isArray(j.hidden) ? [...new Set(j.hidden.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 60 && !x.startsWith('tie:')))].slice(0, 100) : [],
   }
@@ -73,3 +75,7 @@ export function setVisibleTieLegend(rows: TieLegend = EMPTY_LEGEND) {
 }
 const subscribeLegend = (l: () => void) => { legendListeners.add(l); return () => { legendListeners.delete(l) } }
 export const useVisibleTieLegend = () => useSyncExternalStore(subscribeLegend, () => visibleTies, () => EMPTY_LEGEND)
+
+/** One choice for the fan, timeline and printed chart, scoped to the open archive. */
+export const ViewPrivacy = createContext<readonly [boolean, (hide: boolean) => void]>([true, () => {}])
+export const useHideLiving = () => useContext(ViewPrivacy)

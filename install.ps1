@@ -7,8 +7,21 @@ $ProgressPreference = 'SilentlyContinue'
 $NodeVersion = '24.22.2'
 $Dir = if ($env:FOLKBRANCH_DIR) { $env:FOLKBRANCH_DIR } else { Join-Path $HOME 'folkbranch' }
 $Port = if ($env:FOLKBRANCH_PORT) { $env:FOLKBRANCH_PORT } else { '3000' }
-$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+# Releases ship one Windows build, for Intel and AMD (x64). Windows 11 on ARM runs it through its own emulation: the
+# app's native parts and Node, which this fetches as x64 too. Whether that works on this computer is tried before anything
+# is replaced, and said plainly when it does not.
+$OnArm = ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') -or ($env:PROCESSOR_ARCHITEW6432 -eq 'ARM64')
+$Arch = 'x64'
 $Url = if ($env:FOLKBRANCH_BUNDLE) { $env:FOLKBRANCH_BUNDLE } else { "https://github.com/danarkhipov/folkbranch/releases/latest/download/folkbranch-win32-$Arch.zip" }
+
+# True when this Node starts, is new enough and loads the app's native parts, from inside that folder.
+function Node-Fits($Node, $Folder) {
+  Push-Location $Folder
+  try {
+    & $Node -e "if (+process.versions.node.split('.')[0] < 24) process.exit(1); new (require('better-sqlite3'))(':memory:').close(); require('sharp')" 2>$null
+    return $LASTEXITCODE -eq 0
+  } catch { return $false } finally { Pop-Location }
+}
 
 if (Test-Path (Join-Path $Dir 'docker-compose.yml')) {
   if (-not (Test-Path (Join-Path $Dir '.local'))) { throw "$Dir holds a Docker install. To move: download a full copy under Settings, install into another folder, and restore it there." }
@@ -28,7 +41,20 @@ try {
 
   $Fresh = -not (Test-Path .env)
   if ($Fresh) {
-    function Random-Text($n) { -join ((48..57 + 65..90 + 97..122) | Get-Random -Count $n | ForEach-Object { [char]$_ }) }
+    # From the system's cryptographic generator, which Get-Random is not. A byte of 248 or more is drawn again, so that
+    # each of the 62 characters stays equally likely.
+    function Random-Text($n) {
+      $Chars = [char[]](48..57 + 65..90 + 97..122)
+      $Rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+      $Byte = New-Object byte[] 1
+      $Text = ''
+      while ($Text.Length -lt $n) {
+        $Rng.GetBytes($Byte)
+        if ($Byte[0] -lt 248) { $Text += $Chars[$Byte[0] % 62] }
+      }
+      $Rng.Dispose()
+      $Text
+    }
     @(
       "BETTER_AUTH_URL=http://localhost:$Port",
       "BETTER_AUTH_SECRET=$(Random-Text 48)",
@@ -41,21 +67,24 @@ try {
     icacls .env /inheritance:r /grant:r "${env:USERNAME}:F" | Out-Null
   }
 
+  # A version that answers is one that works, whatever happens to the next one.
+  if (Test-Path app) {
+    try {
+      $Now = @{}; Get-Content .env | ForEach-Object { if ($_ -match '^([A-Z_]+)=(.*)$') { $Now[$Matches[1]] = $Matches[2] } }
+      if ((Invoke-WebRequest "http://127.0.0.1:$($Now.PORT)/api/health" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { Set-Content -Encoding ascii app\.works '' }
+    } catch {}
+  }
+
   $Installed = if (Test-Path app\.sha256) { (Get-Content app\.sha256 -Raw).Trim() } else { '' }
   if ($Installed -ne $Want) {
     if (Test-Path app.new) { Remove-Item app.new -Recurse -Force }
+    if (Test-Path app.gone) { Remove-Item app.gone -Recurse -Force }
     Expand-Archive $Zip app.new
     $Inner = Get-ChildItem app.new -Directory | Select-Object -First 1
     Set-Content -Encoding ascii (Join-Path $Inner.FullName '.sha256') $Want
     if (-not (Test-Path runtime\node.exe)) {
       $Own = Get-Command node -ErrorAction SilentlyContinue
-      $Fits = $false
-      if ($Own) {
-        Push-Location $Inner.FullName
-        & $Own.Source -e "if (+process.versions.node.split('.')[0] < 24) process.exit(1); require('better-sqlite3'); require('sharp')" 2>$null
-        $Fits = $LASTEXITCODE -eq 0
-        Pop-Location
-      }
+      $Fits = $Own -and (Node-Fits $Own.Source $Inner.FullName)
       if (-not $Fits) {
         Write-Host "Getting Node $NodeVersion, kept inside this folder."
         $Base = "node-v$NodeVersion-win-$Arch"
@@ -69,16 +98,48 @@ try {
         Copy-Item (Join-Path $Temp "node\$Base\node.exe") runtime\node.exe
       }
     }
+    if ($OnArm) {
+      $Runner = if (Test-Path runtime\node.exe) { (Resolve-Path runtime\node.exe).Path } else { $Own.Source }
+      if (-not (Node-Fits $Runner $Inner.FullName)) {
+        Remove-Item app.new -Recurse -Force
+        throw "This is Windows on ARM. Folkbranch has no ARM build for Windows: it runs the Intel (x64) one through Windows' own emulation, and here it did not start. Windows 11 on ARM has the emulation; Windows 10 on ARM does not run 64-bit Intel programs. No app was put in place and none of yours was touched. Use Docker Desktop instead, whose image has an ARM build (https://docs.docker.com/desktop/setup/install/windows-install/), or run the Linux command inside WSL (wsl --install): https://github.com/danarkhipov/folkbranch#install"
+      }
+    }
     if (Test-Path folkbranch.cmd) { & .\folkbranch.cmd stop | Out-Null }
-    if (Test-Path app) { Remove-Item app -Recurse -Force }
-    Move-Item $Inner.FullName app
+    # The version in place is renamed, never removed first: whatever goes wrong below, one that worked is still here.
+    if (Test-Path app.failed) { Remove-Item app.failed -Recurse -Force }
+    if (Test-Path app) {
+      # Two bad versions in a row: app.old still holds the one that worked, and the one that never started goes.
+      if ((Test-Path app.old\server.js) -and -not (Test-Path app\.works)) { Rename-Item app app.failed }
+      else {
+        if (Test-Path app.old) { Remove-Item app.old -Recurse -Force }
+        Rename-Item app app.old
+      }
+    }
+    try {
+      Move-Item $Inner.FullName app
+    } catch {
+      if (Test-Path app) { Remove-Item app -Recurse -Force }
+      if (Test-Path app.old) { Rename-Item app.old app }
+      if (Test-Path folkbranch.cmd) { & .\folkbranch.cmd start | Out-Null }
+      throw "The new version could not be put in place, so the previous one was put back. An antivirus that is checking the new files can cause this: run this again. $_"
+    }
     Remove-Item app.new -Recurse -Force
     Copy-Item app\folkbranch.ps1 . -Force
     Copy-Item app\folkbranch.cmd . -Force
     Set-Content -Encoding ascii .local ''
   }
   & .\folkbranch.cmd start
-  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+  if ($LASTEXITCODE) {
+    if (Test-Path app.old) {
+      Write-Host "`nThe new version did not start. The previous one is still here, and your data was not moved. To go back:"
+      Write-Host "  cd '$($Dir -replace "'", "''")'; .\folkbranch stop; Rename-Item app app.failed; Rename-Item app.old app; Copy-Item app\folkbranch.ps1, app\folkbranch.cmd . -Force; .\folkbranch start"
+    }
+    exit $LASTEXITCODE
+  }
+  Set-Content -Encoding ascii app\.works ''
+  if (Test-Path app.failed) { Remove-Item app.failed -Recurse -Force }
+  if (Test-Path app.old) { Rename-Item app.old app.gone; Remove-Item app.gone -Recurse -Force }
   $Conf = @{}; Get-Content .env | ForEach-Object { if ($_ -match '^([A-Z_]+)=(.*)$') { $Conf[$Matches[1]] = $Matches[2] } }
   if ((& .\folkbranch.cmd doctor) -match '^Users:   0') {
     $Link = "$($Conf.BETTER_AUTH_URL)/setup?code=$($Conf.SETUP_TOKEN)"

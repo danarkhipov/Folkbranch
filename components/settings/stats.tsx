@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { SwitchRow } from '@/components/ui/switch'
-import { api, useApp, useDates } from '@/lib/client'
+import { api, useDates, useWords } from '@/lib/client'
 import type { StatsStatus } from '@/lib/stats'
 import { qk } from '@/lib/query-keys'
 import { StatsPayloadView } from '../stats-payload'
@@ -16,7 +16,7 @@ export const useStats = () => useQuery({ ...statsQuery, enabled: !inDemo() })
 
 function useChoice() {
   const qc = useQueryClient()
-  const { notify } = useApp()
+  const { notify } = useWords()
   const put = (path: string, init: { method: string; json?: unknown }) => api<StatsStatus>(path, init).then((s) => qc.setQueryData(qk.stats, s)).catch((e) => notify((e as Error).message))
   return {
     set: (on: boolean) => put('stats', { method: 'PUT', json: { on } }),
@@ -26,7 +26,7 @@ function useChoice() {
 
 /** Settings → General: switch the summary on or off at any time, see what is sent, start from a new id. */
 export function StatsSettings() {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const fmt = useDates()
   const { data: s } = useStats()
   const { set, renew } = useChoice()

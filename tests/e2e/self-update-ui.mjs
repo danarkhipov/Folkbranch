@@ -27,7 +27,7 @@ fs.copyFileSync(next, nextCopy)
 fs.writeFileSync(`${nextCopy}.sha256`, `${sum(nextCopy)}  ${path.basename(nextCopy)}\n`)
 const PORT = 3494, B = `http://localhost:${PORT}`
 const releases = http.createServer((_, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ tag_name: 'v9.9.9', html_url: 'https://example.org/v9.9.9' })) }).listen(0)
-const env = { HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: work }
+const env = { FOLKBRANCH_NO_OPEN: '1', HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: work }
 let browser
 try {
   const inst = spawnSync('sh', [`${repo}install.sh`, '--local', '--dir', dir, '--port', String(PORT)], { cwd: work, env: { ...env, FOLKBRANCH_BUNDLE: pathToFileURL(first).href }, encoding: 'utf8', timeout: 300000 })
@@ -35,8 +35,9 @@ try {
   fs.appendFileSync(path.join(dir, '.env'), `\nFOLKBRANCH_RELEASES_API=http://127.0.0.1:${releases.address().port}/latest\nFOLKBRANCH_INSTALLER=${pathToFileURL(path.join(repo, 'install.sh')).href}\nFOLKBRANCH_BUNDLE=${pathToFileURL(nextCopy).href}\n`)
   spawnSync('sh', ['-c', './folkbranch restart'], { cwd: dir, env, encoding: 'utf8' })
   await waitUp(B, 90000)
-  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=(.*)$/m)[1]
-  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Соколовы', language: 'ru', demo: true, code }) })
+  const code = inst.stdout.match(/\/setup\?code=([a-zA-Z0-9]{24})[ \t]*$/m)?.[1]
+  if (!code) throw new Error('Installer did not print the setup link')
+  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Соколовы', language: 'ru', demo: true, code }) })
   const cookie = setup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const people = (await (await fetch(B + '/api/v1/graph', { headers: { cookie } })).json()).persons.length
 

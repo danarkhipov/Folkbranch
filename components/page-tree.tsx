@@ -6,7 +6,7 @@ import { Portal } from '@/components/ui/overlay'
 import { ChevronRight } from 'lucide-react'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
-import { useApp } from '@/lib/client'
+import { useApp, useT, useWords } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { ancestors, childrenOf, edgeScroll, flatten, isWithin, LONG_PRESS_MS, longPress, parentOf, placement, shift, type Move, type Zone } from '@/lib/page-tree'
 import type { PageMeta } from '@/lib/types'
@@ -40,7 +40,7 @@ type Drop = { page: PageMeta; zone: Zone; depth: number }
 
 /** How a tree row shows its last change: a short date this year, with the year before that. */
 function useWhen() {
-  const { lang } = useApp()
+  const { lang } = useWords()
   const thisYear = new Date().getFullYear()
   const day = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' })
   const dayYear = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -250,7 +250,7 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
 
   const dragged = dragging ? pages.find((p) => p.id === dragging) : undefined
   return (
-    <div ref={root} role="tree" aria-label={label} className="flex min-h-full flex-col">
+    <div ref={root} role="tree" aria-label={label} className="flex min-h-full flex-col gap-1">
       {rows.map(({ page: p, depth, children }, i) => {
         const open = children > 0 && !collapsed.has(p.id)
         const into = drop?.page.id === p.id && drop.zone === 'inside'
@@ -294,7 +294,7 @@ export function PageTree({ pages, selected, actions, label, query = '', order = 
               : (
                 // A long title goes on to a second line rather than being cut after a few letters; the whole of it is in the tooltip.
                 <span className="min-w-0 ps-0.5 leading-[1.3]">
-                  <span dir="auto" className="line-clamp-2 break-words hyphens-auto" title={p.title || undefined}>{p.title || <span className="text-ink-faint">{t('Untitled')}</span>}</span>
+                  <span dir="auto" className="line-clamp-2 break-words" title={p.title || undefined}>{p.title || <span className="text-ink-faint">{t('Untitled')}</span>}</span>
                   {flat && path(p) && <span className="block truncate text-xs font-normal text-ink-faint" title={path(p)}>{path(p)}</span>}
                 </span>
               )}
@@ -342,7 +342,7 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
 }
 
 function RenameInput({ page, onDone }: { page: PageMeta; onDone: (title: string | null) => void }) {
-  const { t } = useApp()
+  const t = useT()
   const [value, setValue] = useState(page.title)
   const done = useRef(false)
   const finish = (title: string | null) => { if (!done.current) { done.current = true; onDone(title) } }

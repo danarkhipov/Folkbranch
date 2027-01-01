@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { coordinateIssue, findPlace, placeChain, placeMatches, placeProblem, placesInUse } from '../places'
 import type { Fact, Place, Repository } from '../types'
-import { Actor, type Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { type Actor, type Changes, mutate, newId, OpError, requireAccess, seesOnlyPublic } from './core'
 import { getGraph } from './people'
 import { say } from './app-config'
 
@@ -144,7 +144,7 @@ function pinLinks(c: Changes, before: Place[], after: Place[]) {
  * places inside the other move inside it. The cards' texts stay as written.
  */
 export function mergePlaces(actor: Actor, keepId: string, dropId: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'place.delete')
   if (keepId === dropId) throw new OpError(400, 'a place cannot be merged into itself')
   const keep = getPlace(keepId), drop = getPlace(dropId)
   const before = getDb().select().from(schema.places).all().map(toPlace)
@@ -206,7 +206,7 @@ function refuseBadPoint(raw: unknown) {
 
 /** `summary` names a change the history should tell apart from a hand edit, such as a point taken from GeoNames. */
 export function savePlace(actor: Actor, id: string | null, raw: unknown, summary?: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'place.edit')
   refuseBadPoint(raw)
   const v = placeInput.parse(raw)
   if (v.parentId && !getDb().select().from(schema.places).where(eq(schema.places.id, v.parentId)).get()) throw new OpError(400, 'no such parent place')
@@ -239,7 +239,7 @@ export function savePlace(actor: Actor, id: string | null, raw: unknown, summary
 }
 
 export function deletePlace(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'place.delete')
   const db = getDb()
   const p = db.select().from(schema.places).where(eq(schema.places.id, id)).get()
   if (!p) throw new OpError(404, 'not found')
@@ -257,7 +257,7 @@ export function listRepositories(actor: Actor): Repository[] {
 }
 
 export function saveRepository(actor: Actor, id: string | null, raw: unknown) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'place.edit')
   const v = repositoryInput.parse(raw)
   return mutate(actor, { summary: `${say('Archive')}: ${v.name}` }, (c) => {
     if (id) { if (!getDb().select().from(schema.repositories).where(eq(schema.repositories.id, id)).get()) throw new OpError(404, 'not found'); c.update('repositories', id, { ...v, updatedAt: Date.now() }); return { id } }
@@ -268,7 +268,7 @@ export function saveRepository(actor: Actor, id: string | null, raw: unknown) {
 }
 
 export function deleteRepository(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'place.delete')
   const r = getDb().select().from(schema.repositories).where(eq(schema.repositories.id, id)).get()
   if (!r) throw new OpError(404, 'not found')
   mutate(actor, { summary: `${say('Delete')}: ${say('Archive')} ${r.name}` }, (c) => c.remove('repositories', id))

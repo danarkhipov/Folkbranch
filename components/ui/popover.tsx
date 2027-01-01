@@ -10,6 +10,9 @@ import { useExclusivePanel, type PanelSurface } from "@/lib/panel-surface"
 
 const Own = React.createContext<Float | null>(null)
 
+/** How wide a popover is; never wider than the screen less its margins. `md` is the default. */
+const SIZES = { sm: "w-56", md: "w-64", default: "w-72", lg: "w-80", auto: "w-auto" } as const
+
 function Popover({
   open: held,
   defaultOpen,
@@ -39,8 +42,9 @@ function PopoverContent({
   sideOffset = 4,
   collisionPadding = 8,
   onCloseAutoFocus,
+  size = "default",
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content> & { listTitle?: string }) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & { listTitle?: string; size?: keyof typeof SIZES }) {
   const node = React.useContext(Own)
   return (
     <PopoverPrimitive.Portal>
@@ -54,8 +58,10 @@ function PopoverContent({
         sideOffset={sideOffset}
         // Flipped and shifted to stay on the screen, and never taller than the room there: it scrolls inside.
         collisionPadding={collisionPadding}
+        // It fades in and goes at once, like the windows: while it faded out it still took Escape, and the next press was lost.
         className={cn(
-          "z-50 max-h-(--radix-popover-content-available-height) w-72 overflow-y-auto origin-(--radix-popover-content-transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "z-50 max-h-(--radix-popover-content-available-height) max-w-[calc(var(--app-w)-16px)] overflow-y-auto origin-(--radix-popover-content-transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          SIZES[size],
           className
         )}
         {...props}

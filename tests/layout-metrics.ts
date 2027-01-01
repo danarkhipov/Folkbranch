@@ -2,7 +2,7 @@
 // numbers are measured before and after a change to routing or placement, so a change can be judged by them.
 import { CARD_W, layoutFamily, PITCH, type Layout } from '../lib/graph/layout'
 import type { Graph } from '../lib/types'
-import { DEMO_FAMILY } from '../lib/demo-family'
+import { DEMO_FAMILY } from '../lib/demo-data/demo-family'
 import type { Person } from '../lib/types'
 import { PEOPLE, UNIONS } from './fixtures/demo-old-family'
 import { buildGraph, nearLines, quality } from './layout-quality'
@@ -134,7 +134,7 @@ export function smallDemoGraph() {
   )
 }
 
-/** The current demo family of lib/demo-family.ts (82 people), as the chart sees it. */
+/** The current demo family of lib/demo-data/demo-family.ts (82 people), as the chart sees it. */
 export function bigDemoGraph() {
   return buildGraph(
     DEMO_FAMILY.people.map((p) => [p.key, p.sex, year(p.birth)]),

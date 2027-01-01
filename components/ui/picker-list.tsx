@@ -1,10 +1,11 @@
 'use client'
 import { useState, type ComponentProps, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
-import { useApp } from '@/lib/client'
-import { matchPeople } from '@/lib/person-search'
+import { useWords } from '@/lib/client'
+import { findOptions } from '@/lib/person-search'
 import { cn } from '@/lib/utils'
 import { Command, CommandInput, CommandItem, CommandList } from './command'
+import './picker-list.css'
 
 export interface PickerOption {
   value: string
@@ -16,9 +17,10 @@ export interface PickerOption {
   icon?: ReactNode
 }
 
+/** Rows that belong together, apart from the group before them (picker-list.css). */
 export function PickerGroup({ title, children, id }: { id?: string; title?: string; children: ReactNode }) {
-  return <section data-group={id} role="group" aria-label={title}>
-    {title && <div className="picker-heading sticky top-0 z-[1] bg-popover px-2 py-1 text-[12px] font-medium text-ink-soft">{title}</div>}
+  return <section data-group={id} role="group" aria-label={title} className="picker-group">
+    {title && <div className="picker-heading">{title}</div>}
     {children}
   </section>
 }
@@ -48,18 +50,18 @@ export function PickerList({ query, onQuery, placeholder, children, active, onAc
 export function OptionList({ options, value, onPick, placeholder, emptyText, inline, searchable }: {
   options: PickerOption[]; value?: string; onPick: (value: string) => void; placeholder?: string; emptyText?: string; inline?: boolean; searchable?: boolean
 }) {
-  const t = useApp()?.t ?? ((s: string) => s)
+  const t = useWords()?.t ?? ((s: string) => s)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(() => {
     const initial = options.find((o) => o.value === value && !o.disabled) ?? options.find((o) => !o.disabled)
     return initial?.value || '__empty'
   })
-  const rows = options.map((o) => ({ ...o, search: [typeof o.label === 'string' ? o.label : '', o.search, o.group, o.value].join(' ') }))
-  const found = matchPeople(rows, query)
+  const rows = options.map((o) => ({ ...o, text: typeof o.label === 'string' ? o.label : '', search: [o.search, o.value].filter(Boolean).join(' ') }))
+  const found = findOptions(rows, query)
   const groups = Map.groupBy(found, (o) => o.group)
   const type = (next: string) => {
     setQuery(next)
-    const first = matchPeople(rows, next).find((o) => !o.disabled)
+    const first = findOptions(rows, next).find((o) => !o.disabled)
     setActive(first ? first.value || '__empty' : '')
   }
   return (

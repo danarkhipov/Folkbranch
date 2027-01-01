@@ -18,6 +18,6 @@ export const QUICK_CHOICES: Partial<Record<QuickType, [Relative, string][]>> = {
 /** The relative offered first: the one picked, or the parent still missing, or the first of the choices. */
 export function quickRelative(type: QuickType | null | undefined, to: string | null | undefined, byId: Map<string, Person>, family: Family, picked: Relative | null = null): Relative | null {
   const target = to ? byId.get(to) : undefined
-  const missingMother = type === 'parent' && target && (family.parents.get(target.id) ?? []).some((p) => byId.get(p)?.sex === 'M')
+  const missingMother = type === 'parent' && target && (family.birthParents.get(target.id) ?? []).some((p) => byId.get(p)?.sex === 'M')
   return picked ?? (missingMother ? 'mother' : (type && QUICK_CHOICES[type]?.[0][0]) ?? (type === 'spouse' ? 'spouse' : null))
 }

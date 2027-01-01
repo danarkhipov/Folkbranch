@@ -56,6 +56,7 @@ describe('faces on the chart', () => {
     const k = keeper(), one = hold(k)
     k.look(at(0.5), false); await settle(); await come(asked[0])
     one.free()
+    expect(one.host.children).toHaveLength(0)
     const { host } = hold(k)
     expect(host.children).toEqual([asked[0]])
     expect(host.dataset.here).toBe('')
@@ -79,7 +80,7 @@ describe('faces on the chart', () => {
     expect(names()).toEqual(['mid 128'])
     k.look(at(1), false); await settle()
     // Nearest first, as many at once as are left of three (one after another, three hundred took minutes on a slow line).
-    expect(names()).toEqual(['mid 128', 'far 64', 'further 64'])
+    expect(names()).toEqual(['mid 128', 'far 32', 'further 32'])
     await come(asked[1])
     expect(host.children).toEqual([asked[1]])
     expect(host.dataset.here).toBe('')
@@ -89,7 +90,7 @@ describe('faces on the chart', () => {
     const k = faceKeeper({ image: () => { const i = new Img(); asked.push(i); return i as never }, frame: (fn) => { setTimeout(fn, 16) }, status: async () => code, spare: () => true })
     k.expect([{ id: 'ahead', url: '/api/ahead?v=1', x: 4000, y: 300 }])
     k.look(at(1), false); await settle()
-    expect(asked.map((i) => i.size)).toEqual([64])
+    expect(asked.map((i) => i.size)).toEqual([32])
     await come(asked[0])
     const { host } = hold(k, 'ahead', 4000)
     expect(host.children).toEqual([asked[0]])
@@ -103,7 +104,7 @@ describe('faces on the chart', () => {
     k.look(at(1), false); await settle(600)
     expect(asked.length).toBe(0)
     busy = 0; await settle(1500)
-    expect(asked.map((i) => i.size)).toEqual([64])
+    expect(asked.map((i) => i.size)).toEqual([32])
     // One that came in the middle of a stroke is held back as well, and put on the page afterwards.
     busy = 1000; await come(asked[0])
     expect(host.children).toEqual([])
@@ -149,6 +150,43 @@ describe('faces on the chart', () => {
     expect(k.bytes()).toBe(0)
   })
 
+  it('evicts even a single cached copy after its card unmounts under memory pressure', async () => {
+    limit = 70_000
+    const k = keeper(), a = hold(k, 'a')
+    k.look(at(1), false); await settle(); await come(asked[0])
+    a.free()
+    const b = hold(k, 'b')
+    await settle(); await come(asked[1])
+    expect(b.host.children).toEqual([asked[1]])
+    expect(k.bytes()).toBe(128 * 128 * 4)
+    expect(hold(k, 'a').host.children).toEqual([])
+    await settle()
+    expect(asked[2].src).toContain('/api/a?')
+  })
+
+  it('reclaims a detached portrait after a pinch without waiting for another download', async () => {
+    limit = 70_000
+    const k = keeper(), a = hold(k, 'a'), b = hold(k, 'b')
+    k.look(at(1), true); await settle(); await come(asked[0]); await come(asked[1])
+    k.look(at(1), false); await settle()
+    expect(k.bytes()).toBe(2 * 128 * 128 * 4)
+    a.free(); await settle()
+    expect(k.bytes()).toBe(128 * 128 * 4)
+    expect(b.host.children).toEqual([asked[1]])
+    expect(asked).toHaveLength(2)
+  })
+
+  it('releases opening portraits whose cards never mounted when the view changed', async () => {
+    limit = 1
+    const k = keeper()
+    k.expect([{ id: 'far', url: '/api/far?v=1', x: 4000, y: 300 }], true)
+    k.look(at(1), false); await settle(); await come(asked[0])
+    expect(k.bytes()).toBe(32 * 32 * 4)
+    k.expect([]); await settle()
+    expect(k.bytes()).toBe(0)
+    expect(asked).toHaveLength(1)
+  })
+
   it('over the limit the far ones go back to their smallest copy, and nobody is left without one', async () => {
     limit = 200_000
     const k = keeper(), a = hold(k, 'a', 400), b = hold(k, 'b', 4000)
@@ -169,7 +207,7 @@ describe('faces on the chart', () => {
     k.look(at(1), false)
     await settle()
     expect(k.pending()).toBe(1)
-    expect(asked.map(i => i.size)).toEqual([64])
+    expect(asked.map(i => i.size)).toEqual([32])
     await come(asked[0])
     expect(k.pending()).toBe(0)
     expect(hold(k, 'far', 4000).host.children).toEqual([asked[0]])

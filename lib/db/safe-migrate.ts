@@ -52,7 +52,7 @@ export function migrateWithCopy(sqlite: Database, db: BetterSQLite3Database<any>
   try {
     copy = copyDatabase(sqlite, dataDir, pending[0].folderMillis)
   } catch (e) {
-    throw new Error(`The database needs ${pending.length} migration(s), and no copy could be made first, so it was left as it is. Free some disk space and start again. ${e instanceof Error ? e.message : e}`)
+    throw new Error(`The database needs ${pending.length} migration(s), and no copy could be made first, so it was left as it is. Free some disk space and start again. ${e instanceof Error ? e.message : e}`, { cause: e })
   }
   try {
     migrate(db, { migrationsFolder: folder })

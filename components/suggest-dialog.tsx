@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp } from '@/lib/client'
+import { useFormCopy, api, useWords } from '@/lib/client'
 import { personName, type Person } from '@/lib/types'
 import type { Proposal } from '@/lib/ops/proposals'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
+import { FieldGrid } from '@/components/ui/section'
 
 const FIELDS: [keyof Person & string, string][] = [
   ['givenName', 'Given name'], ['patronymic', 'Patronymic'], ['surname', 'Surname'], ['maidenName', 'Maiden name'],
@@ -19,18 +21,19 @@ const STATUS: Record<string, string> = { pending: 'Waiting for review', applied:
 
 /** A reader's way to say what is wrong. The archive stays as it is until someone accepts. */
 export function SuggestDialog({ person, onClose }: { person: Person; onClose: () => void }) {
-  const { t, notify } = useApp()
+  const { t, notify } = useWords()
   const qc = useQueryClient()
   const { data: mine = [] } = useQuery({ queryKey: qk.myProposals, queryFn: () => api<Proposal[]>('proposals/mine') })
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS.map(([k]) => [k, String(person[k] ?? '')])))
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
+  useFormCopy(t('Suggest a correction'), JSON.stringify([values, text, note]), { local: false })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-lg max-h-[calc(var(--app-h)-32px)] overflow-auto">
-        <DialogTitle className="font-serif text-lg font-medium">{t('Suggest a correction')}: {personName(person)}</DialogTitle>
+      <DialogContent>
+        <DialogTitle>{t('Suggest a correction')}: {personName(person)}</DialogTitle>
         <form className="flex flex-col gap-3" onSubmit={async (e) => {
           e.preventDefault()
           setBusy(true)
@@ -38,7 +41,7 @@ export function SuggestDialog({ person, onClose }: { person: Person; onClose: ()
           try {
             await api('proposals/suggest', { json: { personId: person.id, patch: values, text, note } })
             await qc.invalidateQueries({ queryKey: qk.myProposals })
-            notify(t('Suggestion sent. The archive owner will review it.'))
+            notify(t('Suggestion sent. The owner or an editor will review it.'))
             onClose()
           } catch (x) {
             setError(String((x as Error).message ?? x))
@@ -46,20 +49,20 @@ export function SuggestDialog({ person, onClose }: { person: Person; onClose: ()
           }
         }}>
           <p className="text-sm text-ink-soft">{t('Change what is wrong. Nothing changes in the archive until the correction is accepted.')}</p>
-          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+          <FieldGrid by="screen">
             {FIELDS.map(([k, label]) => (
               <Field key={k} label={t(label)}>
                 <Input maxLength={120} value={values[k]} onChange={(e) => setValues({ ...values, [k]: e.target.value })} />
               </Field>
             ))}
-          </div>
+          </FieldGrid>
           <Field label={t('Anything else to add')}>
             <Textarea className="min-h-20" maxLength={4000} prose value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           <Field label={t('How do you know')}>
             <Input maxLength={300} placeholder={t('For example, from an aunt or a letter')} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <Notice size="sm">{error}</Notice>}
           <Button className="self-start" disabled={busy}>{t('Send')}</Button>
         </form>
         {mine.length > 0 && (

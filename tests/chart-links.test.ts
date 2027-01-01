@@ -6,6 +6,7 @@ import type { Sex } from '../lib/types'
 const sexes: Record<string, Sex> = { pavel: 'M', elena: 'F', ilya: 'M', anna: 'F', oleg: 'M', igor: 'M', mira: 'F' }
 const world = (parents: Record<string, string[]>, rows: Record<string, number> = {}): LinkWorld => ({
   parents: new Map(Object.entries(parents)),
+  birthParents: new Map(Object.entries(parents)),
   spouses: new Map([['pavel', ['elena']], ['elena', ['pavel']]]),
   sexOf: (id) => sexes[id],
   rowOf: (id) => rows[id] ?? 0,
@@ -57,13 +58,13 @@ describe('changing whose child someone is, by dragging their handle', () => {
     // A mother in the place of the mother.
     expect(relationFor(r, { person: 'anna' }, 'mira')).toMatchObject({ set: { parentIds: ['mira', 'pavel'] } })
   })
-  it('refuses when the new parent\'s sex is unknown, or both parents are of that sex', () => {
+  it('adds a third parent, to be warned about, when it cannot tell whom to replace', () => {
     const sexless = { ...sexes }
     delete sexless.igor
     const r: LinkWorld = { ...world({ anna: ['pavel', 'elena'] }, { ...rows, igor: 0 }), sexOf: (id) => sexless[id] }
-    expect(relationFor(r, { person: 'anna' }, 'igor')).toHaveProperty('refuse')
+    expect(relationFor(r, { person: 'anna' }, 'igor')).toMatchObject({ type: 'father', to: 'anna', other: 'igor' })
     const same = world({ anna: ['pavel', 'igor'] }, { ...rows, igor: 0 })
-    expect(relationFor(same, { person: 'anna' }, 'mira')).toHaveProperty('refuse')
+    expect(relationFor(same, { person: 'anna' }, 'mira')).toMatchObject({ type: 'mother', to: 'anna', other: 'mira' })
   })
 })
 
@@ -73,9 +74,9 @@ describe('dragging from a person', () => {
     expect(relationFor(w, { person: 'elena' }, 'mira')).toMatchObject({ type: 'daughter', to: 'elena', other: 'mira', otherParentId: 'pavel' })
     expect(relationFor(w, { person: 'oleg' }, 'mira')).toMatchObject({ type: 'spouse' })
   })
-  it('refuses a third parent when two parents already share the new one\'s sex', () => {
+  it('draws a third parent when two parents already share the new one\'s sex: the card warns', () => {
     const rows = { igor: -1, anna: 1, pavel: 0, oleg: -1 }
-    expect(relationFor(world({ anna: ['pavel', 'igor'] }, rows), { person: 'anna' }, 'oleg')).toHaveProperty('refuse')
+    expect(relationFor(world({ anna: ['pavel', 'igor'] }, rows), { person: 'anna' }, 'oleg')).toMatchObject({ type: 'father', to: 'anna', other: 'oleg' })
   })
   it('says nothing for people who are already linked', () => {
     expect(relationFor(w, { person: 'pavel' }, 'ilya')).toBeNull()

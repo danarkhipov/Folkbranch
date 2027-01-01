@@ -57,15 +57,6 @@ async function waitUp(ms = 90000) {
   }
   throw new Error('server did not come up')
 }
-async function stop(signal = 'SIGTERM') {
-  if (!server) return
-  const s = server
-  const done = new Promise((r) => s.once('exit', r))
-  s.kill(signal)
-  await done
-  server = null
-}
-
 async function api(cookie, method, p, body, signal) {
   const r = await fetch(`${B}/api/v1/${p}`, {
     method,
@@ -219,20 +210,19 @@ try {
   for (let round = 1; round <= 3; round++) {
     const prefix = `Крах-${round}-`
     const ac = new AbortController()
-    let writing = true
     const acked = []
     const attempts = new Map()
     const unexpected = []
     const writer = async (w) => {
-      for (let n = 0; writing; n++) {
+      for (let n = 0; !ac.signal.aborted; n++) {
         const person = { givenName: `${prefix}${w}-${n}`, surname: 'Сбой', sex: 'U', birthDate: '1902', birthPlace: 'Крахбург', tags: ['crash', `r${round}`], facts: [{ kind: 'Проверка', date: '1902', place: 'Крахбург', note: 'целая запись', source: '' }] }
         attempts.set(person.givenName, person)
         try {
           const r = await api(cookie, 'POST', 'persons', { person }, ac.signal)
           if (r.ok && r.json?.id) acked.push({ id: r.json.id, person })
-          else if (writing || r.ok) unexpected.push(`${person.givenName}: ${r.status} ${r.text.slice(0, 100)}`)
+          else if (!ac.signal.aborted || r.ok) unexpected.push(`${person.givenName}: ${r.status} ${r.text.slice(0, 100)}`)
         } catch (e) {
-          if (writing) unexpected.push(`${person.givenName}: ${String(e).slice(0, 100)}`)
+          if (!ac.signal.aborted) unexpected.push(`${person.givenName}: ${String(e).slice(0, 100)}`)
         }
       }
     }
@@ -244,7 +234,6 @@ try {
     inflightAtKill.push(unanswered)
     const exited = new Promise((r) => dying.once('exit', r))
     dying.kill('SIGKILL')
-    writing = false
     ac.abort()
     await exited
     server = null

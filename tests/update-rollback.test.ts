@@ -42,10 +42,14 @@ describe.skipIf(process.platform === 'win32')('a new version that does not start
     const version = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^NODE_VERSION=(.*)$/m)![1]
     write(path.join(dir, 'runtime', 'node'), `#!/bin/sh\n[ "$1" = -v ] && { echo v${version}; exit 0; }\nexec "${process.execPath}" "$@"\n`, 0o755)
 
-    program(path.join(work, 'bundle', 'folkbranch-test'), 'process.exit(1)')
-    const bundle = path.join(work, 'bundle.tar.gz')
-    expect(sh(`tar -czf "${bundle}" -C "${path.join(work, 'bundle')}" folkbranch-test`).status).toBe(0)
-    write(`${bundle}.sha256`, `${createHash('sha256').update(fs.readFileSync(bundle)).digest('hex')}  bundle.tar.gz\n`)
+    const badBundle = (name: string) => {
+      program(path.join(work, name, 'folkbranch-test'), `process.exit(1) // ${name}`)
+      const file = path.join(work, `${name}.tar.gz`)
+      expect(sh(`tar -czf "${file}" -C "${path.join(work, name)}" folkbranch-test`).status).toBe(0)
+      write(`${file}.sha256`, `${createHash('sha256').update(fs.readFileSync(file)).digest('hex')}  ${name}.tar.gz\n`)
+      return file
+    }
+    const bundle = badBundle('bad-one')
 
     vi.spyOn(process, 'cwd').mockReturnValue(path.join(dir, 'app'))
     const command = updateHow('local', '9.9.9').back!.command!
@@ -57,11 +61,47 @@ describe.skipIf(process.platform === 'win32')('a new version that does not start
     expect(install.status, install.stdout + install.stderr).toBe(1)
     expect(install.stdout.split('\n')).toContain(`  ${command}`)
 
+    // A second version that does not start either: the one kept is still the one that worked, not the first failure.
+    const again = sh(`sh "${path.join(repo, 'install.sh')}" --local --dir "${dir}"`, { FOLKBRANCH_BUNDLE: pathToFileURL(badBundle('bad-two')).href })
+    expect(again.status, again.stdout + again.stderr).toBe(1)
+    expect(fs.readFileSync(path.join(dir, 'app.old', 'server.js'), 'utf8')).toContain('previous')
+
     const back = sh(command)
     expect(back.status, back.stdout + back.stderr).toBe(0)
     expect(await (await fetch(`http://127.0.0.1:${port}/`)).text()).toBe('previous')
     expect(fs.readFileSync(path.join(dir, 'data', 'family.db'), 'utf8')).toBe('the archive')
   }, 120_000)
+
+  it('keeps the previous version after an update that starts, and `folkbranch rollback` goes to it and back', async () => {
+    const at = path.join(work, 'two versions')
+    const port = await freePort()
+    const version = fs.readFileSync(path.join(repo, 'install.sh'), 'utf8').match(/^NODE_VERSION=(.*)$/m)![1]
+    program(path.join(at, 'app'), `require('http').createServer((q, r) => r.end('old')).listen(+process.env.PORT, '127.0.0.1')`)
+    fs.copyFileSync(path.join(repo, 'folkbranch'), path.join(at, 'folkbranch'))
+    fs.chmodSync(path.join(at, 'folkbranch'), 0o755)
+    write(path.join(at, '.local'), '')
+    write(path.join(at, '.env'), `BETTER_AUTH_URL=http://localhost:${port}\nPORT=${port}\nBIND=127.0.0.1\n`)
+    write(path.join(at, 'data', 'family.db'), 'the archive')
+    write(path.join(at, 'runtime', 'node'), `#!/bin/sh\n[ "$1" = -v ] && { echo v${version}; exit 0; }\nexec "${process.execPath}" "$@"\n`, 0o755)
+    const launch = `"${path.join(at, 'folkbranch')}"`
+    const answer = async () => (await fetch(`http://127.0.0.1:${port}/`)).text()
+    try {
+      expect(sh(`${launch} rollback`).status).toBe(1)
+      program(path.join(work, 'good', 'folkbranch-test'), `require('http').createServer((q, r) => r.end('new')).listen(+process.env.PORT, '127.0.0.1')`)
+      const file = path.join(work, 'good.tar.gz')
+      expect(sh(`tar -czf "${file}" -C "${path.join(work, 'good')}" folkbranch-test`).status).toBe(0)
+      write(`${file}.sha256`, `${createHash('sha256').update(fs.readFileSync(file)).digest('hex')}  good.tar.gz\n`)
+      const install = sh(`sh "${path.join(repo, 'install.sh')}" --local --dir "${at}"`, { FOLKBRANCH_BUNDLE: pathToFileURL(file).href })
+      expect(install.status, install.stdout + install.stderr).toBe(0)
+      expect(await answer()).toBe('new')
+      for (const then of ['old', 'new']) {
+        const back = sh(`${launch} rollback`)
+        expect(back.status, back.stdout + back.stderr).toBe(0)
+        expect(await answer()).toBe(then)
+      }
+      expect(fs.readFileSync(path.join(at, 'data', 'family.db'), 'utf8')).toBe('the archive')
+    } finally { sh(`${launch} stop`) }
+  }, 180_000)
 
   it('the command for a server is the same one, run as root', () => {
     vi.spyOn(process, 'cwd').mockReturnValue('/opt/folkbranch/app')

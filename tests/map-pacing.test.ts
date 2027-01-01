@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BASE_MS, msAt, schedule, totalMs, yearAtMs, yearWeights } from '../lib/map-pacing'
-import type { TimedStop, Track } from '../lib/map-timeline'
+import { BASE_MS, msAt, schedule, totalMs, yearAtMs, yearWeights } from '../lib/map/map-pacing'
+import type { TimedStop, Track } from '../lib/map/map-timeline'
 
 const stop = (year: number, lat: number, lon: number, kind: TimedStop['kind'] = 'move'): TimedStop => ({ lat, lon, place: `${lat}`, year, time: year, date: String(year), what: kind, kind })
 const track = (stops: TimedStop[]): Track => ({ personId: 'x', name: 'x', born: stops[0].year, died: null, living: false, stops })

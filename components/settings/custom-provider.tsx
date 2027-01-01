@@ -1,9 +1,11 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { api, useApp } from '@/lib/client'
+import { api, useT } from '@/lib/client'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/ui/field'
+import { Notice } from '@/components/ui/notice'
+import { FieldGrid } from '@/components/ui/section'
 
 /** A provider the owner added, as the server tells it: never with its key, only whether one is saved for its address. */
 export interface OwnProvider { id: string; name: string; baseUrl: string; model: string; note: string; hasKey: boolean; keyNeeded: boolean; active: boolean }
@@ -12,7 +14,7 @@ interface Said { ok: boolean; message: string }
 
 /** Any service that speaks the OpenAI protocol: its address, a key if it needs one, a model, and a small test. */
 export function CustomProviderForm({ initial, onSaved, onCancel }: { initial: OwnProvider | null; onSaved: (p: OwnProvider) => Promise<unknown> | void; onCancel: () => void }) {
-  const { t } = useApp()
+  const t = useT()
   const form = useRef<HTMLFormElement>(null)
   useEffect(() => { form.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [])
   const [name, setName] = useState(initial?.name ?? '')
@@ -54,7 +56,7 @@ export function CustomProviderForm({ initial, onSaved, onCancel }: { initial: Ow
 
   return (
     <form ref={form} aria-label={initial ? t('Edit your provider') : t('Add your own provider')} className="flex flex-col gap-3 bg-[#fcfaf5] p-4" onSubmit={(e) => { e.preventDefault(); if (ready) void save() }}>
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+      <FieldGrid>
         <Field label={t('Name')}>
           <Input name="provider-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('Shown in the list of providers')} />
         </Field>
@@ -72,14 +74,14 @@ export function CustomProviderForm({ initial, onSaved, onCancel }: { initial: Ow
           </div>
           <datalist id="provider-models">{models.map((m) => <option key={m} value={m} />)}</datalist>
         </Field>
-      </div>
+      </FieldGrid>
       <Field label={t('Note (optional)')}>
         <Input name="provider-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <p className="text-xs text-ink-faint">{t('Any service that speaks the OpenAI protocol: the address usually ends in /v1. The key is stored encrypted, is sent only to this address and is never shown again. Changing the address asks for the key again.')}</p>
-      {moved && <p role="alert" className="text-xs text-destructive">{t('The address changed: enter the key again')}</p>}
+      {moved && <Notice>{t('The address changed: enter the key again')}</Notice>}
       {said && <p role="status" data-test="provider-said" className={`text-xs break-anywhere ${said.ok ? 'text-[#4d7a4a]' : 'text-destructive'}`}>{said.message}</p>}
-      {error && <p role="alert" className="text-xs text-destructive break-anywhere">{error}</p>}
+      {error && <Notice className="break-anywhere">{error}</Notice>}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary" disabled={!!busy || !ready}>{busy === 'save' ? t('Saving…') : t('Save')}</Button>
         <Button type="button" variant="bar" disabled={!!busy || !baseUrl.trim() || !model.trim()} onClick={() => void test()}>{busy === 'test' ? t('Testing…') : t('Test')}</Button>

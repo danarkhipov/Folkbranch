@@ -4,12 +4,13 @@ import { Check, Download, Square, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
-import { useApp } from '@/lib/client'
+import { useApp, useT } from '@/lib/client'
 import { readDevice, type Device, type Tier } from '@/lib/smart/device'
 import { cancelVariant, choose, downloadVariant, recommended, removeVariant, useChosen, useVariant, variantSize, variantsFor, type Pack, type Variant } from '@/lib/smart/models'
 import { useSmart } from '@/lib/smart/settings'
 import { useCloud } from '@/lib/smart/cloud'
 import { useFaceCloud } from '@/lib/smart/face-cloud'
+import { Notice } from '@/components/ui/notice'
 
 const TIER: Record<Tier, string> = { weak: 'A modest device: take only what you need, it will run more slowly', normal: 'An average device: everything will run, without hurry', strong: 'A powerful device: it can run the most accurate models' }
 const mb = (n: number) => Math.ceil(n / 1024 / 1024)
@@ -38,13 +39,13 @@ function ModelRow({ v, inUse, only }: { v: Variant; inUse: boolean; only: boolea
         {ready && <Button variant="ghost" size="sm" onClick={async () => { if (await ask(t('Remove model: {name}?').replace('{name}', () => t(v.name)), t('Delete'), t('You can download it again.'))) removeVariant(v.id) }}><Trash2 /> {t('Remove model')}, {variantSize(v.id)} {t('MB')}</Button>}
         {m.status === 'unavailable' && <span className="text-xs text-ink-soft">{t('Models can only be downloaded on a secure address (https) or on this computer.')}</span>}
       </div>
-      {m.failed && <p role="alert" className="text-xs text-destructive">{t('Could not download the model. Check your connection and try again.')}</p>}
+      {m.failed && <Notice>{t('Could not download the model. Check your connection and try again.')}</Notice>}
     </div>
   )
 }
 
 function Feature({ feature, title, about }: { feature: Pack; title: string; about: string }) {
-  const { t } = useApp()
+  const t = useT()
   const [on, setOn] = useSmart(feature)
   const current = useChosen(feature)
   const list = variantsFor(feature)
@@ -58,7 +59,7 @@ function Feature({ feature, title, about }: { feature: Pack; title: string; abou
 
 /** What this device runs by itself. Nothing downloads or starts on its own. */
 export function SmartSettings() {
-  const { t } = useApp()
+  const t = useT()
   const cloud = useCloud()
   const faces = useFaceCloud()
   const [device, setDevice] = useState<Device | null>(null)

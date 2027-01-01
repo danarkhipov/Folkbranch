@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import './vendor-styles'
 import { loadTable } from '../lib/i18n-load'
 import { hasTable } from '../lib/i18n'
-import { SOURCE_LANG } from '../lib/languages'
+import { demoPageLang, SOURCE_LANG } from '../lib/languages'
 import { FamilyApp } from '../components/family-app'
 import { DemoBoundary } from '../components/demo-boundary'
 import { Providers } from '../components/providers'
@@ -11,7 +11,7 @@ import { browserDemoTransport } from '../lib/browser-demo/api-transport'
 import { BrowserDemoClient } from '../lib/browser-demo/client'
 import { prepareDemoAvatars } from '../lib/browser-demo/avatars'
 import { activateDemoMedia } from '../lib/browser-demo/media-url'
-import { storageUnavailableMessage } from '../lib/browser-demo/open-error'
+import { DEMO_WORDS, type DemoLang } from '../lib/browser-demo/words'
 import type { ChartLook } from '../lib/chart-look'
 import { progress, progressMark, STEP } from '../components/ui/loader-progress'
 import type { Graph, Lang } from '../lib/types'
@@ -19,20 +19,13 @@ import type { Graph, Lang } from '../lib/types'
 async function start() {
   const element = document.getElementById('app')
   if (!element) throw new Error('Missing demo root')
-  const requestedLang = new URLSearchParams(location.search).get('lang')
-  const lang = (['en', 'ru', 'ca', 'es'] as const).find((supported) => supported === requestedLang)
-    ?? (navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en')
+  const lang = demoPageLang(location.search, navigator.languages) as DemoLang
   const temporary = document.documentElement.hasAttribute('data-temporary')
   // Without workers or WebAssembly nothing here can run: say so, instead of a loader that never ends.
   if (typeof Worker === 'undefined' || typeof WebAssembly === 'undefined') {
     const old = (window as { folkbranchOld?: () => void }).folkbranchOld
     if (old) old()
-    else element.textContent = {
-      ru: 'Этот браузер слишком старый для демо. Обновите его или откройте демо в другом браузере.',
-      en: 'This browser is too old to run the demo. Update it or open the demo in another browser.',
-      es: 'Este navegador es demasiado antiguo para la demo. Actualízalo o abre la demo en otro navegador.',
-      ca: 'Aquest navegador és massa antic per a la demo. Actualitza’l o obre la demo en un altre navegador.',
-    }[lang]
+    else element.textContent = DEMO_WORDS[lang].old
     return
   }
   const worker = new Worker(process.env.NEXT_PUBLIC_DEMO_WORKER_JS ?? '/browser-demo/worker.js', { type: 'module' })
@@ -64,7 +57,7 @@ async function start() {
     await prepareDemoAvatars(client, graph, temporary)
     progress(STEP.data, 2, 2)
     activateDemoMedia(client)
-    activateApiTransport(browserDemoTransport(client))
+    activateApiTransport(browserDemoTransport(client, lang))
     if (temporary) {
       const close = document.getElementById('demo-message')
       if (close) close.hidden = true
@@ -81,12 +74,12 @@ async function start() {
     const message = document.getElementById('demo-message')
     if (message) {
       const retry = document.createElement('button')
-      retry.textContent = { ru: 'Не удалось открыть демо. Повторить', en: 'Demo failed to load. Try again', es: 'No se pudo cargar la demo. Reintentar', ca: 'No s’ha pogut carregar la demo. Torna-ho a provar' }[lang]
+      retry.textContent = DEMO_WORDS[lang].failed
       retry.onclick = () => location.reload()
       message.replaceChildren(retry)
       return
     }
-    element.textContent = (error as { status?: number } | null)?.status === 503 ? storageUnavailableMessage(lang) : error instanceof Error ? error.message : String(error)
+    element.textContent = (error as { status?: number } | null)?.status === 503 ? DEMO_WORDS[lang].storage : error instanceof Error ? error.message : String(error)
   }
 }
 

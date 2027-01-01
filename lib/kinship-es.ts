@@ -80,6 +80,11 @@ const SPOUSE: Record<MF, string> = { M: 'esposo', F: 'esposa' }
 
 export const ES: KinWords = {
   blood,
+  foster: (label) => `${label} de acogida`,
+  // A step relative is a relative by affinity ("político"), with its own words for brothers and sisters.
+  stepKin: (label, s, up, down) => (up === 1 && down === 1
+    ? both(s, (x) => pick(['hermanastro', 'hermanastra'], x))
+    : s === 'F' ? `${label} política` : label.includes(' o ') ? `${label} por afinidad` : `${label} político`),
   adopted: (label, s) =>
     s === 'M' ? `${label} adoptivo` : s === 'F' ? `${label} adoptiva` : label.includes(' o ') ? `${label} por adopción` : `${label} adoptivo`,
   spouse: (s) => both(s, (x) => SPOUSE[x], 'cónyuge'),

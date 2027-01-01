@@ -52,7 +52,14 @@ for (const size of SIZES) {
       const t = rect(touchTarget(e))
       if (Math.round(t.h) < 44 || (Math.round(t.w) < 44 && !(e.textContent || '').trim())) { if (exemptEl(e)) out.exempt++; else out.small.push(`${tag(e)} ${Math.round(t.w)}x${Math.round(t.h)}`) }
     }
-    const rs = els.map(rect)
+    // The off-screen part of a scrolling option is clipped by the track. Check every visible pixel,
+    // including the boundary between the track and its two scroll buttons.
+    const rs = els.map((el) => {
+      const r = rect(el), track = el.closest('.strip')
+      if (!track) return r
+      const box = rect(track), left = Math.max(r.x, box.x), right = Math.min(r.x + r.w, box.x + box.w)
+      return { ...r, x: left, w: Math.max(0, right - left) }
+    })
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       if (els[i].contains(els[j]) || els[j].contains(els[i])) continue
       const a = rs[i], b = rs[j]

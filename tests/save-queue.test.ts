@@ -389,6 +389,39 @@ describe('leaving', () => {
     expect(q.dirty()).toBe(false)
     off()
   })
+  it('flushSaves waits for a page whose editor was closed with its text still on the way', async () => {
+    const { q, send, type } = setup({ id: 'closed-on-its-way' })
+    send.mockImplementation(async () => { await new Promise((r) => setTimeout(r, 200)); return 9 })
+    const off = track(q)
+    type('closed, then undone')
+    q.detach()
+    off()
+    let done = false
+    const p = flushSaves(5000).then(() => { done = true })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).toBe(false)
+    await vi.advanceTimersByTimeAsync(150)
+    expect(done).toBe(true)
+    await p
+    expect(q.dirty()).toBe(false)
+  })
+  it('flushSaves is not held up by a closed page that waits for the person, nor by one with nothing to send', async () => {
+    const { q, send, type } = setup({ id: 'closed-refused' })
+    send.mockRejectedValue(fail(403))
+    type('refused')
+    q.detach()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(q.state().kind).toBe('rejected')
+    const clean = setup({ id: 'closed-clean' })
+    const off = track(clean.q)
+    let done = false
+    const p = flushSaves(5000).then(() => { done = true })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(done).toBe(true)
+    await p
+    off()
+    q.dispose()
+  })
   it('flushSaves does not wait through a failing server forever', async () => {
     const { q, send, type } = setup()
     send.mockRejectedValue(fail(503))

@@ -1,7 +1,6 @@
 'use client'
 // The one place the chart's style comes from, for the screen and for printing: the look the archive chose
 // (lib/chart-look.ts). Every view of the chart follows it.
-import { CHART_LOOK } from '@/lib/release-flags'
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/client'
@@ -12,15 +11,11 @@ import { qk } from '@/lib/query-keys'
 
 /** The saved look. `first` is what the page came with, so the chart is never drawn in another look first. */
 export function useChartLook(first?: ChartLook): ChartLook {
-  const { data } = useQuery({ queryKey: qk.chartLook, queryFn: () => api<ChartLook>('chart-look'), enabled: CHART_LOOK, initialData: first, staleTime: Infinity })
+  const { data } = useQuery({ queryKey: qk.chartLook, queryFn: () => api<ChartLook>('chart-look'), initialData: first, staleTime: Infinity })
   return data ?? DEFAULT_LOOK
 }
 
-const standardStyle: Partial<ChartStyle> = {}
-export const useChartStyle = (first?: ChartLook): Partial<ChartStyle> => {
-  const look = useChartLook(first)
-  return CHART_LOOK ? chartStyleOf(look) : standardStyle
-}
+export const useChartStyle = (first?: ChartLook): Partial<ChartStyle> => chartStyleOf(useChartLook(first))
 
 /** Saves a look for everyone; it is on the chart as soon as the server has it. */
 export function useSaveChartLook() {

@@ -25,12 +25,16 @@ const before = (f: Fixture) => {
 }
 const validIcon = (v: string) => /^lucide:[a-z0-9-]+$/.test(v) && lucideName(v.slice(7)) !== undefined
 
-const fixtures = allFixtures()
+const all = allFixtures()
+// 1.10.0 converted page icons and gave each person one root page: archives of earlier versions are what those steps change.
+const before110 = (tag: string) => tag.localeCompare('v1.10.0', 'en', { numeric: true }) < 0
+const fixtures = all.filter((f) => before110(f.tag))
+const current = all.filter((f) => !before110(f.tag))
 
 describe('the fixtures themselves', () => {
-  it('cover v1.5.x, v1.6.0, v1.7.0, v1.8.0 and v1.9.0, each with old-style icons, and a large family where kept', () => {
-    const tags = new Set(fixtures.map((f) => f.tag))
-    for (const t of ['v1.5.0', 'v1.5.1', 'v1.6.0', 'v1.7.0', 'v1.8.0', 'v1.9.0']) expect(tags.has(t), t).toBe(true)
+  it('cover every release from v1.5.0, the old ones with old-style icons, and a large family where kept', () => {
+    const tags = new Set(all.map((f) => f.tag))
+    for (const t of ['v1.5.0', 'v1.5.1', 'v1.6.0', 'v1.7.0', 'v1.8.0', 'v1.9.0', 'v1.10.0', 'v1.11.0', 'v1.12.0']) expect(tags.has(t), t).toBe(true)
     for (const f of fixtures) expect(Object.keys(f.manifest.pageIcons).some((i) => i && !i.startsWith('lucide:')), `${f.tag} ${f.size}`).toBe(true)
     const large = fixtures.filter((f) => f.size === 'large')
     expect(large.length).toBeGreaterThanOrEqual(4)
@@ -40,6 +44,27 @@ describe('the fixtures themselves', () => {
       expect(Math.max(...c.pages.map((p) => p.depth))).toBeGreaterThanOrEqual(6)
       expect(new Set(c.pages.map((p) => p.person_id)).size).toBeGreaterThanOrEqual(10)
     }
+  })
+})
+
+describe.each(current.map((f) => [`${f.tag} ${f.size}`, f] as const))('an archive made by %s, already in the current form', (_name, f) => {
+  const old = before(f)
+  const dir = fresh(f)
+
+  it('opens with every person, relation, page, story and photo, no page touched, and a second start changes nothing', () => {
+    const db = openAt(dir)
+    const sqlite = db.$client
+    for (const [t, n] of Object.entries(f.manifest.counts)) if (n !== null) expect(scalar(sqlite, `select count(*) from ${t}`), t).toBe(n)
+    expect(sqlite.prepare('select id from persons order by id').pluck().all()).toEqual(f.manifest.ids.persons)
+    expect(sqlite.prepare('select id from pages order by id').pluck().all()).toEqual(f.manifest.ids.pages)
+    expect(sqlite.prepare('select id from media order by id').pluck().all()).toEqual(f.manifest.ids.media)
+    for (const name of Object.keys(f.manifest.mediaFiles)) expect(fs.existsSync(path.join(dir, 'media', name)), name).toBe(true)
+    const after = canonicalPages(sqlite)
+    expect(after.pages).toEqual(old.c.pages)
+    sqlite.close()
+    const again = openAt(dir)
+    expect(canonicalPages(again.$client)).toEqual(after)
+    again.$client.close()
   })
 })
 
@@ -60,6 +85,10 @@ describe.each(fixtures.map((f) => [`${f.tag} ${f.size}`, f] as const))('an archi
     if (f.manifest.ids.stories.length) expect(sqlite.prepare('select id from stories order by id').pluck().all()).toEqual(f.manifest.ids.stories)
     for (const name of Object.keys(f.manifest.mediaFiles)) expect(fs.existsSync(path.join(dir, 'media', name)), name).toBe(true)
     expect(scalar(sqlite, 'select count(*) from history')).toBe(f.manifest.counts.history)
+  })
+
+  it('gains the empty table of the assistant\'s conversations', () => {
+    expect(scalar(sqlite, 'select count(*) from assistant_chats')).toBe(0)
   })
 
   it('changes nothing about a page but its icon and, for former top-level pages, its parent and place: text, titles, owner and stamps are identical', () => {

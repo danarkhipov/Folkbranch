@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import { DATA_DIR, getDb } from './db'
-import { type Actor, OpError, requireRole } from './ops/core'
+import { type Actor, OpError, requireAccess, writeOut } from './ops/core'
 import { tell } from './ops/settings'
 import { updateStatus } from './update-check'
 import { refuseInDemo } from './demo-mode'
@@ -56,13 +56,14 @@ function backHow(kind: InstallKind): Back | undefined {
   switch (kind) {
     case 'local': return { text: appOld(), command: fromAppOld(), note: tell('Before updating, the button saves a copy of the database in data/backups/before-update in the install folder: records, not photos. Use it only if the previous version cannot open the archive.') }
     case 'server': return { text: appOld(), command: fromAppOld('sudo '), note: ownCopy() }
-    // install.ps1 keeps no app.old, so the way back is the running version's own archive. Releases have no ARM one.
+    // The running version's own archive: it works even when the app.old folder install.ps1 keeps is gone. Releases have no ARM one.
     case 'windows': return { text: tell('This installs version {current} again; the data folder stays as it is:').replace('{current}', current), command: `${powershell(current, `$env:FOLKBRANCH_BUNDLE='${BUNDLES}/v${current}/folkbranch-win32-x64.zip'; `)}; Remove-Item env:FOLKBRANCH_BUNDLE`, note: ownCopy() }
     case 'docker': return { text: tell('This starts version {current} again on the same data. It holds until the next docker compose up without this setting:').replace('{current}', current), command: `FOLKBRANCH_IMAGE=${IMAGE}:${current} docker compose up -d`, note: ownCopy() }
     case 'railway': return { text: tell('In Railway: Deployments, then ⋯ on the last working deployment, then Rollback.'), note: ownCopy() }
     case 'render': return { text: tell('In Render: Deploys → Rollback on the last working deploy. This turns auto-deploy off. With the ready image, set it to {image} instead.').replace('{image}', `${IMAGE}:${current}`), note: ownCopy() }
     case 'fly': return { text: tell('Run fly releases --image, then fly deploy --image with the image of the previous release.'), note: ownCopy() }
   }
+  return undefined
 }
 
 /** What the owner can do to update this kind of install. */
@@ -112,6 +113,8 @@ export async function backupBeforeUpdate(version: string) {
   fs.mkdirSync(target, { recursive: true })
   const file = path.join(/*turbopackIgnore: true*/ target, 'family.db')
   const live = getDb().$client
+  // Pages being edited together are written first, as for every other copy (lib/ops/auto-backup.ts).
+  writeOut()
   await live.backup(file)
   const copy = new Database(file, { readonly: true })
   try {
@@ -133,10 +136,17 @@ const lockFile = () => path.join(/*turbopackIgnore: true*/ installDir(), 'update
 /** Whether an update started from the app is still running: the installer removes the lock when it ends, well or not. */
 export const updateRunning = () => fs.existsSync(lockFile())
 
+/**
+ * The installer is fetched whole, looked at, and only then run: a download cut short, or a page served in its place (a
+ * Wi-Fi sign-in screen), runs nothing. It still arrives on stdin, as the pasted command gives it. This checks that the
+ * file is whole, not who wrote it: releases are not signed yet.
+ */
+const RUN_INSTALLER = `f="$DIR/update.installer"; curl -fsSL "$INSTALLER" -o "$f" && head -n 1 "$f" | grep -q '^#!/bin/sh' && sh -n "$f" && sh -s -- --dir "$DIR" < "$f" || echo 'The update did not run: the installer could not be fetched whole, or it failed.'; rm -f "$f" "$DIR/update.lock"`
+
 /** Starts the update and returns at once: the installer stops this server, swaps the program and starts it again. */
 export async function applyUpdate(actor: Actor, run = spawn) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   const status = await updateStatus(actor)
   if (!status.newer || !status.latest) throw new OpError(409, tell('There is no newer version'))
   const how = updateHow(installKind(), status.latest)
@@ -162,7 +172,7 @@ export async function applyUpdate(actor: Actor, run = spawn) {
     const log = fs.openSync(path.join(/*turbopackIgnore: true*/ dir, 'logs', 'update.log'), 'a')
     try {
       // Its own session, so it lives on when the installer stops this server.
-      const child = run('sh', ['-c', `curl -fsSL "$INSTALLER" | sh -s -- --dir "$DIR"; rm -f "$DIR/update.lock"`], {
+      const child = run('sh', ['-c', RUN_INSTALLER], {
         cwd: dir, detached: true, stdio: ['ignore', log, log],
         env: { ...process.env, INSTALLER: installerUrl(status.latest), DIR: dir },
       })

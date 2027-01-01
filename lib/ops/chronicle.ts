@@ -4,10 +4,12 @@ import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { announceChange } from '../live'
 import { endOfDate, isDate, LANGS, mentionedIn, parseDate, textLanguage, type ChronicleList, type ChronicleSwitches, type Entry, type PersonLine, type PlaceRef, type RouteStop, type Shape, type Text } from '../chronicle'
-import { Actor, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
-import { getSetting, setSetting } from './app-config'
+import { may } from '../access/policy'
+import { type Actor, isAgent, mutate, newId, OpError, requireAccess, seesOnlyPublic } from './core'
+import { getSetting, say, setSetting, tell } from './app-config'
 import { getGraph } from './people'
 import { listPlaces } from './places'
+import { pairUp } from './takes-away'
 
 export const SHOW_KEY = 'chronicleShow'
 /** Settings > Map: the entries' shapes drawn on the map, and their words beside it. 'on' or 'off'. */
@@ -77,9 +79,22 @@ export function entryVersion(key: string): number | null {
   return getDb().select({ updatedAt: schema.chronicle.updatedAt }).from(schema.chronicle).where(eq(schema.chronicle.key, key)).get()?.updatedAt ?? null
 }
 
+/** What an entry holds that the one sent in its place leaves out: words in a language, a link, a relative's line, a part of the shape. */
+export function lostFromEntry(key: string, e: z.infer<typeof entryInput>): string[] {
+  const old = getDb().select().from(schema.chronicle).where(eq(schema.chronicle.key, key)).get()
+  if (!old) return []
+  const words = (was: Text, now: Text) => Object.entries(was).filter(([lang, w]) => w?.trim() && !now[lang as keyof Text]?.trim()).map(([lang, w]) => `${w!.slice(0, 80)} (${lang})`)
+  const parts = (s: string | null) => { const v = s ? JSON.parse(s) as Shape : null; return !v ? 0 : v.kind === 'zones' ? v.zones.length : v.kind === 'route' ? v.stops.length : v.places.length }
+  const now = e.shape ? JSON.stringify(e.shape) : null
+  return [
+    ...words(JSON.parse(old.title), e.title as Text), ...words(JSON.parse(old.body), e.body as Text), ...words(JSON.parse(old.link), e.link as Text),
+    ...pairUp(JSON.parse(old.people) as PersonLine[], e.people as PersonLine[], (a, b) => a.personId === b.personId && JSON.stringify(a.text) === JSON.stringify(b.text), (a, b) => a.personId === b.personId).lost.map((l) => Object.values(l.text)[0] ?? l.personId),
+    ...(parts(now) < parts(old.shape) ? [tell('Map')] : []),
+  ]
+}
+
 export function putEntry(actor: Actor, key: string, raw: unknown, seen?: number | null, preserveMissingPeople = false) {
-  requireRole(actor, 'editor')
-  if (actor.guest) throw new OpError(403, 'forbidden')
+  requireAccess(actor, 'chronicle.edit')
   if (!KEY.test(key) || key.length > 80) throw new OpError(400, 'key: lower-case words joined by "-", at most 80 characters')
   const e = entryInput.parse(raw)
   const db = getDb()
@@ -112,7 +127,7 @@ export function putEntry(actor: Actor, key: string, raw: unknown, seen?: number 
     shapeKind: e.shape?.kind ?? null,
     people: JSON.stringify(e.people.map(storedLine)),
     // A token's name is arbitrary and must not look like an attribution to a relative.
-    updatedBy: actor.tokenId || actor.assistant ? '' : actor.name,
+    updatedBy: isAgent(actor) ? '' : actor.name,
   }
   const t = schema.chronicle
   const textBytes = (v: { title: string; body: string; link: string; people: string }) =>
@@ -122,7 +137,7 @@ export function putEntry(actor: Actor, key: string, raw: unknown, seen?: number 
     const old = db.select({ title: t.title, body: t.body, link: t.link, people: t.people }).from(t).where(eq(t.key, key)).get()
     if (!old || size > textBytes(old)) throw new OpError(413, 'chronicle text is too large: at most 64 KiB')
   }
-  const created = mutate(actor, { summary: `Chronicle: ${key}`, personIds: [...lines], silentWhenUnchanged: true }, (c) => {
+  const created = mutate(actor, { summary: `${say('Chronicle')}: ${key}`, personIds: [...lines], silentWhenUnchanged: true }, (c) => {
     const old = db.select().from(t).where(eq(t.key, key)).get()
     if (seen !== undefined && (old?.updatedAt ?? null) !== seen) throw new OpError(409, 'Chronicle entry changed since it was read')
     if (old) {
@@ -146,9 +161,8 @@ export function putEntry(actor: Actor, key: string, raw: unknown, seen?: number 
 }
 
 export function deleteEntry(actor: Actor, key: string, seen?: number | null) {
-  requireRole(actor, 'editor')
-  if (actor.guest) throw new OpError(403, 'forbidden')
-  mutate(actor, { summary: `Delete chronicle: ${key}` }, (c) => {
+  requireAccess(actor, 'chronicle.delete')
+  mutate(actor, { summary: `${say('Delete a chronicle entry')}: ${key}` }, (c) => {
     const row = getDb().select({ id: schema.chronicle.id, updatedAt: schema.chronicle.updatedAt }).from(schema.chronicle).where(eq(schema.chronicle.key, key)).get()
     if (seen !== undefined && (row?.updatedAt ?? null) !== seen) throw new OpError(409, 'Chronicle entry changed since it was read')
     if (!row) throw new OpError(404, 'not found')
@@ -158,8 +172,7 @@ export function deleteEntry(actor: Actor, key: string, seen?: number | null) {
 
 /** Owner-only editing keeps shapes, people and translations the form does not change. */
 export function entryForEditing(actor: Actor, key: string) {
-  requireRole(actor, 'owner')
-  if (actor.tokenId || actor.guest || actor.assistant) throw new OpError(403, 'forbidden')
+  requireAccess(actor, 'chronicle.form')
   const row = getDb().select().from(schema.chronicle).where(eq(schema.chronicle.key, key)).get()
   if (!row) throw new OpError(404, 'not found')
   const entry = { from: row.dateFrom, ...(row.dateTo ? { to: row.dateTo } : {}), lead: !!row.lead, namesPeople: !!row.namesPeople,
@@ -181,16 +194,15 @@ const switchesInput = z.object({ history: z.boolean().optional(), chronicle: z.b
 
 /**
  * The owner's switches under Settings > Map: the shapes on the map (`history`), the words beside it (`chronicle`), and
- * who sees them (`show`: the owner alone, the default, or everyone, each through the filter below). Any of the three.
+ * who sees them (`show`: 'owner', the default, for the owner and the editors, or everyone, each through the filter below). Any of the three.
  */
 export function setSwitches(actor: Actor, raw: unknown): ChronicleSwitches {
-  requireRole(actor, 'owner')
-  if (actor.tokenId || actor.guest) throw new OpError(403, 'forbidden')
+  requireAccess(actor, 'visibility.edit')
   const v = switchesInput.parse(raw)
   if (v.history !== undefined) setSetting(HISTORY_KEY, v.history ? 'on' : 'off')
   if (v.chronicle !== undefined) setSetting(CHRONICLE_KEY, v.chronicle ? 'on' : 'off')
   if (v.show) setSetting(SHOW_KEY, v.show)
-  announceChange()
+  announceChange('chronicle')
   return getSwitches(actor)
 }
 
@@ -201,10 +213,11 @@ function switchOn(key: string, entries = entryCount): boolean {
   const v = getSetting(key)
   return v === null ? entries() > 0 : v === 'on'
 }
-const isOwner = (a: Actor) => a.role === 'owner' && !a.tokenId && !a.guest
-/** While only the owner sees it, the agents writing it still read what they wrote. */
-const seesDrafts = (a: Actor) => isOwner(a) || (!!a.tokenId && a.role === 'editor' && !a.guest)
-/** Whether this person is shown the chronicle at all: the owner and the agents writing it always, others when it is on for them. */
+/** Whoever chooses who sees the chronicle, their assistant included. */
+const isOwner = (a: Actor) => may(a, 'settings.edit')
+/** Whoever may write entries sees them, shown to others or not: nobody writes into the dark. */
+const seesDrafts = (a: Actor) => may(a, 'chronicle.edit')
+/** Whether this person is shown the chronicle at all: those who may write it always, others when it is on for them. */
 const shownTo = (a: Actor) => seesDrafts(a) || showing() === 'all'
 
 /** The switches as this person gets them, so a page that would show nothing never asks for the entries. */

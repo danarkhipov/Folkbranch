@@ -1,6 +1,7 @@
 // A reader cannot change the archive, but can say what is wrong. The correction waits in the same queue as a token's.
 import { z } from 'zod'
-import { Actor, newId, OpError } from './core'
+import { decide, may } from '../access/policy'
+import { type Actor, newId, OpError, requireAccess } from './core'
 import { personFor, personInput } from './op-defs'
 import * as media from './media'
 import { enqueue, pendingOps, pendingVoices } from './proposals'
@@ -22,7 +23,9 @@ const input = z.object({
 const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => ({ id: newId(), type: 'paragraph', props: {}, content: [{ type: 'text', text: p.trim(), styles: {} }], children: [] }))
 
 export function suggest(actor: Actor, raw: unknown) {
-  if (actor.role !== 'reader' || actor.tokenId || actor.guest || actor.assistant) throw new OpError(403, 'forbidden')
+  requireAccess(actor, 'correction.suggest')
+  // Whoever may edit makes the change themself.
+  if (may(actor, 'person.edit')) throw new OpError(403, 'forbidden')
   const { personId, patch, text, note } = input.parse(raw)
   // Someone hidden from this reader cannot be corrected by them: they do not know who it is.
   const person = personFor(actor, personId) as unknown as Record<string, string>
@@ -41,7 +44,7 @@ export function suggest(actor: Actor, raw: unknown) {
 /** From the page: an editor's story goes in, a reader's waits. Whatever fails after the file is stored takes the file with it. */
 export async function addStory(actor: Actor, raw: unknown, file: { buf: Buffer; name: string } | null) {
   const x = validateStorySubmission(actor, raw, !!file)
-  const reader = actor.role === 'reader'
+  const reader = decide(actor, 'story.tell') === 'review'
   if (reader && pendingOps(actor) >= MAX_PENDING) throw new OpError(429, tell('Too many suggestions are waiting for review. Please wait until they are read.'))
   if (reader && file && pendingVoices(actor) >= MAX_PENDING_VOICES) throw new OpError(429, tell('Too many recordings are waiting for review. Please wait until they are heard.'))
   const audio = file ? await media.storeAudio(file.buf, file.name || 'voice', actor.userId) : null

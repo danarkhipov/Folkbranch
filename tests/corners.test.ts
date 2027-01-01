@@ -170,6 +170,49 @@ describe('files left behind', () => {
   })
 })
 
+describe('photo files that no record points at (a database that is empty or older than the media folder)', () => {
+  const old = (file: string, hours = 2) => { const t = new Date(Date.now() - hours * 3600_000); fs.utimesSync(file, t, t) }
+  const aside = () => path.join(path.dirname(MEDIA_DIR), 'media-orphans')
+
+  it('are set aside, not deleted, and come back when a database knows them again', async () => {
+    const m = await media.uploadMedia(owner, await jpeg(), 'wanted.jpg')
+    const names = files().filter((f) => f.startsWith(m.id))
+    expect(names.length).toBeGreaterThan(0)
+    for (const f of names) old(path.join(MEDIA_DIR, f))
+    // The database loses the record and its history (a restored older copy, a fresh empty database).
+    const saved = getDb().select().from(schema.media).where(eq(schema.media.id, m.id)).all()
+    getDb().delete(schema.history).run()
+    getDb().delete(schema.mediaTags).run()
+    getDb().update(schema.persons).set({ avatarMediaId: null }).run()
+    getDb().delete(schema.media).where(eq(schema.media.id, m.id)).run()
+    await media.sweepOrphanFiles()
+    expect(files().some((f) => f.startsWith(m.id))).toBe(false)
+    expect(fs.readdirSync(aside()).filter((f) => f.startsWith(m.id)).sort()).toEqual(names.sort())
+    // The newer database comes back: its record is there again, so the next start gives the files back.
+    getDb().insert(schema.media).values(saved).run()
+    await media.sweepOrphanFiles()
+    expect(files().filter((f) => f.startsWith(m.id)).sort()).toEqual(names.sort())
+    expect(fs.readdirSync(aside()).filter((f) => f.startsWith(m.id))).toEqual([])
+  })
+
+  it('are never removed, however long they wait, and still come back', async () => {
+    const m = await media.uploadMedia(owner, await jpeg(), 'long-wait.jpg')
+    const names = files().filter((f) => f.startsWith(m.id))
+    for (const f of names) old(path.join(MEDIA_DIR, f))
+    const saved = getDb().select().from(schema.media).where(eq(schema.media.id, m.id)).all()
+    getDb().delete(schema.history).run()
+    getDb().delete(schema.media).where(eq(schema.media.id, m.id)).run()
+    await media.sweepOrphanFiles()
+    // A year later, on the older database all the while.
+    for (const f of names) old(path.join(aside(), f), 24 * 365)
+    await media.sweepOrphanFiles(Date.now() + 2 * 365 * 24 * 3600_000)
+    expect(fs.readdirSync(aside()).filter((f) => f.startsWith(m.id)).sort()).toEqual(names.sort())
+    getDb().insert(schema.media).values(saved).run()
+    await media.sweepOrphanFiles()
+    expect(files().filter((f) => f.startsWith(m.id)).sort()).toEqual(names.sort())
+  })
+})
+
 describe('history', () => {
   it('stores only what changed, so a new title does not copy the text', () => {
     const p = person()

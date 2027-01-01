@@ -154,11 +154,11 @@ await own('picture, living shown again', ALL)
 
 // One person's branch: up, down, both, and another person. A drawing of the former choice never stands for the new one.
 await segment(page, 'What to include', "A person's branch")
+// A family this small has no search box in the list (eight people or fewer): the name is pressed.
 async function pick(who) {
   await dialog(page).getByRole('combobox', { name: 'Whose branch', exact: true }).click()
-  await page.getByPlaceholder('Search by name…').fill(who)
+  await page.getByRole('listbox').getByRole('option').filter({ hasText: who }).first().click()
   await sleep(150)
-  await page.keyboard.press('Enter')
 }
 const stale = () => page.evaluate(() => document.querySelector('[data-print=preview]').dataset.preview !== 'ready' && !!document.querySelector('[data-print=drawing]'))
 await pick('Савелий')

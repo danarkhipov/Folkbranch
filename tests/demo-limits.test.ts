@@ -1,7 +1,7 @@
 // What keeps one demo copy from using more than its share of the disk and the total: the people cap on undo, the size of
 // the database, the router's door for usage and the switch that turns the assistant off for the day.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { DEMO_FAMILY } from '../lib/demo-family'
+import { DEMO_FAMILY } from '../lib/demo-data/demo-family'
 
 let hdrs = new Headers()
 vi.mock('next/headers', () => ({ headers: async () => hdrs }))
@@ -24,7 +24,7 @@ afterAll(() => { delete process.env.FOLKBRANCH_DEMO; delete process.env.DEMO_PEO
 
 describe('disk and totals', () => {
   it('refuses a database copy on demand', async () => {
-    hdrs = new Headers({ host: HOST, origin: `http://${HOST}`, cookie })
+    hdrs = new Headers({ 'accept-language': 'en', host: HOST, origin: `http://${HOST}`, cookie })
     const { POST } = await import('../app/api/v1/[...path]/route')
     const res = await POST(new Request(`http://${HOST}/api/v1/backups/now`, { method: 'POST', headers: hdrs }), { params: Promise.resolve({ path: ['backups', 'now'] }) })
     expect(res.status).toBe(403)
@@ -89,7 +89,7 @@ describe('a full database', () => {
     expect(assistantRefusal(owner)).toContain('used up its share')
     await usage.POST(new Request(`http://${HOST}/api/demo/usage`, { method: 'POST', headers: { 'x-demo-secret': SECRET }, body: JSON.stringify({ aiOffDay: '2020-01-01' }) }))
     // A write that does not fit answers with a sentence, not a server error.
-    hdrs = new Headers({ host: HOST, origin: `http://${HOST}`, cookie, 'content-type': 'application/json' })
+    hdrs = new Headers({ 'accept-language': 'en', host: HOST, origin: `http://${HOST}`, cookie, 'content-type': 'application/json' })
     const { POST } = await import('../app/api/v1/[...path]/route')
     // Small writes still fit in the pages that are there; keep writing until one needs a page the copy may not have.
     const { schema } = await import('../lib/db')

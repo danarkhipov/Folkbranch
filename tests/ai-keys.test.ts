@@ -55,7 +55,7 @@ describe('the list of AI keys', () => {
     await addKey(owner, { service: 'openrouter', key: KEY })
     await chooseModel(owner, { provider: 'openrouter' })
     expect(currentProvider()).toMatchObject({ id: 'openrouter', key: KEY })
-    expect(getSetting('assistantEnabled')).toBe('1')
+    expect(getSetting('assistantEnabled')).not.toBe('1')
     await saveTranscription(owner, { provider: 'openrouter', sameKey: true })
     expect(transcriptionStatus(owner).current).toMatchObject({ provider: 'openrouter', keyEnding: '7777' })
     expect(listServices(owner).keys.find((k) => k.service === 'openrouter')?.usedBy).toEqual({ assistant: true, speech: true })

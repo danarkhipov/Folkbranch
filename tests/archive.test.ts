@@ -60,10 +60,19 @@ beforeAll(() => {
   writeFileSync(path.join(MEDIA_DIR, 'abc123.x.part'), 'unfinished')
   getDb().$client.prepare("insert into user (id, name, email, email_verified, role, created_at, updated_at) values ('u-owner', 'Ольга', 'o@example.org', 0, 'owner', 0, 0)").run()
   getDb().$client.prepare("insert into session (id, token, expires_at, user_id, created_at, updated_at) values ('s1', 'SECRET-SESSION-TOKEN', 9999999999999, 'u-owner', 0, 0)").run()
+  getDb().$client.prepare("insert into account (id, account_id, provider_id, user_id, access_token, refresh_token, id_token, access_token_expires_at, created_at, updated_at) values ('a1', 'outside-7', 'google', 'u-owner', 'SECRET-ACCESS', 'SECRET-REFRESH', 'SECRET-ID', 9999999999999, 0, 0)").run()
 })
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 
 describe('making a copy', () => {
+  it('leaves out what a sign-in service handed over, and keeps the way in itself', async () => {
+    const zip = readFileSync(await saved('accounts.zip')).toString('latin1')
+    expect(zip).toContain('outside-7')
+    expect(zip).not.toMatch(/SECRET-(ACCESS|REFRESH|ID|SESSION)/)
+    // The running server goes on using them.
+    expect(getDb().$client.prepare('select access_token as t from account').get()).toEqual({ t: 'SECRET-ACCESS' })
+  })
+
   it('is for the owner only', async () => {
     await expect(archiveStream(editor)).rejects.toThrow()
   })
@@ -140,7 +149,7 @@ describe('restoring', () => {
     const db = await databaseFrom((old) => {
       // drizzle/0021_ties.sql and anything after it, as if never applied.
       old.prepare('delete from __drizzle_migrations where created_at >= ?').run(1796501428306)
-      old.exec("drop table ties; drop table data_migrations; drop table sync_receipts; drop table page_ydocs; drop table page_yupdates; alter table marker_kinds drop column scope; insert into marker_kinds (id, label) values ('custom:old', 'Пасечник')")
+      old.exec("drop table assistant_chats; drop table ties; drop table data_migrations; drop table sync_receipts; drop table page_ydocs; drop table page_yupdates; alter table marker_kinds drop column scope; insert into marker_kinds (id, label) values ('custom:old', 'Пасечник')")
     })
     await stageRestore(await forged('before-ties.zip', { 'family.db': db }))
     const copy = new Database(pendingDb())

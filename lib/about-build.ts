@@ -7,9 +7,12 @@ export interface AboutInfo {
   version: string
   /** The project's website, where the changelog, the guides and the privacy page are. */
   homepage: string
+  /** The repository this copy's code is in: the licence (AGPL, section 13) lets whoever uses it over a network have it. */
+  source: string
 }
 
-export const aboutFrom = (pkg: { version: string; homepage?: string }): AboutInfo => ({ version: pkg.version, homepage: pkg.homepage ?? '' })
+export const aboutFrom = (pkg: { version: string; homepage?: string; repository?: { url?: string } }): AboutInfo =>
+  ({ version: pkg.version, homepage: pkg.homepage ?? '', source: (pkg.repository?.url ?? '').replace(/^git\+/, '').replace(/\.git$/, '') })
 
 /** Reads package.json in the app's folder. */
 export const buildAbout = (root: string): AboutInfo => aboutFrom(JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')))

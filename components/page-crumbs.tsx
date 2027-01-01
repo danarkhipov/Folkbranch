@@ -6,7 +6,7 @@ import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { MenuRow } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { ancestors } from '@/lib/page-tree'
 import { cn } from '@/lib/utils'
 import type { PageMeta } from '@/lib/types'
@@ -19,7 +19,7 @@ const FOLD = 40
 const SLASH = 14
 
 export function PageCrumbs({ pages, page, onOpen }: { pages: PageMeta[]; page: PageMeta; onOpen: (id: string) => void }) {
-  const { t } = useApp()
+  const t = useT()
   const path = [...ancestors(pages, page.id), page]
   const nav = useRef<HTMLElement>(null)
   const probe = useRef<HTMLOListElement>(null)

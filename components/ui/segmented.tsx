@@ -2,6 +2,7 @@
 import { useRef, type ReactNode } from 'react'
 import { RadioGroup } from 'radix-ui'
 import { cn } from '@/lib/utils'
+import { RowText } from './card-row'
 import { StripBox, useStrip } from './strip'
 
 /** The one look of "pick one of a few" in a pill track: the track, and a segment that is on (white, raised) or off. Tabs uses the same. */
@@ -15,7 +16,7 @@ export interface SegmentedOption<T extends string> { value: T; label: ReactNode;
  * and pick (a radio group: one tab stop). `iconOnly` shows the icon alone (give the options a `title`, it is their name too).
  * Someone who may not change it (`disabled`) sees the chosen words, not a row of dead buttons.
  */
-export function Segmented<T extends string>({ value, onChange, options, label, iconOnly, disabled, wrap, scroll, fill, dense, className, id }: {
+export function Segmented<T extends string>({ value, onChange, options, label, iconOnly, disabled, fill, dense, className, id }: {
   value: T
   onChange: (value: T) => void
   options: SegmentedOption<T>[]
@@ -23,14 +24,11 @@ export function Segmented<T extends string>({ value, onChange, options, label, i
   label: string
   iconOnly?: boolean
   disabled?: boolean
-  /** Words longer than the row may break onto a second line inside their segment. (Segments that do not fit always drop to a second row.) */
-  wrap?: boolean
-  /** One line that scrolls instead of a second row (components/ui/strip.tsx): for more than four choices, or a head with no room below. */
-  scroll?: boolean
   /** The segments share the whole width. */
   fill?: boolean
   /** Small words and little padding, for a narrow column of settings. */
   dense?: boolean
+  /** Position the strip in its parent. The track itself always scrolls in one row. */
   className?: string
   id?: string
 }) {
@@ -38,16 +36,16 @@ export function Segmented<T extends string>({ value, onChange, options, label, i
   useStrip(row, value)
   if (disabled) return <span>{options.find((o) => o.value === value)?.label}</span>
   const group = (
-    <RadioGroup.Root ref={row} data-kit="segmented" id={id} tabIndex={id ? -1 : undefined} aria-label={label} value={value} onValueChange={(v) => onChange(v as T)} orientation="horizontal" className={cn(SEGMENT_TRACK, scroll ? 'strip' : 'flex-wrap', fill && 'flex w-full', className)}>
+    <RadioGroup.Root ref={row} data-kit="segmented" id={id} tabIndex={id ? -1 : undefined} aria-label={label} value={value} onValueChange={(v) => onChange(v as T)} orientation="horizontal" className={cn(SEGMENT_TRACK, 'strip', fill && 'w-full')}>
       {options.map((o) => (
         <RadioGroup.Item key={o.value} value={o.value} disabled={o.disabled} title={o.title}
           // Named by its own words: the app's hints (ui/hints.tsx) would otherwise make a title its name on hover.
-          aria-label={iconOnly ? o.title : o.title && typeof o.label === 'string' ? o.label : undefined} className={cn(SEGMENT, fill && 'flex-auto', wrap && 'h-auto min-h-(--h-xs) max-w-full min-w-0 flex-initial whitespace-normal pt-[4.75px] pb-[3.25px] text-left pointer-coarse:min-h-11', iconOnly && 'pt-0 px-2 pointer-coarse:min-w-11', dense && 'gap-1 px-1.5 text-xs', dense && iconOnly && 'pointer-coarse:min-w-10')}>
+          aria-label={iconOnly ? o.title : o.title && typeof o.label === 'string' ? o.label : undefined} className={cn(SEGMENT, 'max-w-full px-2', iconOnly && 'pt-0 pointer-coarse:min-w-11', dense && 'gap-1 px-1.5 text-xs', dense && iconOnly && 'pointer-coarse:min-w-10')}>
           {o.icon}
-          {!iconOnly && o.label}
+          {!iconOnly && (typeof o.label === 'string' ? <RowText className="truncate">{o.label}</RowText> : o.label)}
         </RadioGroup.Item>
       ))}
     </RadioGroup.Root>
   )
-  return scroll ? <StripBox row={row}>{group}</StripBox> : group
+  return <StripBox row={row} className={cn(fill && 'w-full', className)}>{group}</StripBox>
 }

@@ -7,6 +7,8 @@
 // Nothing here reads the machine's time zone or locale: a date is three numbers, and the month names come from `Intl`
 // with `timeZone: 'UTC'`.
 import { LANGUAGES, type Lang } from './languages'
+import { realDay } from './date-valid'
+import { writtenDate } from './date-words'
 import { datesIn } from './search/dates'
 
 /** What a person (or the archive) chooses. `auto` follows the language. */
@@ -35,16 +37,13 @@ export const SAMPLE = '1970-08-23'
 
 /** What a range's dash is written with. */
 export const DASH = ' – '
-/** The same where a pair must break only after the dash (a chart card): no break before it. */
-export const DASH_NB = '\u00a0– '
 
 // ── Reading what is stored ────────────────────────────────────────────────────────────────────────────
 
 export interface DateParts { q: '' | '~' | '<' | '>'; y: number; m?: number; d?: number }
 
 const MIN_YEAR = 100
-const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()
-const valid = (y: number, m?: number, d?: number) => y >= MIN_YEAR && y <= 9999 && (m === undefined || (m >= 1 && m <= 12 && (d === undefined || (d >= 1 && d <= daysIn(y, m)))))
+const valid = (y: number, m?: number, d?: number) => y >= MIN_YEAR && y <= 9999 && (m === undefined || (d === undefined ? m >= 1 && m <= 12 : realDay(y, m, d)))
 
 /** One date as stored, with its qualifier; null for anything that is not one (a day no calendar has, free text). */
 export function parseStored(text: string): DateParts | null {
@@ -93,7 +92,8 @@ function words(p: DateParts, lang: Lang, month: 'long' | 'short', withYear = tru
   at.setUTCFullYear(p.y)
   const parts = intl(lang, month, p.d !== undefined, withYear).formatToParts(at)
   const last = withYear ? parts.map((x) => x.type).lastIndexOf('year') : parts.length - 1
-  return parts.slice(0, last + 1).map((x) => x.value).join('')
+  // French writes the first of a month as an ordinal ("1er mai"), which `Intl` leaves out.
+  return parts.slice(0, last + 1).map((x) => (lang === 'fr' && x.type === 'day' && p.d === 1 ? '1er' : x.value)).join('')
 }
 
 function showParts(p: DateParts, style: DateStyle): string {
@@ -200,6 +200,8 @@ export function parseTyped(text: string, style: DateStyle): TypedDate {
   // A date in words ("8 Aug 1970", "8 августа 1970"), when it is the whole text.
   const words = datesIn(body)
   if (words.length === 1 && words[0].start === 0 && words[0].end === body.length && words[0].month) return finish(q, words[0].year, words[0].month, words[0].day, s)
+  const written = writtenDate(body)
+  if (written) return finish(q, written.y, written.m, written.d, s)
   return { ok: false, reason: 'invalid' }
 }
 const finish = (q: string, y: number, m: number, d: number | undefined, _s: string): TypedDate => (valid(y, m, d) ? { ok: true, iso: `${q}${iso(y, m, d)}`, changed: true } : { ok: false, reason: 'invalid' })

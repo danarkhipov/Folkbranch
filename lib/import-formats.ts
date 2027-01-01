@@ -20,6 +20,13 @@ export const COLUMN_FIELDS: [ColumnField, string][] = [
 /** A table may give a move as a place and a year, or as a period in one year column: all three pairs are offered. */
 const RESIDENCE_FIELDS: [ColumnField, ColumnField][] = [['residencePlace', 'residenceDate'], ['residencePlace2', 'residenceDate2'], ['residencePlace3', 'residenceDate3']]
 
+/**
+ * The largest family file read, in characters: about 100 000 people of GEDCOM. Reading one takes many times its size
+ * in memory, so a larger file is refused with these words instead of stopping the server.
+ */
+export const MAX_TREE_MB = 30
+export const MAX_TREE_CHARS = MAX_TREE_MB * 1024 * 1024
+
 /** Gramps XML, whatever the file was called: its root is <database> in Gramps' namespace. */
 export function isGrampsXml(text: string): boolean {
   // Read step by step, not by one regular expression with nested repeats, which a crafted file of comments could make

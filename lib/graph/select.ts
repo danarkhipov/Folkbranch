@@ -1,8 +1,8 @@
 // Who belongs to a part of the family. Pure, so the page and the server choose people the same way.
 import type { Family } from '../kinship'
-import type { Graph } from '../types'
+import type { CHART_SCOPES, Graph } from '../types'
 
-export type Scope = 'all' | 'ancestors' | 'descendants' | 'near'
+export type Scope = typeof CHART_SCOPES[number]
 
 /** Parents, spouses, children, siblings and grandparents: the people closest to someone. */
 export function nearFamily(family: Family, id: string) {
@@ -64,9 +64,7 @@ export const descendantsOf = (family: Family, id: string) => walk(id, (x) => fam
 /** Everyone a scope shows around a person, partners included, or they would stand there without the other parent. */
 export function peopleInScope(family: Family, scope: Exclude<Scope, 'all'>, id: string) {
   if (scope === 'near') return new Set([id, ...nearFamily(family, id)])
-  if (scope === 'ancestors') return new Set([id, ...ancestorsOf(family, id)])
-  const down = [id, ...descendantsOf(family, id)]
-  return new Set([...down, ...down.flatMap((x) => family.spouses.get(x) ?? [])])
+  return branchOf(family, scope === 'ancestors' ? 'up' : scope === 'hourglass' ? 'both' : 'down', id).keep
 }
 
 /**

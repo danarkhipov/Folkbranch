@@ -2,7 +2,7 @@
 
 [На русском](SIGN_IN.ru.md)
 
-The first time, a relative always comes in with an invitation link. After that they can link a way that suits them under **Settings → My account** and sign in with it, with no new link. Nobody gets in who was not invited: every way below signs in only an account that already exists and was linked to it by its owner.
+The first time, a relative always comes in with an invitation link. After that they can link a way that suits them under **Settings → My account** and sign in with it, with no new link. Nobody gets in who was not invited: every way below signs in only an account that already exists and was linked to it by its owner. Two more doors are for whoever runs the server: `RECOVERY_TOKEN` in its settings, and `./folkbranch login-link`.
 
 The owner switches each way on under **Settings → Ways to sign in**. The screen shows the steps, the return address to copy, and checks what it can before saving: Telegram is asked about the bot, the mail server is asked to accept the password. Keys typed there are kept in the database encrypted with the server's secret. A variable in the server's environment wins over the screen, for those who prefer to set things up there.
 
@@ -15,6 +15,8 @@ Yandex ID, VK ID, Telegram and Google need the archive at an address with https.
 | Telegram | Anyone with Telegram on the phone | A bot from @BotFather | `TELEGRAM_BOT_TOKEN`, optionally `TELEGRAM_BOT_NAME` |
 | Google | Gmail and Android | A client in Google Cloud Console | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | A code by mail | Everyone | A mailbox and its app password | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
+
+With Telegram sign-in on, the sign-in page loads Telegram's script, so Telegram sees the address of anyone who opens that page, before they sign in.
 
 There is no sign-in by SMS: every message costs money, and Telegram and VK ID are tied to a phone number anyway.
 

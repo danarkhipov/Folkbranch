@@ -1,5 +1,6 @@
 // Relationship geometry in chart units (y down). The SVG paths also go straight to canvas and pdf-lib.
 import type { TieKind, TieLine } from '../genogram-ties'
+import { isPrivate } from '../life'
 import type { Person, Tie, TieDirection } from '../types'
 import type { CardPos, Layout } from './layout'
 import { AVATAR_CY, AVATAR_R, CARD_H, CAPTION_W, CARD_W, cardHeight, PRINT_PITCH } from './metrics'
@@ -175,7 +176,7 @@ function cardObstacles(cards: Layout['cards'], people: ReadonlyMap<string, Perso
     const boxes = row.sort((a, b) => a.x - b.x).map(({ id, x }): Obstacle => {
       const p = people?.get(id)
       // The print caller knows the original record, even when the caption has been anonymised.
-      const height = p && !(print && (p.hidden || p.living || p.keepPrivate)) ? Math.max(CARD_H, cardHeight(p, print)) : CARD_H
+      const height = p && !(print && (p.hidden || isPrivate(p))) ? Math.max(CARD_H, cardHeight(p, print)) : CARD_H
       maxHeight = Math.max(maxHeight, height)
       const end = y + height
       bottom = Math.max(bottom, end)
@@ -204,7 +205,7 @@ function cardObstacles(cards: Layout['cards'], people: ReadonlyMap<string, Perso
 }
 
 /** Test the sampled line segment, not just its ends (a long step can cross a whole card). */
-function crosses(a: Point, b: Point, box: Box) {
+export function crosses(a: Point, b: Point, box: Box) {
   let lo = 0, hi = 1
   for (const [axis, i] of [['x', 0], ['y', 1]] as const) {
     const start = box[i] - INK_PAD - a[axis], end = box[i + 2] + INK_PAD - a[axis], delta = b[axis] - a[axis]

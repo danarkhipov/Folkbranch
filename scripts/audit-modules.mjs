@@ -25,6 +25,9 @@ const ts = createRequire(import.meta.url)('typescript')
 const args = new Set(process.argv.slice(2))
 
 export const BIG_FILE = 600
+// The limits that may only be met or tightened: a file that crosses LONG_FILE or a function that crosses LONG_FUNCTION is
+// recorded with its size, and only shrinks.
+const LONG_FILE = 400, LONG_FUNCTION = 150
 const FAN_IN = 15
 const DIRS = ['app', 'components', 'lib']
 
@@ -47,23 +50,23 @@ const DOMAINS = [
   ['ui-kit', /^components\/ui\//],
   ['dev', /^(components|app)\/dev\//],
   ['shared', /^lib\/(util\/|utils\.ts|types\.ts|op-error\.ts)/],
-  ['demo', /(^|\/)demo[-.]|^lib\/demo|^app\/api\/demo\//],
+  ['demo', /(^|\/)demo[-.]|^lib\/demo|^lib\/browser-demo\/|^app\/api\/demo\//],
   ['sync', /^lib\/(sync|sync-server)\/|^lib\/(save-queue|autosave|live|use-live)\.|^components\/(save-status|save-trouble|sync-status)\.|^lib\/api\/routes\/sync\.|^app\/api\/events\//],
   ['i18n', /^lib\/(i18n|languages)/],
   ['assistant', /^lib\/(agent|ai)\/|^lib\/(chat-store|mcp)\.|^components\/(assistant-|ai-elements\/|model-prompt|review-panel|suggest-dialog)|^lib\/ops\/(tools|proposals|suggest|guide|agent-guide-text|ai-config|outputs)\.|^app\/api\/(agent|mcp)\/|^components\/settings\/(assistant|ai-overview|custom-provider|data-terms)\./],
   ['smart', /^lib\/(smart|faces|transcribe)\/|^lib\/faces\.|^components\/(face-review|transcribe-button|dictate-button)\.|^components\/settings\/(smart|cloud-faces|cloud-speech)\./],
   ['genogram', /genogram|^lib\/(marker-|tie-)|^lib\/ops\/marker-|^components\/(marker-|tie-|use-marker-list)|^lib\/ops\/ties\.|legend/],
-  ['map-chronicle', /^components\/(map-|chronicle-)|^lib\/(map-|chronicle|land\.)|^lib\/ops\/chronicle|^components\/settings\/map\./],
+  ['map-chronicle', /^components\/(map\/|map-|chronicle-)|^lib\/(map\/|map-|chronicle|land\.)|^lib\/ops\/chronicle|^components\/settings\/map\./],
   ['places', /^lib\/(places|place-guess)\.|^lib\/ops\/(places|place-guesses|gaps)\.|^components\/(places-tab|place-map|point-guesses)\./],
-  ['pages', /^components\/(page-|editor-|mention-menu|text-dialog)|^lib\/(page-|markdown|linkify|textformat|icon-search|icons|lucide)|^components\/(lucide-icon)|^lib\/ops\/(pages|page-root)\.|^lib\/sync-server\//],
-  ['stories', /story|^components\/(tell-screen|person-stories)\.|^lib\/use-recorder|^app\/(tell|api\/tell)\//],
-  ['print-export', /^lib\/(print-|chart-image|chart-svg)|^components\/print-dialog|^lib\/graph\/print-plan/],
+  ['pages', /^components\/(page-|editor\/|editor-|mention-menu|text-dialog)|^lib\/(page-|markdown|linkify|textformat|icon-search|icons|lucide)|^components\/(lucide-icon)|^lib\/ops\/(pages|page-root)\.|^lib\/sync-server\//],
+  ['stories', /\bstory\b|^components\/(tell-screen|person-stories)\.|^lib\/use-recorder|^app\/(tell|api\/tell)\//],
+  ['print-export', /^lib\/(print-|chart-image|chart-svg)|^components\/print(\/|-dialog)|^lib\/graph\/print-plan/],
   ['import-export', /^lib\/(gedcom|gramps|import-|zip-guard)|^lib\/ops\/(gedcom|archive|family-file|auto-backup|disk)|^lib\/db\/restore|^components\/(import-dialog)|^components\/settings\/(archive|restore-form|files|recovery)\.|^app\/api\/(archive|family-file)\//],
-  ['chart', /^components\/(graph-|chart-|fan-chart|family-overview|genogram-chart|scope-note)|^lib\/graph\/|^lib\/(chart-|selection|overview-stats|stats)\.|^lib\/ops\/(views|registry-chart)\./],
+  ['chart', /^components\/(graph-|chart-|fan-chart|family-overview|genogram-chart|scope-note)|^lib\/graph\/|^lib\/(chart-|selection|overview-stats)|^lib\/ops\/(views|registry-chart)\./],
   ['relations', /^lib\/kinship|^lib\/ops\/kinship-case|^components\/settings\/kinship-case|^components\/(merge-dialog|link-panel)\.|^lib\/ops\/merge-people/],
-  ['people', /^components\/(person-|quick-add|card-host|check-lists)|^lib\/(names|name-match|avatar|fact-kinds|claims|card-tab|person-sheet|family-dates|date-|dates-)|^lib\/search\/|^lib\/ops\/(people|people-search|contacts|search|date-range|dates-input|media|history-text)\.|^components\/photo-dialog|^components\/settings\/date-format/],
+  ['people', /^components\/(person-|quick-add|card-host|check-lists)|^lib\/(photos\/|names|name-match|avatar|fact-kinds|claims|card-tab|person-sheet|family-dates|date-|dates-)|^lib\/search\/|^lib\/ops\/(people|people-search|contacts|search|date-range|dates-input|media|history-text)\.|^components\/photo-dialog|^components\/settings\/date-format/],
   ['access', /^lib\/(auth|api-auth|sign-in|sign-out|telegram-login|owner-email|setup-code|same-origin|sealed|server-secret|secret-file|dev-login)|^lib\/ops\/(share|tokens|privacy|setup-status)\.|^components\/(auth-screens|sign-in-buttons|collaborators)\.|^components\/settings\/(access|account|roles|share-links|sign-in-methods|tokens|story-requests)\.|^app\/(login|invite|setup|share|dev-login|api\/auth|api\/share)\//],
-  ['settings', /^components\/settings\/|^lib\/ops\/(settings|app-config)\.|^lib\/(update-check|self-update|site-version|about-)/],
+  ['settings', /^components\/settings\/|^lib\/ops\/(settings|app-config)\.|^lib\/(update-check|self-update|site-version|about-|stats)/],
   ['ops-core', /^lib\/ops\/|^lib\/list-writes\./],
   ['server', /^lib\/(db|api)\/|^lib\/(storage)\.|^app\/api\//],
   ['shell', /./],
@@ -190,6 +193,21 @@ const clientServer = []
 for (const [f, from] of clientReach) if (isServerLib(f)) clientServer.push({ file: f, reachedFrom: from })
 const libReact = files.filter((f) => f.startsWith('lib/') && info.get(f).imports.some((i) => !i.type && (i.spec === 'react' || i.spec === 'react-dom' || i.spec.startsWith('@tanstack/react'))))
 
+// ---- long functions ----
+const longFunctions = {}
+for (const f of files) {
+  const sf = ts.createSourceFile(f, readFileSync(path.join(root, f), 'utf8'), ts.ScriptTarget.Latest, true)
+  const measure = (n) => {
+    if (ts.isFunctionLike(n) && n.body) {
+      const size = sf.getLineAndCharacterOfPosition(n.end).line - sf.getLineAndCharacterOfPosition(n.getStart()).line + 1
+      const name = n.name?.getText() ?? n.parent?.name?.getText() ?? 'anonymous'
+      if (size > LONG_FUNCTION) longFunctions[`${f}#${name}`] = Math.max(size, longFunctions[`${f}#${name}`] ?? 0)
+    }
+    ts.forEachChild(n, measure)
+  }
+  measure(sf)
+}
+
 // ---- duplication (jscpd) ----
 let dup = { percentage: null, duplicatedLines: null, lines: null, clones: null, top: [] }
 const jscpd = path.join(root, 'node_modules/.bin/jscpd')
@@ -224,9 +242,21 @@ const domains = {}
 for (const [name] of DOMAINS) domains[name] = { files: 0, lines: 0, dependsOn: {} }
 for (const x of info.values()) { domains[x.domain].files++; domains[x.domain].lines += x.lines }
 let crossDomainImports = 0
+// Imports from one area into another, area by area. The foundations everyone builds on are not an area of the app.
+const FOUNDATION = (f) => ['ui-kit', 'shared', 'i18n'].includes(info.get(f).domain) || /^lib\/(client\.tsx|query-keys\.ts|util\/|utils\.ts|types\.ts|op-error\.ts)/.test(f)
+const areaImports = {}
 for (const f of files) for (const to of runtimeEdges.get(f)) {
   const a = info.get(f).domain, b = info.get(to).domain
-  if (a !== b) { crossDomainImports++; domains[a].dependsOn[b] = (domains[a].dependsOn[b] ?? 0) + 1 }
+  if (a !== b) { crossDomainImports++; domains[a].dependsOn[b] = (domains[a].dependsOn[b] ?? 0) + 1; if (!FOUNDATION(to)) areaImports[`${a} -> ${b}`] = (areaImports[`${a} -> ${b}`] ?? 0) + 1 }
+}
+
+/** Files standing loose in components/ and lib/ rather than in an area's folder. */
+const loose = { components: files.filter((f) => /^components\/[^/]+$/.test(f)).length, lib: files.filter((f) => /^lib\/[^/]+$/.test(f)).length }
+const sizes = {
+  longFiles: Object.fromEntries(byLines.filter((x) => x.lines > LONG_FILE).map((x) => [x.file, x.lines]).sort()),
+  longFunctions: Object.fromEntries(Object.entries(longFunctions).sort()),
+  looseFiles: loose,
+  areaImports: Object.fromEntries(Object.entries(areaImports).sort()),
 }
 
 const totals = {
@@ -246,6 +276,7 @@ const totals = {
 }
 const report = {
   totals,
+  sizes,
   cycles,
   largest: byLines.slice(0, 25).map((x) => ({ file: x.file, lines: x.lines, exports: x.exports, imports: importCount(x.file), importedBy: fanIn.get(x.file).size })),
   godFiles,
@@ -260,7 +291,7 @@ const report = {
 if (args.has('--json')) { console.log(JSON.stringify(report, null, 1)); process.exit(0) }
 if (args.has('--baseline')) {
   const keep = ['duplicatedPercent', 'importCycles', 'filesOver600', 'layeringViolations', 'clientReachesServer']
-  writeFileSync(path.join(root, 'docs/modularity-baseline.json'), JSON.stringify({ note: 'Ratchet of tests/modularity.test.ts: these may only go down. Lower them with node scripts/audit-modules.mjs --baseline after a change that improves them.', totals: Object.fromEntries(keep.map((k) => [k, totals[k]])) }, null, 1) + '\n')
+  writeFileSync(path.join(root, 'docs/modularity-baseline.json'), JSON.stringify({ note: 'Ratchet of tests/modularity.test.ts: these may only go down. Lower them with node scripts/audit-modules.mjs --baseline after a change that improves them.', totals: Object.fromEntries(keep.map((k) => [k, totals[k]])), sizes }, null, 1) + '\n')
 }
 
 const pad = (s, n) => String(s).padEnd(n)

@@ -1,5 +1,6 @@
+import type { DemoLang } from './words'
 export type DemoCommand =
-  | { type: 'open'; seed?: 'en' | 'ru' | 'es' | 'ca'; temporary?: boolean }
+  | { type: 'open'; seed?: DemoLang; temporary?: boolean }
   | { type: 'graph' }
   | { type: 'media.read'; filename: string }
   | { type: 'media.readMany'; filenames: string[] }
@@ -13,4 +14,4 @@ export type DemoCommand =
   | { type: 'undo'; historyId: string }
 
 export type DemoRequest = DemoCommand & { id: number }
-export type DemoResponse = { id: number; result?: unknown; error?: string; status?: number }
+export type DemoResponse = { id: number; result?: unknown; error?: string; status?: number; words?: unknown }

@@ -20,6 +20,24 @@ const card = () => people.createPerson(owner, { givenName: `Сync${++n}`, surnam
 const update = (personId: string, patch: Record<string, unknown>, seen?: Record<string, unknown>, id = mid()) => ({ id, entity: 'person', op: 'update', key: `person:${personId}`, payload: { id: personId, patch, ...(seen ? { seen } : {}) } })
 
 describe('a batch of changes from a page', () => {
+  it('protects a newer union end date and blocks a dependent edit, while saving an unrelated contact field', async () => {
+    const a = card(), b = card()
+    people.linkPeople(owner, 'spouse', a.id, b.id, undefined, { endKind: 'divorced', endDate: '1999' })
+    const u = people.getGraph(owner).unions.find(x => x.aId === a.id || x.bId === a.id)!
+    const edit = { id: mid(), entity: 'relation', op: 'update', key: 'union:' + u.id, payload: { id: u.id, type: 'union', endKind: '', endDate: '', seen: { endKind: 'divorced', endDate: '1998' } } }
+    const contact = { id: mid(), entity: 'contact', op: 'update', key: 'contact:' + a.id, payload: { id: a.id, patch: { phone: 'offline-contact-555-0109' }, seen: { phone: '' } } }
+    const { results } = await push(anna, { clientId: 'c', mutations: [edit, { ...edit, id: mid() }, contact] })
+    expect(results.map(r => r.status)).toEqual(['conflict', 'blocked', 'applied'])
+    expect(people.getGraph(owner).unions.find(x => x.id === u.id)?.endDate).toBe('1999')
+    expect(JSON.stringify(results)).not.toContain('offline-contact-555-0109')
+    const { getContacts } = await import('../lib/ops/contacts')
+    expect(getContacts(owner, a.id).phone).toBe('offline-contact-555-0109')
+    const stale = { ...contact, id: mid(), payload: { ...contact.payload, patch: { phone: '222' } } }
+    expect((await push(reader, { clientId: 'c', mutations: [stale] })).results[0].httpStatus).toBe(403)
+    expect((await push(owner, { clientId: 'c', mutations: [stale] })).results[0].status).toBe('conflict')
+    expect(getContacts(owner, a.id).phone).toBe('offline-contact-555-0109')
+  })
+
   it('applies each through the usual operation, with its history entry', async () => {
     const p = card()
     const before = listHistory(owner).length
@@ -125,6 +143,29 @@ describe('a batch of changes from a page', () => {
     await expect(push({ ...anna, tokenId: 't' }, { clientId: 't', mutations: [] })).rejects.toThrow(/forbidden/)
     await expect(push({ ...anna, guest: { viewId: null, only: null } }, { clientId: 'g', mutations: [] })).rejects.toThrow(/forbidden/)
     expect(row(p.id).otherNames).toBe('')
+  })
+
+  it('a reader is told the same whether a record is there or not, and whatever it holds', async () => {
+    const p = card(), q = card()
+    const tie = getDb().insert(schema.ties).values({ id: `tie-${n}`, aId: p.id, bId: q.id, kind: 'conflict', createdAt: 1, updatedAt: 1 }).returning().get()
+    const page = getDb().insert(schema.pages).values({ id: `page-${n}`, personId: p.id, title: 'T', content: '[]', position: 1, updatedAt: 5 }).returning().get()
+    const send = async (name: string, payload: Record<string, unknown>) => {
+      const [entity, op] = name.split('.')
+      const m = { id: mid(), entity, op, key: `${entity}:${payload.id}`, payload }
+      const { id: _, ...answer } = (await push(reader, { clientId: 'r', mutations: [m] })).results[0]
+      void _
+      expect(getDb().select().from(schema.syncReceipts).where(eq(schema.syncReceipts.id, m.id)).get()).toBeUndefined()
+      return answer
+    }
+    const guesses: [string, Record<string, unknown>][] = [
+      ['person.delete', { id: 'nobody' }], ['person.delete', { id: p.id }], ['person.delete', { id: p.id, seen: { updatedAt: 0 } }], ['person.delete', { id: p.id, seen: { links: 1 } }], ['person.delete', { id: p.id, seen: { links: 7 } }],
+      ['page.delete', { id: 'nopage' }], ['page.delete', { id: page.id, seen: { updatedAt: 0 } }], ['page.delete', { id: page.id, seen: { ids: [] } }],
+      ['tie.remove', { id: 'notie' }], ['tie.remove', { id: tie.id, seen: { tie: { kind: 'close' } } }], ['tie.remove', { id: tie.id }], ['tie.update', { id: 'notie', note: 'x' }], ['tie.update', { id: tie.id, note: 'x' }],
+      ['person.update', { id: 'nobody', patch: { otherNames: 'x' }, seen: { otherNames: 'y' } }], ['person.update', { id: p.id, patch: { otherNames: 'x' }, seen: { otherNames: 'y' } }], ['person.update', { id: p.id }],
+      ['relation.remove', { type: 'parent', id: 'nolink' }],
+    ]
+    for (const [name, payload] of guesses) expect(await send(name, payload), `${name} ${JSON.stringify(payload)}`).toEqual({ status: 'rejected', httpStatus: 403, error: 'forbidden' })
+    expect(row(p.id)).toBeTruthy()
   })
 
   it('an unknown kind of change is refused, not guessed', async () => {

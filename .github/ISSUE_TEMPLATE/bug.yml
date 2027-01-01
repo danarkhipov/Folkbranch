@@ -10,7 +10,12 @@ body:
     attributes: { label: What you expected }
   - type: input
     id: version
-    attributes: { label: Version, description: From the image tag or `git describe` }
+    attributes: { label: Version, description: 'In the app, open About Folkbranch (the logo, or More on a phone). Or open /api/version at your address.' }
   - type: dropdown
     id: where
-    attributes: { label: Where it runs, options: [This computer with Docker, Server with Docker, Railway, Other] }
+    attributes: { label: Where it runs, options: [A Mac or Linux computer without Docker, A server without Docker (--server), A computer with Docker, A server with Docker, Windows without Docker, 'Railway, Render or Fly.io', Other] }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or `doctor` output
+      description: 'Optional: ./folkbranch doctor, ./folkbranch logs or docker compose logs folkbranch. Take out names, addresses, folders and any link with a code or token in it: this page is public.'

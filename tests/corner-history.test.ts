@@ -1,5 +1,5 @@
 // History and review corners: what an undo, a rollback, a merge or a queued draft can leave behind.
-// A failing case here is a found bug: it is kept as `it.fails`, with the reason in a comment.
+// Each case was written while the code did the wrong thing; it now guards the fix.
 import { eq } from 'drizzle-orm'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,11 @@ import * as pages from '../lib/ops/pages'
 import * as people from '../lib/ops/people'
 import * as proposals from '../lib/ops/proposals'
 import { listHistory } from '../lib/ops/settings'
+import { createShare } from '../lib/ops/share'
+import { createRequest } from '../lib/ops/story-requests'
 import * as tokens from '../lib/ops/tokens'
+import { undoOperation } from '../lib/ops/undo-operation'
+import { createView, listViews } from '../lib/ops/views'
 
 const owner: Actor = { userId: 'o', name: 'Owner', role: 'owner', personId: null }
 const editor: Actor = { userId: 'e', name: 'Editor', role: 'editor', personId: null }
@@ -79,34 +83,116 @@ describe('undo across later work', () => {
 })
 
 describe('merging two cards and taking it back', () => {
-  it.fails('BROKEN: undo of a merge leaves an account pointing at the kept card', async () => {
-    // moveOutsideHistory writes user/invite/view/proposal rows outside the history, and its comment says
-    // they "stay valid after an undo". They stay moved: after undo the dropped card is back, but the
-    // relative's account now names the other person, so their session shows someone else's card.
-    const keep = people.createPerson(owner, { givenName: 'Оставшийся', surname: 'Слиянов' })
-    const drop = people.createPerson(owner, { givenName: 'Ушедший', surname: 'Слиянов' })
-    getDb().insert(schema.user).values({ id: 'u-dupe', name: 'Дубль', email: 'dupe@corner.test', role: 'reader', personId: drop.id, createdAt: new Date(), updatedAt: new Date() }).run()
-    const { historyId } = mergePeople(owner, { keepId: keep.id, dropId: drop.id, choose: {}, seen: { keep: row(keep.id).updatedAt, drop: row(drop.id).updatedAt } })
-    undo(owner, historyId!, 'undo')
-    const account = getDb().select().from(schema.user).where(eq(schema.user.id, 'u-dupe')).get()!
-    expect(account.personId).toBe(drop.id)
+  const pair = (surname: string) => {
+    const keep = people.createPerson(owner, { givenName: 'Оставшийся', surname }), drop = people.createPerson(owner, { givenName: 'Ушедший', surname })
+    return { keep, drop, merge: () => mergePeople(owner, { keepId: keep.id, dropId: drop.id, choose: {}, seen: { keep: row(keep.id).updatedAt, drop: row(drop.id).updatedAt } }).historyId! }
+  }
+  const account = (id: string, personId: string | null) => getDb().insert(schema.user).values({ id, name: id, email: `${id}@corner.test`, role: 'reader', personId, createdAt: new Date(), updatedAt: new Date() }).run()
+  const cardOf = (id: string) => getDb().select().from(schema.user).where(eq(schema.user.id, id)).get()!.personId
+  const draftOps = (id: string) => (JSON.parse(getDb().select().from(schema.proposals).where(eq(schema.proposals.id, id)).get()!.ops) as { args: { id: string; patch: Record<string, string> } }[]).map((o) => [o.args.id, Object.values(o.args.patch)[0]])
+
+  it('undo of a merge gives an account its own card back, and redo moves it again', async () => {
+    // It used to stay on the kept card: the relative's session then showed someone else's card as their own.
+    const { keep, drop, merge } = pair('Слиянов')
+    account('u-dupe', drop.id)
+    account('u-kept', keep.id)
+    getDb().insert(schema.invites).values({ id: 'i-dupe', tokenHash: 'h-dupe', name: 'Дубль', role: 'reader', personId: drop.id, createdBy: 'o', createdAt: new Date(), expiresAt: new Date(Date.now() + 1e6) }).run()
+    createRequest(owner, { personId: drop.id, tellerName: 'Сосед' })
+    const asked = getDb().select().from(schema.storyRequests).where(eq(schema.storyRequests.personId, drop.id)).get()!.id
+    const view = createView(owner, { name: 'Ветка', scope: 'near', focusId: drop.id, collapsed: [drop.id], pins: { [drop.id]: 40 } }).id
+    const cards = () => {
+      const v = listViews(owner).find((x) => x.id === view)!
+      return [cardOf('u-dupe'), getDb().select().from(schema.invites).where(eq(schema.invites.id, 'i-dupe')).get()!.personId, getDb().select().from(schema.storyRequests).where(eq(schema.storyRequests.id, asked)).get()!.personId, v.focusId, v.collapsed[0], Object.keys(v.pins)[0]]
+    }
+    const historyId = merge()
+    expect(cards()).toEqual(Array(6).fill(keep.id))
+    undo(owner, historyId, 'undo')
+    expect(cards()).toEqual(Array(6).fill(drop.id))
+    expect(cardOf('u-kept')).toBe(keep.id)
+    undo(owner, lastId(), 'redo')
+    expect(cards()).toEqual(Array(6).fill(keep.id))
+    undo(owner, lastId(), 'undo again')
+    expect(cards()).toEqual(Array(6).fill(drop.id))
   })
 
-  it.fails('BROKEN: undo of a merge leaves a waiting draft addressed to the kept card', async () => {
-    // Same hole: pending proposals have their ops rewritten with a plain string replace of the old id.
-    // After undo the old card exists again, but the draft a reader or token wrote about it now edits the
-    // kept person instead, so accepting it puts the correction on the wrong card.
-    const keep = people.createPerson(owner, { givenName: 'Оставшийся2', surname: 'Черновиков' })
-    const drop = people.createPerson(owner, { givenName: 'Ушедший2', surname: 'Черновиков' })
+  it('undo of a merge gives a waiting draft its own card back', async () => {
+    // It used to stay on the kept card, so accepting it put the correction on the wrong person.
+    const { keep, drop, merge } = pair('Черновиков')
     const b = bot(true)
     const queued = await proposals.dispatch(b, 'update_person', { id: drop.id, patch: { birthPlace: 'Омск' } })
     expect(queued.status).toBe('pending_review')
-    const draftId = queued.proposalId!
-    const { historyId } = mergePeople(owner, { keepId: keep.id, dropId: drop.id, choose: {}, seen: { keep: row(keep.id).updatedAt, drop: row(drop.id).updatedAt } })
-    undo(owner, historyId!, 'undo')
-    const draft = getDb().select().from(schema.proposals).where(eq(schema.proposals.id, draftId)).get()!
-    const ops = JSON.parse(draft.ops) as { args: { id: string } }[]
-    expect(ops[0].args.id).toBe(drop.id)
+    const historyId = merge()
+    expect(draftOps(queued.proposalId!)).toEqual([[keep.id, 'Омск']])
+    undo(owner, historyId, 'undo')
+    expect(draftOps(queued.proposalId!)).toEqual([[drop.id, 'Омск']])
+    undo(owner, lastId(), 'redo')
+    expect(draftOps(queued.proposalId!)).toEqual([[keep.id, 'Омск']])
+  })
+
+  it('what somebody chose since the merge stays, and does not stop the undo', async () => {
+    const { keep, drop, merge } = pair('Переменов')
+    const third = people.createPerson(owner, { givenName: 'Третий' })
+    account('u-moved', drop.id)
+    account('u-let-go', drop.id)
+    account('u-closed', drop.id)
+    account('u-same', drop.id)
+    const b = bot(true)
+    const queued = await proposals.dispatch(b, 'update_person', { id: drop.id, patch: { birthPlace: 'Омск' } })
+    const view = createView(owner, { name: 'Ветка', scope: 'near', focusId: drop.id, collapsed: [], pins: { [drop.id]: 40, [third.id]: 1 } }).id
+    const historyId = merge()
+    getDb().update(schema.user).set({ personId: third.id }).where(eq(schema.user.id, 'u-moved')).run()
+    getDb().update(schema.user).set({ personId: null }).where(eq(schema.user.id, 'u-let-go')).run()
+    getDb().delete(schema.user).where(eq(schema.user.id, 'u-closed')).run()
+    // The same draft goes on, about the kept card on purpose; the view gets another person to start from and another card moved.
+    await proposals.dispatch(b, 'update_person', { id: keep.id, patch: { maidenName: 'Тула' } })
+    getDb().update(schema.views).set({ focusId: third.id, pins: JSON.stringify({ [keep.id]: 40, [third.id]: 2 }) }).where(eq(schema.views.id, view)).run()
+    undo(owner, historyId, 'undo')
+    expect(exists(drop.id)).toBe(true)
+    expect([cardOf('u-moved'), cardOf('u-let-go'), cardOf('u-same')]).toEqual([third.id, null, drop.id])
+    expect(getDb().select().from(schema.user).where(eq(schema.user.id, 'u-closed')).get()).toBeUndefined()
+    expect(draftOps(queued.proposalId!)).toEqual([[drop.id, 'Омск'], [keep.id, 'Тула']])
+    const v = listViews(owner).find((x) => x.id === view)!
+    expect([v.focusId, v.pins]).toEqual([third.id, { [drop.id]: 40, [third.id]: 2 }])
+  })
+
+  it('undo of a deletion gives the account, the invitation and the story link their card back, unless somebody chose otherwise since', () => {
+    // They used to let go of the card for good: the card came back, and nobody could give it back to the relative.
+    const p = people.createPerson(owner, { givenName: 'Удалённый' }), other = people.createPerson(owner, { givenName: 'Другая' })
+    account('u-gone', p.id)
+    account('u-chose', p.id)
+    getDb().insert(schema.invites).values({ id: 'i-gone', tokenHash: 'h-gone', name: 'Гость', role: 'reader', personId: p.id, createdBy: 'o', createdAt: new Date(), expiresAt: new Date(Date.now() + 1e6) }).run()
+    createRequest(owner, { personId: p.id })
+    const all = () => [cardOf('u-gone'), getDb().select().from(schema.invites).where(eq(schema.invites.id, 'i-gone')).get()!.personId, getDb().select().from(schema.storyRequests).where(eq(schema.storyRequests.personId, p.id)).get()!.revokedAt === null]
+    people.deletePerson(owner, p.id)
+    expect(all()).toEqual([null, null, false])
+    getDb().update(schema.user).set({ personId: other.id }).where(eq(schema.user.id, 'u-chose')).run()
+    undo(owner, lastId(), 'undo')
+    expect(all()).toEqual([p.id, p.id, true])
+    expect(cardOf('u-chose')).toBe(other.id)
+    undo(owner, lastId(), 'redo')
+    expect(all()).toEqual([null, null, false])
+    expect(cardOf('u-chose')).toBe(other.id)
+  })
+
+  it('a draft decided on since the merge stays as it was decided', async () => {
+    const { drop, keep, merge } = pair('Решённов')
+    const b = bot(true)
+    const queued = await proposals.dispatch(b, 'update_person', { id: drop.id, patch: { birthPlace: 'Омск' } })
+    const historyId = merge()
+    await proposals.rejectProposal(owner, queued.proposalId!)
+    undo(owner, historyId, 'undo')
+    expect(draftOps(queued.proposalId!)).toEqual([[keep.id, 'Омск']])
+  })
+
+  it('an editor may take back a merge under a link for viewing: the link shows its own branch again', () => {
+    const { drop, merge } = pair('Ветвин')
+    const child = people.createPerson(owner, { givenName: 'Дитя', surname: 'Ветвин' })
+    people.linkPeople(owner, 'son', drop.id, child.id)
+    const view = createView(owner, { name: 'Его ветка', scope: 'descendants', focusId: drop.id, collapsed: [] }).id
+    createShare(owner, { name: 'Гость', viewId: view })
+    const historyId = merge()
+    undoOperation(editor, historyId)
+    expect(listViews(owner).find((v) => v.id === view)!.focusId).toBe(drop.id)
   })
 })
 
@@ -202,7 +288,7 @@ describe('rollback and partial undo', () => {  it('rollback counts only the entr
   it('a token cannot roll the whole archive back, even though the operation is reachable', async () => {
     people.createPerson(owner, { givenName: 'Чужое' })
     const b = bot(false)
-    await expect(proposals.dispatch(b, 'rollback_to', { historyId: lastId() })).rejects.toThrow(/owner/)
+    await expect(proposals.dispatch(b, 'rollback_to', { historyId: lastId() })).rejects.toMatchObject({ status: 403 })
   })
 
   it('a partial undo refuses the person somebody changed after, and still takes back the other', () => {

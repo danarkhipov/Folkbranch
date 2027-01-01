@@ -1,8 +1,10 @@
 'use client'
+import { may } from '@/lib/access/policy'
 import { useState } from 'react'
 import { Section } from '@/components/ui/section'
 import { SwitchRow } from '@/components/ui/switch'
 import { useApp } from '@/lib/client'
+import { Notice } from '@/components/ui/notice'
 
 /**
  * My own switch for the AI assistant: whether this person's screen has its button and chat. Kept per person on the
@@ -15,7 +17,7 @@ export function AssistantShownChoice() {
     <Section title={t('AI assistant')}>
       <SwitchRow title={t('AI assistant')} description={t('Show the AI assistant button and chat. Turn off if you do not use it.')} checked={assistantShown}
         onChange={(on) => { setFailed(false); setAssistantShown(on).catch(() => setFailed(true)) }} />
-      {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}</p>}
+      {failed && <Notice>{t('Could not save')}</Notice>}
     </Section>
   )
 }
@@ -23,6 +25,6 @@ export function AssistantShownChoice() {
 /** On the AI screens: a line saying why the button is missing, and where to bring it back. */
 export function AssistantHiddenNote() {
   const { t, assistantShown, me } = useApp()
-  if (assistantShown || me.guest) return null
-  return <p data-assistant-hidden className="rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft">{t('The assistant is hidden. Turn it on in Settings > My account.')} {t('The providers and keys below stay as they are; they do nothing while it is hidden.')}</p>
+  if (assistantShown || !may(me, 'app.use')) return null
+  return <Notice tone="info" boxed data-assistant-hidden>{t('The assistant is hidden. Turn it on in Settings > My account.')} {t('The providers and keys below stay as they are; they do nothing while it is hidden.')}</Notice>
 }

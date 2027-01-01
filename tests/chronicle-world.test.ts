@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { projectChroniclePolygons } from '../lib/chronicle-world'
-import { flatNear, flatOf } from '../components/map-chronicle-morph'
+import { flatNear, flatOf } from '../components/map/map-chronicle-morph'
 import type { Stage } from '../lib/chronicle'
 
 it('keeps a date-line polygon and its hole together instead of spanning the world', () => {

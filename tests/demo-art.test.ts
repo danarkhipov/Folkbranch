@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { groupJpeg, groupScene, lookTraits, portraitJpeg, portraitSvg, type Face, type Look, type SceneKind } from '../lib/demo-art'
+import { groupJpeg, groupScene, lookTraits, portraitJpeg, portraitSvg, type Face, type Look, type SceneKind } from '../lib/demo-data/demo-art'
 
 const SPREAD: Look[] = [
   { key: 'a1', sex: 'M', age: 0, year: 2019 }, { key: 'a2', sex: 'F', age: 4, year: 1968 }, { key: 'a3', sex: 'M', age: 11, year: 1934 },

@@ -1,12 +1,12 @@
 // How the map looks with a big family: where a stack's name goes. Names lay across each other, so this is pinned here.
 import { describe, expect, it } from 'vitest'
-import { fanOffset, FAN_PX, namedFace, Taken, type Box } from '../lib/map-layout'
+import { fanOffset, FAN_PX, namedFace, Taken, type Box } from '../lib/map/map-layout'
 
-/** The half of a face's box, and of its name, in pixels (as components/map-people.ts draws them). */
+/** The half of a face's box, and of its name, in pixels (as components/map/map-people.ts draws them). */
 const R = 15, NAME_H = 9
 
 describe('where a stack of faces keeps its name', () => {
-  /** The box a name takes beside face `i` of a fan, as components/map-people.ts lays it out. */
+  /** The box a name takes beside face `i` of a fan, as components/map/map-people.ts lays it out. */
   const labelBox = (townX: number, y: number, i: number, w = 84): Box => [townX + fanOffset(i) + R, y - NAME_H, townX + fanOffset(i) + R + w, y + NAME_H]
   const stack = (townX: number, y: number, shown: number) => {
     const t = new Taken()

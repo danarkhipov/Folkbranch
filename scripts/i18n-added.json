@@ -3,7 +3,6 @@
   "en": {
     "Turn on Chronicle to add an entry from the map.": "Turn on Chronicle to add an entry from the map.",
     "History on the family map and dated entries.": "History on the family map and dated entries.",
-    "You and editors using an agent token can see entries.": "You and editors using an agent token can see entries.",
     "Historical zones, routes and places on the map.": "Historical zones, routes and places on the map.",
     "Entries and dates beside the map.": "Entries and dates beside the map.",
     "No entries yet. Add one from the map.": "No entries yet. Add one from the map.",
@@ -44,12 +43,12 @@
     "Looking for who lived together": "Looking for who lived together",
     "Show entries and historical shapes on this device.": "Show entries and historical shapes on this device.",
     "Uncertain route segment": "Uncertain route segment",
-    "Reading how the app works": "Reading how the app works"
+    "Reading how the app works": "Reading how the app works",
+    "Send a photo to the AI service": "Send a photo to the AI service"
   },
   "ru": {
     "Turn on Chronicle to add an entry from the map.": "Включите хронику, чтобы добавить запись на карте.",
     "History on the family map and dated entries.": "История семьи на карте и записи с датами.",
-    "You and editors using an agent token can see entries.": "Записи видны вам и редакторам с ключом агента.",
     "Historical zones, routes and places on the map.": "Исторические области, маршруты и места на карте.",
     "Entries and dates beside the map.": "Записи и даты рядом с картой.",
     "No entries yet. Add one from the map.": "Записей пока нет. Добавьте запись на карте.",
@@ -159,14 +158,14 @@
     "Reordering markers": "Меняет порядок значков",
     "Reordering kinds of marker": "Меняет порядок видов значков",
     "Change a chart view": "Изменить вид схемы",
-    "Changing a chart view": "Меняет вид схемы"
+    "Changing a chart view": "Меняет вид схемы",
+    "Send a photo to the AI service": "Отправить фото AI-сервису"
   },
   "es": {
     "Edit a source": "Editar fuente",
     "Editing a source": "Editando una fuente",
     "Turn on Chronicle to add an entry from the map.": "Activa la crónica para añadir una entrada desde el mapa.",
     "History on the family map and dated entries.": "Historia en el mapa familiar y entradas con fecha.",
-    "You and editors using an agent token can see entries.": "Tú y los editores con una clave de agente podéis ver las entradas.",
     "Historical zones, routes and places on the map.": "Zonas, rutas y lugares históricos en el mapa.",
     "Entries and dates beside the map.": "Entradas y fechas junto al mapa.",
     "No entries yet. Add one from the map.": "Aún no hay entradas. Añade una desde el mapa.",
@@ -245,7 +244,7 @@
     "file required": "Elige un archivo",
     "could not download": "No se pudo descargar del enlace",
     "address not allowed": "Esta dirección no se puede abrir desde el servidor",
-    "no AI provider is set up": "No hay ningún servicio de IA conectado",
+    "no AI provider is set up": "No hay ningún servicio de AI conectado",
     "draft is full, wait for review": "El borrador está lleno: espera la revisión",
     "the story changed since this copy was read": "El relato cambió en otra ventana. Recarga la página",
     "the page changed since this copy was read": "La página cambió en otra ventana. Recárgala",
@@ -335,14 +334,14 @@
     "Reordering markers": "Cambiando el orden de las marcas",
     "Reordering kinds of marker": "Cambiando el orden de los tipos de marca",
     "Change a chart view": "Cambiar una vista del esquema",
-    "Changing a chart view": "Cambiando una vista del esquema"
+    "Changing a chart view": "Cambiando una vista del esquema",
+    "Send a photo to the AI service": "Enviar una foto al servicio de AI"
   },
   "ca": {
     "Edit a source": "Edita la font",
     "Editing a source": "Editant una font",
     "Turn on Chronicle to add an entry from the map.": "Activa la crònica per afegir una entrada des del mapa.",
     "History on the family map and dated entries.": "Història al mapa familiar i entrades amb data.",
-    "You and editors using an agent token can see entries.": "Tu i els editors amb una clau d’agent podeu veure les entrades.",
     "Historical zones, routes and places on the map.": "Zones, rutes i llocs històrics al mapa.",
     "Entries and dates beside the map.": "Entrades i dates al costat del mapa.",
     "No entries yet. Add one from the map.": "Encara no hi ha entrades. Afegeix-ne una des del mapa.",
@@ -421,7 +420,7 @@
     "file required": "Tria un fitxer",
     "could not download": "No s'ha pogut baixar de l'enllaç",
     "address not allowed": "Aquesta adreça no es pot obrir des del servidor",
-    "no AI provider is set up": "No hi ha cap servei d’IA connectat",
+    "no AI provider is set up": "No hi ha cap servei d’AI connectat",
     "draft is full, wait for review": "L'esborrany és ple: espera la revisió",
     "the story changed since this copy was read": "El relat ha canviat en una altra finestra. Recarrega la pàgina",
     "the page changed since this copy was read": "La pàgina ha canviat en una altra finestra. Recarrega-la",
@@ -511,7 +510,8 @@
     "Reordering markers": "Canviant l'ordre de les marques",
     "Reordering kinds of marker": "Canviant l'ordre dels tipus de marca",
     "Change a chart view": "Canviar una vista de l'esquema",
-    "Changing a chart view": "Canviant una vista de l'esquema"
+    "Changing a chart view": "Canviant una vista de l'esquema",
+    "Send a photo to the AI service": "Enviar una foto al servei d'AI"
   },
   "pt-BR": {
     "Show entries and historical shapes on this device.": "Mostrar entradas e formas históricas neste dispositivo.",

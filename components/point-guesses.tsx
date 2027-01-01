@@ -3,7 +3,7 @@
 // the archive's own server. A point is set only when a person presses one, and the place's note says where it came from.
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, useApp } from '@/lib/client'
+import { api, useT, useWords } from '@/lib/client'
 import type { Candidate } from '@/lib/place-guess'
 import type { PointGuess } from '@/lib/ops/place-guesses'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,7 @@ export const guessKey = (placeId: string | null, text: string) => (placeId ? pla
 
 /** "Шклов — Могилёвская область, Беларусь, 15 тыс. жителей". */
 function useDescribe() {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const countries = (() => { try { return new Intl.DisplayNames([lang], { type: 'region' }) } catch { return null } })()
   return (c: Candidate) => {
     const ru = lang === 'ru'
@@ -32,7 +32,7 @@ function useDescribe() {
 }
 
 function useApply() {
-  const { t, notify } = useApp()
+  const { t, notify } = useWords()
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
   const apply = async (g: PointGuess, c: Candidate) => {
@@ -52,7 +52,7 @@ function useApply() {
 
 /** Under one place of the list: up to three candidates, each set with one press. */
 export function PointCandidates({ guess }: { guess: PointGuess }) {
-  const { t } = useApp()
+  const t = useT()
   const describe = useDescribe()
   const { apply, busy } = useApply()
   if (!guess.candidates.length) return null
@@ -77,7 +77,7 @@ export function PointCandidates({ guess }: { guess: PointGuess }) {
 
 /** Every place without a point, with its best guess, to confirm one by one; and the credit GeoNames asks for. */
 export function PointGuessList({ data }: { data: { snapshot: string | null; guesses: PointGuess[] } }) {
-  const { t } = useApp()
+  const t = useT()
   const describe = useDescribe()
   const { apply, busy } = useApply()
   const [open, setOpen] = useState(false)

@@ -4,17 +4,18 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Check } from 'lucide-react'
-import { api, useApp, useProposals } from '@/lib/client'
+import { api, useProposals, refreshAfter, useT } from '@/lib/client'
 import { GapsList, SameList } from './check-lists'
 import { FaceReview } from './face-review'
 import { Segmented } from './person-fields'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { NoAnswer, unanswered } from '@/components/ui/no-answer'
+import { Notice } from '@/components/ui/notice'
 
 /** Everything that waits for a person: suggested edits, unfinished cards, and cards that may be one person. */
 export function ReviewPanel({ onClose }: { onClose: () => void }) {
-  const { t } = useApp()
+  const t = useT()
   const qc = useQueryClient()
   const asked = useProposals(true)
   const drafts = asked.data ?? []
@@ -29,13 +30,13 @@ export function ReviewPanel({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError('')
     await fn().catch((e) => setError(String(e.message ?? e)))
-    await qc.invalidateQueries()
+    await refreshAfter(qc)
     setBusy(false)
   }
   return (
     <Panel id="side-review" label={t('Review')} onClose={onClose} className="w-96">
       <PanelHeader title={t('Review')} onClose={onClose} />
-      <div className="px-3 pb-2"><Segmented scroll label={t('What to show')} value={view} onChange={setView} options={[['edits', `${t('Edits')}${drafts.length ? ` ${drafts.length}` : ''}`], ['gaps', t('To fill in')], ['same', t('Similar')], ['faces', t('Faces')]]} /></div>
+      <div className="px-3 pb-2"><Segmented label={t('What to show')} value={view} onChange={setView} options={[['edits', `${t('Edits')}${drafts.length ? ` ${drafts.length}` : ''}`], ['gaps', t('To fill in')], ['same', t('Similar')], ['faces', t('Faces')]]} /></div>
       {view === 'gaps' && <GapsList />}
       {view === 'same' && <SameList />}
       {view === 'faces' && <FaceReview />}
@@ -44,7 +45,7 @@ export function ReviewPanel({ onClose }: { onClose: () => void }) {
         {drafts.map((d) => (
           <section key={d.id} className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between text-xs text-ink-soft"><b className="font-medium text-ink">{d.authorName}</b><span>{t('Changes')}: {d.ops.length}</span></div>
-            {d.error && <p className="text-xs text-destructive flex gap-1"><AlertTriangle size={13} className="flex-none mt-px" /> {d.error}</p>}
+            {d.error && <Notice className="flex gap-1"><AlertTriangle size={13} className="flex-none mt-px" /> {d.error}</Notice>}
             <div className="flex flex-col rounded-lg border border-border divide-y divide-border max-h-[calc(var(--app-h)*.5)] overflow-auto bg-white/60">
               {d.ops.map((o, i) => (
                 <div key={i} className="group flex gap-2 px-2 py-1.5 text-sm">
@@ -63,7 +64,7 @@ export function ReviewPanel({ onClose }: { onClose: () => void }) {
             </div>
           </section>
         ))}
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <Notice>{error}</Notice>}
       </div>
     </Panel>
   )

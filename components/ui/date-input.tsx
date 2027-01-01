@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { CloseButton } from '@/components/ui/icon-button'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { parseStored, toStored } from '@/lib/dates-format'
 import { EMPTY, MAX_LENGTH, fromDraft, segmentOrder, step, toDraft, type Draft, type Part } from '@/lib/date-segments'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ const segClass = 'h-full min-w-0 border-0 bg-transparent p-0 text-center text-sm
  * `start` is the year a first step begins from.
  */
 export function DateInput({ value, onChange, label, start = 1900, max, disabled, className }: { value: string; onChange: (value: string) => void; label: string; start?: number; max?: number; disabled?: boolean; className?: string }) {
-  const { t, dates } = useApp()
+  const { t, dates } = useWords()
   const name: Record<Part, string> = { y: t('Year'), m: t('Month'), d: t('Day') }
   const top = max ?? new Date().getFullYear()
   const { order, sep } = segmentOrder(dates)

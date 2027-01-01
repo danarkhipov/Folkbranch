@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useSyncExternalStore } from 'react'
+import { isFacePrints } from '../device-data'
 import { readDevice } from './device'
 import { pageLang } from '../languages'
 import { ORT_VERSION } from './ort-version'
@@ -189,6 +190,12 @@ export const cancelVariant = (id: string) => running[id]?.abort()
 export const downloadPack = (pack: Pack) => downloadVariant(chosen(pack).id)
 export const cancelPack = (pack: Pack) => cancelVariant(chosen(pack).id)
 
+/** The prints of every account go with the model that made them (a browser that cannot list databases keeps them until sign-out). */
+async function forgetFacePrints() {
+  const listed = await indexedDB.databases?.().catch(() => []) ?? []
+  await Promise.all(listed.map(({ name }) => name && isFacePrints(name) && new Promise((r) => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = r })))
+}
+
 /** Removes one model. What another downloaded model still needs stays. */
 export async function removeVariant(id: string) {
   const v = byId(id)
@@ -203,7 +210,7 @@ export async function removeVariant(id: string) {
     const needed = new Set(VARIANTS.filter((o) => o.id !== id && states[o.id]?.status === 'ready').flatMap((o) => o.files))
     for (const f of v.files) if (!needed.has(f)) await store.delete(key(f.name))
   }
-  if (v.feature === 'recognize') await new Promise((r) => { const q = indexedDB.deleteDatabase('folkbranch-face-prints'); q.onsuccess = q.onerror = q.onblocked = r })
+  if (v.feature === 'recognize') await forgetFacePrints()
   await refreshAll()
 }
 

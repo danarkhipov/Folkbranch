@@ -7,8 +7,10 @@ import type { Page, PageMeta } from '../types'
 import { personName } from '../types'
 import { rootOf } from '../page-root'
 import { GUARDED_WEIGHT, pageWeight } from '../page-text'
+import { unsafeAddress } from '../safe-link'
+import { wholeChanges } from './history-rows'
 import { rowsOf } from './page-root'
-import { Actor, Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { type Actor, Changes, isAgent, mutate, newId, OpError, requireAccess, seesOnlyPublic, settlePages } from './core'
 import { getPersonRow, hiddenFor, hiddenPeople } from './people'
 import { say, tell } from './app-config'
 
@@ -43,6 +45,15 @@ function pictureSizes(content: string): Page['pictures'] {
   if (!ids.length) return {}
   const m = schema.media
   return Object.fromEntries(getDb().select({ id: m.id, width: m.width, height: m.height }).from(m).where(inArray(m.id, ids)).all().filter((r) => r.width && r.height).map((r) => [r.id, [r.width, r.height]]))
+}
+
+/**
+ * A page for a program that is about to work on it: with what is being typed there now. For a person's window it is not asked:
+ * the editor has the words already, and every such writing has all windows read the page again, which would ask for the next one.
+ */
+export function readPage(actor: Actor, id: string): Page {
+  if (isAgent(actor)) { assertPageVisible(actor, id); settlePages(id) }
+  return getPage(actor, id)
 }
 
 export function getPage(actor: Actor, id: string): Page {
@@ -101,16 +112,53 @@ export function insertPage(c: Changes, input: { personId: string; title: string;
   return id
 }
 
-export function createPage(actor: Actor, input: { personId: string; title?: string; parentPageId?: string | null; icon?: string; content?: unknown[] }) {
-  requireRole(actor, 'editor')
-  const person = getPersonRow(input.personId)
-  const title = input.title ?? ''
-  return mutate(actor, { summary: `${personName(person)}: ${say('New page')}`, personIds: [input.personId] }, (c) => row(insertPage(c, { ...input, title })))
+/**
+ * What the text of a page may point at, asked by every way a page is written: REST, the tools, a draft, shared editing. A
+ * token may only embed our own photos: an outside image would report every viewer to a stranger.
+ */
+export function assertSafeContent(actor: Actor, content: unknown) {
+  const bad = unsafeAddress(content)
+  if (bad) throw new OpError(400, bad.kind === 'link' ? 'link not allowed: {url}' : 'url not allowed: {url}', { url: bad.value.slice(0, 200) })
+  if (actor.tokenId && embeds(content).some((url) => !url.startsWith('/api/v1/media/'))) throw new OpError(400, 'files in a page must be uploaded with upload_photo first')
+}
+
+function embeds(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(embeds)
+  if (!node || typeof node !== 'object') return []
+  const url = (node as { props?: { url?: unknown } }).props?.url
+  return [...(typeof url === 'string' && url ? [url] : []), ...Object.values(node).flatMap(embeds)]
 }
 
 /** The largest document a page can hold, as stored text. */
 export const MAX_PAGE_BYTES = 8 * 1024 * 1024
 const MAX_TITLE = 1000
+
+/**
+ * The shape and the size of what a request writes, the same for a new page and a changed one: the text as it is stored, when
+ * one is given. A page already longer than this stays as it is and is read as before.
+ */
+function checkedText(actor: Actor, title: unknown, content: unknown): string | undefined {
+  if (title !== undefined && (typeof title !== 'string' || title.length > MAX_TITLE)) throw new OpError(422, 'the title is not valid text')
+  if (content === undefined) return undefined
+  if (!Array.isArray(content) || !content.every((b) => b && typeof b === 'object' && !Array.isArray(b))) throw new OpError(422, 'the text of a page is a list of blocks')
+  const stored = JSON.stringify(content)
+  if (new TextEncoder().encode(stored).byteLength > MAX_PAGE_BYTES) throw new OpError(413, 'the page is too large to save')
+  assertSafeContent(actor, content)
+  return stored
+}
+
+export function createPage(actor: Actor, input: { personId: string; title?: string; parentPageId?: string | null; icon?: string; content?: unknown[] }) {
+  requireAccess(actor, 'page.edit')
+  const title = input.title ?? ''
+  checkedText(actor, title, input.content)
+  const person = getPersonRow(input.personId)
+  return mutate(actor, { summary: `${personName(person)}: ${say('New page')}`, personIds: [input.personId] }, (c) => row(insertPage(c, { ...input, title })))
+}
+
+const onlyAnEmptyLine = (content: unknown) => {
+  const [first, ...more] = content as { type?: string; content?: unknown[]; children?: unknown[] }[]
+  return !more.length && first?.type === 'paragraph' && !first.content?.length && !first.children?.length
+}
 
 /**
  * One change to a page, atomic: the check of the version, the check that the text is not emptied by mistake and the write happen in
@@ -119,16 +167,10 @@ const MAX_TITLE = 1000
  * answer does, is the same as asking once.
  */
 export function updatePage(actor: Actor, id: string, input: { title?: string; icon?: string; content?: unknown; parentPageId?: string | null; position?: number; baseUpdatedAt?: number; intentional?: boolean; separate?: boolean }) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'page.edit')
   const { baseUpdatedAt, intentional, separate, ...patch } = input
   // The shape and the size first: nothing below runs on a request that is not a page's text.
-  if (patch.title !== undefined && (typeof patch.title !== 'string' || patch.title.length > MAX_TITLE)) throw new OpError(422, 'the title is not valid text')
-  let content: string | undefined
-  if (patch.content !== undefined) {
-    if (!Array.isArray(patch.content) || !patch.content.every((b) => b && typeof b === 'object' && !Array.isArray(b))) throw new OpError(422, 'the text of a page is a list of blocks')
-    content = JSON.stringify(patch.content)
-    if (new TextEncoder().encode(content).byteLength > MAX_PAGE_BYTES) throw new OpError(413, 'the page is too large to save')
-  }
+  const content = checkedText(actor, patch.title, patch.content)
   const first = row(id)
   const person = getPersonRow(first.personId)
   let updatedAt = first.updatedAt
@@ -141,7 +183,8 @@ export function updatePage(actor: Actor, id: string, input: { title?: string; ic
   }, (c) => {
     const page = row(id)
     const same = (patch.title === undefined || patch.title === page.title)
-      && (content === undefined || content === page.content)
+      // The empty paragraph an editor puts into a blank page is no text: the page stays as it was made.
+      && (content === undefined || content === page.content || (page.content === '[]' && onlyAnEmptyLine(patch.content)))
       && (patch.icon === undefined || (normalizeIcon(patch.icon) === page.icon && page.icon === normalizeIcon(page.icon)))
       && (patch.parentPageId === undefined || patch.parentPageId === page.parentPageId)
       && (patch.position === undefined || patch.position === page.position)
@@ -170,10 +213,14 @@ function assertSamePerson(parentPageId: string, personId: string) {
   if (row(parentPageId).personId !== personId) throw new OpError(400, 'cannot nest a page under a page of another person')
 }
 
+// An older version could leave pages in a loop, each inside the other (the migration keeps them as they are), so both walks
+// remember where they have been.
 function isDescendant(ancestor: string, candidate: string) {
   let cur: string | null = candidate
-  while (cur) {
+  const seen = new Set<string>()
+  while (cur && !seen.has(cur)) {
     if (cur === ancestor) return true
+    seen.add(cur)
     cur = row(cur).parentPageId
   }
   return false
@@ -184,8 +231,9 @@ export function subtreeIds(id: string): string[] {
   const db = getDb()
   const owner = row(id).personId
   // Older versions allowed a page under another person's page; it is not this person's to delete, so it stays out.
+  const seen = new Set([id])
   const below = (pid: string): string[] => db.select({ id: schema.pages.id, personId: schema.pages.personId }).from(schema.pages).where(eq(schema.pages.parentPageId, pid)).all()
-    .filter((ch) => ch.personId === owner).flatMap((ch) => [ch.id, ...below(ch.id)])
+    .filter((ch) => ch.personId === owner && !seen.has(ch.id)).flatMap((ch) => { seen.add(ch.id); return [ch.id, ...below(ch.id)] })
   return [id, ...below(id)]
 }
 
@@ -197,17 +245,18 @@ export function snapshot(id: string) {
 
 /** A copy of a page with everything under it, set right after the original as one change: one history entry, one undo. */
 export function duplicatePage(actor: Actor, id: string, title?: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'page.edit')
   const db = getDb()
   const page = row(id)
   const person = getPersonRow(page.personId)
   const name = title?.trim() || `${page.title || say('Untitled')}`
   // A parent that is not this person's page (an older version allowed it) leaves the page at the top level, as the tree shows it.
-  const parent = page.parentPageId && db.select({ personId: schema.pages.personId }).from(schema.pages).where(eq(schema.pages.id, page.parentPageId)).get()?.personId === page.personId ? page.parentPageId : null
+  const ids = subtreeIds(id)
+  // A parent that is itself inside the copied page (a loop) would take the copy into the loop: it goes to the top instead.
+  const parent = page.parentPageId && !ids.includes(page.parentPageId) && db.select({ personId: schema.pages.personId }).from(schema.pages).where(eq(schema.pages.id, page.parentPageId)).get()?.personId === page.personId ? page.parentPageId : null
   const next = db.select({ id: schema.pages.id, position: schema.pages.position }).from(schema.pages)
     .where(and(eq(schema.pages.personId, page.personId), parent ? eq(schema.pages.parentPageId, parent) : isNull(schema.pages.parentPageId)))
     .orderBy(asc(schema.pages.position)).all().find((p) => p.position > page.position && p.id !== id)
-  const ids = subtreeIds(id)
   return mutate(actor, { summary: `${personName(person)}: ${say('New page')} «${name}»`, personIds: [page.personId] }, (c) => {
     const copies = new Map<string, string>()
     // Parents come before their children, so each copy finds its parent's copy already made.
@@ -242,21 +291,22 @@ function unmadePage(actor: Actor, id: string, ids?: string[]) {
   const page = row(id)
   if (page.title !== '' || page.icon !== '' || page.content !== '[]' || subtreeIds(id).length > 1) return false
   const db = getDb()
-  const newest = db.select().from(schema.history).orderBy(desc(schema.history.at), desc(sql`rowid`)).limit(1).get()
-  if (!newest || newest.undoneAt || newest.undoOf || newest.userId !== actor.userId || (newest.tokenId ?? undefined) !== actor.tokenId) return false
+  const { id: hid, userId, tokenId, undoneAt, undoOf } = schema.history
+  const newest = db.select({ id: hid, userId, tokenId, undoneAt, undoOf, changes: wholeChanges }).from(schema.history).orderBy(desc(schema.history.at), desc(sql`rowid`)).limit(1).get()
+  if (!newest?.changes || newest.undoneAt || newest.undoOf || newest.userId !== actor.userId || (newest.tokenId ?? undefined) !== actor.tokenId) return false
   const changes = JSON.parse(newest.changes) as { table: string; id: string; before: unknown }[]
   if (changes.length !== 1 || changes[0].table !== 'pages' || changes[0].id !== id || changes[0].before !== null) return false
   db.transaction(() => {
     db.delete(schema.pages).where(eq(schema.pages.id, id)).run()
     db.delete(schema.history).where(eq(schema.history.id, newest.id)).run()
   })
-  announceChange()
+  announceChange('pages')
   return true
 }
 
 /** `ids` is the subtree as a draft saw it: pages written under it later stay, at the top level. */
 export function deletePage(actor: Actor, id: string, ids?: string[], baseUpdatedAt?: number, ifBlank?: boolean) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'page.delete')
   const db = getDb()
   const page = row(id)
   if (baseUpdatedAt !== undefined && baseUpdatedAt !== page.updatedAt) throw new OpError(409, 'the page changed since this copy was read')

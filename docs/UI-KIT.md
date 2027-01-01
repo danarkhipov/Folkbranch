@@ -1,6 +1,6 @@
 # UI kit: audit and plan
 
-Status: phases 0 and 1 are done (see section 6); the rest is still a plan. The numbers come from `node scripts/ui-inventory.mjs` (writes `docs/ui-inventory.json`); run it again after every phase and compare.
+Status: phases 0 and 1 are done (see section 6); the rest is still a plan. Section 0's numbers are the audit's, from before the kit: today's are in [UI-KIT-REMAINING.md](UI-KIT-REMAINING.md) (`node scripts/ui-reuse-audit.mjs`). The numbers come from `node scripts/ui-inventory.mjs` (writes `docs/ui-inventory.json`); run it again after every phase and compare.
 
 ## 0. The short version
 
@@ -38,7 +38,7 @@ Some things are already done well and are the pattern to copy: `DialogControl` (
 | Implementation | Where | Look |
 |---|---|---|
 | `Button` (kit, cva) | 85 uses, 32 files, mostly settings and forms: `settings/account.tsx:71`, `places-tab.tsx:111`, `face-review.tsx:123` | variants default / outline / ghost / danger / destructive / secondary / link; sizes h-6, 8, 9, 11; radius `rounded-lg` (10px) |
-| `.bar-btn` | 96 uses, 36 files: `chart-bars.tsx:76`, `text-dialog.tsx:100`, `merge-dialog.tsx:82`, `confirm-dialog.tsx:14` | 36px, 8px radius, transparent, ink-soft text; `.on` = ink fill; `border border-border` added by hand in about 14 places; `!h-7`, `!px-0`, `!px-1.5`, `!h-8` overrides (20 places) |
+| `.bar-btn` | 96 uses, 36 files: `chart-bars.tsx:76`, `text-dialog.tsx:100`, `merge-dialog.tsx:82`, the confirm dialog | 36px, 8px radius, transparent, ink-soft text; `.on` = ink fill; `border border-border` added by hand in about 14 places; `!h-7`, `!px-0`, `!px-1.5`, `!h-8` overrides (20 places) |
 | `.bar-btn.assistant-entry` | `chart-bars.tsx:154` | 44px gradient button (legitimate exception, one place) |
 | `.add-btn` | 8 uses: `person-fields.tsx:58`, `person-family.tsx:54`, `setup-guide.tsx:61` | dashed pill, 36px |
 | Text link buttons | 45 uses, 20 files: `person-details.tsx:142`, `genogram.tsx:331`, `places-tab.tsx:91` | underline, 7 variants (`pick underline`, `text-xs text-ink-soft underline underline-offset-2`, accent `text-[#a4502e]` in `settings/ai-overview.tsx:255-284`) |
@@ -202,7 +202,7 @@ Dead CSS is small: 3 classes (`map-era-chip`, `map-era-title`, `map-era-more`); 
 
 ## 2. Proposed kit
 
-### 2.1 Tokens (one file, `app/tokens.css`, imported by globals.css)
+### 2.1 Tokens (one file of their own, imported by globals.css)
 
 | Token | Values | Replaces |
 |---|---|---|
@@ -306,7 +306,7 @@ Rules for every phase: no new feature, one PR, one family of components, screens
 - Build the **kit gallery** (see 3.1) and its screenshot test against the current look, so later phases show only intended diffs.
 
 ### Phase 1: tokens, Button, IconButton, Chip (M, 2 to 3 days, highest impact)
-Files: new `app/tokens.css`; `ui/button.tsx`, `ui/icon-button.tsx`, new `ui/chip.tsx`; then a mechanical codemod of the 318 raw buttons: the 90 `.bar-btn` first (same 36px, same radius to 8, so almost no visible change), then text links, `.add-btn`, remove icons. Touches about 77 files, small edits each.
+Files: a new tokens stylesheet; `ui/button.tsx`, `ui/icon-button.tsx`, new `ui/chip.tsx`; then a mechanical codemod of the 318 raw buttons: the 90 `.bar-btn` first (same 36px, same radius to 8, so almost no visible change), then text links, `.add-btn`, remove icons. Touches about 77 files, small edits each.
 Risk: medium (volume), visual diff low. Change `Button` radius to `--r-md` 8 so bar-btn and Button match; kills the Merge/Cancel mismatch at once.
 Delete `.bar-btn` rules except the assistant entry after the codemod; delete the `!`-overrides.
 
@@ -319,7 +319,7 @@ Files: `ui/card-row.tsx` (keep `.crow`, rename exports with aliases), new `ui/se
 Risk: medium (person-details and pages files are under other branches; do them last).
 
 ### Phase 4: overlays: Dialog, Popover, Menu, Combobox, Panel, Tooltip (L, 4 to 5 days, highest risk)
-Files: `ui/dialog.tsx` (sizes, footer, title), `ui/popover.tsx` (sizes), new `ui/menu.tsx`, `ui/combobox.tsx` (person, place, kind, icon pickers), `ui/panel.tsx` (merges `.panel` and `.float.side-sheet`), `graph-canvas.tsx` context menu to Radix `Menu`, `link-panel.tsx`, `map-place-card.tsx`, `marker-list.tsx` hand-built overlays, `ui/tooltip.tsx` removed, z-index token. 20 dialogs, 15 popovers, 6 panels.
+Files: `ui/dialog.tsx` (sizes, footer, title), `ui/popover.tsx` (sizes), new `ui/menu.tsx` and a combobox (person, place, kind, icon pickers), `ui/panel.tsx` (merges `.panel` and `.float.side-sheet`), `graph-canvas.tsx` context menu to Radix `Menu`, `link-panel.tsx`, `map-place-card.tsx`, `marker-list.tsx` hand-built overlays, `ui/tooltip.tsx` removed, z-index token. 20 dialogs, 15 popovers, 6 panels.
 Risk: high (focus, Escape, outside click, dock offset `--dock-w`, phone sheet); covered by `dialog-controls.mjs`, `toast-placement.mjs`, `assistant-dock.mjs`, `layout.mjs`, `width-914.mjs`. Do one overlay type per PR.
 
 ### Phase 5: cleanup (S, 1 day)
@@ -334,7 +334,7 @@ Delete the three dead classes, `!important` rules the kit no longer needs (targe
 ### 3.2 Lint and tests to stop new one-offs
 - ESLint `no-restricted-syntax` outside `components/ui/**`: `JSXOpeningElement[name.name='button']`, `'select'`, `'textarea'`, `'details'`; `<input>` except `type=file|checkbox|radio|search` until the kit has them; message "use the kit". Use the existing `eslint-suppressions.json` mechanism (`npx eslint --suppress-all`) so today's 318 are recorded and only new ones fail; `--prune-suppressions` after each phase makes the count only go down.
 - `no-restricted-syntax` on `className` string literals matching `bg-\[#`, `text-\[#`, `rounded-\[`, `text-\[\d+px\]`, `z-\[`, `!(h|px|min)-` (same suppression approach).
-- `tests/kit-families.test.ts` (same style as `tests/dialog-controls.test.ts`): parses `app/globals.css`, takes the class prefixes, fails when a prefix is not in an allow list (`kit.json`: kit families plus the exceptions in 2.4). A new `.something-btn` fails until someone puts it in the kit or the exception list with a reason.
+- A test of the class families (same style as `tests/dialog-controls.test.ts`): parses `app/globals.css`, takes the class prefixes, fails when a prefix is not in an allow list (`kit.json`: kit families plus the exceptions in 2.4). A new `.something-btn` fails until someone puts it in the kit or the exception list with a reason.
 - `tests/ui-inventory.test.ts`: runs the inventory script `--json` and fails when raw buttons outside `components/ui`, distinct looks or `!important` count increase over the committed baseline.
 
 ### 3.3 Targets after phase 5
@@ -356,13 +356,13 @@ Delete the three dead classes, `!important` rules the kit no longer needs (targe
 
 ### 3.4 What must stay stable for the branches that merge first
 - Class names the UI tests select on: `.crow*`, `.dlg-ctl` / `[data-dlg-control]`, `.toast*`, `.panel`, `.panel-tabs`, `.bar-btn` (until phase 1 changes the tests with it), `[data-card-row]`, `[data-link-panel]`, `[data-page-title]`, `[data-date-format]`, `.map-*`, `.pcard`.
-- Exports others import: `Button`, `buttonVariants`, `DialogControl`, `CardRow*`, `Select` (`look` prop), `Field`, `Input`, `inputClass`, `textareaClass`, `SwitchRow`, `Section`, `PersonRow`. Phases add new names and keep the old ones as aliases until the last PR of that phase.
+- Exports others import: `Button`, `buttonVariants`, `DialogControl`, `CardRow*`, `Select` (`look` prop), `Field`, `Input`, `inputClass`, `SwitchRow`, `Section`, `PersonRow`. Phases add new names and keep the old ones as aliases until the last PR of that phase.
 - Files other branches edit: `person-pages.tsx`, `page-tree.tsx`, `page-editor.tsx` (pages UX); icon imports everywhere and `ui/icon-button.tsx` (icons-unify; its icon size scale is the one in 2.1, agree before phase 1); `person-fields.tsx`, `person-details.tsx`, `ui/date-input.tsx`, `.inline-input` and `.grow-text` CSS (field underlines, compact date). Migrate these last, after those merges.
 
 ## 4. The 15 most visible inconsistencies today
 
 1. **Two button systems.** Settings uses `Button` (10px radius, outline); dialogs, panels and charts use `.bar-btn` (8px radius, no border unless added). `settings/account.tsx:71` vs `person-panel` and `chart-bars.tsx:76`.
-2. **Primary and Cancel from different families in one dialog.** `merge-dialog.tsx:81-82` (`Button` + `bar-btn border`), `confirm-dialog.tsx:14-15` (`bar-btn` + `bar-btn on !bg-destructive`), `setup-guide.tsx:61/78` (`add-btn` and `bar-btn border`).
+2. **Primary and Cancel from different families in one dialog.** `merge-dialog.tsx:81-82` (`Button` + `bar-btn border`), the confirm dialog (`bar-btn` + `bar-btn on !bg-destructive`), `setup-guide.tsx:61/78` (`add-btn` and `bar-btn border`).
 3. **Two switches.** `SwitchRow` is 36x20 ink; `ai-overview.tsx:323` is 38x22 green. Native checkboxes (`cloud-speech.tsx:105`) and custom check rows (`map-layers.tsx:63`) look different again.
 4. **Choose-one controls.** A grey track with a white thumb (`person-fields.tsx:179`), a bordered track with an ink thumb (`genogram-ties.tsx:278`), outlined pills (`link-panel.tsx:76`), cards (`import-dialog.tsx:296`, `cloud-speech.tsx:75`), icon column (`chart-bars.tsx:248`): same job, five faces.
 5. **Things that look like a select but are not.** Person pickers in `access.tsx:42`, `account.tsx:62`, `story-requests.tsx:46`, `chart-view-menu.tsx:54` look like `Select` but open a search popover; `Select` itself has three looks.
@@ -407,7 +407,7 @@ The table is sorted by the number of distinct looks per job. Jobs are matched fr
 | `Select` (`select.tsx`) | `size` md / sm / quiet, `searchable` (list with a search box), `invalid`; `PickerButton` is the same box for a person, a kind or a place that opens something else | `look="field|small|quiet"` renamed, six hand-drawn picker triggers |
 | `Switch`, `SwitchRow`, `Checkbox`, `Radio`, `CheckRow`, `CheckMark` | the bare switch, the row with its words, native boxes, the drawn tick box of a row that is itself the checkbox | the second switch of the AI settings, 14 native checkboxes and radios, three hand-drawn tick boxes |
 | `DateInput` | same behaviour and stored forms; height from the token, the focus ring drawn with `:has(:focus-visible)`, an error state, a 44 px clear button on touch | its own `ring-2` focus |
-| `Segmented`, `SEGMENT*` (`segmented.tsx`) | one control for "pick one of a few": a radio group (arrow keys move and pick, one tab stop), `iconOnly`, `fill`, `wrap`, a disabled group shows the words | the card's `Segmented`, quick add's pair, the relationship direction, the connect-to choice, how to pay |
+| `Segmented`, `SEGMENT*` (`segmented.tsx`) | one control for "pick one of a few": a radio group (arrow keys move and pick, one tab stop), `iconOnly`, `fill`, one scrolling row like `TabsStrip` (never wrap), a disabled group shows the words | the card's `Segmented`, quick add's pair, the relationship direction, the connect-to choice, how to pay |
 | `ChoiceGroup`, `ChoiceCard` | radio cards with a name and a sentence | the cards of the import dialog, the map, the date format, two cloud services, the AI provider list |
 | `Tabs` | the same track and segment as `Segmented`; the ring is drawn inside the tab | the shadcn tabs and the `!important` focus override for the card's tabs |
 | `EmptyState` | one sentence, optional advice, icon and button; `align` start or center | 17 "No X yet" lines in five text styles |
@@ -501,3 +501,17 @@ The rows that still had their own CSS went onto the kit. Numbers (`node scripts/
 - Marker list (`geno-row`): `Row` + `RowMain` + `RowBadge` (whose size may now be a CSS length, so the badge scales with the chart's zoom), the type tokens of the list follow its own scaled size. Five rules of `.geno-row*` went; the opening animation reads `.crow-badge` and `.crow-text`. Visible changes: rows are 1 to 2 px tighter, the category line is the kit's meta line.
 - Icon grids and colour swatches (marker editor, page icon picker): `IconGrid`, `IconGridItem`, `ColorSwatch` in `components/ui/icon-grid.tsx`, built on `IconButton`. Icon cells are 44 px (were 40 and 36), swatches 36 px (were 32 desktop, 40 phone). One implementation instead of three copies.
 - Stays: the histogram bins and month cells of the family overview are chart bars, not rows or chips (their height is data); they stay `Button variant="bare"`.
+
+## Sizes, notices and words (1.13)
+
+What screens wrote again and again and now take from the kit; `tests/ui-kit-shared.test.ts` keeps it there.
+
+| Need | Take | Notes |
+|---|---|---|
+| A window's width | `<DialogContent size="sm \| xl \| 2xl \| 3xl \| 4xl \| chart \| file \| photo \| text \| screen" flush>` (`dialog.tsx`, `DIALOG_SIZES`) | Widths apply from 640 px; below it every window keeps the same side margins (`screen` excepted). `components/window-frames.tsx` reads the same table, so a frame and its window match. `DIALOG_BAR` is the top row of a flush window |
+| A popover's width | `<PopoverContent size="sm \| md \| lg \| auto">` | None is wider than the screen |
+| "It went wrong" or a tip | `<Notice>`, `<Notice tone="info" boxed>` (`notice.tsx`) | An error is announced |
+| A settings screen, fields side by side, a line under a choice | `SettingsPage`, `FieldGrid`, `Hint` (`section.tsx`) | |
+| One of a few, as segments or cells | `Segmented`, `IconGrid` | One Tab stop and arrow keys |
+| Closing a window | nothing | The dialog and the confirmation give the focus back to what had it |
+| Only words and dates | `useT()`, `useWords()`, `useDates()` (`lib/client.tsx`) | `useApp()` redraws with the family; `useFocusId()` with the selection |

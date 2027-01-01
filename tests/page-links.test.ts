@@ -39,7 +39,31 @@ describe('pages standing in the text', () => {
     expect(blocksToMarkdown([link('zz')] as never)).toBe('[page](page:zz)')
   })
   it('keeps the marks, sources and mentions of an old document in Markdown as before', () => {
-    expect(blocksToMarkdown(OLD as never)).toBe('## War\nBorn in 1890. [не проверено](unverified:) [Parish book](source:s1)[@Anna](person:p1)')
+    expect(blocksToMarkdown(OLD as never)).toBe('## War\nBorn in 1890. [not verified](unverified:) [Parish book](source:s1)[@Anna](person:p1)')
+  })
+})
+
+describe('the “not verified” mark', () => {
+  const marked = [para('Born in 1890. ', [{ type: 'unverified', props: {} }])]
+  it('is written one way for programs, whatever the language of the archive', () => {
+    expect(blocksToMarkdown(marked as never)).toBe('Born in 1890. [not verified](unverified:)')
+  })
+  it('is read back from that form and from the older Russian one', () => {
+    for (const words of ['not verified', 'не проверено']) {
+      const read = markdownToBlocks(`Born in 1890. [${words}](unverified:)`)
+      expect(read[0].content, words).toEqual([{ type: 'text', text: 'Born in 1890. ', styles: {} }, { type: 'unverified', props: {} }])
+    }
+  })
+  it('is read by people in the archive’s language where search shows the text', async () => {
+    const [{ setSetting }, { searchPeople }] = await Promise.all([import('../lib/ops/app-config'), import('../lib/ops/people-search')])
+    const person = people.createPerson(owner, { givenName: 'Vera', surname: 'Marked' })
+    pages.createPage(owner, { personId: person.id, title: 'Life', content: [para('Lived by the mill. ', [{ type: 'unverified', props: {} }])] })
+    for (const [lang, word] of [['de', 'nicht geprüft'], ['ru', 'не проверено'], ['en', 'not verified']] as const) {
+      setSetting('language', lang)
+      const shown = searchPeople(owner, 'mill').flatMap((r) => r.matches.map((m) => m.text)).join(' ')
+      expect(shown, lang).toContain(word)
+      expect(shown, lang).not.toContain('unverified:')
+    }
   })
 })
 
@@ -131,5 +155,5 @@ describe('moving pages in a large hierarchy', () => {
     expect(now.length).toBe(all.length * 1 + (pageCount(person.id, copy.id)))
     expect(dump(person.id).filter((p) => all.some((q) => q.id === p.id))).toEqual(all)
   })
-  const pageCount = (personId: string, root: string) => pages.subtreeIds(root).length
+  const pageCount = (_personId: string, root: string) => pages.subtreeIds(root).length
 })

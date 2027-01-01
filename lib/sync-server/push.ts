@@ -11,22 +11,28 @@
  *  - last writer wins for a single field of a card: a value someone else set meanwhile is written over (it stays in history,
  *    one undo away) and the answer says whose it was, so the page can say so. Lists still merge item by item.
  */
-import { and, desc, eq, or } from 'drizzle-orm'
+import { and, eq, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '@/lib/db'
-import { type Actor, OpError, withHistoryScope, withTransactionHook } from '@/lib/ops/core'
-import { LISTS } from '@/lib/ops/merge'
+import { type Actor, OpError, requireAccess, settlePages, withHistoryScope, withTransactionHook } from '@/lib/ops/core'
+import { queuedFields } from '@/lib/ops/person-page-writes'
 import { dispatch } from '@/lib/ops/proposals'
+import { LISTS, OPS } from '@/lib/ops/registry'
+import { recentChanges } from '@/lib/ops/history-rows'
 import * as views from '@/lib/ops/views'
 import type { PushResult } from '@/lib/sync/engine'
 import { SYNC_PROTOCOL } from '@/lib/sync/protocol'
 import { subtreeIds } from '@/lib/ops/pages'
 import { Incompatible, upgrade } from './compat'
+import { othersTyping } from './doc-store'
 import { archiveEpoch, assertEpoch } from './epoch'
 import { tieOfRow } from '@/lib/ops/ties'
 
 /** What a page may send, and the operation each one is. Nothing else is accepted. */
 export const SYNC_OPS: Record<string, string> = {
+  'page.meta': 'update_page',
+  'media.update': 'update_photo',
+  'contact.update': 'contact.edit', // Screen only, no agent operation.
   'person.update': 'update_person',
   'tie.add': 'add_tie',
   'tie.update': 'update_tie',
@@ -91,12 +97,8 @@ function deleteGuard(name: string, p: Record<string, unknown>): string | null {
 
 /** For a change to a record that is gone: the history entry that deleted it, so the page can offer to bring it back. */
 function deletedBy(table: string, id: string) {
-  const rows = getDb().select({ id: schema.history.id, actorName: schema.history.actorName, changes: schema.history.changes, undoneAt: schema.history.undoneAt }).from(schema.history).orderBy(desc(schema.history.at)).limit(500).all()
-  for (const r of rows) {
-    if (r.undoneAt) continue
-    const changes = JSON.parse(r.changes) as { table: string; id: string; after: unknown }[]
-    if (changes.some((c) => c.table === table && c.id === id && c.after === null)) return { historyId: r.id, by: r.actorName }
-  }
+  for (const r of recentChanges(500))
+    if (r.changes.some((c) => c.table === table && c.id === id && c.after === null)) return { historyId: r.id, by: r.actorName }
   return null
 }
 const TABLE_OF: Record<string, string> = { person: 'persons', tie: 'ties', page: 'pages', relation: 'parentChild' }
@@ -134,13 +136,8 @@ const text = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 
 
 /** Who last set a field of a card, from the history: the name the page shows beside "changed by". */
 function lastSetBy(personId: string, field: string): string | null {
-  const rows = getDb().select({ actorName: schema.history.actorName, changes: schema.history.changes, undoneAt: schema.history.undoneAt }).from(schema.history)
-    .orderBy(desc(schema.history.at)).limit(200).all()
-  for (const r of rows) {
-    if (r.undoneAt) continue
-    const changes = JSON.parse(r.changes) as { table: string; id: string; after: Record<string, unknown> | null }[]
-    if (changes.some((c) => c.table === 'persons' && c.id === personId && c.after && field in c.after)) return r.actorName
-  }
+  for (const r of recentChanges(200))
+    if (r.changes.some((c) => c.table === 'persons' && c.id === personId && c.after && field in c.after)) return r.actorName
   return null
 }
 
@@ -187,10 +184,18 @@ async function applyOne(actor: Actor, m: Incoming): Promise<Omit<PushResult, 'id
   }
   const op = SYNC_OPS[name]
   if (!op) throw new OpError(400, `unknown kind of change: ${name}`)
+  // Before anything is looked up: whether a record is there, and what it holds now, is told only to whoever may change it.
+  requireAccess(actor, name === 'contact.update' ? 'contact.edit' : OPS[op].access)
+  if (name === 'page.meta' || name === 'media.update' || name === 'contact.update' || (name === 'relation.update' && m.payload.seen !== undefined)) {
+    const { result, historyId } = await withHistoryScope(() => queuedFields(actor, name, m.payload))
+    return { status: 'applied', result: result ?? { ok: true }, historyId }
+  }
   // Deletes: done already, or changed since the page looked (docs/UPDATE-SAFETY.md, "Deletes across an update").
   if (name === 'tie.remove' || name === 'person.delete' || name === 'page.delete') {
     const table = name === 'tie.remove' ? 'ties' : name === 'person.delete' ? 'persons' : 'pages'
     if (gone(table, String(m.payload.id))) return { status: 'applied', result: { gone: true } }
+    // What the person typed there themselves a moment ago is no reason to ask; what somebody else is typing now is.
+    if (name === 'page.delete' && othersTyping(actor.userId, subtreeIds(String(m.payload.id)))) settlePages()
     const why = deleteGuard(name, m.payload)
     if (why) return { status: 'conflict', httpStatus: 409, error: why, conflict: 'delete' }
     const { seen: _s, force: _f, ...args } = m.payload
@@ -216,26 +221,30 @@ async function applyOne(actor: Actor, m: Incoming): Promise<Omit<PushResult, 'id
   }
 }
 
-const failureOf = (id: string, e: unknown, m?: Incoming): PushResult => {
-  if (e instanceof Incompatible) return { id, status: 'rejected', httpStatus: 426, error: e.message }
+/** How a refusal reads: in English for programs; the route passes the reader's language for a page. */
+type Wording = (error: string | OpError) => string
+const inEnglish: Wording = (error) => (typeof error === 'string' ? error : error.message)
+
+const failureOf = (id: string, e: unknown, m: Incoming | undefined, reword: Wording): PushResult => {
+  if (e instanceof Incompatible) return { id, status: 'rejected', httpStatus: 426, error: reword(e.message) }
   if (e instanceof OpError) {
     // A change to a record someone deleted: said with who deleted it and how to bring it back (an undo of that entry).
     const was = e.status === 404 && m && TABLE_OF[m.entity] && typeof m.payload.id === 'string' ? deletedBy(TABLE_OF[m.entity], m.payload.id) : null
-    return { id, status: e.status === 409 ? 'conflict' : 'rejected', httpStatus: e.status, error: e.message, ...(was ? { deleted: was } : {}) }
+    return { id, status: e.status === 409 ? 'conflict' : 'rejected', httpStatus: e.status, error: reword(e), ...(was ? { deleted: was } : {}) }
   }
   if (e instanceof z.ZodError) return { id, status: 'rejected', httpStatus: 400, error: e.issues.map((i) => (i.path.length ? `${i.path.join('.')}: ${i.message}` : i.message)).join('; ') }
   throw e
 }
 
 /** Applies a batch in order; one answer per change. A server error (not a refusal) ends the batch: the rest are tried again later. */
-export async function push(actor: Actor, raw: unknown, protocol = SYNC_PROTOCOL): Promise<{ results: PushResult[]; epoch: string }> {
-  if (actor.tokenId || actor.guest) throw new OpError(403, 'forbidden')
+export async function push(actor: Actor, raw: unknown, protocol = SYNC_PROTOCOL, reword: Wording = inEnglish): Promise<{ results: PushResult[]; epoch: string }> {
+  requireAccess(actor, 'app.use')
   const { mutations: sent, epoch: heard } = pushInput.parse(raw)
   // The archive was restored or replaced since this page last heard from it: nothing in the batch is applied (Restored, 410).
   assertEpoch(heard)
   // Older pages' changes in today's shape (lib/sync-server/compat.ts); one that has none is refused with its reason, kept by the page.
   const refused = new Map<string, PushResult>()
-  const mutations = sent.map((m) => { try { return { ...m, ...upgrade(m, protocol) } } catch (e) { refused.set(m.id, failureOf(m.id, e)); return m } })
+  const mutations = sent.map((m) => { try { return { ...m, ...upgrade(m, protocol) } } catch (e) { refused.set(m.id, failureOf(m.id, e, undefined, reword)); return m } })
   const db = getDb()
   const r = schema.syncReceipts
   const results: PushResult[] = []
@@ -245,7 +254,7 @@ export async function push(actor: Actor, raw: unknown, protocol = SYNC_PROTOCOL)
     const known = db.select().from(r).where(eq(r.id, m.id)).get()
     if (known) {
       // The same change again: answered from its receipt. Another account's id is not theirs to read.
-      if (known.userId !== actor.userId) { results.push({ id: m.id, status: 'rejected', httpStatus: 409, error: 'this change id belongs to someone else' }); continue }
+      if (known.userId !== actor.userId) { results.push({ id: m.id, status: 'rejected', httpStatus: 409, error: reword('this change id belongs to someone else') }); continue }
       if (known.tempId && known.realId) temps.set(known.tempId, known.realId)
       results.push({ id: m.id, status: 'duplicate', ...(known.result ? JSON.parse(known.result) : {}) })
       continue
@@ -274,7 +283,7 @@ export async function push(actor: Actor, raw: unknown, protocol = SYNC_PROTOCOL)
     } catch (e) {
       failedKeys.add(m.key)
       try {
-        results.push(failureOf(m.id, e, m))
+        results.push(failureOf(m.id, e, m, reword))
       } catch {
         // Not a refusal: the server is in trouble. What is answered so far stands; the rest is sent again.
         console.error(e)

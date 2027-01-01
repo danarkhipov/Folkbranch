@@ -72,6 +72,8 @@ export function startWarm(skip: ReadonlySet<string>, { background = true }: { ba
   const abort = new AbortController()
   watchIntent(abort.signal)
   if (!background || !spareLine()) return () => abort.abort()
+  // From here the files are asked for ahead of use: the first-load budget counts what came before (tests/e2e/render.mjs).
+  performance.mark('folkbranch-warm')
   // The chart has only just come in, and is about to be moved.
   watchHands()
   // Cut the pauses short: the connection is back, or there is nothing left to do this for.

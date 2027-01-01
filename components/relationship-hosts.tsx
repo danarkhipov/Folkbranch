@@ -5,6 +5,11 @@ import { useSyncExternalStore } from 'react'
 import { openTieEditor, useOpenedTie } from './tie-controls'
 import type { LinkPanelOpen } from './link-panel'
 
+// The bars over a chosen line of the chart bring the lists' kit with them: fetched ahead with the windows, not before the chart.
+const bars = () => import('./family-line-bar')
+export const FamilyLineBar = lazyPart(() => bars().then((m) => m.FamilyLineBar), { rank: 4 })
+export const TieLinkbar = lazyPart(() => bars().then((m) => m.TieLinkbar), { rank: 4 })
+
 const TieEditor = lazyPart(() => import('./genogram-ties').then(m => m.TieEditor), { rank: 18, name: 'tie', frame: FRAMES.tie })
 const LinkPanel = lazyPart(() => import('./link-panel').then(m => m.LinkPanel), { rank: 19, name: 'tie', frame: 'none' })
 

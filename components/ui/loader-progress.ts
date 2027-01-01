@@ -1,7 +1,7 @@
 // How far the opening has come, under the loader's mark: the name of the step under way, and a short thin bar beneath it. The
 // bar is the share of the work done, counted, not made up: the page's own files as the browser has them, the app started, the
 // archive come, the people put on the chart one batch after another, the faces in sight decoded, and the exit.
-// Each step has the share of the bar that it took of a slow phone's opening (prototypes/portrait-frames/REPORT.md), so the bar goes on at an even pace. Between two counts it may go on at the
+// Each step has the share of the bar that it took of a slow phone's opening, so the bar goes on at an even pace. Between two counts it may go on at the
 // pace it has had, but never as far as the next count; it never goes back, never jumps, and ends only as the loader goes.
 //
 // A name stays at least 0.9 s, so that it can be read, and gives way to the step under way as soon as it has: a step quicker
@@ -16,7 +16,7 @@
 
 /**
  * The steps' shares of the bar, measured on a phone four times slower than this computer, on a slow line, opening for the first
- * time (medians; «Sokolovs» and a family of 600; prototypes/portrait-frames/REPORT.md): the files 7.2 s, starting 1.1 s, the
+ * time (medians; «Sokolovs» and a family of 600): the files 7.2 s, starting 1.1 s, the
  * archive 0.7 to 0.9 s, the people 0.4 to 0.5 s, the faces in the window 1 to 2.1 s, the exit 0.12 s. PROGRESS_JS is built from these.
  */
 export const STEP_WEIGHTS = [0.64, 0.1, 0.07, 0.04, 0.135, 0.015] as const
@@ -44,7 +44,6 @@ export const PROGRESS_CSS = `.fb-progress{position:absolute;top:calc(100% + 22px
 .fb-bar>i{display:block;height:100%;border-radius:2px;background:var(--accent,#a4502e);transform:scaleX(0);transform-origin:0 50%}
 [dir=rtl] .fb-bar>i{transform-origin:100% 50%}
 .fb-said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.fb-progress-host+.fb-loader-words{top:calc(100% + 22px + 64px)}
 .fb-loader-screen.cover>.fb-loader-body,#demo-message>.fb-loader-body{position:absolute;top:calc(46vh - 28px);top:calc(46svh - 28px);left:calc(50% - 28px);width:56px;height:56px}
 .fb-loader-screen.cover{opacity:.996}
 @media (prefers-reduced-motion:reduce){.fb-progress{transition:none}}`
@@ -58,6 +57,11 @@ export const PROGRESS_CSS = `.fb-progress{position:absolute;top:calc(100% + 22px
  * A burst of completed requests can move the bar at most eight points per frame.
  * The script's data-weights may give other shares (the demo's page does: its archive opens in the browser).
  */
+/** Set once the first opening in this browser begins to reveal the chart. */
+export const SEEN_KEY = 'folkbranch-loader-seen'
+/** Runs before the page's code where the loader is drawn: in a browser that never opened the app, the mark shows at once. */
+export const FIRST_OPEN_JS = `try{if(!localStorage.getItem(${JSON.stringify(SEEN_KEY)})){var b=document.currentScript.parentNode;b.classList.remove('fb-wait');b.setAttribute('data-first','')}}catch(e){}`
+
 export const PROGRESS_JS = `(function(){if(window.__fbProgress)return;
 var me=(document.currentScript||{}).dataset||{},W=[${STEP_WEIGHTS.join(',')}];try{if(me.weights)W=JSON.parse(me.weights)}catch(e){}
 var N=W.length,cur=0,st=[],fin=false,shown=0,t0=performance.now(),moved=t0,run=0,R=0,log=[],list=null,
@@ -78,8 +82,10 @@ if(!visibleAt){visibleAt=moved=now;base=r[0]}
 var left=Math.max(1-base,1e-6),elapsed=now-visibleAt;
 var counted=Math.max(0,(r[0]-base)/left),want;
 if(counted>R+1e-6){R=counted;moved=now}
-var pace=Math.max(R/Math.max(elapsed,1),.04/1000);
-want=R+Math.min(.06,r[1]/left*.85,pace*(now-moved));
+var pace=Math.max(R/Math.max(elapsed,1),.04/1000),ahead=Math.min(.06,r[1]/left*.85);
+// A burst of small files says little about the next bundle. Spread the same allowance over at least 1.2 s.
+if(cur===0)pace=Math.min(pace,ahead/1200);
+want=R+Math.min(ahead,pace*(now-moved));
 want=Math.min(.99,want,elapsed/1200)
 if(fin)want=1;
 if(want>shown)shown+=Math.min(.08,(want-shown)*(fin?1:.2));

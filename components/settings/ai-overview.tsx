@@ -10,12 +10,13 @@ import { DataTerms } from './data-terms'
 import { CustomProviderForm, type OwnProvider } from './custom-provider'
 import { formatMoney } from '@/lib/ai/format'
 import { AssistantHiddenNote } from './assistant-shown'
-import { api, useApp, useDates } from '@/lib/client'
+import { api, useApp, refreshAfter, useT } from '@/lib/client'
 import type { AiSettingsFile } from '@/lib/ops/ai-config'
 import { applyChoices, chosen, currentChoices, type Pack } from '@/lib/smart/models'
 import { sttPreset } from '@/lib/transcribe/presets'
 import { facePreset } from '@/lib/faces/presets'
 import { cn } from '@/lib/utils'
+import { ActionButton } from '@/components/ui/action-button'
 import { Button } from '@/components/ui/button'
 import { Chip } from '@/components/ui/chip'
 import { IconButton } from '@/components/ui/icon-button'
@@ -23,6 +24,8 @@ import { Field } from '@/components/ui/field'
 import { qk } from '@/lib/query-keys'
 import { saveBlob } from '@/lib/util/download'
 import { copyText } from '@/lib/util/clipboard'
+import { Notice } from '@/components/ui/notice'
+import { FieldGrid } from '@/components/ui/section'
 
 interface Applied { applied: string[]; skipped: { what: string; why: string }[]; onDevice: Partial<Record<Pack, string>> | null }
 interface Provider { custom?: boolean; connected: boolean; provider: string | null; label: string | null; model: string | null; auto: boolean; source: 'server' | 'app' | null; tokensToday: number; dailyLimit: number; month: Spend & { input: number; cached: number; output: number } }
@@ -35,7 +38,7 @@ interface Keys { keys: KeyRow[]; available: { service: string; label: string; ke
 interface Spend { dollars: number; unpriced: number }
 interface Speech { current: { provider: string; model: string; sameKey: boolean; limitMinutes: number; source: 'server' | 'app' } | null; usage: Spend & { minutes: number } }
 interface Faces { current: { provider: string; limitRequests: number } | null; usage: Spend & { requests: number } }
-interface Token { id: string; name: string; role: 'reader' | 'editor'; review: boolean; revokedAt: number | null; expiresAt: number | null; lastUsedAt: number | null }
+interface Token { revokedAt: number | null; expiresAt: number | null }
 type Go = (to: 'assistant' | 'speech' | 'faces' | 'smart' | 'agents') => void
 
 /** One card of rows, as in the system settings of a phone: a hairline between rows, nothing else. */
@@ -67,7 +70,6 @@ function Row({ icon, title, meta, right, onOpen, accent, control }: { icon: Reac
 /** Everything about AI in the archive on one screen: what it cost, what it does, through whom, and who else connects. */
 export function AiOverview({ onGo }: { onGo: Go }) {
   const { t, notify, confirm, lang } = useApp()
-  const fmt = useDates()
   const qc = useQueryClient()
   const { data: file } = useQuery({ queryKey: qk.aiSettings, queryFn: () => api<AiSettingsFile>('ai-settings') })
   const { data: settings } = useQuery({ queryKey: qk.settings, queryFn: () => api<{ assistantEnabled: boolean }>('settings') })
@@ -173,7 +175,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
       const out = await api<Applied>('ai-settings', { method: 'PUT', json: JSON.parse(await f.text()) })
       const device = out.onDevice ? applyChoices(out.onDevice) : []
       setResult({ ...out, applied: [...out.applied, ...(device.length ? [t('Models on this device')] : [])] })
-      await qc.invalidateQueries()
+      await refreshAfter(qc, ['settings'])
     } catch (e) {
       notify(e instanceof SyntaxError ? t('This is not an AI settings file of the app') : (e as Error).message)
     }
@@ -223,7 +225,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
         <Head>{t('AI features')}</Head>
         <Card>
           <Row icon={<MessageSquare size={15} />} title={t('Assistant')} onOpen={() => onGo('assistant')}
-            meta={provider?.source === 'server' ? `${provider.label} · ${provider.model} · ${t('set on the server_masculine')}` : undefined}
+            meta={provider?.source === 'server' && provider.label ? `${providerName(provider.label, provider.custom)} · ${provider.model} · ${t('set on the server_masculine')}` : undefined}
             control={provider?.source !== 'server' && keys && <Select size="sm" className="max-w-xs" aria-label={t('The assistant\'s service and model')} value={assistantValue} placeholder={t('Not chosen: the assistant is off')} onChange={pickAssistant}
               options={assistantList} />}
             right={settings && provider?.connected ? <Switch checked={settings.assistantEnabled} aria-label={t('Assistant')} onChange={switchAssistant} /> : undefined} />
@@ -250,7 +252,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
                 <TrashButton label={`${t('Remove the key')} ${t(k.label)}`} onClick={() => void removeKey(k)} />
               </>} />
           ))}
-          {provider?.source === 'server' && <Row icon={<KeyRound size={15} />} title={provider.label} meta={t('key in the server settings')} right={<Chip tone="success">{t('assistant')}</Chip>} />}
+          {provider?.source === 'server' && <Row icon={<KeyRound size={15} />} title={providerName(provider.label ?? '', provider.custom)} meta={t('key in the server settings')} right={<Chip tone="success">{t('assistant')}</Chip>} />}
           {faces?.current && <Row icon={<ScanFace size={15} />} title={facesName} meta={t('its own key, for faces')} onOpen={() => onGo('faces')} right={<Chip tone="success">{t('faces')}</Chip>} control={<DataTerms service={faces.current.provider} />} />}
           {own.map((p) => (
             <Row key={p.id} icon={<KeyRound size={15} />} title={p.name}
@@ -259,7 +261,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
               right={<>
                 <Chip tone="success">{t('your provider')}</Chip>
                 {p.active ? <Chip tone="success">{t('assistant')}</Chip> : <Button type="button" variant="link" size="sm" tone="accent" className="flex-none disabled:opacity-40" disabled={p.keyNeeded} onClick={() => switchToOwn(p)}>{t('Use')}</Button>}
-                <Button type="button" variant="link" size="sm" tone="accent" className="flex-none" onClick={() => setForm(p)} aria-label={`${t('Edit')} ${p.name}`} title={`${t('Edit')} ${p.name}`}>{t('Edit')}</Button>
+                <ActionButton action="edit" type="button" variant="link" size="sm" tone="accent" className="flex-none" onClick={() => setForm(p)} aria-label={`${t('Edit')} ${p.name}`} title={`${t('Edit')} ${p.name}`}>{t('Edit')}</ActionButton>
                 <TrashButton label={`${t('Remove the provider')} ${p.name}`} onClick={() => void removeOwn(p)} />
               </>} />
           ))}
@@ -271,16 +273,13 @@ export function AiOverview({ onGo }: { onGo: Go }) {
       </section>
 
       <section>
-        <Head>{t('MCP server and access tokens')}</Head>
+        <Head>{t('MCP server and access keys')}</Head>
         <Card>
-          {live.map((k) => (
-            <Row key={k.id} icon={<Plug size={15} />} title={k.name} onOpen={() => onGo('agents')}
-              meta={[k.role === 'reader' ? t('read only') : k.review ? t('edits for review') : t('edits applied at once'), k.expiresAt ? `${t('before')} ${fmt.moment(k.expiresAt)}` : t('no expiry')].join(' · ')}
-              right={<span className="min-w-0 text-right text-xs tabular-nums text-ink-soft">{t('calls this month')}: {report?.tokens.find((x) => x.id === k.id)?.requests ?? 0}</span>} />
-          ))}
+          {live.length > 0 && <Row icon={<KeyRound size={15} />} title={`${t('Keys in use')}: ${live.length}`} onOpen={() => onGo('agents')}
+            right={<span className="min-w-0 text-right text-xs tabular-nums text-ink-soft">{t('calls this month')}: {report?.totals.mcp.requests ?? 0}</span>} />}
           <Row icon={<Plug size={15} />} title={t('Server URL')} meta={<span className="font-mono text-xs">{mcpUrl}</span>}
             right={<Button type="button" variant="link" tone="accent" className="flex-none" onClick={() => copyText(mcpUrl).then((ok) => ok && notify(t('Copied')))}>{t('Copy_infinitive')}</Button>} />
-          <Row icon={<Plus size={15} />} accent title={t('Create an access token')} meta={t('for Claude, ChatGPT, Cursor and others')} onOpen={() => onGo('agents')} />
+          <Row icon={<Plus size={15} />} accent title={t('Create an access key')} meta={t('for Claude, ChatGPT, Cursor and others')} onOpen={() => onGo('agents')} />
         </Card>
       </section>
 
@@ -288,7 +287,7 @@ export function AiOverview({ onGo }: { onGo: Go }) {
         <span>{t('AI configuration')}:</span>
         <Button type="button" variant="link" tone="accent" className="disabled:opacity-50" disabled={!file} onClick={download}>{t('Download')}</Button>
         <Button type="button" variant="link" tone="accent" onClick={() => pick.current?.click()}>{t('Load')}</Button>
-        <span className="ml-auto text-xs text-ink-faint">{t('exported without keys or tokens')}</span>
+        <span className="ml-auto text-xs text-ink-faint">{t('exported without any keys')}</span>
         <FileInput ref={pick} accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
       </div>
       {result && (
@@ -305,19 +304,22 @@ export function AiOverview({ onGo }: { onGo: Go }) {
 /** One figure as a tile: what it is, the amount, and how far toward its limit, with the bar going amber near the end. */
 function Usage({ icon, label, value, unit, sub, used, limitLabel }: { icon: ReactNode; label: string; value: string; unit: string; sub: string; used: [number, number] | null; limitLabel: string }) {
   const share = used && used[1] > 0 ? Math.min(1, used[0] / used[1]) : null
+  // Two rows of the grid's own (subgrid): a title that takes two lines pushes the figures of its neighbours down too, so they stay level.
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-white p-3.5">
+    <div className="grid min-w-0 row-span-2 grid-rows-subgrid gap-y-2 rounded-xl border border-border bg-white p-3.5">
       <div className="flex min-w-0 items-center gap-2 text-xs text-ink-soft"><span className="grid size-6 flex-none place-items-center rounded-md bg-[#f4ede0] text-rust">{icon}</span><span className="min-w-0 leading-snug wrap-break-word">{label}</span></div>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="wrap-break-word font-serif text-[24px] leading-none tabular-nums">{value}</span>{unit && <span className="wrap-break-word text-xs text-ink-faint">{unit}</span>}</div>
-      {share !== null && (
-        <div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-[#efe8da]" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={used![1]} aria-valuenow={used![0]}>
-            <div className={cn('h-full rounded-full', share > 0.8 ? 'bg-[#c98a2b]' : 'bg-[#7a9a6e]')} style={{ width: `${Math.max(share * 100, share > 0 ? 3 : 0)}%` }} />
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1"><span className="wrap-break-word font-serif text-[24px] leading-none tabular-nums">{value}</span>{unit && <span className="wrap-break-word text-xs text-ink-faint">{unit}</span>}</div>
+        {share !== null && (
+          <div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[#efe8da]" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={used![1]} aria-valuenow={used![0]}>
+              <div className={cn('h-full rounded-full', share > 0.8 ? 'bg-[#c98a2b]' : 'bg-[#7a9a6e]')} style={{ width: `${Math.max(share * 100, share > 0 ? 3 : 0)}%` }} />
+            </div>
+            <div className="wrap-break-word mt-1 text-xs text-ink-faint">{limitLabel}</div>
           </div>
-          <div className="wrap-break-word mt-1 text-xs text-ink-faint">{limitLabel}</div>
-        </div>
-      )}
-      {sub && <div className="wrap-break-word text-xs text-ink-faint">{sub}</div>}
+        )}
+        {sub && <div className="wrap-break-word text-xs text-ink-faint">{sub}</div>}
+      </div>
     </div>
   )
 }
@@ -328,7 +330,7 @@ function TrashButton({ label, onClick }: { label: string; onClick: () => void })
 
 /** A key for one more service, added right here: checked with the service before it is kept. */
 function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available: Keys['available']; onAdded: () => Promise<unknown>; onCancel: () => void; onFaces: () => void; initial: string | null }) {
-  const { t } = useApp()
+  const t = useT()
   const [open, setOpen] = useState(!!initial)
   const [service, setService] = useState(initial ?? '')
   const form = useRef<HTMLFormElement>(null)
@@ -355,7 +357,7 @@ function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available:
   if (!open) return <Row icon={<Plus size={15} />} accent title={t('Add a provider')} meta={t('one key serves every function that can use it')} onOpen={() => setOpen(true)} />
   return (
     <form ref={form} className="flex flex-col gap-3 bg-[#fcfaf5] p-4 @max-[20rem]:p-3" onSubmit={(e) => { e.preventDefault(); if (service && key.trim()) void save() }}>
-      <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
+      <FieldGrid>
         <Field label={t('Service')}>
           <Select aria-label={t('Service')} value={service} onChange={setService}
             options={[{ value: '', label: <span className="text-ink-faint">{t('Choose a provider')}</span>, disabled: true }, ...available.map((a) => ({ value: a.service, label: `${t(a.label)} · ${[a.can.assistant && t('assistant'), a.can.speech && t('speech')].filter(Boolean).join(', ')}` }))]} />
@@ -368,10 +370,10 @@ function AddKey({ available, onAdded, onCancel, onFaces, initial }: { available:
             <Input value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="b1g…" spellCheck={false} />
           </Field>
         )}
-      </div>
+      </FieldGrid>
       {chosen && <DataTerms service={chosen.service} open />}
       {chosen?.keysUrl && <a className="inline-flex items-center gap-1 self-start text-xs text-rust hover:underline" href={chosen.keysUrl} target="_blank" rel="noreferrer">{t('Where to get a key')} <ExternalLink size={12} /></a>}
-      {error && <p role="alert" className="text-xs text-destructive break-anywhere">{error}</p>}
+      {error && <Notice className="break-anywhere">{error}</Notice>}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary" disabled={busy || !service || !key.trim()}>{busy ? t('Checking the key…_we') : t('Check and add')}</Button>
         <Button type="button" data-settings-cancel variant="secondary" onClick={reset}>{t('Cancel')}</Button>

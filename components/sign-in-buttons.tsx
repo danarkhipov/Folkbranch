@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { SignInMethods } from '@/lib/sign-in-methods'
 import { Brand } from './brand-icons'
 import { Field } from '@/components/ui/field'
+import { Notice } from '@/components/ui/notice'
 
 export const authPost = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
@@ -73,7 +74,7 @@ export function MailCode({ t, mode, onDone }: { t: (k: string) => string; mode: 
       : await authPost('/api/auth/email-otp/request-email-change', { newEmail: email })
     setBusy(false)
     if (r.ok) setSent(true)
-    else setError(r.status === 429 ? t('Too many tries. Please wait a minute.') : t('Could not send the code. Check the address.'))
+    else setError(r.status === 429 ? t('Too many tries. Try again later.') : t('Could not send the code. Check the address.'))
   }
   const check = async () => {
     setBusy(true)
@@ -83,7 +84,7 @@ export function MailCode({ t, mode, onDone }: { t: (k: string) => string; mode: 
       : await authPost('/api/auth/email-otp/change-email', { newEmail: email, otp: code })
     setBusy(false)
     if (r.ok) onDone()
-    else setError(r.status === 429 ? t('Too many tries. Please wait a minute.') : mode === 'sign-in' ? t('The code did not fit, or this email is not linked to anyone in the archive yet.') : t('The code did not fit. Check it or ask for a new one.'))
+    else setError(r.status === 429 ? t('Too many tries. Try again later.') : mode === 'sign-in' ? t('The code did not fit, or this email is not linked to anyone in the archive yet.') : t('The code did not fit. Check it or ask for a new one.'))
   }
   return (
     <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void (sent ? check() : send()) }}>
@@ -106,7 +107,7 @@ export function MailCode({ t, mode, onDone }: { t: (k: string) => string; mode: 
           </div>
         </>
       )}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <Notice size="sm">{error}</Notice>}
     </form>
   )
 }

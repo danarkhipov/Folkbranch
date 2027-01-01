@@ -9,7 +9,7 @@ import { IconButton } from '@/components/ui/icon-button'
 import { SearchField } from '@/components/ui/search-field'
 import { MenuRow } from '@/components/ui/menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import { normal } from '@/lib/search/words'
 import { ancestors, flatten, isWithin, placement, rootPage, shift, type Move, type Placement } from '@/lib/page-tree'
@@ -42,8 +42,9 @@ function Item({ icon, label, hint, onClick, disabled, danger }: { icon: Componen
 
 type View = 'menu' | 'icon' | 'move' | 'contents'
 
-export function PageMenu({ page, pages, actions, onRename, tabbable = true, className, align = 'start', onList, contents }: { page: PageMeta; pages: PageMeta[]; actions: PageActions; onRename: () => void; tabbable?: boolean; className?: (open: boolean) => string; align?: 'start' | 'end'; /** On a phone, where the title has no room for more buttons: the way to the list of pages, and the page's contents. */ onList?: () => void; contents?: ReactNode }) {
-  const { t } = useApp()
+export function PageMenu({ page, pages, actions, onRename, tabbable = true, label, className, align = 'start', onList, contents }: { page: PageMeta; pages: PageMeta[]; actions: PageActions; onRename: () => void; tabbable?: boolean; label?: string; className?: (open: boolean) => string; align?: 'start' | 'end'; /** On a phone, where the title has no room for more buttons: the way to the list of pages, and the page's contents. */ onList?: () => void; contents?: ReactNode }) {
+  const t = useT()
+  const menuLabel = label ?? t('More')
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<View>('menu')
   const [query, setQuery] = useState('')
@@ -69,6 +70,7 @@ export function PageMenu({ page, pages, actions, onRename, tabbable = true, clas
           action="more"
           size="xs"
           tabIndex={tabbable ? 0 : -1}
+          aria-label={menuLabel} title={menuLabel}
           data-page-menu=""
           className={cn('size-6 min-h-0 min-w-0 rounded hover:bg-border [&_svg]:size-[15px]', className?.(open))}
           onClick={(e) => e.stopPropagation()}
@@ -120,7 +122,7 @@ export function PageMenu({ page, pages, actions, onRename, tabbable = true, clas
         {view === 'move' && (
           <div className="flex min-w-0 flex-col gap-0.5">
             <MenuRow action="back" className="text-ink-faint" onClick={() => { setView('menu'); setQuery('') }}>{t('Move «{name}» to').replace('{name}', () => page.title || t('Untitled'))}</MenuRow>
-            <div className="mx-1 mb-1">
+            <div className="mx-1 my-1.5">
               <SearchField
                 autoFocus
                 value={query}

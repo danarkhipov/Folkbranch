@@ -7,12 +7,18 @@
 // CHANGELOG.md stays the one source. A version's section may hold, in this order: an opening paragraph, then
 // `### Highlights`, `### Upgrading` and the usual `### Security / Added / Changed / Fixed / Removed` groups.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-const TRANSLATIONS_112 = {
+// Languages of the localized release documents (docs/releases/<version>/<lang>.md); English is the GitHub text itself.
+const TRANSLATIONS = {
   ru: 'Русский', es: 'Español', ca: 'Català', fr: 'Français', de: 'Deutsch',
   it: 'Italiano', uk: 'Українська', pl: 'Polski', 'pt-BR': 'Português (Brasil)',
+}
+
+const COVER_ALT = {
+  '1.12.0': 'The Folkbranch family tree on a laptop and a phone',
+  '1.13.0': 'The chart style window on a laptop and the family tree on a phone',
 }
 
 const GROUPS = [
@@ -57,13 +63,14 @@ export function buildNotes({ version, date, section, prs = [], contributors = []
   const { intro, blocks } = parseSection(section)
   const out = []
   out.push(`# Folkbranch ${version}${date ? ` · ${date}` : ''}`, '')
-  if (version === '1.12.0') {
-    out.push('![The Folkbranch family tree on a laptop and a phone](https://raw.githubusercontent.com/danarkhipov/Folkbranch/v1.12.0/docs/images/release-1.12.0.png)', '')
+  // A release with a cover in docs/images carries it, taken from its own tag so later releases keep earlier ones as they were.
+  if (existsSync(`docs/images/release-${version}.png`)) {
+    out.push(`![${COVER_ALT[version] ?? `Folkbranch ${version}`}](https://raw.githubusercontent.com/danarkhipov/Folkbranch/v${version}/docs/images/release-${version}.png)`, '')
   }
   if (intro) out.push(intro.split('\n\n').map((p) => `> ${p.replace(/\n/g, ' ')}`).join('\n>\n'), '')
-  if (version === '1.12.0') {
-    const base = 'https://github.com/danarkhipov/Folkbranch/blob/v1.12.0/docs/releases/1.12.0'
-    out.push(Object.entries(TRANSLATIONS_112).map(([lang, name]) => `[${name}](${base}/${lang}.md)`).join(' · '), '')
+  if (existsSync(`docs/releases/${version}/en.md`)) {
+    const base = `https://github.com/danarkhipov/Folkbranch/blob/v${version}/docs/releases/${version}`
+    out.push(Object.entries(TRANSLATIONS).map(([lang, name]) => `[${name}](${base}/${lang}.md)`).join(' · '), '')
   }
   if (blocks.has('Highlights')) out.push('## ✨ What is new for you', '', blocks.get('Highlights'), '')
   out.push('## ⬆️ Upgrading', '', blocks.get('Upgrading') ?? UPGRADE.map((l) => `- ${l}`).join('\n'), '')

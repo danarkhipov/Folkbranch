@@ -1,0 +1,97 @@
+/* A badge steps back under a veil of its own paper, never by being seen through: the chart's lines run behind it. */
+.focused .pcard.dim .geno-mark:not(:hover, [aria-expanded=true])::before { opacity: .55; }
+.pcard .cap {
+  position: relative; width: fit-content; max-width: 144px; margin-top: 10px;
+  padding: 4px 6px; border-radius: 8px; display: flex; flex-direction: column; align-items: center;
+  box-shadow: var(--plate-ring, none);
+  background: var(--sheet, #f5efe3) var(--tile, none) 0 0 / var(--tile-side, auto) var(--tile-side, auto);
+}
+/* On the screen a line shows faintly through the plate, so it is not cut in two. Less so towards the middle: the person's own
+   line of descent runs down there, through every letter it meets. */
+@media screen {
+  .pcard .cap {
+    --lb-date: #544e42; /* A shade darker than on paper: 4.5 to 1 even over a lit line. */
+    --veil: color-mix(in srgb, var(--sheet, #f5efe3) 82%, transparent); --veil-mid: color-mix(in srgb, var(--sheet, #f5efe3) 91%, transparent);
+    background: linear-gradient(90deg, var(--veil) calc(50% - 18px), var(--veil-mid) calc(50% - 3px) calc(50% + 3px), var(--veil) calc(50% + 18px));
+  }
+  /* A chosen paper keeps its grain under the words. A picture cannot be mixed with transparent, so the plate is masked. */
+  [data-pattern] .pcard .cap { background: none; isolation: isolate; }
+  [data-pattern] .pcard .cap::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--sheet, #f5efe3) var(--tile, none) 0 0 / var(--tile-side, auto) var(--tile-side, auto);
+    mask-image: linear-gradient(90deg, rgb(0 0 0 / .82) calc(50% - 18px), rgb(0 0 0 / .91) calc(50% - 3px) calc(50% + 3px), rgb(0 0 0 / .82) calc(50% + 18px));
+  }
+}
+/* Frosted glass where a line does run behind the words (lib/graph/crossed-plates.ts): the line melts under the plate and leaves only
+   its colour. The plate is solid, the lines are drawn on it already blurred (components/chart-views/soft-lines.tsx), and a veil of the
+   paper lies over them, under the words. */
+.pcard .soft { display: none; }
+@media screen {
+  .pcard.crossed .cap, [data-pattern] .pcard.crossed .cap { --veil-soft: 80%; isolation: isolate; background: var(--sheet, #f5efe3); }
+  .pcard.crossed .cap::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: color-mix(in srgb, var(--sheet, #f5efe3) var(--veil-soft), transparent); }
+  /* A chosen paper's grain is a picture: it is thinned as one. */
+  [data-pattern] .pcard.crossed .cap::before { background: var(--sheet, #f5efe3) var(--tile, none) 0 0 / var(--tile-side, auto) var(--tile-side, auto); mask-image: none; opacity: var(--veil-soft); }
+  /* Carried to another place, the plate leaves its lines behind. */
+  .pcard:not(.moving) .soft { display: block; position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; fill: none; stroke-linejoin: round; pointer-events: none; }
+  .soft .tie { stroke: currentColor; }
+  .soft-line { stroke: var(--line-c, #736b5c); }
+  .soft-union { stroke: var(--union-c, #736b5c); }
+  /* The plate stays solid while a relationship is in focus: here the parts step back, not the card. */
+  .world[data-focus="tie"] > .pcard.crossed:not([data-focus-hit]) > .card-main { opacity: 1; }
+  .world[data-focus="tie"] > .pcard.crossed:not([data-focus-hit]) > .card-main > :not(.cap), .world[data-focus="tie"] > .pcard.crossed:not([data-focus-hit]) .cap > * { opacity: .3; }
+}
+.pcard.focus, .pcard:has(.card-main:focus-visible) { --plate-ring: 0 0 0 1.5px var(--accent); }
+@media screen {
+  .card-main:focus-visible { --inspect-date: block; --short-date: none; }
+}
+@media screen and (hover: hover) {
+  .world > .pcard:hover { z-index: 6; --inspect-date: block; --short-date: none; --plate-ring: 0 0 0 1.5px var(--accent); }
+}
+@media screen and (pointer: coarse) {
+  .pcard.focus { --inspect-date: block; --short-date: none; }
+}
+/* The name sets the top. Only the date row can grow, and only downwards.
+   Size the query container from the plate so changing the date cannot widen it. */
+.pcard .yr[data-full] { align-self: stretch; min-width: min(15ch, 132px); container-type: inline-size; }
+.pcard .yr[data-full] > span { display: var(--short-date, block); }
+.pcard .yr[data-full]::after {
+  display: var(--inspect-date, none); content: attr(data-full); white-space: pre-line; overflow-wrap: anywhere;
+}
+@container (width < 21ch) {
+  .pcard .yr[data-split]::after { content: attr(data-split); }
+}
+
+/* Buttons belong to the card: a small fixed share of the avatar at any zoom. Only when very far
+   out do they stop shrinking at 12px on screen, so they can still be hit. */
+.pcard { --s: var(--lbl, 1); }
+.pcard .tools { position: absolute; inset: 0; z-index: 4; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.pcard:focus-within .tools, .pcard .tools:has([data-state="open"]) { opacity: 1; }
+/* The layer covers the whole card, so only the buttons take the mouse: a click on the portrait opens the editor. */
+.pcard:focus-within .tool, .pcard .tools:has([data-state="open"]) .tool { pointer-events: auto; }
+@media (hover: hover) and (pointer: fine) { .pcard:hover .tools { opacity: 1; } .pcard:hover .tool { pointer-events: auto; } }
+/* The chosen person keeps theirs, on a screen with a pointer too: without that nothing says how to add a relative. */
+.pcard.focus .tools { opacity: 1; } .pcard.focus .tool { pointer-events: auto; }
+/* Each button is a 24 px circle whose own centre is the anchor point (left, top) - translate(-50%) of its own size, never a
+   calc on a wider box - so it lies on the portrait's axes at any zoom: x = 50% is the portrait's middle (the card is as wide as
+   its portrait's column), y = 34px the portrait's middle. The size is stepped with the chart's zoom (--s), twice, as before. */
+.tool { position: absolute; width: 24px; height: 24px; margin: 0; translate: -50% -50%; scale: calc(var(--s) * var(--s)); border-radius: 50%; background: #fffdf8; border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-soft); box-shadow: 0 1px 2px rgb(60 45 20 / .18); cursor: pointer; }
+/* An even size in an even box (24 - 2 border = 22): the icon starts on a whole pixel, 5 px from each edge. At 11 px it started at 5.5, and
+   Chrome put it up to 0.9 px off the circle's middle (measured: tests/ui/icon-centering.mjs). */
+.tool svg { display: block; width: 12px; height: 12px; }
+.tool:hover { color: #fffdf8; background: var(--accent); border-color: var(--accent); }
+/* On the axes of the lines they belong to: the parent line comes in at the portrait's middle, the partner line runs through it.
+   The badge makes room (see .geno-mark), the buttons never move for it. */
+.tool.top { left: 50%; top: calc(-2px - 12px * var(--s) * var(--s)); }
+.tool.right { left: calc(50% + 36px + 12px * var(--s) * var(--s)); top: 34px; }
+.tool.bottom { left: 50%; top: calc(100% + 12px * var(--s)); }
+.tool.left { left: calc(50% - 36px - 12px * var(--s) * var(--s)); top: 34px; }
+
+.legend-svg { overflow: visible; }
+.legend-ring { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--neutral); background: #e7dfcd; display: block; }
+.legend-ring.sex-M { border-color: var(--male); background: #d5dfe0; }
+.legend-ring.sex-F { border-color: var(--female); background: #efdccf; }
+
+.side-sheet.float { background: #fffdf8; backdrop-filter: none; } /* a panel full of words is not seen through */
+.float { background: rgb(255 253 248 / .92); backdrop-filter: blur(10px); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 2px rgb(60 45 20 / .06), 0 8px 24px rgb(60 45 20 / .08); }
+.hint { position: fixed; z-index: 100; max-width: min(280px, calc(var(--app-w) - 16px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #fffdf8; font-size: 14px; line-height: 1.35; box-shadow: 0 8px 24px rgb(60 45 20 / .22); pointer-events: none; animation: hint-in .12s ease-out; }
+.hint-more { color: #d9d2c2; margin-top: 2px; font-weight: 400; }

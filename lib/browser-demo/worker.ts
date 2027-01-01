@@ -16,7 +16,8 @@ import { verifySeed } from './seed-integrity'
 import { getSetting } from '../ops/app-config'
 import { getChartLook } from '../ops/chart-look'
 import { isLang } from '../languages'
-import { DEMO_NAMES } from '../demo-names'
+import { demoNames } from '../demo-data/names-of'
+import { DEMO_LANGS } from './words'
 import { storageOpenStatus } from './open-error'
 import { confirmCreatePerson, denyCreatePerson, proposeCreatePerson } from './ai-proposals'
 
@@ -27,7 +28,7 @@ let queue = Promise.resolve()
 function archiveDetails() {
   const language = getSetting('language')
   const archiveLang = isLang(language) ? language : 'en'
-  return { archiveLang, chartLook: getChartLook(), familyName: getSetting('familyName') ?? DEMO_NAMES[archiveLang === 'ru' ? 'ru' : 'en'].family }
+  return { archiveLang, chartLook: getChartLook(), familyName: getSetting('familyName') ?? demoNames(archiveLang).family }
 }
 
 /** A step of opening the archive, told to the page's loader as it is done (a message with no id, which the client passes over). */
@@ -61,7 +62,7 @@ async function execute(command: DemoRequest): Promise<unknown> {
     if (!response.ok) throw new Error('Demo migrations are unavailable')
     const migrations = await response.json() as MigrationMeta[]
     phase('migrations')
-    const seed = (['en', 'ru', 'es', 'ca'] as const).find((supported) => supported === command.seed)
+    const seed = DEMO_LANGS.find((supported) => supported === command.seed)
     const { db } = await openBrowserDatabase(migrations, seed ? async () => {
       const [database, media, manifest] = await Promise.all([
         fetch(`/browser-demo/seed/${seed}/family.sqlite3`),
@@ -115,7 +116,7 @@ self.addEventListener('message', (event: MessageEvent<DemoRequest>) => {
     try { self.postMessage({ id: command.id, result: await execute(command) }) }
     catch (error) {
       const message = error instanceof ZodError ? error.issues.map((issue) => `${issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}`).join('; ') : error instanceof Error ? error.message : String(error)
-      self.postMessage({ id: command.id, error: message, status: error instanceof ZodError ? 400 : (error as { status?: number })?.status ?? (command.type === 'open' ? storageOpenStatus(error) : undefined) })
+      self.postMessage({ id: command.id, error: message, words: (error as { words?: unknown })?.words, status: error instanceof ZodError ? 400 : (error as { status?: number })?.status ?? (command.type === 'open' ? storageOpenStatus(error) : undefined) })
     }
   })
 })

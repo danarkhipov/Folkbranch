@@ -21,7 +21,6 @@ for (const [label, size] of SIZES) {
   const { page, ctx, errors } = await open(br, size)
   await page.goto(`${O}/?p=${person.id}`)
   await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
-  if (size.width <= 1024) await page.locator('[data-test=edit-basics]').click()
   await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
   const ind = page.locator('[data-sync-status]').first()
   const view = () => ind.getAttribute('data-sync-view').catch(() => null)

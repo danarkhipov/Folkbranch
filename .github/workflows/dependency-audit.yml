@@ -4,14 +4,15 @@ on:
     - cron: '37 3 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 concurrency: dependency-audit
 
 jobs:
   audit:
+    permissions:
+      contents: read
+      issues: write
     if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 10

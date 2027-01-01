@@ -2,13 +2,14 @@
 # Runs a server command inside the running app, for example: ./folkbranch token create --name my-agent
 # ./folkbranch connect   makes a key and connects the agent programs found on this computer over MCP.
 # ./folkbranch open      opens the app in the browser, signed in, starting it first if needed.
+# ./folkbranch rollback  goes back to the version that ran before the last update; your data stays as it is.
 # An install without Docker also has start, stop, restart, status, logs and share.
 cd "$(dirname "$0")" || exit 1
 
 # On a server the app runs as its own user, and its files must stay that user's, whoever types the command.
 if [ -f .server ] && [ "$(id -u)" = 0 ] && [ "$(cat .server)" != root ]; then
   case "${1:-}" in
-    start|stop|restart) ;;
+    start|stop|restart|rollback) ;;
     *) HOME=$PWD exec runuser -u "$(cat .server)" -- "$PWD/folkbranch" "$@" ;;
   esac
 fi
@@ -33,27 +34,83 @@ if [ -f .local ]; then
   [ -n "$NODE" ] || { echo "Node is gone from this computer. Run the install command again: it brings its own."; exit 1; }
 fi
 
+# Whether this computer lets us look at its processes: /proc on Linux, ps elsewhere. A minimal Linux has no ps.
+can_look() { [ -r "/proc/$$/cmdline" ] || ps -p $$ >/dev/null 2>&1; }
+# The whole command line of a process: ps is told not to cut it to the width of a terminal, or to COLUMNS.
+cmdline() {
+  if [ -r "/proc/$1/cmdline" ]; then tr '\000' ' ' < "/proc/$1/cmdline"; else ps -ww -p "$1" -o command=; fi 2>/dev/null
+}
+# When a process started: together with its number, that tells it from a later one that was given the same number.
+started() {
+  if [ -r "/proc/$1/stat" ]; then sed 's/.*) //' "/proc/$1/stat" | cut -d' ' -f20
+  elif can_look; then LC_ALL=C ps -p "$1" -o lstart=
+  else echo unknown; fi 2>/dev/null
+}
+answers() { curl -s -m 2 -o /dev/null "http://$host:$PORT/"; [ $? != 7 ]; }
+install_again=${FOLKBRANCH_AGAIN:-curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s --}
+# The install command that moves the app to a port nothing answers on, as it was started (npx and install.sh say how).
+move_command() {
+  free=$((PORT + 1))
+  while [ "$free" -lt $((PORT + 100)) ]; do
+    rc=0
+    curl -s -m 1 -o /dev/null "http://$host:$free/" || rc=$?
+    [ "$rc" = 7 ] && break
+    free=$((free + 1))
+  done
+  printf '  %s --port %s' "$install_again" "$free"
+  [ "$PWD" = "$HOME/folkbranch" ] && [ ! -f .server ] || printf ' --dir "%s"' "$PWD"
+  echo
+}
+
 # Is this our process? A number in a file alone could by now belong to anything.
 running() {
   if [ -f .server ]; then systemctl is-active --quiet folkbranch; return; fi
   [ -f folkbranch.pid ] || return 1
   pid=$(cat folkbranch.pid)
-  [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -q 'folkbranch _run'
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null || return 1
+  # With no way to look, the app answering on its port has to do.
+  if can_look; then cmdline "$pid" | grep -q 'folkbranch _run'; else answers; fi
+}
+
+# The server of this folder that has lost the program watching over it (only that one was ended): it still holds the port.
+# Read only when running() said no: otherwise it is the server being watched.
+orphan() {
+  [ ! -f .server ] && [ -f server.pid ] || return 1
+  read -r opid stamp < server.pid || return 1
+  [ -n "$opid" ] && [ -n "$stamp" ] && kill -0 "$opid" 2>/dev/null && [ "$(started "$opid")" = "$stamp" ] || return 1
+  can_look || answers
+}
+
+# Asks a process to stop and, when it does not within 10 seconds, ends it: SQLite keeps every confirmed write through that.
+end_process() {
+  kill "$1" 2>/dev/null
+  n=0
+  while kill -0 "$1" 2>/dev/null && [ "$n" -lt 20 ]; do sleep 0.5; n=$((n + 1)); done
+  kill -9 "$1" 2>/dev/null || true
+}
+
+# Family data is its owner's alone: a new data folder is made so, and so is what the app then writes into it. A folder
+# someone opened to others on purpose stays as it is, and new files in it are made as they would have been.
+keep_private() {
+  [ -d data ] || (umask 077; mkdir -p data)
+  case "$(ls -ldL data)" in d???------+*) ;; d???------*) umask 077 ;; esac
 }
 
 # Restoring a copy ends the process and counts on something to start it again, as Docker does.
 # So does a crash, up to a point: one that keeps failing at once stops here, and the log says why.
 supervise() {
+  keep_private
   child=""
-  # A server that has not stopped within 10 seconds is ended: SQLite keeps every confirmed write through that.
-  trap 'if [ -n "$child" ]; then kill "$child" 2>/dev/null; n=0; while kill -0 "$child" 2>/dev/null && [ "$n" -lt 20 ]; do sleep 0.5; n=$((n + 1)); done; kill -9 "$child" 2>/dev/null; fi; wait "$child" 2>/dev/null; exit 0' TERM INT
+  trap 'if [ -n "$child" ]; then end_process "$child"; fi; wait "$child" 2>/dev/null; rm -f server.pid; exit 0' TERM INT
   fails=0
   while :; do
     began=$(date +%s)
     (cd app && exec "$NODE" server.js) </dev/null &
     child=$!
+    printf '%s %s\n' "$child" "$(started "$child")" > server.pid
     wait "$child"
     code=$?
+    rm -f server.pid
     [ "$code" = 0 ] && exit 0
     if [ $(($(date +%s) - began)) -lt 10 ]; then fails=$((fails + 1)); else fails=0; fi
     [ "$fails" -ge 5 ] && { echo "Stopped restarting: the app failed $fails times in a row."; exit 1; }
@@ -61,28 +118,51 @@ supervise() {
   done
 }
 
+# The app answers, and says it cannot open the archive: its page says why, so it is left running.
+broken() { curl -s -m 2 "http://$host:$PORT/api/health" | grep -q '"state":"failed"'; }
+say_broken() {
+  echo "The app runs, but cannot open the archive. Open $BETTER_AUTH_URL to see why and what to do."
+  [ -f logs/folkbranch.log ] && { echo "The end of logs/folkbranch.log:"; tail -n 8 logs/folkbranch.log; }
+}
+
 start() {
-  if running; then echo "Running at $BETTER_AUTH_URL"; return 0; fi
+  if running; then
+    if broken; then say_broken; return 1; fi
+    echo "Running at $BETTER_AUTH_URL"
+    return 0
+  fi
+  if orphan; then
+    echo "The app was left running with nothing to restart it: starting it afresh."
+    end_process "$opid"
+    rm -f server.pid folkbranch.pid
+  fi
   # Whatever answers there is not us. Only "connection refused" means the port is free.
-  curl -s -m 2 -o /dev/null "http://$host:$PORT/"
-  if [ $? != 7 ]; then
-    echo "Port $PORT is in use by another program. Stop that program, or move this one with the install command and --port 8080."
+  if answers; then
+    echo "Port $PORT is in use by another program. Stop that program, or move this one to a free port:"
+    move_command
     return 1
   fi
+  watcher=""
   if [ -f .server ]; then
     ctl start folkbranch || return 1
     [ -f .no-caddy ] || ctl start folkbranch-caddy || return 1
   else
-    mkdir -p data logs
+    keep_private
+    mkdir -p logs
+    rm -f server.pid
     nohup "$PWD/folkbranch" _run </dev/null >> logs/folkbranch.log 2>&1 &
-    echo $! > folkbranch.pid
+    watcher=$!
+    echo "$watcher" > folkbranch.pid
   fi
   printf "Waiting for the app"
   i=0
-  until curl -fs -m 2 -o /dev/null "http://$host:$PORT/api/health"; do
+  # A fast server can answer while the watcher is still recording its identity.
+  until { [ -z "$watcher" ] || [ -s server.pid ]; } &&
+    curl -fs -m 2 -o /dev/null "http://$host:$PORT/api/health"; do
     i=$((i + 1))
+    if broken; then echo; say_broken; return 1; fi
     # A service between its restarts is not running for a moment, so there only the time decides.
-    if { [ ! -f .server ] && ! running; } || [ "$i" -gt 60 ]; then
+    if { [ -n "$watcher" ] && ! kill -0 "$watcher" 2>/dev/null; } || [ "$i" -gt 60 ]; then
       echo; echo "It did not start. The end of logs/folkbranch.log:"; tail -n 15 logs/folkbranch.log
       stop >/dev/null
       return 1
@@ -98,7 +178,8 @@ start() {
 sharing() {
   [ -f share.pid ] || return 1
   spid=$(cat share.pid)
-  [ -n "$spid" ] && ps -p "$spid" -o command= 2>/dev/null | grep -q 'tunnel'
+  [ -n "$spid" ] && kill -0 "$spid" 2>/dev/null || return 1
+  ! can_look || cmdline "$spid" | grep -q 'tunnel'
 }
 
 unshare() {
@@ -106,24 +187,41 @@ unshare() {
   rm -f share.pid data/public-address
 }
 
+# The tunnel program is one named version: it runs only when its SHA-256 is the published one, both for the download
+# and, on every share, for the copy kept in runtime/. A new version comes with a new version of this script.
+CLOUDFLARED_VERSION=2026.12.2
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi 2>/dev/null | cut -d' ' -f1
+}
 cloudflared_path() {
   if [ -n "${FOLKBRANCH_CLOUDFLARED:-}" ]; then printf '%s' "$FOLKBRANCH_CLOUDFLARED"; return; fi
-  if [ -x runtime/cloudflared ]; then printf '%s' "$PWD/runtime/cloudflared"; return; fi
+  # download: the file fetched. program: what runs, which on macOS is unpacked from it.
   case "$(uname -s)-$(uname -m)" in
-    Darwin-arm64) f=cloudflared-darwin-arm64.tgz ;;
-    Darwin-x86_64) f=cloudflared-darwin-amd64.tgz ;;
-    Linux-x86_64) f=cloudflared-linux-amd64 ;;
-    Linux-aarch64|Linux-arm64) f=cloudflared-linux-arm64 ;;
+    Darwin-arm64) f=cloudflared-darwin-arm64.tgz download=9a01239dc2fbdb1af4b7ea7230db612069ae2e6a2ca4466ee70e18b04b7156e3 program=fc141a98e7ea45a691b9c5b72fde614b1e5f17bf4ae3e499084a8da6d6595082 ;;
+    Darwin-x86_64) f=cloudflared-darwin-amd64.tgz download=f64432dc7b116f78f70853900cc2bb2fd8bc2d9b38acd704b23dcdce2cacfa97 program=9baf2bba0c2d8e7cf4e78e7a452cd69a045d4c02d4b46e2267d2bb8e5230bbe7 ;;
+    Linux-x86_64) f=cloudflared-linux-amd64 download=758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2 program=$download ;;
+    Linux-aarch64|Linux-arm64) f=cloudflared-linux-arm64 download=4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947 program=$download ;;
     *) echo "No tunnel program for this computer." >&2; return 1 ;;
   esac
-  echo "Getting cloudflared, about 20 MB, kept inside this folder." >&2
-  mkdir -p runtime
-  curl -fsSL "https://github.com/cloudflare/cloudflared/releases/latest/download/$f" -o runtime/cloudflared.download || { echo "Could not download it." >&2; return 1; }
-  case "$f" in
-    *.tgz) tar -xzf runtime/cloudflared.download -C runtime cloudflared; rm -f runtime/cloudflared.download ;;
-    *) mv runtime/cloudflared.download runtime/cloudflared ;;
-  esac
-  chmod +x runtime/cloudflared
+  if [ ! -x runtime/cloudflared ] || [ "$(sha256 runtime/cloudflared)" != "$program" ]; then
+    echo "Getting cloudflared $CLOUDFLARED_VERSION, about 20 MB, kept inside this folder." >&2
+    mkdir -p runtime
+    rm -f runtime/cloudflared
+    curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/$CLOUDFLARED_VERSION/$f" -o runtime/cloudflared.download || { echo "Could not download it." >&2; return 1; }
+    if [ "$(sha256 runtime/cloudflared.download)" = "$download" ]; then
+      case "$f" in
+        *.tgz) tar -xzf runtime/cloudflared.download -C runtime cloudflared; rm -f runtime/cloudflared.download ;;
+        *) mv runtime/cloudflared.download runtime/cloudflared ;;
+      esac
+    fi
+    rm -f runtime/cloudflared.download
+    if [ "$(sha256 runtime/cloudflared)" != "$program" ]; then
+      rm -f runtime/cloudflared
+      echo "The cloudflared download is damaged or was changed: its checksum does not match. Nothing was opened." >&2
+      return 1
+    fi
+    chmod +x runtime/cloudflared
+  fi
   printf '%s' "$PWD/runtime/cloudflared"
 }
 
@@ -165,21 +263,29 @@ share() {
 stop() {
   if [ -f .server ]; then ctl stop folkbranch && echo "Stopped."; return; fi
   unshare
-  if ! running; then rm -f folkbranch.pid; echo "Not running."; return 0; fi
-  kill "$pid"
-  i=0
-  while ps -p "$pid" >/dev/null 2>&1; do
-    i=$((i + 1))
-    [ "$i" -gt 30 ] && { echo "It did not stop. Process $pid is still running."; return 1; }
-    sleep 1
-  done
-  rm -f folkbranch.pid
-  echo "Stopped."
+  was=""
+  if running; then
+    was=1
+    kill "$pid"
+    i=0
+    while kill -0 "$pid" 2>/dev/null; do
+      i=$((i + 1))
+      [ "$i" -gt 30 ] && { echo "It did not stop. Process $pid is still running."; return 1; }
+      sleep 1
+    done
+  fi
+  if orphan; then was=1; end_process "$opid"; fi
+  rm -f folkbranch.pid server.pid
+  if [ -n "$was" ]; then echo "Stopped."; else echo "Not running."; fi
 }
 
 status() {
   if running; then
     echo "Running at $BETTER_AUTH_URL"
+    broken && echo "It cannot open the archive: the page at that address says why."
+    echo "Data: $DATA_DIR"
+  elif orphan; then
+    echo "Running at $BETTER_AUTH_URL, but nothing will restart it after a failure. Run: ./folkbranch restart"
     echo "Data: $DATA_DIR"
   else
     echo "Stopped. Start it with: ./folkbranch start"
@@ -245,14 +351,70 @@ connect() {
       echo
     fi
   fi
-  if [ -n "$done" ]; then echo "Connected:$done. Edits wait for your review in the app."; return; fi
+  if [ -n "$done" ]; then echo "Connected:$done. Edits wait for your review in the app. The key works for 90 days: after that, run ./folkbranch connect again."; return; fi
   echo "No Claude Code or Codex here. For Cursor, Windsurf or another MCP client, use:"
   echo
   printf '  {"mcpServers":{"folkbranch":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"}}}}\n' "$url" "$token"
   echo
-  echo "On another computer, use its address instead of localhost. The app shows all of this: Settings > Agents and MCP."
+  echo "On another computer, use its address instead of localhost. The app shows all of this: Settings > AI > MCP server and access keys."
 }
 
+# Back to the version that ran before the last update. Only the program changes places: the data folder is not touched.
+# Run again, it goes forward.
+rollback() {
+  if [ -f .local ]; then
+    [ -f app.old/server.js ] || {
+      echo "No previous version is kept here. To install one, run the install command with that release, for example:"
+      echo "  curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | FOLKBRANCH_BUNDLE=https://github.com/danarkhipov/folkbranch/releases/download/v<version>/folkbranch-<system>.tar.xz sh"
+      return 1
+    }
+    stop || return 1
+    rm -rf app.swap
+    mv app app.swap && mv app.old app && mv app.swap app.old || { echo "Could not change the folders over. Look for app, app.old and app.swap in $PWD."; return 1; }
+    # Copied beside and renamed: this very script may be the one being read.
+    cp app/folkbranch folkbranch.new && chmod +x folkbranch.new && mv -f folkbranch.new folkbranch
+    if [ -f .server ] && [ "$(id -u)" = 0 ]; then chown -h "$(cat .server)" folkbranch; fi
+    start || return 1
+    : > app/.works
+    echo "This is the previous version now. To return to the newer one: ./folkbranch rollback, or run the install command."
+    return 0
+  fi
+  previous=folkbranch-previous:$(pwd -P | cksum | cut -d' ' -f1)
+  docker image inspect "$previous" >/dev/null 2>&1 || {
+    echo "No previous image is kept here. To run a chosen release, add it to .env, for example"
+    echo "  FOLKBRANCH_IMAGE=ghcr.io/danarkhipov/folkbranch:<version>"
+    echo "and run: docker compose up -d"
+    return 1
+  }
+  compose="docker compose"
+  [ -z "$(sed -n 's/^DOMAIN=//p' .env | head -n 1)" ] || compose="docker compose --profile https"
+  { grep -v '^FOLKBRANCH_IMAGE=' .env; echo "FOLKBRANCH_IMAGE=$previous"; } > .env.new && cat .env.new > .env && rm -f .env.new || return 1
+  $compose up -d --no-build || return 1
+  echo "This is the previous version now. The install command brings the newest one again."
+}
+
+# The one list of what this command does; install.sh --help has the list of an install.
+usage() {
+  echo "Folkbranch: ./folkbranch <command>"
+  echo
+  echo "  open        open in the browser, signed in"
+  if [ -f .local ]; then
+    echo "  start       also: stop, restart, status, logs"
+    [ -f .server ] || echo "  share       a temporary address on the internet, so a relative's link opens"
+  fi
+  echo "  backup      a copy of the database and photos"
+  echo "  rollback    back to the version before the last update"
+  echo "  connect     connect Claude Code or Codex over MCP"
+  echo "  token       create, list, revoke: keys for programs"
+  echo "  login-link  a one-time sign-in link for the owner"
+  echo "  doctor      the version, the system and where the data is"
+  echo
+  echo "To update, or to move to another port (--port N), run the install command again:"
+  echo "  ${FOLKBRANCH_AGAIN:-curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sh -s --}"
+}
+
+case "${1:-}" in ''|help|-h|--help) usage; exit 0 ;; esac
+[ "${1:-}" = rollback ] && { rollback; exit $?; }
 [ "${1:-}" = connect ] && { connect; exit 0; }
 [ "${1:-}" = open ] && { open_app; exit 0; }
 [ "${1:-}" = _browse ] && { browse "$2"; exit $?; }
@@ -265,16 +427,8 @@ if [ -f .local ]; then
     status) status; exit $? ;;
     logs) logs; exit $? ;;
     share) share "${2:-}"; exit $? ;;
-    ''|help|--help)
-      echo "Folkbranch, this computer"
-      echo
-      echo "  open               Open the app in the browser, signed in"
-      echo "  start, stop, restart, status, logs"
-      [ -f .server ] || echo "  share              Give the app an address on the internet, so a relative's link opens"
-      echo "  connect            Connect Claude Code or Codex over MCP"
-      echo
-      ;;
   esac
+  [ ! -d data ] || keep_private
   exec "$NODE" app/folkbranch.mjs "$@"
 fi
 [ -t 0 ] && [ -t 1 ] && exec docker compose exec folkbranch node folkbranch.mjs "$@"

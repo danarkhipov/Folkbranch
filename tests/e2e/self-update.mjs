@@ -37,18 +37,19 @@ const PORT = 3496, B = `http://localhost:${PORT}`
 // The release source answers "9.9.9", so the running version sees an update.
 const releases = http.createServer((_, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ tag_name: 'v9.9.9', html_url: 'https://example.org/v9.9.9' })) }).listen(0)
 const RELEASES = `http://127.0.0.1:${releases.address().port}/latest`
-const env = { HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: work }
+const env = { FOLKBRANCH_NO_OPEN: '1', HOME: work, PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`, TMPDIR: work }
 const run = (cmd, extra = {}) => spawnSync('sh', ['-c', cmd], { cwd: work, env: { ...env, ...extra }, encoding: 'utf8', timeout: 300000 })
 
 try {
   const inst = run(`sh "${repo}install.sh" --local --dir "${dir}" --port ${PORT}`, { FOLKBRANCH_BUNDLE: pathToFileURL(first).href })
-  ok('install.sh installs this version', inst.status === 0, (inst.stdout + inst.stderr).slice(-400))
+  ok('install.sh installs this version', inst.status === 0, String(inst.stderr).slice(-400))
   // What the update will use: the local release source, the installer of this checkout and the other archive.
   fs.appendFileSync(path.join(dir, '.env'), `\nFOLKBRANCH_RELEASES_API=${RELEASES}\nFOLKBRANCH_INSTALLER=${process.env.FG_INSTALLER ?? pathToFileURL(path.join(repo, "install.sh")).href}\nFOLKBRANCH_BUNDLE=${pathToFileURL(nextCopy).href}\n`)
   spawnSync('sh', ['-c', './folkbranch restart'], { cwd: dir, env, encoding: 'utf8' })
   await waitUp(B, 90000)
-  const code = fs.readFileSync(path.join(dir, '.env'), 'utf8').match(/^SETUP_TOKEN=(.*)$/m)[1]
-  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Обновление', language: 'ru', demo: true, code }) })
+  const code = inst.stdout.match(/\/setup\?code=([a-zA-Z0-9]{24})[ \t]*$/m)?.[1]
+  if (!code) throw new Error('Installer did not print the setup link')
+  const setup = await fetch(B + '/api/auth/family/setup', { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', origin: B }, body: JSON.stringify({ name: 'Анна', familyName: 'Обновление', language: 'ru', demo: true, code }) })
   ok('an owner sets up the archive', setup.ok, String(setup.status))
   const cookie = setup.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ')
   const api = async (m, p, body) => (await fetch(`${B}/api/v1/${p}`, { method: m, headers: { cookie, origin: B, 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json()
@@ -81,7 +82,8 @@ try {
   ok('the update log was written', fs.existsSync(path.join(dir, 'logs', 'update.log')))
   if (process.exitCode) console.log(fs.readFileSync(path.join(dir, 'logs', 'update.log'), 'utf8').slice(-1500))
   ok('the lock is gone, so the next update can run', !fs.existsSync(path.join(dir, 'update.lock')))
-  ok('the previous version was cleared away after a good start', !fs.existsSync(path.join(dir, 'app.old')))
+  // Kept until the next update, so that `./folkbranch rollback` has something to return to.
+  ok('the previous version is kept for going back, and nothing half-made is left', fs.existsSync(path.join(dir, 'app.old', '.sha256')) && fs.readFileSync(path.join(dir, 'app.old', '.sha256'), 'utf8').trim() === sum(first) && ['app.new', 'app.failed', 'app.gone'].every((d) => !fs.existsSync(path.join(dir, d))))
 
   const after = await api('GET', 'graph')
   // The archive installed over this build is only "another build": while this branch is ahead of the last release it is an

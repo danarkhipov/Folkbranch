@@ -1,5 +1,5 @@
 // Landing-only analytics. No archive data, form values or page query strings (only utm_* labels) and no full referrers.
-// Where the law asks for consent first, nothing is sent to PostHog before "Allow". Elsewhere a notice is shown with "Turn off".
+// Where the law asks for consent first, neither Cloudflare Web Analytics nor PostHog starts before "Allow". Elsewhere a notice is shown with "Turn off".
 (() => {
   const project = document.currentScript?.dataset.phProject
   if (!/^phc_[a-zA-Z0-9_-]+$/.test(project || '')) return
@@ -12,16 +12,7 @@
     if (flag === 'on') localStorage.removeItem(offKey)
     excluded = localStorage.getItem(offKey) === '1'
   } catch {}
-  if (excluded || navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)) return
-  // Cloudflare Web Analytics: cookieless page counts, loaded here so that the exclusion above covers it too.
-  if (location.hostname === 'folkbranch.com' || location.hostname === 'www.folkbranch.com') {
-    const beacon = document.createElement('script')
-    beacon.defer = true
-    beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js'
-    const publicSiteId = '483cd85927f040c7b544a15cd8d61ea5'
-    beacon.dataset.cfBeacon = JSON.stringify({token: publicSiteId})
-    document.head.append(beacon)
-  }
+  if (flag === 'off' || excluded || navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)) return
   const sections = {how:'stories', m4:'sharing', m5:'faces', m6:'map', m7:'assistant', m8:'features', m9:'privacy', m11:'compare', m12:'author', m13:'faq', m14:'closing', install:'install', demo:'demo', models:'models'}
   const pageNames = new Set(['', 'alternatives', 'changelog', 'gedcom', 'genogram', 'install', 'map', 'mcp', 'privacy', 'stories'])
   const pieces = location.pathname.split('/').filter(Boolean).filter(part => part !== 'index.html')
@@ -100,6 +91,15 @@
     enabled = true
     if (started) { capture('$pageview'); return }
     started = true
+    // Load once per document. Withdrawal prevents the beacon on subsequent pages.
+    if (location.hostname === 'folkbranch.com' || location.hostname === 'www.folkbranch.com') {
+      const beacon = document.createElement('script')
+      beacon.defer = true
+      beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+      const publicSiteId = '483cd85927f040c7b544a15cd8d61ea5'
+      beacon.dataset.cfBeacon = JSON.stringify({token: publicSiteId})
+      document.head.append(beacon)
+    }
     capture('$pageview')
     const steps = [25,50,75,90,100]
     function scrollDepth() {
@@ -157,6 +157,7 @@
       const number = [...parent.querySelectorAll(interactive)].indexOf(el) + 1
       let action = el.tagName.toLowerCase()
       if (el.matches('.copy')) action='copy_prompt'
+      else if (el.matches('.command-line button')) action='copy_command'
       else if (el.matches('.showPrompt')) action='show_prompt'
       else if (el.matches('.mapToggle')) action='map_toggle'
       else if (action==='summary') action = el.querySelector('.fbfaq-q') ? 'faq_open' : 'summary'
@@ -203,7 +204,7 @@
   const row=document.createElement('div')
   const allow=document.createElement('button');allow.type='button';allow.className='fb-yes'
   const reject=document.createElement('button');reject.type='button'
-  const privacy=document.createElement('a');privacy.textContent=words.privacy;privacy.href=lang==='ru'?'/ru/privacy/':lang==='es'?'/es/privacy/':'/privacy/'
+  const privacy=document.createElement('a');privacy.textContent=words.privacy;privacy.href=lang==='en'?'/privacy/':'/'+lang+'/privacy/'
   row.append(allow,reject,privacy);panel.append(description,row);document.body.append(panel)
   const settings=document.createElement('button');settings.type='button';settings.id='fb-consent-choice';settings.dataset.fbConsent='';settings.textContent=words.choices
   ;(document.querySelector('footer') || document.body).append(settings)

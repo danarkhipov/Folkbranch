@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BLOCK_MS, CLOSE_DELAY, createMarkerHover, NEAR_DELAY, OPEN_DELAY, SWITCH_DELAY, type HoverState, type MarkerHover } from '@/lib/marker-hover'
+import { BLOCK_MS, CLOSE_DELAY, createMarkerHover, NEAR_DELAY, OPEN_DELAY, SWITCH_DELAY, WARM_MS, type HoverState, type MarkerHover } from '@/lib/marker-hover'
 
 const A = { kind: 'pill', pill: 'a' } as const
 const B = { kind: 'pill', pill: 'b' } as const
@@ -25,6 +25,17 @@ describe('hover opening', () => {
   it('repeated moves on the same badge do not restart the wait', () => {
     m.pointer(A); at(OPEN_DELAY - 60); m.pointer(A); at(60)
     expect(kind()).toBe('open')
+  })
+  // The pointer came to the badge first, then a person opened something else (Enter on a line): the wait must not close it.
+  it('opens nothing when something else was opened while it waited', () => {
+    let free = true
+    const own = createMarkerHover((s) => seen.push(s), () => free)
+    own.pointer(A); at(OPEN_DELAY - 100); free = false; at(100)
+    expect(own.state()).toEqual({ kind: 'idle' })
+    // Once that is gone, the badge answers again.
+    free = true; own.pointer(A); at(OPEN_DELAY)
+    expect(own.state()).toEqual({ kind: 'open', pill: 'a', source: 'hover' })
+    own.dispose()
   })
   it('a pass over the badge cancels the wait', () => {
     m.pointer(A); at(50); m.pointer(AWAY)
@@ -114,6 +125,11 @@ describe('hover closing', () => {
     m.pointer(AWAY); at(100); m.pointer(B); at(SWITCH_DELAY)
     expect(m.state()).toMatchObject({ kind: 'open', pill: 'b' })
   })
+  it('a list that has just gone: the next badge still opens as quickly as a switch, a later one does not', () => {
+    m.pointer(AWAY); at(CLOSE_DELAY + 100); expect(kind()).toBe('idle')
+    m.pointer(B); at(SWITCH_DELAY); expect(m.state()).toEqual({ kind: 'open', pill: 'b', source: 'hover' })
+    m.pointer(AWAY); at(CLOSE_DELAY + WARM_MS); m.pointer(A); at(OPEN_DELAY - 1); expect(kind()).toBe('pending-open')
+  })
   it('leaving, then going away for good, closes once', () => {
     m.pointer(AWAY); m.pointer(AWAY); at(CLOSE_DELAY)
     expect(kind()).toBe('idle')
@@ -152,6 +168,15 @@ describe('tap and keyboard', () => {
   it('hovering another badge leaves a tapped list alone', () => {
     m.tap('a'); m.pointer(B); at(1000)
     expect(m.state()).toEqual({ kind: 'open', pill: 'a', source: 'tap' })
+  })
+  it('a mouse click opens at once and then follows the mouse: another badge takes over, leaving closes', () => {
+    m.tap('a', true); expect(m.state()).toEqual({ kind: 'open', pill: 'a', source: 'hover' })
+    m.pointer(B); at(SWITCH_DELAY); expect(m.state()).toEqual({ kind: 'open', pill: 'b', source: 'hover' })
+    m.tap('b', true); m.pointer(LIST); at(1000); expect(m.state()).toMatchObject({ kind: 'open', pill: 'b' })
+    m.pointer(AWAY); at(CLOSE_DELAY); expect(kind()).toBe('idle')
+  })
+  it('a mouse click on a list the keyboard opened hands it to the mouse', () => {
+    m.key('a'); m.tap('a', true); m.pointer(AWAY); at(CLOSE_DELAY); expect(kind()).toBe('idle')
   })
   it('a tap on another badge moves it', () => {
     m.tap('a'); m.tap('b'); expect(m.state()).toEqual({ kind: 'open', pill: 'b', source: 'tap' })

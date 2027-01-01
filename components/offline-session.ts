@@ -1,4 +1,4 @@
-import { loadMap } from './load-map'
+import { loadMap } from './map/load-map'
 import { loadPanel } from './card-host'
 import { preloadParts } from './lazy'
 import { handsOff, sinceTouched, watchHands } from '@/lib/hands-off'
@@ -82,7 +82,7 @@ async function warm(lang: string) {
   // then showed it for seconds with holes: lines with no cards, paper with no dots.
   await fetchFontFile('Literata', 'U+0100')
   await import('leaflet')
-  const { ATLAS_FILES } = await import('./map-atlas-draw')
+  const { ATLAS_FILES } = await import('./map/map-atlas-draw')
   const files: string[] = [...ATLAS_FILES, 'labels.json']
   if (lang === 'ru' || lang === 'uk') files.push('names-' + lang + '.json')
   // A small batch cuts several round trips from preparation without keeping all

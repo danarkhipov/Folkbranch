@@ -8,9 +8,10 @@ import { saveTranscription, speechSetup } from '../transcribe/service'
 import { STT_PRESETS } from '../transcribe/presets'
 import { faceSetup, saveFaces } from '../faces/service'
 import { FACE_PRESETS } from '../faces/presets'
-import { type Actor, OpError, requireRole } from './core'
-import { getSetting, tell, setSetting } from './settings'
+import { type Actor, OpError, requireAccess } from './core'
+import { getSetting, tell } from './settings'
 import { refuseInDemo } from '../demo-mode'
+import { setAssistantAccess } from './access-log'
 
 const FILE = 'ai-settings'
 
@@ -42,7 +43,7 @@ const schema = z.object({ folkbranch: z.literal(FILE), version: z.number().int()
 export type AiSettingsFile = { folkbranch: typeof FILE; version: number; assistant?: z.infer<typeof assistantPart>; speech?: z.infer<typeof speechPart> | null; faces?: z.infer<typeof facesPart> | null; onDevice?: z.infer<typeof onDevicePart> }
 
 export function exportAiSettings(actor: Actor): AiSettingsFile {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const p = providerStatus(actor)
   const speech = speechSetup()
   const faces = faceSetup()
@@ -58,7 +59,7 @@ export function exportAiSettings(actor: Actor): AiSettingsFile {
 /** Applies what it can and says what it could not, and why: a half-applied file is told, not hidden. */
 export async function importAiSettings(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const parsed = schema.safeParse(raw)
   if (!parsed.success) throw new OpError(400, tell('This is not an AI settings file of the app'))
   const f = parsed.data
@@ -89,8 +90,8 @@ export async function importAiSettings(actor: Actor, raw: unknown) {
   }
 
   const a = part(tell('Assistant'), f.assistant, assistantPart)
-  if (a?.enabled !== undefined) { setSetting('assistantEnabled', a.enabled ? '1' : '0'); applied.push(tell('Assistant: on or off')) }
-  if (a?.forReaders !== undefined) { setSetting('assistantForReaders', a.forReaders ? '1' : '0'); applied.push(tell('Assistant: access for readers')) }
+  if (a?.enabled !== undefined) { setAssistantAccess(actor, { on: a.enabled }); applied.push(tell('Assistant: on or off')) }
+  if (a?.forReaders !== undefined) { setAssistantAccess(actor, { readers: a.forReaders }); applied.push(tell('Assistant: access for readers')) }
   if (a?.model) {
     const what = tell('Assistant: model')
     const now = providerStatus(actor)

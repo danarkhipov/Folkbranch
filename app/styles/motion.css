@@ -1,0 +1,45 @@
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* A line the glow runs along: drawn over the quiet line from one end to the other. */
+.flow { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; stroke-dasharray: 1; transition: opacity .14s; animation: flow-draw .26s linear var(--wd, 0ms) backwards; }
+.flow.leaving { opacity: 0; animation-play-state: paused; }
+@media (prefers-reduced-motion: no-preference) {
+  .focused .pcard[data-wave] .ava, .focused .pcard[data-wave] .cap > *, .focused .dot.hot {
+    animation: lineage-arrive .14s ease var(--wd, 0ms) backwards;
+  }
+  .focused .pcard[data-wave] .cap > * { --waiting-opacity: .62; }
+}
+@keyframes lineage-arrive { from { opacity: var(--waiting-opacity, .42); } to { opacity: 1; } }
+.flow.union-flow { stroke-width: 3; }
+.flow.rev { animation-name: flow-draw-rev; }
+@media (prefers-reduced-motion: reduce) { .flow, .flow.rev, .world .pcard .ava, .world .pcard .cap > *, .world .dot { animation: none; transition: none; } }
+@keyframes flow-draw { from { visibility: hidden; stroke-dashoffset: 1; } 1% { visibility: visible; } to { stroke-dashoffset: 0; } }
+@keyframes flow-draw-rev { from { visibility: hidden; stroke-dashoffset: -1; } 1% { visibility: visible; } to { stroke-dashoffset: 0; } }
+
+/* The assistant at work: three dots that breathe while it thinks, and its steps in one fold. */
+.thinking-dots { display: inline-flex; gap: 3px; }
+.thinking-dots i { width: 5px; height: 5px; border-radius: 999px; background: currentColor; opacity: .25; animation: thinking-dot 1.2s ease-in-out infinite; }
+.thinking-dots i:nth-child(2) { animation-delay: .15s; }
+.thinking-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes thinking-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: .9; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .thinking-dots i { animation: none; opacity: .6; } }
+.tool-steps-line { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+.tool-steps > summary { list-style: none; cursor: pointer; }
+.tool-steps > summary::-webkit-details-marker { display: none; }
+.tool-steps > summary:hover { color: var(--ink); }
+.tool-steps .chev { transition: transform .15s; opacity: .6; }
+.tool-steps[open] .chev { transform: rotate(180deg); }
+
+/* A card that just changed (by anyone, the assistant included) glows once where it stands. */
+.pcard.just-changed .avatar, .pcard.just-changed > :first-child { animation: just-changed 2.4s ease-out 1; }
+@keyframes just-changed { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #a4502e) 70%, transparent); } 25% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent, #a4502e) 25%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .pcard.just-changed .avatar, .pcard.just-changed > :first-child { animation: none; outline: 2px solid var(--accent, #a4502e); outline-offset: 2px; } }
+
+/* The map's key: each sample drawn as the map draws it. */
+.map-key-glyph { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent); flex: none; }
+.map-key-glyph svg { display: block; width: 11px; height: 11px; }
+.map-key-stop { min-width: 18px; height: 16px; padding: 0 4px; display: grid; place-items: center; border-radius: 8px; background: var(--ink); color: var(--paper); font: 600 10.5px/1 var(--font-serif); flex: none; }
+.map-key-line { width: 18px; height: 0; border-top: 1.7px dashed color-mix(in srgb, var(--ink) 35%, transparent); flex: none; }
+.map-key-face { width: 18px; height: 18px; border-radius: 50%; background: var(--muted); opacity: .5; outline: 1px dashed currentColor; outline-offset: 1px; flex: none; }
+
+/* The loader's look is not here: components/ui/loader-css.ts, put inline in the document head by app/layout.tsx. */

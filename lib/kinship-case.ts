@@ -1,6 +1,7 @@
 // A research case made by the ex-USSR kinship skill, as a plan for the archive. Its rules hold here too: a candidate
 // stays a separate person, a hypothesis never becomes a line on the chart, a status and its source stay with what they
 // describe, and nobody counts as dead until the case says so.
+import { presumedLiving } from './life'
 import { translate } from './i18n'
 import { parseCsv } from './import-formats'
 import { yearOf, type Certainty, type Fact, type Lang, type ParentKind, type Sex, type Source, type Reliability, type UnionKind } from './types'
@@ -20,7 +21,7 @@ export interface CasePlan {
   candidates: number; openRelations: number; leftOut: string[]; problems: string[]
   /** Pairs the case now contradicts: a line already on the chart stays until a person takes it off. */
   disputed: { a: string; b: string }[]
-  /** Relations naming somebody the case does not list, and cards that did not fit the archive's limits whole. */
+  /** Relations naming somebody the case does not list, and cards with a text shortened to fit the archive's limits. */
   broken: number; trimmed: number
 }
 
@@ -105,19 +106,22 @@ const chunks = (s: string, size: number) => {
   return out.length ? out : ['']
 }
 
-/** A card past the limits of the edit form would refuse every later edit. Long notes continue in the next fact, the rest is counted and said. */
+/**
+ * A text past the limits of the edit form would refuse every later edit: a long note continues in the next fact, the
+ * rest is shortened and counted. The lists stay whole here; how much of them a card takes is settled, and said, where
+ * it is known what the card holds already (lib/ops/kinship-case.ts).
+ */
 function fit(p: PlannedPerson): { person: PlannedPerson; trimmed: boolean } {
   let trimmed = false
   const clip = (s: string, max: number) => { if (s.length <= max) return s; trimmed = true; return s.slice(0, max - 1) + '…' }
   const facts = p.facts.flatMap((f) => chunks(f.note, 800).map((note) => ({ ...f, kind: clip(f.kind, 80), note })))
-  if (facts.length > 100 || p.sources.length > 100) trimmed = true
   return {
     person: {
       ...p,
       givenName: clip(p.givenName, 120), patronymic: clip(p.patronymic, 120), surname: clip(p.surname, 120), otherNames: clip(p.otherNames, 300),
       birthDate: clip(p.birthDate, 120), deathDate: clip(p.deathDate, 120),
-      facts: facts.slice(0, 100),
-      sources: p.sources.slice(0, 100).map((x) => {
+      facts,
+      sources: p.sources.map((x) => {
         if (x.url.length > 500) trimmed = true
         return { ...x, title: clip(x.title, 200), ref: clip(x.ref, 120), url: x.url.length > 500 ? '' : x.url }
       }),
@@ -161,11 +165,13 @@ export function planCase(files: CaseFiles, lang: Lang = 'ru'): CasePlan {
     const ids = new Set([...list(r.source_artifact_ids ?? ''), ...[...artifacts.values()].filter((a) => list(a.person_ids ?? '').includes(r.person_id)).map((a) => a.artifact_id)])
     const sources = [...ids].flatMap((id) => { const a = artifacts.get(id); return a ? [sourceOf(a)] : [] })
     // Nobody lives this long, whatever the case left unfilled: the same line the GEDCOM import draws.
-    const dead = /^(deceased|dead|умер|умерла|умерший|умершая)$/i.test(r.living_status ?? '') || /\d/.test(r.death_estimate ?? '') || (yearOf(r.birth_estimate ?? '') ?? 9999) < new Date().getFullYear() - 110
+    // An estimate with no digits ("unknown", "н/д") is not a date of death: it must not show anyone to readers.
+    const said = /^(deceased|dead|умер|умерла|умерший|умершая)$/i.test(r.living_status ?? '') || /\d/.test(r.death_estimate ?? '')
+    const dead = !presumedLiving(yearOf(r.birth_estimate ?? ''), { dead: said })
     people.push({
       caseId: r.person_id, givenName, patronymic, surname: [surname, ...rest].filter(Boolean).join(' '),
       otherNames: [r.names_as_written, r.normalized_name_variants].filter(Boolean).join('; '),
-      sex: sexOf(patronymic), birthDate: r.birth_estimate ?? '', deathDate: r.death_estimate ?? '',
+      sex: sexOf(patronymic), birthDate: r.birth_estimate ?? '', deathDate: dead ? r.death_estimate ?? '' : '',
       // Unknown counts as living: the mistake that hides someone is the one that can be fixed.
       living: !dead, candidate: isCandidate, certainty: !isCandidate && sources.some((s) => s.reliability !== 'guess') ? 'documented' : 'assumed', facts, sources,
     })

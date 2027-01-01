@@ -1,4 +1,4 @@
-import { mercator, type World } from './map-motion'
+import { mercator, type World } from './map/map-motion'
 import type { Polygon, MultiPolygon, Ring } from './chronicle'
 
 /** Project rings continuously over the date line, and keep holes on their outer ring's world. */

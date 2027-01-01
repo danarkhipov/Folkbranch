@@ -212,7 +212,7 @@ describe('how tidy the lines are', () => {
   }, 30_000)
 })
 
-// The 82-person demo family (lib/demo-family.ts). Its chart is not held to the 27-person budgets: it is 4,396 px wide
+// The 82-person demo family (lib/demo-data/demo-family.ts). Its chart is not held to the 27-person budgets: it is 4,396 px wide
 // and fits a 375 px phone at 8.5%. Only what holds on any honest layout is asserted here, plus the numbers measured
 // when the family was 82 people (9 crossings, 2 clamped corners), so a change that makes them worse shows up.
 describe('the 82-person demo family', () => {

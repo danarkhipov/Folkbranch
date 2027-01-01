@@ -25,7 +25,7 @@ Cal connexió per tornar a obrir l’arxiu familiar o recarregar la pàgina. Un 
 - «Historial» mostra què ha canviat. Les notificacions més compactes et permeten desfer el canvi que descriuen.
 - Tria entre 48 marques noves del genograma, com ara vincles familiars, punts forts i fe.
 - Exporta el teu arbre en GEDCOM 7.0 o 5.5.1.
-- Amb permisos d’edició, el xat d’IA i MCP ja poden llegir i modificar els camps addicionals dels fets i les fonts. No reben les marques sensibles de les fitxes personals.
+- Amb permisos d’edició, el xat d’AI i MCP ja poden llegir i modificar els camps addicionals dels fets i les fonts. No reben les marques sensibles de les fitxes personals.
 - Torna a funcionar vincular Yandex ID a «El meu compte». Gràcies a `dpolyakov`.
 
 ### Actualització

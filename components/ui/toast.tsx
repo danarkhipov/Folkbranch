@@ -15,7 +15,7 @@ import { ACTIONS } from '@/components/ui/actions'
  * (in Providers) that draws them. The look is the `.toast` rules in globals.css; tests/toast-kit.test.ts keeps ad-hoc
  * toast markup out of the rest of the app.
  *
- * Anatomy, a box of at most 26rem: [status icon] [message: wraps, up to 3 lines, then an ellipsis, the whole text in a
+ * Anatomy, a box of at most 26rem: [status icon] [message: wraps, up to 5 lines, then an ellipsis, the whole text in a
  * tooltip and on a click], then [action] [✕ Dismiss]. The ✕ only closes: it never undoes,
  * and says «Dismiss» in its tooltip and its label. 
  *
@@ -25,6 +25,8 @@ import { ACTIONS } from '@/components/ui/actions'
  *    replaced (`duration` overrides, `null` = stays). A hairline at the bottom shows the time left.
  *  - hover, keyboard focus inside and a finger on it pause the clock; leaving resumes.
  *  - at most 3 at once, the newest nearest the bottom; the same text and variant again restarts the one on screen.
+ *  - `ambient` is a reminder that nobody just asked for (the backup one): it gives way to every other notice and to an open window or
+ *    menu, and comes back when they are gone, so it never stands over a menu or beside a notice of another width.
  *  - `role="status"` (polite) for info/success/undo/progress/warning, `role="alert"` for errors. Focus is never taken.
  *    The action and the ✕ are the last things in the page's tab order (Shift+Tab from the page start lands on them);
  *    Ctrl/Cmd+Z undoes the last change from anywhere (family-app.tsx), which is what every «Undo» toast does too.
@@ -43,11 +45,17 @@ export interface ToastInput {
   actions?: ToastAction[]
   /** Milliseconds before it leaves; `null` stays until dismissed. Defaults by variant and length. */
   duration?: number | null
+  /** A standing reminder, not an answer to something just done: kept out of the way of windows, menus and other notices. */
+  ambient?: boolean
 }
 interface Item extends ToastInput { anon: boolean; key: number; variant: ToastVariant; stamp: number; leaving: boolean }
 
 export const TOAST_EXIT_MS = 160
 export const TOAST_MAX = 3
+/** Lines of a message before the ellipsis (the same number is in globals.css, .toast-text). */
+export const TOAST_LINES = 5
+/** What an ambient notice gives way to. */
+const COVERS = 'aside.panel:not([hidden]), [role=dialog][data-state=open], [role=alertdialog], [role=menu]'
 const ICONS: Record<ToastVariant, LucideIcon> = { info: Info, success: CircleCheck, warning: TriangleAlert, error: CircleAlert, undo: CircleCheck, progress: Loader2 }
 
 /** How long a notice stays: by variant, plus time to read a long one. */
@@ -95,9 +103,6 @@ export function hideToast(id?: string) {
   setTimeout(() => { items = items.filter((i) => !gone.includes(i)); emit() }, TOAST_EXIT_MS)
 }
 
-/** For tests: the notices on screen. */
-export const toastCount = () => items.filter((i) => !i.leaving).length
-
 function ToastItem({ item }: { item: Item }) {
   const { variant, text, actions = [] } = item
   const duration = item.duration === undefined ? toastDuration(variant, text) : item.duration
@@ -126,7 +131,7 @@ function ToastItem({ item }: { item: Item }) {
       const line = parseFloat(getComputedStyle(el).lineHeight) || 20
       // scrollHeight is the whole message even where the clamp cuts it.
       const pad = parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom)
-      setClamped((el.scrollHeight - pad) / line > 3.2)
+      setClamped((el.scrollHeight - pad) / line > TOAST_LINES + 0.2)
     }
     measure()
     addEventListener('resize', measure)
@@ -178,7 +183,18 @@ function ToastItem({ item }: { item: Item }) {
 
 /** Draws the notices; one of it lives in Providers. */
 export function ToastHost() {
-  const list = React.useSyncExternalStore(subscribe, snapshot, () => serverSnapshot)
+  const all = React.useSyncExternalStore(subscribe, snapshot, () => serverSnapshot)
+  // An open window or menu, or any other notice, puts an ambient one out of the way (it is drawn again when they are gone).
+  const [covered, setCovered] = React.useState(false)
+  React.useEffect(() => {
+    const read = () => setCovered(!!document.querySelector(COVERS))
+    read()
+    const mo = new MutationObserver(read)
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state', 'hidden'] })
+    return () => mo.disconnect()
+  }, [])
+  const quiet = covered || all.some((i) => !i.ambient && !i.leaving)
+  const list = quiet ? all.filter((i) => !i.ambient || i.leaving) : all
   // The browser checks (tests/ui/toast.mjs) show notices of every variant and length through this.
   React.useEffect(() => {
     const w = window as unknown as { folkbranchToast?: unknown }

@@ -46,6 +46,7 @@ describe('what a person is told', () => {
   it('a reader not yet allowed is told so, and an allowed one can use it', async () => {
     stub(() => answer(200, { data: {} }))
     await connectProvider(owner, { provider: 'openrouter', key: KEY })
+    setSetting('assistantEnabled', '1')
     setSetting('assistantForReaders', '0')
     expect(assistantState(reader)).toEqual({ ready: false, reason: 'readers', canFix: false })
     setSetting('assistantForReaders', '1')
@@ -62,13 +63,15 @@ describe('connecting', () => {
     expect(currentProvider()).toBeNull()
   })
 
-  it('a good key is stored encrypted, turns the assistant on, and is used', async () => {
+  it('a good key is stored encrypted and used, and the assistant answers only once the owner turns it on', async () => {
     stub(() => answer(200, { data: {} }))
     const status = await connectProvider(owner, { provider: 'openrouter', key: `  ${KEY}\n` })
     expect(status).toEqual({ connected: true, custom: false, autoPossible: true, auto: true, provider: 'openrouter', label: 'OpenRouter', model: 'openai/gpt-6-luna', source: 'app', keyEnding: '1234', tokensToday: 0, dailyLimit: 5_000_000, month: { requests: 0, tokens: 0, seconds: 0, dollars: 0, unpriced: 0 } })
     expect(JSON.stringify(getDb().select().from(schema.settings).all())).not.toContain(KEY)
-    expect(getSetting('assistantEnabled')).toBe('1')
+    expect(getSetting('assistantEnabled')).toBe('0')
     expect(currentProvider()).toMatchObject({ id: 'openrouter', key: KEY })
+    expect(assistantRefusal(owner)).not.toBeNull()
+    setSetting('assistantEnabled', '1')
     expect(assistantRefusal(owner)).toBeNull()
   })
   it('moves to the newest model of the tested line by itself, never to an older one, and leaves a hand-picked model alone', async () => {
@@ -227,7 +230,7 @@ describe('when the provider fails during a conversation', () => {
     process.env.OPENROUTER_API_KEY = KEY
     expect(providerFailure(failing(404))).toMatch(/AGENT_MODEL/)
     delete process.env.OPENROUTER_API_KEY
-    expect(providerFailure(failing(404))).toMatch(/подобрали другую/)
+    expect(providerFailure(failing(404))).toMatch(/модель/)
   })
   it.each([[failing(402), /закончились деньги/], [new Error('secret key sk-ant-123 rejected'), /could not answer/]])('the person gets words, never the details (%s)', async (thrown, words) => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})

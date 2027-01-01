@@ -4,9 +4,9 @@
 import { z } from 'zod'
 import { addVersion } from '../claims'
 import { caseTag, planCase, type CasePlan, type CaseFiles, type PlannedPerson } from '../kinship-case'
-import type { Person } from '../types'
-import { Actor, mutate, requireRole, OpError } from './core'
-import { addParent, addUnion, getGraph, insertPerson, normalize, type PersonInput } from './people'
+import { FACTS_PER_CARD, fullName, SOURCES_PER_CARD, type Person } from '../types'
+import { type Actor, mutate, requireAccess, OpError } from './core'
+import { addParent, addUnion, getGraph, insertPerson, linksToCheck, normalize, type PersonInput } from './people'
 import { archiveLang, say } from './settings'
 
 export const caseFiles = z.object({
@@ -14,12 +14,19 @@ export const caseFiles = z.object({
   persons: z.string().min(1).describe('Text of person-register.csv'), relationships: z.string().optional(), claims: z.string().optional(), artifacts: z.string().optional(),
 })
 
-function additions(cur: Person, p: PlannedPerson): PersonInput | null {
+/** What of a case did not go onto a card: said by name, never dropped in silence. */
+export interface LeftOff { caseId: string; name: string; facts: number; sources: number }
+
+/** The first of `more` that still fit beside what the card has. What is there already is never cut or replaced. */
+const fitting = <T>(has: T[], more: T[], room: number) => more.slice(0, Math.max(0, room - has.length))
+
+function additions(cur: Person, p: PlannedPerson) {
   const patch: PersonInput = {}
   const facts = p.facts.filter((f) => !cur.facts.some((x) => x.kind === f.kind && x.note === f.note))
   const sources = p.sources.filter((s) => !cur.sources.some((x) => x.title === s.title && x.ref === s.ref && x.url === s.url))
-  if (facts.length && cur.facts.length < 100) patch.facts = [...cur.facts, ...facts].slice(0, 100)
-  if (sources.length && cur.sources.length < 100) patch.sources = [...cur.sources, ...sources].slice(0, 100)
+  const newFacts = fitting(cur.facts, facts, FACTS_PER_CARD), newSources = fitting(cur.sources, sources, SOURCES_PER_CARD)
+  if (newFacts.length) patch.facts = [...cur.facts, ...newFacts]
+  if (newSources.length) patch.sources = [...cur.sources, ...newSources]
   let subject = cur
   for (const field of ['birthDate', 'deathDate'] as const) {
     const value = p[field]
@@ -30,22 +37,33 @@ function additions(cur: Person, p: PlannedPerson): PersonInput | null {
     subject = { ...subject, ...version }
   }
   if (patch.deathDate) patch.living = false
-  return Object.keys(patch).length ? patch : null
+  return { patch: Object.keys(patch).length ? patch : null, facts: facts.length - newFacts.length, sources: sources.length - newSources.length }
 }
 
 function compare(actor: Actor, files: CaseFiles) {
-  const plan: CasePlan = planCase(files, archiveLang())
+  const lang = archiveLang()
+  const plan: CasePlan = planCase(files, lang)
   if (plan.problems.length) throw new OpError(422, plan.problems.join('; '))
   const graph = getGraph(actor)
   const ids = new Map<string, string>()
   for (const p of graph.persons) for (const tag of p.tags) ids.set(tag, p.id)
   const idOf = (caseId: string) => ids.get(caseTag(files.caseId, caseId))
   const byId = new Map(graph.persons.map((p) => [p.id, p]))
-  const fresh = plan.people.filter((p) => !idOf(p.caseId))
+  const leftOff: LeftOff[] = []
+  const tally = (p: PlannedPerson, card: PlannedPerson | Person, facts: number, sources: number) => {
+    if (facts || sources) leftOff.push({ caseId: p.caseId, name: fullName(card, lang), facts, sources })
+  }
+  const fresh = plan.people.filter((p) => !idOf(p.caseId)).map((p) => {
+    const card = { ...p, facts: fitting([], p.facts, FACTS_PER_CARD), sources: fitting([], p.sources, SOURCES_PER_CARD) }
+    tally(p, p, p.facts.length - card.facts.length, p.sources.length - card.sources.length)
+    return card
+  })
   const updates = plan.people.flatMap((p) => {
     const id = idOf(p.caseId)
-    const patch = id ? additions(byId.get(id)!, p) : null
-    return id && patch ? [{ id, patch }] : []
+    if (!id) return []
+    const { patch, facts, sources } = additions(byId.get(id)!, p)
+    tally(p, byId.get(id)!, facts, sources)
+    return patch ? [{ id, patch }] : []
   })
   const parentLine = (parent?: string, child?: string) => graph.parentChild.find((l) => l.parentId === parent && l.childId === child)
   const unionLine = (a?: string, b?: string) => graph.unions.find((u) => (u.aId === a && u.bId === b) || (u.aId === b && u.bId === a))
@@ -58,25 +76,26 @@ function compare(actor: Actor, files: CaseFiles) {
   const firmer = (line: { certainty: string } | undefined, certainty: string) => line?.certainty === 'assumed' && certainty === 'documented'
   const provedParents = plan.parents.flatMap((l) => { const line = parentLine(idOf(l.parent), idOf(l.child)); return line && firmer(line, l.certainty) ? [line.id] : [] })
   const provedUnions = plan.unions.flatMap((u) => { const line = unionLine(idOf(u.a), idOf(u.b)); return line && firmer(line, u.certainty) ? [line.id] : [] })
-  return { plan, fresh, updates, parents, unions, disputed, ids, provedParents, provedUnions }
+  return { plan, fresh, updates, parents, unions, disputed, ids, provedParents, provedUnions, leftOff }
 }
 
 export function previewCase(actor: Actor, files: CaseFiles) {
-  requireRole(actor, 'editor')
-  const { plan, fresh, updates, parents, unions, disputed, provedParents, provedUnions } = compare(actor, files)
+  requireAccess(actor, 'editors.read')
+  const { plan, fresh, updates, parents, unions, disputed, provedParents, provedUnions, leftOff } = compare(actor, files)
   return {
     people: fresh.length, already: plan.people.length - fresh.length, updated: updates.length, parents: parents.length, unions: unions.length, proved: provedParents.length + provedUnions.length,
     candidates: fresh.filter((p) => p.candidate).length, openRelations: plan.openRelations, leftOut: plan.leftOut.length, living: fresh.filter((p) => p.living).length,
-    disputed: disputed.length, broken: plan.broken, trimmed: plan.trimmed,
+    disputed: disputed.length, broken: plan.broken, trimmed: plan.trimmed, leftOff,
   }
 }
 
 export function importCase(actor: Actor, files: CaseFiles) {
-  requireRole(actor, 'editor')
-  const { fresh, updates, parents, unions, ids, provedParents, provedUnions } = compare(actor, files)
-  const result = { persons: fresh.length, updated: updates.length, parents: parents.length, unions: unions.length }
+  requireAccess(actor, 'tree.import')
+  const { fresh, updates, parents, unions, ids, provedParents, provedUnions, leftOff } = compare(actor, files)
+  const result = { persons: fresh.length, updated: updates.length, parents: parents.length, unions: unions.length, leftOff }
   if (!fresh.length && !updates.length && !parents.length && !unions.length && !provedParents.length && !provedUnions.length) return result
-  return mutate(actor, { summary: `${say('Case import')}: ${fresh.length}` }, (c) => {
+  const meta = { summary: `${say('Case import')}: ${fresh.length}` }
+  return mutate(actor, meta, (c) => {
     const idOf = (caseId: string) => ids.get(caseTag(files.caseId, caseId))!
     for (const p of fresh) {
       const tag = caseTag(files.caseId, p.caseId)
@@ -87,6 +106,7 @@ export function importCase(actor: Actor, files: CaseFiles) {
     for (const u of unions) addUnion(c, idOf(u.a), idOf(u.b), u.kind, '', '', '', u.certainty)
     for (const id of provedParents) c.update('parentChild', id, { certainty: 'documented' })
     for (const id of provedUnions) c.update('unions', id, { certainty: 'documented' })
+    meta.summary += linksToCheck(c.list)
     return result
   })
 }

@@ -1,11 +1,13 @@
 import { createAgentUIStreamResponse, validateUIMessages, type LanguageModel, type UIMessage } from 'ai'
 import { z } from 'zod'
+import { may } from '../access/policy'
 import type { Actor } from '../ops/core'
 import { assistantActor, assistantTools, buildAgent, ToolRefusal } from './agent'
-import { modelSees, providerFailure, providerFor, replaceMissingModel } from './provider-key'
+import { currentProvider, modelSees, providerFailure, providerFor, replaceMissingModel } from './provider-key'
 import { OpError } from '../ops/core'
 import { tell } from '../ops/settings'
 import { stampMaker } from './stamp'
+import { unaskedIn } from './unasked'
 import { markError } from '../stats-marks'
 import { attachmentBytes, attachmentIdFromUrl, attachmentView, getAttachment, readAttachmentText } from './attachments'
 import { demoOn, rememberApprovals, spendApprovals, takeDemoAiMessage } from '../demo-mode'
@@ -59,11 +61,20 @@ export async function assistantResponse(person: Actor, body: unknown, opts: { mo
   if (demoOn() && input.messages.length > 40) throw new OpError(413, 'The demo keeps conversations short: start a new one.')
   const messages = await validateUIMessages<UIMessage>({ messages: input.messages, tools: assistantTools(assistantActor(person)) as never })
   // Only the owner sends the archive to another of their services: a key added for speech is not a consent for chat.
-  if (input.choice && person.role !== 'owner') throw new OpError(403, tell('Only the owner picks another model for an answer'))
+  if (input.choice && !may(person, 'ai.manage')) throw new OpError(403, tell('Only the owner picks another model for an answer'))
   const picked = input.choice && !opts.model ? providerFor(input.choice.provider, input.choice.model) : null
   if (input.choice && !opts.model && !picked) throw new OpError(400, tell('This model is no longer available. Choose another under “Who answers”'))
   if (!opts.model && !picked) await replaceMissingModel()
-  const sees = opts.model ? null : await modelSees(picked ?? undefined)
+  const provider = opts.model ? null : picked ?? currentProvider()
+  if (!opts.model && !provider) throw new OpError(503, 'no AI provider is set up')
+  const recipient = provider ? JSON.stringify([provider.id, provider.model]) : null
+  const last = messages.at(-1)
+  if (last?.role === 'assistant' && last.parts.some((p) => p.type === 'tool-view_photo' && p.state === 'approval-responded' && p.approval.approved)) {
+    if ((last.metadata as { recipient?: string | null } | undefined)?.recipient !== recipient) {
+      throw new OpError(409, tell('The service has changed. Ask again before sending the file.'))
+    }
+  }
+  const sees = provider ? await modelSees(provider) : null
   const uiMessages = await withAttachments(person, messages.filter((m) => m.role !== 'system'), sees)
   // Every request that is about to call the model counts against the demo copy's share, whatever its last message says:
   // the history is the visitor's own, so a trailing message of any role could be made up. Only an answer to an approval
@@ -72,8 +83,11 @@ export async function assistantResponse(person: Actor, body: unknown, opts: { mo
     const over = takeDemoAiMessage()
     if (over) throw new OpError(429, over)
   }
+  const unasked = unaskedIn(person.userId, messages)
+  // Calls of ordinary tools that would delete something: “and the next edits too” is not an answer to them.
+  const deleting = new Set<string>()
   const res = await createAgentUIStreamResponse({
-    agent: buildAgent(person, { sees, model: opts.model, provider: picked, trustWrites: input.trustWrites, focusId: input.focusId, since: lastAnswerAt(messages), hasFiles: messages.some((m) => m.parts.some((p) => p.type === 'file')) }),
+    agent: buildAgent(person, { sees, model: opts.model, provider, trustWrites: input.trustWrites, unasked, deleting, focusId: input.focusId, since: lastAnswerAt(messages), hasFiles: messages.some((m) => m.parts.some((p) => p.type === 'file')) }),
     // Instructions come from the server alone.
     uiMessages,
     abortSignal: opts.abortSignal,
@@ -81,11 +95,12 @@ export async function assistantResponse(person: Actor, body: unknown, opts: { mo
       if (e instanceof ToolRefusal) return e.message
       if ((e as { cause?: unknown })?.cause instanceof ToolRefusal) return (e as { cause: Error }).cause.message
       markError('assistant')
-      return providerFailure(e) ?? 'The assistant could not answer. Try again.'
+      return providerFailure(e, provider, !!picked) ?? 'The assistant could not answer. Try again.'
     },
     // What the answer cost, for the check script and anyone who wants to watch it.
     // When it began, and at the end how long it took, in how many steps and tokens (see stamp.ts).
-    messageMetadata: ((stamp) => ({ part }: { part: Parameters<typeof stamp>[0] }) => stamp(part))(stampMaker()),
+    // The conversation's number and what is left of its unasked edits go along (see unasked.ts).
+    messageMetadata: ((stamp) => ({ part }: { part: Parameters<typeof stamp>[0] }) => { const s = stamp(part); return s && { ...s, recipient, conversation: unasked.id, unasked: unasked.left(), deleting: [...deleting] } })(stampMaker()),
   })
   return demoOn() && res.body ? new Response(res.body.pipeThrough(rememberApprovals()), res) : res
 }

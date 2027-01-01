@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { useApp, useDates } from '@/lib/client'
+import { sync, useApp, useDates, useT, useWords } from '@/lib/client'
 import { isUrl, splitText } from '@/lib/linkify'
 import { markParts } from '@/lib/search/mark'
 import { formatDate } from '@/lib/dates-format'
@@ -20,8 +20,31 @@ import { ActionButton } from '@/components/ui/action-button'
 export const SearchTerms = createContext<string[]>([])
 
 /** Text that wraps and grows with what is typed, so no value is ever cut off, in a line of its own or inside a sentence. */
-export function GrowText({ value, fit, className, ...rest }: { value: string; fit?: boolean; className?: string } & Omit<React.ComponentProps<'textarea'>, 'value'>) {
+export function GrowText({ value, fit, className, confirmed, contact, ...rest }: { value: string; confirmed?: string; contact?: boolean; fit?: boolean; className?: string } & Omit<React.ComponentProps<'textarea'>, 'value'>) {
   const terms = useContext(SearchTerms)
+  const draft = useRef<ReturnType<typeof sync.fieldDraft> | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const typed = useRef('')
+  useEffect(() => {
+    if (dirty || !draft.current || confirmed === undefined || confirmed.trim() !== typed.current.trim()) return
+    // A matching optimistic value alone does not prove that IndexedDB has committed.
+    const copy = draft.current
+    const clear = () => {
+      if (draft.current !== copy || !sync.status.get().durable || typed.current.trim() !== confirmed.trim()) return
+      void copy.clear()
+      draft.current = null
+    }
+    clear()
+    return draft.current ? sync.status.subscribe(clear) : undefined
+  }, [confirmed, dirty])
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+    }
+  }, [dirty])
   // A text box cannot colour part of its text, so the colour lies under it, letter for letter.
   const parts = terms.length ? markParts(value, terms) : []
   return (
@@ -35,7 +58,20 @@ export function GrowText({ value, fit, className, ...rest }: { value: string; fi
         className={className}
         {...rest}
         // One line of meaning: pasted line breaks become spaces, and Enter finishes.
-        onChange={(e) => { e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); rest.onChange?.(e) }}
+        onChange={(e) => {
+          e.target.value = e.target.value.replace(/\s*\n\s*/g, ' ')
+          rest.onChange?.(e)
+          if (confirmed === undefined) return // The page title has its own document store.
+          typed.current = e.target.value
+          const label = rest['aria-label'] ?? rest.placeholder ?? ''
+          if (draft.current) void draft.current.save(e.target.value)
+          else draft.current = sync.fieldDraft(label, e.target.value, !!contact)
+          setDirty(true)
+        }}
+        onBlur={e => {
+          setDirty(false)
+          rest.onBlur?.(e)
+        }}
       />
     </span>
   )
@@ -52,7 +88,7 @@ export function ReadText({ value, className }: { value: string; className?: stri
 
 /** Beside a field holding an address: open it without having to copy it. */
 export function OpenAddress({ value }: { value: string }) {
-  const { t } = useApp()
+  const t = useT()
   if (!isUrl(value)) return null
   // Only an http or https address becomes a link (isUrl says so; the URL parser says it again, for what is put in the href).
   let href: string
@@ -71,9 +107,9 @@ export function AddMenu({ label, items, onPick }: { label: string; items: [strin
   return (
     <Popover modal open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild data-picker-trigger="">
-        <ActionButton action="add" variant="dashed" className="add-btn self-start">{label}</ActionButton>
+        <ActionButton action="add" variant="secondary" size="sm" className="add-btn self-start">{label}</ActionButton>
       </PopoverTrigger>
-      <PopoverContent listTitle={label} align="start" className="w-64 p-0" onCloseAutoFocus={(event) => {
+      <PopoverContent size="md" listTitle={label} align="start" className="p-0" onCloseAutoFocus={(event) => {
         // A new row focuses its first empty field. Escape still returns to the trigger.
         if (picked.current) event.preventDefault()
         picked.current = false
@@ -84,10 +120,11 @@ export function AddMenu({ label, items, onPick }: { label: string; items: [strin
   )
 }
 
-export function Field({ value, onSave, placeholder, className, readOnly, id, suggestions, fit }: { fit?: boolean; value: string; onSave: (v: string) => void; placeholder?: string; className?: string; readOnly?: boolean; id?: string; suggestions?: string[] }) {
+export function Field({ value, onSave, placeholder, className, readOnly, id, suggestions, fit, label, autoFocus, onEditing, address }: { label?: string; autoFocus?: boolean; onEditing?: (editing: boolean) => void; address?: boolean; fit?: boolean; value: string; onSave: (v: string) => void; placeholder?: string; className?: string; readOnly?: boolean; id?: string; suggestions?: string[] }) {
   const [v, setV] = useState(value)
   const [focused, setFocused] = useState(false)
-  const { t, notify } = useApp()
+  const { t, notify } = useWords()
+  const picked = useRef<string | null>(null)
   const typingOver = useRef<string | null>(null)
   // A relative's edit arriving now must not wipe what is being typed; the comparison on save settles it.
   useEffect(() => { if (typingOver.current === null) setV(value) }, [value])
@@ -95,31 +132,37 @@ export function Field({ value, onSave, placeholder, className, readOnly, id, sug
   const typed = v.trim().toLowerCase()
   const hints = focused && typed && suggestions ? suggestions.filter((s) => s.toLowerCase().includes(typed) && s.toLowerCase() !== typed).slice(0, 5) : []
   return (
-    <span className={cn('relative min-w-0', fit ? 'inline-flex max-w-full' : 'block w-full')}>
+    <span className={cn('relative min-w-0', fit ? 'inline-flex max-w-full' : address ? 'flex items-start gap-2' : 'block w-full')}>
       <GrowText
+        confirmed={value}
         id={id}
         fit={fit}
         className={className}
         value={v}
-        aria-label={placeholder}
+        autoFocus={autoFocus}
+        aria-label={label ?? placeholder}
         placeholder={placeholder}
         onChange={(e) => setV(e.target.value)}
-        onFocus={() => { typingOver.current = value; setFocused(true) }}
+        onFocus={() => { typingOver.current = value; setFocused(true); onEditing?.(true) }}
         onBlur={() => {
           setFocused(false)
+          onEditing?.(false)
+          const text = picked.current ?? v
+          picked.current = null
           const started = typingOver.current
           typingOver.current = null
-          if (v === value) return
+          if (text === value || text === started) return setV(value)
           // Someone changed it while this was being typed: theirs stands, and what was typed is not lost from view.
           if (started !== null && started !== value) {
-            notify(`${t('This was just changed on another device or by someone else. The new version is shown; please check it.')} ${t('What you typed')}: ${v}`)
+            notify(`${t('This was just changed on another device or by someone else. The new version is shown; please check it.')} ${t('What you typed')}: ${text}`)
             return setV(value)
           }
-          onSave(v)
+          onSave(text)
         }}
-        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
+        onKeyDown={(e) => { if (!e.nativeEvent.isComposing && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur() } }}
       />
-      {hints.length > 0 && <Hints items={hints} onPick={(x) => { setV(x); (document.activeElement as HTMLElement | null)?.blur(); onSave(x) }} />}
+      {address && <OpenAddress value={v} />}
+      {hints.length > 0 && <Hints items={hints} onPick={(x) => { picked.current = x; setV(x); (document.activeElement as HTMLElement | null)?.blur() }} />}
     </span>
   )
 }
@@ -147,18 +190,18 @@ export function TagInput({ existing, onAdd }: { existing: string[]; onAdd: (tag:
     setV('')
   }
   return (
-    <span className="relative">
+    <span className="relative max-w-full">
       <Input
-        variant="pill"
+        size="sm" className="w-44 max-w-full"
         value={v}
         placeholder={t('Group or label')}
         aria-label={t('Group or label')}
         onChange={(e) => setV(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(hint[0] ?? v) } }}
         onBlur={() => v.trim() && add(v)}
-              />
+      />
       {hint.length > 0 && (
-        <span className="absolute left-0 top-7 z-10 flex flex-col max-w-56 rounded-lg border border-border bg-white shadow-sm text-xs overflow-hidden">
+        <span className="absolute left-0 top-full z-10 flex flex-col max-w-56 rounded-lg border border-border bg-white shadow-sm text-xs overflow-hidden">
           {hint.map((h) => <MenuRow key={h} className="min-h-7 rounded-none px-2.5 py-1 text-xs" onMouseDown={(e) => { e.preventDefault(); add(h) }}>{h}</MenuRow>)}
         </span>
       )}
@@ -169,33 +212,40 @@ export function TagInput({ existing, onAdd }: { existing: string[]; onAdd: (tag:
 const QUALIFIERS: [string, string][] = [['', 'exact'], ['~', 'about'], ['<', 'before'], ['>', 'after']]
 
 /** A date with how sure it is: stored as the "~1890", "<1890", ">1890" that GEDCOM export understands. */
-export function DateField({ accuracyAfter, value, onSave, readOnly, placeholder, id }: { accuracyAfter?: boolean; value: string; onSave: (v: string) => void; readOnly: boolean; placeholder: string; id?: string }) {
-  const { t, dates } = useApp()
+export function DateField({ label, accuracyAfter, value, onSave, readOnly, placeholder, id }: { label?: string; accuracyAfter?: boolean; value: string; onSave: (v: string) => void; readOnly: boolean; placeholder: string; id?: string }) {
+  const { t, dates } = useWords()
   const fmt = useDates()
   const m = value.match(/^([~<>])\s*(.*)$/)
   const q = m?.[1] ?? ''
   const rest = m ? m[2] : value
+  // Blur and a click on accuracy can precede the same refresh.
+  const latest = useRef({ rest, q })
+  useEffect(() => { latest.current = { rest, q } }, [rest, q])
   // The field shows the date in the person's format and takes it back in the same way (and ISO, and 08.08.1970): what is saved is the stored form.
   const shown = formatDate(rest, dates.lang, { format: dates.format })
   const save = (typed: string) => {
     const text = typed.trim()
-    if (!text) return onSave('')
+    if (!text) { latest.current = { rest: '', q: '' }; return onSave('') }
     const stored = fmt.store(text)
     if (stored === null) return
-    const next = /^[~<>]/.test(stored) ? stored : q + stored
+    const next = /^[~<>]/.test(stored) ? stored : latest.current.q + stored
+    latest.current = { rest: next.replace(/^[~<>]\s*/, ''), q: next.match(/^[~<>]/)?.[0] ?? '' }
     if (next !== value) onSave(next)
   }
+  const input = <Field label={label} id={id} readOnly={readOnly} value={shown} placeholder={placeholder} onSave={save} />
+  const after = accuracyAfter && !readOnly
   return (
-    <div className="flex items-baseline gap-1 min-w-0 w-full">
+    <div className={cn('flex gap-x-2 gap-y-1 min-w-0 w-full', after ? 'items-center flex-wrap' : 'items-baseline')}>
+      {after && <div className="min-w-0 flex-[1_1_5.5rem]">{input}</div>}
       {rest && (readOnly
         ? q && <span className="text-ink-soft flex-none">{t(QUALIFIERS.find(([k]) => k === q)![1])}</span>
-        : <Select size="quiet" className={cn("flex-none", accuracyAfter && "order-last")} aria-label={t('Date accuracy')} value={q} onChange={(v) => onSave(v + rest)} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
-      <Field id={id} readOnly={readOnly} value={shown} placeholder={placeholder} onSave={save} />
+        : <Select size="quiet" className="flex-none" aria-label={t('Date accuracy')} value={q} onChange={(v) => { if (latest.current.rest) { latest.current.q = v; onSave(v + latest.current.rest) } }} options={QUALIFIERS.map(([k, label]) => ({ value: k, label: t(label) }))} />)}
+      {!after && input}
     </div>
   )
 }
 
 /** A row of choices shown at once: one click picks, nothing hides behind a drop-down. The kit's Segmented, with the card's `[value, words]` options. */
-export function Segmented<T extends string>({ value, options, disabled, onChange, label, id, wrap = true, scroll }: { value: T; options: [T, string][]; disabled?: boolean; onChange: (v: T) => void; label: string; id?: string; wrap?: boolean; scroll?: boolean }) {
-  return <KitSegmented id={id} label={label} disabled={disabled} wrap={wrap && !scroll} scroll={scroll} value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
+export function Segmented<T extends string>({ value, options, disabled, onChange, label, id, className, fill }: { className?: string; value: T; options: [T, string][]; disabled?: boolean; onChange: (v: T) => void; label: string; id?: string; fill?: boolean }) {
+  return <KitSegmented className={className} id={id} label={label} disabled={disabled} fill={fill} value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
 }

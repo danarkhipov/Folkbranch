@@ -1,3 +1,4 @@
+import { audioPreview } from '../lib/util/sound-type'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { eq } from 'drizzle-orm'
@@ -32,6 +33,13 @@ const list = (a: Actor, id = dead) => stories.listStories(a, id)
 const guest = (raw: unknown) => guestFromCookie(openShare(createShare(owner, raw).token, undefined).cookie)!
 
 describe('stories', () => {
+  it('rejects disguised HTML and forces an audio type and extension for previews', async () => {
+    expect(await audioPreview(new File(['<html>not audio</html>'], 'voice.mp3', { type: 'audio/mpeg' }))).toBeNull()
+    const result = await audioPreview(new File([voice().buf], 'voice.html', { type: 'text/html' }))
+    expect(result?.blob.type).toBe('audio/webm')
+    expect(result?.name).toBe('voice.webm')
+  })
+
   it('an editor adds one, with a voice stored as it came', async () => {
     const { id } = await addStory(owner, { ...about(dead), tellerName: 'бабушка' }, voice()) as { id: string }
     const [s] = list(owner).filter((x) => x.id === id)

@@ -30,7 +30,8 @@ try {
   await app.goto(B)
   await app.getByRole('button', { name: 'Настройки' }).click()
   await app.getByRole('dialog').getByRole('button', { name: 'Данные и резервные копии' }).click()
-  const picker = app.locator('input[webkitdirectory]')
+  // The settings page has two folder pickers now (the case, and a copy of the archive); the case comes first.
+  const picker = app.locator('input[webkitdirectory]').first()
   // A folder that is not a case says so, and adds nothing.
   const wrong = path.join(work, 'notes'); fs.mkdirSync(wrong); fs.writeFileSync(path.join(wrong, 'notes.txt'), 'hello')
   await picker.setInputFiles(wrong)

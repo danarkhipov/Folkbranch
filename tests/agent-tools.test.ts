@@ -1,13 +1,14 @@
+import { decide, isRead, ruleOf } from '../lib/access/policy'
 import sharp from 'sharp'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { assistantActor, approvalFor } from '../lib/agent/agent'
+import { assistantActor } from '../lib/agent/agent'
 import { stepLabel, TOOL_NAMES, toolLabel } from '../lib/agent/labels'
 import { getDb, schema } from '../lib/db'
 import { uploadMedia } from '../lib/ops/media'
 import { getPage } from '../lib/ops/pages'
 import { getPersonRow } from '../lib/ops/people'
 import { getSetting,  } from '../lib/ops/settings'
-import { TOOLS, toolsFor } from '../lib/ops/tools'
+import { TOOLS, toolsFor, offered } from '../lib/ops/tools'
 import { OpError, type Actor } from '../lib/ops/core'
 import { editor, loadFamily, owner, reader, SECRETS } from './fixture-family'
 
@@ -148,24 +149,22 @@ describe('the screen', () => {
 })
 
 describe('who may do what', () => {
-  it('every tool has a known risk, and a write can never run unasked by default', () => {
-    for (const t of TOOLS) {
-      expect(['read', 'ui', 'write', 'danger', 'admin'], t.name).toContain(t.risk)
-      if (['write', 'danger', 'admin'].includes(t.risk)) expect(approvalFor(t.risk, false), t.name).toBe('user-approval')
-    }
+  it('whatever changes something is never run unasked by default', () => {
+    for (const t of toolsFor(owner, 'assistant')) if (!isRead(t.access)) expect(decide(assistantActor(owner), t.access), t.name).toBe('ask')
   })
   it('allowing edits for a conversation never covers deleting or settings', () => {
-    expect(approvalFor('write', true)).toBe('not-applicable')
-    for (const r of ['danger', 'admin', undefined] as const) expect(approvalFor(r, true)).toBe('user-approval')
-    for (const t of ['delete_person', 'delete_page', 'remove_relation', 'import_text', 'undo']) expect(TOOLS.find((x) => x.name === t)!.risk).toBe('danger')
+    const allowed = { ...assistantActor(owner), unasked: true }
+    const how = (name: string) => decide(allowed, TOOLS.find((x) => x.name === name)!.access)
+    expect(how('update_person')).toBe('allow')
+    for (const t of ['delete_person', 'delete_page', 'remove_relation', 'remove_fact', 'remove_marker', 'remove_tie', 'delete_view', 'import_text', 'undo', 'update_settings', 'create_invite']) expect(how(t), t).toBe('ask')
   })
   it('a reader gets no way to write', () => {
-    expect(toolsFor(reader, 'assistant').filter((t) => !['read', 'ui'].includes(t.risk))).toEqual([])
+    expect(toolsFor(reader, 'assistant').filter((t) => !isRead(t.access))).toEqual([])
     expect(names(reader)).toContain('search_archive')
     for (const t of ['create_person', 'delete_person', 'update_settings', 'undo']) expect(names(reader)).not.toContain(t)
   })
   it('the assistant has every tool a person has on the graph', () => {
-    for (const t of TOOLS.filter((x) => x.surfaces.includes('mcp') && x.name !== 'my_proposals')) expect(names(owner), t.name).toContain(t.name)
+    for (const t of TOOLS.filter((x) => offered(x.access, 'mcp') && x.name !== 'my_proposals')) expect(names(owner), t.name).toContain(t.name)
   })
   it('MCP keeps every tool it had, gains search, and has no settings', () => {
     const mcp = names(editor, 'mcp')
@@ -204,7 +203,7 @@ describe('labels in the chat', () => {
   it('every tool has one, and the ones that can be allowed at once are exactly the ordinary edits', () => {
     const all = [...TOOL_NAMES.read, ...TOOL_NAMES.write, ...TOOL_NAMES.careful].sort()
     expect(all).toEqual(toolsFor(owner, 'assistant').map((t) => t.name).sort())
-    expect([...TOOL_NAMES.write].sort()).toEqual(toolsFor(owner, 'assistant').filter((t) => t.risk === 'write').map((t) => t.name).sort())
+    expect([...TOOL_NAMES.write].sort()).toEqual(toolsFor(owner, 'assistant').filter((t) => ruleOf(t.access).risk === 'write').map((t) => t.name).sort())
     expect(toolLabel('delete_person', 'en')).toBe('Delete a person')
     // While it runs, an edit reads as being done; on its card it reads as the question.
     for (const name of [...TOOL_NAMES.write, ...TOOL_NAMES.careful]) expect(stepLabel(name, 'ru'), name).not.toBe(toolLabel(name, 'ru'))
@@ -267,7 +266,7 @@ describe('a reader and living relatives', () => {
     // The last five are for editors only: a reader is refused them, which the next test shows.
     // get_statistics and find_overlaps are checked for a reader in agent-eval-c.test.ts.
     const uncheckedOnPurpose = ['get_statistics', 'find_overlaps', 'list_story_requests', 'find_duplicates', 'preview_merge', 'list_similar_places', 'get_place_suggestions', 'use_tools', 'set_plan', 'read_attachment', 'parse_table', 'list_pages', 'preview_text', 'preview_gedcom', 'export_gedcom', 'get_settings', 'list_users', 'list_invites', 'get_page', 'set_chart_direction']
-    for (const t of toolsFor(owner, 'assistant').filter((x) => x.risk === 'read' || x.risk === 'ui')) expect(covered.has(t.name) || uncheckedOnPurpose.includes(t.name), t.name).toBe(true)
+    for (const t of toolsFor(owner, 'assistant').filter((x) => isRead(x.access))) expect(covered.has(t.name) || uncheckedOnPurpose.includes(t.name), t.name).toBe(true)
   })
 
   it('a page that mentions them is readable with the name removed', async () => {

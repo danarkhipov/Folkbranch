@@ -480,7 +480,7 @@ describe('the stream', () => {
 })
 
 describe('when the provider fails', () => {
-  const secrets = 'sk-ant-api03-ABCDEF1234567890 /Users/daniel/secret/app.ts:12:5 at Object.fetch (node_modules/undici/index.js:9:9)'
+  const secrets = 'sk-ant-api03-ABCDEF1234567890 /Users/alex/secret/app.ts:12:5 at Object.fetch (node_modules/undici/index.js:9:9)'
   const leaks = (s: string) => /sk-ant|\/Users\/|\.ts:\d|node_modules|at Object|stack/i.test(s)
   it('a model that throws before answering gives a clean error in the stream and nothing about the server', async () => {
     const m = new MockLanguageModelV4({ doStream: (async () => { throw new Error(`boom ${secrets}`) }) as never })
@@ -585,7 +585,7 @@ describe('the route', () => {
   it('a connection that breaks outright gives the slot back, and the body never carries the exception', async () => {
     st.model = new MockLanguageModelV4({ doStream: (async () => ({ stream: new ReadableStream({ start(c) {
       c.enqueue({ type: 'stream-start', warnings: [] }); c.enqueue({ type: 'text-start', id: 't' }); c.enqueue({ type: 'text-delta', id: 't', delta: 'Начал' })
-      setTimeout(() => c.error(new Error('dropped /Users/daniel/x.ts sk-ant-xyz')), 5)
+      setTimeout(() => c.error(new Error('dropped /Users/alex/x.ts sk-ant-xyz')), 5)
     } }) })) as never })
     const { res } = await call()
     const raw = await res.text().catch(() => '')
@@ -604,7 +604,7 @@ describe('the route', () => {
     third!()
   })
   it('a server failure is "server error" only, never the exception', async () => {
-    st.model = new MockLanguageModelV4({ doStream: (async () => { throw new Error('/Users/daniel/x.ts sk-ant-xyz') }) as never })
+    st.model = new MockLanguageModelV4({ doStream: (async () => { throw new Error('/Users/alex/x.ts sk-ant-xyz') }) as never })
     const { res } = await call()
     expect(res.status).toBe(200)
     expect(await res.text()).not.toMatch(/sk-ant|\/Users\//)

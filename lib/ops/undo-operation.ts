@@ -1,11 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { getDb, schema } from '../db'
-import { say } from './app-config'
-import { undo, type Actor } from './core'
+import { say, tell } from './app-config'
+import { may, repeatedLine, undo, type Actor } from './core'
+import { withoutWidening } from './share-scope'
 
 /** Shared by the server operation registry and the browser worker. */
 export function undoOperation(actor: Actor, historyId: string) {
-  const was = getDb().select({ summary: schema.history.summary }).from(schema.history).where(eq(schema.history.id, historyId)).get()?.summary
-  undo(actor, historyId, say('Undone'))
-  return { ok: true, ...(was ? { undone: was } : {}) }
+  const h = schema.history
+  const was = getDb().select({ summary: h.summary, changes: h.changes }).from(h).where(eq(h.id, historyId)).get()
+  withoutWidening(actor, () => undo(actor, historyId, say('Undone')))
+  return { ok: true, ...(was?.summary ? { undone: repeatedLine(may(actor, 'story.read'), was.summary, was.changes, tell('Story')) } : {}) }
 }

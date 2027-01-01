@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftRight } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, refreshAfter } from '@/lib/client'
 import { lifeYearsShort } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Radio } from '@/components/ui/checkbox'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
+import { FieldGrid } from '@/components/ui/section'
 
 interface Side { id: string; name: string; updatedAt: number; parents: number; children: number; unions: number; pages: number; photos: number; stories: number }
 interface Plan { blocked: string | null; warnings: string[]; fields: { field: string; keep: string; drop: string }[]; keep: Side; drop: Side }
@@ -35,7 +37,7 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
     setError('')
     try {
       const { keepId, historyId } = await api<{ keepId: string; historyId: string }>('merge', { json: { keepId: plan.keep.id, dropId: plan.drop.id, choose, seen: { keep: plan.keep.updatedAt, drop: plan.drop.updatedAt } } })
-      await qc.invalidateQueries()
+      await refreshAfter(qc, ['family', 'pages', 'media', 'stories', 'contacts', 'chronicle', 'views', 'proposals', 'access'])
       focus(keepId, { center: true })
       notify(t('Cards merged'), historyId ? [{ label: t('Undo'), run: () => void undoEntry(historyId) }] : [])
       onClose()
@@ -47,8 +49,8 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
   }
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="max-w-xl max-h-[calc(var(--app-h)-32px)] overflow-auto">
-        <DialogTitle className="font-serif text-lg font-medium">{t('Merge the cards')}</DialogTitle>
+      <DialogContent>
+        <DialogTitle>{t('Merge the cards')}</DialogTitle>
         {plan && (
           <div className="flex min-w-0 flex-col gap-3 text-sm">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -56,28 +58,28 @@ export function MergeDialog({ a, b, onClose }: { a: string; b: string; onClose: 
               <Button type="button" variant="secondary" size="xs" className="flex-none" onClick={() => { setIds([ids[1], ids[0]]); setChoose({}) }}><ArrowLeftRight size={13} /> {t('Swap')}</Button>
             </div>
             <p className="break-anywhere"><span className="text-ink-soft">{t('Will be removed')}:</span> {whose(plan.drop)}</p>
-            {plan.blocked && <p role="alert" className="rounded-lg bg-muted px-3 py-2 text-destructive">{t('Cannot be merged')}: {plan.blocked}</p>}
+            {plan.blocked && <Notice boxed size="inherit">{t('Cannot be merged')}: {plan.blocked}</Notice>}
             {!plan.blocked && differ.length > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-ink-soft">{t('Which is the main one? The other value is not lost: it stays as another version.')}</p>
                 {differ.map((f) => (
                   <fieldset key={f.field} className="min-w-0">
                     <legend className="text-xs text-ink-soft">{t(LABEL[f.field] ?? f.field)}</legend>
-                    <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+                    <FieldGrid by="screen">
                       {(['keep', 'drop'] as const).map((side) => (
                         <label key={side} className="flex min-w-0 min-h-8 items-start gap-2 rounded-lg border border-border px-2 py-1.5 cursor-pointer has-[:checked]:border-ink">
                           <Radio className="mt-0.5" name={f.field} checked={(choose[f.field] ?? 'keep') === side} onChange={() => setChoose({ ...choose, [f.field]: side })} />
                           <span className="break-anywhere min-w-0">{shown(f.field, f[side])}</span>
                         </label>
                       ))}
-                    </div>
+                    </FieldGrid>
                   </fieldset>
                 ))}
               </div>
             )}
             {!plan.blocked && moved.length > 0 && <p className="text-ink-soft">{t('Moves to the card that stays')}: {moved.map(([k, n]) => `${t(String(k)).toLowerCase()} ${n}`).join(', ')}.</p>}
-            {plan.warnings.map((w) => <p key={w} className="text-destructive break-anywhere">{w}</p>)}
-            {error && <p role="alert" className="text-destructive break-anywhere">{error}</p>}
+            {plan.warnings.map((w) => <Notice key={w} role="status" size="inherit" className="break-anywhere">{w}</Notice>)}
+            {error && <Notice size="inherit" className="break-anywhere">{error}</Notice>}
             <p className="text-xs text-ink-soft">{t('Everything can be put back in History.')}</p>
             <div className="flex gap-2">
               <Button type="button" disabled={busy || !!plan.blocked} onClick={go}>{t('Merge')}</Button>

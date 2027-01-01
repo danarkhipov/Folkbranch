@@ -2,12 +2,14 @@
 // Keys typed in the app are kept encrypted in the database; keys in the server's environment come first,
 // so an admin's setup always wins. Nothing here lets a stranger in: every way signs in only an account
 // that already exists and was linked to it by its owner.
+import type { Socket } from 'node:net'
 import nodemailer from 'nodemailer'
-import { eq } from 'drizzle-orm'
+import type SMTPTransport from 'nodemailer/lib/smtp-transport'
 import { z } from 'zod'
-import { getDb, schema } from './db'
-import { type Actor, OpError, requireRole } from './ops/core'
+import { type Actor, OpError, requireAccess } from './ops/core'
 import { getSetting, tell, setSetting } from './ops/settings'
+import { deleteSetting } from './ops/app-config'
+import { connectOut, placeOf, Refused } from './outbound'
 import { publicUrl } from './public-url'
 import { seal, unseal } from './sealed'
 import { refuseInDemo } from './demo-mode'
@@ -81,7 +83,7 @@ export function returnAddress(id: MethodId) {
 }
 
 export function methodsStatus(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   const base = publicUrl()
   return {
     address: base,
@@ -120,7 +122,13 @@ async function telegramBot(token: string) {
 
 export function mailer(v: Values) {
   const port = Number(v.port || 465)
-  return nodemailer.createTransport({ host: v.host, port, secure: port === 465, auth: { user: v.user, pass: v.password }, connectionTimeout: 15_000 })
+  return nodemailer.createTransport({
+    host: v.host, port, secure: port === 465, auth: { user: v.user, pass: v.password }, connectionTimeout: 15_000,
+    // The connection is ours, so the address the name leads to is checked like any other the owner typed (lib/outbound.ts).
+    getSocket: (_options: unknown, done: (e: Error | null, socket?: { connection: Socket }) => void) => {
+      connectOut(v.host, port, (address) => placeOf(address) !== 'blocked', 15_000).then((connection) => done(null, { connection }), (e: Error) => done(e))
+    },
+  } as SMTPTransport.Options)
 }
 
 async function checkMail(v: Values) {
@@ -129,7 +137,7 @@ async function checkMail(v: Values) {
   } catch (e) {
     const { responseCode, code } = e as { responseCode?: number; code?: string }
     if (responseCode === 535 || responseCode === 534) throw new OpError(400, tell('The mail server did not accept the login or password. It needs an app password, not the mailbox password'))
-    if (code && ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(code)) throw new OpError(400, tell('The mail server does not answer. Check the server address and port'))
+    if (e instanceof Refused || code && ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(code)) throw new OpError(400, tell('The mail server does not answer. Check the server address and port'))
     throw new OpError(400, `${tell('Could not connect to the mail server')}: ${(e as Error).message}`)
   }
 }
@@ -137,7 +145,7 @@ async function checkMail(v: Values) {
 /** Nothing is stored until it is checked where it can be: Telegram and the mail server are asked first. */
 export async function saveMethod(actor: Actor, id: MethodId, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   if (fromEnv(id)) throw new OpError(409, tell('This way of signing in is set in the server\'s settings'))
   const parsed = INPUT[id].safeParse(raw)
   if (!parsed.success) throw new OpError(400, parsed.error.issues.map((i) => i.message).join('; '))
@@ -154,9 +162,9 @@ export async function saveMethod(actor: Actor, id: MethodId, raw: unknown) {
 
 export function removeMethod(actor: Actor, id: MethodId) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   if (fromEnv(id)) throw new OpError(409, tell('This way of signing in is set in the server\'s settings'))
-  getDb().delete(schema.settings).where(eq(schema.settings.key, settingKey(id))).run()
+  deleteSetting(settingKey(id))
   changed()
   return methodsStatus(actor)
 }

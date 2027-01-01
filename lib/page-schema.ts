@@ -1,5 +1,5 @@
 /**
- * The custom parts of a page's document, declared once: the editor (components/page-editor.tsx, components/page-link-block.tsx)
+ * The custom parts of a page's document, declared once: the editor (components/editor/, components/page-link-block.tsx)
  * draws them, and the server (lib/sync-server/page-doc.ts) builds the same schema to turn a page's JSON into its shared editing
  * state and back. A difference between the two would change a page on its way through, so both read these.
  */

@@ -83,6 +83,13 @@ for (const lang of ['en', 'ru']) {
   let pop = await page.locator('[data-slot=popover-content]').evaluateAll((e) => e.map((x) => { const r = x.getBoundingClientRect(); return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, above: r.bottom <= document.querySelector('nav.main-bar').getBoundingClientRect().top + 2 } }))
   ok(`${lang} who to show: its list opens whole, above the bar`, pop.length === 1 && pop[0].inside && pop[0].above, JSON.stringify(pop))
   ok(`${lang} who to show: only that one popup is open`, (await popups(page)).length === 1, JSON.stringify(await popups(page)))
+  const gaps = await page.locator('[data-slot=popover-content]').evaluate((el) => {
+    const picker = el.querySelector('[data-kit=picker]').getBoundingClientRect()
+    const rows = [...el.querySelectorAll('[data-kit=menu-item][aria-pressed]')]
+    const first = rows[0].getBoundingClientRect()
+    return [first.top - picker.bottom, rows[1].getBoundingClientRect().top - first.bottom, parseFloat(getComputedStyle(rows[0]).paddingTop)]
+  })
+  ok(`${lang} who to show: the highlighted rows have space inside and outside`, gaps[0] >= 8 && gaps[1] >= 4 && gaps[2] >= 6, gaps.join(', '))
   await shot(page, `phone-bar-who-${lang}`)
   await page.locator('[data-slot=popover-content]').getByRole('button').filter({ hasText: /Closest family|Ближайшая семья|Ближайшие|Ближайшее/ }).first().click().catch(() => {})
   await sleep(900)
@@ -111,7 +118,7 @@ for (const lang of ['en', 'ru']) {
   await more.tap(); await sleep(600)
   const rows = await menuRows(page)
   const groups = rows.find((r) => r.name === 'Groups' || r.name === 'Группы')?.name
-  ok(`${lang} more: print and overview first, the chart's rest, then history, settings, About (none of the bar's, no hiding of the panels)`, JSON.stringify(rows.map((r) => r.name)) === JSON.stringify([W.print, W.overview, W.flip, groups, W.history, W.settings, W.about].filter(Boolean)), JSON.stringify(rows.map((r) => r.name)))
+  ok(`${lang} more: print and overview first, the chart's rest, then history, settings, About (none of the bar's, no hiding of the panels)`, JSON.stringify(rows.map((r) => r.name)) === JSON.stringify([W.print, W.overview, W.flip, groups, W.look, W.history, W.settings, W.about].filter(Boolean)), JSON.stringify(rows.map((r) => r.name)))
   ok(`${lang} more: not the places that are in the bar`, !rows.some((r) => [W.review, W.who, W.search, W.ai].includes(r.name)), JSON.stringify(rows.map((r) => r.name)))
   ok(`${lang} more: every row is 44 px or more, About is the last, and there is no "Hide panels" (the bar stays on a phone, nothing would be freed)`, rows.every((r) => r.h >= 44) && rows.at(-1).name === W.about && !rows.some((r) => r.name === W.hide), JSON.stringify(rows.map((r) => [r.name, r.h])))
   ok(`${lang} more: Print is in the first screenful, with Settings`, await page.locator(MENU).evaluate((m) => m.scrollHeight <= m.clientHeight + 1))
@@ -163,7 +170,6 @@ for (const lang of ['en', 'ru']) {
     const { page, ctx, errors } = await open(br, { width, height }, { lang: 'en' })
     await page.goto(`${O}/?p=${person.id}`)
     await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
-    await page.locator('[data-test="edit-basics"]').click()
     await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
     const edit = async (v) => { await page.locator('#f-birth-place').fill(v); await page.keyboard.press('Tab') }
     const badge = async () => (await places(page))[4]?.badge ?? null

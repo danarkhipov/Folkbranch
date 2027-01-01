@@ -15,7 +15,8 @@ import { normaliseTie, tieDef, tieYears } from '../genogram-ties'
 import * as ties from './ties'
 
 import { sayRange, tell } from './settings'
-import { certainty, type Def, def, personFor, isAgent, isTemp, nameOfReal } from './op-defs'
+import { certainty, type Def, def, personFor, isTemp, nameOfReal } from './op-defs'
+import { taken } from './takes-away'
 /** A marker kind in the archive's words: the catalogue's label translated, or the archive's own as typed. */
 const markerName = (kind: string) => {
   const own = catalogueMarker(kind)
@@ -102,14 +103,9 @@ const tieRowOr404 = (id: string) => {
   return ties.tieOfRow(row)
 }
 
-/** Who may see a relationship line is chosen by a person on the card, never by a token or the assistant (also over REST). */
-function noAgentVisibility(a: Actor, x: { visibility?: unknown }) {
-  if (isAgent(a) && x.visibility !== undefined) throw new OpError(403, 'an agent cannot choose who sees a relationship; an editor sets it on the card')
-}
-
 export const GENOGRAM_OPS: Record<string, Def> = {
   add_marker: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: 'Add one genogram marker to a person, keeping the others. Kind ids: list_markers.',
     input: z.object({
       personId: z.string(),
@@ -130,7 +126,7 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     describe: (x, c) => ({ text: `${c.name(x.personId)}: ${markerName(x.marker.kind)}`, details: [sayRange(x.marker.from, x.marker.to), x.marker.note, x.marker.source].filter(Boolean) }),
   }),
   update_marker: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: 'Change one genogram marker on a person: years, note, source, certainty. Only the given fields change; "" clears one. Ids from get_person.',
     input: z.strictObject({
       personId: z.string(), markerId: z.string(),
@@ -160,7 +156,7 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     },
   }),
   create_marker_kind: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: "Add a marker kind of the archive's own, for add_marker; image may give it an uploaded picture. Readers do not see it until a person opens it in Settings.",
     input: z.strictObject(kindWords),
     creates: true,
@@ -170,11 +166,11 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     describe: (x) => ({ text: `${tell('Genogram marker')}: ${x.label}`, details: [categoryName(x.category), x.description, pictureText(x), tell('Hidden from readers')].filter(Boolean) }),
   }),
   update_marker_kind: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: 'Change the words, category, icon, uploaded picture (image) or colour of an own marker kind. hidden true takes any kind out of the picker (markers on cards stay), false offers it again.',
     // Who sees a kind's markers (sensitive) is left out: only a person opens a kind to readers, in Settings.
     input: z.strictObject({ id: z.string(), ...kindWords, label: kindWords.label.optional(), hidden: z.boolean().optional() }),
-    prepare: (a, x) => {
+    prepare: (_a, x) => {
       const { id, ...asked } = x
       const patch = withPicture(asked)
       if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
@@ -197,7 +193,7 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     }),
   }),
   delete_marker_kind: def({
-    risk: 'danger',
+    access: 'genogram.delete',
     description: 'Delete an own marker kind. Every card loses that marker in the same change; one undo brings all back. Hide a catalogue kind with update_marker_kind.',
     input: z.object({ id: z.string() }),
     prepare: (_a, x) => { ownKindOr404(x.id); return x },
@@ -206,7 +202,7 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     describe: (x) => ({ text: `${tell('Delete')}: ${tell('Genogram marker')} «${markerName(x.id)}»`, details: [`${tell('Cards that lose this marker')}: ${cardsWith(x.id).length}`] }),
   }),
   remove_marker: def({
-    risk: 'write',
+    access: 'genogram.delete',
     description: 'Remove one genogram marker from a person; ids from get_person.',
     input: z.object({ personId: z.string(), markerId: z.string() }),
     refs: { personId: 'persons' },
@@ -222,28 +218,32 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     },
   }),
   add_tie: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: 'Add a relationship line between two people (close, cut off, conflict, care). Kinds: list_tie_kinds. direction, seen from aId: forward, backward or mutual.',
     input: ties.tieInput,
     // Who may see a line is an editor's choice on the card, as it is for markers: an agent cannot open one to readers.
     agentInput: ties.tieInput.omit({ visibility: true }).strict(),
     refs: { aId: 'persons', bId: 'persons' },
-    prepare: (a, x: ties.TieInput) => { noAgentVisibility(a, x); ties.checkTie(normaliseTie(x)); return x },
+    prepare: (_a, x: ties.TieInput) => { ties.checkTie(normaliseTie(x)); return x },
     apply: (a, x) => ties.addTie(a, x),
     describe: (x, c) => ({ text: tieText(x, c.name), details: [x.note, x.source].filter(Boolean) }),
   }),
   update_tie: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: 'Change a relationship line; only the given fields change, "" clears certainty. Ids from get_person.',
     input: ties.tiePatch.extend({ id: z.string() }),
     agentInput: ties.tiePatch.omit({ visibility: true }).extend({ id: z.string() }).strict(),
-    prepare: (a, x: z.infer<typeof ties.tiePatch> & { id: string }) => {
-      noAgentVisibility(a, x)
+    prepare: (_a, x: z.infer<typeof ties.tiePatch> & { id: string }) => {
       const { id, ...patch } = x
       if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change')
       const was = tieRowOr404(id)
       ties.checkTie(normaliseTie({ ...was, ...patch, direction: patch.direction ?? was.direction }))
       return x
+    },
+    // Drawn between other people, the line these two had is gone.
+    takes: (_a, x) => {
+      const was = tieRowOr404(x.id), ends = [x.aId ?? was.aId, x.bId ?? was.bId]
+      return taken('genogram.delete', [was.aId, was.bId].every((id) => ends.includes(id)) ? [] : [tieText(was, nameOfReal)])
     },
     apply: (a, { id, ...patch }) => ties.updateTie(a, id, patch),
     describe: (x) => {
@@ -253,7 +253,7 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     },
   }),
   remove_tie: def({
-    risk: 'write',
+    access: 'genogram.delete',
     description: 'Remove a relationship line; ids from get_person.',
     input: z.object({ id: z.string() }),
     prepare: (_a, x) => { tieRowOr404(x.id); return x },
@@ -264,7 +264,7 @@ export const GENOGRAM_OPS: Record<string, Def> = {
     },
   }),
   set_tie_kind_hidden: def({
-    risk: 'write',
+    access: 'genogram.edit',
     description: 'Hide a relationship kind from the add_tie list (hidden true) or offer it again. Drawn lines keep their kind.',
     input: z.object({ id: z.string(), hidden: z.boolean() }),
     prepare: (_a, x) => { if (!tieDef(x.id)) throw new OpError(404, `relationship kind ${x.id} not found (list_tie_kinds)`); return x },

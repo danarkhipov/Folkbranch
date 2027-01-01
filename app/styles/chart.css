@@ -1,0 +1,186 @@
+/* Canvas */
+/* The chart's ground. The archive may choose another paper and pattern (lib/chart-look.ts): components/chart-style.ts
+   sets --sheet, --paper, --paper-dot and data-pattern; without them it is the app's own. */
+.canvas {
+  position: fixed; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none;
+  background-color: var(--sheet, #f5efe3);
+  /* Only the paper's grain, which keeps its place and size on the screen, so a zoom neither stretches it nor makes it swim. The
+     pattern over it goes with the chart, in a layer of its own (.paper). */
+  background-image: radial-gradient(rgb(119 91 63 / 3%) 0.45px, transparent 0.8px), radial-gradient(rgb(255 255 255 / 28%) 0.5px, transparent 1px);
+  background-size: 17px 19px, 29px 31px;
+  background-position: 3px 5px, 9px 12px;
+}
+/* The dots: sheets under the chart, moved with it (components/chart-paper.tsx). Never a background-size that
+   follows the zoom, nor a repeated picture: Safari rounds their step to a pixel. */
+.paper { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
+.paper > svg { visibility: hidden; position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform, opacity; }
+/* On phones a separate sheet can take the tiles the cards need. Paint both at the current scale.
+   Give the dots a little more ink when drawn at screen resolution, including the double-size sheet. */
+@media (pointer: coarse) {
+  .paper, .paper > svg { will-change: auto; }
+  .paper > svg { stroke-width: 2.6; }
+  .paper > svg:last-child { stroke-width: 5.2; }
+}
+/* As a background was: not on paper when the browser prints the page. */
+@media print { .paper { display: none; } }
+.paper path { fill: none; stroke: var(--paper-dot); stroke-linecap: round; }
+.paper[data-pattern="none"] { display: none; }
+/* A chosen paper's grain: a picture without a seam (--tile, public/textures). */
+.canvas[data-pattern] { background-image: var(--tile, none); background-size: var(--tile-side, auto) var(--tile-side, auto); background-position: 0 0; }
+/* A preview's ground (components/look-preview.tsx), and the small pictures of a paper. */
+.look-sheet { position: relative; overflow: hidden; background-color: var(--sheet, #f5efe3); }
+/* It never moves, so its pattern is a plain background. */
+@property --dots { syntax: '*'; inherits: false; }
+@property --dots-size { syntax: '*'; inherits: false; }
+@property --grid-c { syntax: '*'; inherits: false; }
+.look-sheet { --dots: radial-gradient(var(--paper-dot) calc(0.8px * var(--k, 1)), transparent calc(1.1px * var(--k, 1))); --dots-size: calc(22px * var(--k, 1)) calc(22px * var(--k, 1)); }
+.look-sheet {
+  background-image: var(--dots), var(--tile, none); background-size: var(--dots-size), var(--tile-side, auto) var(--tile-side, auto); background-position: var(--tx, 0) var(--ty, 0), 0 0;
+}
+.look-sheet[data-pattern="none"] { background-image: none, var(--tile, none); }
+/* Squares fade as the chart moves away, before their lines would run together. */
+.look-sheet[data-pattern="grid"] {
+  --grid-c: color-mix(in srgb, var(--paper-dot) calc(clamp(0, (var(--k, 1) - .12) * 3, 1) * 100%), transparent);
+  background-image: linear-gradient(var(--grid-c) 1px, transparent 1px), linear-gradient(90deg, var(--grid-c) 1px, transparent 1px), var(--tile, none);
+  background-size: calc(24px * var(--k, 1)) calc(24px * var(--k, 1)), calc(24px * var(--k, 1)) calc(24px * var(--k, 1)), var(--tile-side, auto) var(--tile-side, auto);
+  background-position: var(--tx, 0) var(--ty, 0), var(--tx, 0) var(--ty, 0), 0 0;
+}
+.canvas:active { cursor: grabbing; }
+.canvas input { user-select: text; -webkit-user-select: text; }
+/* The chart answers a tap itself (a lit line, a bar, a card): the browser's grey box around what was tapped only muddles it. */
+.canvas, .canvas * { -webkit-tap-highlight-color: transparent; }
+/* Not inherited, or each frame of a pan would restyle every card on the chart. */
+@property --tx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ty { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --k { syntax: '<number>'; inherits: false; initial-value: 1; }
+/* Only the year gutter needs to track the viewport outside the transformed world. */
+.canvas > .row-years, .row-years > li { --ty: inherit; --k: inherit; }
+.row-years {
+  --ground: var(--sheet, #f5efe3);
+  width: 43px;
+  padding-right: 16px;
+  box-sizing: content-box;
+  background: linear-gradient(to right, var(--ground) 43px, transparent);
+}
+.row-years::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 21px;
+  width: 1px;
+  background: repeating-linear-gradient(#b89180 0 4px, transparent 4px 7px);
+}
+.row-years > li {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 43px;
+  transform: translateY(calc(var(--ty) + var(--row-y) * var(--k) - 50%));
+  color: #8f3744;
+  background: var(--ground);
+  padding-block: 4px;
+}
+.row-years > li:nth-child(4n+2) { color: #854e12; }
+.row-years > li:nth-child(4n+3) { color: #74365c; }
+.row-years > li:nth-child(4n) { color: #973c24; }
+.row-years li > span {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: 600;
+}
+/* The marker sits on the same horizontal axis as the family's union dots. */
+.row-years [data-pair]::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.row-years li + li { opacity: clamp(0, (var(--label-gap) * var(--k) - 49) / 5, 1); }
+/* The window onto the chart (components/graph-canvas.tsx): it grows out of the loader as the app opens (components/chart-reveal.ts).
+   While it grows (.growing) it is clipped to the window, so that while it is small the browser does not paint the whole family for it.
+   Only then: a clip kept on it would cut what the browser records of the chart ahead of a pan or a zoom to the window. No box of its
+   own to press. */
+.world-stage { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
+.world-stage.growing { overflow: clip; }
+.world-stage > .world { pointer-events: auto; }
+/* On desktop, a layer of its own only while it moves (components/chart-view.ts sets will-change then, and lets it go when the chart stands): a
+   layer kept is painted at the zoom it was first shown at and only scaled after, so a zoom out at once after the opening needed
+   (k before / k after)² times the tiles for the same window, more than a phone had room for: lines with no cards, paper with no
+   dots, for seconds. Let go of when the chart stands, the window is painted at its own zoom, with its own tiles. */
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: auto; }
+/* Safari keeps one layer as large as the whole chart for it, and draws all of that again at each step of a zoom and whenever
+   someone comes into view; without it only the window is drawn. (The condition is Safari's alone.) */
+@supports (font: -apple-system-body) { .world { will-change: auto; } }
+/* Nor the paper under it: whatever lies over a layer becomes one in Safari, so the whole chart was drawn again at each step of a
+   zoom, up to 200 ms a frame. */
+@supports (font: -apple-system-body) { .paper, .paper > svg { will-change: auto; } }
+/* Chrome too: with hundreds of people in view, sorting them into that layer took 30 ms of each frame that changed anything. */
+.world.large { will-change: auto; }
+/* The preview of a look never moves: as a layer of its own it was painted small at once, and thin lines fell out of it. */
+.look-sheet > .world { will-change: auto; }
+.world > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+/* The places kept for people whose cards are not on the page yet (components/chart-cards.tsx): the words' bars, quiet; afar only their
+   rings, as the cards are then (all of a large family is in the window, and every step of a zoom draws them). */
+.world > svg.seats .seat-words { fill: #ebe4d5; }
+.world:is(.far, .large[data-distant]) > svg.seats :is(.seat-words, .seat-halo, .seat-figure) { display: none; }
+/* Match the 1.6× solid portrait at dot scale, including during a reversal. */
+.world[data-tiny] > svg.seats .seat-ring { fill: currentColor; stroke-width: 40px; }
+.world.animate, .paper.animate { transition: transform .45s cubic-bezier(.22, .8, .24, 1); }
+/* Showing everyone: a short ease-out; reduced motion never sets .animate, so it is instant. */
+:is(.world, .paper).animate.fit-move { transition-duration: .25s; transition-timing-function: cubic-bezier(.16, 1, .3, 1); }
+/* Too small to read: drawing the text would only slow the pan. The face stays and, with the captions gone, takes some of
+   their room (--face, stepped with the zoom, card by card: components/chart-cards.tsx), so the family still looks like people
+   from afar. The colour of the sex is the ring round it, and all there is of someone who comes in when a face would be under 5 px. */
+.pcard.afar .ava { background: var(--ring); }
+.pcard.afar :is(.cap, .rel, .geno-marks) { display: none; }
+.world.large[data-distant] .pcard:not(.afar) :is(.cap, .rel, .geno-marks) { display: none; }
+/* Only full cards carry shadows. Target their class directly so zooming past
+   this threshold need not restyle thousands of dots that have no shadow. */
+.world.large[data-distant] .pcard:not(.focus, .drop-target) .ava-full {
+  box-shadow: 0 0 0 var(--ring-w, 2.5px) var(--ring);
+}
+
+/* Add the same width to lines, single unions and halos. Only the drawing layers get --ln (lineScale,
+   components/chart-view.ts), never on the chart: every card would be restyled with them. */
+/* One line weight, one colour; meaning comes from the dash, explained in the legend. */
+.line, .union { fill: none; stroke: var(--line-c, #736b5c); stroke-linejoin: round; stroke-linecap: round; transition: opacity .15s, stroke .15s; }
+/* Widths come from the chart's line style (lib/graph/edge-paths.ts, chartCssVars); the fallbacks are its default. */
+.line { stroke-width: calc(var(--line-w, 1.5px) * var(--ln, 1)); }
+.union { stroke-width: calc(var(--union-w, 2.5px) + var(--line-w, 1.5px) * (var(--ln, 1) - 1)); stroke: var(--union-c, #736b5c); }
+.line-halo { fill: none; stroke: var(--paper); stroke-width: calc(var(--halo-w, 6px) + var(--line-w, 1.5px) * (var(--ln, 1) - 1)); }
+.line.adopted { stroke-dasharray: 8 5; }
+.line.foster { stroke-dasharray: 3 3.5; }
+.line.step { stroke-dasharray: 14 4 2 4; }
+.link-handle { fill: var(--paper); stroke: var(--accent); stroke-width: 2; cursor: grab; pointer-events: all; }
+.link-handle:hover { fill: var(--accent); }
+.union.civil { stroke-dasharray: 7 4; }
+.union-end { stroke: var(--ink); stroke-width: var(--end-w, 1.75px); stroke-linecap: round; pointer-events: none; }
+.line.assumed, .union.assumed { stroke-dasharray: 1.5 5; }
+/* The press area is 14 chart units, and never less than 12px on the screen: seen from afar, the whole family's lines were
+   a 4px target. A finger gets 24px. Capped, so it does not reach into the faces beside a line. */
+.line-hit { fill: none; stroke: transparent; stroke-width: clamp(14px, calc(12px / var(--hit-k, 1)), 40px); pointer-events: stroke; cursor: pointer; }
+@media (pointer: coarse) { .line-hit { stroke-width: clamp(14px, calc(24px / var(--hit-k, 1)), 56px); } }
+.line-hit:focus, .line-hit:focus-visible { outline: none; }
+.line-hit:focus-visible { stroke: var(--accent); stroke-width: 3; }
+.line.hover, .union.hover { stroke: var(--accent); }
+/* The world is positioned at the chart origin and has no intrinsic width.
+   Size the toolbar to its controls and wrap between them on a narrow phone. */
+.linkbar { position: absolute; width: max-content; max-width: calc(var(--app-w) - 16px); transform: translate(calc(-50% + var(--dx, 0px)), calc(-100% - 8px + var(--dy, 0px))) scale(calc(1 / var(--k, 1))); transform-origin: 50% 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; z-index: 5; cursor: default; }
+.linkbar-count { font-size: 14px; color: var(--ink-soft); padding: 0 4px; font-variant-numeric: tabular-nums; }
+.linkbar-del { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--ink-soft); }
+.linkbar-del:hover { color: var(--destructive); background: var(--muted); }
+/* The bar of a relationship line: on the page at one size, placed beside the line by components/tie-linkbar.tsx. */
+.tie-bar { max-width: calc(var(--app-w) - 16px); position: fixed; z-index: 30; display: flex; align-items: center; gap: 2px; padding: 3px; white-space: nowrap; font-size: 12px; cursor: default; }
+.tie-bar .tie-bar-sep { width: 1px; align-self: stretch; margin: 3px 4px; background: var(--border); }
+@media (pointer: coarse) {
+  .tie-bar { gap: 4px; padding: 4px; }
+  .tie-bar button { min-height: 40px; min-width: 40px; }
+  .tie-bar button.select-box.tie-kind { border-color: transparent; }
+  .tie-bar .tie-bar-sep { margin-inline: 6px; }
+}

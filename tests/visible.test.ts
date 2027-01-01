@@ -53,6 +53,13 @@ describe('what stays on the page', () => {
     expect(out[2]).toBeGreaterThan(b[2])
   })
 
+  it('drops a distant overview during a deep pinch, but keeps the start of an animated jump', () => {
+    const wide = view(0, 0, 0.025)!
+    expect(nextView(wide, 0, 0, 0.05, ...screen, 'pinch')).toBeNull()
+    expect(nextView(wide, 0, 0, 0.15, ...screen, 'pinch')).toEqual(view(0, 0, 0.15))
+    expect(nextView(wide, 0, 0, 0.15, ...screen, true)).toBeNull()
+  })
+
   it('keeps the live screen covered through repeated wheel or pinch zoom-out', () => {
     let k = 1, x = 0, y = 0, kept = view(x, y, k)!
     const anchor = { x: 730, y: 260 }

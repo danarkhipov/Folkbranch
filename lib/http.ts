@@ -16,4 +16,4 @@ export async function errorOf(res: Response, body?: { error?: string } | null): 
 }
 
 /** Whether the server answers: `/api/health`, never from the cache. */
-export const serverUp = (): Promise<boolean> => fetch('/api/health', { cache: 'no-store' }).then((r) => r.ok).catch(() => false)
+export const serverUp = (): Promise<boolean> => fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(10_000) }).then((r) => r.ok).catch(() => false)

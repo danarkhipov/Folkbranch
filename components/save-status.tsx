@@ -7,12 +7,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Check, CloudOff, Copy, GitCompareArrows, KeyRound, LoaderCircle, RotateCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { useApp } from '@/lib/client'
+import { useT, useWords } from '@/lib/client'
 import { diffLines, pageLines, type DiffLine } from '@/lib/page-text'
 import type { SaveState } from '@/lib/save-queue'
 import { cn } from '@/lib/utils'
 import { Field } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
+import { Notice as Line } from '@/components/ui/notice'
 
 export type CopyKind = 'text' | 'markdown' | 'json'
 
@@ -38,7 +39,7 @@ interface StatusProps {
 
 /** The save status, sticky at the foot of the page while there is something to say. */
 export function SaveStatus({ state, onRetry, onSignIn, textFor, children }: StatusProps) {
-  const { t } = useApp()
+  const t = useT()
   const [showSaving, setShowSaving] = useState(false)
   const [showSaved, setShowSaved] = useState(false)
   const [copied, setCopied] = useState<CopyKind | null>(null)
@@ -50,6 +51,7 @@ export function SaveStatus({ state, onRetry, onSignIn, textFor, children }: Stat
     setShowSaved(false)
     if (state.kind === 'saving') { const id = setTimeout(() => setShowSaving(true), 600); return () => clearTimeout(id) }
     if (state.kind === 'saved') { setShowSaved(true); const id = setTimeout(() => setShowSaved(false), 2200); return () => clearTimeout(id) }
+    return undefined
   }, [state])
   const textBox = state.kind === 'retrying' || state.kind === 'stalled' || state.kind === 'rejected' ? shown : null
 
@@ -107,7 +109,7 @@ interface OfferProps {
 
 /** Text that never reached the server was found on this device: restore it or throw it away, never silently either. */
 export function DraftOffer({ at, newer, onRestore, onDiscard, onCompare }: OfferProps) {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const when = at ? new Date(at).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : t('earlier')
   return (
     <Notice kind="offer" role="alert" tone="calm" className="mx-3 mt-3 @lg/pages:mx-[54px]" icon={<RotateCw size={16} className="text-ink-soft" aria-hidden />} actions={<>
@@ -131,7 +133,7 @@ interface ConflictProps {
 
 /** The page changed somewhere else while this copy had unsaved text: both versions are kept, whichever is chosen. */
 export function ConflictPanel({ busy, failed, onKeepMine, onUseTheirs, onCompare }: ConflictProps) {
-  const { t } = useApp()
+  const t = useT()
   return (
     <Notice kind="conflict" role="alert" icon={<TriangleAlert size={16} className="text-destructive" aria-hidden />} actions={<>
       <Button variant="primary" size="xs" disabled={busy} onClick={onKeepMine}>{t('Keep mine')}</Button>
@@ -140,20 +142,20 @@ export function ConflictPanel({ busy, failed, onKeepMine, onUseTheirs, onCompare
     </>}>
       <p className="font-medium">{t('This page was changed elsewhere')}</p>
       <p className="text-ink-soft">{t('Another window or another person saved a different text. Nothing is lost whichever you choose: the other version stays in the change history.')}</p>
-      {failed && <p className="mt-1 text-destructive">{t('Could not make the copy, so nothing was changed. Try again.')}</p>}
+      {failed && <Line size="inherit" className="mt-1">{t('Could not make the copy, so nothing was changed. Try again.')}</Line>}
     </Notice>
   )
 }
 
 /** Two versions of a page side by side: lines only in mine, lines only in theirs. */
 export function CompareDialog({ open, onOpenChange, mine, theirs, mineLabel, theirsLabel }: { open: boolean; onOpenChange: (o: boolean) => void; mine: { title: string; content: unknown }; theirs: { title: string; content: unknown } | null; mineLabel: string; theirsLabel: string }) {
-  const { t } = useApp()
+  const t = useT()
   const rows = useMemo<DiffLine[]>(() => (theirs && open ? diffLines([mine.title, ...pageLines(mine.content)], [theirs.title, ...pageLines(theirs.content)]) : []), [theirs, mine, open])
   const same = !!theirs && rows.every((r) => r.kind === 'same')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(var(--app-h)*.85)] gap-3 sm:max-w-3xl" onCloseAutoFocus={(e) => e.preventDefault()}>
-        <DialogTitle className="text-base">{t('Compare the two versions')}</DialogTitle>
+      <DialogContent size="3xl" className="max-h-[calc(var(--app-h)*.85)] gap-3" onCloseAutoFocus={(e) => e.preventDefault()}>
+        <DialogTitle className="font-sans text-base font-semibold">{t('Compare the two versions')}</DialogTitle>
         <DialogDescription className="text-xs text-ink-soft">{t('Lines only in {mine} are marked left, lines only in {theirs} right.').replace('{mine}', mineLabel).replace('{theirs}', theirsLabel)}</DialogDescription>
         {!theirs
           ? <p className="text-sm text-ink-soft">{t('Loading the other version…')}</p>

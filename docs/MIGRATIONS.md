@@ -22,7 +22,7 @@ Opening an archive (`openAt` in `lib/db/index.ts`, used at every start) runs, in
 2. `migrateWithCopy` (`lib/db/safe-migrate.ts`): drizzle migrations the database has not had, after a copy of the database. Recorded in `__drizzle_migrations`.
 3. `runDataMigrations` (`lib/db/data-migrations.ts`): each data migration not yet in the `data_migrations` table. When it would change anything it makes a copy first (the same function and folder as step 2, named by the schema migration it follows; a copy already made for the same step is reused), then runs in **one transaction together with its record** (`id`, `appliedAt`, a JSON summary). A stop halfway rolls everything back and the next start tries again; a second run finds the record and does nothing. A migration that finds nothing to change is only recorded, and makes no copy.
 
-Because a restore, an import of an old archive and a first start on an old data folder all end in `openAt`, **old data is converted whichever way it arrives**. Values that arrive another way (the API, MCP tools and the assistant, GEDCOM and imports, copying or merging a page, an undo that puts an old row back) are written in the current form by the code that writes them (`Changes` in `lib/ops/core.ts`, `normalizeIcon`), and the read-time normalisation stays as a safety net.
+Because a restore, an import of an old archive and a first start on an old data folder all end in `openAt`, **old data is converted whichever way it arrives**. Values that arrive another way (the API, MCP tools and the assistant, GEDCOM and imports, copying or merging a page, an undo that puts an old row back) are written in the current form by the code that writes them (`Changes` in `lib/ops/changes.ts`, `normalizeIcon`), and the read-time normalisation stays as a safety net.
 
 The archive file format (`manifest.json`, `format: 1`) does not change when only the meaning of a value changes; its `schema` field is the date of the newest drizzle migration, so an archive carrying a newer migration is refused by an older app ("comes from a newer version") instead of being opened wrongly.
 
@@ -34,7 +34,7 @@ A page's icon is one text column. Every released version from `v0.1.0` to `v1.9.
 | --- | --- | --- | --- |
 | `v0.1.0` to `v0.4.0` | 12 emoji: `📖 🎖️ ✉️ 📜 🏠 📷 🎓 ⚓ 🌾 🛠️ ❤️ 🗺️` (five of them with a variation selector U+FE0F). No free input | A new page stores `''` and draws `📄`. Demo biography `📖` | agent/MCP/REST `create_page` and `update_page`: `icon` any string, stored as sent |
 | `v0.5.0` to `v1.8.0` | the same 12 | the same; demo `📖 🎖️ ✉️` | the same; GEDCOM and Gramps import write no icon (`''`) |
-| `v1.9.0` | the same 12 | demo family (`lib/demo-text-*.ts`): about 58 emoji such as `🧵 📚 🔧 🏭 📓 🍎 🪵 🪑 ⚙️ 🚉`, the biography page `🧵` or `📖` | the same |
+| `v1.9.0` | the same 12 | demo family (`lib/demo-data/demo-text-*.ts`): about 58 emoji such as `🧵 📚 🔧 🏭 📓 🍎 🪵 🪑 ⚙️ 🚉`, the biography page `🧵` or `📖` | the same |
 
 Where an icon is stored, in every one of those versions (archive format `1`; `schema` = the newest drizzle migration of that tag, 8 migrations in `v0.5.0`, 12 in `v1.0.0`, 15 in `v1.3.0` to `v1.6.0`, 16 in `v1.7.0`, 17 in `v1.8.0`, 19 in `v1.9.0`):
 
@@ -74,9 +74,15 @@ An older app opening the data folder after this migration works: it ignores the 
 
 Only `parent_page_id` and `position` of those pages change: ids, titles, icons, documents, `updated_at` and the pages under them stay as they were. The record holds `{ people, withSeveral, moved }`. It is idempotent (after it every person has one top-level page, so a second run finds nothing) and a stop halfway rolls back (`tests/migration-published-versions.test.ts` kills it with the `reparent` hook).
 
-**Other ways in** are coerced at write time in `Changes` (`lib/ops/core.ts`), so an old client, an import, an undo or a merge cannot bring a second root back: a page inserted with no parent, or moved with `parentPageId` null, goes inside the root, last (`create_page`, `move_page`, `update_page`, GEDCOM notes, a copy, an undo of an old move or of a delete). A merge of two cards keeps the kept card's root and puts the other's inside it. Deleting the root is refused (400) while the person has other pages; as the only page it can be deleted (the person then has no pages, and the next first page is the root). In the client `lib/page-tree.ts` reads any leftover top-level page as inside the root, nothing is dropped beside or above the root, and the move list offers the root as the top destination.
+**Other ways in** are coerced at write time in `Changes` (`lib/ops/changes.ts`), so an old client, an import, an undo or a merge cannot bring a second root back: a page inserted with no parent, or moved with `parentPageId` null, goes inside the root, last (`create_page`, `move_page`, `update_page`, GEDCOM notes, a copy, an undo of an old move or of a delete). A merge of two cards keeps the kept card's root and puts the other's inside it. Deleting the root is refused (400) while the person has other pages; as the only page it can be deleted (the person then has no pages, and the next first page is the root). In the client `lib/page-tree.ts` reads any leftover top-level page as inside the root, nothing is dropped beside or above the root, and the move list offers the root as the top destination.
 
 **Going back.** An older app opening the data shows the moved pages nested inside the main page and works as before. The copy in `backups/before-migration-<time>/` has the old top-level pages.
+
+## The assistant's conversations (schema migration `0024_assistant_chats`)
+
+One new table, `assistant_chats`, one row for each conversation of each account (`lib/ops/chats.ts`). Nothing else changes and no data step runs; the usual copy of the database is made before it. A conversation is deleted with its account. It is in the database, so it goes into the full archive copy and comes back on a restore. Versions before 1.13.0 kept conversations in the browser: each browser sends its own at the next sign-in and lets its copy go when the server confirms it (`lib/chat-store.ts`).
+
+**Going back.** 1.12.0 opens the data folder and keeps working; it ignores the table, and shows only what a browser itself still holds. A copy downloaded from 1.13.0 is refused by 1.12.0 as "from a newer version".
 
 ## Fixtures
 

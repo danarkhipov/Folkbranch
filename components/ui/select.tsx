@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { Select as Primitive } from 'radix-ui'
 import { cn } from '@/lib/utils'
@@ -9,42 +9,19 @@ import { Popover, PopoverContent, PopoverTrigger } from './popover'
 import { useFloat } from './float'
 import { ListHeader } from './list-header'
 import { useScrollEdges } from './scroll-edges'
+import { LOOK, LOOK_NAME, TRIGGER, type Size } from './picker-button'
 
 export type SelectOption = PickerOption
+export { PickerButton } from './picker-button'
 
 // The list cannot hold an empty value, and "nothing chosen" is a real choice in several places.
 const EMPTY = '__empty'
 const toList = (v: string) => (v === '' ? EMPTY : v)
 const fromList = (v: string) => (v === EMPTY ? '' : v)
 
-/**
- * One look for everything that shows a chosen value and opens a list: a box like a field (`md`, `sm`) or bare text with a
- * chevron (`quiet`, inside a line of text). Under a finger all three are one and the same box: 44 px tall, 16 px words, the
- * chevron at the end (globals.css, "Under a finger a select is one box").
- */
-const LOOK = {
-  md: 'h-(--h-md) w-full rounded-lg border border-input bg-white pl-3 pr-2.5 text-sm text-ink aria-invalid:border-destructive',
-  sm: 'h-(--h-sm) w-full rounded-md border border-input bg-white pl-2 pr-1.5 text-xs text-ink aria-invalid:border-destructive',
-  quiet: 'pick min-h-6 max-w-full min-w-0 rounded-md pl-1 pr-0.5 text-xs text-ink-soft hover:bg-muted hover:text-ink',
-}
-const LOOK_NAME = { md: 'field', sm: 'small', quiet: 'quiet' } as const
-const TRIGGER = 'select-box inline-flex min-w-0 items-center justify-between gap-1.5 text-left disabled:opacity-50 data-[placeholder]:text-ink-faint'
 const PANEL = 'float relative z-[60] overflow-hidden !bg-[#fffdf8] text-[14px] text-ink'
 /** As wide as its field at least, and wider up to 420 px for long words; never wider than the window. */
 const PANEL_W = 'max-w-[min(max(420px,var(--field-w)),calc(var(--app-w)-16px))]'
-
-type Size = 'md' | 'sm' | 'quiet'
-
-/** The trigger of any picker that is not a list of options (a person, a kind, a place): a button that looks like the Select's box, with the chevron. Give it the chosen value as children. */
-export function PickerButton({ size = 'md', open, className, children, ref, ...props }: ComponentProps<'button'> & { size?: Size; /** Given, the button is a combobox: it says whether its list is open. */ open?: boolean }) {
-  const a11y = useFieldProps({ 'aria-describedby': props['aria-describedby'], 'aria-invalid': props['aria-invalid'] })
-  return (
-    <button type="button" data-kit="picker" data-look={LOOK_NAME[size]} ref={ref} {...(open === undefined ? {} : { role: 'combobox', 'aria-expanded': open, 'aria-haspopup': 'listbox' as const })} className={cn(TRIGGER, LOOK[size], className)} {...props} {...a11y}>
-      <span className="flex min-w-0 flex-1 items-center gap-2 break-anywhere">{children}</span>
-      <ChevronDown size={size === 'md' ? 15 : 12} className="flex-none text-ink-soft" aria-hidden />
-    </button>
-  )
-}
 
 /** The list scrolls inside itself, and the side that has more fades, with an arrow at the foot: a list that ended at the edge of a line looked whole. */
 function List({ children }: { children: ReactNode }) {

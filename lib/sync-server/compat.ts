@@ -23,6 +23,12 @@ export const UPGRADES: Record<number, (m: WireChange) => WireChange> = {
     if (`${m.entity}.${m.op}` === 'page.delete' || `${m.entity}.${m.op}` === 'person.delete') throw new Incompatible(`${m.entity}.${m.op} did not exist in protocol 1`)
     return m
   },
+  // Do not interpret a new private field write as if an older page could have sent it.
+  2: (m) => {
+    const name = m.entity + '.' + m.op
+    if (['contact.update', 'media.update', 'page.meta'].includes(name)) throw new Incompatible(name + ' requires protocol 3')
+    return m
+  },
 }
 
 /** A change from a page of `protocol`, as this server applies it. */

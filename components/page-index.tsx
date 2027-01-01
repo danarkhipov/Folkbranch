@@ -2,7 +2,7 @@
 // Finding your place in one page of a biography: its contents from the headings, and the heading being read.
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import type { Heading } from '@/lib/page-tree'
 import { scrollerOf } from './card-scroll'
@@ -46,7 +46,7 @@ export function useActiveHeading(box: React.RefObject<HTMLElement | null>, headi
 
 /** The contents of one page: its headings, indented by level; a click goes there. */
 export function Outline({ headings, active, onGo, className }: { headings: Heading[]; active?: string | null; onGo: (id: string) => void; className?: string }) {
-  const { t } = useApp()
+  const t = useT()
   const top = Math.min(...headings.map((h) => h.level))
   return (
     <nav aria-label={t('Contents')} className={className}>

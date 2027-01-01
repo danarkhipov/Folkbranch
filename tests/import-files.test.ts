@@ -2,28 +2,28 @@ import { describe, expect, it } from 'vitest'
 import { matchFiles, splitDropped } from '../lib/import-files'
 
 const people = [
-  { xref: '@P001@', name: 'Тимофей Ильич Ветров' },
-  { xref: '@P002@', name: 'Илья Семёнович Ветров' },
-  { xref: '@P003@', name: 'Вера Олеговна Зимина' },
-  { xref: '@I12@', name: 'Мария Иванова' },
+  { xref: '@N401@', name: 'Тимофей Ильич Ветров' },
+  { xref: '@N402@', name: 'Илья Семёнович Ветров' },
+  { xref: '@N403@', name: 'Вера Олеговна Зимина' },
+  { xref: '@N404@', name: 'Зоя Кирсанова' },
 ]
 const how = (name: string, links: { xref: string; file: string }[] = []) => matchFiles([{ name }], people, links)[0]
 
 describe('files that come with a tree', () => {
   it('goes by what the tree says first, whatever the folder', () => {
-    expect(how('wedding.jpg', [{ xref: '@P003@', file: 'C:\\old\\scans\\Wedding.JPG' }])).toMatchObject({ xrefs: ['@P003@'], how: 'link' })
+    expect(how('wedding.jpg', [{ xref: '@N403@', file: 'C:\\old\\scans\\Wedding.JPG' }])).toMatchObject({ xrefs: ['@N403@'], how: 'link' })
   })
   it('one file linked from two people goes to both', () => {
-    expect(how('group.jpg', [{ xref: '@P001@', file: 'group.jpg' }, { xref: '@P002@', file: 'photos/group.jpg' }]).xrefs).toEqual(['@P001@', '@P002@'])
+    expect(how('group.jpg', [{ xref: '@N401@', file: 'group.jpg' }, { xref: '@N402@', file: 'photos/group.jpg' }]).xrefs).toEqual(['@N401@', '@N402@'])
   })
   it('reads a person number in the name', () => {
-    expect(how('P002_1985.jpg')).toMatchObject({ xrefs: ['@P002@'], how: 'id' })
-    expect(how('i12-passport.pdf')).toMatchObject({ xrefs: ['@I12@'], how: 'id' })
-    expect(how('P9999.jpg').how).toBeNull()
+    expect(how('n402_1985.jpg')).toMatchObject({ xrefs: ['@N402@'], how: 'id' })
+    expect(how('n404-passport.pdf')).toMatchObject({ xrefs: ['@N404@'], how: 'id' })
+    expect(how('N9999.jpg').how).toBeNull()
   })
   it('reads a person name in the name, but not when two people fit', () => {
-    expect(how('Вера Зимина 1990.jpg')).toMatchObject({ xrefs: ['@P003@'], how: 'name' })
-    expect(how('Ветров Тимофей.jpg')).toMatchObject({ xrefs: ['@P001@'], how: 'name' })
+    expect(how('Вера Зимина 1990.jpg')).toMatchObject({ xrefs: ['@N403@'], how: 'name' })
+    expect(how('Ветров Тимофей.jpg')).toMatchObject({ xrefs: ['@N401@'], how: 'name' })
     expect(how('Ветров.jpg').how).toBeNull()
   })
   it('in a Spanish or Catalan archive, reads a name without its accents, as files are often named', () => {

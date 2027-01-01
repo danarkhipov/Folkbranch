@@ -14,7 +14,7 @@ import type { Person } from '../lib/types'
 vi.mock('../lib/print-fonts', () => ({ loadPrintFonts: async () => undefined, measureLegendText: () => 10 }))
 afterEach(() => { vi.unstubAllGlobals() })
 // A canvas in a test has no Path2D of its own.
-class FakePath { constructor(readonly d?: string) {} }
+class FakePath { d?: string; constructor(d?: string) { this.d = d } }
 const withPaths = () => vi.stubGlobal('Path2D', FakePath)
 
 const living = (id: string): Person => ({ id, givenName: 'Анна', surname: 'Орлова', maidenName: '', patronymic: '', sex: 'F', birthDate: '1990-03-09', birthYear: 1990, deathDate: '', deathYear: null, living: true } as unknown as Person)

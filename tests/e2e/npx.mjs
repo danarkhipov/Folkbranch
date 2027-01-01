@@ -23,6 +23,8 @@ const env = { ...process.env, FOLKBRANCH_NO_OPEN: '1', HOME: work, npm_config_ca
 const npx = (...a) => spawnSync('npx', ['--yes', `--package=${tgz}`, 'folkbranch', ...a], { cwd: work, env, encoding: 'utf8', timeout: 180000 })
 const dir = env.FOLKBRANCH_DIR
 try {
+  const help = npx('--help')
+  ok('--help says what to type and installs nothing', help.status === 0 && help.stdout.includes('npx folkbranch update') && !fs.existsSync(dir), help.stdout + help.stderr)
   const none = npx('status')
   ok('a command before any install says what to do', none.status !== 0 && none.stdout.includes('npx folkbranch'), none.stdout)
   const first = npx('--port', String(port))

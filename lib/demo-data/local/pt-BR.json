@@ -1,0 +1,3174 @@
+{
+ "terms": {
+  "Cooper's apprentice": "Aprendiz de tanoeiro",
+  "Local militia service": "Serviço na milícia local",
+  "Settled in Salem after the wedding": "Fixou-se em Salem depois do casamento",
+  "Dressmaker": "Costureira",
+  "Married and moved into the Whitlock house": "Casou-se e foi morar na casa dos Whitlock",
+  "Furniture maker": "Marceneiro",
+  "Military service, two years": "Serviço militar, dois anos",
+  "Lived in Salem": "Morou em Salem",
+  "District school": "Escola do distrito",
+  "Teacher at the district school": "Professora na escola do distrito",
+  "Carpenter in Concord": "Carpinteiro em Concord",
+  "Military service": "Serviço militar",
+  "Settled in Concord after marriage": "Fixou-se em Concord depois do casamento",
+  "Seamstress": "Costureira",
+  "Clerk at the grain warehouse": "Escriturário no armazém de grãos",
+  "Store clerk": "Balconista",
+  "Mill mechanic": "Mecânico do moinho",
+  "Settled in Salem after marriage": "Fixou-se em Salem depois do casamento",
+  "Served in the First World War": "Serviu na Primeira Guerra Mundial",
+  "Railway clerk": "Escriturário da ferrovia",
+  "Army service": "Serviço no exército",
+  "Milliner": "Chapeleira",
+  "Married and settled in Portland": "Casou-se e fixou-se em Portland",
+  "Carpenter's apprentice": "Aprendiz de carpinteiro",
+  "Master carpenter": "Mestre carpinteiro",
+  "Settled in Portland after marriage": "Fixou-se em Portland depois do casamento",
+  "Riveter at the shipyard": "Rebitador no estaleiro",
+  "Settled in Glasgow after marriage": "Fixou-se em Glasgow depois do casamento",
+  "Territorial Army in the First World War": "Exército territorial na Primeira Guerra Mundial",
+  "Board school": "Escola pública",
+  "Married and settled in Salem": "Casou-se e fixou-se em Salem",
+  "Factory typist": "Datilógrafa de fábrica",
+  "Married and lived in Portland": "Casou-se e morou em Portland",
+  "Accountant": "Contador",
+  "Apprentice mechanic": "Aprendiz de mecânico",
+  "Overseas service 1941 to 1945": "Serviço no exterior de 1941 a 1945",
+  "Settled in Augusta after the war": "Fixou-se em Augusta depois da guerra",
+  "Nurse": "Enfermeira",
+  "Married and settled in Augusta": "Casou-se e fixou-se em Augusta",
+  "Cook at a fishing base": "Cozinheira numa base de pesca",
+  "Married and settled in Anchorage": "Casou-se e fixou-se em Anchorage",
+  "Textile worker": "Operária têxtil",
+  "Set up house with Stephen in Bangor after the marriage": "Montou casa com Stephen em Bangor depois do casamento",
+  "Library assistant": "Auxiliar de biblioteca",
+  "Married Stephen and lived in Portland": "Casou-se com Stephen e morou em Portland",
+  "Hairdresser": "Cabeleireira",
+  "Married Paul and lived in Portland": "Casou-se com Paul e morou em Portland",
+  "School": "Escola",
+  "Engineer": "Engenheiro",
+  "Elementary school": "Escola primária",
+  "Foreman at a plant": "Mestre numa fábrica",
+  "Laboratory technician": "Técnica de laboratório",
+  "Married Oleg and lives in Boston": "Casou-se com Oleg, mora em Boston",
+  "Secretary": "Secretária",
+  "Married Donald and lives in Boston": "Casou-se com Donald, mora em Boston",
+  "Girls' school": "Escola para moças",
+  "Moved to Boston on marriage": "Mudou-se para Boston ao casar",
+  "Moved to Seattle with Ron": "Mudou-se para Seattle com Ron",
+  "Cooper": "Tanoeiro",
+  "Teacher at a district school": "Professora numa escola do distrito",
+  "Moved to Portland to teach": "Mudou-se para Portland para lecionar",
+  "Joiner in a carpenters' crew at Ipswich": "Marceneiro numa turma de carpinteiros em Ipswich",
+  "Sewing workshop": "Oficina de costura",
+  "Carter": "Carroceiro",
+  "Joined the National Guard": "Entrou para a Guarda Nacional",
+  "Moved to Portland with her husband": "Mudou-se para Portland com o marido",
+  "Served in the army": "Serviu no exército",
+  "Moved to Portland": "Mudou-se para Portland",
+  "Telegraph clerk": "Funcionária do telégrafo",
+  "Town school": "Escola da cidade",
+  "Apprentice carpenter": "Aprendiz de carpinteiro",
+  "Called up into the Royal Engineers": "Convocado para os Royal Engineers",
+  "Shipping clerk at the docks": "Despachante nas docas",
+  "Moved to Boston after the war": "Mudou-se para Boston depois da guerra",
+  "Apprentice dressmaker": "Aprendiz de costureira",
+  "Merchant navy service": "Serviço na marinha mercante",
+  "Dock foreman": "Capataz nas docas",
+  "Moved to Seattle on the Pacific coast": "Mudou-se para Seattle, na costa do Pacífico",
+  "Printer's apprentice": "Aprendiz de tipógrafo",
+  "Served in the First World War, killed in 1916": "Serviu na Primeira Guerra Mundial, morto em 1916",
+  "Carpenter": "Carpinteiro",
+  "Foreman at the sawmill": "Chefe de galpão na serraria",
+  "Textile mill worker": "Operária na fábrica de tecidos",
+  "Shop clerk": "Funcionária de loja",
+  "Lived in Portland with her mother": "Morou em Portland com a mãe",
+  "Lathe operator": "Torneiro mecânico",
+  "Called up in 1941, overseas until 1945": "Convocado em 1941, no exterior até 1945",
+  "Telephone operator": "Telefonista",
+  "Lived in Portland": "Morou em Portland",
+  "Factory engineer": "Engenheiro de fábrica",
+  "Moved to Augusta": "Mudou-se para Augusta",
+  "Heavy-equipment mechanic on a contract in Alaska": "Mecânico de máquinas pesadas num contrato no Alasca",
+  "Army service in Alaska": "Serviço militar no Alasca",
+  "Stayed on in Anchorage, Alaska, when the contract ended": "Ficou em Anchorage, no Alasca, ao fim do contrato",
+  "Typist": "Datilógrafa",
+  "Worked in New York, 1978 to 1985": "Trabalhou em Nova York, de 1978 a 1985",
+  "Engineering college": "Escola de engenharia",
+  "Electrical engineer": "Engenheiro eletricista",
+  "Lives in Boston": "Mora em Boston",
+  "Business college": "Escola de comércio",
+  "Bank clerk": "Bancária",
+  "Sales manager": "Gerente de vendas",
+  "Factory fitter": "Montador de fábrica",
+  "Called up in 1941, killed in 1942": "Convocado em 1941, morto em 1942",
+  "Locksmith's apprentice": "Aprendiz de serralheiro",
+  "Military service 1947 to 1949": "Serviço militar de 1947 a 1949",
+  "Studied naval architecture in Cambridge": "Estudou arquitetura naval em Cambridge",
+  "Naval reserve service": "Serviço na reserva naval",
+  "Shipyard engineer": "Engenheiro de estaleiro",
+  "Teacher training": "Formação de professora",
+  "Moved inland to her mother's house in Concord during the war": "Mudou-se para o interior, para a casa da mãe em Concord, durante a guerra",
+  "Elementary school teacher": "Professora primária",
+  "Apprentice electrician": "Aprendiz de eletricista",
+  "Went overseas; last letter spring 1943": "Foi para o exterior; última carta na primavera de 1943",
+  "Nurse's aide in a hospital": "Auxiliar de enfermagem num hospital",
+  "Married and moved to Portland": "Casou-se e mudou-se para Portland",
+  "Bookkeeper": "Guarda-livros",
+  "Lived in Concord all her life": "Morou em Concord a vida toda",
+  "Clerk at the aircraft plant": "Escriturária na fábrica de aviões",
+  "High school": "Ensino médio",
+  "Hospital nurse": "Enfermeira de hospital",
+  "Vocational college": "Curso profissionalizante",
+  "Sales clerk": "Vendedor",
+  "Art school": "Escola de artes",
+  "University degree": "Diploma universitário",
+  "Architect's assistant": "Assistente de um arquiteto",
+  "Married Alex and lives in Boston": "Casou-se com Alex, mora em Boston",
+  "Dock worker": "Estivador",
+  "Married Victor and lived in Portland": "Casou-se com Victor e morou em Portland",
+  "Moved with Victor": "Mudou-se com Victor",
+  "Navy service in the Far East": "Serviço na marinha no Extremo Oriente",
+  "Engineer at a shipyard on the Pacific coast": "Engenheiro num estaleiro na costa do Pacífico",
+  "Lived in Portland with Lucy": "Morou em Portland com Lucy",
+  "Moved to Bangor": "Mudou-se para Bangor",
+  "Factory worker": "Operária de fábrica",
+  "Married Svetlana and lived in Portland": "Casou-se com Svetlana e morou em Portland",
+  "University in Boston": "Universidade em Boston",
+  "Technical college": "Escola técnica",
+  "Warehouse clerk": "Almoxarife",
+  "Teachers' college": "Escola normal",
+  "Pharmacy assistant": "Auxiliar de farmácia",
+  "Electrician": "Eletricista",
+  "Studied in Boston": "Estudou em Boston",
+  "Army service in Boston": "Serviço militar em Boston",
+  "Port logistics abroad through 2001": "Logística portuária no exterior até 2001",
+  "Returned before marriage": "Voltou antes do casamento",
+  "Vocational school": "Escola profissionalizante",
+  "Mechanic": "Mecânico",
+  "High school diploma": "Diploma do ensino médio",
+  "Music school": "Escola de música",
+  "University": "Universidade",
+  "Moved to Glasgow for a master's degree": "Mudou-se para Glasgow para um mestrado",
+  "Head of the Whitlock house; nothing was decided without him": "Chefe da casa dos Whitlock; nada se decidia sem ele",
+  "Kept the family together after Basil died": "Manteve a família unida depois da morte de Basil",
+  "Nursed the grandchildren and the sick": "Cuidou dos netos e dos doentes",
+  "Killed in the First World War": "Morto na Primeira Guerra Mundial",
+  "Served overseas the whole war": "Serviu no exterior durante toda a guerra",
+  "Royal Engineers": "Royal Engineers",
+  "Worked at the mill during the war": "Trabalhou no moinho durante a guerra",
+  "Sent to the country with her school": "Mandada para o campo com a escola",
+  "Asthma all her life": "Asma a vida toda",
+  "Died in the flu epidemic": "Morreu na epidemia de gripe",
+  "Engineering degree": "Diploma de engenharia",
+  "Started a printing shop": "Abriu uma gráfica",
+  "Gathered the letters and photos this archive began with": "Reuniu as cartas e fotos com que este arquivo começou",
+  "Twin of Dana": "Gêmeo de Dana",
+  "Twin of Konstantin": "Gêmea de Konstantin",
+  "Nicholas and Barbara marry in Salem": "Nicholas e Barbara se casam em Salem",
+  "The Bell family in Concord in the hard Depression years": "A família Bell em Concord nos anos difíceis da Depressão",
+  "John and Anne marry in Concord": "John e Anne se casam em Concord",
+  "Mary and Gregory marry in Portland": "Mary e Gregory se casam em Portland",
+  "Summer vacation at Casco Bay with the Harlan cousins": "Férias de verão em Casco Bay com os primos Harlan",
+  "Stephen, Lucy and Alex outside the family house": "Stephen, Lucy e Alex em frente à casa da família",
+  "Alex leaves for port logistics work abroad": "Alex parte para trabalhar no exterior na logística portuária",
+  "Alex and Kate marry in Boston": "Alex e Kate se casam em Boston",
+  "Young cousins gather for a winter vacation": "Os primos mais novos reunidos nas férias de inverno",
+  "Whitlock cousins reunite in Portland after the Far East years": "Os primos Whitlock se reúnem em Portland depois dos anos no Extremo Oriente",
+  "United States": "Estados Unidos",
+  "United Kingdom": "Reino Unido",
+  "Scotland": "Escócia",
+  "New York": "Nova York",
+  "Kennebec County": "Condado de Kennebec",
+  "Front": "Front",
+  "Service": "Serviço militar"
+ },
+ "summary": "Família de exemplo",
+ "texts": {
+  "bas": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Mãos pacientes"
+      },
+      {
+       "p": [
+        "Quando jovem, Basil Whitlock aprendeu o ofício de tanoeiro em Salem, ajustando as aduelas até que ficassem firmes sem vazar. Depois do casamento com ",
+        {
+         "m": "ana"
+        },
+        ", em 1882, estabeleceu-se ali e deixou para trás os anos na milícia."
+       ]
+      },
+      {
+       "q": "Um bom barril pede paciência em cada aduela."
+      }
+     ]
+    }
+   ],
+   "note": "Lembrança da família; nenhum registro paroquial foi copiado."
+  },
+  "ana": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Antes de se casar, Anastasia Whitlock ganhava a vida como costureira em Salem. Em 1882 juntou-se a ",
+        {
+         "m": "bas"
+        },
+        " na casa dos Whitlock, onde a costura continuou sendo trabalho e também um jeito de cuidar da família."
+       ]
+      },
+      {
+       "q": "Sempre há mais uma bainha para terminar."
+      }
+     ]
+    }
+   ],
+   "note": "A família dá 1862 como o ano em que ela nasceu."
+  },
+  "gav": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Gabriel Lowell aprendeu a fazer móveis em Salem e prestou dois anos de serviço militar. Ele e ",
+        {
+         "m": "xen"
+        },
+        " se casaram em 1883; os filhos lembravam de um pai que julgava uma cadeira pelo rangido."
+       ]
+      },
+      {
+       "q": "Se balança, comece de novo pelo encaixe."
+      }
+     ]
+    }
+   ],
+   "note": "As datas do serviço vêm de anotações da família."
+  },
+  "xen": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Lições"
+      },
+      {
+       "p": [
+        "Eugenia Lowell estudou na escola do distrito em Salem e depois voltou àquela sala como professora. Casada com ",
+        {
+         "m": "gav"
+        },
+        ", criou quatro filhos, mantendo as aulas em ordem e a casa cheia de vida."
+       ]
+      },
+      {
+       "q": "Uma linha clara é mais gentil que uma voz alta."
+      }
+     ]
+    }
+   ],
+   "note": "As datas da escola do distrito estão guardadas num caderno da família."
+  },
+  "pnk": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "George Pankov conhecia de ouvido as máquinas do moinho de Salem e trabalhou ali como mecânico a partir de 1908. Casou-se com ",
+        {
+         "m": "sof"
+        },
+        " em 1914; no ano seguinte vieram o serviço militar e uma longa ausência de casa."
+       ]
+      },
+      {
+       "q": "A máquina diz do que precisa, se você escutar."
+      }
+     ]
+    }
+   ],
+   "note": "Um registro do moinho dá a profissão dele, não o nome do moinho."
+  },
+  "vsl": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Vsevolod Gorin começou como escriturário da ferrovia em Salem, mantendo em ordem os horários e as pequenas contas. O exército o levou em 1919; na volta, ele e ",
+        {
+         "m": "marf"
+        },
+        " construíram ali a vida em família."
+       ]
+      },
+      {
+       "q": "O horário é uma promessa a quem está esperando."
+      }
+     ]
+    }
+   ],
+   "note": "O cargo na ferrovia aparece sem o nome da estação."
+  },
+  "vlf": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Vlada Lowell trabalhou como costureira em Salem e casou-se com ",
+        {
+         "m": "yak"
+        },
+        " em 1921. Sua vida terminou em 1940, quando Larissa ainda era criança; a família se lembra de Vlada pelas roupas caprichadas que fazia e remendava."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A família dá 1902 como o ano em que ela nasceu."
+  },
+  "zoy": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Zoe Lowell nasceu em Portland, na família Fomin, e ali fez o seu próprio lar. Casou-se com ",
+        {
+         "m": "yak"
+        },
+        " em 1944, acolhendo a filha dele, Larissa, do primeiro casamento, e criando Victoria numa casa que sempre parecia pedir mais um conserto."
+       ]
+      },
+      {
+       "p": [
+        "Este texto e todas as pessoas da família de demonstração são inventados."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "A casa e seus consertos",
+     "blocks": [
+      {
+       "h": "Antes da mudança"
+      },
+      {
+       "p": [
+        "A casa de Portland era da família anos antes de Zoe se casar com James. Ela era Fomin de solteira e, quando foi morar com ele em 1944, a casa ainda guardava os hábitos da primeira família dele."
+       ]
+      },
+      {
+       "h": "Uma família que cresce"
+      },
+      {
+       "p": [
+        "James e Zoe criaram Victoria ali; Larissa, filha de James com Vlada, continuou parte da mesma história. Em 1937 James tinha se mudado de Salem para Portland, e cada estação deixava uma pequena tarefa nova: uma porta emperrada, um degrau remendado, um telhado conferido depois da chuva."
+       ]
+      },
+      {
+       "q": "Guarde as tábuas boas; troque só as rachadas."
+      },
+      {
+       "h": "Outras mãos"
+      },
+      {
+       "p": [
+        "A filha deles, Victoria, cresceu na casa de Portland e levou aquele cuidado medido e prático para a geração seguinte."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Zoe era de solteira Fomin; a história da casa segue o lar da família, e não uma escritura."
+  },
+  "ilia": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Elijah Whitlock aprendeu o ofício de tanoeiro em Salem e foi convocado em 1904. Morreu em 1919, aos trinta e cinco anos; sua curta vida de trabalho é lembrada sem acrescentar uma causa que a família nunca anotou."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Os registros da família não dizem nada sobre a causa da morte."
+  },
+  "vera": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Uma sala de aula só dela"
+      },
+      {
+       "p": [
+        "Vera Whitlock formou-se professora em Salem e mudou-se para Portland em 1908 para um posto na escola do distrito. Cinco anos depois estava entre os parentes no casamento de ",
+        {
+         "m": "nik"
+        },
+        " e Barbara, com a confiança tranquila de quem dá aula."
+       ]
+      },
+      {
+       "img": "ph01",
+       "caption": "No casamento de Nicholas e Barbara, 1913"
+      }
+     ]
+    }
+   ],
+   "note": "A mudança é datada do ano em que ela começou a lecionar em Portland."
+  },
+  "nik": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Nicholas Whitlock aprendeu marcenaria com uma turma de carpinteiros em Ipswich, perto de Salem, e fixou-se em Salem depois de se casar com ",
+        {
+         "m": "var"
+        },
+        " em 1913. O serviço de guerra o levou em 1915; mais tarde foi morar em Portland, onde os filhos conheciam o cheiro de aparas frescas."
+       ]
+      },
+      {
+       "img": "ph01",
+       "caption": "Nicholas no seu casamento em Salem, 1913"
+      }
+     ]
+    },
+    {
+     "title": "Nicholas, o carpinteiro",
+     "blocks": [
+      {
+       "h": "A turma"
+      },
+      {
+       "p": [
+        "Em 1912, Nicholas trabalhava com uma turma de marceneiros em Ipswich. Aprendeu a assentar portas e batentes para que ainda girassem depois de uma estação úmida, e levou esse cuidado de volta a Salem."
+       ]
+      },
+      {
+       "h": "O ano do casamento"
+      },
+      {
+       "p": [
+        "A fotografia de 1913 mostra Nicholas ao lado de ",
+        {
+         "m": "var"
+        },
+        " no dia do casamento, com os pais e a irmã Vera por perto. O registro o nomeia entre os retratados, de modo que a pequena festa é um dos poucos momentos que o arquivo consegue mostrar diretamente."
+       ]
+      },
+      {
+       "img": "ph01",
+       "caption": "Nicholas e Barbara se casam em Salem, 1913"
+      },
+      {
+       "h": "Trabalho e casa"
+      },
+      {
+       "p": [
+        "Depois do serviço na guerra, Nicholas acabou se fixando em Portland. A marcenaria continuou sendo sua medida de um bom dia: uma porta que fecha bem e um banco que fica firme."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A fotografia de 1913 inclui Nicholas entre os presentes."
+  },
+  "sof": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Sophia Whitlock estudou na escola para moças de Salem antes de entrar numa oficina de costura. Em 1914 casou-se com o mecânico do moinho, ",
+        {
+         "m": "pnk"
+        },
+        ", e fez de notar quando uma manga precisava de conserto uma arte discreta."
+       ]
+      },
+      {
+       "q": "Uma costura benfeita não deve chamar atenção."
+      }
+     ]
+    }
+   ],
+   "note": "A escola e a oficina são citadas em anotações da família."
+  },
+  "lev": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Leo Whitlock conduzia uma carroça por Salem, levando mercadorias por ruas que conhecia pelas curvas e ladeiras. Em 1917 entrou para a Guarda Nacional; as anotações posteriores são poucas, mas lembram um homem que achava o caminho com qualquer tempo."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "As anotações da família registram o trabalho dele e o serviço de 1917, sem mais detalhes."
+  },
+  "var": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Barbara Lowell cresceu em Salem, aprendeu a costurar e casou-se com ",
+        {
+         "m": "nik"
+        },
+        " em 1913. Em 1932 mudou-se com ele para Portland, levando os hábitos práticos aprendidos na casa atarefada dos pais."
+       ]
+      },
+      {
+       "img": "ph01",
+       "caption": "Barbara com Nicholas no casamento em Salem, 1913"
+      }
+     ]
+    }
+   ],
+   "note": "O ano de nascimento é aproximado."
+  },
+  "yak": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "James Lowell começou como aprendiz de mecânico em Salem e serviu no exército em 1919. Mudou-se para Portland em 1937; depois da morte de Vlada casou-se com ",
+        {
+         "m": "zoy"
+        },
+        " em 1944, formando um novo lar para os filhos."
+       ]
+      },
+      {
+       "q": "Conserte o que dá para consertar; mantenha o resto em uso."
+      }
+     ]
+    }
+   ],
+   "note": "A mudança para Portland está registrada em 1937."
+  },
+  "marf": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Martha Lowell trabalhava no posto do telégrafo de Salem, onde as mensagens chegavam em linhas curtas e precisavam ser copiadas com exatidão. Casou-se com ",
+        {
+         "m": "vsl"
+        },
+        " em 1925 e cuidou das contas da família com a mesma mão organizada."
+       ]
+      },
+      {
+       "q": "Escreva primeiro o nome; depois a mensagem pode viajar."
+      }
+     ]
+    }
+   ],
+   "note": "A família data o casamento dela de 1925."
+  },
+  "kst": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Nikita Lowell terminou a escola da cidade em Salem e tornou-se aprendiz de carpinteiro em 1922. Morreu em 1929, aos vinte e cinco anos; a família guarda o nome dele ao lado do ofício que mal começara a aprender."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Os registros da família param em 1929 e não contam como ele morreu."
+  },
+  "har": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Henry Whitlock formou-se montador de fábrica em Salem e foi convocado em 1941. Foi morto no ano seguinte, aos vinte e oito anos; a família lembra com cuidado sua vida curta e não preenche os detalhes que faltam."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A ficha de serviço diz que ele foi morto em 1942; nada mais se sabe."
+  },
+  "lar": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Larissa Lowell cresceu em Portland e trabalhou como escriturária na fábrica de aviões a partir de 1944. O pai, ",
+        {
+         "m": "yak"
+        },
+        ", casou-se depois com Zoe; Larissa continuou sendo a filha do primeiro lar dele e meia-irmã de Victoria."
+       ]
+      },
+      {
+       "q": "Mantenha os números em ordem e os lápis apontados."
+      }
+     ]
+    }
+   ],
+   "note": "Era filha de James Lowell e de sua primeira esposa, Vlada."
+  },
+  "vic": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Victoria Lowell nasceu em Portland em 1946, filha de ",
+        {
+         "m": "yak"
+        },
+        " e de Zoe. Cresceu com a meia-irmã mais velha, Larissa, numa casa cujos consertos faziam parte do dia a dia."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A data de nascimento está anotada com o dia."
+  },
+  "ser": {
+   "pages": [
+    {
+     "title": "Stephen Whitlock: navios e casa",
+     "blocks": [
+      {
+       "h": "Infância"
+      },
+      {
+       "p": [
+        "Stephen nasceu em Portland em 3 de setembro de 1946. O pai, ",
+        {
+         "m": "iva"
+        },
+        ", era engenheiro no estaleiro, e a mãe, ",
+        {
+         "m": "ann"
+        },
+        ", ensinava os pequenos na escola primária do bairro."
+       ]
+      },
+      {
+       "q": "Todo verão íamos ao litoral, e meu pai me ensinou a içar uma vela."
+      },
+      {
+       "p": [
+        "A irmã, ",
+        {
+         "m": "ele"
+        },
+        ", nasceu em 1950. No inverno ele ficava com o pai debruçado sobre desenhos na mesa da cozinha, e no verão a família inteira estava na água."
+       ]
+      },
+      {
+       "h": "Na costa do Pacífico"
+      },
+      {
+       "p": [
+        "Aos dezoito anos foi convocado para o serviço na marinha no Extremo Oriente. Em 1968 tornou-se engenheiro num estaleiro da costa do Pacífico, em Seattle, e aqueles três anos, de 1968 a 1971, ele depois chamou de sua verdadeira escola: manhãs frias, solda e navios que precisavam estar certos."
+       ]
+      },
+      {
+       "p": [
+        "Na primavera de 1969 veio para casa de licença, e em Portland ",
+        {
+         "m": "lud"
+        },
+        " tornou-se sua esposa. No outono voltou ao estaleiro, e as cartas que trocaram naquele ano ainda estão na caixa da família."
+       ]
+      },
+      {
+       "q": "Navios são honestos. Se uma solda está errada, o mar conta para você."
+      },
+      {
+       "h": "De volta para casa"
+      },
+      {
+       "p": [
+        "Voltou a Portland em 1971 e assumiu um posto no setor de projetos do estaleiro. Desenhava cascos para outros construírem e se orgulhava de cada um que boiava já no primeiro lançamento."
+       ]
+      },
+      {
+       "img": "ph06",
+       "caption": "Em frente à casa de Portland, 1978"
+      },
+      {
+       "p": [
+        "Em 1978, a casa de Portland abrigava ",
+        {
+         "m": "lud"
+        },
+        " e o filho do casal, ",
+        {
+         "m": "ale"
+        },
+        ". Os gêmeos, ",
+        {
+         "m": "kon"
+        },
+        " e ",
+        {
+         "m": "dar"
+        },
+        ", tinham nascido em 1976."
+       ]
+      },
+      {
+       "p": [
+        {
+         "m": "lud"
+        },
+        " morreu em novembro de 1980. Por muito tempo a casa ficou silenciosa, e era ele quem cozinhava para os três filhos."
+       ]
+      },
+      {
+       "h": "Bangor e depois"
+      },
+      {
+       "p": [
+        "Em 1982 casou-se com ",
+        {
+         "m": "gal"
+        },
+        " e mudou-se para Bangor. O filho deles, ",
+        {
+         "m": "mak"
+        },
+        ", nasceu lá em 1985. Continuou próximo também dos filhos mais velhos: ",
+        {
+         "m": "ale"
+        },
+        ", ",
+        {
+         "m": "kon"
+        },
+        " e ",
+        {
+         "m": "dar"
+        },
+        " vinham visitá-lo com frequência."
+       ]
+      },
+      {
+       "img": "ph10",
+       "caption": "Os primos reunidos em Portland, 1992"
+      },
+      {
+       "p": [
+        "Morreu em Portland em 2019. Numa caixa no corredor, a família encontrou os desenhos de navios, e no verso de cada um, a lápis, havia uma data."
+       ]
+      },
+      {
+       "p": [
+        "Este texto e todas as pessoas da família de demonstração são inventados."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "iva": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Estaleiro"
+      },
+      {
+       "p": [
+        "John nasceu em Salem em 1918, filho de ",
+        {
+         "m": "nik"
+        },
+        " e ",
+        {
+         "m": "var"
+        },
+        ". Em 1936 foi estudar arquitetura naval em Cambridge e desenhava cascos à noite para pagar o alojamento."
+       ]
+      },
+      {
+       "p": [
+        "Entrou para a reserva naval em 1939 e tornou-se engenheiro de estaleiro em Portland em 1941. Em 1945 casou-se com ",
+        {
+         "m": "ann"
+        },
+        " em Concord."
+       ]
+      },
+      {
+       "q": "Todo navio é uma promessa de que a água vai sustentar. Cumprimos a promessa com parafusos e paciência."
+      },
+      {
+       "p": [
+        "Tiveram um filho, ",
+        {
+         "m": "ser"
+        },
+        ", e uma filha, ",
+        {
+         "m": "ele"
+        },
+        ". Trabalhou no estaleiro até se aposentar e morreu em Portland em 1985."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Caderno de estaleiro de John",
+     "blocks": [
+      {
+       "h": "Cambridge, 1936"
+      },
+      {
+       "p": [
+        "Outubro. Linhas de um casco em papel quadriculado: o tosamento, o bojo, a curva que faz o barco virar. O professor diz que a curva é o navio. Acho que ele tem razão, mas a outra curva eu guardo para mim."
+       ]
+      },
+      {
+       "h": "Portland, 1941"
+      },
+      {
+       "p": [
+        "Março. O estaleiro contratou gente nova, e agora eu chefio o setor de projetos. Quarenta desenhos na parede, e cada um esconde um erro que preciso achar antes de cortarem o aço."
+       ]
+      },
+      {
+       "h": "Casco Bay, 1964"
+      },
+      {
+       "img": "ph05",
+       "caption": "Férias de verão em Casco Bay com os primos Harlan, 1964"
+      },
+      {
+       "p": [
+        "Julho. Levamos as crianças a Casco Bay, e desenhei o barquinho que nos levava ao longo da costa. É o melhor desenho que já fiz, e nunca o mostrei no estaleiro."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A caderneta de reservista naval de 1939 dá 1917 como ano de nascimento; o livro paroquial diz 1918."
+  },
+  "ann": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Ensinar"
+      },
+      {
+       "p": [
+        "Anne nasceu em Concord em 1921, filha de ",
+        {
+         "m": "fed"
+        },
+        " e ",
+        {
+         "m": "olg"
+        },
+        ". Formou-se professora em Portland em 1939."
+       ]
+      },
+      {
+       "img": "ph02",
+       "caption": "A família Bell em Concord nos anos difíceis da Depressão, 1934"
+      },
+      {
+       "p": [
+        "Em 1942, a guerra a levou para o interior, para Concord, e em 1945 casou-se ali com ",
+        {
+         "m": "iva"
+        },
+        ". A partir de 1946 lecionou numa escola primária de Portland."
+       ]
+      },
+      {
+       "q": "Escreva antes de esquecer. Ensinar é só isso."
+      },
+      {
+       "p": [
+        "Os filhos, ",
+        {
+         "m": "ser"
+        },
+        " e ",
+        {
+         "m": "ele"
+        },
+        ", passaram um tempo na turma dela, e ela dizia que foi a lição mais difícil de todas. Morreu em Portland em 1999."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Caderno de guerra de Anne",
+     "blocks": [
+      {
+       "h": "1942, Concord"
+      },
+      {
+       "p": [
+        "Março. Com a guerra e o litoral às escuras à noite, saí de Portland no primeiro trem, com uma mala e o diário de classe debaixo do braço, rumo a Concord. Mamãe tem uma casa fria, um bom fogão e uma mesa comprida, e já me tinha arranjado um quarto."
+       ]
+      },
+      {
+       "q": "Senhorita Bell, meu pai também vai ler esta carta?"
+      },
+      {
+       "h": "1945, Concord"
+      },
+      {
+       "p": [
+        {
+         "m": "iva"
+        },
+        " subiu de Portland, e nos casamos na igreja do morro. Minha mãe, ",
+        {
+         "m": "olg"
+        },
+        ", e minha irmã, ",
+        {
+         "m": "tam"
+        },
+        ", sentaram no primeiro banco. ",
+        {
+         "m": "tam"
+        },
+        " chorou e disse que era só o vento."
+       ]
+      },
+      {
+       "img": "ph03",
+       "caption": "John e Anne se casam em Concord, 1945"
+      },
+      {
+       "h": "1946, Portland"
+      },
+      {
+       "p": [
+        "Outubro. De volta a Portland, com ",
+        {
+         "m": "ser"
+        },
+        ", que dorme como um marinheiro, e uma turma de vinte e seis crianças de seis anos. O diretor não gosta de giz no chão."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "O registro escolar de 1934 escreve o nome dela como Bel, não Bell."
+  },
+  "pet": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Peter nasceu em Salem em 1922, o terceiro dos quatro filhos de ",
+        {
+         "m": "nik"
+        },
+        " e ",
+        {
+         "m": "var"
+        },
+        "."
+       ]
+      },
+      {
+       "p": [
+        "Em 1938 começou como aprendiz de eletricista e gostava de fios, lâmpadas e dos pequenos motores que funcionavam com eles."
+       ]
+      },
+      {
+       "p": [
+        "O irmão, ",
+        {
+         "m": "iva"
+        },
+        ", foi para o estaleiro de Portland, e a irmã, ",
+        {
+         "m": "mar"
+        },
+        ", casou-se em 1948."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "As últimas cartas de Peter",
+     "blocks": [
+      {
+       "h": "A guerra"
+      },
+      {
+       "p": [
+        "Foi para o exterior em 1941. A última carta para casa é da primavera de 1943."
+       ]
+      },
+      {
+       "p": [
+        "Escrevia sempre que o correio permitia, em papel fino dobrado bem pequeno. A mãe, ",
+        {
+         "m": "var"
+        },
+        ", lia cada carta em voz alta à mesa da cozinha em Salem, e os vizinhos vinham ouvir."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Cartas",
+     "blocks": [
+      {
+       "p": [
+        "Toda carta começava com as mesmas palavras, e a família as guardava numa caixa de sapatos debaixo da cama."
+       ]
+      },
+      {
+       "q": "Mamãe, está tudo bem por aqui, não se preocupe."
+      },
+      {
+       "p": [
+        "A última carta chegou na primavera de 1943. Eram poucas linhas sobre o tempo e a promessa de escrever logo."
+       ]
+      },
+      {
+       "q": "Conte tudo de casa, até as coisas pequenas. Gosto de saber que ainda fazem pão aí."
+      },
+      {
+       "p": [
+        "Depois dessa carta, a família não teve mais notícias dele."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A última carta está na caixa da família; o envelope não tem carimbo do correio."
+  },
+  "mik": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Matthew nasceu em Salem em 1928. Seus pais eram ",
+        {
+         "m": "vsl"
+        },
+        " e ",
+        {
+         "m": "marf"
+        },
+        ". Em 1945 começou como aprendiz de serralheiro e adorava o trabalho miúdo e exato: molas, chaves e o clique de uma boa fechadura."
+       ]
+      },
+      {
+       "p": [
+        "De 1947 a 1949 serviu no exército. Depois voltou à oficina de Salem e ficou lá até morrer, em 1985, abrindo portas de que os outros já tinham desistido."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "gal": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Grace trabalhou na fábrica de tecidos de Bangor a partir de 1968, primeiro nos teares e depois nas mesas de corte, onde era conhecida pelas mãos rápidas."
+       ]
+      },
+      {
+       "p": [
+        "Em 1982 casou-se com ",
+        {
+         "m": "ser"
+        },
+        " em Bangor. O filho deles, ",
+        {
+         "m": "mak"
+        },
+        ", nasceu lá em 1985."
+       ]
+      },
+      {
+       "q": "Família é o que se faz à mesa, não o que está escrito no livro."
+      },
+      {
+       "p": [
+        "Os filhos mais velhos do primeiro casamento de Stephen eram ",
+        {
+         "m": "ale"
+        },
+        ", ",
+        {
+         "m": "kon"
+        },
+        " e ",
+        {
+         "m": "dar"
+        },
+        ". Sempre houve lugar para eles à mesa dela, e ela ainda mora em Bangor."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lud": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "A biblioteca"
+      },
+      {
+       "p": [
+        "Lucy nasceu em Portland em 1948. A partir de 1966 trabalhou como auxiliar de biblioteca, carimbando as fichas e achando o livro certo para quem chegava ao balcão."
+       ]
+      },
+      {
+       "p": [
+        "Em 1969 casou-se com ",
+        {
+         "m": "ser"
+        },
+        " em Portland, e ali fizeram a casa. O filho, ",
+        {
+         "m": "ale"
+        },
+        ", nasceu em 1972, e os gêmeos, ",
+        {
+         "m": "kon"
+        },
+        " e ",
+        {
+         "m": "dar"
+        },
+        ", em 1976."
+       ]
+      },
+      {
+       "img": "ph06",
+       "caption": "Em frente à casa da família em Portland, 1978"
+      },
+      {
+       "q": "Todo livro é uma porta. Entre, e depois me conte aonde você foi."
+      },
+      {
+       "p": [
+        "Morreu em Portland em novembro de 1980, quando os gêmeos tinham quatro anos. Por um tempo a biblioteca manteve uma prateleira com os livros preferidos dela, e sua ficha ficou anos na gaveta."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "gle": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Gleb nasceu em Boston em agosto de 1970 e terminou a escola ali em 1987. Fez o serviço militar a partir de 1989 e se lembrava dele principalmente pelo frio e pelos amigos."
+       ]
+      },
+      {
+       "p": [
+        "Formou-se engenheiro em 1993 e passou os anos seguintes em canteiros de obra e junto das máquinas que os moviam."
+       ]
+      },
+      {
+       "q": "Um bom motor é silencioso. Você só repara quando ele para."
+      },
+      {
+       "p": [
+        "Em 1994 casou-se com ",
+        {
+         "m": "eka"
+        },
+        " em Boston. O casamento terminou em divórcio em 1998."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "kon": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Crescer"
+      },
+      {
+       "p": [
+        "Konstantin nasceu em Portland em 14 de março de 1976, junto com a irmã gêmea, ",
+        {
+         "m": "dar"
+        },
+        ". A mãe, ",
+        {
+         "m": "lud"
+        },
+        ", morreu quando ele tinha quatro anos, e ele cresceu com o pai, ",
+        {
+         "m": "ser"
+        },
+        ", e o irmão mais velho, ",
+        {
+         "m": "ale"
+        },
+        "."
+       ]
+      },
+      {
+       "p": [
+        "Cursou uma escola técnica em 1994 e a partir de 1998 trabalhou como almoxarife, conhecendo cada prateleira pelo número e cada entrega pela data."
+       ]
+      },
+      {
+       "q": "Um depósito é uma biblioteca de coisas. Tudo tem lugar e número."
+      }
+     ]
+    }
+   ]
+  },
+  "dar": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Farmácia"
+      },
+      {
+       "p": [
+        "Dana nasceu em Portland em 14 de março de 1976. O irmão gêmeo, ",
+        {
+         "m": "kon"
+        },
+        ", nasceu no mesmo dia."
+       ]
+      },
+      {
+       "p": [
+        "Depois da escola normal, em 1994, passou alguns anos decidindo o que fazer. Em 1999 empregou-se como auxiliar de farmácia, onde aprendeu a explicar uma receita em palavras simples."
+       ]
+      },
+      {
+       "q": "Um paciente nunca é só uma receita. Primeiro escute."
+      }
+     ]
+    }
+   ]
+  },
+  "mak": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Max nasceu em Bangor em outubro de 1985, filho de ",
+        {
+         "m": "ser"
+        },
+        " e ",
+        {
+         "m": "gal"
+        },
+        ". Entrou na escola primária ali em 1992 e em 2003 passou para um curso profissionalizante."
+       ]
+      },
+      {
+       "p": [
+        "Em 2005 formou-se eletricista. O ofício é de família: o tio-avô, ",
+        {
+         "m": "pet"
+        },
+        ", fora aprendiz de eletricista em Salem antes da guerra."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ale": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Estudos e serviço"
+      },
+      {
+       "p": [
+        "Alex nasceu em Portland em outubro de 1972, filho de ",
+        {
+         "m": "ser"
+        },
+        " e ",
+        {
+         "m": "lud"
+        },
+        "."
+       ]
+      },
+      {
+       "p": [
+        "Em 1989 foi estudar em Boston, e em 1991 prestou ali o serviço militar."
+       ]
+      },
+      {
+       "p": [
+        "De 1996 a 2001 trabalhou na logística portuária de Glasgow, longe da casa da família. A história desses anos tem uma página própria."
+       ]
+      },
+      {
+       "p": [
+        "Em 2002 casou-se com ",
+        {
+         "m": "eka"
+        },
+        " em Boston. A filha, ",
+        {
+         "m": "ali"
+        },
+        ", nasceu em 2005, e eles também são pais adotivos de ",
+        {
+         "m": "mia"
+        },
+        " e ",
+        {
+         "m": "kai"
+        },
+        "."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Alex nos portos",
+     "blocks": [
+      {
+       "h": "Glasgow, 1996"
+      },
+      {
+       "img": "ph07",
+       "caption": "Alex parte para trabalhar no exterior na logística portuária, 1996"
+      },
+      {
+       "p": [
+        "Na primavera de 1996, Alex deixou Portland para um contrato no porto de Glasgow, na Escócia. Os dias começavam antes dos guindastes: conferia manifestos, recebia os caminhões no portão e aprendeu a ler um plano de estiva do jeito que o pai, ",
+        {
+         "m": "ser"
+        },
+        ", lhe ensinara a ler um desenho."
+       ]
+      },
+      {
+       "h": "Cartas para casa"
+      },
+      {
+       "p": [
+        "Escrevia a cada duas semanas sobre o tempo, a comida do refeitório e uma chuva que não parou por um mês."
+       ]
+      },
+      {
+       "q": "Tudo acaba chegando a algum lugar, até as caixas que ninguém pediu."
+      },
+      {
+       "p": [
+        "Voltou a Boston em 2001 e, no ano seguinte, casou-se com ",
+        {
+         "m": "eka"
+        },
+        "."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "mia": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Escola"
+      },
+      {
+       "p": [
+        "Mia nasceu em Boston em junho de 1995. Seus pais adotivos são ",
+        {
+         "m": "ale"
+        },
+        " e ",
+        {
+         "m": "eka"
+        },
+        ", e ela é a irmã mais velha de ",
+        {
+         "m": "ali"
+        },
+        " e ",
+        {
+         "m": "kai"
+        },
+        "."
+       ]
+      },
+      {
+       "p": [
+        "Entrou na escola primária em 2002 e recebeu o diploma do ensino médio em 2013, ambos em Boston."
+       ]
+      },
+      {
+       "q": "Diploma é só papel. A parte que eu guardo são os amigos."
+      }
+     ]
+    }
+   ]
+  },
+  "kai": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Kai nasceu em Boston em março de 2009. Seus pais adotivos são ",
+        {
+         "m": "ale"
+        },
+        " e ",
+        {
+         "m": "eka"
+        },
+        ", e as irmãs mais velhas são ",
+        {
+         "m": "mia"
+        },
+        " e ",
+        {
+         "m": "ali"
+        },
+        "."
+       ]
+      },
+      {
+       "img": "ph09",
+       "caption": "Os primos mais novos reunidos nas férias de inverno, 2020"
+      },
+      {
+       "p": [
+        "Nas férias de inverno de 2020 ele era o primo mais novo da foto, e ainda se lembra dos trenós."
+       ]
+      },
+      {
+       "p": [
+        "Entrou na escola primária em Boston em 2015."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ali": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Música"
+      },
+      {
+       "p": [
+        "Alice nasceu em Boston em dezembro de 2005, filha de ",
+        {
+         "m": "ale"
+        },
+        " e ",
+        {
+         "m": "eka"
+        },
+        ". Entrou na escola primária em 2012 e na escola de música em 2023, onde toca piano."
+       ]
+      },
+      {
+       "q": "Gosto do som antes que ele vire melodia."
+      },
+      {
+       "p": [
+        "A irmã mais velha, ",
+        {
+         "m": "mia"
+        },
+        ", e o irmão mais novo, ",
+        {
+         "m": "kai"
+        },
+        ", são sempre os primeiros a pedir uma música."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "eka": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Estudos e trabalho"
+      },
+      {
+       "p": [
+        "Kate nasceu em Boston em janeiro de 1974, filha de ",
+        {
+         "m": "don"
+        },
+        " e ",
+        {
+         "m": "gre"
+        },
+        ". Entrou na escola de artes em 1992 e formou-se na universidade em 1996."
+       ]
+      },
+      {
+       "p": [
+        "Em 1998 tornou-se assistente de um arquiteto, desenhando as casas dos outros com um lápis sempre curto demais. Tinha se casado com ",
+        {
+         "m": "gle"
+        },
+        " em 1994, e esse casamento terminou em divórcio em 1998."
+       ]
+      },
+      {
+       "img": "ph08",
+       "caption": "Alex e Kate se casam em Boston, 2002"
+      },
+      {
+       "p": [
+        "Em 2002 casou-se com ",
+        {
+         "m": "ale"
+        },
+        ". A filha deles, ",
+        {
+         "m": "ali"
+        },
+        ", nasceu em 2005."
+       ]
+      },
+      {
+       "q": "Um desenho é uma promessa a uma família que ainda não nasceu."
+      }
+     ]
+    },
+    {
+     "title": "As cartas de Kate de Boston",
+     "blocks": [
+      {
+       "h": "Boston, 1982"
+      },
+      {
+       "q": "Querida mamãe, o Rob e eu estamos bem. Papai levou o carro e as poltronas boas, mas ficamos com o apartamento e o gato, então não se preocupe. Escreva logo e conte o que você está lendo."
+      },
+      {
+       "h": "Boston, 1992"
+      },
+      {
+       "q": "Querida mamãe, começo na escola de artes em setembro. Querem que a gente desenhe tudo, até os radiadores. Acho que têm razão. Com amor, Kate."
+      },
+      {
+       "h": "Boston, 1998"
+      },
+      {
+       "q": "Querida mamãe, agora trabalho com um arquiteto, desenhando as casas dos outros. Também decidi que morar sozinha me faz bem por um tempo. Não se aflija. Com amor, Kate."
+      },
+      {
+       "p": [
+        "Este texto e todas as pessoas da família de demonstração são inventados."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "stp": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Stepan aprendeu cedo a carpintaria naval na costa do Maine e trabalhou em cascos e quilhas. Fez o serviço militar em 1879 e, em 1883, ao se casar com ",
+        {
+         "m": "aga"
+        },
+        ", fixou-se em Concord e passou a fazer casas."
+       ]
+      },
+      {
+       "p": [
+        "Os filhos ",
+        {
+         "m": "fed"
+        },
+        " e ",
+        {
+         "m": "vas"
+        },
+        " nasceram em 1888 e 1890, e ele ensinou os dois a aplainar uma tábua bem reta."
+       ]
+      },
+      {
+       "q": "Tábua torta de manhã não fica reta à noite: meça duas vezes."
+      }
+     ]
+    }
+   ],
+   "note": "O livro paroquial escreve o sobrenome como Bel; os papéis posteriores trazem Bell."
+  },
+  "aga": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Agatha Ward aprendeu as letras na escola do distrito e depois costurou para as famílias da rua. Casou-se com ",
+        {
+         "m": "stp"
+        },
+        " em 1883 e cuidou da casa enquanto ele erguia celeiros e casas pelos arredores de Concord."
+       ]
+      },
+      {
+       "p": [
+        "O filho mais novo, ",
+        {
+         "m": "vas"
+        },
+        ", foi morto em 1916. Ela quase não falava dele, mas guardou os papéis da gráfica numa gaveta até morrer."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Ano de nascimento tirado do livro paroquial; o nome de solteira também aparece como Warde num registro posterior."
+  },
+  "tmf": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Timothy Ivanov fazia as contas do armazém de grãos e, segundo todos, nunca errou um centavo. Casou-se com ",
+        {
+         "m": "jul"
+        },
+        " em 1885, e a filha ",
+        {
+         "m": "olg"
+        },
+        " nasceu em 1892."
+       ]
+      },
+      {
+       "q": "Conte duas vezes, e mais uma na frente de quem vendeu."
+      }
+     ]
+    }
+   ],
+   "note": "O ano de nascimento foi deduzido da ficha de serviço; nenhum registro paroquial foi encontrado."
+  },
+  "jul": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Julia Krylov foi balconista em Concord até 1885, quando se casou com ",
+        {
+         "m": "tmf"
+        },
+        ". Pelo resto da vida contou troco mais depressa que qualquer um na rua."
+       ]
+      },
+      {
+       "p": [
+        "A filha, ",
+        {
+         "m": "olg"
+        },
+        ", lembrava o que ela dizia: “Uma conta feita de cabeça está só meio conferida.”"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "hop": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Hope Smith formou-se chapeleira em Portland e fez chapéus para metade das mulheres da rua. Casou-se com ",
+        {
+         "m": "and"
+        },
+        " em 1912 e ficou em Portland de vez."
+       ]
+      },
+      {
+       "p": [
+        "Os três filhos foram ",
+        {
+         "m": "ksn"
+        },
+        ", ",
+        {
+         "m": "gri"
+        },
+        " e ",
+        {
+         "m": "mrn"
+        },
+        ". Ela guardava as roupas de batizado num baú, embrulhadas em papel de seda."
+       ]
+      },
+      {
+       "img": "ph04",
+       "caption": "Mary e Gregory se casam em Portland, 1948"
+      },
+      {
+       "q": "“Chapéu é para casamento e enterro, e um bom serve para os dois.”"
+      }
+     ]
+    }
+   ]
+  },
+  "and": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Andrew Harlan virou aprendiz de carpinteiro aos dezesseis anos e era mestre em 1920. Casou-se com ",
+        {
+         "m": "hop"
+        },
+        " em 1912; estabeleceram-se em Portland, onde ele fez escadas, esquadrias e duas portas de entrada que continuam lá."
+       ]
+      },
+      {
+       "p": [
+        "Morreu em 1946. O filho, ",
+        {
+         "m": "gri"
+        },
+        ", casou-se dois anos depois."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "olk": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho"
+      },
+      {
+       "p": [
+        "Oleg Kim começou aos dezoito anos como aprendiz de mecânico e fez dois anos de serviço militar. Em 1980 tornou-se mestre numa fábrica em Boston, cargo que manteve pelo resto da vida profissional."
+       ]
+      },
+      {
+       "p": [
+        "Casou-se com ",
+        {
+         "m": "vrk"
+        },
+        " em 1971; os filhos foram ",
+        {
+         "m": "dmi"
+        },
+        ", ",
+        {
+         "m": "ksi"
+        },
+        " e ",
+        {
+         "m": "bor2"
+        },
+        ". Morreu em 2010."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "vrk": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Liubov Kim, nascida Lee, formou-se técnica de laboratório em 1972. Um ano antes tinha se casado com ",
+        {
+         "m": "olk"
+        },
+        ". Ainda mora em Boston e põe etiqueta em tudo o que guarda."
+       ]
+      },
+      {
+       "q": "“Ponha etiqueta em tudo, até no que você acha que nunca vai esquecer.”"
+      }
+     ]
+    }
+   ]
+  },
+  "svt": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Svetlana, nascida Lysenko, formou-se cabeleireira e trabalhou em Portland a partir de 1972. Em 1978 casou-se com ",
+        {
+         "m": "pav"
+        },
+        ", e o filho deles, ",
+        {
+         "m": "kir"
+        },
+        ", nasceu em Portland em 1980."
+       ]
+      },
+      {
+       "q": "“Na primavera todo mundo quer mudar. Mantenha a tesoura afiada e as cadeiras ocupadas.”"
+      }
+     ]
+    }
+   ]
+  },
+  "vas": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "A guerra"
+      },
+      {
+       "p": [
+        "Vladimir Bell foi aprendiz de tipógrafo aos dezesseis anos. Foi convocado em 1914 e morto em 1916, aos vinte e seis. Seus pais eram ",
+        {
+         "m": "stp"
+        },
+        " e ",
+        {
+         "m": "aga"
+        },
+        "."
+       ]
+      },
+      {
+       "q": "“Diga à Mamãe que o pão daqui é tão bom quanto o dela, e que não é para ela ficar brava.”"
+      }
+     ]
+    }
+   ]
+  },
+  "fed": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Frederick Bell trabalhou como carpinteiro com o pai e, a partir de 1919, chefiou o galpão da serraria. Serviu na Primeira Guerra Mundial e voltou mais calado do que foi, como dizia a família."
+       ]
+      },
+      {
+       "p": [
+        "Casou-se com ",
+        {
+         "m": "olg"
+        },
+        " em 1916, e as três filhas foram ",
+        {
+         "m": "ann"
+        },
+        ", ",
+        {
+         "m": "tam"
+        },
+        " e ",
+        {
+         "m": "lyd"
+        },
+        "."
+       ]
+      },
+      {
+       "img": "ph02",
+       "caption": "A família Bell em Concord nos anos difíceis da Depressão, 1934"
+      }
+     ]
+    }
+   ]
+  },
+  "olg": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Olive Ivanov aprendeu cedo a costurar e, em 1925, quando o dinheiro andava curto, foi trabalhar na fábrica de tecidos. A mãe, ",
+        {
+         "m": "jul"
+        },
+        ", também a ensinara a contar troco."
+       ]
+      },
+      {
+       "p": [
+        "Casou-se com ",
+        {
+         "m": "fed"
+        },
+        " em 1916 e criou três filhas com o salário de mestre dele e o dela, e fazia questão do almoço de domingo."
+       ]
+      },
+      {
+       "img": "ph03",
+       "caption": "John e Anne se casam em Concord, 1945"
+      }
+     ]
+    }
+   ]
+  },
+  "ksn": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Pelagia Harlan era a mais velha dos três filhos Harlan e trabalhou numa loja a partir de 1933. A partir de 1950 morou com a mãe em Portland e nunca se casou."
+       ]
+      },
+      {
+       "p": [
+        "A irmã, ",
+        {
+         "m": "mrn"
+        },
+        ", puxava conversa com qualquer um, enquanto Pelagia cuidava das contas da casa."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "gri": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Trabalho e guerra"
+      },
+      {
+       "p": [
+        "Gregory largou a escola aos dezesseis anos para trabalhar no torno e foi convocado em 1941. Ficou fora do país até 1945 e nunca falou muito sobre aqueles anos."
+       ]
+      },
+      {
+       "p": [
+        "Depois da guerra voltou ao torno e, em 1948, casou-se com ",
+        {
+         "m": "mar"
+        },
+        ". O filho deles, ",
+        {
+         "m": "pav"
+        },
+        ", nasceu em 1950, e em 1953 uma filha, ",
+        {
+         "m": "nin"
+        },
+        ", juntou-se a eles por adoção."
+       ]
+      },
+      {
+       "img": "ph05",
+       "caption": "Férias de verão em Casco Bay com os primos Harlan, 1964"
+      },
+      {
+       "q": "“Voltei com as mãos ainda sabendo o torno, e foi a única coisa que não tinha mudado.”"
+      }
+     ]
+    }
+   ]
+  },
+  "mrn": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Marina Harlan trabalhou como telefonista a partir de 1948, completando ligações para a rua inteira, e nunca esquecia uma voz. Morou em Portland a vida toda e nunca se casou."
+       ]
+      },
+      {
+       "p": [
+        "A mãe, ",
+        {
+         "m": "hop"
+        },
+        ", viveu para ver os primeiros netos, e às terças Marina a levava ao médico."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "dmi": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Daniel Kim formou-se na escola de engenharia em 1991 e trabalha como engenheiro eletricista desde 1995. Casou-se com ",
+        {
+         "m": "iri"
+        },
+        " em 1999 e fixou-se em Boston, onde ainda mora."
+       ]
+      },
+      {
+       "p": [
+        "Eles têm dois filhos: ",
+        {
+         "m": "son"
+        },
+        ", nascida em 2003, e ",
+        {
+         "m": "tim"
+        },
+        ", que adotaram em 2006."
+       ]
+      },
+      {
+       "img": "ph09",
+       "caption": "Os primos mais novos reunidos nas férias de inverno, 2020"
+      }
+     ]
+    }
+   ]
+  },
+  "ksi": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Xenia Kim terminou a escola de comércio em 1996 e começou como bancária em 2000. É a do meio de três filhos e ainda anota os aniversários da família num caderno."
+       ]
+      },
+      {
+       "p": [
+        "O irmão mais velho, ",
+        {
+         "m": "dmi"
+        },
+        ", é engenheiro, e o mais novo, ",
+        {
+         "m": "bor2"
+        },
+        ", trabalha com vendas."
+       ]
+      },
+      {
+       "q": "“Números não mentem, mas gostam de ser conferidos duas vezes.”"
+      }
+     ]
+    }
+   ]
+  },
+  "bor2": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Boris Kim fez o serviço militar em 2001 e tornou-se gerente de vendas em 2003. É o caçula dos três, e a mãe, ",
+        {
+         "m": "vrk"
+        },
+        ", diz que ele liga todo domingo."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "pav": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Os pais foram ",
+        {
+         "m": "gri"
+        },
+        " e ",
+        {
+         "m": "mar"
+        },
+        ". Entrou na fábrica em 1966, serviu no exército a partir de 1969 e depois ficou em Portland."
+       ]
+      },
+      {
+       "p": [
+        "Casou-se com ",
+        {
+         "m": "svt"
+        },
+        " em 1978, e o filho deles, ",
+        {
+         "m": "kir"
+        },
+        ", nasceu em 1980."
+       ]
+      },
+      {
+       "img": "ph05",
+       "caption": "Férias de verão em Casco Bay com os primos Harlan, 1964"
+      }
+     ]
+    }
+   ]
+  },
+  "nin": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Nina Harlan entrou na família por adoção. Os pais foram ",
+        {
+         "m": "gri"
+        },
+        " e ",
+        {
+         "m": "mar"
+        },
+        ". Trabalhou numa loja a partir de 1970, e o irmão, ",
+        {
+         "m": "pav"
+        },
+        ", morava na mesma cidade."
+       ]
+      },
+      {
+       "q": "“Lá em casa ninguém nunca disse que eu não era dali, então nunca pensei em me perguntar isso.”"
+      },
+      {
+       "img": "ph10",
+       "caption": "Os primos Whitlock se reúnem em Portland, 1992"
+      }
+     ]
+    }
+   ]
+  },
+  "iri": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Irene Frost, nascida em Augusta, estudou numa universidade em Boston. Em 1999 casou-se com ",
+        {
+         "m": "dmi"
+        },
+        " e fez de Boston a sua casa."
+       ]
+      },
+      {
+       "p": [
+        "Os filhos são ",
+        {
+         "m": "son"
+        },
+        " e ",
+        {
+         "m": "tim"
+        },
+        ". Ela mantém as fotos da família em ordem, o que dá mais trabalho do que parece."
+       ]
+      },
+      {
+       "img": "ph08",
+       "caption": "Alex e Kate se casam em Boston, 2002"
+      }
+     ]
+    }
+   ]
+  },
+  "kir": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Kyle Harlan terminou o curso profissionalizante em 1997 e trabalha como mecânico desde 1999. Fez o serviço militar em 2000 e ainda mora em Portland."
+       ]
+      },
+      {
+       "p": [
+        "Os pais são ",
+        {
+         "m": "pav"
+        },
+        " e ",
+        {
+         "m": "svt"
+        },
+        "."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "son": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Sonia Kim terminou o ensino fundamental em Boston e depois foi para a universidade, que concluiu em 2021. Em 2024 mudou-se para Glasgow para começar um mestrado."
+       ]
+      },
+      {
+       "p": [
+        "Os pais são ",
+        {
+         "m": "dmi"
+        },
+        " e ",
+        {
+         "m": "iri"
+        },
+        ". O irmão, ",
+        {
+         "m": "tim"
+        },
+        ", é a pessoa mais paciente que ela conhece."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "tim": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Tim Kim foi adotado por ",
+        {
+         "m": "dmi"
+        },
+        " e ",
+        {
+         "m": "iri"
+        },
+        " em 2006 e cresceu em Boston. Terminou os estudos em 2024 com o diploma do ensino médio."
+       ]
+      },
+      {
+       "p": [
+        "A irmã, ",
+        {
+         "m": "son"
+        },
+        ", é quase três anos mais velha."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Tim foi adotado em 2006 por Daniel e Irene Kim."
+  },
+  "mar": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Mary nasceu em Salem em 1925. O pai era o carpinteiro ",
+        {
+         "m": "nik"
+        },
+        ". A partir de 1942 trabalhou como auxiliar de enfermagem num hospital e, em 1948, casou-se com ",
+        {
+         "m": "gri"
+        },
+        " e mudou-se de vez para Portland."
+       ]
+      },
+      {
+       "p": [
+        "Escreveu a maior parte das cartas da família e morou em Portland até morrer, em 2004."
+       ]
+      },
+      {
+       "img": "ph05",
+       "caption": "Férias de verão em Casco Bay com os primos Harlan, 1964"
+      }
+     ]
+    },
+    {
+     "title": "Álbum de casamento de Mary e Gregory",
+     "blocks": [
+      {
+       "h": "A fotografia"
+      },
+      {
+       "p": [
+        "O álbum de casamento guarda só uma fotografia daquele dia, tirada nos degraus em Portland em 1948. ",
+        {
+         "m": "gri"
+        },
+        " está com seu único terno bom, e Mary segura as flores baixas, como a mãe lhe ensinou."
+       ]
+      },
+      {
+       "img": "ph04",
+       "caption": "Mary e Gregory se casam em Portland, 1948"
+      },
+      {
+       "q": "“Espere, a chuva parou. Tire agora, antes que o céu mude de ideia.”"
+      },
+      {
+       "h": "Os primeiros anos"
+      },
+      {
+       "p": [
+        "Gregory voltou ao torno na primavera, e Mary continuou com os plantões no hospital. Aos domingos comiam à mesa da mãe dele, onde ",
+        {
+         "m": "hop"
+        },
+        " cortava a torta com as próprias mãos."
+       ]
+      },
+      {
+       "p": [
+        "O filho deles, ",
+        {
+         "m": "pav"
+        },
+        ", nasceu em 1950. Alguns anos depois, outra filha entrou para a família: ",
+        {
+         "m": "nin"
+        },
+        ", que veio por adoção."
+       ]
+      },
+      {
+       "p": [
+        "Este texto e todas as pessoas da família de demonstração são inventados."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "tam": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Infância"
+      },
+      {
+       "p": [
+        "Tamsin era a filha do meio das três irmãs Bell. Ainda era pequena quando a caçula, ",
+        {
+         "m": "lyd"
+        },
+        ", morreu no inverno rigoroso de 1932, depois de uma doença rápida."
+       ]
+      },
+      {
+       "img": "ph02",
+       "caption": "A família Bell em Concord nos anos difíceis da Depressão, 1934"
+      },
+      {
+       "p": [
+        "Em 1945 formou-se guarda-livros, nunca se casou e morou em Concord a vida toda."
+       ]
+      },
+      {
+       "p": [
+        "A irmã, ",
+        {
+         "m": "ann"
+        },
+        ", casou-se em 1945, e Tamsin cuidou da lista de convidados."
+       ]
+      },
+      {
+       "q": "“Escreva à tinta, e as contas não vão discutir com você.”"
+      }
+     ]
+    },
+    {
+     "title": "O livro de receitas de Tamsin",
+     "blocks": [
+      {
+       "h": "Biscoitos de gengibre"
+      },
+      {
+       "p": [
+        "Duas xícaras de farinha, uma xícara de manteiga, uma colher de melado e gengibre a gosto. Abra a massa fina e asse até as bordas dourarem. A primeira fornada é das crianças e a segunda das visitas, como ",
+        {
+         "m": "olg"
+        },
+        " sempre dizia."
+       ]
+      },
+      {
+       "h": "Geleia de amora"
+      },
+      {
+       "p": [
+        "Amoras e açúcar em partes iguais, em fervura forte por vinte minutos. Ponha um pouco num pires frio; se enrugar quando empurrar, está no ponto."
+       ]
+      },
+      {
+       "q": "“Anote o que você cozinha, ou tudo vai embora junto com você.”"
+      },
+      {
+       "h": "Torta de repolho de domingo"
+      },
+      {
+       "p": [
+        "Pique o repolho e refogue com uma cebola, misture dois ovos picados e asse numa forma de torta por quarenta minutos. No dia seguinte fica melhor, por isso faço sempre duas. ",
+        {
+         "m": "ann"
+        },
+        " comeu uma fatia em pé junto ao fogão e nunca disse que estava boa."
+       ]
+      },
+      {
+       "img": "ph03",
+       "caption": "John e Anne se casam em Concord, 1945"
+      }
+     ]
+    }
+   ]
+  },
+  "lyd": {
+   "pages": [
+    {
+     "title": "Uma vida curta",
+     "blocks": [
+      {
+       "p": [
+        "Lydia Bell nasceu em Concord em março de 1930 e morreu em fevereiro de 1932, no inverno rigoroso da Depressão, antes de completar dois anos. A família só falava em doença."
+       ]
+      },
+      {
+       "p": [
+        "As irmãs, ",
+        {
+         "m": "ann"
+        },
+        " e ",
+        {
+         "m": "tam"
+        },
+        ", lembravam apenas que ela gostava da xícara azul."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "O livro paroquial dá a data da morte, mas não a causa."
+  },
+  "mc1": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Michael McLeod era escocês e aprendeu o ritmo do estaleiro como rebitador em Glasgow, onde o barulho o acompanhava até em casa. Depois de se casar com ",
+        {
+         "m": "ag1"
+        },
+        " em 1915, fixou-se ali e serviu no exército na Primeira Guerra Mundial."
+       ]
+      },
+      {
+       "h": "Uma frase que ficou"
+      },
+      {
+       "q": "“Mantenha as mãos firmes, e o trabalho aguenta.”"
+      }
+     ]
+    },
+    {
+     "title": "A carta de guerra de Michael",
+     "blocks": [
+      {
+       "h": "De 1916"
+      },
+      {
+       "p": [
+        "Uma carta curta guardada entre os papéis da família; os detalhes discretos falam mais de casa que do caminho para o dever."
+       ]
+      },
+      {
+       "q": "“Querida Agnes, estou bem e me aqueço quando posso. O estaleiro me ensinou a esperar o próximo golpe; aqui espero vozes conhecidas. Mande lembranças aos vizinhos; volto para as ruas de Glasgow que conheço.”"
+      },
+      {
+       "h": "Os anos no estaleiro"
+      },
+      {
+       "p": [
+        "Michael começou no estaleiro de Glasgow em 1904. Em 1915, ele e Agnes fizeram a casa na cidade, antes da convocação em 1916."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "As datas do estaleiro e do serviço vêm das anotações da família."
+  },
+  "ag1": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Agnes Stone cresceu em Glasgow, frequentou a escola pública e depois trabalhou como balconista. O casamento com ",
+        {
+         "m": "mc1"
+        },
+        " em 1915 começou uma longa vida doméstica ao lado das horas exigentes do estaleiro."
+       ]
+      },
+      {
+       "q": "“Sempre havia mais uma xícara para pôr na mesa.”"
+      }
+     ]
+    }
+   ]
+  },
+  "ark": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "h": "Aprender um ofício"
+      },
+      {
+       "p": [
+        "Arkady Frost tornou-se aprendiz de mecânico em Augusta ainda adolescente. ",
+        {
+         "m": "zin"
+        },
+        " era enfermeira; nos anos de guerra, ela e Arkady construíram a vida em torno do trabalho, do serviço e, por fim, de um lar na cidade."
+       ]
+      },
+      {
+       "q": "“A máquina dá pistas, se você tiver paciência.”"
+      }
+     ]
+    }
+   ]
+  },
+  "zin": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "A enfermagem já fazia parte da vida de Zinaida Brook antes de ela se casar com o mecânico ",
+        {
+         "m": "ark"
+        },
+        " em 1945. Fixaram-se em Augusta, onde ela levou para a vida em família a mesma atenção serena da enfermaria."
+       ]
+      },
+      {
+       "h": "Em casa"
+      },
+      {
+       "p": [
+        "Os filhos Victor, Igor e Valentina cresceram na cidade que ela fez sua."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "Os registros da família datam o trabalho de enfermagem de Zinaida desde 1937."
+  },
+  "nat": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Natalia Lapin nasceu em Anchorage e arranjou trabalho como cozinheira numa base de pesca. Em 1976 casou-se com ",
+        {
+         "m": "igr"
+        },
+        " e fez a casa na cidade; a cozinha dela devia ser um lugar acolhedor depois de um longo turno."
+       ]
+      },
+      {
+       "h": "Família"
+      },
+      {
+       "p": [
+        "Com Igor, começou a criar Lia e Roman em Anchorage."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "wnd": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Wanda Kamin cresceu em Boston, aprendeu a rotina de um escritório e tornou-se secretária. Em 1984 casou-se com ",
+        {
+         "m": "don"
+        },
+        " – a segunda esposa dele – e dividiu com ele a casa de Boston nos últimos anos da vida dele."
+       ]
+      },
+      {
+       "q": "“Uma página em ordem facilita um dia cheio.”"
+      }
+     ]
+    }
+   ]
+  },
+  "gre": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Margaret Fowler, conhecida na família como Greta, cresceu em Glasgow e formou-se cabeleireira. Em 1965 casou-se com ",
+        {
+         "m": "don"
+        },
+        " e cruzou o Atlântico para começar um novo lar em Boston."
+       ]
+      },
+      {
+       "q": "“Com um pente, uma chaleira e tempo, eu fazia qualquer lugar virar casa.”"
+      }
+     ]
+    },
+    {
+     "title": "A travessia de Margaret",
+     "blocks": [
+      {
+       "h": "Diário, 1965"
+      },
+      {
+       "p": [
+        "10 de abril de 1965 — Mais um aniversário em Glasgow. Fico pensando em como uma rua conhecida pode viajar longe com a gente."
+       ]
+      },
+      {
+       "p": [
+        "Junho de 1965 — A mudança está decidida. Embrulhei os pentes com cuidado e guardei as coisas que tornam habitável um quarto estranho."
+       ]
+      },
+      {
+       "q": "“Boston é nova, mas uma boa acolhida não tem sotaque.”"
+      },
+      {
+       "p": [
+        "Mais tarde naquele ano — Estou aprendendo o caminho de casa desde a loja. Donald diz que logo a cidade vai parecer comum; acho que é uma espécie de promessa."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "A mudança de 1965 está registrada como consequência do casamento."
+  },
+  "jea": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Jean Fisher passou a infância em Glasgow e começou a trabalhar como balconista nos anos difíceis da guerra. Casou-se com ",
+        {
+         "m": "ron"
+        },
+        " em 1950; cinco anos depois fizeram juntos uma mudança muito maior, para Seattle."
+       ]
+      },
+      {
+       "h": "Uma nova costa"
+      },
+      {
+       "p": [
+        "O Pacífico tornou-se o cenário do capítulo seguinte da sua vida, longe das ruas onde tinha crescido."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "eli": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Eliza McLeod nasceu em Glasgow em 1917, primeira filha de ",
+        {
+         "m": "mc1"
+        },
+        " e ",
+        {
+         "m": "ag1"
+        },
+        ". Morreu ainda bebê em 1918, o ano em que a gripe chegou a muitas famílias; os registros da família guardam o nome dela com ternura."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "don": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Donald McLeod trocou Glasgow por Boston depois da guerra, levando o que aprendeu no exército para o trabalho de despachante. Em Boston dividiu um lar com ",
+        {
+         "m": "gre"
+        },
+        " e os filhos e mais tarde casou-se com ",
+        {
+         "m": "wnd"
+        },
+        ", sua segunda esposa."
+       ]
+      },
+      {
+       "q": "“Um porto está sempre cheio de gente partindo.”"
+      }
+     ]
+    },
+    {
+     "title": "Um baú de família rumo ao oeste",
+     "blocks": [
+      {
+       "h": "A travessia de 1946"
+      },
+      {
+       "p": [
+        "O baú saiu de Glasgow com Donald depois da guerra. Levava coisas práticas para um recomeço e alguns objetos pequenos que faziam um quarto parecer conhecido."
+       ]
+      },
+      {
+       "q": "“Outra cadeira se compra; a velha foto da família não se substitui.”"
+      },
+      {
+       "h": "Os primeiros dias em Boston"
+      },
+      {
+       "p": [
+        "Donald arranjou trabalho como despachante nas docas. O som das cordas e das cargas passou a fazer parte do novo cotidiano."
+       ]
+      },
+      {
+       "p": [
+        "O baú foi desfeito, mas a ideia que ele trazia ficou: dá para refazer um lar, uma coisa conhecida de cada vez."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "cat": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Isabel McLeod foi estudante em Glasgow antes de começar o aprendizado de costureira em 1940. Sua vida terminou ali em 1944, ainda jovem; a família a lembra entre os filhos de ",
+        {
+         "m": "mc1"
+        },
+        " e ",
+        {
+         "m": "ag1"
+        },
+        "."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "ron": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Ronald McLeod navegou na marinha mercante durante a guerra e depois voltou a trabalhar nas docas como capataz. Ele e ",
+        {
+         "m": "jea"
+        },
+        " se casaram em 1950 e mudaram-se para Seattle em 1955, trocando uma cidade portuária por outra."
+       ]
+      },
+      {
+       "q": "“A gente sempre sabe que a maré está virando antes de ver.”"
+      }
+     ]
+    }
+   ]
+  },
+  "vik": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Victor Frost serviu no exército nos anos 1960 e tornou-se engenheiro de fábrica. Voltou para Augusta em 1974; ele e ",
+        {
+         "m": "ele"
+        },
+        " criaram ali a filha Irene."
+       ]
+      },
+      {
+       "p": [
+        "Este texto e todas as pessoas da família de demonstração são inventados."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "igr": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Igor Frost formou-se mecânico de máquinas pesadas e aceitou um contrato no Alasca em 1968. Em 1990, quando o contrato acabou, ficou em Anchorage, no Alasca."
+       ]
+      },
+      {
+       "h": "Família"
+      },
+      {
+       "p": [
+        "Ele e ",
+        {
+         "m": "nat"
+        },
+        " começaram a criar Lia e Roman, cuja infância começou em Anchorage."
+       ]
+      }
+     ]
+    },
+    {
+     "title": "A carta de Igor do Alasca",
+     "blocks": [
+      {
+       "h": "Carta do contrato, 1968"
+      },
+      {
+       "p": [
+        "Escrita do Alasca, quando Igor tinha dezoito anos e aprendia a manter máquinas pesadas funcionando longe de casa."
+       ]
+      },
+      {
+       "q": "“Querida Mamãe, querido Papai, os dias são longos, mas estou aprendendo as máquinas. O frio faz cada conserto exigir paciência. Escrevo de novo quando souber onde vai ser o próximo serviço.”"
+      },
+      {
+       "h": "Quando o contrato acabou"
+      },
+      {
+       "p": [
+        "Em 1990, Igor ficou em Anchorage, no Alasca, quando o contrato acabou."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "val": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Valentina Frost formou-se datilógrafa em Augusta e depois trabalhou em Nova York de 1978 a 1985. Levava a paciência de datilografar sem erros para cada carta que mandava para casa."
+       ]
+      },
+      {
+       "h": "Uma vida de trabalho"
+      },
+      {
+       "p": [
+        "Depois desses anos fora, os registros da família não dizem onde ela morou."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "lia": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Lia Frost terminou o ensino médio em Anchorage e mais tarde tornou-se enfermeira de hospital. Criada perto de ",
+        {
+         "m": "igr"
+        },
+        " e ",
+        {
+         "m": "nat"
+        },
+        ", escolheu uma profissão de cuidado que combinava com seu jeito calmo."
+       ]
+      },
+      {
+       "q": "“Muitas vezes são as pequenas coisas que mais ajudam.”"
+      }
+     ]
+    }
+   ]
+  },
+  "rom": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Roman Frost estudou num curso profissionalizante em Anchorage antes de trabalhar como vendedor. Os pais, ",
+        {
+         "m": "igr"
+        },
+        " e ",
+        {
+         "m": "nat"
+        },
+        ", fizeram da cidade do norte o seu lar, e ele cresceu com as longas estações de lá."
+       ]
+      },
+      {
+       "h": "O primeiro emprego"
+      },
+      {
+       "p": [
+        "Em 2008 já tinha começado a construir a própria vida, com trabalho firme e rostos conhecidos."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "rob": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Robert McLeod, chamado de Bobby por alguns parentes, cresceu em Boston e fez ali a escola primária. Em 1986 já trabalhava nas docas, seguindo o pai, ",
+        {
+         "m": "don"
+        },
+        ", na vida do porto."
+       ]
+      },
+      {
+       "q": "“A gente aprende muito olhando o que chega e o que sai.”"
+      }
+     ]
+    }
+   ]
+  },
+  "ele": {
+   "pages": [
+    {
+     "title": "Biografia",
+     "blocks": [
+      {
+       "p": [
+        "Helen Whitlock cresceu em Portland e tornou-se professora primária. Casou-se com ",
+        {
+         "m": "vik"
+        },
+        " em 1972; em 1974 o casal mudou-se para Augusta, onde criaram Irene."
+       ]
+      },
+      {
+       "h": "Na sala de aula"
+      },
+      {
+       "p": [
+        "Uma professora paciente faz uma matéria nova parecer menos assustadora, uma explicação clara de cada vez."
+       ]
+      }
+     ]
+    }
+   ],
+   "note": "O casamento e o trabalho de professora constam ambos na crônica da família."
+  }
+ }
+}

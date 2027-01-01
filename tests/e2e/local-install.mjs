@@ -86,7 +86,7 @@ try {
 
   ok('status says it runs', cli(A, 'status').stdout.includes(`Running at ${AB}`))
   ok('doctor reads the data', cli(A, 'doctor').stdout.includes('Users:   1'))
-  ok('help names the local commands', cli(A, 'help').stdout.includes('start, stop, restart, status, logs'))
+  ok('help names the local commands', /start\s+also: stop, restart, status, logs/.test(cli(A, 'help').stdout) && cli(A, 'help').stdout.includes('rollback'))
   ok('logs are there', cli(A, 'logs').status === 0)
 
   // Opening it later, signed in, with nothing to type.
@@ -126,7 +126,8 @@ try {
   fs.writeFileSync(`${nextFile}.sha256`, `${sum(fs.readFileSync(nextFile))}  next.tar.gz\n`)
   const updated = install(A, `--port ${AP}`, env({ FOLKBRANCH_BUNDLE: pathToFileURL(nextFile).href }))
   ok('an update replaces the app', updated.status === 0 && fs.existsSync(path.join(A, 'app/next-version')), updated.stdout.slice(-200))
-  ok('and leaves nothing behind', !fs.existsSync(path.join(A, 'app.old')) && !fs.existsSync(path.join(A, 'app.new')))
+  // The version before stays in app.old on purpose, for `./folkbranch rollback`; nothing half-made stays.
+  ok('and leaves nothing half-made, only the old version for going back', !fs.existsSync(path.join(A, 'app.new')) && !fs.existsSync(path.join(A, 'app.failed')) && !fs.existsSync(path.join(A, 'app.gone')) && fs.existsSync(path.join(A, 'app.old/server.js')))
   ok('the family and the sign-in survive it', (await graph(AB, cookie)).persons?.length === people.length && await photoSum(AB, cookie) === photoBefore)
 
   // A damaged download changes nothing.

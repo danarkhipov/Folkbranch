@@ -1,4 +1,4 @@
-/* The page editor's own look over BlockNote's (components/page-editor.tsx). */
+/* The page editor's own look over BlockNote's (components/editor/). */
 
 /* Delete, the last row of a block's menu: red, like every delete in the app. */
 .bn-menu-item .bn-menu-danger { color: var(--destructive, #a33b2b); }

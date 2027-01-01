@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { axisTicks, bins, caption, eventWords, generationWords, share, stepYear, yearAt } from '../lib/map-scrub'
+import { axisTicks, bins, caption, eventWords, generationWords, share, stepYear, yearAt } from '../lib/map/map-scrub'
 
 describe('the map scrubber', () => {
   it('counts events per year, moves apart, and ignores what falls outside the range', () => {

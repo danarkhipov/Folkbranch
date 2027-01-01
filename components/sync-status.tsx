@@ -21,13 +21,21 @@ import { ActionButton } from '@/components/ui/action-button'
 
 /** A change waiting, in words: whose card, or what kind of thing. */
 export function useDescribeChange() {
-  const { t, byId } = useApp()
+  const { t, byId, me, canEdit } = useApp()
   return (m: Mutation) => {
     if (m.op === 'delete' && m.entity === 'person') { const p = byId.get(String(m.payload.id)); return `${t('Delete')}: ${p ? personName(p) || t('Untitled') : t('A person')}` }
     if (m.op === 'delete' && m.entity === 'page') return `${t('Delete')}: ${t('Page')}`
     if (m.entity === 'person') {
       const p = byId.get(String(m.payload.id))
       return `${p ? personName(p) || t('Untitled') : t('A person')}: ${t('card')}`
+    }
+    if (m.entity === 'media') return t('Photos_short')
+    if (m.entity === 'contact') {
+      if (!canEdit || me.id !== m.user) return t('How to reach')
+      const person = byId.get(String(m.payload.id))
+      const fields: Record<string, string> = { phone: t('Phone'), email: t('Email'), address: t('Address'), note: t('Note') }
+      const patch = Object.entries((m.payload.patch ?? {}) as Record<string, string>).map(([k, v]) => `${fields[k]} · ${v}`).join(', ')
+      return [person && personName(person), t('How to reach'), patch].filter(Boolean).join(' · ')
     }
     if (m.entity === 'tie') return t('Relationship line')
     if (m.entity === 'relation') return t('Family link')
@@ -158,7 +166,7 @@ export function SyncAction({ st, row }: { st: SyncState; row?: boolean }) {
   return popover ? (
     <Popover surface={row ? 'bottom' : 'main'} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
-      <PopoverContent align={row ? 'center' : 'end'} side={row ? 'top' : undefined} className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 p-3 text-sm" data-sync-panel="">
+      <PopoverContent align={row ? 'center' : 'end'} side={row ? 'top' : undefined} size="lg" className="flex flex-col gap-2 p-3 text-sm" data-sync-panel="">
         <p className={cn('font-medium', trouble && 'text-destructive')}>{sentence[phase]}</p>
         {notKept && <p className="text-xs text-[#8a5412]">{t('Not kept on this device: keep this tab open until it is saved')}</p>}
         {held.length > 0 && (

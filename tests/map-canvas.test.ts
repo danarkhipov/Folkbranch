@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CANVAS_PAD, canvasDimensions } from '../components/map-canvas'
+import { CANVAS_PAD, canvasDimensions } from '../components/map/map-canvas'
 
 describe('map canvas sizing', () => {
   it('keeps enough surrounding map for a 2× zoom-out', () => {

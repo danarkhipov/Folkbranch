@@ -67,7 +67,7 @@ header.n1{--edge:max(6%,50% - 620px)}
 @container view (min-width:900px){
   .canvas header.n1{flex-wrap:nowrap;gap:10px}
   .canvas header.n1>strong{order:0}
-  .canvas header.n1>nav{order:1;flex-wrap:nowrap;justify-content:center;padding-left:0;gap:clamp(16px,2.4cqw,36px)}
+  .canvas header.n1>nav{order:1;flex-wrap:wrap;justify-content:center;padding-left:0;gap:0 clamp(16px,2.4cqw,36px)}
   .canvas header.n1>.directory{order:2}
   .canvas header.n1>a.install-direct{display:none}
 }
@@ -75,7 +75,7 @@ header.n1{--edge:max(6%,50% - 620px)}
   .canvas header.n1{padding-inline:18px;gap:6px}
   .canvas header.n1>strong{font-size:20px}
   .canvas header.n1>strong .mark{width:28px;height:32px;margin-right:6px}
-  .canvas header.n1>nav{gap:14px}
+  .canvas header.n1>nav{column-gap:14px}
 }
 @container view (max-width:899px){
   .canvas header.n1>nav{display:none}
@@ -173,3 +173,100 @@ header .locale summary:hover,header .locale[open] summary{opacity:1}
 @container view (min-width:900px){
  .canvas header.n1 .directory[open] summary .i-down{display:inline;transform:rotate(180deg);transform-origin:center}
 }
+
+/* Keep the demo available even when the navigation collapses. */
+header.top a.demo-direct,.canvas header.n1>a.demo-direct,.doc a.guide-demo{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:0 14px;border:1px solid var(--fb-honey);border-radius:var(--fb-control);
+  color:var(--fb-light);font:500 15px var(--fb-sans);text-decoration:none;white-space:nowrap
+}
+.btn-i{flex:none;margin-right:7px;width:16px;height:16px}
+@media(max-width:430px){header.top a.demo-direct .btn-i,.canvas header.n1>a.demo-direct .btn-i{margin-right:5px;width:14px;height:14px}header.top a.demo-direct,.canvas header.n1>a.demo-direct{padding:0 10px}}
+header.top a.demo-direct:hover,.canvas header.n1>a.demo-direct:hover{background:var(--fb-raised)}
+.canvas header.n1>a.demo-direct{order:2}
+.doc a.guide-demo{background:var(--fb-clay);border-color:transparent;color:var(--fb-leaf);margin:24px 0}
+.doc a.guide-demo:hover{background:var(--fb-clay-hover)}
+@media(min-width:900px){
+  header.top a.demo-direct{order:2}
+  .canvas header.n1>a.demo-direct{margin-left:auto}
+  .canvas header.n1>.git-direct{margin-left:0}
+}
+@media(min-width:621px) and (max-width:899px){
+  header.top .directory summary .t-wide,.canvas header.n1 .directory summary .t-wide,header.top .directory:not([open]) summary .i-down,.canvas header.n1 .directory:not([open]) summary .i-down{display:inline}
+  header.top .directory:not([open]) summary .i-menu,.canvas header.n1 .directory:not([open]) summary .i-menu{display:none}
+  .canvas header.n1>nav{display:flex;gap:12px;padding:0}
+  .canvas header.n1 nav a{font-size:14px}
+  .canvas header.n1 nav a:not([href="#how"],[href="#install"]){display:none}
+  .canvas header.n1>.git-direct span{display:none}
+}
+@media(max-width:760px){
+  .canvas header.n1>nav{display:none}
+  header.top .topright,.canvas header.n1{gap:1px}
+  header.top a.demo-direct,.canvas header.n1>a.demo-direct{padding:0 9px;font-size:14px}
+}
+@media(max-width:500px){
+  header.top .brand,.canvas header.n1>strong{font-size:19px}
+  .canvas header.n1 .git-direct span{display:none}
+}
+@media(max-width:379px){
+  .canvas header.n1,header.top{padding-inline:5px}
+}
+@media(max-width:359px){
+  header.top .brand,.canvas header.n1>strong{font-size:16px}
+  header.top a.demo-direct,.canvas header.n1>a.demo-direct{padding-inline:5px}
+}
+
+/* Commands scroll within their own line. The copy action stays in view. */
+.command-line{display:flex;align-items:center;min-width:0;max-width:100%;margin:10px 0;gap:6px;background:var(--fb-night);color:var(--fb-cream);border:1px solid var(--fb-edge);border-radius:var(--fb-control);padding:4px}
+.doc .command-line pre,.canvas .m10 #c-mac{
+  display:block;min-width:0;margin:0;flex:1;padding:10px;background:none;color:inherit;
+  font:14px/1.5 var(--fb-code);white-space:pre;overflow-x:auto;overflow-wrap:normal;word-break:normal;user-select:all
+}
+.command-line button,.canvas .command-line button{flex:none;font:500 14px var(--fb-sans);min-height:44px;border:0;border-radius:7px;padding:0 10px;cursor:pointer;color:var(--fb-light);background:var(--fb-raised)}
+.command-line button:hover{color:var(--fb-leaf)}
+/* guides-only */
+body>footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:32px max(5%,50% - 580px);border-top:1px solid var(--fb-edge)}
+body>footer strong{display:flex;align-items:center;gap:8px;font:600 23px var(--fb-serif);letter-spacing:-.04em}
+body>footer strong img{width:30px;height:34px}
+body>footer small{color:#deceba;margin-right:auto;font-size:14px}
+body>footer .guides{display:flex;flex-wrap:wrap;gap:0 24px;width:100%;font-size:14px}
+body>footer a{margin:0;padding:0}
+@media(max-width:620px){
+ body>footer{display:grid;grid-template-columns:1fr auto}
+ body>footer small{grid-area:2/1/auto/-1}
+ body>footer .guides{display:grid;grid-template-columns:repeat(2,1fr);grid-column:1/-1;gap:0 12px}
+}
+/* end-guides */
+
+.doc :is(p,li) .command-line{display:inline-flex;max-width:100%;vertical-align:middle;margin:4px 0}
+.doc :is(p,li) .command-line code{white-space:nowrap;overflow-x:auto;min-width:0;background:none;border:0;color:var(--fb-cream);padding:0 2px}
+
+/* A phone header has room for the logo, GitHub, language and menu only: the demo is on the first screen. */
+@media(max-width:599px){header.top a.demo-direct,.canvas header.n1>a.demo-direct{display:none}}
+/* The mark stays beside the name on narrow phones too. */
+@media(max-width:379px){header.top .brand img,.canvas header.n1>strong .mark{display:inline-block!important}.canvas header.n1>strong .mark{width:26px;height:30px;margin-right:5px}}
+
+.doc .srcLine h2{font-size:18px}
+.doc .srcLine ul{list-style:none;padding:0;margin:0;font-size:14px;line-height:2}
+
+/* The signature: the site's mark stands for the first letter of the name. */
+footer .fb-credits a.fb-by>span{display:inline-flex;align-items:baseline;white-space:nowrap}
+footer .fb-credits a.fb-by svg{width:.82em;height:.94em;margin-left:.34em;align-self:baseline;transform:translateY(.09em)}
+footer .fb-credits a.fb-by .fb-rest{margin-left:.04em}
+
+/* Header actions: a small demo button, GitHub as its mark only, the same gap between everything. */
+header.top .git-direct span,.canvas header.n1 .git-direct span{display:none!important}
+header.top a.git-direct,.canvas header.n1>a.git-direct{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0!important;margin:0!important}
+header.top a.demo-direct,.canvas header.n1>a.demo-direct{min-height:36px;padding:0 12px;font-size:14px;margin-block:0;margin-inline-end:8px!important;position:relative}
+header.top a.demo-direct:after,.canvas header.n1>a.demo-direct:after{content:"";position:absolute;inset:-4px 0}
+header.top a.demo-direct .btn-i,.canvas header.n1>a.demo-direct .btn-i{width:13px;height:13px;margin-right:6px}
+/* Guide header: one row; the page links give way first, they are all in the menu. */
+header.top a.git-direct,header.top .topright>details.locale{order:4}
+header.top a.git-direct{order:3}
+header.top a.demo-direct{margin-inline-end:0!important}
+header.top{column-gap:8px}
+header.top a.install-direct{min-height:36px;font-size:14px}
+@media(max-width:1099px){header.top>nav.nav{display:none}header.top>.brand{margin-inline-end:auto}}
+header.top a.install-direct{min-width:0;padding:0 12px}
+header.top a.install-direct .btn-i{margin-right:6px}
+@media(max-width:799px){header.top a.install-direct{display:none}}

@@ -7,7 +7,7 @@ import { translate } from '../i18n'
 import { blocksToMarkdown } from '../markdown'
 import { formatMoment } from '../dates-format'
 import { lifeYears, personName, type Graph, type Person } from '../types'
-import { Actor, requireRole } from './core'
+import { type Actor, requireAccess, settlePages } from './core'
 import { canSeeMedia, listPersonMedia, readAvatar, readMediaFile } from './media'
 import { readablePages } from './pages'
 import { getGraph } from './people'
@@ -54,12 +54,12 @@ function withoutNotes(md: string) {
 }
 
 /** A biography as plain paragraphs: pictures in the text are server addresses, and mean nothing in a file. */
-function pageHtml(content: string) {
+function pageHtml(content: string, unverified: string) {
   let md = ''
   try { md = blocksToMarkdown(JSON.parse(content)) } catch { return '' }
   return withoutNotes(md).split('\n').map((raw) => {
     const line = raw.trim()
-      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^---$/, '')
+      .replace(/^!\[.*\]\(.*\)$/, '').replace(/^---$/, '').replace(/\[[^\]]*\]\(unverified:\)/g, unverified)
       .replace(/\[@?([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/(^|\s)\*(\S)/g, '$1$2').replace(/(\S)\*(\s|$)/g, '$1$2')
     if (!line) return ''
     const heading = line.match(/^#+\s+(.*)/)
@@ -122,7 +122,8 @@ document.addEventListener('click',function(e){if(e.target.classList&&e.target.cl
 export interface FamilyFileStats { people: number; hidden: number; photos: number; photosLeftOut: number; bytes: number }
 
 export async function buildFamilyFile(actor: Actor): Promise<{ html: string; filename: string; stats: FamilyFileStats }> {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'archive.download')
+  settlePages()
   // Nobody in particular: not even the owner's own card is opened, because this file travels.
   const reader: Actor = { userId: 'family-file', name: '', role: 'reader', personId: null }
   const lang = archiveLang()
@@ -212,7 +213,7 @@ export async function buildFamilyFile(actor: Actor): Promise<{ html: string; fil
       const url = webLink(s.url)
       return `<li>${url ? `<a href="${esc(url)}" rel="noopener noreferrer">${esc(text)}</a>` : esc(text)}</li>`
     }).join('')
-    const pages = (pagesOf.get(p.id) ?? []).map((page) => `${page.title ? `<h3>${esc(page.title)}</h3>` : ''}${pageHtml(page.content)}`).join('')
+    const pages = (pagesOf.get(p.id) ?? []).map((page) => `${page.title ? `<h3>${esc(page.title)}</h3>` : ''}${pageHtml(page.content, t('not verified'))}`).join('')
     const photos = (photosOf.get(p.id) ?? []).map((m) => {
       const caption = [m.caption, sayDate(m.date), m.place].filter(Boolean).join(', ')
       return `<figure><div class="photo m-${esc(m.id)}" role="img" aria-label="${esc(caption || nameOf(p))}" style="aspect-ratio:${stored.get(m.id)!.ratio.toFixed(3)}"></div>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`

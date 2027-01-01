@@ -13,7 +13,8 @@ import { lookAt } from './chart-cards'
 import { lineScale } from './chart-view'
 import { frameProps } from './chart-frame'
 import { sheetProps } from './chart-style'
-import { CARD_FULL, FamilyDots, Lines, PersonCard, UnionEndMarks, type ChartActions } from './graph-parts'
+import { CARD_FULL, Lines, PersonCard, type ChartActions } from './graph-parts'
+import { FamilyDots, UnionEndMarks } from './graph-hits'
 
 /** A card with a name of two lines and its years, from its top to the last line. */
 const CARD_TALL = 161

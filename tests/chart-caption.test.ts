@@ -10,12 +10,12 @@ const ru = { lang: 'ru', format: 'auto' } as const
 it('keeps years on the plate and formats dates separately for inspection', () => {
   const full = '02.03.1930–14.02.1932'
   expect(lifeLine(person, ru)).toEqual({ full, shown: '1930–1932', split: 'р. 02.03.1930\nум. 14.02.1932' })
-  expect(lifeLine({ ...person, birthDate: '~1895-03-02' }, ru).shown).toBe('ок. 1895–1932')
+  expect(lifeLine({ ...person, birthDate: '~1895-03-02' }, ru).shown).toBe('~1895–1932')
   expect(lifeLine({ ...person, birthDate: '', deathDate: '' }, ru).shown).toBe('')
 })
 
 it('distinguishes a lone birth from a lone death in every chart language', () => {
-  const living = { ...person, living: true, birthDate: '1953' }
+  const living = { ...person, living: true, birthDate: '1953', deathDate: '', deathYear: null }
   const death = { ...person, birthDate: '', deathDate: '1970' }
   expect(lifeLine(living, ru).shown).toBe('р. 1953')
   expect(lifeLine(death, ru).shown).toBe('ум. 1970')

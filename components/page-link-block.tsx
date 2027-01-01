@@ -7,7 +7,7 @@ import { createReactBlockSpec } from '@blocknote/react'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
-import { useApp } from '@/lib/client'
+import { useApp, useT } from '@/lib/client'
 import { ancestors, flatten } from '@/lib/page-tree'
 import type { PageMeta } from '@/lib/types'
 import { PageIcon } from './page-icon'
@@ -60,10 +60,10 @@ export const PageLinkBlock = createReactBlockSpec(
 
 /** Which of the person's pages to put in the text: a list with a search; the page being written is not one of them. */
 export function LinkToPageDialog({ open, onOpenChange, pages, current, onPick }: { open: boolean; onOpenChange: (v: boolean) => void; pages: PageMeta[]; current: string; onPick: (id: string) => void }) {
-  const { t } = useApp()
+  const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 [&>[data-slot=dialog-close]]:top-1.5 [&>[data-slot=dialog-close]]:right-1.5 max-w-md sm:max-w-md max-sm:top-3 max-sm:translate-y-0" onCloseAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent size="sm" flush className="[&>[data-slot=dialog-close]]:top-1.5 [&>[data-slot=dialog-close]]:right-1.5 max-sm:top-3 max-sm:translate-y-0" onCloseAutoFocus={(e) => e.preventDefault()}>
         <DialogTitle className="sr-only">{t('Link to page')}</DialogTitle>
         <Command>
           <CommandInput className="pr-14" placeholder={t('Find a page')} aria-label={t('Find a page')} />

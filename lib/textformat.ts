@@ -2,8 +2,11 @@
 // `A + B` for a couple, indented lines for their children. Pure code: the browser uses it
 // for the live preview and the server for the real import.
 import { splitPatronymic } from './names'
+import { presumedLiving } from './life'
+import { samePerson } from './same-person'
+import { foldText } from './util/fold'
 import type { Certainty, Graph, ParentKind, Person, Sex } from './types'
-import { personName, yearOf } from './types'
+import { FACTS_PER_CARD, personName, yearOf } from './types'
 
 // `resi` and `resiDate` carry the places a person lived, numbered for a second and third (see residencesFrom).
 const KEYS = ['id', 'b', 'bp', 'd', 'dp', 'sex', 'maiden', 'c', 'm', 'end', 'kind', 'union', 'resiDate\\d*', 'resi\\d*']
@@ -26,8 +29,6 @@ export interface ParsedText {
   parents: TextParent[]
   errors: { line: number; message: string }[]
 }
-
-const norm = (s: string) => s.trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ')
 
 function splitAttrs(s: string) {
   const attrs: Record<string, string> = {}
@@ -91,7 +92,7 @@ export function parseFamilyText(text: string): ParsedText {
       merge(ref, attrs)
       return ref
     }
-    const key = norm(term)
+    const key = foldText(term)
     if (!key) {
       out.errors.push({ line, message: 'empty name' })
       return ''
@@ -176,7 +177,7 @@ export function parsedToGraph(p: ParsedText): Graph {
   const persons: Person[] = [...p.people.values()].map((t) => ({
     id: t.ref, givenName: t.givenName || t.ref, surname: t.surname, maidenName: t.attrs.maiden ?? '', patronymic: '', otherNames: '', sex: SEX[(t.attrs.sex ?? 'u').toLowerCase()] ?? 'U',
     birthDate: t.attrs.b ?? '', birthYear: yearOf(t.attrs.b ?? ''), birthPlace: t.attrs.bp ?? '', deathDate: t.attrs.d ?? '', deathYear: yearOf(t.attrs.d ?? ''), deathPlace: t.attrs.dp ?? '',
-    living: !t.attrs.d, certainty: (t.attrs.c as Certainty) ?? 'family', avatarMediaId: null, avatarCrop: null, updatedAt: 0, tags: [], facts: [], sources: [], claims: [],
+    living: presumedLiving(yearOf(t.attrs.b ?? ''), { date: t.attrs.d }), certainty: (t.attrs.c as Certainty) ?? 'family', avatarMediaId: null, avatarCrop: null, updatedAt: 0, tags: [], facts: [], sources: [], claims: [],
   }))
   return {
     persons,
@@ -201,6 +202,8 @@ const FIELDS: [string, keyof Person][] = [['b', 'birthDate'], ['bp', 'birthPlace
 const RESIDENCE_NAMES = new Set([RESIDENCE_KIND, 'Residence', 'Residencia', 'Residència'])
 const factOf = (r: Residence) => ({ kind: RESIDENCE_KIND, date: r.date, place: r.place, note: '' })
 
+const noRoom = (line: number, name: string, more: number) => ({ line, message: `${name}: a card holds ${FACTS_PER_CARD} facts, there is no room for ${more} more` })
+
 /**
  * Compares the text with the current graph. Text only adds and changes: removing a line never
  * deletes anybody, so a model that returns part of the tree cannot wipe the rest.
@@ -209,13 +212,12 @@ export function planFamilyText(parsed: ParsedText, graph: Graph, resolutions: Re
   const plan: TextPlan = { ops: [], creates: [], updates: [], relations: 0, ambiguous: [], errors: [...parsed.errors] }
   const ids = new Map<string, string>()
   const byId = new Map(graph.persons.map((p) => [p.id, p]))
-  const byName = new Map<string, Person[]>()
-  for (const p of graph.persons) {
-    // Findable both as "Пётр Иванов" and as "Пётр Сергеевич Иванов".
-    for (const k of new Set([norm(personName(p)), norm([p.givenName, p.patronymic, p.surname].filter(Boolean).join(' '))])) {
-      if (k) byName.set(k, [...(byName.get(k) ?? []), p])
-    }
+  // A card may keep the patronymic in its given name: it is read apart here, as a line's is.
+  const asWho = (p: { givenName: string; patronymic?: string }) => {
+    const [givenName, patronymic] = p.patronymic ? [p.givenName, p.patronymic] : splitPatronymic(p.givenName)
+    return { givenName, patronymic }
   }
+  const byGiven = Map.groupBy(graph.persons, (p) => foldText(asWho(p).givenName))
 
   let tmp = 0
   for (const t of parsed.people.values()) {
@@ -229,8 +231,9 @@ export function planFamilyText(parsed: ParsedText, graph: Graph, resolutions: Re
       ids.set(t.ref, chosen)
       continue
     }
-    const year = yearOf(t.attrs.b ?? '')
-    const same = (byName.get(norm(`${t.givenName} ${t.surname}`)) ?? []).filter((c) => !year || !c.birthYear || c.birthYear === year)
+    const line = { ...asWho({ givenName: t.givenName }), surname: t.surname, maidenName: t.attrs.maiden, sex: SEX[(t.attrs.sex ?? '').toLowerCase()], birthYear: yearOf(t.attrs.b ?? '') }
+    // A line folds into a card only when it is surely that person; anything less becomes a new card, offered later as a possible duplicate.
+    const same = (byGiven.get(foldText(line.givenName)) ?? []).filter((c) => samePerson({ ...c, ...asWho(c) }, line) === 'same')
     if (chosen !== 'new' && same.length === 1) ids.set(t.ref, same[0].id)
     else if (chosen !== 'new' && same.length > 1) {
       plan.ambiguous.push({ ref: t.ref, name: `${t.givenName} ${t.surname}`.trim(), candidates: same.map((c) => ({ id: c.id, name: personName(c), years: [c.birthDate, c.deathDate].filter(Boolean).join(' – ') })) })
@@ -240,7 +243,8 @@ export function planFamilyText(parsed: ParsedText, graph: Graph, resolutions: Re
       plan.creates.push(`${t.givenName} ${t.surname}`.trim())
       const [givenName, patronymic] = splitPatronymic(t.givenName)
       const lived = residencesFrom(t.attrs)
-      plan.ops.push({ op: 'create_person', tempId, args: { person: {
+      if (lived.length > FACTS_PER_CARD) plan.errors.push(noRoom(t.line, `${t.givenName} ${t.surname}`.trim(), lived.length))
+      else plan.ops.push({ op: 'create_person', tempId, args: { person: {
         givenName, ...(patronymic ? { patronymic } : {}), surname: t.surname, sex: SEX[(t.attrs.sex ?? '').toLowerCase()] ?? 'U', maidenName: t.attrs.maiden ?? '',
         birthDate: t.attrs.b ?? '', birthPlace: t.attrs.bp ?? '', deathDate: t.attrs.d ?? '', deathPlace: t.attrs.dp ?? '',
         ...(t.attrs.c ? { certainty: t.attrs.c } : {}),
@@ -259,7 +263,9 @@ export function planFamilyText(parsed: ParsedText, graph: Graph, resolutions: Re
     if (sex && sex !== cur.sex) patch.sex = sex
     // A residence already written on the card is not added again; a new one is appended, never replaces.
     const lived = residencesFrom(t.attrs).filter((r) => !cur.facts.some((f) => RESIDENCE_NAMES.has(f.kind) && f.date === r.date && f.place === r.place))
-    if (lived.length && cur.facts.length < 100) patch.facts = [...cur.facts, ...lived.map(factOf)].slice(0, 100)
+    // No room for all of them: said, and nothing is brought in, rather than a part lost in silence.
+    if (lived.length && cur.facts.length + lived.length > FACTS_PER_CARD) plan.errors.push(noRoom(t.line, personName(cur), lived.length))
+    else if (lived.length) patch.facts = [...cur.facts, ...lived.map(factOf)]
     if (Object.keys(patch).length) {
       plan.updates.push(personName(cur))
       plan.ops.push({ op: 'update_person', args: { id, patch } })
@@ -294,13 +300,13 @@ export function serializeNameLine(name: string, attrs: Record<string, string>) {
 export function serializeFamilyText(graph: Graph, title = ''): string {
   const visible = graph.persons.filter((p) => !p.hidden)
   const counts = new Map<string, number>()
-  for (const p of visible) counts.set(norm(personName(p)), (counts.get(norm(personName(p))) ?? 0) + 1)
+  for (const p of visible) counts.set(foldText(personName(p)), (counts.get(foldText(personName(p))) ?? 0) + 1)
   const safe = (n: string) => n.includes(' ') && !/ \+ |:|^@|^family\s/i.test(n)
   const ref = (id: string) => {
     const p = graph.persons.find((x) => x.id === id)
     if (!p || p.hidden) return `@${id}`
     const n = personName(p)
-    return n && counts.get(norm(n)) === 1 && safe(n) ? n : `@${id}`
+    return n && counts.get(foldText(n)) === 1 && safe(n) ? n : `@${id}`
   }
   const lines: string[] = [`family ${title}`.trim(), '']
   const attrs = (pairs: [string, string | undefined][]) => pairs.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(', ')

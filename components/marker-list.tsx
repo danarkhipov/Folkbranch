@@ -9,12 +9,13 @@ import { ListHeader } from './ui/list-header'
 import { colorOf } from '@/lib/genogram'
 import { cn } from '@/lib/utils'
 import { MarkerIcon } from './genogram-icons'
+import { GAP, placeList } from './genogram/marker-place'
 import type { MarkerListMode, MarkTipLine } from './graph-parts'
 
 /*
- * How the list was opened. `hover`: the mouse is over the badge, and the list goes when the mouse is over neither it nor
- * the list (lib/marker-hover.ts decides, with a short delay).
- * `focus`: the keyboard reached the badge, and the list goes with the focus. `pinned`: a tap, a click, Enter: it stays
+ * How the list was opened. `hover`: by the mouse, resting on the badge or clicking it; the list goes when the mouse is over
+ * neither the badge nor the list (lib/marker-hover.ts decides, with a short delay).
+ * `focus`: the keyboard reached the badge, and the list goes with the focus. `pinned`: a finger's tap or Enter: it stays
  * until a tap elsewhere, Escape or its ✕.
  */
 export type { MarkerListMode }
@@ -42,7 +43,7 @@ const center = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height /
 type PanBy = (dx: number, dy: number) => void
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(n, max))
 
-function place(list: HTMLElement, pill: HTMLElement, panBy: PanBy) {
+function place(list: HTMLElement, pill: HTMLElement, mode: MarkerListMode, panBy: PanBy) {
   const card = pill.closest('.pcard') ?? pill
   const badge = pill.getBoundingClientRect()
   // The caption, the count and the add buttons can all extend past the card.
@@ -51,6 +52,8 @@ function place(list: HTMLElement, pill: HTMLElement, panBy: PanBy) {
   const left = Math.min(...parts.map(r => r.left)), right = Math.max(...parts.map(r => r.right))
   const top = Math.min(...parts.map(r => r.top)), bottom = Math.max(...parts.map(r => r.bottom))
   const phone = appWidth() <= 640
+  // Under a mouse the chart never moves: the badge would slide out from under it.
+  const sheet = phone && mode !== 'hover'
   const scale = phone ? 1 : clamp(Math.round(badge.height / 24 * 20) / 20, 1, 1.4)
   list.style.setProperty('--s', String(scale))
   let minX = appLeft() + MARGIN, maxX = appRight() - MARGIN
@@ -65,43 +68,41 @@ function place(list: HTMLElement, pill: HTMLElement, panBy: PanBy) {
     else maxY = Math.min(maxY, r.top - MARGIN)
   }
   const room = maxX - minX
-  list.style.width = (phone ? room : Math.min(332, room)) + 'px'
   list.style.maxHeight = 'none'
-  const { width, height: naturalHeight } = list.getBoundingClientRect()
-  if (phone && naturalHeight > appHeight() * .48) {
+  list.style.bottom = ''
+  // A finger or the keyboard: a sheet as wide as the screen, the person moved into view above it.
+  if (sheet) {
+    list.removeAttribute('data-side')
+    list.style.width = room + 'px'
+    const natural = list.getBoundingClientRect().height
     list.style.left = minX + 'px'
-    list.style.top = 'auto'
-    list.style.bottom = 'var(--list-bottom)'
-    list.style.maxHeight = 'var(--list-height)'
+    if (natural > appHeight() * .48) {
+      list.style.top = 'auto'
+      list.style.bottom = 'var(--list-bottom)'
+      list.style.maxHeight = 'var(--list-height)'
+      return
+    }
+    // Leave room above the sheet for the whole person, even for a scrolling group.
+    const y = Math.max(maxY - natural, minY + bottom - top + GAP)
+    const dx = clamp(left, minX, maxX - (right - left)) - left
+    const dy = clamp(top, minY, y - GAP - (bottom - top)) - top
+    if (Math.abs(dx) > .1 || Math.abs(dy) > .1) panBy(dx, dy)
+    list.style.top = y + 'px'
+    list.style.maxHeight = Math.min(maxY - y, natural) + 'px'
     return
   }
-  list.style.bottom = ''
-  const height = Math.min(naturalHeight, appHeight() * .5)
-  const gap = 10
-  let x: number, y: number
-  if (phone) {
-    // Leave room above the sheet for the whole person, even for a scrolling group.
-    x = minX
-    y = Math.max(maxY - height, minY + bottom - top + gap)
-    const dx = clamp(left, minX, maxX - (right - left)) - left
-    const dy = clamp(top, minY, y - gap - (bottom - top)) - top
-    if (Math.abs(dx) > .1 || Math.abs(dy) > .1) panBy(dx, dy)
-  } else if (right + gap + width <= maxX || left - gap - width >= minX) {
-    x = right + gap + width <= maxX ? right + gap : left - gap - width
-    y = clamp(badge.top, minY, maxY - height)
-  } else {
-    x = clamp(center(badge).x - width / 2, minX, maxX - width)
-    const below = maxY - bottom - gap, above = top - gap - minY
-    if (height <= below || below >= above) y = bottom + gap
-    else {
-      maxY = top - gap
-      y = Math.max(minY, maxY - height)
-    }
-  }
-  // A badge can be beyond the open legend, in the strip between it and the rail.
-  list.style.left = clamp(x, minX, maxX - width) + 'px'
-  list.style.top = y + 'px'
-  list.style.maxHeight = Math.min(maxY - y, height) + 'px'
+  const others = (part: string) => [...document.querySelectorAll('.pcard ' + part)].filter((el) => !card.contains(el)).map((el) => el.getBoundingClientRect()).filter((r) => r.width)
+  const at = placeList({
+    person: { left, top, right, bottom }, badge, area: { left: minX, top: minY, right: maxX, bottom: maxY },
+    badges: others('.geno-mark'), faces: others('.ava'), maxHeight: appHeight() * .5,
+    measure: (width) => { list.style.width = width + 'px'; return list.getBoundingClientRect().height },
+  })
+  list.dataset.side = at.side
+  list.style.setProperty('--tail', at.tail + 'px')
+  list.style.width = at.width + 'px'
+  list.style.left = at.left + 'px'
+  list.style.top = at.top + 'px'
+  list.style.maxHeight = at.maxHeight + 'px'
 }
 
 /** A list that scrolls, fading at the edge where there is more to see. */
@@ -143,7 +144,7 @@ export function MarkerList({ panBy, open, onClose, onPick, t }: {
     last.current = open
     const position = () => {
       if (!open.pill.isConnected) return
-      place(el, open.pill, panBy)
+      place(el, open.pill, open.mode, panBy)
       measure()
     }
     if (fresh && scroll.current) scroll.current.scrollTop = 0

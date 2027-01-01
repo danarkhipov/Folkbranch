@@ -1,9 +1,8 @@
-// Who used what this month, from real figures only: requests counted as they are made, tokens and seconds as the
-// provider reports them, and money only where the provider states the cost of that request. Nothing is estimated;
-// a request whose cost the provider did not state is counted as such, so the screen can say the sum is partial.
+// Count attempted calls, including interrupted ones. Only providers can state a monetary cost.
+// Speech minutes use the submitted duration until the provider reports the duration it processed.
 import { inArray } from 'drizzle-orm'
 import { getDb, schema } from '../db'
-import { type Actor, requireRole } from '../ops/core'
+import { type Actor, OpError, requireAccess } from '../ops/core'
 import { getSetting, setSetting } from '../ops/settings'
 
 export type Fn = 'assistant' | 'speech' | 'faces' | 'mcp'
@@ -35,21 +34,56 @@ function fromBefore(key: string): Month {
   return m
 }
 
-/**
- * One use: `who` is the person's account, or the access token for MCP. `dollars` is the provider's stated cost,
- * or null when it stated none; it is never a guess.
- */
-export function recordUse(fn: Fn, who: string, add: { requests?: number; tokens?: number; seconds?: number; dollars?: number | null }) {
-  const key = monthKey()
-  const m = read(key)
-  const byWho = (m[fn] ??= {})
-  const t = (byWho[who] ??= empty())
+type Use = { requests?: number; tokens?: number; seconds?: number; dollars?: number | null }
+
+// A single SQLite write transaction covers both the limit check and the counter, never the network.
+function update(key: string, fn: Fn, who: string, change: (t: Tally, all: Record<string, Tally>) => void) {
+  getDb().transaction(() => {
+    const m = read(key)
+    const byWho = (m[fn] ??= {})
+    change((byWho[who] ??= empty()), byWho)
+    setSetting(key, JSON.stringify(m))
+  }, { behavior: 'immediate' })
+}
+
+function addUse(t: Tally, add: Use) {
   t.requests += add.requests ?? 0
   t.tokens += add.tokens ?? 0
   t.seconds += add.seconds ?? 0
-  if (add.dollars === undefined) { /* nothing to price: an MCP call costs the owner nothing */ } else if (add.dollars === null) t.unpriced += add.requests ?? 1
-  else t.dollars += add.dollars
-  setSetting(key, JSON.stringify(m))
+  if (add.dollars === null) t.unpriced += add.requests ?? 1
+  else t.dollars += add.dollars ?? 0
+}
+
+export function recordUse(fn: Fn, who: string, add: Use) {
+  update(monthKey(), fn, who, (t) => addUse(t, add))
+}
+
+type Allowance = { amount: number; cap: number; message: string }
+
+/** Claim capacity before sending. A failed or cancelled request remains unpriced. Settle in the original month. */
+export function beginUse(...[fn, who, limit]: ['assistant', string] | ['faces' | 'speech', string, Allowance]) {
+  const key = monthKey()
+  const requests = fn === 'faces' ? limit.amount : 1
+  const seconds = fn === 'speech' ? limit.amount : 0
+  update(key, fn, who, (t, all) => {
+    if (limit && limit.cap > 0) {
+      const total = sum(Object.values(all))
+      const used = fn === 'speech' ? total.seconds : total.requests
+      if (used + limit.amount > limit.cap) throw new OpError(429, limit.message)
+    }
+    addUse(t, { requests, seconds, dollars: null })
+  })
+  let settled = false
+  return (actual: Use) => {
+    if (settled) return
+    update(key, fn, who, (t) => {
+      t.requests -= requests
+      t.unpriced -= requests
+      t.seconds -= seconds
+      addUse(t, { requests, seconds, dollars: null, ...actual })
+    })
+    settled = true
+  }
 }
 
 const sum = (xs: Tally[]) => xs.reduce((a, t) => ({ requests: a.requests + t.requests, tokens: a.tokens + t.tokens, seconds: a.seconds + t.seconds, dollars: a.dollars + t.dollars, unpriced: a.unpriced + t.unpriced }), empty())
@@ -59,7 +93,7 @@ export const monthTotal = (fn: Fn): Tally => sum(Object.values(read(monthKey())[
 
 /** This month for the owner: each function's total, and each person's and each token's part, with their names. */
 export function usageReport(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const m = read(monthKey())
   const people = new Set<string>(), tokens = new Set<string>()
   for (const fn of ['assistant', 'speech', 'faces'] as const) for (const id of Object.keys(m[fn] ?? {})) if (id !== EARLIER) people.add(id)

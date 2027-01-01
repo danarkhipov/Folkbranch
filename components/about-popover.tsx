@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { Check, ExternalLink, RefreshCw, WifiOff } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useApp } from '@/lib/client'
+import { useT, useWords } from '@/lib/client'
 import { translate } from '@/lib/i18n'
 import { ABOUT } from '@/lib/about-info'
 import { checkForUpdate, siteLinks, type UpdateResult } from '@/lib/site-version'
@@ -22,7 +22,7 @@ const checkUrl = () => document.querySelector<HTMLMetaElement>('meta[name="folkb
  * `trigger` is one button; the card opens beside it, below the bar on top, above it at the bottom.
  */
 export function AboutCard({ trigger, side = 'bottom', align = 'start' }: { trigger: React.ReactNode; side?: 'top' | 'bottom'; align?: 'start' | 'center' | 'end' }) {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<UpdateResult | null>(null)
@@ -39,7 +39,7 @@ export function AboutCard({ trigger, side = 'bottom', align = 'start' }: { trigg
     <Popover surface="main" open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setResult(null); setBusy(false) } }}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent side={side} align={align} collisionPadding={8} aria-label={t('About Folkbranch')}
-        className="about-popover flex w-72 max-w-[calc(100vw-16px)] flex-col gap-2.5 overflow-y-auto p-3 text-sm [max-height:var(--radix-popover-content-available-height)]">
+        className="about-popover flex flex-col gap-2.5 overflow-y-auto p-3 text-sm [max-height:var(--radix-popover-content-available-height)]">
         <div className="flex items-center gap-2">
           <Logo size={28} className="flex-none" />
           <div className="min-w-0">
@@ -77,7 +77,7 @@ export function AboutCard({ trigger, side = 'bottom', align = 'start' }: { trigg
 }
 
 export function AboutLogo({ folded }: { folded: boolean }) {
-  const { t } = useApp()
+  const t = useT()
   return (
     <AboutCard trigger={
       <Button type="button" variant="bar" icon className="bar-logo bar-logo-btn flex-none" inert={folded} aria-label={t('About Folkbranch')} aria-haspopup="dialog" title={t('About Folkbranch')}>
@@ -89,7 +89,7 @@ export function AboutLogo({ folded }: { folded: boolean }) {
 
 /** A phone's bar has no logo: "About Folkbranch" is a row of the More menu, and the same card opens above it. */
 export function AboutRow() {
-  const { t } = useApp()
+  const t = useT()
   return (
     <AboutCard side="top" align="center" trigger={
       <Button type="button" variant="bar" className="about-row" aria-label={t('About Folkbranch')} aria-haspopup="dialog" title={t('About Folkbranch')}>

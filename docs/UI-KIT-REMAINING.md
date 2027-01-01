@@ -43,12 +43,12 @@ Dialogs that draw the kit's own close (`DialogContent`): 20; with it hidden (`sh
 
 | Variant | Count | Where |
 |---|---|---|
-| close: CloseButton (kit) | 15 | components/assistant-panel.tsx:161 «(no name)», components/assistant-setup.tsx:159 «(no name)», components/chronicle-card.tsx:116 «(no name)», components/chronicle-page.tsx:89 «(no name)», components/genogram.tsx:235 «(no name)», components/link-panel.tsx:291 «(no name)», components/map-gaps.tsx:50 «(no name)», components/map-layers.tsx:48 «(no name)», components/map-place-card.tsx:61 «(no name)», components/marker-list.tsx:256 «(no name)», components/person-panel.tsx:210 «(no name)», components/photo-dialog.tsx:158 «(no name)», components/settings/settings-dialog.tsx:70 «(no name)», components/ui/dialog.tsx:61 «(no name)», components/ui/panel.tsx:66 «(no name)» |
+| close: CloseButton (kit) | 15 | components/assistant-panel.tsx:161 «(no name)», components/assistant-setup.tsx:159 «(no name)», components/map/chronicle-card.tsx:116 «(no name)», components/map/chronicle-page.tsx:89 «(no name)», components/genogram.tsx:235 «(no name)», components/link-panel.tsx:291 «(no name)», components/map/map-gaps.tsx:50 «(no name)», components/map/map-layers.tsx:48 «(no name)», components/map/map-place-card.tsx:61 «(no name)», components/marker-list.tsx:256 «(no name)», components/person-panel.tsx:210 «(no name)», components/photo-dialog.tsx:158 «(no name)», components/settings/settings-dialog.tsx:70 «(no name)», components/ui/dialog.tsx:61 «(no name)», components/ui/panel.tsx:66 «(no name)» |
 | X as remove: CloseButton (kit) | 7 | components/assistant-panel.tsx:299 «(no name)», components/import-dialog.tsx:251 «Remove», components/person-details.tsx:518 «Remove», components/story-dialog.tsx:103 «Remove the recording», components/story-dialog.tsx:118 «(no name)», components/story-dialog.tsx:131 «Remove», components/ui/chip.tsx:66 «(no name)» |
 | X as remove: IconButton X | 5 | components/page-link-block.tsx:36 «(no name)», components/person-details.tsx:149 «Remove participant», components/photo-dialog.tsx:178 «Remove», components/places-tab.tsx:93 «(no name)», components/review-panel.tsx:50 «Remove this edit» |
 | X as remove: ActionButton X | 2 | components/marker-kind-fields.tsx:97 «Remove the uploaded icon», components/settings/account.tsx:68 «(no name)» |
 | X as clear: CloseButton (kit) | 2 | components/person-panel.tsx:229 «Remove the marks», components/ui/date-input.tsx:106 «Clear the date» |
-| close: Button X | 1 | components/map-follow-chip.tsx:55 «Stop following» |
+| close: Button X | 1 | components/map/map-follow-chip.tsx:55 «Stop following» |
 
 ## (c) Undo, redo, history and restore
 
@@ -56,13 +56,13 @@ Dialogs that draw the kit's own close (`DialogContent`): 20; with it hidden (`sh
 |---|---|---|
 | undo: ActionButton Undo2 | 1 | components/assistant-panel.tsx:190 «Undo this answer's changes» |
 | history: Button History | 2 | components/assistant-panel.tsx:244 «Past conversations», components/chart-bars.tsx:84 «History» |
-| restore: Button no icon + text | 6 | components/genogram-chart.tsx:57 «Reset», components/map-layers.tsx:47 «Reset», components/person-details.tsx:288 «Restore», components/save-status.tsx:114 «Restore unsaved text from {time}», components/settings/recovery.tsx:71 «Restore as a new page», components/settings/restore-form.tsx:66 «Restore from this file» |
+| restore: Button no icon + text | 6 | components/genogram-chart.tsx:57 «Reset», components/map/map-layers.tsx:47 «Reset», components/person-details.tsx:288 «Restore», components/save-status.tsx:114 «Restore unsaved text from {time}», components/settings/recovery.tsx:71 «Restore as a new page», components/settings/restore-form.tsx:66 «Restore from this file» |
 | history: MenuItem History | 1 | components/person-panel.tsx:204 «Change history» |
 | history: Button History + text | 1 | components/person-panel.tsx:217 «Last change» |
 | undo: IconButton Undo2 | 2 | components/side-panels.tsx:171 «Roll back only this person», components/side-panels.tsx:232 «Nothing to undo» |
 | redo: IconButton Redo2 | 1 | components/side-panels.tsx:233 «Nothing to redo» |
 | restore: ActionButton RotateCcw | 1 | components/sync-status.tsx:137 «Bring it back» |
-| undo: toast action (ToastHost draws Undo2) | 9 | components/chronicle-editor.tsx:68 «Undo», components/family-app.tsx:319 «Undo», components/family-app.tsx:382 «Undo», components/genogram-ties.tsx:113 «Undo», components/import-dialog.tsx:166 «Undo», components/link-panel.tsx:199 «Undo», components/merge-dialog.tsx:40 «Undo», components/person-family.tsx:25 «Restore», components/settings/kinship-case.tsx:52 «Undo» |
+| undo: toast action (ToastHost draws Undo2) | 9 | components/map/chronicle-editor.tsx:68 «Undo», components/family-app.tsx:319 «Undo», components/family-app.tsx:382 «Undo», components/genogram-ties.tsx:113 «Undo», components/import-dialog.tsx:166 «Undo», components/link-panel.tsx:199 «Undo», components/merge-dialog.tsx:40 «Undo», components/person-family.tsx:25 «Restore», components/settings/kinship-case.tsx:52 «Undo» |
 
 Keyboard hints written in the UI: components/genogram-chart.tsx:92.
 
@@ -72,26 +72,26 @@ Every control the audit could name, grouped by action: which Lucide icons draw i
 
 | Action | Icons in use (uses: examples) | Use |
 |---|---|---|
-| close | X 15: components/assistant-panel.tsx:161, components/assistant-setup.tsx:159, components/chronicle-card.tsx:116 | X |
-| cancel | (text only) 14: components/chronicle-editor.tsx:105, components/genogram-ties.tsx:308, components/genogram.tsx:346 | X |
+| close | X 15: components/assistant-panel.tsx:161, components/assistant-setup.tsx:159, components/map/chronicle-card.tsx:116 | X |
+| cancel | (text only) 14: components/map/chronicle-editor.tsx:105, components/genogram-ties.tsx:308, components/genogram.tsx:346 | X |
 | back | ArrowLeft 2: components/family-overview.tsx:84, components/settings/settings-dialog.tsx:123 | ArrowLeft |
 | forward | ArrowRight 1: components/settings/setup-guide.tsx:52 | ArrowRight |
-| **previous** | ChevronLeft 3: components/chronicle-page.tsx:84, components/person-pages.tsx:139, components/photo-dialog.tsx:148; SkipBack 1: components/map-timeline-bar.tsx:193; ChevronRight 1: components/person-pages.tsx:139 | ChevronLeft |
-| next | ChevronRight 4: components/chronicle-page.tsx:85, components/page-subpages.tsx:52, components/photo-dialog.tsx:149; SkipForward 1: components/map-timeline-bar.tsx:197 | ChevronRight |
+| **previous** | ChevronLeft 3: components/map/chronicle-page.tsx:84, components/person-pages.tsx:139, components/photo-dialog.tsx:148; SkipBack 1: components/map/map-timeline-bar.tsx:193; ChevronRight 1: components/person-pages.tsx:139 | ChevronLeft |
+| next | ChevronRight 4: components/map/chronicle-page.tsx:85, components/page-subpages.tsx:52, components/photo-dialog.tsx:149; SkipForward 1: components/map/map-timeline-bar.tsx:197 | ChevronRight |
 | move | ArrowUp 1: components/settings/genogram.tsx:84; ArrowDown 1: components/settings/genogram.tsx:85 | (an arrow of the direction) |
 | revoke | Ban 5: components/settings/access.tsx:66, components/settings/share-links.tsx:101, components/settings/story-requests.tsx:60 | Ban |
 | dismiss | X 1: components/ui/toast.tsx:173 | X |
-| stop | X 1: components/map-follow-chip.tsx:55 | X |
+| stop | X 1: components/map/map-follow-chip.tsx:55 | X |
 | undo | Undo2 3: components/assistant-panel.tsx:190, components/side-panels.tsx:171, components/side-panels.tsx:232 | Undo2 |
 | redo | Redo2 1: components/side-panels.tsx:233 | Redo2 |
 | history | History 4: components/assistant-panel.tsx:244, components/chart-bars.tsx:84, components/person-panel.tsx:204 | History |
-| restore | (text only) 6: components/genogram-chart.tsx:57, components/map-layers.tsx:47, components/person-details.tsx:288; RotateCcw 1: components/sync-status.tsx:137 | RotateCcw |
-| delete | Trash2 21: components/assistant-panel.tsx:249, components/chart-view-menu.tsx:76, components/genogram-ties.tsx:306; (text only) 2: components/chronicle-editor.tsx:106, components/sync-status.tsx:132 | Trash2 |
+| restore | (text only) 6: components/genogram-chart.tsx:57, components/map/map-layers.tsx:47, components/person-details.tsx:288; RotateCcw 1: components/sync-status.tsx:137 | RotateCcw |
+| delete | Trash2 21: components/assistant-panel.tsx:249, components/chart-view-menu.tsx:76, components/genogram-ties.tsx:306; (text only) 2: components/map/chronicle-editor.tsx:106, components/sync-status.tsx:132 | Trash2 |
 | **remove** | X 14: components/assistant-panel.tsx:299, components/import-dialog.tsx:251, components/marker-kind-fields.tsx:97; Trash2 2: components/graph-canvas.tsx:296, components/settings/smart.tsx:38; Unlink 1: components/page-editor.tsx:171; Ban 1: components/settings/access.tsx:59 | X |
 | unlink | Trash2 3: components/settings/assistant.tsx:55, components/settings/cloud-faces.tsx:88, components/settings/cloud-speech.tsx:119 | Unlink |
 | clear | X 2: components/person-panel.tsx:229, components/ui/date-input.tsx:106 | X |
-| **edit** | Pencil 6: components/chronicle-card.tsx:62, components/genogram.tsx:327, components/link-panel.tsx:275; (text only) 5: components/link-panel.tsx:300, components/person-extras.tsx:76, components/places-tab.tsx:295; Lock 1: components/genogram-ties.tsx:280; Link2 1: components/page-editor.tsx:170; KeyRound 1: components/settings/assistant.tsx:54 | Pencil |
-| **add** | Plus 16: components/assistant-panel.tsx:160, components/chronicle-page.tsx:87, components/family-overview.tsx:144; (text only) 12: components/auth-screens.tsx:60, components/genogram.tsx:357, components/import-dialog.tsx:237; UserPlus 3: components/graph-canvas.tsx:329, components/settings/access.tsx:48, components/settings/setup-guide.tsx:62; Mic 3: components/person-stories.tsx:65, components/settings/story-requests.tsx:54, components/story-ask.tsx:101; RefreshCw 2: components/settings/access.tsx:58, components/story-ask.tsx:146; Users 1: components/graph-canvas.tsx:319; Heart 1: components/graph-canvas.tsx:320; Baby 1: components/graph-canvas.tsx:321; FileUp 1: components/graph-canvas.tsx:330; Upload 1: components/settings/kinship-case.tsx:75; Link2 1: components/settings/share-links.tsx:94; KeyRound 1: components/settings/tokens.tsx:83 | Plus |
+| **edit** | Pencil 6: components/map/chronicle-card.tsx:62, components/genogram.tsx:327, components/link-panel.tsx:275; (text only) 5: components/link-panel.tsx:300, components/person-extras.tsx:76, components/places-tab.tsx:295; Lock 1: components/genogram-ties.tsx:280; Link2 1: components/page-editor.tsx:170; KeyRound 1: components/settings/assistant.tsx:54 | Pencil |
+| **add** | Plus 16: components/assistant-panel.tsx:160, components/map/chronicle-page.tsx:87, components/family-overview.tsx:144; (text only) 12: components/auth-screens.tsx:60, components/genogram.tsx:357, components/import-dialog.tsx:237; UserPlus 3: components/graph-canvas.tsx:329, components/settings/access.tsx:48, components/settings/setup-guide.tsx:62; Mic 3: components/person-stories.tsx:65, components/settings/story-requests.tsx:54, components/story-ask.tsx:101; RefreshCw 2: components/settings/access.tsx:58, components/story-ask.tsx:146; Users 1: components/graph-canvas.tsx:319; Heart 1: components/graph-canvas.tsx:320; Baby 1: components/graph-canvas.tsx:321; FileUp 1: components/graph-canvas.tsx:330; Upload 1: components/settings/kinship-case.tsx:75; Link2 1: components/settings/share-links.tsx:94; KeyRound 1: components/settings/tokens.tsx:83 | Plus |
 | search | Search 2: components/chart-bars.tsx:82, components/graph-canvas.tsx:331; (text only) 1: components/person-pickers.tsx:108; ScanFace 1: components/photo-dialog.tsx:216 | Search |
 | **settings** | Settings 2: components/chart-bars.tsx:85, components/genogram.tsx:354; ArrowLeft 1: components/settings/settings-dialog.tsx:114 | Settings |
 | filter | ListFilter 1: components/chart-view-menu.tsx:53 | ListFilter |
@@ -105,18 +105,18 @@ Every control the audit could name, grouped by action: which Lucide icons draw i
 | print | Printer 2: components/chart-bars.tsx:117, components/person-panel.tsx:203 | Printer |
 | share | Share2 1: components/story-ask.tsx:56 | Share2 |
 | link | Link2 1: components/person-stories.tsx:66; (text only) 1: components/sign-in-buttons.tsx:23 | Link2 |
-| show | (text only) 9: components/chart-bars.tsx:76, components/chart-bars.tsx:112, components/chronicle-card.tsx:97; X 1: components/chart-view-menu.tsx:92; Map 1: components/place-map.tsx:85 | Eye |
+| show | (text only) 9: components/chart-bars.tsx:76, components/chart-bars.tsx:112, components/map/chronicle-card.tsx:97; X 1: components/chart-view-menu.tsx:92; Map 1: components/place-map.tsx:85 | Eye |
 | hide | EyeOff 2: components/chart-bars.tsx:86, components/chart-bars.tsx:118; (text only) 1: components/point-guesses.tsx:92 | EyeOff |
-| retry | (text only) 4: components/assistant-panel.tsx:199, components/save-status.tsx:68, components/settings/recovery.tsx:91; RefreshCw 3: components/about-popover.tsx:52, components/chronicle-page.tsx:95, components/face-review.tsx:126 | RefreshCw |
-| save | (text only) 11: components/chart-view-menu.tsx:82, components/chronicle-editor.tsx:104, components/genogram-ties.tsx:309; KeyRound 2: components/settings/cloud-faces.tsx:86, components/settings/cloud-speech.tsx:117 | Save |
-| **confirm** | (text only) 11: components/auth-screens.tsx:126, components/chronicle-card.tsx:73, components/genogram.tsx:245; Check 6: components/face-review.tsx:141, components/review-panel.tsx:55, components/story-ask.tsx:140; Copy 2: components/text-dialog.tsx:102, components/ui/copy.tsx:15 | Check |
+| retry | (text only) 4: components/assistant-panel.tsx:199, components/save-status.tsx:68, components/settings/recovery.tsx:91; RefreshCw 3: components/about-popover.tsx:52, components/map/chronicle-page.tsx:95, components/face-review.tsx:126 | RefreshCw |
+| save | (text only) 11: components/chart-view-menu.tsx:82, components/map/chronicle-editor.tsx:104, components/genogram-ties.tsx:309; KeyRound 2: components/settings/cloud-faces.tsx:86, components/settings/cloud-speech.tsx:117 | Save |
+| **confirm** | (text only) 11: components/auth-screens.tsx:126, components/map/chronicle-card.tsx:73, components/genogram.tsx:245; Check 6: components/face-review.tsx:141, components/review-panel.tsx:55, components/story-ask.tsx:140; Copy 2: components/text-dialog.tsx:102, components/ui/copy.tsx:15 | Check |
 | info | (text only) 1: components/about-popover.tsx:37 | Info |
 | drag | Plus 1: components/graph-parts.tsx:375 | GripVertical |
-| zoomIn | ZoomIn 2: components/chart-bars.tsx:247, components/map-place-card.tsx:84 | ZoomIn |
+| zoomIn | ZoomIn 2: components/chart-bars.tsx:247, components/map/map-place-card.tsx:84 | ZoomIn |
 | zoomOut | ZoomOut 1: components/chart-bars.tsx:248 | ZoomOut |
 | fit | Scan 1: components/graph-canvas.tsx:332 | Scan |
 | record | Circle 1: components/story-dialog.tsx:88; RefreshCw 1: components/tell-screen.tsx:93; Mic 1: components/tell-screen.tsx:97 | Mic |
-| open | (text only) 4: components/auth-screens.tsx:169, components/genogram-ties.tsx:369, components/map-follow-chip.tsx:54; Map 1: components/family-overview.tsx:138; UserRound 1: components/graph-canvas.tsx:316; Newspaper 1: components/map-view.tsx:560; FileText 1: components/settings/files.tsx:75; ExternalLink 1: components/settings/tokens.tsx:107 | (none) |
+| open | (text only) 4: components/auth-screens.tsx:169, components/genogram-ties.tsx:369, components/map/map-follow-chip.tsx:54; Map 1: components/family-overview.tsx:138; UserRound 1: components/graph-canvas.tsx:316; Newspaper 1: components/map/map-view.tsx:560; FileText 1: components/settings/files.tsx:75; ExternalLink 1: components/settings/tokens.tsx:107 | (none) |
 | send | (text only) 2: components/sign-in-buttons.tsx:95, components/suggest-dialog.tsx:63; Share2 1: components/print-dialog.tsx:403; Send 1: components/tell-screen.tsx:92 | ArrowUp |
 
 Icons that mean more than one action today:

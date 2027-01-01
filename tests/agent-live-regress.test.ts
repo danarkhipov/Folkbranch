@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- tool answers are read as the JSON they are */
 // Regressions found by acting as a model over MCP against a live instance (docs/AGENT-LIVE-PASS.md): each test is the
 // call that went wrong, on the fixture family, with no network.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { getDb, schema } from '../lib/db'
 import { OpError, undo, type Actor } from '../lib/ops/core'
@@ -14,7 +14,7 @@ import { eq } from 'drizzle-orm'
 let f: Awaited<ReturnType<typeof loadFamily>>
 beforeAll(async () => { f = await loadFamily() })
 
-const token = (over: Partial<Actor> = {}): Actor => ({ ...editor, tokenId: 't-live', review: false, ...over })
+const token = (over: Partial<Actor> = {}): Actor => ({ ...editor, tokenId: 't-live', review: false, trustBulk: true, ...over })
 async function run(who: Actor, name: string, args: Record<string, unknown> = {}): Promise<any> {
   const def = toolsFor(who, 'mcp').find((t) => t.name === name)
   if (!def) throw new OpError(403, `no tool ${name} for ${who.role}`)
@@ -25,8 +25,9 @@ const factsOf = (id: string) => JSON.parse(getPersonRow(id).facts) as { id?: str
 
 describe('the production build', () => {
   it('the tool list does not import a module that uses the browser\'s React hooks (it broke `next build`)', () => {
-    expect(readFileSync('lib/ops/tools.ts', 'utf8')).not.toMatch(/from '\.\.\/map-layers'/)
-    expect(readFileSync('lib/map-layers.ts', 'utf8')).toMatch(/useSyncExternalStore/)
+    // Any spelling of the path: the old one, the folder's, or the alias.
+    for (const file of ['lib/ops/tools.ts', ...readdirSync('lib/ops/agent-tools').map((f) => `lib/ops/agent-tools/${f}`)]) expect(readFileSync(file, 'utf8'), file).not.toMatch(/from '[^']*map-layers'/)
+    expect(readFileSync('lib/map/map-layers.ts', 'utf8')).toMatch(/useSyncExternalStore/)
   })
 })
 

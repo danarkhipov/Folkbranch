@@ -35,9 +35,11 @@ try {
       await page.locator('.mobile-actions').waitFor()
       await page.waitForTimeout(300)
       await shot('more')
-      await page.locator('.mobile-actions > button').last().tap()
-      await page.locator('.side-sheet').first().waitFor()
-      await page.locator('.side-sheet [data-kit=close-button]').first().tap()
+      // History opens as a panel of its own; the last row of the menu is "About Folkbranch", which is a small card.
+      await page.locator('.mobile-actions button[aria-controls="side-history"]').tap()
+      await page.locator('#side-history').waitFor()
+      await page.locator('#side-history [data-kit=close-button]').first().tap()
+      await page.locator('#side-history').waitFor({ state: 'hidden' })
     }
     await page.locator('.assistant-entry').tap()
     const chat = page.locator('aside.assistant')
@@ -53,7 +55,10 @@ try {
     assert(size.width >= 44 && size.height >= 44)
     await close.tap()
     await chat.waitFor({ state: 'hidden' })
-    await page.locator('nav button[aria-label^="Настройки"]').first().tap()
+    // On the bar where there is room, else a row of the More menu.
+    const settings = page.locator('nav button[aria-label^="Настройки"]').first()
+    if (await settings.isVisible()) await settings.tap()
+    else { await page.locator('.more-trigger').tap(); await page.locator('.mobile-actions button[aria-label^="Настройки"]').tap() }
     const sections = page.locator('[role=dialog] nav .settings-item')
     await sections.first().waitFor()
     const count = await sections.count()

@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Actor } from '../lib/ops/core'
 import { findPlace, placeLink, placeMatches, placeProblem, similarPlaces } from '../lib/places'
-import { mapTimeline } from '../lib/map-timeline'
+import { mapTimeline } from '../lib/map/map-timeline'
 import { maskPerson } from '../lib/ops/privacy'
 import type { Graph, Person, Place } from '../lib/types'
 

@@ -35,7 +35,7 @@ const overlaps = (page, barSel, kidsSel) => page.evaluate(([barSel, kidsSel]) =>
   const outside = bb.left < -0.5 || bb.right > innerWidth + 0.5 || bb.top < -0.5 || bb.bottom > innerHeight + 0.5
   // A finger needs 36 px, a pointer 24.
   const least = matchMedia('(pointer: coarse)').matches ? 36 : 24
-  const small = [...bar.querySelectorAll('button, [role=combobox]')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < least || r.width < least }).map((b) => b.textContent?.trim() || b.getAttribute('aria-label'))
+  const small = [...bar.querySelectorAll('button, [role=combobox]')].filter((b) => { const r = b.getBoundingClientRect(); return b.getClientRects().length > 0 && (r.height < least || r.width < least) }).map((b) => b.textContent?.trim() || b.getAttribute('aria-label'))
   return { count: kids.length, hit, out, outside, small, w: Math.round(bb.width), h: Math.round(bb.height) }
 }, [barSel, kidsSel])
 

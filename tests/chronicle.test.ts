@@ -1,4 +1,6 @@
 // The chronicle: dates, blends, the store, and above all who gets what. Invented people and places only.
+import { may } from '../lib/access/policy'
+import { forPrograms } from '../lib/api/route-primitives'
 import { eq, inArray } from 'drizzle-orm'
 import Database from 'better-sqlite3'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -186,7 +188,7 @@ describe('writing entries', () => {
     const version = chronicle.entryVersion('same')!
     const historyCount = getDb().select().from(schema.history).all().length
     const received: string[] = []
-    const client: LiveClient = { id: 'chronicle-test', userId: 'live-test', name: 'Test', focusId: null, canSee: () => true, send: (value) => received.push(value), close: () => {} }
+    const client: LiveClient = { id: 'chronicle-test', userId: 'live-test', name: 'Test', focusId: null, canSee: () => true, seesAccounts: true, send: (value) => received.push(value), close: () => {} }
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
     try {
       join(client)
@@ -357,12 +359,13 @@ describe('writing entries', () => {
   })
   it('the routes: reads open to links, writes not, the switch for people only', () => {
     const r = (m: string, p: string) => chronicleRoutes.find((x) => x.method === m && x.path === p)!
-    expect(r('GET', 'chronicle').guest).toBe(true)
-    expect(r('GET', 'chronicle/:key/shape').guest).toBe(true)
-    expect(r('PUT', 'chronicle/:key').guest).toBeFalsy()
-    expect(r('DELETE', 'chronicle/:key').guest).toBeFalsy()
-    expect(r('PUT', 'chronicle').human).toBe(true)
-    expect(r('GET', 'chronicle/switches').guest).toBe(true)
+    const guest = { role: 'reader' as const, guest: true }
+    expect(may(guest, r('GET', 'chronicle').access)).toBe(true)
+    expect(may(guest, r('GET', 'chronicle/:key/shape').access)).toBe(true)
+    expect(may(guest, r('PUT', 'chronicle/:key').access)).toBe(false)
+    expect(may(guest, r('DELETE', 'chronicle/:key').access)).toBe(false)
+    expect(forPrograms(r('PUT', 'chronicle'))).toBe(false)
+    expect(may(guest, r('GET', 'chronicle/switches').access)).toBe(true)
     expect(r('PUT', 'chronicle/:key').op).toBe('chronicle_put')
     expect(r('DELETE', 'chronicle/:key').op).toBe('chronicle_delete')
     const spec = openApi(chronicleRoutes)
@@ -657,17 +660,21 @@ describe('who gets what', () => {
     expect(lines(readerCookie, 'w')).toEqual(['Grandpa line'])
   })
 
-  it('while only the owner sees it, every reader and every editor in person gets nothing, and no shape', () => {
+  it('until it is shown to all, readers get nothing, and no shape; whoever may write it sees it', () => {
     chronicle.putEntry(owner, 'war', general())
     chronicle.setSwitches(owner, { show: 'owner' })
-    for (const [who, a] of Object.entries({ ...readers(), editor })) {
+    for (const [who, a] of Object.entries(readers())) {
       expect(chronicle.listChronicle(a), who).toEqual({ entries: [] })
       expect(() => chronicle.shapeFor(a, 'war'), who).toThrow('not found')
     }
     expect(chronicle.listChronicle(owner)).toMatchObject({ show: 'owner', entries: [{ key: 'war' }] })
-    // The agents writing it still read what they wrote.
-    expect(lines(token('editor'), 'war')?.length).toBe(4)
-    expect(chronicle.shapeFor(token('editor'), 'war').shape.kind).toBe('zones')
+    // An editor writes an entry and sees it, in person, through the assistant or with a token.
+    chronicle.putEntry(editor, 'war', general({ title: { en: 'By an editor' } }))
+    for (const a of [editor, { ...editor, assistant: true }, token('editor')]) {
+      expect(lines(a, 'war')?.length).toBe(4)
+      expect(chronicle.shapeFor(a, 'war').shape.kind).toBe('zones')
+      expect(chronicle.listChronicle(a)).not.toHaveProperty('show')
+    }
     // Missing or anything else than "all" is the owner alone.
     getDb().delete(schema.settings).where(eq(schema.settings.key, chronicle.SHOW_KEY)).run()
     expect(chronicle.listChronicle(readerCookie).entries).toEqual([])
@@ -743,14 +750,17 @@ describe('the switches under Settings > Map', () => {
     expect(chronicle.getSwitches(owner)).toMatchObject({ history: true, chronicle: true, show: 'all' })
   })
 
-  it('off means off for readers and editors in person, and the agents writing it still read and write', () => {
+  it('off means off for readers, and those who may write it still read and write', () => {
     chronicle.putEntry(owner, 'war', general())
     chronicle.setSwitches(owner, { history: false, chronicle: false })
-    for (const [who, a] of Object.entries({ editor, readerCookie, link: guestOf(createShare(owner, { name: 'off' }).token) })) {
+    for (const [who, a] of Object.entries({ readerCookie, link: guestOf(createShare(owner, { name: 'off' }).token) })) {
       expect(chronicle.getSwitches(a), who).toEqual({ history: false, chronicle: false })
       expect(chronicle.listChronicle(a).entries, who).toEqual([])
       expect(() => chronicle.shapeFor(a, 'war'), who).toThrow('not found')
     }
+    // The map stays without it for an editor too; the entries themselves are theirs to read.
+    expect(chronicle.getSwitches(editor)).toEqual({ history: false, chronicle: false })
+    expect(chronicle.listChronicle(editor).entries.map((e) => e.key)).toEqual(['war'])
     const bot = token('editor')
     expect(chronicle.putEntry(bot, 'more', general())).toEqual({ key: 'more', created: true })
     expect(chronicle.listChronicle(bot).entries.map((e) => e.key).sort()).toEqual(['more', 'war'])
@@ -770,11 +780,11 @@ describe('the switches under Settings > Map', () => {
     expect(chronicle.shapeFor(readerCookie, 'war').shape.kind).toBe('zones')
   })
 
-  it('while only the owner sees it, everyone else is told both are off', () => {
+  it('until it is shown to all, readers are told both are off', () => {
     chronicle.putEntry(owner, 'war', general())
     chronicle.setSwitches(owner, { show: 'owner' })
     expect(chronicle.getSwitches(readerCookie)).toEqual({ history: false, chronicle: false })
-    expect(chronicle.getSwitches(editor)).toEqual({ history: false, chronicle: false })
+    expect(chronicle.getSwitches(editor)).toEqual({ history: true, chronicle: true })
     expect(chronicle.getSwitches(token('editor'))).toEqual({ history: true, chronicle: true })
     expect(chronicle.getSwitches(owner)).toEqual({ history: true, chronicle: true, show: 'owner', entries: 1 })
   })

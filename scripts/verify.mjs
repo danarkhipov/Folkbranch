@@ -2,15 +2,17 @@
 // `pnpm verify`: everything a change must pass before it is uploaded, in one command, in order, stopping at the first failure,
 // with a summary table at the end. See docs/TESTING.md.
 //
-//   pnpm verify                      types, translations, ESLint, the ratchets, every unit test, the build, every browser check
-//   pnpm verify --quick              types, translations, ESLint and the unit tests (a minute or two)
+//   pnpm verify                      types, translations, ESLint, the ratchets, every unit test, the site, the build,
+//                                    every browser check: the set before a release
+//   pnpm verify --quick              types, translations, ESLint and the fast unit tests (under a minute)
 //   pnpm verify --ui layout,toast    the browser stage runs only these checks (names from tests/ui/checks.mjs, or part of a file name)
 //   pnpm verify --since main         only the unit tests related to files changed since main, and only the browser checks
 //                                    scripts/verify-map.json maps them to (with --ui: both sets)
 //   pnpm verify --keep-going         run every stage even after a failure
-//   pnpm verify --only tsc,eslint    only these stages (tsc, i18n, eslint, ratchets, unit, build, ui)
+//   pnpm verify --only tsc,eslint    only these stages (tsc, i18n, eslint, ratchets, unit, site, build, ui)
 //   pnpm verify --skip build         leave stages out
 //   pnpm verify --shard 2/4          the second of four browser groups balanced by runtime
+//   pnpm verify --jobs 4             four browser checks at a time; those that measure time run one by one after them
 //   pnpm verify --build              build even when .next is newer than every source (it is skipped then otherwise)
 //   pnpm verify --perf               the browser stage includes the speed budgets
 //   pnpm verify --verbose            stream every stage's output (otherwise it goes to .local/verify/<stage>.log)
@@ -32,13 +34,14 @@ const value = (n) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] &
 const list = (n) => (value(n) ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 const die = (m) => { console.error(`verify: ${m}`); process.exit(2) }
 
-const STAGES = ['tsc', 'i18n', 'eslint', 'ratchets', 'unit', 'build', 'ui']
+const STAGES = ['tsc', 'i18n', 'eslint', 'ratchets', 'unit', 'site', 'build', 'ui']
 const quick = flag('--quick')
 const keepGoing = flag('--keep-going')
 const verbose = flag('--verbose') || !!process.env.CI
 const since = value('--since')
 const uiNames = list('--ui')
 const shard = value('--shard')
+const jobs = Math.max(1, Number(value('--jobs') ?? process.env.UI_JOBS ?? 1) || 1)
 for (const s of [...list('--only'), ...list('--skip')]) if (!STAGES.includes(s)) die(`unknown stage ${s}; stages: ${STAGES.join(', ')}`)
 let stages = quick ? ['tsc', 'i18n', 'eslint', 'unit'] : STAGES
 if (list('--only').length) stages = STAGES.filter((s) => list('--only').includes(s))
@@ -116,9 +119,17 @@ try {
   if (stages.includes('unit')) await stage('unit', async () => {
     // The ratchet files already ran in their own stage (unless it was left out); the migration suites run here with the rest.
     const ex = stages.includes('ratchets') ? ratchetTests.flatMap((f) => ['--exclude', f]) : []
-    const code = await run('unit', 'pnpm', ['exec', 'vitest', 'run', ...ex, ...(since ? ['--changed', since] : [])])
+    // --quick: the fast set (vitest.config.mts). Otherwise the slow one too; the site has a stage of its own.
+    const sets = quick ? ['--project', 'fast'] : ['--project', 'fast', '--project', 'slow']
+    const code = await run('unit', 'pnpm', ['exec', 'vitest', 'run', ...sets, ...ex, ...(since ? ['--changed', since, '--passWithNoTests'] : [])])
     const sum = tail(path.join(logs, 'unit.log'), 12).match(/Tests\s+(.+)/)
     return { result: code === 0 ? 'PASS' : 'FAIL', log: path.join(logs, 'unit.log'), note: (sum?.[1]?.trim() ?? `exit ${code}`) + (since ? ` (changed since ${since})` : '') }
+  })
+  // The public site is generated again at release time, so it is checked there and not on every change.
+  if (stages.includes('site')) await stage('site', async () => {
+    if (since) return { result: 'SKIP', note: 'checked before a release: pnpm test:site' }
+    const code = await run('site', 'pnpm', ['exec', 'vitest', 'run', '--project', 'site'])
+    return { result: code === 0 ? 'PASS' : 'FAIL', log: path.join(logs, 'site.log'), note: code === 0 ? 'the public site matches this version' : `exit ${code}` }
   })
   if (stages.includes('build')) await stage('build', async () => {
     const b = buildIsCurrent()
@@ -162,20 +173,35 @@ try {
     if (!picked.length) return { result: 'SKIP', note: 'no browser check concerns the changed files' }
     rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: true })
     console.log(`   ${picked.length} check(s): ${picked.map((c) => c.name).join(', ')}`)
-    for (const c of picked) {
-      if (failedAny && !keepGoing) { uiRows.push({ name: c.name, result: 'NOT RUN', ms: 0 }); continue }
-      const slug = c.name.replace(/[^a-zA-Z0-9@-]/g, '_')
-      const first = await runCheck(c, { shots, log: path.join(logs, 'ui', `${slug}.log`), quiet: !verbose })
+    const slugOf = (c) => c.name.replace(/[^a-zA-Z0-9@-]/g, '_')
+    const attempt = (c, suffix, quiet) => runCheck(c, { shots, log: path.join(logs, 'ui', `${slugOf(c)}${suffix}.log`), quiet: quiet || !verbose })
+    /** Records a check after its first run: a failed one is run once more, alone, with a fresh app. */
+    const settle = async (c, first) => {
       let row = { name: c.name, result: first.ok ? 'PASS' : 'FAIL', ms: first.ms, log: first.log }
       if (!first.ok) {
-        // Alone, with a fresh app: a pass now means the first failure came from contention, not from the code.
+        // A pass now means the first failure came from contention, not from the code.
         console.log(`     ${c.name} failed (${fmt(first.ms)}); running it again alone`)
-        const again = await runCheck(c, { shots, log: path.join(logs, 'ui', `${slug}.retry.log`), quiet: !verbose })
+        const again = await attempt(c, '.retry')
         row = { name: c.name, result: again.ok ? 'FLAKY' : 'FAIL', ms: first.ms + again.ms, log: again.log, firstLog: first.log }
         if (!again.ok) { failedAny = true; if (!verbose) console.log(`--- last lines of ${path.relative(root, again.log)} ---\n${tail(again.log, 30)}\n---`) }
       }
       uiRows.push(row)
       console.log(`   ${row.result.padEnd(5)} ${c.name.padEnd(28)} ${fmt(row.ms).padStart(7)}${row.result === 'FLAKY' ? '  (failed once, passed alone: see ' + path.relative(root, row.firstLog) + ')' : ''}`)
+    }
+    // Side by side first (each check has its own app and port), their failures held back so that a retry is really alone.
+    const together = jobs > 1 ? picked.filter((c) => !c.alone) : []
+    const queue = [...together], failedTogether = []
+    await Promise.all(Array.from({ length: jobs > 1 ? jobs : 0 }, async () => {
+      for (let c = queue.shift(); c; c = queue.shift()) {
+        const first = await attempt(c, '', true)
+        if (first.ok) await settle(c, first)
+        else failedTogether.push([c, first])
+      }
+    }))
+    for (const [c, first] of failedTogether) await settle(c, first)
+    for (const c of picked.filter((x) => !together.includes(x))) {
+      if (failedAny && !keepGoing) { uiRows.push({ name: c.name, result: 'NOT RUN', ms: 0 }); continue }
+      await settle(c, await attempt(c, ''))
     }
     const fails = uiRows.filter((r) => r.result === 'FAIL').length, flaky = uiRows.filter((r) => r.result === 'FLAKY').length
     // The stage itself is already counted as failed above when a check failed twice.

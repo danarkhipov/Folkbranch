@@ -1,0 +1,48 @@
+/* The one transient notice (components/ui/toast.tsx): one row, centred on the message, the actions at its end. It stands
+   centred above the bottom bar group (--bottom-bar-top, set by useBottomClearance) and the phone's safe area. */
+.toast-host { position: fixed; z-index: 60; left: var(--toast-l, 12px); right: var(--toast-r, 12px); bottom: min(max(calc(max(var(--bottom-bar-top, 0px), var(--map-timeline-top, 0px), env(safe-area-inset-bottom, 0px)) + 12px), var(--toast-lift, 0px)), calc(var(--app-h) - 96px)); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { position: relative; pointer-events: auto; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon text actions"; align-items: center; gap: 8px; width: fit-content; overflow: hidden; max-width: min(26rem, 100%); min-height: 48px; padding: 6px 6px 6px 14px; font-size: 14px; line-height: 20px; color: var(--ink); }
+.toast[data-many] { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon text" ". actions"; }
+/* Two answers: the words run to the card's edge, so they keep from it what the icon keeps on the other side. */
+.toast[data-many] .toast-text { padding-right: 8px; }
+body:has(aside:not([hidden]) header [data-action=undo]:enabled) .toast[data-variant=undo]:not([data-many]) .toast-action { display: none; }
+.toast[data-leaving] { animation: toast-out 160ms ease-in both; pointer-events: none; }
+.toast-icon { grid-area: icon; display: inline-grid; place-items: center; color: var(--ink-soft); }
+.toast[data-variant=success] .toast-icon { color: #3f6b45; }
+.toast[data-variant=warning] .toast-icon { color: #9a6a1a; }
+.toast[data-variant=error] .toast-icon { color: var(--destructive); }
+.toast-text { grid-area: text; margin: 0; padding: 6px 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.toast-text[data-clamped] { cursor: pointer; }
+.toast-text[data-open] { -webkit-line-clamp: unset; line-clamp: unset; display: block; max-height: calc(var(--app-h) * .4); overflow-y: auto; }
+.toast-actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 2px; justify-self: end; max-width: 100%; }
+/* On the map the assistant's button stands over the timeline: a notice goes over the button. */
+body:has(.bottom-row.on-map .assistant-entry) .toast-host { bottom: min(max(calc(max(var(--bottom-bar-top, 0px), var(--map-timeline-top, 114px) + 52px) + 12px), var(--toast-lift, 0px)), calc(var(--app-h) - 96px)); }
+.toast .toast-action { height: 32px; padding: 0 10px; flex: none; color: var(--ink); font-weight: 600; background: var(--accent-ui); border-radius: 8px; }
+.toast .toast-action:hover { background: var(--border); }
+.toast-clock { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 1px; background: currentColor; opacity: .28; transform-origin: left center; animation: toast-clock linear forwards; }
+.toast-clock[data-paused] { animation-play-state: paused; }
+@keyframes toast-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-clock { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (pointer: coarse) { .toast .toast-action { height: 44px; } }
+@media (max-width: 400px) {
+  .toast { padding-inline: 10px 4px; gap: 5px; }
+  .toast[data-many] .toast-text { padding-right: 6px; }
+  .toast[data-variant=undo] .toast-icon, .toast[data-variant=undo] .toast-action svg { display: none; }
+  .toast[data-variant=undo]:not([data-many]) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text actions"; }
+}
+@media (prefers-reduced-motion: reduce) { .toast, .toast[data-leaving] { animation: none; } .toast[data-leaving] { opacity: 0; } .toast-clock { display: none; } }
+/* The card a drag between two people opens (components/link-panel.tsx): what is between them and what can be added. Away from the drop, so the two people stay in view. */
+.link-panel { position: fixed; z-index: 30; left: var(--toast-l, 12px); right: var(--toast-r, 12px); margin-inline: auto; bottom: calc(var(--bottom-bar-top, 0px) + 12px + var(--lp-lift, 0px)); width: min(26rem, calc(var(--app-w) - var(--toast-l, 12px) - var(--toast-r, 12px))); max-height: min(36rem, calc(var(--app-h) - var(--bottom-bar-top, 0px) - var(--lp-lift, 0px) - 96px)); display: flex; flex-direction: column; overflow: hidden; font-size: 14px; outline: none; transform-origin: bottom center; animation: link-panel-in .18s ease-out both; }
+.link-panel-body { overscroll-behavior: contain; }
+.link-panel-body[data-more] { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+/* A low screen (a phone on its side) gives the card of two people all the height over the bar. */
+@media (max-height: 500px) { .link-panel { max-height: calc(var(--app-h) - var(--bottom-bar-top, 0px) - var(--lp-lift, 0px) - 24px); } }
+@keyframes link-panel-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .link-panel { animation: none; } }
+@media (max-width: 639px) { .link-panel { max-height: min(calc(var(--app-h) * .6), 34rem); }
+  .link-panel header { padding-top: 8px; }
+  .link-panel .link-panel-body { gap: 8px; padding-top: 6px; } }
+.card-main { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.card-main:focus-visible { outline: none; }
+.card-main:focus-visible .ava { box-shadow: 0 0 0 1px var(--focus-color), 0 0 0 2px #fffdf8; }
+.world > svg.hits { z-index: 2; }

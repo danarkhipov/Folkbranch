@@ -4,7 +4,7 @@ import { lookRoutes } from './shared-look'
 import { z } from 'zod'
 import { DATE_FORMATS } from '@/lib/dates-format'
 import { setFocus } from '@/lib/live'
-import { OpError, requireRole } from '@/lib/ops/core'
+import { OpError } from '@/lib/ops/core'
 import { avatarSize } from '@/lib/avatar-sizes'
 import * as media from '@/lib/ops/media'
 import { mergePeople, previewMerge } from '@/lib/ops/merge-people'
@@ -16,50 +16,50 @@ import { viewRoutes } from './shared-views'
 import * as places from '@/lib/ops/places'
 import { applyPointGuess, loadGazetteer, placePointGuesses } from '@/lib/ops/place-guesses'
 import { getContacts, saveContacts } from '@/lib/ops/contacts'
-import { get, human, op, open, type Route } from '../router'
+import { type Route, op, route } from '../router'
 
 export const familyRoutes: Route[] = [
-  open('places', 'Places with what they belong to and their other names', ({ actor }) => places.listPlaces(actor)),
-  human('POST', 'places', 'Add a place', async ({ actor, body }) => places.savePlace(actor, null, await body())),
-  human('PUT', 'places/:id', 'Change a place', async ({ actor, params, body }) => places.savePlace(actor, params.id, await body())),
-  human('DELETE', 'places/:id', 'Delete a place; what was inside it moves up', ({ actor, params }) => places.deletePlace(actor, params.id)),
-  human('POST', 'places/:id/merge', 'Merge another record of the same place into this one', async ({ actor, params, body }) => places.mergePlaces(actor, params.id, String(((await body()) as { from?: unknown })?.from ?? ''))),
-  get('place-guesses', 'Places without a map point, each with up to three candidates from the GeoNames extract shipped with the app (matched on this server; editors only)', async ({ actor }) => { requireRole(actor, 'editor'); await loadGazetteer(); return placePointGuesses(actor) }),
-  human('POST', 'place-guesses', 'Set a place\'s point from a GeoNames candidate: { placeId or text, geonameId }', async ({ actor, body }) => { requireRole(actor, 'editor'); await loadGazetteer(); return applyPointGuess(actor, await body()) }),
+  route('GET', 'places', 'tree.read', 'Places with what they belong to and their other names', ({ actor }) => places.listPlaces(actor)),
+  route('POST', 'places', 'place.edit', 'Add a place', async ({ actor, body }) => places.savePlace(actor, null, await body())),
+  route('PUT', 'places/:id', 'place.edit', 'Change a place', async ({ actor, params, body }) => places.savePlace(actor, params.id, await body())),
+  route('DELETE', 'places/:id', 'place.delete', 'Delete a place; what was inside it moves up', ({ actor, params }) => places.deletePlace(actor, params.id)),
+  route('POST', 'places/:id/merge', 'place.delete', 'Merge another record of the same place into this one', async ({ actor, params, body }) => places.mergePlaces(actor, params.id, String(((await body()) as { from?: unknown })?.from ?? ''))),
+  route('GET', 'place-guesses', 'editors.read', 'Places without a map point, each with up to three candidates from the GeoNames extract shipped with the app (matched on this server; editors only)', async ({ actor }) => { await loadGazetteer(); return placePointGuesses(actor) }),
+  route('POST', 'place-guesses', 'place.edit', 'Set a place\'s point from a GeoNames candidate: { placeId or text, geonameId }', async ({ actor, body }) => { await loadGazetteer(); return applyPointGuess(actor, await body()) }),
   ...genogramRoutes,
   ...lookRoutes,
   op('PUT', 'tie-kinds/:id', 'set_tie_kind_hidden', ({ params }, b) => ({ ...b, id: params.id })),
-  open('repositories', 'Archives and other places sources are kept', ({ actor }) => places.listRepositories(actor)),
-  human('POST', 'repositories', 'Add an archive', async ({ actor, body }) => places.saveRepository(actor, null, await body())),
-  human('PUT', 'repositories/:id', 'Change an archive', async ({ actor, params, body }) => places.saveRepository(actor, params.id, await body())),
-  human('DELETE', 'repositories/:id', 'Delete an archive', ({ actor, params }) => places.deleteRepository(actor, params.id)),
-  human('GET', 'persons/:id/contacts', 'How to reach a living relative: editors only', ({ actor, params }) => getContacts(actor, params.id)),
-  human('PUT', 'persons/:id/contacts', 'Change how to reach a living relative', async ({ actor, params, body }) => saveContacts(actor, params.id, await body())),
+  route('GET', 'repositories', 'tree.read', 'Archives and other places sources are kept', ({ actor }) => places.listRepositories(actor)),
+  route('POST', 'repositories', 'place.edit', 'Add an archive', async ({ actor, body }) => places.saveRepository(actor, null, await body())),
+  route('PUT', 'repositories/:id', 'place.edit', 'Change an archive', async ({ actor, params, body }) => places.saveRepository(actor, params.id, await body())),
+  route('DELETE', 'repositories/:id', 'place.delete', 'Delete an archive', ({ actor, params }) => places.deleteRepository(actor, params.id)),
+  route('GET', 'persons/:id/contacts', 'contact.edit', 'How to reach a living relative: editors only', ({ actor, params }) => getContacts(actor, params.id)),
+  route('PUT', 'persons/:id/contacts', 'contact.edit', 'Change how to reach a living relative', async ({ actor, params, body }) => saveContacts(actor, params.id, await body())),
   ...viewRoutes,
-  open('me', 'Who is calling', ({ actor }) => ({ id: actor.userId, name: actor.name, role: actor.role, personId: actor.personId })),
-  human('PATCH', 'me', 'Link my account to a card', async ({ actor, body }) => settings.setMyPerson(actor, z.object({ personId: z.string().nullable() }).parse(await body()).personId)),
-  human('PUT', 'me/date-format', 'Choose how I read dates (null follows the archive)', async ({ actor, body }) => { settings.setPersonalDateFormat(actor.userId, z.object({ format: z.enum(DATE_FORMATS).nullable() }).parse(await body()).format) }),
-  human('PUT', 'me/assistant-shown', 'Show or hide the AI assistant on my screen (a preference of the interface; agents are not affected)', async ({ actor, body }) => { settings.setAssistantShownFor(actor.userId, z.object({ on: z.boolean() }).parse(await body()).on) }),
-  open('graph', 'Everyone and all links', ({ actor, req }) => {
+  route('GET', 'me', 'tree.read', 'Who is calling', ({ actor }) => ({ id: actor.userId, name: actor.name, role: actor.role, personId: actor.personId })),
+  route('PATCH', 'me', 'app.use', 'Link my account to a card', async ({ actor, body }) => settings.setMyPerson(actor, z.object({ personId: z.string().nullable() }).parse(await body()).personId)),
+  route('PUT', 'me/date-format', 'app.use', 'Choose how I read dates (null follows the archive)', async ({ actor, body }) => { settings.setPersonalDateFormat(actor.userId, z.object({ format: z.enum(DATE_FORMATS).nullable() }).parse(await body()).format) }),
+  route('PUT', 'me/assistant-shown', 'app.use', 'Show or hide the AI assistant on my screen (a preference of the interface; agents are not affected)', async ({ actor, body }) => { settings.setAssistantShownFor(actor.userId, z.object({ on: z.boolean() }).parse(await body()).on) }),
+  route('GET', 'graph', 'tree.read', 'Everyone and all links', ({ actor, req }) => {
     const page = people.graphForPage(actor)
     const tag: Record<string, string> = page.etag ? { ETag: page.etag, 'Cache-Control': 'private, no-cache' } : {}
     if (page.etag && req.headers.get('if-none-match') === page.etag) return new Response(null, { status: 304, headers: tag })
     return new Response(page.body(), { headers: { 'Content-Type': 'application/json', ...tag } })
   }),
-  human('POST', 'presence', 'Which card this page has open', async ({ actor, body }) => {
+  route('POST', 'presence', 'app.use', 'Which card this page has open', async ({ actor, body }) => {
     const b = z.object({ client: z.string(), focusId: z.string().nullable() }).parse(await body())
     setFocus(actor.userId, b.client, b.focusId)
     return { ok: true }
   }),
 
   ...duplicateRoutes,
-  human('GET', 'merge/preview', 'What merging two cards would do', ({ actor, query }) => previewMerge(actor, query.get('keep') ?? '', query.get('drop') ?? '')),
-  human('POST', 'merge', 'Merge two cards into one', async ({ actor, body }) => mergePeople(actor, await body())),
+  route('GET', 'merge/preview', 'editors.read', 'What merging two cards would do', ({ actor, query }) => previewMerge(actor, query.get('keep') ?? '', query.get('drop') ?? '')),
+  route('POST', 'merge', 'person.merge', 'Merge two cards into one', async ({ actor, body }) => mergePeople(actor, await body())),
 
   op('POST', 'persons', 'create_person'),
   op('PATCH', 'persons/:id', 'update_person', ({ params }, { seen, ...patch }) => ({ id: params.id, patch, seen })),
   op('DELETE', 'persons/:id', 'delete_person', ({ params }) => ({ id: params.id })),
-  open('persons/:id/avatar', 'Avatar image; s=32, 64, 128, 256 or 512 for its size in px, tone=past for the quieter colours of those who have died', async ({ actor, params, query, req }) => {
+  route('GET', 'persons/:id/avatar', 'tree.read', 'Avatar image; s=32, 64, 128, 256 or 512 for its size in px, tone=past for the quieter colours of those who have died', async ({ actor, params, query, req }) => {
     const p = people.getPersonRow(params.id)
     // The same check for every size: a copy already cut is never given to someone who may not see the photo.
     if (people.hiddenFor(actor, p) || !p.avatarMediaId || !media.canSeeMedia(actor, p.avatarMediaId)) throw new OpError(404, 'no avatar')
@@ -77,7 +77,7 @@ export const familyRoutes: Route[] = [
   // Many portraits in one answer, for the chart: a request each, on a slow line, waited a round trip per six. The same check and
   // the same copies as one by one; tone=past for those who have died, by the archive. The answer: a 4-byte length, the index in
   // JSON ([[id, bytes], …], in the order asked, only those this person may see), then the pictures one after another.
-  open('avatars', 'Avatar images of many people at once; s=32, 64, 128, 256 or 512, ids=comma-separated (at most 400)', async ({ actor, query, req }) => {
+  route('GET', 'avatars', 'tree.read', 'Avatar images of many people at once; s=32, 64, 128, 256 or 512, ids=comma-separated (at most 400)', async ({ actor, query, req }) => {
     const size = avatarSize(query.get('s'))
     if (!size) throw new OpError(400, 's is one of 32, 64, 128, 256, 512')
     const ids = [...new Set((query.get('ids') ?? '').split(',').filter(Boolean))]
@@ -102,8 +102,8 @@ export const familyRoutes: Route[] = [
     return new Response(new Blob([head, index, ...parts.map((b) => new Uint8Array(b))]), { headers: { ...headers, 'Content-Type': 'application/octet-stream', 'X-Avatar-Format': format } })
   }),
   op('PUT', 'persons/:id/avatar', 'set_avatar', ({ params }, b) => ({ ...b, personId: params.id })),
-  open('persons/:id/pages', 'Pages about a person', ({ actor, params }) => pages.listPages(actor, params.id)),
-  open('persons/:id/media', 'Photos of a person', ({ actor, params }) => media.listPersonMedia(actor, params.id)),
+  route('GET', 'persons/:id/pages', 'tree.read', 'Pages about a person', ({ actor, params }) => pages.listPages(actor, params.id)),
+  route('GET', 'persons/:id/media', 'tree.read', 'Photos of a person', ({ actor, params }) => media.listPersonMedia(actor, params.id)),
 
   op('POST', 'relations', 'add_relation'),
   op('POST', 'relations/remove', 'remove_parent_links'),

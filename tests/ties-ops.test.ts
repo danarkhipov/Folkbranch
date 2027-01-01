@@ -77,9 +77,10 @@ describe('agents', () => {
   it('cannot choose who sees a relationship, through the tool or over REST with a token', async () => {
     const { OPS } = await import('../lib/ops/registry')
     const { TOOLS } = await import('../lib/ops/tools')
+    const { dispatch } = await import('../lib/ops/proposals')
     const token: Actor = { ...editor, tokenId: 'tok-1' }
     const assistant: Actor = { ...editor, assistant: true }
-    for (const a of [token, assistant]) expect(() => OPS.add_tie.prepare!(a, { aId: id.anna, bId: id.boris, kind: 'conflict', visibility: 'readers' })).toThrow(/agent cannot choose/)
+    for (const a of [token, assistant]) await expect(dispatch(a, 'add_tie', { aId: id.anna, bId: id.boris, kind: 'conflict', visibility: 'readers' })).rejects.toThrow(/visibility/)
     const tool = TOOLS.find((t) => t.name === 'add_tie')!
     expect(tool.input.safeParse({ aId: id.anna, bId: id.boris, kind: 'conflict', visibility: 'readers' }).success).toBe(false)
     expect(() => OPS.add_tie.prepare!(editor, { aId: id.anna, bId: id.boris, kind: 'conflict', visibility: 'readers' })).not.toThrow()

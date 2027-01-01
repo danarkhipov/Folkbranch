@@ -20,11 +20,10 @@
 ## Checklist
 
 - [ ] Based on `develop`
-- [ ] `pnpm check` passes
-- [ ] For a change to a screen: `pnpm build`, then `pnpm check:ui` passes
+- [ ] `pnpm verify` passes (the browser checks of a changed screen included)
 - [ ] For a visible change: laptop and phone screenshots, before and after, above
 - [ ] For a screen with many items: speed checked on a large family, above
-- [ ] Four languages: every new user-visible word is in `t()` (Russian key) with English, Spanish and Catalan added
+- [ ] Every language: each new user-visible word is in `t()` with its English text as the key and has a line in every `locales/*.json`; `pnpm i18n:check` passes
 - [ ] Privacy: readers and reader tokens get no living people; hidden people's data stays hidden
 - [ ] A test that fails without the fix (unit in `tests/`, browser in `tests/ui/`); I checked it fails without the fix
 - [ ] A line under **Unreleased** in `CHANGELOG.md`, written for people who use the app (or not needed, and why)

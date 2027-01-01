@@ -152,12 +152,8 @@ try {
   await page.getByRole('tab', { name: 'Biography' }).click()
   await page.waitForTimeout(1000)
   const startBiography = page.getByRole('button', { name: 'Start a biography' })
-  if (await startBiography.isVisible()) {
-    await startBiography.click()
-  } else {
-    await page.getByRole('button', { name: 'New subpage', exact: true }).click({ timeout: 5000 })
-    await page.getByRole('button', { name: /^Previous page:/ }).waitFor({ timeout: 10000 })
-  }
+  // A person who has a biography opens on it, and the check writes into that page.
+  if (await startBiography.isVisible()) await startBiography.click()
   const title = page.getByRole('textbox', { name: 'Title' })
   await title.waitFor()
   await title.fill('Local browser biography')
@@ -286,7 +282,7 @@ try {
   const enlargedPhoto = await enlarged.evaluate((image) => ({ src: image.getAttribute('src'), width: image.naturalWidth, height: image.naturalHeight }))
   assert.match(enlargedPhoto.src ?? '', /^blob:/, 'the dialog image must use a local blob URL')
   assert.ok(enlargedPhoto.width > 0 && enlargedPhoto.height > 0, 'the enlarged seed photo must decode locally')
-  const captionField = photoDialog.locator('input[aria-label="Caption"]')
+  const captionField = photoDialog.locator('[aria-label="Caption"]')
   const selectedCaption = await captionField.inputValue()
   assert.equal(selectedCaption, selectedPhoto.caption, 'the second selected photo must open in the dialog')
   await photoDialog.locator('button[title="Full screen"]').click()
@@ -346,7 +342,7 @@ try {
   await page.waitForFunction((id) => window.__demoPersonMedia?.some((entry) => entry.id === id), uploadResult.result.id, { timeout: 10000 })
   const afterPartialSave = await page.evaluate(() => window.__demoPersonMedia.map((entry) => entry.id))
   assert.deepEqual(afterPartialSave.filter((id) => !photos.some((photo) => photo.id === id)), [uploadResult.result.id], 'the valid file must be saved exactly once and the invalid file must add no row')
-  await page.getByRole('alert').filter({ hasText: 'Some photos were saved, but one or more selected files could not be uploaded.' }).waitFor({ timeout: 10000 })
+  await page.getByRole('status').filter({ hasText: 'Saved: 1. No preview: 0. Rejected: 1.' }).waitFor({ timeout: 10000 })
   assert.equal(await page.locator('input[type="file"]').last().inputValue(), '', 'the input must reset after a partial upload so the same selection can be retried')
   assert.equal(await page.getByRole('dialog').count(), 0, 'partial success must leave the gallery and warning visible instead of covering them with a photo dialog')
   await page.waitForFunction(() => {

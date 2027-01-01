@@ -1,7 +1,8 @@
 import { headers } from 'next/headers'
 import { nanoid } from 'nanoid'
-import { getActor, hasBearer } from '@/lib/api-auth'
+import { enter } from '@/lib/api/enter'
 import { isFull, join, leave, STREAM_HEADERS, type LiveClient } from '@/lib/live'
+import { seesOnlyPublic } from '@/lib/ops/core'
 import { canSeePerson, graphTag } from '@/lib/ops/people'
 import { SERVER } from '@/lib/sync/protocol'
 
@@ -14,9 +15,8 @@ const MAX_BACKLOG = 100
 
 export async function GET(req: Request) {
   const h = await headers()
-  if (hasBearer(h)) return Response.json({ error: 'not available to tokens' }, { status: 403 })
-  const actor = await getActor(h)
-  if (!actor) return Response.json({ error: 'unauthorized' }, { status: 401 })
+  const actor = await enter(h, 'app.use')
+  if (actor instanceof Response) return actor
   if (isFull(actor.userId)) return Response.json({ error: 'too many open pages' }, { status: 503, headers: { 'Retry-After': '30' } })
   const encoder = new TextEncoder()
   let client: LiveClient | undefined
@@ -29,6 +29,7 @@ export async function GET(req: Request) {
         name: actor.name,
         focusId: null,
         canSee: (id) => canSeePerson(actor, id),
+        seesAccounts: !seesOnlyPublic(actor),
         send: (text) => {
           if ((out.desiredSize ?? 0) < -MAX_BACKLOG) throw new Error('page stopped reading')
           out.enqueue(encoder.encode(text))

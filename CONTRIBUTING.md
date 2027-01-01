@@ -29,16 +29,16 @@ This is developer sign-in (`/dev-login`). It is on only when **all** of these ho
 
 Plain `pnpm dev` (port 3417) no longer signs you in by itself: it shows the invitation-only screen like a real install, and you open it with the link it prints on first run.
 
+**You answer for what you send**, however it was written: run it, look at it and check it yourself before you open a pull request.
+
 ## Check it
 
-**Before you upload anything, run `pnpm verify`**: types, translations, ESLint, the UI-kit and modularity ratchets, every unit
-and migration test, the build and every browser check, in order, stopping at the first failure, with a summary table. While you
-work, `pnpm verify --quick` takes about a minute; `pnpm verify --since develop` runs only what your changes touch. Which command
-to run when, what each layer catches and how long it takes: [docs/TESTING.md](docs/TESTING.md).
+**While you work, run `pnpm test`** (the fast set, about half a minute). **Before you upload anything, run `pnpm verify`**: types, translations, ESLint, the ratchets, every unit and migration test, the public site, the build and every browser check, in order, stopping at the first failure, with a summary table; `--jobs 4` runs the browser checks side by side, `--since develop` only what your changes touch. Which command when: [docs/TESTING.md](docs/TESTING.md). Where code lives and the other entry points: [AGENTS.md](AGENTS.md).
 
 | Command | What it is for |
 |---|---|
-| `pnpm verify` | Everything before a push (options: `--quick`, `--ui <names>`, `--since <ref>`, `--keep-going`) |
+| `pnpm test`, `pnpm test:area <area>` | The fast set; one area's tests |
+| `pnpm verify` | Everything before a push (options: `--quick`, `--jobs <n>`, `--ui <names>`, `--since <ref>`, `--keep-going`) |
 | `pnpm review:restart` | (Re)start the review copy with developer sign-in, check it, print its address |
 | `pnpm rehearse <copy of a data folder>` | This version on a copy of a real archive before a release reaches it (`--fixture all` for the released versions' archives) |
 | `pnpm smoke <url>` | Right after a deploy: read-only checks of the live address |
@@ -48,7 +48,7 @@ to run when, what each layer catches and how long it takes: [docs/TESTING.md](do
 
 ESLint findings that were there before it was switched on are listed in `eslint-suppressions.json`, so only new ones fail. When you fix old ones, run `pnpm exec eslint . --prune-suppressions` to shrink the list.
 
-CI runs the same stages on every pull request, whatever its base (stacked `release/*` pull requests included): lint, ratchets, tests, the browser checks in three shards, the release rehearsal on every released version's archive, the vulnerability audit, a review of added dependencies and their licences, CodeQL code scanning, the install without Docker, the update from the last release on the same data, and the Docker image with a scan for critical vulnerabilities.
+CI runs the same stages on every pull request, whatever its base (stacked `release/*` pull requests included): lint, ratchets, tests, a few browser checks, the release rehearsal on every released version's archive, the vulnerability audit, a review of added dependencies and their licences, CodeQL code scanning, the install without Docker, the update from the last release on the same data, and the Docker image with a scan for critical vulnerabilities.
 
 Turn on the repository's Git hooks once after cloning: `git config core.hooksPath .githooks`. They refuse a commit that names an AI assistant as author or co-author, which CI also checks: you may use any tool, but the commit is yours.
 
@@ -59,11 +59,11 @@ Turn on the repository's Git hooks once after cloning: `git config core.hooksPat
 1. **Walk the whole flow you touched**, at a laptop width and at a phone width (375 and 390 px, with touch). Try empty, normal and very large data. Sign in as each role the change affects: owner, editor and reader. Keep before and after screenshots, for laptop and phone.
 2. **Check speed on a large family.** Reload the screen you changed and use it at once. Run `pnpm check:perf`, or import a 2,000-person family made with `python3 tests/ui/gen-placed-family.py 2000` (create the towns first, as `tests/ui/serve.mjs` does). In the DevTools Performance panel with CPU throttled 4x, no task over 200 ms may run while the user waits. Do not build anything before the data has arrived, and do not do work for every person that could be done once.
 3. **Check the phone layout.** Bars show icons only, and every icon has an accessible name. Controls are at least 44 px (the automated check allows 40 px). Nothing is wider than the screen, nothing lies over anything else, and every control can be reached from the keyboard.
-4. **Check the languages.** Wrap every new user-visible word in `t()`, with its English text as the key (a sentence is one phrase with `{placeholders}`, never glued from pieces). The English is the source: write it, then run `pnpm i18n:check`, which lists the phrases the other languages still lack. Add the phrase to every listed language in `locales/<code>.json`, including beta languages. `pnpm i18n:batch` lists missing phrases and can merge translations supplied in a JSON file; native readers review the wording ([docs/TRANSLATING.md](docs/TRANSLATING.md)). Use the project's terms: árbol / arbre for tree, ficha / fitxa for a person's card, hecho / fet for a dated life event on the map, familiar for relative, archivo / arxiu for archive. Use informal tú / tu, never usted or vós. Keep `{placeholders}` and «quotes» as they are.
+4. **Check the languages.** Wrap every new user-visible word in `t()`, with its English text as the key (a sentence is one phrase with `{placeholders}`, never glued from pieces). The English is the source: write it, then run `pnpm i18n:check`, which lists the phrases the other languages still lack. Add the phrase to every listed language, beta ones included: `pnpm i18n:phrase` writes all of them from one JSON file; native readers review the wording ([docs/TRANSLATING.md](docs/TRANSLATING.md)). Use the project's terms: árbol / arbre for tree, ficha / fitxa for a person's card, hecho / fet for a dated life event on the map, familiar for relative, archivo / arxiu for archive. Use informal tú / tu, never usted or vós. Keep `{placeholders}` and «quotes» as they are.
 5. **Check privacy.** Readers and reader tokens must never receive a living person. A hidden person's dates, places and marriages stay hidden. New read tools go into the reader sweep in `tests/api.test.ts`.
 6. **Write a test that fails without your fix**: a unit test in `tests/`, or a browser test in `tests/ui/`. Check that it fails without the fix, and say in the pull request how you checked.
 7. **Add a changelog line** under **Unreleased** in `CHANGELOG.md`, written for people who use the app. If a promise changed, update `README.md` and the matching page in `docs/` too.
-8. **Keep real family data out of everything**: code, tests, screenshots and issues.
+8. **Keep real family data out of everything**: code, tests, screenshots and issues. This repository is public. Tests, docs, fixtures, screenshots and logs use only invented names, identifiers, file names and paths (never a real person, a real catalogue number or a local account's home folder). When you replace real data, replace every linked value (names, ids, file names, expected results) and check it by comparing with the old version: search the whole tree and the old file for each old value; there must be no hits.
 
 Bug classes found in the map work are worth checking by eye:
 
@@ -83,7 +83,7 @@ Coding agents and automation: [docs/FOR_AGENTS.md](docs/FOR_AGENTS.md) is the sa
 - **A feature that changes data must reach agents too**: the assistant and MCP get a tool for it, or a stated reason why not, with the right confirmation, labels, an answer type and tests for the assistant, a token, a reader, the review queue and privacy. An agent may never widen who sees something. It also goes into [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md), the guide agents read through `describe_app`; `tests/agent-guide.test.ts` fails when a tool is missing there. The checklist is in [docs/FOR_AGENTS.md](docs/FOR_AGENTS.md#when-you-add-a-feature-that-changes-data); `tests/parity.test.ts` enforces what it can.
 - Anything a reader can get must hide living people. Add new read tools to the reader sweep in `tests/api.test.ts`.
 - A change to what is stored (data, archive, API or file formats, settings, what the UI expects of a stored value) follows [docs/MIGRATIONS.md](docs/MIGRATIONS.md): older versions' data keeps reading (fixtures), an explicit idempotent migration with a backup, a fixture and test, a line under Compatibility in `CHANGELOG.md`, and `tests/migration-published-versions.test.ts` passing.
-- A schema change: edit `lib/db/schema.ts`, run `pnpm exec drizzle-kit generate`, commit the migration. Migrations only add: never drop or rename a column or table people's data is in, since an update must open every older archive. `tests/migrations-order.test.ts` and the update check in CI guard this.
+- A schema change: edit `lib/db/schema-*.ts` (which `schema.ts` gives out), run `pnpm exec drizzle-kit generate`, commit the migration. Migrations only add: never drop or rename a column or table people's data is in, since an update must open every older archive. `tests/migrations-order.test.ts` and the update check in CI guard this.
 - A new word in the interface: wrap it in `t()` with its English text as the key and add its lines to `locales/<code>.json`; `pnpm i18n:check` and CI fail on a missing, unused or mismatched one. A new language is one line in `lib/languages.ts` plus its file (`pnpm i18n:add`); see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - Use the project's terms in Spanish and Catalan (árbol / arbre for the tree, ficha / fitxa for a card, hecho / fet for an event on the map) and speak to the reader as tú / tu.
 - A changed logo: edit the sources in `docs/brand`, then run `node scripts/make-icons.mjs`.

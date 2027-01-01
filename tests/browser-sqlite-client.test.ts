@@ -48,6 +48,10 @@ describe('WASM SQLite synchronous client', () => {
       await demoApi(owner, 'PATCH', `persons/${person.id}`, { givenName: 'Revised', seen: { givenName: 'Unique' } })
       const graph = await demoApi(owner, 'GET', 'graph', undefined) as { persons: { id: string; givenName: string }[] }
       expect(graph.persons.find((p) => p.id === person.id)?.givenName).toBe('Revised')
+      // The same hidden characters are taken out at every door of the demo, as by the server: a story is one of them.
+      const story = await demoApi(owner, 'POST', 'stories', { title: 'Told\u202e here', body: 'x\u200b', about: [person.id] }) as { id: string }
+      const stories = await demoApi(owner, 'GET', `persons/${person.id}/stories`, undefined) as { id: string; title: string; body: string }[]
+      expect(stories.find((s) => s.id === story.id)).toMatchObject({ title: 'Told here', body: 'x' })
       const page = await demoApi(owner, 'POST', 'pages', { personId: person.id, title: 'A page' }) as { id: string; updatedAt: number }
       const saved = await demoApi(owner, 'PATCH', `pages/${page.id}`, { title: 'Edited', baseUpdatedAt: page.updatedAt }) as { updatedAt: number }
       expect(saved.updatedAt).toBeGreaterThan(page.updatedAt)

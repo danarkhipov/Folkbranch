@@ -6,7 +6,7 @@ import { getGraph } from '../ops/people'
 import * as pages from '../ops/pages'
 import * as ties from '../ops/ties'
 import * as views from '../ops/views'
-import { updatePersonWrite, deletePersonWrite } from '../ops/person-page-writes'
+import { queuedFields, updatePersonWrite, deletePersonWrite } from '../ops/person-page-writes'
 import { cleanText } from '../ops/clean-text'
 
 const input = z.object({ entity: z.string(), op: z.string(), payload: z.record(z.string(), z.unknown()) })
@@ -16,6 +16,7 @@ export async function localSync(actor: Actor, raw: unknown) {
   const { entity, op, payload: p } = input.parse(raw)
   const kind = `${entity}.${op}`
   const seen = p.seen && typeof p.seen === 'object' ? p.seen as Record<string, unknown> : undefined
+  if (kind === 'page.meta' || kind === 'relation.update' || kind === 'media.update' || kind === 'contact.update') return withHistoryScope(() => queuedFields(actor, kind, p))
   if (kind === 'view.pin') return { result: views.setPin(actor, idOf(p.viewId), { personId: p.personId, x: p.x ?? null }), historyId: null }
   if (kind === 'view.unpinAll') return { result: views.clearPins(actor, idOf(p.viewId)), historyId: null }
   if (kind === 'person.update') {

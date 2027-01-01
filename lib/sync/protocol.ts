@@ -12,9 +12,18 @@
  * History: 1 = the sync engine as first released (no version headers; a page sends none). 2 = version headers, deletes carry
  * what the page saw of the record (`seen`), page and person deletes through the outbox.
  */
-export const SYNC_PROTOCOL = 2
+// 3 = queued contact and photo fields, page metadata and checked relationship edits.
+export const SYNC_PROTOCOL = 3
 export const MIN_CLIENT_PROTOCOL = 1
 export const OUTBOX_SCHEMA = 2
+/**
+ * How a tab keeps what it holds beside the outbox: page copies, their marks, drafts. Told to the other tabs of this browser, never
+ * stored: one that hears a higher number than its own writes nothing more until it is reloaded. Until 1.12 that number was the
+ * outbox's (2), and 1.12 stops at a higher one, so raising this stops its tabs without touching the outbox. The stored number
+ * must not go up for that: after a return to 1.12 everything that waits would be left alone there, never sent.
+ * 3 = a page copy is confirmed and emptied in one step (page-store.ts), and `:owed` beside `:dirty`.
+ */
+export const TAB_FORMAT = 3
 
 /** Set by next.config.ts for both the browser and the server; the version alone when built some other way (the tests). */
 export const BUILD = process.env.NEXT_PUBLIC_FOLKBRANCH_BUILD || 'dev'

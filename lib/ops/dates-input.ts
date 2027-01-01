@@ -14,8 +14,7 @@ function one(key: string, text: string, style: DateStyle) {
   if (r.ok) return r.iso
   if (r.reason === 'ambiguous') throw new OpError(400, `ambiguous date "${text}" in ${key}: it could be ${r.candidates!.join(' or ')}. Ask the person which one, then send it as YYYY-MM-DD`)
   // A day that is not on the calendar (30 February) is refused here as it is on a card, whatever the field.
-  const bad = impossibleDate(text)
-  if (bad) throw new OpError(400, bad)
+  if (impossibleDate(text)) throw new OpError(400, '{date} is not a day on the calendar', { date: text.trim() })
   // A free text ("1883 or 1886", "spring 1900") stays as written.
   return text
 }

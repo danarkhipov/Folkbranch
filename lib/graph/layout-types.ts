@@ -1,5 +1,5 @@
 import type { ParentLink, Union } from '../types'
-import type { ResolvedChartStyle } from './edge-paths'
+import type { ResolvedChartStyle, YearAxis } from './edge-paths'
 import type { OrderEdge } from './order'
 import type { Box } from './visible'
 
@@ -18,7 +18,7 @@ export interface EdgePos { id: string; childId: string; parentIds: string[]; pat
   parentAt: [number, number]
   barAt: [number, number]
   groupAt: [number, number] }
-export interface Layout {
+export interface Layout extends YearAxis {
   compact?: boolean
   cards: Map<string, CardPos>
   unions: UnionPos[]

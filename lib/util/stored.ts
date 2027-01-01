@@ -10,7 +10,23 @@ export function readStored(key: string): string | null {
 
 /** Saves the text; false when this browser does not keep it (the value then lives only as long as the page). */
 export function writeStored(key: string, value: string): boolean {
-  try { localStorage.setItem(key, value); return true } catch { return false }
+  try { localStorage.setItem(key, value); return true } catch { refusedStorage(); return false }
+}
+
+let refused = false
+const watching = new Set<() => void>()
+/** A write did not reach the browser's store (a full disk or quota, a private window). */
+export function refusedStorage() {
+  refused = true
+  for (const l of [...watching]) l()
+}
+/** Calls `say` the first time a write is refused, at once when one already was; returns the way to stop. */
+export function onStorageRefused(say: () => void) {
+  let said = false
+  const once = () => { if (!said) { said = true; say() } }
+  watching.add(once)
+  if (refused) once()
+  return () => { watching.delete(once) }
 }
 
 export function removeStored(key: string): void {

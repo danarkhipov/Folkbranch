@@ -1,10 +1,10 @@
 // Cloud faces: the owner connects one face service and pays for it; every editor can then find and recognise faces
 // through this server, which keeps the key, forwards the photo and keeps nothing of it. Nothing here runs unless the owner set it up.
-import { monthTotal, recordUse } from '../ai/usage'
+import { beginUse, monthTotal } from '../ai/usage'
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
 import { z } from 'zod'
-import { type Actor, OpError, requireRole } from '../ops/core'
+import { type Actor, OpError, requireAccess } from '../ops/core'
 import { getSetting, tell, setSetting } from '../ops/settings'
 import { seal, unseal } from '../sealed'
 import { FACE_PRESETS, faceChoices, facePreset, type FaceBox, type FaceId, type FaceMatch, type FaceSize } from './presets'
@@ -62,12 +62,6 @@ export function faceSetup() {
   return c && { provider: c.cfg.provider, baseUrl: c.cfg.baseUrl ?? null, limitRequests: c.cfg.limitRequests, fromServer: !!fromEnv() }
 }
 
-function addUsage(calls: number, perCall: number | null, userId: string) {
-  if (!calls) return
-  const free = perCall === 0
-  recordUse('faces', userId, { requests: calls, dollars: free ? 0 : null })
-}
-
 /** What any signed-in editor may know: whether it works and where a photo goes. */
 export function facesInfo() {
   const c = config()
@@ -83,7 +77,7 @@ export function facesInfo() {
 
 /** For the owner: what is set, and what this month has cost. The keys themselves never leave. */
 export function facesStatus(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const c = config()
   const usage = monthTotal('faces')
   return {
@@ -108,7 +102,7 @@ const input = z.object({
   limitRequests: z.number().int().min(0).max(1_000_000).optional(),
 })
 
-const ask = askService
+const ask = askService(FACE_PRESETS.map((p) => p.base))
 
 const sha256 = (s: string | Buffer) => createHash('sha256').update(s).digest('hex')
 const hmac = (key: string | Buffer, s: string) => createHmac('sha256', key).update(s).digest()
@@ -212,7 +206,7 @@ async function compare(c: NonNullable<ReturnType<typeof config>>, reference: Buf
       const match = parsed ? c.preset.parseCompare(parsed, size) : null
       return match ? { ...match, ...(targetFaces.length === 1 ? { box: targetFaces[0] } : {}) } : null
     } finally {
-      await fetch(`${c.base}/v2/person/${encodeURIComponent(uuid)}`, { method: 'DELETE', headers: { token: c.key } }).catch(() => null)
+      await ask(`${c.base}/v2/person/${encodeURIComponent(uuid)}`, { method: 'DELETE', headers: { token: c.key } }).catch(() => null)
     }
   }
   // CompreFace returns a face vector with every face; two vectors are compared here, so nothing is stored.
@@ -267,7 +261,7 @@ async function checkKey(c: NonNullable<ReturnType<typeof config>>) {
 
 export async function saveFaces(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   if (fromEnv()) throw new OpError(409, tell('Cloud faces are set in the server settings'))
   const b = input.parse(raw)
   const preset = facePreset(b.provider)!
@@ -292,7 +286,7 @@ export async function saveFaces(actor: Actor, raw: unknown) {
 
 export function removeFaces(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   if (fromEnv()) throw new OpError(409, tell('Cloud faces are set in the server settings'))
   setSetting('faceConfig', '')
   return facesStatus(actor)
@@ -324,28 +318,25 @@ function slowDown(userId: string, kind: string, limit: number) {
   recent.set(key, [...list, now])
 }
 
-function checkLimit(c: NonNullable<ReturnType<typeof config>>, calls: number) {
-  const cap = c.cfg.limitRequests
-  const used = monthTotal('faces').requests
-  if (cap > 0 && used + calls > cap) throw new OpError(429, tell('This month\'s face recognition limit set by the owner is used up'))
+function beginScan(c: NonNullable<ReturnType<typeof config>>, actor: Actor, calls: number) {
+  slowDown(actor.userId, 'faces', 6)
+  return beginUse('faces', actor.userId, { amount: calls, cap: c.cfg.limitRequests, message: tell("This month's face recognition limit set by the owner is used up") })
 }
 
 /** One photo and a few already-tagged faces: the service finds every face, and says which known person each may be. */
 export async function scanFaces(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'cloud.use')
   const c = config()
   if (!c) throw new OpError(409, tell('Cloud face recognition is not set up'))
   const b = scanInput.parse(raw)
   const photo = decode(b.photo)
   const references = b.references.map((r) => ({ personId: r.personId, ...decode(r.photo) }))
   const estimated = 1 + references.length * (c.preset.style === 'luxand' ? 3 : 1)
-  checkLimit(c, estimated)
-  slowDown(actor.userId, 'faces', 6)
-  let spent = 0
+  const finish = beginScan(c, actor, estimated)
+  let spent = 1
   try {
     const faces = await detect(c, photo.bytes, photo.size, photo.mime)
-    spent++
     const matches: { personId: string; score: number; box: FaceBox | null }[] = []
     for (const reference of references) {
       spent += c.preset.style === 'luxand' ? 3 : 1
@@ -354,19 +345,19 @@ export async function scanFaces(actor: Actor, raw: unknown) {
     }
     return { provider: c.preset.id, threshold: c.preset.threshold, faces, matches }
   } finally {
-    addUsage(spent, c.preset.perCall, actor.userId)
+    finish({ requests: spent, dollars: c.preset.perCall === 0 ? 0 : null })
   }
 }
 
 /** A blank picture is enough to see that the key, the address and the service work together. */
 export async function testFaces(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const c = config()
   if (!c) throw new OpError(409, tell('Connect a service first'))
-  checkLimit(c, 1)
   const bytes = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#ffffff' } }).jpeg().toBuffer()
+  const finish = beginScan(c, actor, 1)
   await detect(c, bytes, { width: 64, height: 64 })
-  addUsage(1, c.preset.perCall, actor.userId)
+  finish({ dollars: c.preset.perCall === 0 ? 0 : null })
   return { ok: true }
 }

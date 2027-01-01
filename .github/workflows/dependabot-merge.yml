@@ -6,12 +6,13 @@ on:
 
 # Dependabot's pull_request token is read-only. Never check out PR code or
 # consume artifacts in this privileged workflow.
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   review:
+    permissions:
+      contents: write
+      pull-requests: write
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&

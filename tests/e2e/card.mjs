@@ -96,10 +96,11 @@ const scan = (rootSel) => {
     if (e.matches('input:not([type=radio]):not([type=checkbox]):not([type=file])')) { if (e.value && e.scrollWidth > e.clientWidth + 1) out.cutInput.push(label(e)) }
     else if (e.matches('textarea')) { if (e.value && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)) out.cutInput.push(label(e)) }
     else if (e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
-      // Page chips and family rows put the complete label on the enclosing control.
+      // Cut text is no defect only where its whole wording can be read in a title: its own, or that of the control or block
+      // around it (page chips, family rows, a long name in the card's header). A title that says something else is no help.
       const fullLabel = e.closest('[title]')?.title.includes(e.textContent.trim())
       if (s.overflowX !== 'visible' && e.scrollWidth > e.clientWidth + 1 && !/(auto|scroll)/.test(s.overflowX) && !fullLabel) out.cutText.push(label(e))
-      if (s.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && !e.title) out.cutText.push(label(e))
+      if (s.overflowY === 'hidden' && e.scrollHeight > e.clientHeight + 2 && !fullLabel) out.cutText.push(label(e))
       if (parseFloat(s.fontSize) < 11) out.tiny.push(`${label(e)} ${s.fontSize}`)
     }
     if (e.matches('button, a, select, [role=tab], [role=radio], summary') && s.opacity !== '0' && s.display !== 'inline') {
@@ -116,6 +117,8 @@ const scan = (rootSel) => {
   const atoms = []
   for (const e of all) {
     if (e.closest('.bn-editor')) continue
+    // The scroll arrows at the ends of the tab strip are meant to lie over it: hidden from readers, not focusable.
+    if (e.closest('[aria-hidden=true]')) continue
     if (!e.matches('button, a, select, input, textarea, [role=tab]') && !(e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))) continue
     if (getComputedStyle(e).opacity === '0') continue
     const sc = scroller(e) ?? e.closest('.overflow-auto')
@@ -188,11 +191,12 @@ for (const role of ['owner', 'reader']) {
           await v.click(); await sleep(250)
           note(`${key}/версии`, await page.evaluate(scan, '[data-slot=popover-content]'))
           if (SHOTS.has(W.name)) await page.screenshot({ path: path.join(OUT, `${role}-${W.name}-${name}-версии.png`) })
-          // The archive-wide chooser also lists the source belonging only to the unbroken-name fixture.
-          await page.locator('[data-slot=popover-content] form [role=combobox]').click()
-          await page.getByRole('option', { name: WORD, exact: true }).waitFor({ timeout: 5000 })
+          // Find a source that belongs only to the card with the unbroken name.
+          const versions = page.locator('[data-slot=popover-content]')
+          await versions.getByLabel('Поиск источников').first().fill(WORD)
+          await versions.getByRole('button', { name: new RegExp('^' + WORD) }).first().waitFor({ timeout: 5000 })
           await page.keyboard.press('Escape')
-          await page.keyboard.press('Escape'); await sleep(150)
+          await versions.waitFor({ state: 'hidden' })
         }
         // Scrolled half way: what sits on top of the text.
         if (tab === 'Биография' && name === 'heavy' && SHOTS.has(W.name)) {
@@ -232,14 +236,20 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   const handles = await page.evaluate(() => { const edge = document.querySelector('aside.panel').getBoundingClientRect().left; return [...document.querySelectorAll('.bn-side-menu button')].map((b) => b.getBoundingClientRect()).filter((r) => r.width).map((r) => Math.round(r.left - edge)) })
   ok('the handles beside a paragraph are whole', handles.length >= 2 && handles.every((x) => x >= 0), JSON.stringify(handles))
   ok('opening a page writes nothing', (await call('GET', `persons/${cases.heavy}/pages`))[0].updatedAt === before.updatedAt)
-  const mark = page.locator('.bn-formatting-toolbar [data-paragraph-mark=unverified]')
+  // The paragraph's own marks (unverified, source) are in the menu behind its drag handle.
+  const mark = page.locator('.bn-drag-handle-menu [data-block-action=unverified]')
+  const openMenu = async () => {
+    await para.scrollIntoViewIfNeeded(); const b = await para.boundingBox()
+    await page.mouse.move(b.x + 30, b.y + 8); await page.mouse.move(b.x + 40, b.y + 10)
+    await page.locator('.bn-side-menu [data-test=dragHandle]').first().click(); await mark.waitFor()
+  }
   ok('the marks stay away while reading', !(await mark.isVisible()))
-  await para.dblclick()
-  await mark.waitFor()
+  await openMenu()
+  ok('the mark says it is off', await mark.getAttribute('aria-checked') === 'false')
   await mark.click()
   await panel.locator('.mark-chip.unverified').waitFor()
-  await para.dblclick()
-  ok('the mark says it is on', await mark.getAttribute('data-selected') === 'true')
+  await openMenu()
+  ok('the mark says it is on', await mark.getAttribute('aria-checked') === 'true')
   await mark.click()
   await panel.locator('.mark-chip.unverified').waitFor({ state: 'detached' })
   // Menus of the editor float over the page, and the card must not shift them away from the cursor.
@@ -250,7 +260,7 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   await page.keyboard.press('Escape'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await sleep(1500)
 
   await open(cases.typical, 'Сведения')
-  const place = panel.getByLabel('например, Пермь').first()
+  const place = panel.locator('#f-birth-place')
   await place.click(); await page.keyboard.press('Meta+A'); await page.keyboard.type('Село'); await sleep(200)
   ok('places typed before are offered', await panel.locator('button', { hasText: 'Село Большая Придуманная' }).count() > 0)
   await panel.locator('button', { hasText: 'Село Большая Придуманная' }).first().hover()
@@ -259,17 +269,16 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   await place.click(); await page.keyboard.press('Meta+A'); await page.keyboard.type('Тула'); await page.keyboard.press('Enter'); await sleep(600)
   ok('Enter saves and adds no line break', (await fresh(cases.typical)).birthPlace === 'Тула')
   await panel.getByRole('button', { name: 'Добавить факт' }).click(); await sleep(150)
-  ok('adding a fact opens a list with nothing ticked', await page.getByRole('menuitem', { name: 'Профессия' }).count() === 1 && await page.locator('aside.panel select[aria-label="Добавить факт"]').count() === 0)
-  await page.getByRole('menuitem', { name: 'Профессия' }).click(); await sleep(400)
+  ok('adding a fact opens a list with nothing ticked', await page.locator('[cmdk-item][data-value="Occupation"]').count() === 1 && await page.locator('aside.panel select[aria-label="Добавить факт"]').count() === 0)
+  await page.locator('[cmdk-item][data-value="Occupation"]').click(); await sleep(400)
   ok('the fact is added with the cursor in it', (await fresh(cases.typical)).facts.at(-1)?.kind === 'Профессия' && await page.evaluate(() => document.activeElement?.tagName) === 'TEXTAREA')
   await page.keyboard.type('1912'); await page.keyboard.press('Enter'); await sleep(500)
   ok('its fields save', (await fresh(cases.typical)).facts.at(-1)?.date === '1912')
   await panel.getByRole('button', { name: 'Добавить источник' }).click(); await sleep(150)
-  await page.getByRole('menuitem', { name: 'Перепись' }).click(); await sleep(400)
+  await page.locator('[cmdk-item][data-value="Census"]').click(); await sleep(400)
   await panel.getByLabel('https://…').last().fill('https://example.org/x'); await page.keyboard.press('Tab'); await sleep(500)
   ok('a source with an address gets a way to open it', await panel.getByRole('link', { name: 'Открыть ссылку' }).count() === 1)
-  const text = panel.getByLabel('например, Пермь').first()
-  await text.click(); await page.keyboard.press('Meta+A'); await page.keyboard.insertText('строка\nвторая'); await page.keyboard.press('Enter'); await sleep(500)
+  await place.click(); await page.keyboard.press('Meta+A'); await page.keyboard.insertText('строка\nвторая'); await page.keyboard.press('Enter'); await sleep(500)
   ok('a pasted line break becomes a space', (await fresh(cases.typical)).birthPlace === 'строка вторая')
 
   await open(cases.longName)
@@ -278,9 +287,13 @@ const ok = (name, good, extra = '') => { works.push({ name, good }); if (!good) 
   const [nameBox, bin] = await Promise.all([panel.getByLabel('Имя').boundingBox(), panel.locator('.dlg-ctl[data-action=more]').boundingBox()])
   ok('and clear of the buttons', nameBox.x + nameBox.width <= bin.x || nameBox.y >= bin.y + bin.height)
   await open(cases.heavy, 'Семья')
-  ok('a big family shows its first few', await panel.getByRole('button', { name: /Показать всех: 30/ }).count() === 1)
-  await panel.getByRole('button', { name: /Показать всех: 30/ }).click(); await sleep(150)
-  ok('and the rest on a press', await panel.getByText('Ребёнок29').count() === 1)
+  const children = panel.locator('section').filter({ has: page.getByRole('heading', { name: 'Дети', exact: true }) })
+  const last = children.getByText('Ребёнок29')
+  await children.getByText('1–20 / 30', { exact: true }).waitFor()
+  ok('a big family starts with its first page', await last.count() === 0)
+  await children.getByRole('button', { name: 'Следующая страница' }).click()
+  await children.getByText('21–30 / 30', { exact: true }).waitFor()
+  ok('the last child is on the second page', await last.count() === 1)
   await ctx.close()
 }
 await br.close()

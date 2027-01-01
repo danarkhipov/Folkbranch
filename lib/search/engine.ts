@@ -1,6 +1,6 @@
 // Finds people by anything written about them, and says exactly where. Several ways of matching are tried on each word,
 // strongest first; the guessing ones (sound, typos, part of a word) only speak when nothing certain was found.
-import { dateMatches, datesIn, takeDates, type DateAt } from './dates'
+import { dateMatches, storedDatesIn, takeDates, type DateAt } from './dates'
 import { distance, NAME_FORMS, normal, otherLayout, SIMILAR_WORDS, sound, stem, toCyrillic } from './words'
 import type { Lang } from '../types'
 
@@ -42,7 +42,8 @@ export function buildIndex(docs: SearchDoc[]): SearchIndex {
       if (!w) byWord.set(m[0], w = { word: m[0], stem: stem(m[0]), sound: sound(m[0]), spots: [] })
       w.spots.push({ doc, field, start: m.index, end: m.index + m[0].length })
     }
-    for (const at of datesIn(f.text)) dates.push({ ...at, doc, field })
+    // Every form of a date has a year in it, and most fields of a large family have none: they are not read for one.
+    if (/\d{4}/.test(f.text)) for (const at of storedDatesIn(f.text)) dates.push({ ...at, doc, field })
   }))
   return { docs, words: [...byWord.values()], byWord, dates }
 }

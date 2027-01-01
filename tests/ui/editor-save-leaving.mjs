@@ -114,6 +114,38 @@ for (const [label, size] of [['914', WIDE], ['390', PHONE]]) {
   await page.context().close()
 }
 
+// ---- A2. The page is deleted by someone while its text is unsaved, or before this visit: the text is in Settings, Recovery ----
+{
+  const kept = (page) => page.evaluate(async () => {
+    const name = (await indexedDB.databases()).map((d) => d.name).find((x) => x?.startsWith('folkbranch-sync:'))
+    const db = await new Promise((done) => { const q = indexedDB.open(name); q.onsuccess = () => done(q.result) })
+    const all = await new Promise((done) => { const q = db.transaction('recovery').objectStore('recovery').getAll(); q.onsuccess = () => done(q.result) })
+    db.close()
+    return all.map((v) => JSON.parse(v).value).map((v) => ({ id: v.pageId, text: v.text }))
+  })
+  const s = await scenario('The first sentence.', { second: 'A page inside.' })
+  const { page } = await view(WIDE)
+  const f = faults(page)
+  await openPage(page, s)
+  f.fallback = 'abort'
+  await typeEnd(page, ' Unsaved when the page went.')
+  await until(async () => (await kind(page)) === 'retrying', 5000)
+  await sleep(300)
+  await api(`pages/${s.page.id}`, undefined, 'DELETE').catch(async () => { await api(`pages/${s.other.id}`, undefined, 'DELETE'); await api(`pages/${s.page.id}`, undefined, 'DELETE') })
+  ok('A2: while nothing gets through, the text stays a draft', (await draftOf(page, s.page.id)) !== null && !(await kept(page)).length)
+  f.fallback = 'pass'
+  ok('A2: a page deleted meanwhile: its text is in the recovery list', await until(async () => (await kept(page)).some((k) => k.id === s.page.id && k.text.includes('Unsaved when the page went.')), 40000), JSON.stringify(await kept(page)))
+  ok('A2: and no longer a draft of a page nobody can open', await until(async () => (await draftOf(page, s.page.id)) === null, 5000))
+  ok('A2: the person is told once', (await page.getByText('A page was deleted while it had text you had not saved.').count()) === 1)
+  await sleep(300)
+  await shot(page, 'editor-save-A2-gone-914')
+  // A draft left by an earlier version, with no name in it, of a page deleted long ago.
+  await page.evaluate(() => localStorage.setItem('page-draft:long-gone', JSON.stringify({ title: 'Old', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Typed in the last version.', styles: {} }] }], base: 1 })))
+  await page.reload()
+  ok('A2: a draft of an earlier version of a page long gone is there too', await until(async () => (await kept(page)).some((k) => k.text === 'Typed in the last version.'), 20000))
+  await page.context().close()
+}
+
 // ---- B. Close the card with a failing save: the queue goes on alone; reopening finds the text ---------------------------
 {
   const s = await scenario()
@@ -308,7 +340,10 @@ for (const choice of ['keep', 'theirs']) {
   const s = await scenario('Original text of the page.')
   const { page } = await view(WIDE)
   await openPage(page, s)
-  await typeEnd(page, ' First burst.')
+  // Edit the original paragraph. Document End lands on the trailing empty block, which only adds a paragraph.
+  await editor(page).getByText('Original text of the page.', { exact: true }).first().click()
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End')
+  await page.keyboard.type(' First burst.')
   await until(async () => (await serverText(s.page.id)).includes('First burst.'), 6000)
   await sleep(800)
   await page.keyboard.type(' Still the same burst.')
@@ -316,12 +351,18 @@ for (const choice of ['keep', 'theirs']) {
   await page.reload()
   await editor(page).waitFor({ timeout: 30000 })
   ok('H: after a reload the saved text is there, no draft is offered', (await shown(page)).includes('Still the same burst.') && (await page.locator('[data-draft-offer]').count()) === 0)
-  await page.locator('aside.panel').getByRole('button', { name: 'More', exact: true }).first().click()
+  await page.locator('aside.panel').getByRole('button', { name: 'Person actions', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Change history' }).first().click({ timeout: 8000 })
   const row = page.locator('aside.panel [class~="group/row"]').first()
-  await row.hover({ timeout: 10000 })
-  await row.getByRole('button', { name: 'More', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Roll back this change', exact: true }).click()
+  const undo = row.getByRole('button', { name: 'Roll back this change', exact: true })
+  await undo.click({ timeout: 10000 })
+  const question = page.getByRole('alertdialog', { name: 'Undo this change?' })
+  await question.waitFor()
+  ok('H: confirmation shows both the saved text and what undo will restore', (await question.locator('del').innerText()).includes('Still the same burst.') && (await question.locator('ins').innerText()) === 'Original text of the page.')
+  await question.getByRole('button', { name: 'Keep it' }).click()
+  ok('H: cancelling leaves the saved text in place', (await serverText(s.page.id)).includes('Still the same burst.'))
+  await undo.click()
+  await question.getByRole('button', { name: 'Roll back', exact: true }).click()
   ok('H: the History panel brings back the text from before the burst, exactly', await until(async () => (await serverText(s.page.id)) === 'Original text of the page.', 8000), await serverText(s.page.id))
   await page.getByRole('tab', { name: 'Biography' }).click()
   await editor(page).waitFor({ timeout: 10000 })

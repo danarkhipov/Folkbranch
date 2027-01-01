@@ -21,7 +21,6 @@ const READ: Record<string, [string, string]> = {
   list_pages: ['Смотрит список страниц', 'Listing pages'],
   get_page: ['Читает страницу', 'Reading a page'],
   list_photos: ['Смотрит фото', 'Looking at photos'],
-  view_photo: ['Рассматривает фото или документ', 'Looking at a photo or document'],
   list_places: ['Смотрит места', 'Looking at places'],
   list_markers: ['Смотрит значки генограммы', 'Looking at genogram markers'],
   list_tie_kinds: ['Смотрит виды отношений', 'Looking at kinds of relationship'],
@@ -60,14 +59,11 @@ const WRITE: Record<string, [string, string]> = {
   add_fact: ['Добавить факт', 'Add a fact'],
   add_marker: ['Поставить значок генограммы', 'Add a genogram marker'],
   update_marker: ['Изменить значок генограммы', 'Change a genogram marker'],
-  remove_marker: ['Снять значок генограммы', 'Remove a genogram marker'],
   update_fact: ['Изменить событие в карточке', 'Change an event on a card'],
-  remove_fact: ['Убрать событие из карточки', 'Remove an event from a card'],
   add_archive: ['Добавить архив в список', 'Add an archive to the list'],
   update_archive: ['Изменить архив в списке', 'Change an archive in the list'],
   create_view: ['Сохранить вид схемы', 'Save a chart view'],
   update_view: ['Изменить вид схемы', 'Change a chart view'],
-  delete_view: ['Удалить вид схемы', 'Delete a chart view'],
   set_card_position: ['Сдвинуть карточку на схеме', 'Move a card on the chart'],
   reset_card_positions: ['Вернуть карточки на их места', 'Put the cards back in place'],
   reorder_markers: ['Поменять порядок значков', 'Reorder markers'],
@@ -77,10 +73,8 @@ const WRITE: Record<string, [string, string]> = {
   set_tie_kind_hidden: ['Убрать или вернуть вид отношений в списке', 'Hide or offer a kind of relationship'],
   add_tie: ['Провести линию отношений', 'Add a relationship line'],
   update_tie: ['Изменить линию отношений', 'Change a relationship line'],
-  remove_tie: ['Убрать линию отношений', 'Remove a relationship line'],
   add_relation: ['Добавить связь', 'Add a link'],
   update_relation: ['Изменить связь', 'Change a link'],
-  move_relation: ['Перенести конец связи', 'Move the end of a link'],
   set_parents: ['Сменить родителей ребёнка', 'Set a child\'s parents'],
   create_page: ['Создать страницу', 'Create a page'],
   update_page: ['Изменить страницу', 'Change a page'],
@@ -97,10 +91,15 @@ const WRITE: Record<string, [string, string]> = {
   restore_version: ['Вернуть версию факта', 'Bring back a version of a fact'],
   update_source: ['Изменить источник', 'Edit a source'],
   add_source: ['Добавить источник', 'Add a source'],
-  revoke_story_request: ['Закрыть ссылку для рассказа', 'Close a story link'],
 }
 /** Always asked. */
 const CAREFUL: Record<string, [string, string]> = {
+  move_relation: ['Перенести конец связи', 'Move the end of a link'],
+  revoke_story_request: ['Закрыть ссылку для рассказа', 'Close a story link'],
+  remove_marker: ['Снять значок генограммы', 'Remove a genogram marker'],
+  remove_fact: ['Убрать событие из карточки', 'Remove an event from a card'],
+  delete_view: ['Удалить вид схемы', 'Delete a chart view'],
+  remove_tie: ['Убрать линию отношений', 'Remove a relationship line'],
   chronicle_delete: ['Удалить событие хроники', 'Delete a chronicle entry'],
   delete_person: ['Удалить человека', 'Delete a person'],
   update_people: ['Изменить сразу нескольких', 'Change several people'],
@@ -125,6 +124,7 @@ const CAREFUL: Record<string, [string, string]> = {
   delete_place: ['Удалить место', 'Delete a place'],
   delete_archive: ['Удалить архив из списка', 'Delete an archive from the list'],
   merge_places: ['Объединить места', 'Merge places'],
+  view_photo: ['Отправить фото AI-сервису', 'Send a photo to the AI service'],
   create_story_request: ['Создать ссылку для рассказа', 'Create a story link'],
   update_settings: ['Изменить настройки', 'Change settings'],
   set_user_role: ['Изменить роль', 'Change a role'],
@@ -185,6 +185,7 @@ const DOING: Record<string, [string, string]> = {
   revoke_story_request: ["Закрывает ссылку для рассказа", "Closing a story link"],
   undo_person: ["Отменяет правку у одного человека", "Undoing a change for one person"],
   rollback_to: ["Откатывает архив", "Rolling the archive back"],
+  view_photo: ['Рассматривает фото или документ', 'Looking at a photo or document'],
   merge_places: ["Объединяет места", "Merging places"],
   create_story_request: ["Создаёт ссылку для рассказа", "Creating a story link"],
   delete_person: ["Удаляет человека", "Deleting a person"],
@@ -228,6 +229,6 @@ export function stepDetail(sub: { ids: string[]; total: number; done?: number; w
 export const TOOL_NAMES = { read: Object.keys(READ), write: Object.keys(WRITE), careful: Object.keys(CAREFUL) }
 export const isOrdinaryEdit = (name: string) => name in WRITE
 /** Whether finishing this tool may have changed what is on screen. */
-export const changesData = (name: string) => name in WRITE || name in CAREFUL
+export const changesData = (name: string) => (name in WRITE || name in CAREFUL) && name !== 'view_photo'
 /** Spanish and Catalan look the Russian label up in their own table, else read the English. */
 export const toolLabel = (name: string, lang: Lang) => { const pair = READ[name] ?? WRITE[name] ?? CAREFUL[name]; return pair ? translatePair(lang, ...pair) : name }

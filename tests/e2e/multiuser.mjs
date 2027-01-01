@@ -34,10 +34,14 @@ ok('conflict: told plainly', notice.includes('только что изменил
 ok('conflict: shows the value that stands', (await B.locator('#f-death-place').inputValue()) === 'Москва', await B.locator('#f-death-place').inputValue())
 const server = await A.evaluate(async () => { const g = await (await fetch('/api/v1/graph')).json(); return g.persons.find((p) => p.givenName === 'Иван') })
 ok('conflict: first edit kept on the server', server.deathPlace === 'Москва')
-const addFact = async (p, kind) => { await p.locator('aside.panel').getByRole('button', { name: 'Добавить факт' }).click(); await p.getByRole('menuitem', { name: kind, exact: true }).click() }
-await Promise.all([addFact(A, 'Служба'), addFact(B, 'Награда')]); await sleep(1800)
-const facts = (await A.evaluate(async () => (await (await fetch('/api/v1/graph')).json()).persons.find((p) => p.givenName === 'Иван').facts)).map((f) => f.kind)
-ok('lists: two facts added at once both survive', facts.includes('Служба') && facts.includes('Награда'), facts.join(','))
+const factKinds = async () => (await A.evaluate(async () => (await (await fetch('/api/v1/graph')).json()).persons.find((p) => p.givenName === 'Иван').facts)).map((f) => f.kind)
+const factsBefore = await factKinds()
+const addFact = async (p, kind) => { await p.locator('aside.panel').getByRole('button', { name: 'Добавить факт' }).click(); await p.locator(`[cmdk-item][data-value="${kind}"]`).click() }
+await Promise.all([addFact(A, 'Military service'), addFact(B, 'Award')]); await sleep(1800)
+// Facts are stored under the archive language's name for the kind; the two are told apart by what was added, not by a word.
+const facts = await factKinds()
+const added = facts.filter((k) => { const i = factsBefore.indexOf(k); if (i < 0) return true; factsBefore.splice(i, 1); return false })
+ok('lists: two facts added at once both survive', added.length === 2 && added[0] !== added[1], facts.join(','))
 const id = server.id
 const burst = await A.evaluate(async ({ id }) => { const r = await Promise.all([...Array(30)].map((_, i) => fetch(`/api/v1/persons/${id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tags: [`метка${i}`], seen: { tags: [] } }) }).then((x) => x.status))); const g = await (await fetch('/api/v1/graph')).json(); return { codes: [...new Set(r)], tags: g.persons.find((p) => p.id === id).tags } }, { id })
 ok('30 writes at once: all merged, none failed', burst.tags.length === server.tags.length + 30 && [...server.tags, ...Array.from({ length: 30 }, (_, i) => `метка${i}`)].every((t) => burst.tags.includes(t)) && burst.codes.join() === '200', JSON.stringify(burst))

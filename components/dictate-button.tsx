@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Mic, Square } from 'lucide-react'
 import { PromptInputButton } from '@/components/ai-elements/prompt-input'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { downloadPack, packSize, useModel } from '@/lib/smart/models'
 import { useSmart } from '@/lib/smart/settings'
 import { CloudError, useCloud } from '@/lib/smart/cloud'
@@ -13,7 +13,7 @@ const NO_MIC = { insecure: 'Voice recording only works on a secure address (http
 
 /** Writes what is said into the field of the form it stands in: it reads on this device, and the person sends it. */
 export function DictateButton() {
-  const { t, archiveLang, notify } = useApp()
+  const { t, archiveLang, notify } = useWords()
   const [on] = useSmart('speech')
   const model = useModel('speech')
   const cloud = useCloud()
