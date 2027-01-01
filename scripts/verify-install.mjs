@@ -43,7 +43,7 @@ const die = (m, code = 2) => { console.error(`verify-install: ${m}`); process.ex
 if (flag('--help') || flag('-h')) { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n')); process.exit(0) }
 
 const CACHE = path.resolve(process.env.FB_INSTALL_CACHE ?? path.join(os.homedir(), '.cache', 'folkbranch-install-check'))
-if (/[:\r\n]/.test(CACHE) || CACHE === path.parse(CACHE).root || CACHE === os.homedir()) die('Invalid install cache directory')
+if (process.env.FB_INSTALL_CACHE === '' || /[:\r\n]/.test(CACHE) || CACHE === path.parse(CACHE).root || CACHE === os.homedir()) die('Invalid install cache directory')
 const guestScript = path.join(repo, 'scripts', 'verify-install-guest.sh')
 const ID = randomBytes(3).toString('hex')
 const PREFIX = `fbic-${ID}`
@@ -418,14 +418,24 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); proc
 
 // -------------------------------------------------------------------------------------------------------------------- main
 if (flag('--clean-cache')) {
-  // Our own images and our own folder, nothing else.
+  // Never recursively remove a directory supplied by the caller. Recognize our
+  // run folders even in caches created before this version.
+  const entries = ['artifacts', 'downloads', 'runs', 'reports', 'last-green.json']
+  if (fs.existsSync(CACHE)) {
+    const runs = path.join(CACHE, 'runs')
+    const names = fs.readdirSync(CACHE).filter((name) => name !== '.DS_Store')
+    const known = fs.lstatSync(runs, { throwIfNoEntry: false })?.isDirectory()
+      && fs.readdirSync(runs).some((name) => /^fbic-[a-f0-9]{6}$/.test(name))
+    if (fs.lstatSync(CACHE).isSymbolicLink() || (names.length && (!known || names.some((name) => !entries.includes(name))))) {
+      die('Not an install cache: ' + CACHE)
+    }
+  }
   const images = spawnSync('docker', ['images', '--format', '{{.Repository}}:{{.Tag}}'], { encoding: 'utf8' }).stdout.split('\n').filter((i) => /^fbic-(img|app|build):/.test(i))
   if (images.length) spawnSync('docker', ['rmi', ...images], { stdio: 'inherit' })
-  fs.rmSync(CACHE, { recursive: true, force: true })
-  console.log(`removed ${images.length} images and ${CACHE}`)
+  for (const name of entries) fs.rmSync(path.join(CACHE, name), { recursive: true, force: true })
+  console.log(`removed ${images.length} images and cache entries in ${CACHE}`)
   process.exit(0)
 }
-fs.mkdirSync(logs, { recursive: true })
 const free = freeGb()
 const plan = chosen.map((s) => `${s.id} (${s.modes.join(', ')})`).join('; ')
 const touched = changedSinceGreen()
@@ -440,10 +450,10 @@ if (flag('--dry-run')) {
   console.log('\nPlan (nothing was started):')
   console.log(`  ${!touched.relevant.length ? 'would be skipped: only texts and the site changed' : 'would run'}; ${free < floorGb ? `would REFUSE for disk (${free.toFixed(1)} < ${floorGb} GB)` : 'disk is enough'}`)
   for (const [name, f] of [['linux arm64, new', path.join(artifactDir(sha, 'linux-arm64'), 'folkbranch-linux-arm64.tar.xz')], ['linux arm64, old', path.join(artifactDir(oldSha, 'linux-arm64'), 'folkbranch-linux-arm64.tar.xz')], ['linux x64, new', path.join(artifactDir(sha, 'linux-x64'), 'folkbranch-linux-x64.tar.xz')], ['macOS, new', path.join(artifactDir(sha, 'darwin-arm64'), 'folkbranch-darwin-arm64.tar.xz')], ['macOS, old', path.join(artifactDir(oldSha, 'darwin-arm64'), 'folkbranch-darwin-arm64.tar.xz')]]) console.log(`  ${name.padEnd(18)} ${status(have(f))}`)
-  fs.rmSync(RUN, { recursive: true, force: true })
   process.exit(0)
 }
 
+fs.mkdirSync(logs, { recursive: true })
 if (!flag('--force') && !flag('--prepare') && !touched.relevant.length) { console.log('Only texts and the site changed: nothing here can be affected. Skipped (--force runs it anyway).'); process.exit(0) }
 if (free < floorGb) die(`only ${free.toFixed(1)} GB free, and this needs ${floorGb} GB: free some disk or lower --floor-gb. Nothing was started.`, 4)
 if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0 && chosen.some((s) => s.group !== 'mac')) die('Docker is not running. Start it and run this again.', 4)
