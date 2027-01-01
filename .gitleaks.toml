@@ -1,11 +1,15 @@
-# The default rules, minus the invented keys that tests and docs use as examples ("fp-secret", "test-key-1234").
-# A real secret anywhere else still fails the `secrets` job.
+# The default rules. A real secret anywhere fails the `secrets` job.
 title = "Folkbranch"
 
 [extend]
 useDefault = true
 
-[allowlist]
+# Tests and documents use invented credentials ("fp-secret", "test-key-1234"). Only the rule that guesses
+# from randomness is relaxed there: a token of a known provider or a private key still fails.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
 description = "Invented credentials in tests, fixtures and documentation"
 paths = [
   '''^tests/''',
@@ -13,3 +17,8 @@ paths = [
   '''^public/''',
   '''^CHANGELOG\.md$''',
 ]
+
+[[rules.allowlists]]
+description = "The public Cloudflare Web Analytics beacon token of the website, served to every visitor"
+regexTarget = "line"
+regexes = ['''dataset\.cfBeacon''']

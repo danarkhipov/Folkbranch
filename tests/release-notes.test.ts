@@ -81,3 +81,10 @@ describe('release notes', () => {
     expect(text).toContain('Upgrading')
   })
 })
+
+describe('the notes of 1.13.0', () => {
+  it('tell those who exported GEDCOM with 1.10.0–1.12.0 to export again', () => {
+    const upgrading = readFileSync('CHANGELOG.md', 'utf8').split('## 1.13.0 ')[1].split('### Upgrading')[1].split('###')[0]
+    expect(upgrading).toMatch(/GEDCOM file with 1\.10\.0, 1\.11\.0 or 1\.12\.0, export it again/)
+  })
+})

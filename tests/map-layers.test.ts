@@ -1,10 +1,10 @@
 // The map's layers: what is switched off stays off in the saved choice, can never leave the map empty by itself, and
 // really takes the kind of event out of where people stand.
 import { describe, expect, it } from 'vitest'
-import { drawGhost, type TrailState } from '../components/map-trails'
-import { DEFAULT_LAYERS, isChanged, KINDS, parseLayers } from '../lib/map-layers'
-import { mercator } from '../lib/map-motion'
-import { withoutKinds, type MapTimeline, type Track } from '../lib/map-timeline'
+import { drawGhost, type TrailState } from '../components/map/map-trails'
+import { DEFAULT_LAYERS, isChanged, KINDS, parseLayers } from '../lib/map/map-layers'
+import { mercator } from '../lib/map/map-motion'
+import { withoutKinds, type MapTimeline, type Track } from '../lib/map/map-timeline'
 
 const stop = (kind: Track['stops'][number]['kind'], year: number, lon: number) => ({ lat: 0, lon, place: String(lon), year, date: String(year), what: kind, kind, time: year })
 const track = (id: string, stops: Track['stops']): Track => ({ personId: id, name: id, born: 1900, died: null, living: false, stops })

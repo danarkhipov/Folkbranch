@@ -40,6 +40,8 @@ export interface QueueOptions {
   base: number
   /** A fingerprint of the saved text it stands on (see `hashText`). */
   baseHash?: string
+  /** Whose page it is: kept with the draft. */
+  personId?: string
   read: () => PageText
   /** Sends the text on top of `base`, or over whatever is there when null. Resolves to the new version. */
   send: (text: PageText, base: number | null, ctx: SendContext) => Promise<number>
@@ -61,13 +63,16 @@ const troubleListeners = new Set<(id: string, state: SaveState) => void>()
 /** Tells when a page whose editor is closed could not be saved for a reason that needs the person (so a closed card never fails in silence). */
 export function onDetachedTrouble(fn: (id: string, state: SaveState) => void) { troubleListeners.add(fn); return () => { troubleListeners.delete(fn) } }
 
+/** The server has no such page: whether its draft is in the recovery list now. Fetched when it is needed: this file loads with the app. */
+const aside = async ({ user, id }: QueueOptions) => !!user && import('./sync/gone-drafts').then((m) => m.keepGoneDraft(user, id)).catch(() => false)
+
 export function createSaveQueue(o: QueueOptions) {
   const delay = o.delay ?? 700, timeout = o.timeout ?? 30000, backoff = o.backoff ?? BACKOFF_MS, steady = o.steady ?? STEADY_MS, random = o.random ?? Math.random
-  const store = o.store
+  const store = o.store, line = Math.random().toString(36).slice(2)
   let read = o.read, onState = o.onState
   let base = o.base, baseHash = o.baseHash
   let rev = 0, savedRev = 0
-  let sending = false, closed = false, attempt = 0, overwriting = false
+  let sending = false, closed = false, attempt = 0, overwriting = false, /** What was typed is in the recovery list. */ gone = false
   /** A version the page is known to have reached without a change to its text (it was moved, or got an icon). */
   let floor = 0
   let state: SaveState = { kind: 'idle' }
@@ -83,7 +88,7 @@ export function createSaveQueue(o: QueueOptions) {
   const keep = () => {
     clearTimeout(mirrorTimer)
     mirrorTimer = undefined
-    if (dirty()) saveDraft(o.id, { ...read(), base, baseHash, user: o.user }, store)
+    if (dirty()) saveDraft(o.id, { ...read(), base, baseHash, user: o.user, line, personId: o.personId }, store)
   }
   const later = (ms: number) => {
     clearTimeout(timer)
@@ -108,24 +113,24 @@ export function createSaveQueue(o: QueueOptions) {
       base = Math.max(version, floor)
       baseHash = hashText(JSON.stringify(text.content))
       attempt = 0
-      overwriting = false
+      overwriting = gone = false
       if (rev === mine) {
         savedRev = rev
-        clearDraft(o.id, store)
+        clearDraft(o.id, o.user, store)
         set({ kind: 'saved' })
       }
     } catch (e) {
-      const why = classify(e)
-      if (why === 'conflict') set({ kind: 'conflict' })
-      else if (why === 'auth') set({ kind: 'auth' })
-      else if (why === 'rejected') set({ kind: 'rejected', status: (e as SaveFailure).status! })
+      const why = classify(e), status = (e as SaveFailure).status
+      keep()
+      if (status === 404 && await aside(o)) { gone = true; if (rev === mine) savedRev = rev }
+      if (why === 'conflict' || why === 'auth') set({ kind: why })
+      else if (why === 'rejected') set(gone && closed ? { kind: 'idle' } : { kind: 'rejected', status: status! })
       else {
         attempt++
         const wait = retryDelay(attempt, { retryAfter: (e as SaveFailure).retryAfter, random, backoff, steady })
         set({ kind: attempt <= backoff.length ? 'retrying' : 'stalled', attempt, retryAt: Date.now() + wait })
         later(wait)
       }
-      keep()
       return
     } finally {
       clearTimeout(cut)
@@ -173,7 +178,7 @@ export function createSaveQueue(o: QueueOptions) {
       clearTimeout(timer); clearTimeout(mirrorTimer); mirrorTimer = undefined
       current?.abort()
       attempt = 0
-      clearDraft(o.id, store)
+      clearDraft(o.id, o.user, store)
       set({ kind: 'idle' })
       retire()
       settle()
@@ -218,9 +223,9 @@ export function createSaveQueue(o: QueueOptions) {
       }
       onState = trouble
       // The card was closed with the problem on screen: it is said once more, because the screen is gone.
-      if (dirty()) trouble(state)
+      if (dirty() && !gone) trouble(state)
       keep()
-      if (!blocked() && state.kind !== 'retrying' && state.kind !== 'stalled') queue.flush()
+      if (gone || (!blocked() && state.kind !== 'retrying' && state.kind !== 'stalled')) void run(gone)
       if (dirty()) live.set(o.id, queue)
       else retire()
     },
@@ -233,7 +238,7 @@ export function createSaveQueue(o: QueueOptions) {
     },
     /** Resolves when the text is saved or the queue cannot go on without somebody (not while it waits to try again). */
     settled(): Promise<void> {
-      if (!dirty() && !sending) return Promise.resolve()
+      if (!sending && (!dirty() || blocked())) return Promise.resolve()
       return new Promise((r) => waiters.push(r))
     },
     /** Stops everything; for the tests. */
@@ -248,11 +253,11 @@ export const detachedQueue = (id: string) => live.get(id)
 export const takeQueue = (id: string) => live.get(id)
 
 /**
- * Sends what every page still holds before something else reads the archive (an undo, a restore, a sign-out). Resolves when
- * each queue has saved or cannot go on; gives up waiting after `ms` and leaves the drafts as they are.
+ * Sends what every page still holds, the ones just closed too, before something else reads the archive (an undo, a restore, a
+ * sign-out). Resolves when each queue has saved or cannot go on; gives up waiting after `ms` and leaves the drafts as they are.
  */
 export async function flushSaves(ms = 4000) {
-  const queues = [...openQueues]
+  const queues = [...new Set([...openQueues, ...live.values()])]
   await Promise.race([
     Promise.all(queues.map((q) => { q.flush(); return q.settled() })),
     new Promise((r) => setTimeout(r, ms)),

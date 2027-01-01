@@ -61,7 +61,7 @@ describe('the image encoder and real file format', () => {
 })
 
 it('paints relationship rails, dash patterns and arrowheads into the PNG and its legend', async () => {
-  class Path { constructor(readonly d: string) {} }
+  class Path { d: string; constructor(d: string) { this.d = d } }
   const stroke = vi.fn(), fill = vi.fn(), setLineDash = vi.fn(), fillText = vi.fn()
   const noop = () => {}
   const ctx = { stroke, fill, setLineDash, fillText, beginPath: noop, moveTo: noop, lineTo: noop, fillRect: noop, scale: noop, setTransform: noop, translate: noop, save: noop, restore: noop, measureText: (text: string) => ({ width: text.length * 7 }) }
@@ -134,7 +134,7 @@ describe('the markers on a printed card are the one pill the screen shows', () =
       ['a', { shown: [mark('#aa0000'), mark('#00aa00'), mark('#0000aa')], more: 2 }],
       ['b', { shown: [mark('#aa0000')], more: 0 }],
     ])
-    vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} })
+    vi.stubGlobal('Path2D', class { d: string; constructor(d: string) { this.d = d } })
     vi.stubGlobal('FontFace', class { load() { return Promise.resolve(this) } })
     vi.stubGlobal('document', { createElement: () => canvas, fonts: { add: noop } })
     try {
@@ -209,7 +209,7 @@ describe('a marker with an uploaded picture and a relationship line are in the p
     const png = new Blob(['picture'], { type: 'image/png' })
     const canvas = { getContext: () => ctx, toBlob: (done: (blob: Blob) => void) => done(png) }
     const { persons, layout, tie } = base()
-    vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} })
+    vi.stubGlobal('Path2D', class { d: string; constructor(d: string) { this.d = d } })
     vi.stubGlobal('FontFace', class { load() { return Promise.resolve(this) } })
     vi.stubGlobal('document', { createElement: () => canvas, fonts: { add: noop } })
     try {

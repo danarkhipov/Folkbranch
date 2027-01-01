@@ -15,7 +15,9 @@ export function pageWeight(blocks: unknown): number {
       if (typeof n.text === 'string') weight += n.text.trim().length
       if (holdsSomething(n)) weight += 40
       if (n.type === 'mention' || n.type === 'citation' || n.type === 'tag') weight += 1
-      walk(n.content)
+      // A program may give a paragraph's text as plain words.
+      if (typeof n.content === 'string') weight += n.content.trim().length
+      else walk(n.content)
       walk(n.children)
     }
   }

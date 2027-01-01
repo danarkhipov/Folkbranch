@@ -2,21 +2,27 @@ import { and, desc, eq, gt, inArray, like } from 'drizzle-orm'
 import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { markdownToBlocks } from '../markdown'
+import { presumedLiving } from '../life'
+import { samePerson } from '../same-person'
 import { type PlannedOp } from '../textformat'
+import type { Action } from '../access/policy'
 import * as claims from '../claims'
-import { lifeYears, personName, yearOf, type ClaimField, type Person } from '../types'
-import { Actor, newId, OpError } from './core'
+import { FACTS_PER_CARD, lifeYears, personName, SOURCES_PER_CARD, yearOf, type ClaimField, type ParentKind, type Person } from '../types'
+import { type Actor, isAgent, newId, OpError } from './core'
+import { problemsOfNew, refusal, tooYoung, type NewLink } from '../relation-rules'
 import { markerInput } from './genogram'
 import * as people from './people'
-import { getPage } from './pages'
+import { assertSafeContent, getPage } from './pages'
 import { tell } from './app-config'
+export { tell }
 import { assertAgentKeepsVisibility } from './privacy'
+import type { Taken } from './takes-away'
 
 export const certainty = z.enum(['documented', 'family', 'assumed'])
 
 export const personInput = z.object({
   givenName: z.string().max(120), surname: z.string().max(120), maidenName: z.string().max(120), patronymic: z.string().max(120), otherNames: z.string().max(300).describe('Nicknames and other spellings'), sex: z.enum(['M', 'F', 'U']),
-  birthDate: z.string().max(120).describe('Free text: "1890", "~1876", "12.03.1890"'), birthPlace: z.string().max(200),
+  birthDate: z.string().max(120).describe('Free text: "1890", "~1876", "1890-03-12"'), birthPlace: z.string().max(200),
   deathDate: z.string().max(120), deathPlace: z.string().max(200),
   birthPlaceId: z.string().max(40).nullable(), deathPlaceId: z.string().max(40).nullable(), living: z.boolean(), keepPrivate: z.boolean(), noChildren: z.boolean(), neverMarried: z.boolean(), certainty,
   tags: z.array(z.string().min(1).max(40)).max(30).describe('Groups or labels, e.g. "The Walkers", "Front line"'),
@@ -26,7 +32,7 @@ export const personInput = z.object({
     date: z.string().max(60), place: z.string().max(120), placeId: z.string().max(40).nullable().optional(), note: z.string().max(800), source: z.string().max(300).optional(),
     fields: z.record(z.string().max(40), z.string().max(200)).optional(),
     people: z.array(z.object({ personId: z.string().max(40).nullable(), name: z.string().max(120), role: z.string().max(60) })).max(20).optional(),
-  })).max(1000),
+  })).max(FACTS_PER_CARD),
   sources: z.array(z.object({
     title: z.string().max(200).describe('Archive, book or who told it'), ref: z.string().max(120).describe('Fond, inventory, file'),
     page: z.string().max(40), url: z.string().max(500), id: z.string().max(40).optional(),
@@ -35,7 +41,7 @@ export const personInput = z.object({
     date: z.string().max(60).optional(),
     transcription: z.string().max(4000).optional(),
     repositoryId: z.string().max(40).optional(),
-  })).max(100),
+  })).max(SOURCES_PER_CARD),
   claims: z.array(z.object({
     id: z.string().max(40), field: z.enum(['birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'givenName', 'patronymic', 'surname', 'maidenName']), value: z.string().max(120),
     sourceId: z.string().max(40).nullable(), status: z.enum(['accepted', 'possible', 'rejected']), reason: z.string().max(200), at: z.number(),
@@ -66,10 +72,10 @@ export const relationType = z.enum(['father', 'mother', 'son', 'daughter', 'spou
 // Links to place records are not offered either: a model names the right one by writing what it belongs to
 // ("Ivanovka, Tver Governorate"), the server links it, and the tools stay small.
 const notForAgents = { claims: true, sources: true, keepPrivate: true, noChildren: true, neverMarried: true, birthPlaceId: true, deathPlaceId: true, markers: true } as const
-const agentFacts = personInput.shape.facts.unwrap().element.omit({ placeId: true }).array().max(100).optional()
+const agentFacts = personInput.shape.facts.unwrap().element.omit({ placeId: true }).array().max(FACTS_PER_CARD).optional()
 export const agentCreate = personInput.omit(notForAgents).extend({ facts: agentFacts }).strict()
 
-export const agentPatch = personInput.omit(notForAgents).extend({ facts: agentFacts.describe('Replaces the whole list: include the facts to keep. To add one fact, use add_fact.') }).strict()
+export const agentPatch = personInput.omit(notForAgents).extend({ facts: agentFacts.describe('Replaces the whole list: one left out is deleted. To add one, use add_fact.') }).strict()
 
 export const relationInput = z.object({ type: relationType.describe('New person is to `to`'), to: z.string(), otherParentId: z.string().nullish(), unionKind: z.enum(['marriage', 'civil']).optional().describe('For a spouse'), startDate: z.string().max(60).optional().describe('Spouse: union began'), endDate: z.string().max(60).optional().describe('Spouse: union ended'), endKind: z.enum(['divorced', 'separated', 'widowed']).optional() })
 export const createPersonInput = z.object({ person: personInput, relation: relationInput.optional(), notDuplicate: z.boolean().optional() })
@@ -84,33 +90,35 @@ export const createPageInput = z.object({ personId: z.string(), title: z.string(
 export const updatePageInput = z.object({ id: z.string(), title: z.string().optional(), icon: z.string().optional(), markdown: markdown.optional(), content: blocks.optional(), baseUpdatedAt: z.number().optional() })
 export const movePageInput = z.object({ id: z.string(), parentPageId: z.string().nullable().optional(), position: z.number().optional() })
 
+/** Input that has passed its schema, as an operation's functions take it. */
+export type Loose = Record<string, any>
+
 type Table = 'persons' | 'pages' | 'media' | 'mediaTags' | 'history'
 
 export interface Ctx { name: (id: unknown) => string }
 
 export interface Def<S extends z.ZodType = z.ZodType> {
-  /** How far a person must be asked before it runs; see lib/ops/tools.ts. */
-  risk: 'write' | 'danger'
+  /** The line of lib/access/policy.ts this operation is: who may do it, and whether it waits for a person first. */
+  access: Action
   description: string
   input: S
+  /** What this call would take away as things stand, when an edit can: it then counts as that deletion (lib/ops/takes-away.ts). */
+  takes?: (actor: Actor, args: Loose) => Taken | undefined
   /** Top-level ids to check when queuing, so a model hears about a bad id right away. */
   refs?: Partial<Record<string, Table>>
   /** Turns the validated input into what apply needs; runs before queuing. */
   prepare?: (actor: Actor, args: any) => unknown | Promise<unknown>
   apply: (actor: Actor, args: any) => any
   describe: (args: any, ctx: Ctx) => { text: string; details?: string[] }
+  /**
+   * It reads, copies, compares, deletes or takes back pages as they are stored, or the history they are in: what is being typed
+   * into open pages is written first (settlePages). A new text of a page needs none: it is merged with the typing.
+   */
+  settles?: boolean
   /** The result's id can be referred to by a temporary id until the draft is accepted. */
   creates?: boolean
-  /** Only for people's own suggestions: no model and no token is offered it. */
-  internal?: boolean
-  /** As a tool: only for this role, and only the assistant (a token is never an owner). */
-  ownerOnly?: boolean
-  /** Mass change: queued even for tokens allowed to write directly. */
-  bulk?: boolean
-  /** A bulk change the owner may let a trusted token apply at once (edits, not imports). */
-  trustable?: boolean
-  /** Never queued. */
-  direct?: boolean
+  /** Why this call is not for whoever makes it, or undefined: said before anyone is asked to allow it. */
+  refuse?: (actor: Actor, args: Record<string, unknown>) => string | undefined
   /** Replaces the operation by several smaller ones. */
   expand?: (actor: Actor, args: any) => PlannedOp[]
   /** What agents see instead of `input`, when people may send more than a model should. */
@@ -127,80 +135,86 @@ export function personFor(actor: Actor, id: string) {
   return p
 }
 
-export const isAgent = (a: Actor) => !!(a.assistant || a.tokenId)
-
-export const same = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().replace(/ё/g, 'е')
+export { isAgent }
 
 export const isTemp = (id: unknown) => typeof id === 'string' && id.startsWith('tmp_')
 
 export const assertDates = people.assertDates
 
+const WRONG_SEX: Record<string, string> = {
+  father: '{name} has the wrong sex to be a father. Check who is who, or correct their sex first.',
+  mother: '{name} has the wrong sex to be a mother. Check who is who, or correct their sex first.',
+  son: '{name} has the wrong sex to be a son. Check who is who, or correct their sex first.',
+  daughter: '{name} has the wrong sex to be a daughter. Check who is who, or correct their sex first.',
+}
+
 /** People or models would get a chart that lies; better a refusal the model can explain. */
 export function assertLink(a: Actor, type: string, to: string, other: { id?: string; sex?: string; birthDate?: string; name: string }, kind = 'birth') {
   if (type === 'spouse') return
-  const toPerson = personFor(a, to)
+  personFor(a, to)
   const parentIsOther = type === 'father' || type === 'mother'
   const wantsMale = type === 'father' || type === 'son'
-  if (other.sex && other.sex !== 'U' && (other.sex === 'M') !== wantsMale) throw new OpError(400, `${other.name} has the wrong sex to be a ${type}. Check who is who, or correct their sex first.`)
-  const parent = parentIsOther ? { birth: other.birthDate, name: other.name } : { birth: toPerson.birthDate, name: personName(toPerson) }
-  const child = parentIsOther ? { birth: toPerson.birthDate, name: personName(toPerson) } : { birth: other.birthDate, name: other.name }
-  const by = yearOf(parent.birth ?? ''), cy = yearOf(child.birth ?? '')
-  if (kind === 'birth' && by && cy && cy - by < 12) throw new OpError(400, `${parent.name} (${by}) is too young to be the parent of ${child.name} (${cy}). Check who is who.`)
-  const childId = parentIsOther ? to : other.id
-  // A spouse is not also a parent or a child: a union between the two already stands.
-  const parentId = parentIsOther ? other.id : to
-  if (childId && parentId && people.getGraph(a).unions.some((u) => (u.aId === childId && u.bId === parentId) || (u.aId === parentId && u.bId === childId))) throw new OpError(400, `${other.name} and ${personName(toPerson)} are spouses: a spouse cannot also be a parent or a child. Remove the marriage first if it was a mistake.`)
-  if (kind !== 'birth' || !childId) return
+  if (other.sex && other.sex !== 'U' && (other.sex === 'M') !== wantsMale) throw new OpError(400, WRONG_SEX[type] ?? WRONG_SEX.father, { name: other.name })
+  // The new person has no card yet, or is named here as they would be linked.
+  const otherId = other.id ?? NEW
   const g = people.getGraph(a)
-  const parents = g.parentChild.filter((l) => l.childId === childId && l.kind === 'birth' && l.parentId !== (parentIsOther ? other.id : to))
-  if (parents.length >= 2) throw new OpError(400, `${child.name} already has two parents. Remove one with remove_relation first, or use kind adopted, foster or step.`)
-  const newSex = parentIsOther ? other.sex : toPerson.sex
-  const twin = parents.map((l) => g.persons.find((p) => p.id === l.parentId)).find((p) => p && !p.hidden && p.sex !== 'U' && p.sex === newSex)
-  if (twin) throw new OpError(400, `${child.name} already has a ${newSex === 'M' ? 'father' : 'mother'}: ${personName(twin)}. Remove that link first, or use kind adopted, foster or step.`)
+  const problem = problemsOfNew(
+    { ...g, persons: [...g.persons.filter((p) => p.id !== otherId), { id: otherId, sex: other.sex as Person['sex'], birthYear: yearOf(other.birthDate ?? '') }] },
+    [{ type: 'parent', parentId: parentIsOther ? otherId : to, childId: parentIsOther ? to : otherId, kind: kind as ParentKind }],
+  )[0]
+  if (problem) throw new OpError(400, refusal(problem, nameIn(g, { [otherId]: other.name })))
+}
+
+/** The id of a person not yet added, while their link is judged. */
+const NEW = 'tmp_new_person'
+const nameIn = (g: ReturnType<typeof people.getGraph>, extra: Record<string, string> = {}) => (id: string) => {
+  const p = g.persons.find((x) => x.id === id)
+  return extra[id] ?? (p && !p.hidden ? personName(p) : 'someone')
 }
 
 /** An import runs its links without the checks of a single add_relation, so the same ones run on the whole plan first. */
 export function assertPlanSound(a: Actor, ops: PlannedOp[]) {
   const g = people.getGraph(a)
-  const birth = new Map<string, { year: number | null; name: string }>(g.persons.map((p) => [p.id, { year: p.birthYear, name: personName(p) }]))
+  const persons = new Map(g.persons.map((p) => [p.id, { id: p.id, sex: p.sex, birthYear: p.birthYear, name: personName(p) }]))
   for (const o of ops) {
     const p = (o.args as any).person
     if (o.op === 'create_person' && o.tempId) {
       assertDates(p.birthDate, p.deathDate)
-      birth.set(o.tempId, { year: yearOf(p.birthDate ?? ''), name: [p.givenName, p.surname].filter(Boolean).join(' ') })
+      persons.set(o.tempId, { id: o.tempId, sex: p.sex ?? 'U', birthYear: yearOf(p.birthDate ?? ''), name: [p.givenName, p.surname].filter(Boolean).join(' ') })
     }
   }
-  const parents = new Map<string, Set<string>>()
-  for (const l of g.parentChild) if (l.kind === 'birth') parents.set(l.childId, (parents.get(l.childId) ?? new Set()).add(l.parentId))
-  for (const o of ops) {
+  const links: NewLink[] = ops.flatMap((o): NewLink[] => {
     const x = o.args as any
-    if (o.op !== 'add_relation' || x.type !== 'son') continue
-    const parent = birth.get(x.to), child = birth.get(x.other)
-    if (parent?.year && child?.year && child.year - parent.year < 12) throw new OpError(400, `${parent.name} (${parent.year}) is too young to be the parent of ${child.name} (${child.year}). In this format an indented line is a child; a spouse goes on a line A + B. Otherwise check the text, and ask if unsure.`)
-    if ((x.kind ?? 'birth') === 'birth') {
-      const set = parents.get(x.other) ?? new Set<string>()
-      set.add(x.to)
-      if (set.size > 2) throw new OpError(400, `${child?.name} would have more than two parents`)
-      parents.set(x.other, set)
-    }
-  }
+    if (o.op !== 'add_relation') return []
+    return x.type === 'son' ? [{ type: 'parent', parentId: x.to, childId: x.other, kind: x.kind ?? 'birth' }] : x.type === 'spouse' ? [{ type: 'union', aId: x.to, bId: x.other }] : []
+  })
+  const name = (id: string) => persons.get(id)?.name ?? 'someone'
+  // Two parents of one sex are left to the text: a file may well say so.
+  const [problem] = problemsOfNew({ ...g, persons: [...persons.values()] }, links).filter((p) => p.code !== 'second-parent')
+  if (!problem) return
+  if (problem.code === 'young-parent') throw new OpError(400, '{parent} ({a}) is too young to be the parent of {child} ({b}). In this format an indented line is a child; a spouse goes on a line A + B. Otherwise check the text, and ask if unsure.', { parent: name(problem.parentId), a: problem.parentBorn, child: name(problem.childId), b: problem.childBorn })
+  if (problem.code === 'third-parent') throw new OpError(400, '{child} would have more than two parents', { child: name(problem.childId) })
+  throw new OpError(400, refusal(problem, name))
 }
 
 export function assertSpouses(a: Actor, one: string, two: string) {
   const g = people.getGraph(a)
-  const parentsOf = (id: string) => g.parentChild.filter((l) => l.childId === id).map((l) => l.parentId)
-  const p1 = parentsOf(one), p2 = parentsOf(two)
-  if (p1.includes(two) || p2.includes(one)) throw new OpError(400, 'a parent and their child cannot be spouses')
-  if (p1.some((p) => p2.includes(p))) throw new OpError(400, 'siblings cannot be spouses')
+  const problem = problemsOfNew(g, [{ type: 'union', aId: one, bId: two }])[0]
+  if (problem) throw new OpError(400, refusal(problem, nameIn(g)))
 }
 
-export function checkNewPerson(a: Actor, x: { person: Record<string, any>; relation?: { type: string; to: string; otherParentId?: string | null }; notDuplicate?: boolean }) {
+export function checkNewPerson(a: Actor, x: { person: Loose; relation?: { type: string; to: string; otherParentId?: string | null }; notDuplicate?: boolean }) {
   if (!isAgent(a)) return x
   const p = x.person
   // Versions and removals refer to a source by id, so every source has one from the start.
   if (p.sources) p.sources = p.sources.map((s: { id?: string }) => ({ ...s, id: s.id ?? newId() }))
   if (!p.givenName?.trim() && !p.surname?.trim()) throw new OpError(400, 'a person needs a given name or a surname: {"person":{"givenName":"John","surname":"Walker","birthDate":"1900"},"relation":{"type":"father","to":"<id>"}}')
   assertDates(p.birthDate, p.deathDate)
+  // A new card is shown as living unless it records a death or is a century old; an agent cannot say otherwise,
+  // or a living relative's name, year and place would be on show to readers (the same rule as for a change).
+  if (p.living === false) {
+    if (presumedLiving(yearOf(p.birthDate ?? ''), { date: p.deathDate, year: p.deathYear })) throw new OpError(403, 'an agent cannot choose who is shown as living; leave `living` out, and a card with no death and a birth within 110 years is shown as living until a person says otherwise')
+  }
   const name = [p.givenName, p.surname].filter(Boolean).join(' ')
   const r = x.relation
   if (r && !isTemp(r.to)) {
@@ -208,12 +222,8 @@ export function checkNewPerson(a: Actor, x: { person: Record<string, any>; relat
     if (r.otherParentId && !isTemp(r.otherParentId)) personFor(a, r.otherParentId)
   }
   if (x.notDuplicate) return x
-  const year = yearOf(p.birthDate ?? '')
-  const twins = people.getGraph(a).persons.filter((o) => {
-    if (o.hidden || same(o.givenName) !== same(p.givenName)) return false
-    if (same(o.surname) !== same(p.surname) && same(o.maidenName) !== same(p.surname)) return false
-    return !(year && o.birthYear && Math.abs(year - o.birthYear) > 3)
-  })
+  const adding = { ...p, givenName: p.givenName ?? '', birthYear: yearOf(p.birthDate ?? '') }
+  const twins = people.getGraph(a).persons.filter((o) => !o.hidden && samePerson(o, adding))
   if (twins.length) throw new OpError(409, `Not added: this may be someone already in the archive: ${twins.map((o) => `${personFull(o)} (id ${o.id}${o.birthPlace ? `, ${o.birthPlace}` : ''})`).join('; ')}. Ask the person whether it is one of them. Only if they say it is someone new, call again with notDuplicate true.`)
   return x
 }
@@ -229,35 +239,32 @@ export function assertUnchanged(a: Actor, id: string) {
   throw new OpError(409, `${newer.actorName} has just changed this person. Read them again, then decide whether your change still applies.`)
 }
 
-/** A new birth year must leave every birth parent at least 12 years older, and every birth child at least 12 years younger. */
+/** A new birth year must leave every birth parent old enough, and every birth child young enough. */
 export function assertAgeToRelatives(a: Actor, id: string, name: string, birthDate: string | undefined) {
   const year = birthDate === undefined ? null : yearOf(birthDate)
   if (!year) return
   const g = people.getGraph(a)
-  const byId = new Map(g.persons.map((p) => [p.id, p]))
-  for (const l of g.parentChild) {
-    if (l.kind !== 'birth' || (l.childId !== id && l.parentId !== id)) continue
-    const parent = byId.get(l.parentId), child = byId.get(l.childId)
-    const py = l.parentId === id ? year : parent?.birthYear, cy = l.childId === id ? year : child?.birthYear
-    if (py && cy && cy - py < 12) throw new OpError(400, `${l.parentId === id ? name : parent && !parent.hidden ? personName(parent) : 'the parent'} (${py}) would be too young to be the parent of ${l.childId === id ? name : child && !child.hidden ? personName(child) : 'the child'} (${cy}). Check the year, or the link with remove_relation.`)
-  }
+  const [problem] = tooYoung(g, id, year)
+  if (!problem) return
+  const who = (x: string, role: string) => { const p = g.persons.find((q) => q.id === x); return x === id ? name : p && !p.hidden ? personName(p) : role }
+  throw new OpError(400, '{parent} ({a}) would be too young to be the parent of {child} ({b}). Check the year, or the link with remove_relation.', { parent: who(problem.parentId, 'the parent'), a: problem.parentBorn, child: who(problem.childId, 'the child'), b: problem.childBorn })
 }
 
-export function checkPatch(a: Actor, id: string, patch: Record<string, any>) {
+export function checkPatch(a: Actor, id: string, patch: Loose) {
   if (!isAgent(a) || isTemp(id)) return
   assertUnchanged(a, id)
   if (!Object.keys(patch).length) throw new OpError(400, 'nothing to change: the patch is empty')
   const cur = personFor(a, id)
   const given = patch.givenName ?? cur.givenName, surname = patch.surname ?? cur.surname
   if (!given?.trim() && !surname?.trim()) throw new OpError(400, 'a person needs a given name or a surname')
-  assertDates(patch.birthDate ?? cur.birthDate, patch.deathDate ?? cur.deathDate)
+  assertDates(patch.birthDate ?? cur.birthDate, patch.deathDate ?? cur.deathDate, [patch.birthDate, patch.deathDate])
   assertAgeToRelatives(a, id, personName(cur), patch.birthDate)
   assertAgentKeepsVisibility(a, cur, patch)
   if (patch.living === true && (patch.deathDate ?? cur.deathDate)) throw new OpError(400, 'someone with a death date cannot be marked living')
 }
 
 /** A value with versions changes through them, so the card and its versions never disagree. */
-export function withVersions(p: Person, patch: Record<string, any>) {
+export function withVersions(p: Person, patch: Loose) {
   let out = { ...patch }
   let cur = p
   for (const field of [...claims.CLAIM_FIELDS, ...claims.NAME_FIELDS]) {
@@ -274,23 +281,6 @@ export function withVersions(p: Person, patch: Record<string, any>) {
 
 export function assertVersion(p: Person, field: ClaimField, id: string) {
   if (!claims.versions(p, field).some((c) => c.id === id)) throw new OpError(404, `version ${id} not found for ${field}`)
-}
-
-/** A token may only embed our own photos: an outside image would report every viewer to a stranger. */
-function assertSafeBlocks(actor: Actor, content: unknown) {
-  const walk = (n: unknown) => {
-    if (Array.isArray(n)) return n.forEach(walk)
-    if (!n || typeof n !== 'object') return
-    const o = n as Record<string, any>
-    if (typeof o.href === 'string' && !/^(https?:|mailto:|\/(?!\/))/i.test(o.href)) throw new OpError(400, `link not allowed: ${o.href}`)
-    const url = o.props?.url
-    if (typeof url === 'string' && url) {
-      if (actor.tokenId && !url.startsWith('/api/v1/media/')) throw new OpError(400, 'files in a page must be uploaded with upload_photo first')
-      if (!/^(https?:|\/(?!\/))/i.test(url)) throw new OpError(400, `url not allowed: ${url}`)
-    }
-    Object.values(o).forEach(walk)
-  }
-  walk(content)
 }
 
 /** A mention names a person who is in the archive and a citation a source that is on some card: a link to nothing is refused in words. Ids a draft has yet to create (tmp_) are checked when it is applied. */
@@ -329,13 +319,8 @@ function assertLinksExist(actor: Actor, content: unknown, pageId?: string) {
 export function pageContent(actor: Actor, args: { id?: string; markdown?: string; content?: unknown[] }) {
   const { markdown: md, ...rest } = args
   const content = md !== undefined ? markdownToBlocks(md) : args.content
-  if (content !== undefined) { assertSafeBlocks(actor, content); assertLinksExist(actor, content, args.id) }
+  if (content !== undefined) { assertSafeContent(actor, content); assertLinksExist(actor, content, args.id) }
   return { ...rest, ...(content !== undefined ? { content } : {}) }
-}
-
-export const FIELD: Record<string, string> = {
-  givenName: 'Given name', surname: 'Surname', maidenName: 'Maiden name', sex: 'Sex', birthDate: 'Birth', birthPlace: 'Birthplace',
-  deathDate: 'Death', deathPlace: 'Place of death', living: 'Living_male', certainty: 'Certainty',
 }
 
 export const REL: Record<string, string> = { father: 'father', mother: 'mother', son: 'son', daughter: 'daughter', spouse: 'spouse' }

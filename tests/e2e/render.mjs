@@ -33,7 +33,11 @@ await run('zoomInOut', async () => { await page.mouse.move(C.x, C.y); for (let i
 const vis = () => page.evaluate(() => { for (const c of document.querySelectorAll('.pcard')) { const r = c.getBoundingClientRect(); if (r.x > 400 && r.x < 1000 && r.y > 200 && r.y < 700) return { x: r.x + r.width / 2, y: r.y + 20, id: c.dataset.person } } return null })
 const v = await vis()
 if (v) {
-  await run('hover10', async () => { for (let i = 0; i < 10; i++) { await page.mouse.move(v.x, v.y); await page.waitForTimeout(220); await page.mouse.move(5, 500); await page.waitForTimeout(90) } })
+  // Between hovers the pointer rests where there is neither a card nor a line, looked for on the page: a fixed point may
+  // lie within a line's press area, and then every round would light that line's family as well.
+  const away = await page.evaluate(() => { for (let x = 5; x < innerWidth - 20; x += 7) for (let y = 500; y > 100; y -= 11) { const e = document.elementFromPoint(x, y); if (e?.classList.contains('canvas') || e?.classList.contains('world')) return { x, y } } return null })
+  if (!away) throw new Error('no empty point on the chart to rest the pointer on')
+  await run('hover10', async () => { for (let i = 0; i < 10; i++) { await page.mouse.move(v.x, v.y); await page.waitForTimeout(220); await page.mouse.move(away.x, away.y); await page.waitForTimeout(90) } })
   await run('openClose5', async () => { for (let i = 0; i < 5; i++) { const at = await page.evaluate((id) => { const r = document.querySelector(`.pcard[data-person="${id}"]`).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + 20 } }, v.id); await page.mouse.click(at.x, at.y); await page.waitForSelector('.panel', { timeout: 20000 }); await page.keyboard.press('Escape'); await page.waitForTimeout(100); if (await page.locator('.panel').count()) await page.mouse.click(1000, 880); await page.waitForTimeout(200) } })
   // Someone else's edit arriving over the live channel.
   const cookie = raw
@@ -44,12 +48,12 @@ await run('zoomOutFull', async () => { await page.mouse.move(C.x, C.y); for (let
 out.farOut = await snap()
 await run('panFar', async () => { await page.mouse.move(C.x, C.y); await page.mouse.down(); for (let i = 0; i < 60; i++) { await page.mouse.move(C.x + i * 4, C.y + i); await page.waitForTimeout(16) } await page.mouse.up() })
 // The whole family on paper, in both modes: the largest thing the browser is asked to make.
-for (const [name, mode] of [['printOne', 'На одном листе'], ['printSheets', 'Склеить из листов']]) {
-  await page.getByRole('button', { name: 'Печать и картинка' }).click()
+for (const [name, mode] of [['printOne', 'one'], ['printSheets', 'sheets']]) {
+  await page.locator('button[data-warm=print]').click()
   await page.getByRole('dialog').waitFor()
-  await page.getByText(mode).click()
+  await page.locator(`[role=radio][value="${mode}"]`).click()
   const t = Date.now()
-  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 180000 }), page.getByRole('button', { name: 'Скачать PDF' }).click()])
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 180000 }), page.locator('[data-export-button=file]').click()])
   const f = await dl.path()
   out[name] = { ms: Date.now() - t, MB: +(fs.statSync(f).size / 1e6).toFixed(1) }
   await page.keyboard.press('Escape')

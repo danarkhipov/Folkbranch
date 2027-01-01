@@ -101,6 +101,22 @@ describe('the store', () => {
     expect(f.mock.calls.length).toBe(calls)
   })
 
+  it('a server that takes the question and never answers is asked again only when the first try is over', async () => {
+    const limits: number[] = []
+    const f = vi.fn((_url: string, init: RequestInit) => new Promise((_, no) => { init.signal?.addEventListener('abort', () => no(init.signal!.reason)) }))
+    vi.stubGlobal('fetch', f)
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => { limits.push(ms); const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal })
+    try {
+      reportServer({ failed: true })
+      await vi.advanceTimersByTimeAsync(PROBE_MS + 9000)
+      expect(f).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(f.mock.calls.length).toBeGreaterThan(3)
+      expect(f.mock.calls.length).toBeLessThanOrEqual(7)
+      expect(limits.every((ms) => ms === 10_000)).toBe(true)
+    } finally { limit.mockRestore() }
+  })
+
   it('a 503 from the version probe keeps it going (migrating), 200 ends it', async () => {
     const f = vi.fn().mockResolvedValueOnce({ status: 503 }).mockResolvedValueOnce({ status: 503 }).mockResolvedValue({ status: 200 })
     vi.stubGlobal('fetch', f)

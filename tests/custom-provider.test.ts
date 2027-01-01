@@ -10,7 +10,8 @@ import { answerChoices, chooseModel, currentProvider, providerFailure, providerF
 import { assistantResponse } from '../lib/agent/respond'
 import { customById, customKey, listCustom, removeCustom, saveCustom, testCustom, customModels } from '../lib/ai/custom-providers'
 import { readKeys } from '../lib/ai/keys'
-import { checkBaseUrl, placeOf, safeFetch } from '../lib/ai/safe-url'
+import { checkBaseUrl, safeFetch } from '../lib/ai/safe-url'
+import { placeOf } from '../lib/outbound'
 import { removeOwnProvider } from '../lib/ai/services'
 import { monthTotal } from '../lib/ai/usage'
 import { getDb, schema } from '../lib/db'
@@ -240,14 +241,48 @@ describe('the key never leaves in an answer, a log line or an error', () => {
     expect(JSON.stringify(logged.mock.calls)).not.toContain(KEY)
   })
 
-  it('the log of a failed answer holds the provider’s words but not the key it echoed', async () => {
+  it('only the status of a failed answer is logged, never the URL, key or echoed conversation', async () => {
     const p = add()
     await chooseModel(owner, { provider: p.id })
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const text = providerFailure({ statusCode: 401, url: base, responseBody: `Incorrect API key provided: ${KEY}` })
     expect(text).toBeTruthy()
     expect(JSON.stringify(logged.mock.calls)).not.toContain(KEY)
-    expect(JSON.stringify(logged.mock.calls)).toContain('Incorrect API key')
+    expect(JSON.stringify(logged.mock.calls)).toContain('401')
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('Incorrect API key')
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(base)
+  })
+
+  it('a missing one-off model reports the selection error and leaves the usual model alone', async () => {
+    const usual = add()
+    await chooseModel(owner, { provider: usual.id })
+    const once = add({ name: 'Alternative', model: 'm-two', key: 'alternate-test-value' })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    reply = (_req, res) => res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message: 'alternate-test-value private input' } }))
+    const res = await assistantResponse(owner, { choice: { provider: once.id, model: 'm-two' }, messages: [{ id: 'u', role: 'user', parts: [{ type: 'text', text: 'Hi' }] }] })
+    const text = await res.text()
+    expect(seen.at(-1)?.auth).toBe('Bearer alternate-test-value')
+    expect(text).toContain('Choose another')
+    expect(log.mock.calls).toEqual([['assistant: provider answered 404']])
+    expect(text).not.toMatch(/alternate-test-value|private input/)
+    expect(currentProvider()).toMatchObject({ id: usual.id, model: 'm-one' })
+  })
+
+  it('sends a compatible model its tool result and reasoning together in the next request', async () => {
+    const p = add()
+    await chooseModel(owner, { provider: p.id })
+    reply = (_req, res) => {
+      if (seen.length > 1) return chat(res, 'Finished the search.')
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      const delta = { role: 'assistant', reasoning_content: 'Looking up a record.', tool_calls: [{ index: 0, id: 'find', type: 'function', function: { name: 'search_people', arguments: JSON.stringify({ query: 'Test' }) } }] }
+      res.end(`data: ${JSON.stringify({ id: 's', object: 'chat.completion.chunk', model: 'm-one', created: 0, choices: [{ index: 0, delta, finish_reason: 'tool_calls' }] })}\n\ndata: [DONE]\n\n`)
+    }
+    const res = await assistantResponse(owner, { messages: [{ id: 'u', role: 'user', parts: [{ type: 'text', text: 'Find Test' }] }] })
+    expect(await res.text()).toContain('Finished the search.')
+    expect(seen).toHaveLength(2)
+    const messages = JSON.parse(seen[1].body).messages
+    expect(messages.at(-2)).toMatchObject({ role: 'assistant', reasoning_content: 'Looking up a record.', tool_calls: [{ id: 'find' }] })
+    expect(messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'find', content: '[]' })
   })
 
   it('a Test says what happened in plain words for each kind of trouble', async () => {
@@ -281,7 +316,7 @@ describe('the provider list and the assistant', () => {
     expect(answerChoices()).toContainEqual(expect.objectContaining({ provider: p.id, label: 'My model', model: 'm-one', custom: true, current: false }))
     const status = await chooseModel(owner, { provider: p.id })
     expect(status).toMatchObject({ connected: true, custom: true, label: 'My model', model: 'm-one', keyEnding: null })
-    expect(getSetting('assistantEnabled')).toBe('1')
+    expect(getSetting('assistantEnabled')).toBe('0')
     expect(answerChoices().find((c) => c.provider === p.id)?.current).toBe(true)
     expect(providerFor(p.id, 'm-one')).toMatchObject({ id: p.id, custom: true, key: KEY })
     // Another model of the same provider is not offered unless it is the saved one.
@@ -291,6 +326,7 @@ describe('the provider list and the assistant', () => {
   it('removing the active provider switches the assistant off', async () => {
     const p = add()
     await chooseModel(owner, { provider: p.id })
+    setSetting('assistantEnabled', '1')
     removeOwnProvider(owner, p.id)
     expect(currentProvider()).toBeNull()
     expect(getSetting('assistantEnabled')).toBe('0')

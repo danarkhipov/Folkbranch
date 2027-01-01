@@ -6,12 +6,8 @@
     // Filled in by the build from lib/offline-flags.ts. Off, nothing is said about the copy and Data Saver does not hold it.
     const FULL_OFFLINE = /*FULL_OFFLINE*/false
     // The copy for use without a connection is about 9 MB: the banner says how far it is, never a download nobody sees.
-    const WORDS = {
-      ru: { some: 'Для работы без сети: {p}%', core: 'Без сети уже можно; догружаем {p}%', done: 'Работает без сети', save: 'Сохранить для работы без сети' },
-      en: { some: 'For offline use: {p}%', core: 'Works offline now; adding {p}%', done: 'Works offline', save: 'Save for offline use' },
-      es: { some: 'Para usar sin conexión: {p}%', core: 'Ya funciona sin conexión; añadiendo {p}%', done: 'Funciona sin conexión', save: 'Guardar para usar sin conexión' },
-      ca: { some: 'Per fer servir sense connexió: {p}%', core: 'Ja funciona sense connexió; afegint {p}%', done: 'Funciona sense connexió', save: 'Desa per fer servir sense connexió' },
-    }
+    // Filled in by the build from lib/browser-demo/words.ts.
+    const WORDS = /*WORDS*/{}
     const words = WORDS[lang] || WORDS.en
     let line = null
     const say = (text, action) => {

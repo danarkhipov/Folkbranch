@@ -288,7 +288,7 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
   const wide = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); return { page: document.documentElement.scrollWidth - innerWidth, dialog: d ? d.scrollWidth - d.clientWidth : 0 } })
   ok(`nothing on the tab is wider than the screen @ ${name}`, wide.page <= 1 && wide.dialog <= 1, JSON.stringify(wide))
   if (size.width < 640) {
-    const box1 = await history.boundingBox(), row = await dialog.getByRole('radio', { name: /^Only you/ }).boundingBox()
+    const box1 = await history.boundingBox(), row = await dialog.getByRole('radio', { name: /^You and the editors/ }).boundingBox()
     ok(`the switch row and the choices are a finger's size @ ${name}`, (await history.locator('xpath=ancestor::label[1]').boundingBox()).height >= 40 && row.height >= 44, JSON.stringify({ box1, row }))
   }
   await shot(page, `settings-map-${name}`)
@@ -390,8 +390,8 @@ for (const size of [{ width: 1440, height: 900 }, PHONES['phone-375']]) {
   const owner = await open(br, { width: 1440, height: 900 })
   await mapAt(owner.page, 1948)
   let dialog = await mapTab(owner.page)
-  await dialog.getByRole('radio', { name: /^Only you/ }).click(); await sleep(800)
-  ok('"Only you" is chosen', (await dialog.getByRole('radio', { name: /^Only you/ }).getAttribute('aria-checked')) === 'true')
+  await dialog.getByRole('radio', { name: /^You and the editors/ }).click(); await sleep(800)
+  ok('"You and the editors" is chosen', (await dialog.getByRole('radio', { name: /^You and the editors/ }).getAttribute('aria-checked')) === 'true')
   await shot(owner.page, 'settings-map-only-you-1440x900')
   await closeDialog(owner.page)
   ok('only the owner sees it: the masthead carries the small eye', (await owner.page.locator('aside.chronicle .chronicle-label .chronicle-draft').count()) === 1)

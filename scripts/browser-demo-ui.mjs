@@ -1,4 +1,5 @@
 import { buildAbout } from '../lib/about-build.ts'
+import { DEMO_LANGS, DEMO_WORDS } from '../lib/browser-demo/words.ts'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
@@ -10,7 +11,7 @@ const outdir = path.resolve(process.argv[2] ?? 'public/browser-demo')
 const loader = { '.woff2': 'file', '.woff': 'file', '.png': 'file', '.svg': 'file' }
 const root = process.cwd()
 await build({
-  entryPoints: ['components/map-atlas.worker.ts', 'components/map-chronicle.worker.ts'],
+  entryPoints: ['components/map/map-atlas.worker.ts', 'components/map/map-chronicle.worker.ts'],
   minify: true, bundle: true, format: 'esm', platform: 'browser', outdir,
 })
 // The drawing of an exported chart and the order of the chart's rows: on their own, so they land beside the others and not under their source folders.
@@ -63,7 +64,7 @@ const preloads = [...firstChunks].map((name) => `<link rel="modulepreload" href=
 // The page's own file, or one it needs at once, did not come: nothing of the app can say so, so the page does. A button
 // and a reload when the connection returns, never a screen that waits for good. Before the first paint nothing is lost by it.
 const LOST = `<script>function folkbranchLost(){
-  var words={ru:'Не удалось загрузить демо. Повторить',en:'Demo failed to load. Try again',es:'No se pudo cargar la demo. Reintentar',ca:'No s’ha pogut carregar la demo. Torna-ho a provar'}
+  var words=${JSON.stringify(Object.fromEntries(DEMO_LANGS.map((l) => [l, DEMO_WORDS[l].failed])))}
   var lang=words[document.documentElement.lang]?document.documentElement.lang:'en', button=document.createElement('button')
   button.textContent=words[lang]; button.style.cssText='margin:24px auto;display:block;padding:12px 18px;font:16px system-ui'
   button.onclick=function(){location.reload()}
@@ -73,7 +74,7 @@ const LOST = `<script>function folkbranchLost(){
 // A browser too old for the page: it cannot run the script or lacks workers or WebAssembly. A script that does not parse never says so
 // itself, and the loader would turn for ever; this says what is wrong, in the page's language.
 function folkbranchOld(){
-  var words={ru:'Этот браузер слишком старый для демо. Обновите его или откройте демо в другом браузере.',en:'This browser is too old to run the demo. Update it or open the demo in another browser.',es:'Este navegador es demasiado antiguo para la demo. Actualízalo o abre la demo en otro navegador.',ca:'Aquest navegador és massa antic per a la demo. Actualitza’l o obre la demo en un altre navegador.'}
+  var words=${JSON.stringify(Object.fromEntries(DEMO_LANGS.map((l) => [l, DEMO_WORDS[l].old])))}
   var box=document.getElementById('demo-message')||document.body, mark=box.querySelector('.fb-loader'); if(mark) mark.remove()
   var p=document.createElement('p'); p.setAttribute('role','alert'); p.id='demo-unsupported'; p.style.cssText='font:17px/1.5 system-ui;margin:24px auto;max-width:29em;padding:0 16px'
   p.textContent=words[document.documentElement.lang]||words.en; box.appendChild(p)
@@ -89,6 +90,7 @@ if (process.env.PUBLIC_DEMO) {
   const { FIRST, SECOND } = await import('../lib/brand.ts')
   const { FULL_OFFLINE } = await import('../lib/offline-flags.ts')
   const prepare = (await readFile('scripts/demo-prepare.js', 'utf8')).replace('/*FULL_OFFLINE*/false', String(FULL_OFFLINE))
+    .replace('/*WORDS*/{}', JSON.stringify(Object.fromEntries(DEMO_LANGS.map((l) => [l, DEMO_WORDS[l].offline]))))
   const { LOADER_CSS } = await import('../components/ui/loader-css.ts')
   const { PROGRESS_CSS, PROGRESS_JS, progressMarkup, progressNames } = await import('../components/ui/loader-progress.ts')
   // The demo's shares of the bar, measured like the app's (a phone four times slower, a slow line, first visit): its files 13.7 s, the
@@ -96,24 +98,16 @@ if (process.env.PUBLIC_DEMO) {
   const DEMO_WEIGHTS = [0.74, 0.16, 0.02, 0.06, 0.01, 0.01]
   // Use the same milestones before and after the app takes over.
   const steps = {}
-  for (const lang of ['ru', 'en', 'es', 'ca']) {
+  for (const lang of DEMO_LANGS) {
     const table = JSON.parse(await readFile('locales/' + lang + '.json', 'utf8'))
     const t = (key) => table[key] || key
     steps[lang] = [...progressNames(t), t('Loading')]
   }
+  // Which of them this browser reads: the same function the app's entry asks, small enough to stand in the page.
+  const pickLanguage = (await build({ stdin: { contents: "export { demoPageLang } from './lib/languages'", resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'fbDemo', minify: true, platform: 'browser', charset: 'utf8' })).outputFiles[0].text.replaceAll('$', '$$$$')
   // Under the bar, one short line, the same for everyone (the steps say the rest); the banner the app keeps at its top says more.
-  const notes = {
-    ru: 'Вымышленная семья. Изменения не сохраняются.',
-    en: 'A made-up family. Changes are not saved.',
-    es: 'Una familia ficticia. Los cambios no se guardan.',
-    ca: 'Una família fictícia. Els canvis no es desen.',
-  }
-  const banners = {
-    ru: 'Демо. Не вводите личные данные. Изменения исчезнут при перезагрузке или закрытии вкладки.',
-    en: 'Demo. Keep personal data out. Reloading or closing this tab clears your changes.',
-    es: 'Es una demo. Al recargar o cerrar la pestaña se perderán los cambios. No introduzcas datos personales.',
-    ca: 'És una demo. En tornar a carregar o tancar la pestanya es perdran els canvis. No hi introdueixis dades personals.',
-  }
+  const notes = Object.fromEntries(DEMO_LANGS.map((l) => [l, DEMO_WORDS[l].note]))
+  const banners = Object.fromEntries(DEMO_LANGS.map((l) => [l, DEMO_WORDS[l].banner]))
   // The app's style files come only after this screen (below), so
   // its faces are named here too, and the two most read are fetched at once (a face of another script comes only if used).
   const builtCss = await readFile(`${outdir}/global.css`, 'utf8')
@@ -135,9 +129,9 @@ if (process.env.PUBLIC_DEMO) {
     #app{contain:layout;flex:1;min-height:0;position:relative;overflow:hidden}
     #app>div:first-child{max-height:100%}
   </style>${firstFaces}<link rel="stylesheet"`).replace('<div id="app">',`<div id="demo-message" role="status"><div class="fb-loader-body"><div class="fb-loader-size"><div class="fb-loader-spin"><div class="fb-loader" aria-hidden="true"><svg viewBox="0 0 64 64"><path class="a" d="${FIRST}"/><path class="b" d="${SECOND}"/></svg></div></div></div><div class="fb-progress-host">${progressMarkup([''], '')}</div><p class="fb-demo-note"></p></div></div>
-    <div id="demo-warning" hidden></div><script>{
-     const notes=${JSON.stringify(notes)}, lang=new URLSearchParams(location.search).get('lang')||(navigator.language.startsWith('ru')?'ru':'en')
-     document.documentElement.lang=Object.hasOwn(notes,lang)?lang:'en'
+    <div id="demo-warning" hidden></div><script>${pickLanguage}</script><script>{
+     const notes=${JSON.stringify(notes)}
+     document.documentElement.lang=fbDemo.demoPageLang(location.search,navigator.languages)
      document.querySelector('#demo-message .fb-demo-note').textContent=notes[document.documentElement.lang]
      document.getElementById('demo-warning').textContent=${JSON.stringify(banners)}[document.documentElement.lang]
      const steps=${JSON.stringify(steps)}[document.documentElement.lang]

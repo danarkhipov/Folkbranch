@@ -37,7 +37,7 @@ function segments(path: string) {
 
 export const junction = (id: string) => 'dot:' + id
 
-export function lineageFlow(layout: Layout, source: string, pairs: ReadonlySet<string>): Wave {
+export function lineageFlow(layout: Layout, source: string, pairs: ReadonlySet<string>, hover = false): Wave {
   const links = new Map<string, { to: string; length: number }[]>()
   const pieces = new Map<string, { owner: string; path: string; a: string; b: string; length: number }>()
   const connect = (a: string, b: string, length = 0) => {
@@ -142,7 +142,8 @@ export function lineageFlow(layout: Layout, source: string, pairs: ReadonlySet<s
     if (!strokes.has(owner)) strokes.set(owner, [])
     strokes.get(owner)!.push({ path, reverse: right < left, delay, duration: length })
   }
-  const scale = Math.min(1.6, 1500 / farthest)
+  // Compress the complete wave together so no relative lights up before the connecting line.
+  const scale = Math.min(1.6, 1500 / farthest) / (hover ? 3 : 1)
   arrival.forEach((d, id) => arrival.set(id, d * scale))
   for (const list of strokes.values()) for (const s of list) {
     s.delay *= scale

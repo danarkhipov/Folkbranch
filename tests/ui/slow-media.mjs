@@ -136,6 +136,34 @@ const names = (page) => thumbs(page).evaluateAll((all) => all.map((b) => b.getAt
   await ctx.close()
 }
 
+// A background upload must not replace an open photo or consume its unsaved caption.
+{
+  const { page, ctx } = await card()
+  await tab(page, 'Photos')
+  const target = mine(page, 1)
+  const mediaId = await target.locator('img').getAttribute('data-id')
+  let release
+  const held = new Promise((resolve) => { release = resolve })
+  await page.route('**/api/v1/media', async (route) => {
+    if (route.request().method() === 'POST') await held
+    await route.continue()
+  })
+  await page.locator('aside.panel [role=tabpanel] input[type=file]').first().setInputFiles({ name: 'late.jpg', mimeType: 'image/jpeg', buffer: await photo(2) })
+  await page.locator('[data-upload]').waitFor()
+  await target.click()
+  const dialog = page.getByRole('dialog')
+  const caption = dialog.getByLabel('Caption', { exact: true })
+  await caption.fill('A picnic in the park')
+  release()
+  await page.locator('[data-toast]').filter({ hasText: 'Saved: 1. No preview: 0. Rejected: 0.' }).waitFor()
+  ok('upload: the open photo retains its unsaved caption', await caption.inputValue() === 'A picnic in the park' && await dialog.getByText('bad-line-1.jpg', { exact: true }).count() === 1)
+  await dialog.getByRole('button', { name: 'Next photo' }).click()
+  await dialog.getByText('bad-line-1.jpg', { exact: true }).waitFor({ state: 'hidden' })
+  const saved = await (await fetch(`${O}/api/v1/media/${mediaId}`, { headers: { cookie: COOKIE, origin: O } })).json()
+  ok('upload: stepping saves the caption on the original photo', saved.caption === 'A picnic in the park')
+  await ctx.close()
+}
+
 // Search: a screenful of people at first, the rest as the list is scrolled.
 {
   const { page, ctx } = await open(br, { width: 1440, height: 900 }, { lang: 'en' })

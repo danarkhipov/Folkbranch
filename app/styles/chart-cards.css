@@ -1,0 +1,141 @@
+/* Wide touch targets for ties must not swallow taps on the people they connect. */
+@media (pointer: coarse) {
+  .pcard .card-main { z-index: 3; }
+  /* A portrait arriving during a pinch repaints its own card. Leave room for the
+     focus ring and shadow. Badges and the add buttons are outside this layer. */
+  @supports (overflow-clip-margin: 70px) {
+    .world.large .pcard .card-main { contain: paint; overflow-clip-margin: 70px; }
+  }
+}
+/* With a mouse the lines stay easy to hit beside a caption, but a face over a line is the person's. */
+@media (pointer: fine) { .pcard .ava { z-index: 3; } }
+.pcard:hover, .pcard:focus-within { z-index: 3; }
+.world > svg.union-marks { z-index: 4; }
+/* A card whose "+" buttons are out stands over the lines' end marks and every other card's badges. */
+.world > .pcard:is(:hover, :focus-within, .focus, :has(.tools [data-state=open])) { z-index: 5; }
+.line-hit.own { cursor: pointer; }
+.line.selected, .union.selected, .focused .line.selected, .focused .union.selected { stroke: var(--accent); stroke-width: calc(2 * var(--line-w, 1.5px) * var(--ln, 1)); opacity: 1; }
+.link-draft { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linecap: round; }
+.pcard.drop-target .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8, 0 6px 16px 4px rgb(60 45 20 / .25); transform: scale(1.06); }
+.dot { fill: var(--dot-c, var(--ink)); stroke: var(--paper); stroke-width: var(--dot-ring, 2px); transition: opacity .15s, r .12s; }
+.world .dot { r: calc(var(--dot-r, 5px) * (1 + (min(1.7, var(--ln, 1)) - 1) * .45)); }
+.dot.open { fill: var(--paper); stroke: var(--dot-c, var(--ink)); stroke-width: 1.5; }
+.dot-hit { fill: transparent; }
+/* While a link is being drawn, a couple's dot takes a drop from a wider reach, so a finger can land on it. */
+.linking .dot-hit { r: 26px; }
+@media (pointer: coarse) { .dot-hit { r: 22px; } }
+.dot-group.can-add { pointer-events: all; cursor: pointer; }
+.dot-plus { stroke: #fffdf8; stroke-width: 1.5; stroke-linecap: round; opacity: 0; pointer-events: none; }
+.dot-group.can-add:hover .dot { r: 9; fill: var(--accent); stroke: var(--paper); }
+.dot-group.can-add:hover .dot-plus { opacity: 1; }
+.dot-group.drop-target .dot { r: 10; fill: var(--accent); stroke: var(--paper); stroke-width: 3; }
+.focused .line, .focused .union, .focused .dot { opacity: .45; }
+.focused .hot { opacity: 1; stroke: var(--ink); }
+.focused .dot.hot { fill: var(--accent); stroke: var(--paper); }
+
+/* Relationship lines (palette: MARKER_PALETTE). */
+.tie.c-amber    { --tie-light: #886500; --tie-dark: #fdcf80; }
+.tie.c-stone    { --tie-light: #776860; --tie-dark: #baab94; }
+.tie.c-olive    { --tie-light: #546600; --tie-dark: #b2bd69; }
+.tie.c-indigo   { --tie-light: #003974; --tie-dark: #669bf5; }
+.tie.c-teal     { --tie-light: #00786f; --tie-dark: #7ee9dd; }
+.tie.c-sky      { --tie-light: #006f96; --tie-dark: #26bfe7; }
+.tie.c-moss     { --tie-light: #004d27; --tie-dark: #54ac7d; }
+.tie.c-ochre    { --tie-light: #a94e06; --tie-dark: #dc8f53; }
+.tie.c-graphite { --tie-light: #38393c; --tie-dark: #d2d8df; }
+.tie.c-violet   { --tie-light: #612b8d; --tie-dark: #c0a6fd; }
+.tie.c-rose     { --tie-light: #a11b54; --tie-dark: #fe94b3; }
+.tie.c-brick    { --tie-light: #9d1b1c; --tie-dark: #ef786e; }
+.tie.c-mauve    { --tie-light: #885c86; --tie-dark: #f3cbf0; }
+.tie { color: var(--tie-light, var(--ink)); }
+.dark .tie { color: var(--tie-dark, var(--ink)); }
+.links .tie { opacity: .7; transition: opacity .15s; }
+.links .tie.is-lit { opacity: 1; }
+/* The line whose bar is open: a soft band of its own colour under it, not a frame around it. */
+.links .tie.is-sel { opacity: 1; }
+.links .tie.is-sel .line-halo { stroke: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 11; stroke-linecap: round; }
+.tie .tie-stroke { stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tie .tie-fill, .tie .tie-chip text { fill: currentColor; }
+.tie .tie-chip circle { fill: var(--paper); stroke: currentColor; stroke-width: 1.3; }
+.tie .tie-chip text { font-size: 10px; font-weight: 700; }
+.tie-hit { stroke-width: clamp(18px, calc(16px / var(--hit-k, 1)), 40px); stroke-linecap: round; }
+@media (pointer: coarse) { .tie-hit { stroke-width: clamp(18px, calc(26px / var(--hit-k, 1)), 60px); } }
+.tie-chip-hit { fill: transparent; pointer-events: fill; cursor: pointer; }
+.linking .tie-hit, .linking .tie-chip-hit { pointer-events: none; }
+.pcard.tie-end-lit .ava { outline: 2px solid var(--accent); outline-offset: 5px; }
+@media (prefers-reduced-motion: reduce) { .links .tie { transition: none; } }
+/* End relationship lines. */
+
+/* A person's face (components/portrait.tsx): the photo fades in over the silhouette that held its place, in the same box. */
+@layer components { .portrait { width: 100%; height: 100%; } } /* in a layer, so a size class on the Portrait (size-8) wins over filling the box */
+.portrait { position: relative; display: block; flex: none; overflow: hidden; border-radius: 50%; background: #e7dfcd; }
+.portrait > img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.portrait > .portrait-photo { position: absolute; inset: 0; opacity: 0; transition: opacity .25s ease-out; }
+.portrait[data-here] > .portrait-photo { opacity: 1; }
+/* Gone once the photo covers it, so it never shows through a transparent one. */
+.portrait[data-here] > .portrait-wait { visibility: hidden; transition: visibility 0s .25s; }
+/* A picture whose own background waits for it: a face on the map, a photo's tile. */
+.picture-wait { background-image: var(--wait); background-position: center; background-size: cover; background-repeat: no-repeat; }
+.picture-wait.tile { color: transparent; --wait: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a3957c' stroke-opacity='.55' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.500' y='5' width='17' height='14' rx='1.500'/%3E%3Ccircle cx='9' cy='10' r='1.500'/%3E%3Cpath d='m20.500 15.500-4.300-4.300L8 19'/%3E%3C/svg%3E"); background-size: 34%; }
+.picture-wait[data-here] { background-image: none; }
+/* Under the loader nobody sees it fade, and a hundred faces fading there held up the loader's last turn. */
+[data-opening] .portrait > .portrait-photo, [data-opening] .portrait > .portrait-wait { transition: none; }
+@media (prefers-reduced-motion: reduce) { .portrait > .portrait-photo, .portrait > .portrait-wait { transition: none; } }
+.pcard { position: absolute; width: 156px; display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; padding-bottom: 6px; transition: opacity .15s, left .45s cubic-bezier(.22, .8, .24, 1), top .45s cubic-bezier(.22, .8, .24, 1); border-radius: 12px; outline-offset: 2px; }
+/* The frame's sizes are the archive's when it chose its own (components/chart-frame.ts). */
+.pcard .ava { --ring: var(--frame-c, var(--neutral)); width: var(--ava-w, 60px); height: var(--ava-h, 60px); border-radius: var(--ava-r, 50%); background: #e7dfcd; box-shadow: 0 0 0 var(--ring-w, 2.5px) var(--ring), 0 0 0 var(--mat-w, 5px) #fffdf8, 0 3px 10px 4px rgb(60 45 20 / var(--lift, .14)); overflow: hidden; flex: none; margin-top: var(--ava-mt, 4px); margin-bottom: var(--ava-mb, 0); transition: box-shadow .15s, transform .15s; }
+.pcard.sex-M .ava { --ring: var(--frame-c, var(--male)); }
+.pcard.sex-F .ava { --ring: var(--frame-c, var(--female)); }
+.pcard .portrait { border-radius: inherit; }
+/* A pattern at the portrait's edge lies under it, one picture for all the cards of a sex; from afar it is left out. */
+.world[data-edge] .pcard::before { content: ''; position: absolute; left: 38px; top: -6px; width: 80px; height: 80px; background: var(--edge-U) center / 100% no-repeat; pointer-events: none; }
+.world[data-edge] .pcard.sex-M::before { background-image: var(--edge-M); }
+.world[data-edge] .pcard.sex-F::before { background-image: var(--edge-F); }
+.world[data-edge] .pcard .card-main { position: relative; }
+.world[data-edge] .pcard.afar::before { content: none; }
+.focused[data-edge] .pcard.dim::before { opacity: .42; }
+.pcard .ava img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+.pcard { --lb-date: #5f584b; }
+.pcard .nm { width: max-content; max-width: min(148px, 100%); overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; text-wrap: balance; font-family: var(--font-serif); font-weight: 600; font-size: calc(15px * var(--lbl, 1)); line-height: 1.2; color: var(--ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pcard .yr { font: calc(11px * var(--lbl, 1))/1.25 var(--font-sans); color: var(--lb-date); margin-top: 2px; font-variant-numeric: tabular-nums; max-width: 100%; }
+.pcard .yr > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .rel { font: 500 calc(11.5px * var(--lbl, 1))/1.2 var(--font-sans); margin-top: calc(5px * var(--lbl, 1)); padding: calc(2px * var(--lbl, 1)) calc(7px * var(--lbl, 1)); border-radius: 999px; width: max-content; max-width: min(150px, 100%); text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 14 6 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.pcard .rel.me { color: var(--accent); background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
+/* The rare label longer than three lines shows whole while the card is under the cursor or in focus, above its neighbours. */
+.pcard:focus-within .rel { -webkit-line-clamp: unset; position: relative; z-index: 1; }
+@media (hover: hover) and (pointer: fine) { .pcard:hover .rel { -webkit-line-clamp: unset; position: relative; z-index: 1; } }
+.pcard .rel.kin { background: var(--ink); color: #fffdf8; }
+/* The quieter colours of the dead are in the picture itself (lib/avatar-tone.ts): a filter on each face was most of the work of
+   a zoom on an iPad. Only the browser demo, whose photos no server cuts, still has it. */
+.pcard .ava img.past { filter: saturate(.5) sepia(.15); }
+.pcard.afar .ava { box-shadow: 0 0 0 var(--ring-w, 2.5px) var(--ring); transform: scale(var(--face, 1)); }
+/* A dot has no photo to clip. Give it the final size around the same centre
+   instead of compositing a separate scale and paint clip for every person. */
+.world.large .pcard[data-dot] { display: block; }
+.world.large .pcard[data-dot] .card-main { contain: none; }
+@media (pointer: coarse) {
+  /* A dot has only one target. Keep it above the line hits using the
+     already positioned card, without a second layer for every button. */
+  .world.large :where(.pcard[data-dot]) { z-index: 3; }
+  .world.large .pcard[data-dot] .card-main { position: static; z-index: auto; }
+}
+.world.large :where([data-dot]) .ava {
+  --dot-h: calc(var(--ava-h, 60px) * var(--face, 1));
+  width: calc(var(--ava-w, 60px) * var(--face, 1)); height: var(--dot-h);
+  margin-top: calc(34px - var(--dot-h) / 2); margin-bottom: calc(30px - var(--dot-h) / 2);
+  border-radius: calc(var(--ava-r, 50%) * var(--face, 1));
+  box-shadow: 0 0 0 calc(var(--ring-w, 2.5px) * var(--face, 1)) var(--ring);
+  transform: none; overflow: visible; transition: none;
+}
+.world .pcard.afar.focus .ava, .world .pcard.afar.drop-target .ava { box-shadow: 0 0 0 3px var(--accent); }
+/* A preview's few faces are plain pictures (components/portrait.tsx, Portrait). */
+.look-sheet .pcard.dead .ava img:not(.portrait-wait) { filter: saturate(.5) sepia(.15); }
+.pcard.assumed .ava { outline: 1.5px dashed var(--ink-faint); outline-offset: 6px; }
+.pcard.focus .ava { box-shadow: 0 0 0 3px var(--accent), 0 0 0 6px #fffdf8, 0 6px 16px 4px rgb(60 45 20 / .25); }
+.pcard.isme .nm { color: var(--accent); }
+/* The glow of a hovered family reaches each card in turn, a generation after the last. */
+.pcard .ava, .pcard .cap > * { transition: opacity .25s ease; }
+.focused .pcard.dim .ava { opacity: .42; }
+/* Faded, but still readable: names are how people find their way. */
+.focused .pcard.dim .cap > * { opacity: .62; }
+.focused .pcard.dim .cap .yr { opacity: 1; }

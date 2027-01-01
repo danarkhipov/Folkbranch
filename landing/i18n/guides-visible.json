@@ -2039,12 +2039,6 @@
     "en_reviewed": true,
     "ca": "Darrera versió: v1.11.0"
   },
-  "Последний релиз: v1.12.0": {
-    "en": "Latest release: v1.12.0",
-    "es": "Última versión: v1.12.0",
-    "en_reviewed": true,
-    "ca": "Darrera versió: v1.12.0"
-  },
   "Посмотрите маршрут": {
     "en": "Follow one person",
     "es": "Sigue el recorrido",
@@ -3178,5 +3172,23 @@
   "Большие деревья быстрее откликаются на смену масштаба. На телефоне и планшете клавиатура больше не закрывает строку, которую вы редактируете. Когда приложение подготовит файлы, открытую схему можно сохранить в PDF или PNG даже без интернета.": {
     "es": "Los árboles grandes responden más rápido al cambiar el zoom. En el teléfono y la tableta, el teclado ya no tapa la línea que estás editando. Cuando la aplicación haya preparado los archivos, podrás guardar el esquema abierto como PDF o PNG incluso sin internet.",
     "ca": "Els arbres grans responen més de pressa en canviar el zoom. Al telèfon i la tauleta, el teclat ja no tapa la línia que estàs editant. Quan l’aplicació hagi preparat els fitxers, podràs desar l’esquema obert com a PDF o PNG fins i tot sense internet."
+  },
+  "Семейный архив: красивее и надёжнее": {
+    "en": "A family archive that looks better and lasts",
+    "es": "Un archivo familiar más bonito y más seguro",
+    "en_reviewed": true,
+    "ca": "Un arxiu familiar més bonic i més segur"
+  },
+  "Настройте ежедневную копию на выбранный диск и восстановите любую из семи дат, при желании с паролем. Выберите вид схемы, а печать и сохранение картинки получили новые настройки. Здоровье семьи в генограмме отделено от истории рода и не попадает в GEDCOM, пока редактор не включит его.": {
+    "en": "Schedule a daily copy to a drive you choose and restore any of seven dates, with a password if you like. Choose how your chart looks, and use the new settings for printing and saving a picture. Family health markers stay apart from family history and out of GEDCOM files until an editor includes them.",
+    "es": "Programa una copia diaria en la unidad que elijas y restaura cualquiera de las siete fechas, con contraseña si quieres. Elige el aspecto del árbol y usa los nuevos ajustes para imprimir y guardar una imagen. Los marcadores de salud familiar quedan aparte de la historia familiar y fuera de los archivos GEDCOM hasta que un editor los incluya.",
+    "en_reviewed": true,
+    "ca": "Programa una còpia diària a la unitat que triïs i restaura qualsevol de les set dates, amb contrasenya si vols. Tria l’aspecte de l’arbre i fes servir els nous ajustos per imprimir i desar una imatge. Els marcadors de salut familiar queden a part de la història familiar i fora dels fitxers GEDCOM fins que un editor els inclogui."
+  },
+  "Последний релиз: v1.13.0": {
+    "en": "Latest release: v1.13.0",
+    "es": "Última versión: v1.13.0",
+    "en_reviewed": true,
+    "ca": "Darrera versió: v1.13.0"
   }
 }

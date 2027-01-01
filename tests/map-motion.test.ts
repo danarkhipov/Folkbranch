@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { along, BOW, distanceKm, easeInOut, easeInOutInverse, legPath, mercator, straight, unmercator, wrapLon } from '../lib/map-motion'
+import { along, BOW, distanceKm, easeInOut, easeInOutInverse, legPath, mercator, straight, unmercator, wrapLon } from '../lib/map/map-motion'
 
 const reus: [number, number] = [41.15, 1.1], tarragona: [number, number] = [41.12, 1.25]
 const madrid: [number, number] = [40.42, -3.7], baires: [number, number] = [-34.6, -58.38]

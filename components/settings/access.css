@@ -1,0 +1,11 @@
+/* A person with access, where the list is narrow: the name keeps the whole line with "…" beside it, and the role stands on a
+   line of its own under the text. Only these rows; the look of every other row is in app/styles/rows-shell.css. */
+.access-person { container: access-person / inline-size; }
+@container access-person (max-width: 28rem) {
+  .access-person > .crow[data-wrap="true"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+  .access-person > .crow[data-wrap="true"] > .crow-actions { display: contents; }
+  .access-person > .crow > .crow-main { grid-area: 1 / 1; }
+  .access-person > .crow > .crow-actions > [data-access-more] { grid-area: 1 / 2; align-self: start; margin: 6px 8px 0 0; }
+  /* Under the text, in line with it. */
+  .access-person > .crow > .crow-actions > [data-kit="select"] { grid-area: 2 / 1 / auto / span 2; justify-self: start; margin: 2px 8px 8px; max-width: calc(100% - 16px); }
+}

@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 Non servono né Docker né Node: porta con sé il necessario. Stampa un link; aprilo, dai un nome alla tua famiglia e, se vuoi, carica prima la famiglia inventata per curiosare.
 
-Vuoi leggere prima lo script? [`install.sh`](install.sh) è breve, e nelle [versioni](https://github.com/danarkhipov/folkbranch/releases/latest) trovi gli archivi con i loro checksum.
+Vuoi leggere prima lo script? [`install.sh`](install.sh) è un unico, normale script di shell, e nelle [versioni](https://github.com/danarkhipov/folkbranch/releases/latest) trovi gli archivi con i loro checksum.
 
 ### 2. Un comando su un server Linux, così i parenti possono raggiungerlo
 
@@ -52,7 +52,7 @@ Vuoi leggere prima lo script? [`install.sh`](install.sh) è breve, e nelle [vers
 curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server
 ```
 
-L'installazione nativa sul server richiede systemd e le porte 80 e 443 raggiungibili. HTTPS si configura da solo e l'app parte insieme al server. Aggiungi `--domain family.example.com` per usare un tuo dominio. Provato su Ubuntu, Debian, AlmaLinux, Rocky, Fedora e Amazon Linux, con riavvio, e con 512 MB di memoria.
+L'installazione nativa sul server richiede systemd e le porte 80 e 443 raggiungibili. HTTPS si configura da solo e l'app parte insieme al server. Aggiungi `--domain family.example.com` per usare un tuo dominio. Provato in container con 512 MB di memoria, riavvio compreso, su Ubuntu, Debian, AlmaLinux, Rocky, Fedora e Amazon Linux.
 
 ### 3. Oppure chiedi alla tua AI di installarlo (Claude Code, Codex, Cursor)
 
@@ -80,7 +80,7 @@ In **Claude Code** puoi anche aggiungere il plugin e poi chiedere *"Installa Fol
 
 </details>
 
-Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTING.md).
+Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTING.md). Richiede poca memoria: circa 70 MB nella nostra piccola prova, quasi 130 MB con 1.000 persone e 20 lettori insieme.
 
 ![Albero genealogico, biografia, simboli e linea di relazione nel genogramma, mappa con cronologia e anteprima di stampa](docs/images/demo.webp)
 
@@ -97,7 +97,7 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - **I parenti entrano con un link.** Nessuna password da ricordare. Vedono il grafico indicato a partire da dove si trovano: "tuo nonno", "tua zia". Dopo di che accedono con Google, codice via email, Telegram, Yandex ID o VK ID, quello che attivi tu.
 - **Una nonna può raccontare una storia con un solo pulsante.** Mandale un link: nessun account, un grande pulsante, e la sua voce aspetta la tua revisione prima di entrare nell'archivio.
 - **I parenti ricevono una copia che non richiede nulla.** Un solo file con il grafico, le schede e le foto si apre in qualsiasi browser, senza server e senza internet, e le persone in vita restano nascoste.
-- **Le persone in vita restano private.** Lettori, ospiti e agenti in sola lettura non vedono mai i parenti in vita, né chiunque o qualunque racconto tu scelga di tenere riservato. Lo garantisce il server, non la pagina.
+- **Le persone in vita restano private.** Lettori, ospiti e agenti in sola lettura non ricevono i parenti in vita, né chiunque o qualunque racconto tu scelga di tenere riservato. Il filtro lo fa il server, non la pagina; ciò che qualcuno ha scritto in una pagina o in una didascalia è mostrato così com'è.
 - **Segna ciò che una famiglia si porta dietro, come in un genogramma.** Marcatori sulle persone e linee per come due persone vanno d'accordo, con regole di privacy proprie e un'unica legenda che li spiega.
 - **Scrivi una pagina insieme.** Due o più persone possono scrivere nella stessa pagina e vedersi i cursori a vicenda, e nulla di ciò che è stato scritto va perso se la rete cade.
 - Apri **Cronologia delle modifiche** nella scheda per vedere chi ha cambiato una data. Se compare **Annulla**, puoi ripristinare il dato precedente. Ogni versione conserva la sua fonte.
@@ -122,7 +122,7 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - Tutte le generazioni su un solo schermo, con ogni parente indicato a partire dalla persona che apri.
 - Aggiungi un parente da qualsiasi lato di una scheda, oppure trascina una linea tra due persone. Trascina una delle estremità di una linea per spostarla, oppure trascina la maniglia di un figlio su un genitore, o sul punto tra due genitori, per cambiare di chi è figlio.
 - Unioni e figli disegnati come in un genogramma: i partner non sposati con il tratteggio, un divorzio con due barre, una separazione con una, e i figli adottivi, in affido e acquisiti ciascuno con il proprio stile, con una legenda sul grafico.
-- Marcatori del genogramma sulle persone, da un catalogo di 128 o personalizzati con qualsiasi icona, colore o immagine, ciascuno con anni, una nota e una fonte, e linee di relazione tra due persone (40 tipi: stretta, interrotta, di conflitto, di cura e altre). Disegna una linea tenendo premuto Alt e trascinando tra due persone. Quelli delicati restano nascosti ai lettori, e un'unica legenda spiega il grafico e la mappa.
+- Marcatori del genogramma sulle persone, da un catalogo di 176 o personalizzati con qualsiasi icona, colore o immagine, ciascuno con anni, una nota e una fonte, e linee di relazione tra due persone (40 tipi: stretta, interrotta, di conflitto, di cura e altre). Disegna una linea tenendo premuto Alt e trascinando tra due persone. Quelli delicati, tra cui la salute della famiglia, restano nascosti ai lettori e fuori dai file GEDCOM a meno che un editor non li includa, e un'unica legenda spiega il grafico e la mappa.
 - Livelli del grafico: attiva e disattiva marcatori, linee, legenda, foto, anni e termini di parentela. La stampa e l'immagine riportano i marcatori, le linee e la legenda, e possono includere una piccola legenda in un riquadro.
 - Scopri come sono imparentate due persone e il percorso che le collega.
 - Un ventaglio degli antenati per chiunque: tutta la linea in un'unica immagine.
@@ -156,7 +156,7 @@ Backup, aggiornamenti e server: la [guida all'auto-ospitazione](docs/SELF_HOSTIN
 - Funziona nel browser di un telefono o di un computer. L'interfaccia è disponibile in inglese, spagnolo, catalano e russo, con portoghese brasiliano, francese, tedesco, italiano, ucraino e polacco in versione beta. Nelle lingue beta, per ora le etichette di parentela compaiono in inglese. [Aiuta a rivedere una traduzione](docs/TRANSLATING.md). Una breve guida presenta l'app alla prima visita.
 
 **I tuoi dati restano tuoi**
-- Un solo file SQLite e una cartella di foto sul tuo server. Nessuna telemetria a meno che tu non la scelga, e chiuso ai motori di ricerca. L'unica chiamata che il server fa da solo chiede a GitHub se esiste una versione più recente, al massimo due volte al giorno e senza nulla sul tuo archivio; `FOLKBRANCH_UPDATE_CHECK=off` la ferma.
+- Un solo file SQLite e una cartella di foto sul tuo server. Nessuna telemetria, e chiuso ai motori di ricerca. L'unica chiamata che il server fa da solo chiede a GitHub se esiste una versione più recente, quando il proprietario apre l'app (al massimo ogni 12 ore, o ogni ora finché non riceve risposta) e senza nulla sul tuo archivio; `FOLKBRANCH_UPDATE_CHECK=off` la ferma.
 - Importa GEDCOM 5.5.1 e 7.0, file Gramps (.gramps e Gramps XML), Excel, CSV, JSON e testo semplice: aggiungi alla famiglia, unisci alle persone già presenti o sostituisci tutto, e porta le foto insieme al file. Esporta GEDCOM o una copia completa dell'archivio. [Passare da Gramps o webtrees](docs/MOVING.md) è verificato su file del loro tipo.
 - Il server copia il database ogni giorno da solo, e le impostazioni indicano quando l'ha fatto l'ultima volta.
 - Porta una ricerca dalla [skill sulla parentela nell'ex URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): ciò che è stato dimostrato va sul grafico, il resto rimane una nota.
@@ -186,7 +186,7 @@ Folkbranch è pensato per una famiglia che custodisce la propria storia insieme 
 | Un parente racconta una storia | ✓ Un link con le tue domande, un pulsante per parlare, nessun account. La rivedi prima tu | Carica una registrazione fatta altrove | Carica una registrazione fatta altrove |
 | Una pagina per ogni persona | ✓ Editor a blocchi, foto nel testo, link ai parenti | ✓ Note formattate con immagini, e un blog | Note e un blocco HTML |
 | Le modifiche suggerite aspettano la revisione | ✓ Da lettori e agenti | ✗ I collaboratori aggiungono direttamente | ✓ Modifiche moderate, impostate per utente |
-| Cronologia e annullamento | ✓ Qualsiasi modifica, annullabile dalla scheda | ✓ Modifiche confrontate e annullate | In parte: cronologia, e le modifiche in sospeso si possono respingere |
+| Cronologia e annullamento | ✓ Annullabile dalla scheda, se non modificata dopo | ✓ Modifiche confrontate e annullate | In parte: cronologia, e le modifiche in sospeso si possono respingere |
 | Le persone in vita restano private | ✓ Sul server, insieme a chiunque o qualunque racconto tu scelga | ✓ Indicatori di riservatezza sui record | ✓ Regole di privacy, per persona e per parentela |
 | Una copia che non richiede nulla | ✓ Un file HTML con il grafico, le schede e le foto, senza le persone in vita | Rapporti in PDF e HTML | Rapporti in PDF e HTML |
 | **AI, alle tue condizioni** | | | |
@@ -264,13 +264,13 @@ Sì, se il servizio esporta in GEDCOM. Folkbranch mostra cosa contiene il file p
 Possono accedere le persone che inviti. Anche un link di sola visualizzazione valido dà accesso ai contenuti che quel link consente, foto comprese. Il sito è chiuso ai motori di ricerca, e i lettori non vedono i parenti in vita.
 
 **Qualcosa esce dal mio server?**
-Il server controlla su GitHub se ci sono nuove versioni, a meno che sia impostato `FOLKBRANCH_UPDATE_CHECK=off`. Solo con il consenso del proprietario viene inviato un [riepilogo giornaliero dell’uso](docs/PRIVACY.md), senza nomi, luoghi o contenuti dell’archivio. Collegare un fornitore di AI gli invia ciò che l'assistente legge. Quando è selezionata, la trascrizione vocale in cloud invia l'audio al suo fornitore, e il riconoscimento dei volti in cloud invia la foto e i volti taggati. Un modello locale viene scaricato nel browser su richiesta. La mappa della famiglia è inclusa nell'app. La schermata Luoghi può caricare una mappa da OpenStreetMap, che vede l'area mostrata sullo schermo.
+Il server controlla su GitHub se ci sono nuove versioni, a meno che sia impostato `FOLKBRANCH_UPDATE_CHECK=off`. Collegare un fornitore di IA gli invia ciò che l'assistente legge, compresa una foto o una scansione che guarda. Quando è selezionata, la trascrizione vocale in cloud invia l'audio al suo fornitore, e il riconoscimento dei volti in cloud invia la foto e i volti taggati. Un modello locale viene scaricato nel browser su richiesta, da Hugging Face (o dal suo mirror hf-mirror.com) e da unpkg.com o jsDelivr. Se l'accesso con Telegram è attivo, la pagina di accesso carica lo script di Telegram. La mappa della famiglia è inclusa nell'app. La schermata Luoghi può caricare una mappa da OpenStreetMap, che vede l'area mostrata sullo schermo e l'indirizzo della tua app.
 
 **Cosa serve per farlo girare?**
 Un computer Mac o Linux, oppure un server Linux supportato con systemd e 512 MB di memoria. L'app è rimasta intorno ai 130 MB in una prova con una famiglia di 1.000 persone e 20 visitatori contemporanei.
 
 **Come faccio il backup?**
-Il server copia il database da solo ogni giorno e conserva le ultime sette copie, e anche prima di ogni aggiornamento che lo modifica. Quelle copie sono sullo stesso disco, quindi scarica anche una copia completa da **Impostazioni → Dati e backup**, oppure esegui `./folkbranch backup`, e conservala altrove.
+Il server copia il database da solo ogni giorno e conserva le ultime sette copie, e anche prima di ogni aggiornamento che lo modifica. Quelle copie sono sullo stesso disco, quindi imposta anche una **Copia completa giornaliera** su un disco montato da **Impostazioni → Dati e backup** (sette date verificate con le foto, se vuoi protette da una password), oppure scarica lì una copia completa, oppure esegui `./folkbranch backup`, e conservala altrove.
 
 ## Documentazione
 
@@ -295,7 +295,7 @@ L'app si apre su http://localhost:3417 con i dati in `./data`. `main` è ciò ch
 
 ## Come citare Folkbranch
 
-Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Versione ufficiale](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+Arkhipov, Daniel (2027-01-01). *Folkbranch* 1.13.0. [Versione ufficiale](https://github.com/danarkhipov/folkbranch/releases/tag/v1.13.0).
 
 Per i programmi di gestione bibliografica usa [CITATION.cff](CITATION.cff). Per altre versioni indica il tag e la data di pubblicazione.
 

@@ -8,6 +8,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const args = process.argv.slice(2)
+// What to type again, for the words of the installer and of ./folkbranch.
+process.env.FOLKBRANCH_AGAIN = 'npx folkbranch'
+const asksForHelp = ['help', '-h', '--help'].includes(args[0])
 if (process.platform === 'win32') {
   console.log('On Windows, run this in PowerShell: irm https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.ps1 | iex')
   process.exit(1)
@@ -18,6 +21,9 @@ const dir = path.resolve(at >= 0 && args[at + 1] ? args[at + 1] : process.env.FO
 const installer = fileURLToPath(new URL('install.sh', import.meta.url))
 const command = path.join(dir, 'folkbranch')
 const run = (file, list) => process.exit(spawnSync(file, list, { stdio: 'inherit' }).status ?? 1)
+
+// Help is the installer's own text, and installs nothing.
+if (asksForHelp) run('sh', [installer, '--help'])
 
 // Flags and the word "install" or "update" go to the installer. It keeps settings and data, so running it twice is safe.
 const installing = args[0] === 'install' || args[0] === 'update' || args[0]?.startsWith('--') || (!args.length && !fs.existsSync(command))

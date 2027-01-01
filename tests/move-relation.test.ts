@@ -50,8 +50,14 @@ describe('moving the end of a link', () => {
     expect(() => people.moveRelation(owner, 'parent', parentLink(g, p)!.id, 'child', g)).toThrow('same person')
     people.linkPeople(owner, 'daughter', g, s1); people.linkPeople(owner, 'daughter', g, s2)
     people.linkPeople(owner, 'spouse', s1, k)
-    expect(() => people.moveRelation(owner, 'union', unionOf(s1, k)!.id, 'b', s2)).toThrow('siblings')
-    expect(() => people.moveRelation(owner, 'union', unionOf(s1, k)!.id, 'b', k)).toThrow('already ends')
+    // Unlikely, not impossible: the chart warns a person before the move and they may go on; an agent is refused, and nothing is left of its try.
+    const couple = unionOf(s1, k)!, entries = settings.listHistory(owner).length
+    for (const agent of [{ ...owner, assistant: true }, { ...owner, role: 'editor' as const, tokenId: 't' }]) expect(() => people.moveRelation(agent, 'union', couple.id, 'b', s2)).toThrow('siblings')
+    expect(unionOf(s1, k)).toEqual(couple)
+    expect(settings.listHistory(owner)).toHaveLength(entries)
+    expect(() => people.moveRelation(owner, 'union', couple.id, 'b', k)).toThrow('already ends')
+    people.moveRelation(owner, 'union', couple.id, 'b', s2)
+    expect(unionOf(s1, s2)?.id).toBe(couple.id)
     expect(parentLink(g, p)).toBeDefined()
   })
 

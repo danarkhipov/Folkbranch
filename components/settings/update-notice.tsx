@@ -7,6 +7,7 @@ import { CopyButton, CopyField } from '@/components/ui/copy'
 import { Disclosure } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 export interface UpdateInfo {
   current: string
@@ -83,8 +84,8 @@ export function UpdateNotice() {
       <p className="font-medium">{t('Version released:')} {data.latest} <span className="font-normal text-ink-soft">({t('you have')} {data.current})</span></p>
       {data.url && <a href={data.url} target="_blank" rel="noreferrer" className="self-start underline">{t('What\'s new in this version')}</a>}
       {phase === 'running' && <p role="status" className="text-ink-soft">{t('Updating. A copy of the database is saved')}: <span className="break-anywhere">{backup}</span>. {t('The page reloads by itself once the new version is running.')}</p>}
-      {phase === 'failed' && <p role="alert" className="text-destructive">{t('The update did not work, and nothing changed: the previous version is running and the data is in place. What happened is in logs/update.log in the install folder.')}</p>}
-      {phase === 'stuck' && <p role="alert" className="text-destructive">{t('The new version did not start within 10 minutes. The data is in place. What happened is in logs/update.log in the install folder, and the previous version is next to it in app.old.')}</p>}
+      {phase === 'failed' && <Notice size="inherit">{t('The update did not work, and nothing changed: the previous version is running and the data is in place. What happened is in logs/update.log in the install folder.')}</Notice>}
+      {phase === 'stuck' && <Notice size="inherit">{t('The new version did not start within 10 minutes. The data is in place. What happened is in logs/update.log in the install folder, and the previous version is next to it in app.old.')}</Notice>}
       {data.how?.button && (phase === 'idle' || phase === 'starting' || phase === 'failed') && (
         <Button type="button" className="self-start" disabled={phase === 'starting'} onClick={start}><Download /> {t('Update now')}</Button>
       )}

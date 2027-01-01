@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { LoaderMark, SHOW_AFTER_MS } from '@/components/ui/loader'
 import { Waiting, type WindowFrame } from '@/components/ui/window-skeleton'
 import { FromWindowFrame, handFocusBack } from '@/components/ui/window-swap'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { idle } from '@/lib/hands-off'
 import { importRetry } from '@/lib/import-retry'
 import { FULL_OFFLINE } from '@/lib/offline-flags'
@@ -78,7 +78,7 @@ interface StandInProps { frame: Frame | WindowFrame; failures: number; busy: boo
 
 /** What stands where a part will be: the loader, or what went wrong and what can be done. */
 function StandIn({ frame, failures, busy, retry, props }: StandInProps) {
-  const t = useApp()?.t ?? ((s: string) => s)
+  const t = useWords()?.t ?? ((s: string) => s)
   const late = useLate(SHOW_AFTER_MS)
   const fromFrame = useContext(FromWindowFrame)
   const onClose = props.onClose as (() => void) | undefined, onOpenChange = props.onOpenChange as ((open: boolean) => void) | undefined

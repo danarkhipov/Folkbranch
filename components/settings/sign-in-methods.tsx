@@ -8,9 +8,10 @@ import { CopyField } from '@/components/ui/copy'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Section } from '@/components/ui/section'
-import { api, useApp } from '@/lib/client'
+import { api, useApp, useWords } from '@/lib/client'
 import { Brand } from '../brand-icons'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 type MethodId = 'google' | 'yandex' | 'vk' | 'telegram' | 'email'
 interface Method { id: MethodId; on: boolean; source: 'server' | 'app' | null; values: Record<string, string>; returnAddress: string | null; env: string[] }
@@ -82,8 +83,8 @@ const ORDER: MethodId[] = ['yandex', 'vk', 'telegram', 'google', 'email']
 const pressed = 'aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white aria-pressed:hover:bg-ink'
 const MAIL_PRESETS: [string, string, string][] = [['Yandex', 'smtp.yandex.ru', '465'], ['Mail.ru', 'smtp.mail.ru', '465'], ['Gmail', 'smtp.gmail.com', '465']]
 
-function MethodForm({ status, method, onDone }: { status: Status; method: Method; onDone: () => void }) {
-  const { t, notify } = useApp()
+function MethodForm({ status, method, onDone, onCancel }: { status: Status; method: Method; onDone: () => void; onCancel: () => void }) {
+  const { t, notify } = useWords()
   const guide = GUIDE[method.id]
   const [values, setValues] = useState<Record<string, string>>(method.id === 'email' ? { host: 'smtp.yandex.ru', port: '465' } : {})
   const [busy, setBusy] = useState(false)
@@ -124,10 +125,10 @@ function MethodForm({ status, method, onDone }: { status: Status; method: Method
           </Field>
         ))}
       </div>
-      {error && <p role="alert" className="text-sm text-destructive break-anywhere">{error}</p>}
+      {error && <Notice size="sm" className="break-anywhere">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={busy}>{busy ? t('Checking…') : t('Check and turn on')}</Button>
-        <Button type="button" data-settings-cancel variant="ghost" onClick={onDone}>{t('Cancel')}</Button>
+        <Button type="button" data-settings-cancel variant="ghost" onClick={onCancel}>{t('Cancel')}</Button>
       </div>
     </form>
   )
@@ -141,12 +142,18 @@ export function SignInMethods() {
   const { data } = useQuery({ queryKey: qk.signInMethods, queryFn: () => api<Status>('sign-in-methods') })
   const [open, setOpen] = useState<MethodId | null>(null)
   if (!data) return null
-  // The page was drawn with the old list of ways; My account and the sign-in page need the new one.
-  const done = () => { setOpen(null); void qc.invalidateQueries({ queryKey: qk.signInMethods }); router.refresh() }
+  // The page was drawn with the old list of ways; My account and the sign-in page need the new one. Telegram's button is
+  // also let in by the page's own rule (lib/content-policy.ts), which only a page loaded anew has.
+  const done = (method?: MethodId) => {
+    setOpen(null)
+    if (method === 'telegram') return location.reload()
+    void qc.invalidateQueries({ queryKey: qk.signInMethods })
+    router.refresh()
+  }
   const off = async (m: Method) => {
     if (!await ask(t('Turn off sign-in: {name}?').replace('{name}', () => t(GUIDE[m.id].name)), t('Turn off'), t('Whoever signed in this way will sign in another way, or with a new link.'))) return
     await api(`sign-in-methods/${m.id}`, { method: 'DELETE' })
-    done()
+    done(m.id)
   }
   return (
     <div className="flex min-w-0 flex-col gap-7">
@@ -177,7 +184,7 @@ export function SignInMethods() {
                   </div>
                 )}
               </div>
-              {open === id && <MethodForm status={data} method={m} onDone={done} />}
+              {open === id && <MethodForm status={data} method={m} onDone={() => done(id)} onCancel={() => setOpen(null)} />}
             </div>
           )
         })}

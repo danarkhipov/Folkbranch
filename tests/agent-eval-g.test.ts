@@ -2,6 +2,7 @@
 // What the genogram, the map and pages added, done the way agents do it: the assistant for a person, an editor token
 // over MCP, a token whose edits go to review, and a reader. Each write is said in words before it runs, lands in the
 // history, comes back with one undo, and never opens to readers what a person kept from them.
+import { ruleOf } from '../lib/access/policy'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -60,8 +61,8 @@ describe('who is offered the new tools', () => {
       await expect(dispatch(reader, name, {}), name).rejects.toMatchObject({ status: 403 })
     }
     expect(toolsFor(readerToken, 'mcp').map((t) => t.name)).toContain('list_chronicle')
-    expect(tool('delete_marker_kind').risk).toBe('danger')
-    for (const name of writes.filter((n) => n !== 'delete_marker_kind')) expect(tool(name).risk, name).toBe('write')
+    expect(ruleOf(tool('delete_marker_kind').access).risk).toBe('danger')
+    for (const name of writes.filter((n) => n !== 'delete_marker_kind')) expect(ruleOf(tool(name).access).risk, name).toBe('write')
   })
 })
 

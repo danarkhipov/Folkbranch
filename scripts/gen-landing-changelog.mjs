@@ -80,8 +80,9 @@ const LANGS = {
 
 // Use the same opening sections as the localized release notes, up to the upgrade instructions.
 function releaseDetails(version, lang, summary) {
-  if (version !== '1.12.0') return `<p>${esc(summary)}</p>`
-  const notes = readFileSync(path.join(root, 'docs/releases', version, lang + '.md'), 'utf8')
+  const file = path.join(root, 'docs/releases', version, lang + '.md')
+  if (!existsSync(file)) return `<p>${esc(summary)}</p>`
+  const notes = readFileSync(file, 'utf8')
   return notes.split(/^### /m).slice(1, 4).map((section) => {
     const [title, ...blocks] = section.trim().split('\n\n')
     const content = blocks.map((block) => block.startsWith('- ')

@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 No calen ni Docker ni Node: porta el seu. Et mostra un enllaç; obre'l, posa nom a la teva família i, si vols fer-hi un cop d'ull abans, carrega la família de demostració inventada.
 
-Prefereixes llegir abans l'script? [`install.sh`](install.sh) és curt, i a les [versions](https://github.com/danarkhipov/folkbranch/releases/latest) hi ha els arxius i les seves sumes de verificació.
+Prefereixes llegir abans l'script? [`install.sh`](install.sh) és un sol script de shell corrent, i a les [versions](https://github.com/danarkhipov/folkbranch/releases/latest) hi ha els arxius i les seves sumes de verificació.
 
 ### 2. Una ordre en un servidor Linux, perquè els teus familiars hi puguin accedir
 
@@ -54,7 +54,7 @@ Prefereixes llegir abans l'script? [`install.sh`](install.sh) és curt, i a les 
 curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server
 ```
 
-L'instal·lador natiu per a servidor requereix systemd i els ports 80 i 443 accessibles. HTTPS es configura sol i l'aplicació s'inicia amb el servidor. Afegeix `--domain family.example.com` per fer servir el teu propi domini. Provat a Ubuntu, Debian, AlmaLinux, Rocky, Fedora i Amazon Linux, amb reinici inclòs i amb 512 MB de memòria.
+L'instal·lador natiu per a servidor requereix systemd i els ports 80 i 443 accessibles. HTTPS es configura sol i l'aplicació s'inicia amb el servidor. Afegeix `--domain family.example.com` per fer servir el teu propi domini. Provat en contenidors amb 512 MB de memòria, reinici inclòs, a Ubuntu, Debian, AlmaLinux, Rocky, Fedora i Amazon Linux.
 
 ### 3. O demana a la teva AI que l'instal·li (Claude Code, Codex, Cursor)
 
@@ -82,7 +82,7 @@ A **Claude Code** també pots afegir el plugin i després demanar *"Instal·la F
 
 </details>
 
-Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md).
+Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](docs/SELF_HOSTING.md). Necessita poca memòria: uns 70 MB en la nostra prova petita i prop de 130 MB amb 1.000 persones i 20 lectors alhora.
 
 ![Arbre familiar, biografia, marques i línia de relació al genograma, mapa amb línia de temps i previsualització de la impressió](docs/images/demo.webp)
 
@@ -99,7 +99,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - **Els familiars s'hi afegeixen amb un enllaç.** Sense contrasenyes per recordar. Veuen l'arbre amb els noms des d'on són ells: «el teu avi», «la teva tia». Després inicien sessió amb Google, codi per correu, Telegram, Yandex ID o VK ID, el que tu activis.
 - **Una àvia pot explicar un relat amb un sol botó.** Envia-li un enllaç: sense compte, un botó gran, i la seva veu espera la teva revisió abans d'entrar a l'arxiu.
 - **Els familiars reben una còpia que no necessita res.** Un únic fitxer amb l'arbre, les fitxes i les fotos s'obre en qualsevol navegador, sense servidor i sense internet, i les persones vives queden amagades.
-- **Les persones vives continuen sent privades.** Els lectors, els convidats i els agents de només lectura mai no veuen els familiars vius, ni ningú ni cap relat que decideixis mantenir privat. Ho garanteix el servidor, no la pàgina.
+- **Les persones vives continuen sent privades.** Els lectors, els convidats i els agents de només lectura no reben els familiars vius, ni ningú ni cap relat que decideixis mantenir privat. Ho filtra el servidor, no la pàgina; el que algú ha escrit en una pàgina o en un peu de foto es mostra tal com està escrit.
 - **Marca el que porta una família, com fa un genograma.** Marques a les persones i línies que mostren com s'avenen dues persones, amb les seves pròpies regles de privadesa i una sola llegenda que les explica.
 - **Escriu una pàgina amb altres.** Dues o més persones poden escriure a la mateixa pàgina i veure els cursors de les altres, i res del que s'ha escrit es perd si es cau la xarxa.
 - Obre **Historial de canvis** a la fitxa per veure qui ha canviat una data. Si hi apareix **Desfés**, pots recuperar la dada anterior. Cada versió conserva la font.
@@ -124,7 +124,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - Totes les generacions en una pantalla, amb cada familiar anomenat des de la persona que obres.
 - Afegeix un familiar des de qualsevol costat d'una fitxa, o arrossega una línia entre dues persones. Arrossega qualsevol dels extrems d'una línia per moure-la, o arrossega la nansa d'un fill fins a un progenitor, o fins al punt entre dos progenitors, per canviar de qui és fill.
 - Unions i fills dibuixats com en un genograma: les parelles no casades amb línia discontínua, un divorci amb dues barres, una separació amb una, i els fills adoptats, acollits i d'una altra relació, cadascun amb el seu propi estil, amb una llegenda a l'arbre.
-- Marques de genograma a les persones, d'un catàleg de 128 o pròpies amb qualsevol icona, color o imatge, cadascuna amb anys, una nota i una font, i línies de relació entre dues persones (40 tipus: estreta, trencada, de conflicte, de cura i més). Traça una línia mantenint premuda Alt i arrossegant entre dues persones. Les delicades queden amagades als lectors, i una sola llegenda explica l'arbre i el mapa.
+- Marques de genograma a les persones, d'un catàleg de 176 o pròpies amb qualsevol icona, color o imatge, cadascuna amb anys, una nota i una font, i línies de relació entre dues persones (40 tipus: estreta, trencada, de conflicte, de cura i més). Traça una línia mantenint premuda Alt i arrossegant entre dues persones. Les delicades, entre elles la salut familiar, queden amagades als lectors i fora dels fitxers GEDCOM tret que un editor les inclogui, i una sola llegenda explica l'arbre i el mapa.
 - Capes de l'arbre: activa i desactiva les marques, les línies, la llegenda, les fotos, els anys i els noms de parentiu. La impressió i la imatge porten les marques, les línies i la llegenda, i poden portar una petita clau emmarcada.
 - Mira com es relacionen dues persones i el camí que les uneix.
 - Un ventall d'avantpassats per a qualsevol: tota la línia en una sola imatge.
@@ -158,7 +158,7 @@ Còpies de seguretat, actualitzacions i servidors: la [guia d'autoallotjament](d
 - Funciona al navegador, al mòbil o a l'ordinador. La interfície està disponible en anglès, castellà, català i rus, i en portuguès del Brasil, francès, alemany, italià, ucraïnès i polonès en versió beta. En els idiomes beta, les etiquetes de parentiu apareixen de moment en anglès. [Ajuda a revisar una traducció](docs/TRANSLATING.md). Una guia breu presenta l'aplicació a la primera visita.
 
 **Les teves dades continuen sent teves**
-- Un fitxer SQLite i una carpeta de fotos al teu servidor. Sense telemetria tret que tu ho triïs, i tancat als cercadors. L'única crida que el servidor fa per si mateix pregunta a GitHub si hi ha una versió nova, com a molt dues vegades al dia i sense res sobre el teu arxiu; `FOLKBRANCH_UPDATE_CHECK=off` l'atura.
+- Un fitxer SQLite i una carpeta de fotos al teu servidor. Sense telemetria, i tancat als cercadors. L'única crida que el servidor fa per si mateix pregunta a GitHub si hi ha una versió nova, quan el propietari obre l'aplicació (com a molt cada 12 hores, o cada hora mentre no hi hagi resposta) i sense res sobre el teu arxiu; `FOLKBRANCH_UPDATE_CHECK=off` l'atura.
 - Importa GEDCOM 5.5.1 i 7.0, fitxers de Gramps (.gramps i Gramps XML), Excel, CSV, JSON i text sense format: afegeix a la família, fusiona amb les persones que ja hi són o reemplaça-ho tot, i porta les fotos juntament amb el fitxer. Exporta GEDCOM o una còpia completa de l'arxiu. [Passar des de Gramps o webtrees](docs/MOVING.md) està comprovat amb els seus propis tipus de fitxer.
 - El servidor copia la base de dades cada dia per si sol, i els ajustos indiquen quan ho va fer per última vegada.
 - Incorpora un cas de recerca des de la [habilitat de parentiu de l'ex-URSS](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): el que es va provar passa a l'arbre, la resta queda com a nota.
@@ -188,7 +188,7 @@ Folkbranch és per a una família que guarda la seva història junta en un servi
 | Un familiar explica un relat | ✓ Un enllaç amb les teves preguntes, un botó per parlar, sense compte. Tu el revises abans | Pujar un enregistrament fet en un altre lloc | Pujar un enregistrament fet en un altre lloc |
 | Una pàgina per a cada persona | ✓ Editor de blocs, fotos al text, enllaços a familiars | ✓ Notes amb format i imatges, i un blog | Notes i un bloc HTML |
 | Les edicions suggerides esperen revisió | ✓ De lectors i agents | ✗ Els col·laboradors afegeixen directament | ✓ Edicions moderades, configurades per usuari |
-| Historial i desfer | ✓ Qualsevol canvi, revertit des de la fitxa | ✓ Canvis comparats i desfets | En part: historial, i les edicions pendents es poden rebutjar |
+| Historial i desfer | ✓ Es reverteix des de la fitxa, si no s'ha editat després | ✓ Canvis comparats i desfets | En part: historial, i les edicions pendents es poden rebutjar |
 | Les persones vives, en privat | ✓ Al servidor, juntament amb qui o el que tu decideixis | ✓ Marques de privadesa als registres | ✓ Regles de privadesa, per persona i per parentiu |
 | Una còpia que no necessita res | ✓ Un fitxer HTML amb l'arbre, les fitxes i les fotos, sense les persones vives | Informes en PDF i HTML | Informes en PDF i HTML |
 | **AI, en les teves condicions** | | | |
@@ -266,13 +266,13 @@ Sí, si el servei exporta GEDCOM. Folkbranch mostra el que conté el fitxer aban
 Poden iniciar sessió les persones que convides. Un enllaç de només lectura vàlid també dona accés al contingut que aquest enllaç permet, incloses les fotos. El lloc està tancat als cercadors i els lectors no veuen els familiars vius.
 
 **Surt res del meu servidor?**
-El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Només amb el permís del propietari s’envia un [resum diari d’ús](docs/PRIVACY.md), sense noms, llocs ni contingut de l’arxiu. Connectar un proveïdor d'AI li envia el que llegeix l'assistent. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla.
+El servidor consulta GitHub per veure si hi ha versions noves, tret que `FOLKBRANCH_UPDATE_CHECK=off`. Connectar un proveïdor d'IA li envia el que llegeix l'assistent, incloses la foto o l'escaneig que mira. Quan se tria, la veu al núvol envia l'àudio al seu proveïdor, i el reconeixement facial al núvol envia la foto i els rostres etiquetats. Un model local es descarrega al navegador quan es demana, des de Hugging Face (o el seu mirall hf-mirror.com) i unpkg.com o jsDelivr. Si l'entrada amb Telegram està activada, la pàgina d'entrada carrega l'script de Telegram. El mapa de la família ve inclòs a l'aplicació. La pantalla de Llocs pot carregar un mapa d'OpenStreetMap, que veu la zona mostrada a la pantalla i l'adreça de la teva aplicació.
 
 **Què necessita per funcionar?**
 Un Mac o un ordinador amb Linux, o un servidor Linux compatible amb systemd i 512 MB de memòria. L'aplicació en si es va mantenir prop de 130 MB en una prova amb una família de 1000 persones i 20 usuaris mirant a la vegada.
 
 **Com en faig una còpia de seguretat?**
-El servidor copia la base de dades per si sol cada dia i en conserva les set últimes, i també abans de cada actualització que la canviï. Aquestes còpies són al mateix disc, així que descarrega a més una còpia completa a **Ajustos → Dades i còpies de seguretat**, o executa `./folkbranch backup`, i guarda-la en un altre lloc.
+El servidor copia la base de dades per si sol cada dia i en conserva les set últimes, i també abans de cada actualització que la canviï. Aquestes còpies són al mateix disc, així que configura a més una **Còpia completa diària** en una unitat muntada a **Ajustos → Dades i còpies de seguretat** (set dates verificades amb fotos, amb contrasenya opcional), o baixa-hi una còpia completa, o executa `./folkbranch backup`, i guarda-la en un altre lloc.
 
 ## Documentació
 
@@ -297,7 +297,7 @@ L'aplicació s'obre a http://localhost:3417 amb les seves dades a `./data`. `mai
 
 ## Com citar Folkbranch
 
-Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Versió oficial](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+Arkhipov, Daniel (2027-01-01). *Folkbranch* 1.13.0. [Versió oficial](https://github.com/danarkhipov/folkbranch/releases/tag/v1.13.0).
 
 Per als gestors bibliogràfics fes servir [CITATION.cff](CITATION.cff). Si has fet servir una altra versió, indica’n l’etiqueta i la data de publicació.
 

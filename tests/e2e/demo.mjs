@@ -91,7 +91,7 @@ try {
   await startDemo(one.page)
   ok('start: one button leads straight into the demo family, signed in, with no sign-up', (await one.page.locator('.pcard').count()) > 0 && !one.page.url().includes('/login') && !one.page.url().includes('/setup'), one.page.url())
   const banner = one.page.locator('[data-demo-banner]')
-  ok('the banner says it is an invented family and links to install', (await banner.innerText()).includes('Demo with an invented family') && (await banner.locator('a').getAttribute('href')) === 'https://folkbranch.com/#install')
+  ok('the banner says it is an invented family and links to install', (await banner.innerText()).includes('Demo with an invented family') && (await banner.locator('a').getAttribute('href')) === 'https://folkbranch.com/install/')
   const who = await inPage(one.page, 'GET', '/api/v1/me')
   ok('the visitor is the owner of their copy', JSON.parse(who.text).role === 'owner', who.text)
   await one.page.screenshot({ path: path.join(data, 'one.png') })
@@ -136,6 +136,7 @@ try {
   // On screen: Settings > Users and access, where the owner would invite someone. The screen says it is refused.
   await one.page.locator('button[title^="Account, people"]').first().click()
   await one.page.getByRole('button', { name: /Users and access/ }).first().click()
+  await one.page.getByRole('button', { name: 'Invite someone' }).click()
   await one.page.getByPlaceholder('For example, Aunt Helen').fill('Aunt')
   await one.page.getByRole('button', { name: 'Create link' }).click()
   const notice = one.page.locator('[data-toast][data-variant=error]')
@@ -157,7 +158,7 @@ try {
   const graphTwo = await inPage(two.page, 'GET', '/api/v1/graph')
   ok('a second visitor gets another copy of the family', graphTwo.status === 200 && graphTwo.text.includes('Whitlock'))
   ok('and does not see the first visitor\'s edit', !graphTwo.text.includes('Onlyhere'))
-  // The family of lib/demo-family.ts: 82 invented people, each with a portrait, the home person Stephen Whitlock with a page.
+  // The family of lib/demo-data/demo-family.ts: 82 invented people, each with a portrait, the home person Stephen Whitlock with a page.
   const twoPeople = JSON.parse(graphTwo.text).persons
   const stephen = twoPeople.find((p) => p.givenName === 'Stephen' && p.surname === 'Whitlock')
   ok('the family has 82 people, with Stephen Whitlock among them', twoPeople.length === 82 && !!stephen, `${twoPeople.length} people`)

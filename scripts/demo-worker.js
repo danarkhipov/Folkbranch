@@ -154,7 +154,7 @@ self.addEventListener('message', event => {
   // The visitor is doing something: the copy waits a moment so the answer to it has the line.
   if (event.data === 'busy') { until = Date.now() + 2500; return }
   const port = event.ports[0], lang = event.data
-  if (!port || !['ru', 'en', 'ca', 'es'].includes(lang)) return
+  if (!port || !['ru', 'en', 'ca', 'es', 'uk', 'de', 'fr', 'it', 'pt-BR', 'pl'].includes(lang)) return
   let shared = pending.get(lang)
   if (!shared) {
     shared = { ports: new Set(), last: null }

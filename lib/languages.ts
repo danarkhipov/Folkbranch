@@ -111,6 +111,15 @@ export const matchLanguage = (header: string | null | undefined, fallback: Lang 
   return fallback
 }
 
+/**
+ * The language a demo page opens in, before anything of the app is loaded: the one `?lang=` names, else the first of the
+ * browser's languages the app speaks, else English. The static demo's own script and its entry both ask this.
+ */
+export function demoPageLang(search: string, languages: readonly string[]): Lang {
+  const asked = new URLSearchParams(search).get('lang')
+  return isLang(asked) ? asked : matchLanguage(languages.join(','))
+}
+
 /** The language chosen in the cookie, or null when it is absent or not one of ours. */
 export const langFromCookie = (cookie: string | null | undefined): Lang | null => {
   const raw = cookie?.split(';').map((c) => c.trim()).find((c) => c.startsWith(`${LANG_COOKIE}=`))?.slice(LANG_COOKIE.length + 1)

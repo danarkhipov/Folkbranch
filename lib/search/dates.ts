@@ -1,4 +1,5 @@
 // Dates are written many ways. Both the stored text and the query come down to these.
+import { writtenDate } from '../date-words'
 
 export interface DateAt { year: number; month?: number; day?: number; start: number; end: number }
 export interface DateTerm { from: number; to: number; month?: number; day?: number; before?: boolean }
@@ -14,6 +15,7 @@ const MONTH = '(январ[ьяею]|феврал[ьяею]|март[ае]?|ап
 const OF = "(?:de\\s+|d['’]\\s*)?", OF_YEAR = '(?:del?\\s+)?'
 const NUM = /^\d+$/
 const year = (s: string) => { const y = Number(s); return y >= 1000 && y <= 2100 ? y : null }
+const isMonth = (n: number) => n >= 1 && n <= 12
 
 /** Every date in a text, with where it stands, so that it can be marked. */
 export function datesIn(text: string): DateAt[] {
@@ -26,11 +28,22 @@ export function datesIn(text: string): DateAt[] {
   }
   for (const m of low.matchAll(/(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d)/g)) add(m.index, m.index + m[0].length, m[3], +m[2], +m[1])
   for (const m of low.matchAll(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g)) add(m.index, m.index + m[0].length, m[1], +m[2], +m[3])
+  // A month of a year in the stored form. "1941-45" is two years: 45 is no month.
+  for (const m of low.matchAll(/(?<![\d-])(\d{4})-(\d{2})(?![\d-])/g)) if (isMonth(+m[2])) add(m.index, m.index + m[0].length, m[1], +m[2])
   for (const m of low.matchAll(new RegExp(`(?<![\\d\\p{L}])(\\d{1,2})\\s+${OF}${MONTH}\\s+${OF_YEAR}(\\d{4})(?!\\d)`, 'gu'))) add(m.index, m.index + m[0].length, m[3], monthOf(m[2]), +m[1])
   for (const m of low.matchAll(new RegExp(`(?<![\\p{L}])${MONTH}\\s+${OF_YEAR}(\\d{4})(?!\\d)`, 'gu'))) add(m.index, m.index + m[0].length, m[2], monthOf(m[1]))
   for (const m of low.matchAll(/(?<!\d)(\d{1,2})\.(\d{4})(?!\d)/g)) add(m.index, m.index + m[0].length, m[2], +m[1])
   for (const m of low.matchAll(/(?<!\d)(\d{4})(?!\d)/g)) add(m.index, m.index + 4, m[1])
   return found.sort((a, b) => a.start - b.start)
+}
+
+/**
+ * The dates of a stored text. A whole text written in words is a date in every language of the interface ("8 marca 1890",
+ * "8. März 1890"), as it is when typed (lib/dates-format.ts); within a longer text the words of four languages are read.
+ */
+export function storedDatesIn(text: string): DateAt[] {
+  const written = writtenDate(text)
+  return written && year(String(written.y)) ? [{ year: written.y, month: written.m, day: written.d, start: text.length - text.trimStart().length, end: text.trimEnd().length }] : datesIn(text)
 }
 
 export const dateMatches = (d: DateAt, t: DateTerm) => d.year >= t.from && d.year <= t.to && (t.month === undefined || d.month === t.month) && (t.day === undefined || d.day === t.day)
@@ -56,6 +69,7 @@ export function takeDates(query: string): { terms: DateTerm[]; rest: string } {
   take(/(?<!\d)(\d{4})\s*(?:-|–|—|\.\.)\s*(\d{4})(?!\d)/g, (m) => ok({ from: y(m[1]), to: y(m[2]) }))
   take(/(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d)/g, (m) => ok({ from: y(m[3]), to: y(m[3]), month: +m[2], day: +m[1] }))
   take(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g, (m) => ok({ from: y(m[1]), to: y(m[1]), month: +m[2], day: +m[3] }))
+  take(/(?<![\d-])(\d{4})-(\d{2})(?![\d-])/g, (m) => (isMonth(+m[2]) ? ok({ from: y(m[1]), to: y(m[1]), month: +m[2] }) : null))
   take(new RegExp(`(?<![\\d\\p{L}])(\\d{1,2})\\s+${OF}${MONTH}(?:\\s+${OF_YEAR}(\\d{4}))?(?!\\d)(?!\\p{L})`, 'gu'), (m) => (m[3] ? ok({ from: y(m[3]), to: y(m[3]), month: monthOf(m[2]), day: +m[1] }) : { from: 1000, to: 2100, month: monthOf(m[2]), day: +m[1] }))
   take(new RegExp(`(?<![\\p{L}])${MONTH}\\s+${OF_YEAR}(\\d{4})(?!\\d)`, 'gu'), (m) => ok({ from: y(m[2]), to: y(m[2]), month: monthOf(m[1]) }))
   take(/(?<!\d)(\d{1,2})\.(\d{4})(?!\d)/g, (m) => ok({ from: y(m[2]), to: y(m[2]), month: +m[1] }))

@@ -3,10 +3,12 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import pkg from '../package.json'
 import { DATA_DIR } from '../lib/db'
+import { onWriteOut } from '../lib/live'
 import { applyUpdate, backupBeforeUpdate, installKind, updateHow } from '../lib/self-update'
 import { forgetUpdateCache } from '../lib/update-check'
 import { editor, loadFamily, owner } from './fixture-family'
@@ -66,7 +68,12 @@ describe('what kind of install this is', () => {
 
 describe('the copy before an update', () => {
   it('is a readable copy with every person in it', async () => {
+    // What is being typed into open pages is in the copy's pages too: a version without shared editing would not look in the log.
+    let written = 0
+    const off = onWriteOut(() => { written++ })
     const rel = await backupBeforeUpdate('1.6.0')
+    off()
+    expect(written).toBe(1)
     const copy = new Database(path.join(DATA_DIR, rel), { readonly: true })
     const n = (copy.prepare('select count(*) as n from persons').get() as { n: number }).n
     copy.close()
@@ -95,6 +102,22 @@ describe('starting an update', () => {
     expect(opts.detached).toBe(true)
     expect(opts.env.INSTALLER).toContain('/v9.9.9/install.sh')
     expect(opts.env.DIR).toBe(install)
+  })
+  // The real shell and the real curl, with a file in place of the release.
+  it.each([
+    ['whole', '#!/bin/sh\necho done > "$2/ran"\n', true],
+    ['cut short in the middle', '#!/bin/sh\necho done > "$2/ran"\nif true; then\n', false],
+    ['a web page served in its place', '<html>Sign in to the Wi-Fi</html>\necho done > "$2/ran"\n', false],
+  ])('an installer that is %s', async (_name, script, runs) => {
+    asInstall(['.local', 'folkbranch'])
+    release('v9.9.9')
+    const installer = path.join(install, 'installer.sh')
+    fs.writeFileSync(installer, script)
+    vi.stubEnv('FOLKBRANCH_INSTALLER', pathToFileURL(installer).href)
+    await applyUpdate(owner)
+    await vi.waitFor(() => expect(fs.existsSync(path.join(install, 'update.lock'))).toBe(false), { timeout: 20_000, interval: 50 })
+    expect(fs.existsSync(path.join(install, 'ran'))).toBe(runs)
+    expect(fs.existsSync(path.join(install, 'update.installer'))).toBe(false)
   })
   it('does not start a second update while one runs', async () => {
     asInstall(['.local', 'folkbranch'])

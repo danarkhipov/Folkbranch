@@ -75,6 +75,10 @@ export const colorOf = (c: MarkerColor) => MARKER_PALETTE[c].light
 
 /** Whether the archive's own kinds in this category are for editors alone, as the category's description says. */
 export const editorsOnlyCategory = (category: string) => !!CATEGORY.get(category)?.editorsOnly
+/** Whether the archive's own kinds in this category are hidden from readers whatever their own switch says. */
+export const sensitiveCategory = (category: string) => !!CATEGORY.get(category)?.sensitive || editorsOnlyCategory(category)
+/** Whether a kind of the archive's own is kept from readers unless a card opens it: by its switch or its category. */
+export const sensitiveOwnKind = (r: { sensitive: boolean; category: string }) => r.sensitive || sensitiveCategory(r.category)
 
 /** The catalogue with the archive's changes: catalogue kinds first, in catalogue order, then the archive's own in its order. */
 export function markerKinds(rows: MarkerKindRow[]): MarkerKind[] {
@@ -86,7 +90,7 @@ export function markerKinds(rows: MarkerKindRow[]): MarkerKind[] {
   }))
   const own = rows.filter((r) => !r.builtin).sort((a, b) => a.position - b.position).map((r): MarkerKind => ({
     id: r.id, builtin: false, label: r.label, description: r.description, category: r.category || OWN_CATEGORY, icon: isImageIcon(r.image) ? r.image : r.icon, iconName: r.icon, glyph: '•',
-    color: isColor(r.color) ? r.color : CATEGORY.get(r.category)?.color ?? OWN_COLOR, sensitive: r.sensitive || editorsOnlyCategory(r.category), sensitiveWhileLiving: false, optIn: false, editorsOnly: editorsOnlyCategory(r.category),
+    color: isColor(r.color) ? r.color : CATEGORY.get(r.category)?.color ?? OWN_COLOR, sensitive: sensitiveOwnKind(r), sensitiveWhileLiving: false, optIn: false, editorsOnly: editorsOnlyCategory(r.category),
     hidden: r.hidden, position: MARKERS.length + r.position,
   }))
   return [...builtin, ...own]
@@ -105,7 +109,7 @@ export function markerRules(rows: Pick<MarkerKindRow, 'id' | 'builtin' | 'sensit
   const own = rows.filter((r) => !r.builtin)
   const ownIds = new Set(own.map((r) => r.id))
   return {
-    sensitive: new Set([...MARKERS.filter((m) => m.sensitive).map((m) => m.id), ...own.filter((r) => r.sensitive || editorsOnlyCategory(r.category)).map((r) => r.id)]),
+    sensitive: new Set([...MARKERS.filter((m) => m.sensitive).map((m) => m.id), ...own.filter(sensitiveOwnKind).map((r) => r.id)]),
     editorsOnly: new Set([...MARKERS.filter((m) => m.editorsOnly).map((m) => m.id), ...own.filter((r) => editorsOnlyCategory(r.category)).map((r) => r.id)]),
     whileLiving: new Set(MARKERS.filter((m) => m.sensitiveWhileLiving).map((m) => m.id)),
     known: (kind) => BY_ID.has(kind) || ownIds.has(kind),
@@ -189,8 +193,6 @@ export function legendOf(marks: Map<string, MarkerKind[]>) {
   return [...groups].sort(([a], [b]) => order(a) - order(b)).map(([category, kinds]) => ({ category, color: kinds[0].kind.color, kinds }))
 }
 
-/** A marker badge's diameter on the chart at 100%. */
-export const MARK_SIZE = 22
 /**
  * How many markers the badge at a portrait's shoulder shows; with more, it also says how many there are. Screen
  * (components/graph-parts.tsx CardMarks) and print (lib/chart-style.ts markPill) share it.

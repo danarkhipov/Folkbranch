@@ -1,11 +1,12 @@
 // The test stand's own plumbing (scripts/stand-lib.mjs, scripts/verify-select.mjs, tests/ui/checks.mjs): ports, process groups,
 // orphans, the lock, the stale-build guard and the change → browser-check map. These are what keep `pnpm verify`, the browser
 // checks and the review copy from leaving servers behind or testing an old build.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import net from 'node:net'
 import path from 'node:path'
+import os from 'node:os'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error plain JavaScript modules of the stand
 import * as stand from '../scripts/stand-lib.mjs'
@@ -18,6 +19,12 @@ const made: string[] = []
 afterAll(() => { for (const f of made) fs.rmSync(path.join(stand.RUN_DIR, `${f}.json`), { force: true }) })
 
 describe('ports', () => {
+  it('skips the ports that fetch refuses even on loopback', async () => {
+    const port = await stand.takePort(6666)
+    try { expect(port).toBeGreaterThan(6669) } finally { stand.releasePort(port) }
+    await expect(stand.takePort(6697, { exact: true })).rejects.toThrow(/blocked by fetch/)
+  })
+
   it('skips a port in use and reserves the one it gives, so a second taker gets another', async () => {
     const busy = net.createServer()
     await new Promise<void>((r) => busy.listen(0, '127.0.0.1', () => r()))
@@ -123,4 +130,21 @@ describe('browser checks and the change map', () => {
     // A component no rule names still gets the basic layout checks.
     expect(checksFor(['components/some-new-thing.tsx'], CHECKS).names).toEqual(expect.arrayContaining(['layout', 'kit-gallery']))
   })
+})
+
+it.skipIf(process.platform === 'win32')('install cache cleanup refuses an unrelated directory before invoking Docker', ({ onTestFinished }) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'install cache '))
+  onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const cache = path.join(dir, 'archive')
+  fs.mkdirSync(cache)
+  const photo = path.join(cache, 'family.jpg')
+  fs.writeFileSync(photo, 'keep')
+  fs.writeFileSync(path.join(dir, 'docker'), '#!/bin/sh\ntouch "$FB_INSTALL_CACHE/../called"\n', { mode: 0o755 })
+  const result = spawnSync(process.execPath, ['scripts/verify-install.mjs', '--clean-cache', '--old-ref', 'HEAD'], {
+    encoding: 'utf8', env: { ...process.env, FB_INSTALL_CACHE: cache, PATH: dir + path.delimiter + process.env.PATH },
+  })
+  expect(result.stderr).toContain('Not an install cache')
+  expect(result.status).toBe(2)
+  expect(fs.existsSync(path.join(dir, 'called'))).toBe(false)
+  expect(fs.readFileSync(photo, 'utf8')).toBe('keep')
 })

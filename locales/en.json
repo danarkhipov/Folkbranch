@@ -100,7 +100,6 @@
   "Offline: {count} changes will be saved when you reconnect_one": "Offline: {count} change will be saved when you reconnect",
   "Waiting for the update: {count} changes are kept on this device_one": "Waiting for the update: {count} change is kept on this device",
   "Audio playback is unavailable in the browser demo.": "Audio playback is unavailable in the browser demo.",
-  "Some photos were saved, but one or more selected files could not be uploaded.": "Some photos were saved, but one or more selected files could not be uploaded.",
   "A photo may have been saved, but confirmation failed. Check the gallery before trying again.": "A photo may have been saved, but confirmation failed. Check the gallery before trying again.",
   "Send this message to a cloud AI service?": "Send this message to a cloud AI service?",
   "The AI assistant is not available in this browser preview.": "The AI assistant is not available in this browser preview.",
@@ -163,5 +162,18 @@
   "This kind is never shown to readers or view links.": "This marker is hidden from readers and anyone using a view link.",
   "This change is already taken back": "This change has already been undone.",
   "Curves argue with the squares.": "Straight lines follow the grid more closely.",
-  "Curves argue with the squares of the paper. Sharp corners go along them.": "Straight lines with sharp corners follow the grid more closely than curves."
+  "Curves argue with the squares of the paper. Sharp corners go along them.": "Straight lines with sharp corners follow the grid more closely than curves.",
+  "Daily full copy": "Daily full copy",
+  "Last copy on another disk": "Last copy on another disk",
+  "No full copy on another disk yet.": "No full copy on another disk yet.",
+  "Same volume as the archive. A disk failure could destroy both.": "Same volume as the archive. A disk failure could destroy both.",
+  "Existing server folder under": "Existing server folder under",
+  "Save and copy now": "Save and copy now",
+  "Full copy failed. Check the folder and free space.": "Full copy failed. Check the folder and free space.",
+  "Keep 7 verified copies with photos. Docker and Railway need a separate persistent volume.": "Keep 7 verified copies with photos. Docker and Railway need a separate persistent volume.",
+  "Encrypt with a password": "Encrypt with a password",
+  "If you forget the password, you cannot open the copy or recover the password. This protects a stolen copy, not a compromised server.": "If you forget the password, you cannot open the copy or recover the password. This protects a stolen copy, not a compromised server.",
+  "Copy password": "Copy password",
+  "New password (leave blank to keep the current one)": "New password (leave blank to keep the current one)",
+  "Wrong password or damaged copy.": "Wrong password or damaged copy."
 }

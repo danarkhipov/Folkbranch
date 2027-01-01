@@ -24,7 +24,7 @@ export function patronymicFrom(father: string, sex: Sex): string {
 /** "Иван Петрович" from an old import becomes the name and the patronymic; "Анна Мария" stays. */
 export function splitPatronymic(given: string): [string, string] {
   const parts = given.trim().split(/\s+/)
-  if (parts.length === 2 && /(ович|евич|ьич|ична|овна|евна|инична)$/.test(parts[1])) return [parts[0], parts[1]]
+  if (parts.length === 2 && /(ович|евич|ьич|ична|овна|евна|инична|івна|ївна)$/.test(parts[1])) return [parts[0], parts[1]]
   return [given.trim(), '']
 }
 

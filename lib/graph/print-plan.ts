@@ -83,6 +83,7 @@ export function planSheets(layout: Layout, persons: Map<string, Person>, paper: 
   const scale = namePt / NAME_PX
   const winW = area.w / scale, winH = area.h / scale
   const cards: (Box & { y: number })[] = [...layout.cards.values()].map((c) => ({ y: c.y, x0: c.x - CARD_HALF, x1: c.x + CARD_HALF, y0: c.y - SHEET_AIR, y1: c.y + cardHeight(persons.get(c.id), true) }))
+  for (const row of layout.rowYears ?? []) cards.push({ x0: row.x - 58, x1: row.x + 56, y: row.top, y0: row.top, y1: row.bottom })
   const rows = [...new Set(cards.map((c) => c.y))].sort((p, q) => p - q).map((y) => cards.filter((c) => c.y === y))
   const { x, w } = layout.bounds
   const right = x + w + 4

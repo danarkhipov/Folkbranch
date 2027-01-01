@@ -1,7 +1,7 @@
 // Run from the project root with Node 24 after editing the fictional family.
 import { writeFileSync } from 'node:fs'
-import { DEMO_FAMILY as family } from '../lib/demo-family.ts'
-import { PORTRAIT_YEARS as years } from '../lib/demo-portraits.ts'
+import { DEMO_FAMILY as family } from '../lib/demo-data/demo-family.ts'
+import { PORTRAIT_YEARS as years } from '../lib/demo-data/demo-portraits.ts'
 
 const people = new Map(family.people.map(p => [p.key, p]))
 const parents = p => [p.father, p.mother].filter(Boolean)
@@ -17,7 +17,7 @@ const lines = [
     '. В английской, испанской и каталонской версиях у тех же людей английские имена. Ссылки ведут к родственникам внутри этого справочника.',
   '',
   'На лендинге можно показать отдельную ветку. Сохраняйте ключи, лица, даты и родство из полной семьи. ' +
-    '[Правила генерации портретов](../scripts/demo-portraits/README.md) · [Данные](../lib/demo-family.ts) · [Годы снимков](../lib/demo-portraits.ts).',
+    '[Правила генерации портретов](../scripts/demo-portraits/README.md) · [Данные](../lib/demo-data/demo-family.ts) · [Годы снимков](../lib/demo-data/demo-portraits.ts).',
   '',
   '## Ветки семьи',
   '',

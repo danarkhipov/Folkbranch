@@ -26,7 +26,7 @@ export function CardName({ full, short, readOnly, children }: { full: string; /*
   return (
     <div className="pch-name" data-clipped={clipped || undefined} title={clipped ? full : undefined} tabIndex={clipped && readOnly ? 0 : undefined}>
       <div className="pch-name-box">
-        <div ref={flow} className="pch-name-text flex flex-wrap items-baseline gap-x-1.5">{children}</div>
+        <div ref={flow} className="pch-name-text flex flex-wrap items-baseline gap-x-0.5">{children}</div>
       </div>
       {/* While nobody is in the name, a cut one is shown as running text, which ends in an ellipsis where the two lines end.
           The fields stay under it, so a press or the keyboard lands in them and the name opens whole. */}

@@ -1,7 +1,8 @@
 // The models a provider lists today, what they can do, and what the assistant does when its model cannot see.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newestFirst, PARSERS } from '../lib/agent/models'
-import { connectProvider, disconnectProvider, modelChoices, modelSees, providerFailure, replaceMissingModel } from '../lib/agent/provider-key'
+import { chooseModel, currentProvider, connectProvider, disconnectProvider, modelChoices, modelSees, providerFailure, replaceMissingModel } from '../lib/agent/provider-key'
+import { writeKey } from '../lib/ai/keys'
 import { PRESETS } from '../lib/agent/presets'
 import { getSetting, setSetting } from '../lib/ops/settings'
 import { owner, reader } from './fixture-family'
@@ -100,6 +101,45 @@ describe('a model the provider took away', () => {
     await replaceMissingModel(true)
     expect(getSetting('agentModel')).toBe('claude-haiku-5-5')
   })
+  it('a one-off answer never refreshes the default, even for the same selection', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(at(['claude-haiku-5-5'])))
+    await connectProvider(owner, { provider: 'anthropic', key: KEY, model: 'claude-haiku-5-5' })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    spy.mockClear()
+    providerFailure({ statusCode: 404 }, currentProvider(), true)
+    expect(spy).not.toHaveBeenCalled()
+    providerFailure({ statusCode: 404 }, currentProvider())
+    expect(spy).toHaveBeenCalledTimes(1)
+  })
+  it.each(['switch', 'connect'])('a delayed %s cannot overwrite a more recent service choice', async (action) => {
+    writeKey('anthropic', { key: KEY })
+    writeKey('google', { key: KEY })
+    setSetting('agentProvider', 'google')
+    setSetting('agentModel', 'initial')
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      setSetting('agentProvider', 'openai')
+      setSetting('agentModel', 'another-choice')
+      return json(at(['claude-haiku-5-5']))
+    })
+    const args = { provider: 'anthropic', model: 'claude-haiku-5-5' }
+    const pending = action === 'switch' ? chooseModel(owner, args) : connectProvider(owner, { ...args, key: 'replacement-test-key' })
+    await expect(pending).rejects.toMatchObject({ status: 409 })
+    expect(getSetting('agentProvider')).toBe('openai')
+    expect(getSetting('agentModel')).toBe('another-choice')
+  })
+  it('a delayed response cannot overwrite a model picked while the request was in flight', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(at(['claude-haiku-5-5'])))
+    await connectProvider(owner, { provider: 'anthropic', key: KEY, model: 'claude-haiku-5-5' })
+    spy.mockImplementation(async () => {
+      setSetting('agentModel', 'selected-while-waiting')
+      return json(at(['claude-haiku-5-6']))
+    })
+    await replaceMissingModel(true)
+    expect(getSetting('agentModel')).toBe('selected-while-waiting')
+    setSetting('agentModel', 'original')
+    await expect(chooseModel(owner, { model: 'claude-haiku-5-6' })).rejects.toMatchObject({ status: 409 })
+    expect(getSetting('agentModel')).toBe('selected-while-waiting')
+  })
   it('stays when the list cannot be read or is empty', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(at(['claude-haiku-5-5'])))
     await connectProvider(owner, { provider: 'anthropic', key: KEY })
@@ -112,7 +152,8 @@ describe('a model the provider took away', () => {
   })
   it('a refused request says so in the log and in words', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(providerFailure({ statusCode: 400, url: 'https://x/v1/chat', responseBody: 'unknown field' })).toContain('API')
-    expect(log.mock.calls[0][0]).toContain('unknown field')
+    expect(providerFailure({ statusCode: 400, url: 'https://x/v1/chat', responseBody: 'unknown field' })).toMatch(/модел/)
+    expect(log.mock.calls[0][0]).toContain('400')
+    expect(log.mock.calls[0][0]).not.toContain('unknown field')
   })
 })

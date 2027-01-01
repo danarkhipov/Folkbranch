@@ -1,22 +1,28 @@
 import { eq } from 'drizzle-orm'
 import { parseGedcom, placeholders, unreadTags, writeGedcom } from '../gedcom'
 import type { Certainty, Fact, Marker, Source } from '../types'
-import { agentMarkerFilter } from './marker-check'
+import { graphForModel } from './agent-view'
 import { markerImporter, ownMarkerKinds } from './genogram'
 import { currentTieRules, tieImporter, tieKindRows } from './ties'
 import { tieDef, tieShownToReaders } from '../genogram-ties'
 import { catalogueMarker, markerRules, shownToReaders, uniteMarkers } from '../genogram'
 import { translate } from '../i18n'
-import { yearOf } from '../types'
+import { isPrivate, presumedLiving } from '../life'
+import { foldText } from '../util/fold'
+import { yearOf, EMPTY_TREE } from '../types'
 import { peopleWords } from '../names'
-import { Actor, type Changes, dropStoriesAboutNobody, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { type Actor, type Changes, dropStoriesAboutNobody, isAgent, mutate, newId, OpError, requireAccess, seesOnlyPublic, settlePages } from './core'
 import { assertAgentKeepsVisibility } from './privacy'
-import { addParent, addUnion, getGraph, insertPerson, normalize } from './people'
-import { accountsLetGo, matchPeople, matchReport } from './gedcom-match'
+import { addParent, addUnion, getGraph, insertPerson, linksToCheck, normalize } from './people'
+import { accountsLetGo, matchPeople, matchReport, standIn } from './gedcom-match'
 import { getDb, schema } from '../db'
-import { insertPage } from './pages'
+import { keptNotes, pageNotes, writeText } from './gedcom-text'
 import { archiveLang, say, tell } from './settings'
+import { fileLoops } from './gedcom-loops'
 import { findPlace, onMap, placeMatches } from '../places'
+import { parseRange, parseStored } from '../dates-format'
+import { decodeText, isTextEncoding } from '../gedcom-encoding'
+import { MAX_TREE_CHARS, MAX_TREE_MB } from '../import-formats'
 import { listPlaces, toPlace } from './places'
 import type { Imported } from '../gedcom'
 import { isGrampsXml, parseGramps } from '../gramps'
@@ -25,38 +31,70 @@ import { pagesReplaced } from '../live'
 import { rotateArchiveEpoch } from '../sync-server/epoch'
 
 /** A GEDCOM file or Gramps' own XML: both arrive as text and are read into one shape. */
-const readTree = (text: string, lang?: Lang) => (isGrampsXml(text) ? parseGramps(text, lang) : parseGedcom(text, lang))
+const readTree = (text: string, lang?: Lang) => {
+  assertSize(text.length, MAX_TREE_CHARS)
+  return isGrampsXml(text) ? parseGramps(text, lang) : parseGedcom(text, lang)
+}
+function assertSize(length: number, most: number) {
+  if (length > most) throw new OpError(413, tell('The file is larger than {n} MB, the largest this app reads', { n: MAX_TREE_MB }))
+}
+
+/**
+ * The text of an uploaded tree file, in any of the encodings genealogy programs write. `encoding` is what the sender
+ * chose. With `strict`, a file whose encoding cannot be told is refused: names are never stored garbled in silence.
+ */
+export function uploadedTree(body: ArrayBuffer, encoding?: string | null, strict = false) {
+  // Two bytes to a letter at most (UTF-16), so this much is too large before it is decoded.
+  assertSize(body.byteLength, MAX_TREE_CHARS * 2)
+  const read = decodeText(new Uint8Array(body), isTextEncoding(encoding) ? encoding : undefined)
+  if (strict && !read.sure) throw new OpError(400, tell('The text encoding of this file cannot be told for certain. Choose it, or save the file as UTF-8'))
+  return read.text
+}
 const pointCount = (g: Imported) => g.places.filter((p) => p.lat !== null && p.lon !== null).length
 
 
 export function previewGedcom(actor: Actor, text: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'editors.read')
   const g = readTree(text)
-  const known = new Set(getGraph(actor).persons.map((p) => `${p.givenName} ${p.surname}`.toLowerCase()))
+  const known = new Set(getGraph(actor).persons.map((p) => foldText(`${p.givenName} ${p.surname}`)))
+  const found = matchPeople(g)
+  const report = matchReport(g, found), loops = previewLoops(g, found)
   return {
     version: g.version,
     // A family with no parent in the file gains a card "?", and the count says so before the import.
     persons: g.persons.length + placeholders(g),
     families: g.families.length,
     sample: g.persons.slice(0, 6).map((p) => [p.givenName, p.surname].filter(Boolean).join(' ')),
-    existing: g.persons.filter((p) => known.has(`${p.givenName} ${p.surname}`.toLowerCase())).length,
+    existing: g.persons.filter((p) => known.has(foldText(`${p.givenName} ${p.surname}`))).length,
     unread: g.unread ?? unreadTags(text),
     // Places the file gives a point for: they will be on the map without anyone typing it.
     points: pointCount(g),
     format: isGrampsXml(text) ? 'gramps' : 'gedcom',
     people: g.persons.map((p) => ({ xref: p.xref, name: [p.givenName, p.patronymic, p.surname].filter(Boolean).join(' '), year: yearOf(p.birthDate) })),
+    ...loops,
     media: g.persons.flatMap((p) => p.media.map((m) => ({ xref: p.xref, ...m }))),
-    ...matchReport(g),
+    ...report,
+    // A link that will not be made is not a new link.
+    newLinks: report.newLinks - loops.mergeLoops.length,
+  }
+}
+
+/** The links that will not be made: with the file alone (add, replace), and when it is merged into the archive. */
+function previewLoops(g: Imported, found: ReturnType<typeof matchPeople>) {
+  const known = new Set(g.persons.map((p) => p.xref))
+  return {
+    loops: fileLoops(g, (xref) => (known.has(xref) ? xref : undefined), false).loops,
+    mergeLoops: fileLoops(g, (xref) => (known.has(xref) ? found.get(xref)?.row.id ?? xref : undefined), true).loops,
   }
 }
 
 export type ImportMode = 'add' | 'merge' | 'replace'
 const list = <T>(s: string | null) => JSON.parse(s ?? '[]') as T[]
 const unite = <T>(a: T[], b: T[], key: (x: T) => string) => { const seen = new Set(a.map(key)); return [...a, ...b.filter((x) => !seen.has(key(x)))] }
-const sameFact = (f: Fact) => JSON.stringify([f.kind, f.date, f.place, f.note])
-const sameSource = (s: Source) => s.id ?? JSON.stringify([s.title, s.ref, s.page, s.url])
-
-const paragraph = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] })
+// One date written two ways ("12.03.1890" from an older import, "1890-03-12" now) is one date.
+const sameFact = (f: Fact) => JSON.stringify([f.kind, parseStored(f.date) ?? parseRange(f.date) ?? f.date, f.place, f.note])
+// By what it says: a file's source has no id to compare with the card's.
+const sameSource = (s: Source) => JSON.stringify([s.title, s.ref ?? '', s.page ?? '', s.url ?? ''])
 
 // QUAY: 3 and 2 are direct and secondary evidence, 1 questionable, 0 unreliable.
 function certaintyOf(quality: number | null): Certainty {
@@ -65,11 +103,12 @@ function certaintyOf(quality: number | null): Certainty {
 }
 
 export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add') {
-  requireRole(actor, mode === 'replace' ? 'owner' : 'editor')
+  requireAccess(actor, mode === 'replace' ? 'tree.replace' : 'tree.import')
   const g = readTree(text, archiveLang())
   const gramps = isGrampsXml(text)
   // A truncated download or the wrong file has no INDI at all: replacing with it would empty the archive.
-  if (mode === 'replace' && !g.persons.length) throw new OpError(400, tell('The file names nobody: replacing with it would empty the archive'))
+  // "Delete the whole chart" says so with a file of nothing but its first and last line, which no truncated download is.
+  if (mode === 'replace' && !g.persons.length && text !== EMPTY_TREE) throw new OpError(400, tell('The file names nobody: replacing with it would empty the archive'))
   // Two records with one id would make every link point at whichever came last, with no warning.
   const xrefs = new Set<string>()
   const repeated = new Set<string>()
@@ -94,7 +133,8 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
   const personIds: string[] = []
   const points = pointCount(g) ? ` · ${say('place points from the file')}: ${pointCount(g)}` : ''
   const replacedPages = mode === 'replace' ? db.select({ id: schema.pages.id }).from(schema.pages).all().map((p) => p.id) : []
-  const done = mutate(actor, { summary: `${say(verb)}: ${peopleWords(total, archiveLang())}${counts}${points}`, personIds }, (c) => {
+  const meta = { summary: `${say(verb)}: ${peopleWords(total, archiveLang())}${counts}${points}`, personIds }
+  const done = mutate(actor, meta, (c) => {
     const ids = new Map<string, string>()
     const markers = markerImporter(c)
     if (mode === 'replace') {
@@ -128,12 +168,10 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
         })
         ids.set(p.xref, row.id)
         personIds.push(row.id)
-        const blocks = p.notes.flatMap((n) => n.split('\n').filter(Boolean).map(paragraph))
-        const hasBio = db.select({ id: schema.pages.id }).from(schema.pages).where(eq(schema.pages.personId, row.id)).all().length > 0
-        if (blocks.length && !hasBio) insertPage(c, { personId: row.id, title: say('Biography'), content: blocks })
+        writeText(c, actor, row.id, p)
         continue
       }
-      const living = !p.dead && !p.deathDate && !((yearOf(p.birthDate) ?? 9999) < new Date().getFullYear() - 110)
+      const living = presumedLiving(yearOf(p.birthDate), { date: p.deathDate, dead: p.dead })
       const id = insertPerson(c, {
         givenName: p.givenName, surname: p.surname, maidenName: p.maidenName, patronymic: p.patronymic, otherNames: p.otherNames, sex: p.sex, facts: p.facts, sources: p.sources,
         birthDate: p.birthDate, birthPlace: p.birthPlace, deathDate: p.deathDate, deathPlace: p.deathPlace, keepPrivate: p.keepPrivate, noChildren: p.noChildren, neverMarried: p.neverMarried,
@@ -141,11 +179,7 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
       })
       ids.set(p.xref, id)
       personIds.push(id)
-      // Notes have no field of their own, so they become a page.
-      const blocks = [
-        ...p.notes.flatMap((n) => n.split('\n').filter(Boolean).map(paragraph)),
-      ]
-      if (blocks.length) insertPage(c, { personId: id, title: say('Biography'), content: blocks })
+      writeText(c, actor, id, p)
     }
     // Godparents and witnesses named by their place in the file now point at their cards.
     const mapId = (x: string | null | undefined) => (x ? ids.get(x) ?? (xrefs.has(x) ? null : x) : null)
@@ -155,26 +189,33 @@ export function importGedcom(actor: Actor, text: string, mode: ImportMode = 'add
       const facts = list<Fact>(db.select({ f: schema.persons.facts }).from(schema.persons).where(eq(schema.persons.id, id)).get()!.f).map((f) => (f.people ? { ...f, people: f.people.map((x) => ({ ...x, personId: mapId(x.personId) })) } : f))
       c.update('persons', id, { facts: JSON.stringify(facts) })
     }
+    // A link that would make someone their own ancestor is left out, and named in the history and the answer.
+    const { loops, skipped } = fileLoops(g, (xref) => ids.get(xref), mode === 'merge')
+    if (loops.length) meta.summary += ` · ${say('Not linked, so that nobody is their own ancestor')}: ${loops.slice(0, 3).map((l) => `${l.parent} → ${l.child}`).join(', ')}${loops.length > 3 ? ` (+${loops.length - 3})` : ''}`
     for (const f of g.families) {
       let a = f.husb && ids.get(f.husb)
       const b = f.wife && ids.get(f.wife)
       // Exports with hidden people can drop both parents; a placeholder keeps the children siblings.
       const placeholder = !a && !b && f.children.length > 1
-      if (placeholder) { a = insertPerson(c, { givenName: '?', living: false, certainty: 'assumed' }); personIds.push(a) }
+      if (placeholder) {
+        // Read again, the file finds the stand-in it made before.
+        a = mode === 'merge' ? standIn(f.children.flatMap((ch) => ids.get(ch.xref) ?? [])) : undefined
+        if (!a) { a = insertPerson(c, { givenName: '?', living: false, certainty: 'assumed' }); personIds.push(a) }
+      }
       if (a && b) addUnion(c, a, b, f.kind, f.date, f.end, f.place, undefined, f.endKind)
       for (const ch of f.children) {
         const cid = ids.get(ch.xref)
         if (!cid) continue
-        // Merging into a tree that already has these people: a link that would make someone their own ancestor is left out.
-        const safe = (fn: () => void) => { if (mode !== 'merge') return fn(); try { fn() } catch (e) { if (!(e instanceof OpError)) throw e } }
-        if (a) safe(() => addParent(c, a, cid, ch.adopted ? 'adopted' : ch.foster ? 'foster' : 'birth', placeholder ? 'assumed' : 'family'))
-        if (b) safe(() => addParent(c, b, cid, ch.adopted ? 'adopted' : ch.foster ? 'foster' : 'birth', 'family'))
+        const kind = ch.adopted ? 'adopted' : ch.foster ? 'foster' : ch.step ? 'step' : 'birth'
+        if (a && !skipped(a, cid)) addParent(c, a, cid, kind, placeholder ? 'assumed' : 'family')
+        if (b && !skipped(b, cid)) addParent(c, b, cid, kind, 'family')
       }
     }
     // Relationship lines once every person has a card: a line to someone the file does not have is left out and counted.
     const { dropped } = tieImporter(c, { unite: mode === 'merge' })(g.persons.flatMap((p) => (p.ties ?? []).map((tie) => ({ from: p.xref, tie }))), (xref) => ids.get(xref))
+    meta.summary += linksToCheck(c.list)
     const placed = filePoints(c, g.places, say(gramps ? 'Point from the Gramps file' : 'Point from the GEDCOM file'))
-    return { persons: total, families: g.families.length, merged: found.size, ids: Object.fromEntries(ids), places: placed, ...(dropped ? { droppedTies: dropped } : {}) }
+    return { persons: total, families: g.families.length, merged: found.size, ids: Object.fromEntries(ids), places: placed, ...(dropped ? { droppedTies: dropped } : {}), ...(loops.length ? { loops } : {}) }
   })
   if (mode === 'replace') {
     // Every page of the old tree is gone, and pages open in browsers (or kept offline) belong to it: a new epoch for the archive's changes and for each page's shared state, so none of it is merged into what the file brought.
@@ -231,28 +272,37 @@ function filePoints(c: Changes, points: Imported['places'], credit: string) {
   return out
 }
 
-const isHidden = (g: { persons: { id: string; hidden?: boolean }[] }, id: string) => !!g.persons.find((p) => p.id === id)?.hidden
-
-export function exportGedcom(actor: Actor, hideLiving: boolean, version: '5.5.1' | '7.0' = '5.5.1') {
+export function exportGedcom(actor: Actor, hideLiving: boolean, version: '5.5.1' | '7.0' = '5.5.1', includeHealth = false) {
+  settlePages()
   const original = getGraph(actor)
-  const allowed = actor.assistant || actor.tokenId ? agentMarkerFilter() : null
-  const full = allowed ? { ...original, persons: original.persons.map((p) => ({ ...p, markers: p.markers?.filter((m) => allowed(m, p.living)) })) } : original
+  const full = isAgent(actor) ? graphForModel(original) : original
   // A reader's file has no card at all for someone they may not see, not even an unnamed one: a "Living" record with its family links would say who is there.
-  const seen = seesOnlyPublic(actor) ? { ...full, persons: full.persons.filter((p) => !p.hidden), parentChild: full.parentChild.filter((l) => !isHidden(full, l.parentId) && !isHidden(full, l.childId)), unions: full.unions.filter((u) => !isHidden(full, u.aId) && !isHidden(full, u.bId)) } : full
+  const hidden = new Set(full.persons.filter((p) => p.hidden).map((p) => p.id))
+  const seen = seesOnlyPublic(actor) ? { ...full, persons: full.persons.filter((p) => !p.hidden), parentChild: full.parentChild.filter((l) => !hidden.has(l.parentId) && !hidden.has(l.childId)), unions: full.unions.filter((u) => !hidden.has(u.aId) && !hidden.has(u.bId)) } : full
   // A file with living relatives hidden is meant to be passed on, as the printed chart is: it keeps only the markers a
-  // reader may see (a reader's graph has nothing else already).
-  const rules = hideLiving ? markerRules(ownMarkerKinds()) : null
-  const marked = rules ? { ...seen, persons: seen.persons.map((p) => (p.markers?.length ? { ...p, markers: p.markers.filter((m) => shownToReaders(m, p, rules)) } : p)) } : seen
+  // reader may see, except for health markers explicitly requested by an editor.
+  const kinds = ownMarkerKinds()
+  const rules = hideLiving ? markerRules(kinds) : null
+  const ownHealth = new Set(kinds.filter((k) => !k.builtin && k.category === 'health').map((k) => k.id))
+  const marked = { ...seen, persons: seen.persons.map((p) => !p.markers?.length ? p : {
+    ...p,
+    markers: p.markers.filter((m) => {
+      if (catalogueMarker(m.kind)?.category === 'health' || ownHealth.has(m.kind)) return includeHealth && !seesOnlyPublic(actor)
+      return !rules || shownToReaders(m, p, rules)
+    }),
+  }) }
   // And only the relationship lines a reader may see, between two people the file names.
   const tieRules = hideLiving ? currentTieRules() : null
-  const unseen = new Set(marked.persons.filter((p) => p.living || p.keepPrivate || p.hidden).map((p) => p.id))
-  const graph = tieRules ? { ...marked, ties: (marked.ties ?? []).filter((t) => tieShownToReaders(t, unseen, marked.persons, tieRules)) } : marked
+  const unseen = new Set(marked.persons.filter((p) => isPrivate(p) || p.hidden).map((p) => p.id))
+  const byId = new Map(marked.persons.map((p) => [p.id, p]))
+  const graph = tieRules ? { ...marked, ties: (marked.ties ?? []).filter((t) => tieShownToReaders(t, unseen, byId, tieRules)) } : marked
   // Readers never get living relatives, whatever the checkbox says.
   // Points go out with the places they belong to, as GEDCOM's MAP, so Gramps, webtrees or RootsMagic draw them too.
   // A kind of the archive's own goes out under its label; the catalogue's in the archive's language.
-  const own = new Map(ownMarkerKinds().filter((k) => !k.builtin).map((k) => [k.id, k.label]))
+  const own = new Map(kinds.filter((k) => !k.builtin).map((k) => [k.id, k.label]))
   const markerLabel = (kind: string) => { const c = catalogueMarker(kind); return c ? translate(archiveLang(), c.label) : own.get(kind) ?? kind }
   const ownTies = new Map(tieKindRows().filter((k) => !k.builtin).map((k) => [k.id, k.label ?? k.id]))
   const tieLabel = (kind: string) => { const d = tieDef(kind); return d ? translate(archiveLang(), d.label) : ownTies.get(kind) ?? kind }
-  return writeGedcom(graph, { hideLiving: hideLiving || seesOnlyPublic(actor), version, source: 'Folkbranch', pageWord: say('p.'), lang: archiveLang(), places: listPlaces(actor), markerLabel, tieLabel })
+  const hide = hideLiving || seesOnlyPublic(actor)
+  return writeGedcom(graph, { hideLiving: hide, version, source: 'Folkbranch', pageWord: say('p.'), lang: archiveLang(), places: listPlaces(actor), markerLabel, tieLabel, ...(hide ? {} : { notes: pageNotes(), ...(isAgent(actor) ? {} : { kept: keptNotes() }) }) })
 }

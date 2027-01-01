@@ -4,6 +4,9 @@ import { diffLines, GUARDED_WEIGHT, pageLines, pageText, pageWeight } from '../l
 const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] })
 
 describe('how much a page holds', () => {
+  it('counts words given as plain text, as programs send them', () => {
+    expect(pageWeight([{ type: 'paragraph', content: 'слово' }])).toBe(5)
+  })
   it('is 0 for an empty document, an empty paragraph and blanks', () => {
     for (const empty of [[], [{ type: 'paragraph' }], [{ type: 'paragraph', content: [] }], [para('   '), para('')], null, 'x', undefined]) expect(pageWeight(empty)).toBe(0)
   })

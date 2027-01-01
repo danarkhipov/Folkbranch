@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Copy } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { api, useApp, useDates } from '@/lib/client'
+import { api, useApp, useDates, refreshAfter } from '@/lib/client'
 import { DASH } from '@/lib/dates-format'
 import { layoutFamily, AVATAR_CY, CARD_H } from '@/lib/graph/layout'
 import { parseFamilyText, parsedToGraph, planFamilyText, serializeFamilyText, type TextPlan } from '@/lib/textformat'
@@ -13,6 +13,7 @@ import { personSearchText } from '@/lib/person-search'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import { copyText } from '@/lib/util/clipboard'
+import { Notice } from '@/components/ui/notice'
 
 export function MiniGraph({ text }: { text: string }) {
   const { rootsBelow } = useApp()
@@ -53,7 +54,7 @@ export function PlanSummary({ plan, choices, onChoose }: { plan: TextPlan; choic
   const { t, byId } = useApp()
   return (
     <>
-      {plan.errors.map((e, i) => <p key={i} className="text-xs text-destructive">{t('Error on line')} {e.line}: {e.message}</p>)}
+      {plan.errors.map((e, i) => <Notice key={i}>{t('Error on line')} {e.line}: {e.message}</Notice>)}
       {plan.ambiguous.map((a) => (
         <label key={a.ref} className="flex items-center gap-2 text-xs">
           <span className="text-rust">{t('Several matches')}: {a.name}</span>
@@ -70,15 +71,19 @@ export function PlanSummary({ plan, choices, onChoose }: { plan: TextPlan; choic
 
 /** The graph as editable text, with the result visible before anything is written. */
 export function TextDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-  const { t, graph, familyName, canEdit } = useApp()
+  const { t, graph, familyName, canEdit, confirm } = useApp()
   const qc = useQueryClient()
+  const [original, setOriginal] = useState('')
+  const [applying, setApplying] = useState(false)
   const [text, setText] = useState('')
   const [choices, setChoices] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (open) {
-      setText(serializeFamilyText(graph, familyName))
+      const initial = serializeFamilyText(graph, familyName)
+      setOriginal(initial)
+      setText(initial)
       setChoices({})
       setError('')
     }
@@ -86,30 +91,35 @@ export function TextDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const plan = useMemo(() => planFamilyText(parseFamilyText(text), graph, choices), [text, graph, choices])
   const blocked = plan.errors.length > 0 || plan.ambiguous.length > 0 || !plan.ops.length
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[min(1200px,calc(var(--app-w)-32px))] sm:max-w-[min(1200px,calc(var(--app-w)-32px))] h-[calc(var(--app-h)-64px)] flex flex-col gap-3">
-        <DialogTitle className="font-serif font-medium text-lg">{t('The chart as text_view')}</DialogTitle>
+    <Dialog open={open} onOpenChange={async next => {
+      if (applying) return
+      if (!next && (text !== original || Object.keys(choices).length) && !await confirm(t('Discard unsaved changes?'), t('Discard'))) return
+      onOpenChange(next)
+    }}>
+      <DialogContent size="text" className="h-[calc(var(--app-h)-64px)] flex flex-col gap-3">
+        <DialogTitle>{t('The chart as text_view')}</DialogTitle>
         <div className="grid md:grid-cols-2 gap-3 flex-1 min-h-0">
-          <Textarea value={text} readOnly={!canEdit} onChange={(e) => setText(e.target.value)} className="min-h-0 h-full resize-none" />
+          <Textarea aria-label={t('The chart as text_view')} value={text} readOnly={!canEdit || applying} onChange={(e) => setText(e.target.value)} className="min-h-0 h-full resize-none" />
           <div className="min-h-0 flex flex-col gap-2">
             <div className="flex-1 min-h-0 rounded-lg bg-paper border border-border overflow-hidden"><MiniGraph text={text} /></div>
-            <div className="text-sm flex flex-col gap-1 max-h-[40%] overflow-auto">
+            <div inert={applying} className="text-sm flex flex-col gap-1 max-h-[40%] overflow-auto">
               <PlanSummary plan={plan} choices={choices} onChoose={setChoices} />
             </div>
           </div>
         </div>
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <Notice>{error}</Notice>}
         <div className="flex justify-end gap-2">
           <Button variant="bar" onClick={() => { void copyText(text); setCopied(true) }}>{copied ? <Check size={14} /> : <Copy size={14} />} {t(copied ? 'Copied' : 'Copy')}</Button>
-          {canEdit && <Button variant="primary" disabled={blocked} onClick={async () => {
+          {canEdit && <Button variant="primary" disabled={blocked || applying} aria-busy={applying} onClick={async () => {
+            setApplying(true)
             setError('')
             try {
               await api('text/import', { json: { text, resolutions: choices } })
-              await qc.invalidateQueries()
+              await refreshAfter(qc, ['family'])
               onOpenChange(false)
             } catch (e) {
               setError(String((e as Error).message))
-            }
+            } finally { setApplying(false) }
           }}>{t('Apply')}</Button>}
         </div>
       </DialogContent>

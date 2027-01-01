@@ -6,12 +6,14 @@ export class BrowserDemoClient {
   private closed = false
   private pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>()
 
-  constructor(private worker: Worker) {
+  private worker: Worker
+  constructor(worker: Worker) {
+    this.worker = worker
     worker.addEventListener('message', (event: MessageEvent<DemoResponse>) => {
       const pending = this.pending.get(event.data.id)
       if (!pending) return
       this.pending.delete(event.data.id)
-      if (event.data.error) pending.reject(Object.assign(new Error(event.data.error), { status: event.data.status }))
+      if (event.data.error) pending.reject(Object.assign(new Error(event.data.error), { status: event.data.status, words: event.data.words }))
       else pending.resolve(event.data.result)
     })
     worker.addEventListener('error', () => this.close(new Error('The demo worker stopped unexpectedly')))

@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react'
 import { ServerDownload } from '../server-download'
 import { formatBytes } from '@/components/ui/export-progress'
@@ -8,20 +8,22 @@ import { Button } from '@/components/ui/button'
 import { CopyField } from '@/components/ui/copy'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { List, ListRow, Section } from '@/components/ui/section'
+import { List, ListRow, Section, FieldGrid } from '@/components/ui/section'
 import { Select } from '@/components/ui/select'
-import { api, useApp, useDates, useLinkOrigin } from '@/lib/client'
+import { api, useApp, useDates, useLinkOrigin, useT, useWords } from '@/lib/client'
 import { useViews } from '@/components/chart-scope'
-import { StoryRequests } from './story-requests'
+import { seesWords } from './access-words'
+import { Lines } from './key-list'
+import { OpenForm } from './open-form'
+import type { AccessOverview } from '@/lib/ops/access-overview'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
-import { NoAnswer, unanswered } from '@/components/ui/no-answer'
-
-interface Share { id: string; name: string; viewId: string | null; hasPassword: boolean; expiresAt: number | null; opens: number }
+import { Notice } from '@/components/ui/notice'
 
 /** One file to send to relatives: it opens anywhere, with no server, so a home install can share too. */
-function FamilyFile() {
-  const { t, lang } = useApp()
+export function FamilyFile() {
+  const { t, lang } = useWords()
   const counts = (headers: Headers) => {
     const stats = JSON.parse(headers.get('X-Family-File') ?? '{}') as { people: number; hidden: number; photos: number; photosLeftOut?: number; bytes: number }
     return `${t('People_count')}: ${stats.people}. ${t('Living hidden')}: ${stats.hidden}. ${t('Photos_count')}: ${stats.photos}${stats.photosLeftOut ? `, ${t('did not fit')}: ${stats.photosLeftOut}` : ''}. ${formatBytes(stats.bytes, lang, t)}.`
@@ -33,13 +35,33 @@ function FamilyFile() {
   )
 }
 
-/** Viewing without an account: for a relative who will never sign up. */
-export function ShareLinks() {
-  const { t, confirm: ask } = useApp()
+/** Viewing without an account, for a relative who will never sign up: the links that are open, and making one. */
+export function ViewLinks({ links }: { links: AccessOverview['links'] }) {
+  const { t, lang, confirm: ask } = useApp()
   const fmt = useDates()
   const qc = useQueryClient()
-  const asked = useQuery({ queryKey: qk.shares, queryFn: () => api<Share[]>('shares') })
-  const links = asked.data ?? []
+  const refresh = () => qc.invalidateQueries({ queryKey: qk.access })
+  const close = async (l: { id: string; name: string }) => {
+    if (!await ask(t('Close the link: {name}?').replace('{name}', () => l.name), t('Close the link'), t('Whoever has it can no longer open the archive, also where it is open now.'))) return
+    await api(`shares/${l.id}`, { method: 'DELETE' })
+    await refresh()
+  }
+  return (
+    <Section title={t('Links for viewing')} description={t('For those who need no account: view only, no sign-up. Living relatives are hidden, as for a reader.')}>
+      {!links.length && <EmptyState title={t('No link is open: nobody looks at the family without an account.')} />}
+      <List>
+        {links.map((l) => <ListRow key={l.id} title={l.name} meta={<Lines>
+          <span>{l.viewId && !l.viewName ? t('Shows nothing: the saved view it opened was deleted') : `${l.viewName ?? t('The whole family')} · ${seesWords(lang, l.can)}`}</span>
+          <span className="text-ink-faint">{[l.expiresAt ? t('before {date}').replace('{date}', () => fmt.moment(l.expiresAt!)) : t('Until I close it'), l.hasPassword && t('with a password'), `${t('opened')}: ${l.opens}`].filter(Boolean).join(' · ')}</span>
+        </Lines>} actions={<ActionButton action="revoke" size="sm" variant="danger" title={`${t('Close the link')}: ${l.name}`} onClick={() => void close(l)}>{t('Close the link')}</ActionButton>} />)}
+      </List>
+      <OpenForm label={t('Make a link for viewing')} icon={Link2}><LinkForm onMade={refresh} /></OpenForm>
+    </Section>
+  )
+}
+
+function LinkForm({ onMade }: { onMade: () => void }) {
+  const t = useT()
   const { data: views = [] } = useViews()
   const named = views.filter((v) => v.id !== 'main')
   const [name, setName] = useState('')
@@ -49,43 +71,32 @@ export function ShareLinks() {
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
   const origin = useLinkOrigin()
-  const refresh = () => qc.invalidateQueries({ queryKey: qk.shares })
-  const date = { format: fmt.moment }
   return (
-    <div className="flex min-w-0 flex-col gap-7 text-sm">
-      <FamilyFile />
-      <StoryRequests />
-      <Section title={t('Link for viewing')} description={t('For those who need no account: view only, no sign-up. Living relatives are hidden, as for a reader.')}>
-        <form className="flex flex-col gap-3" onSubmit={async (e) => {
-          e.preventDefault()
-          setError('')
-          try {
-            const { token } = await api<{ token: string }>('shares', { json: { name: name.trim(), viewId: viewId || null, expiresInDays: days ? Number(days) : null, ...(password ? { password } : {}) } })
-            setLink(`${origin}/share/${token}`)
-            setName('')
-            setPassword('')
-            refresh()
-          } catch (x) {
-            setError(String((x as Error).message ?? x))
-          }
-        }}>
-          <div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
-            <Field label={t('Who it is for')}><Input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-            <Field label={t('What the link shows')}><Select aria-label={t('What the link shows')} value={viewId} onChange={setViewId} options={[{ value: '', label: t('The whole family') }, ...named.map((v) => ({ value: v.id, label: v.name }))]} /></Field>
-            <Field label={t('Lasts')}><Select aria-label={t('Lasts')} value={days} onChange={setDays} options={[{ value: '7', label: t('7 days') }, { value: '30', label: t('30 days') }, { value: '90', label: t('90 days') }, { value: '', label: t('Until I close it') }]} /></Field>
-            <Field label={t('Password (optional)')}><Input type="text" autoComplete="off" minLength={4} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-          </div>
-          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          <Button className="self-start" disabled={!name.trim()}><Link2 /> {t('Create a link')}</Button>
-          {link && <CopyField label={t('Send this link to the person')} value={link} primary />}
-        </form>
-      </Section>
-      <Section title={t('Open links')}>
-        {unanswered(asked) ? <NoAnswer query={asked} /> : !links.length && <p className="text-xs text-ink-soft">{t('None yet.')}</p>}
-        <List>
-          {links.map((l) => <ListRow key={l.id} title={l.name} meta={[l.viewId ? (named.find((v) => v.id === l.viewId)?.name ?? '') : t('The whole family'), l.hasPassword && t('with a password'), l.expiresAt ? t('before {date}').replace('{date}', date.format(l.expiresAt)) : t('Until I close it'), `${t('opened')}: ${l.opens}`].filter(Boolean).join(' · ')} actions={<ActionButton action="revoke" size="sm" variant="danger" onClick={async () => { if (await ask(t('Close the link: {name}?').replace('{name}', () => l.name), t('Close the link'))) { await api(`shares/${l.id}`, { method: 'DELETE' }); refresh() } }}>{t('Close the link')}</ActionButton>} />)}
-        </List>
-      </Section>
-    </div>
+    <form className="flex flex-col gap-3" onSubmit={async (e) => {
+      e.preventDefault()
+      setError('')
+      try {
+        const { token } = await api<{ token: string }>('shares', { json: { name: name.trim(), viewId: viewId || null, expiresInDays: days ? Number(days) : null, ...(password ? { password } : {}) } })
+        setLink(`${origin}/share/${token}`)
+        // Every choice starts over: the next link is not quietly the same branch for the same time as this one.
+        setName('')
+        setViewId('')
+        setDays('30')
+        setPassword('')
+        onMade()
+      } catch (x) {
+        setError(String((x as Error).message ?? x))
+      }
+    }}>
+      <FieldGrid>
+        <Field label={t('Who it is for')}><Input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label={t('What the link shows')}><Select aria-label={t('What the link shows')} value={viewId} onChange={setViewId} options={[{ value: '', label: t('The whole family') }, ...named.map((v) => ({ value: v.id, label: v.name }))]} /></Field>
+        <Field label={t('Lasts')}><Select aria-label={t('Lasts')} value={days} onChange={setDays} options={[{ value: '7', label: t('7 days') }, { value: '30', label: t('30 days') }, { value: '90', label: t('90 days') }, { value: '', label: t('Until I close it') }]} /></Field>
+        <Field label={t('Password (optional)')}><Input type="password" autoComplete="new-password" minLength={4} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      </FieldGrid>
+      {error && <Notice>{error}</Notice>}
+      <Button className="self-start" disabled={!name.trim()}><Link2 /> {t('Create a link')}</Button>
+      {link && <CopyField label={t('Send this link to the person')} value={link} primary />}
+    </form>
   )
 }

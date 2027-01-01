@@ -99,3 +99,7 @@ it('points overlapping person markers to tie kinds that exist', () => {
     expect(tieDef(kind)).toBeTruthy()
   }
 })
+
+it('locks a line of a kind this archive does not know, whatever was chosen: the server hides it', () => {
+  expect(tieHiddenFromReaders({ visibility: 'readers' }, undefined, false)).toBe(true)
+})

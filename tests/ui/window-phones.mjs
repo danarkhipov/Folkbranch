@@ -32,7 +32,7 @@ const press = async (page, name) => {
   await page.locator('nav.main-bar').getByRole('button', { name: /^More/ }).click()
   await page.locator(`.mobile-actions button[aria-label="${name}"]`).first().click()
 }
-const WINDOWS = [['AI assistant', 'assistant'], ['Search people', 'search'], ['Review', 'review'], ['Family overview', 'overview'], ['Print or picture', 'print'], ['History', 'history'], ['Settings', 'settings']]
+const WINDOWS = [['AI assistant', 'assistant'], ['Search people', 'search'], ['Review', 'review'], ['Chart style', 'look'], ['Family overview', 'overview'], ['Print or picture', 'print'], ['History', 'history'], ['Settings', 'settings']]
 
 /** In the page: where the top window stands and what is empty or cut in it. */
 function measure(LAYER) {

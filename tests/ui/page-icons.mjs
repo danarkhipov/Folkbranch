@@ -59,6 +59,12 @@ const after = (await api(`persons/${id}/pages`)).find((p) => p.id === bio.id)
 ok('the choice is saved in the new form', after.icon === 'lucide:medal', after.icon)
 ok('and the row shows it', (await rows.first().locator('[data-icon]').first().getAttribute('data-icon')) === 'medal')
 
+await rows.first().locator('button[aria-label="Page icon"]').click()
+await page.getByRole('button', { name: 'Reset · Icon' }).click()
+await sleep(1200)
+const cleared = (await api(`persons/${id}/pages`)).find((p) => p.id === bio.id)
+ok('reset removes the custom icon from the saved page and its row', cleared.icon === '' && await rows.first().locator('[data-icon="medal"]').count() === 0)
+
 // An open page: the path and the title row.
 await rows.first().click()
 await sleep(1500)

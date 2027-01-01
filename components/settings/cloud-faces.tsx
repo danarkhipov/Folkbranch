@@ -3,15 +3,17 @@ import { DataTerms } from './data-terms'
 import { formatMoney } from '@/lib/ai/format'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FlaskConical, KeyRound, Trash2 } from 'lucide-react'
+import { FlaskConical, KeyRound } from 'lucide-react'
+import { ActionIcon } from '@/components/ui/action-button'
 import { Button } from '@/components/ui/button'
-import { Section } from '@/components/ui/section'
+import { Section, SettingsPage } from '@/components/ui/section'
 import { api, useApp } from '@/lib/client'
 import { FACE_PRESETS, facePreset, type FaceId, type FacePreset } from '@/lib/faces/presets'
 import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ChoiceGroup, ChoiceCard } from '@/components/ui/choice-card'
 import { qk } from '@/lib/query-keys'
+import { Notice } from '@/components/ui/notice'
 
 interface Status {
   current: { provider: FaceId; baseUrl: string | null; source: 'server' | 'app'; keyEnding: string; secretEnding: string | null; limitRequests: number } | null
@@ -49,13 +51,13 @@ export function CloudFaces() {
     json: { provider, limitRequests: Number(limit) || 0, ...(preset.needsBase ? { baseUrl } : {}), ...(key ? { key } : {}), ...(secret ? { secret } : {}) },
   }), 'Saved. The key was checked with a free request; no photo was sent')
   return (
-    <div className="flex min-w-0 flex-col gap-7 text-sm">
+    <SettingsPage>
       <Section title={t('Cloud faces')} description={t('You connect one face recognition service and pay for it yourself. All editors of the archive find and recognise faces without keys of their own; the photo goes through your server and is not kept anywhere in the archive. Anyone who does not want their photo sent out stays with the model on their own device.')}>
         {cur ? (
-          <p className="rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft" role="status">
+          <Notice tone="info" boxed role="status">
             {t('Connected')}: {t(facePreset(cur.provider)!.label)}, {t('key')} …{cur.keyEnding}{cur.secretEnding ? `, ${t('secret')} …${cur.secretEnding}` : ''}{locked ? `. ${t('Set in the server\'s settings_neuter')}` : ''}.
             {' '}{t('This month')}: {data.usage.requests} {t('requests')}, {data.usage.dollars === 0 && data.usage.unpriced > 0 ? t('price unknown') : formatMoney(data.usage.dollars, lang)}{cur.limitRequests ? ` · ${t('limit')} ${cur.limitRequests}` : ''}
-          </p>
+          </Notice>
         ) : <p className="text-xs text-ink-soft">{t('Not connected yet: only the model downloaded to the device finds and recognises faces.')}</p>}
         {!locked && (
           <>
@@ -85,12 +87,12 @@ export function CloudFaces() {
             <div className="flex flex-wrap gap-2">
               <Button type="button" loading={busy === 'save'} onClick={save}><KeyRound /> {cur ? t('Save') : t('Connect')}</Button>
               {cur && <Button type="button" variant="secondary" loading={busy === 'test'} onClick={() => run('test', () => api('faces/test', { method: 'POST', json: {} }), 'Works: the service accepted a blank picture. It cost a fraction of a cent')}><FlaskConical /> {t('Test with a blank picture')}</Button>}
-              {cur && <Button type="button" variant="danger" onClick={async () => { if (await ask(t('Disconnect cloud faces?'), t('Disconnect'), t('Editors go back to the models on their own devices.'))) run('remove', () => api('faces', { method: 'DELETE' }), 'Disconnected') }}><Trash2 /> {t('Disconnect')}</Button>}
+              {cur && <Button type="button" variant="danger" onClick={async () => { if (await ask(t('Disconnect cloud faces?'), t('Disconnect'), t('Editors go back to the models on their own devices.'))) run('remove', () => api('faces', { method: 'DELETE' }), 'Disconnected') }}><ActionIcon action="unlink" /> {t('Disconnect')}</Button>}
             </div>
           </>
         )}
         {message && <p role={message.bad ? 'alert' : 'status'} className={`text-xs ${message.bad ? 'text-destructive' : 'text-ink-soft'}`}>{message.text}</p>}
       </Section>
-    </div>
+    </SettingsPage>
   )
 }

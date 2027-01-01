@@ -44,13 +44,16 @@ function evaluate() {
   if (failingSince === null) stopProbing()
 }
 
+let asking = false
 function stopProbing() { clearInterval(probing); probing = undefined }
 function startProbing() {
   if (probing || typeof window === 'undefined') return
   probing = setInterval(() => {
-    if (!onlineNow()) return
+    // One at a time: a server that answers slowly would have the browser's few connections filled with the question.
+    if (asking || !onlineNow()) return
+    asking = true
     // The plain fetch of the page (not the one that reports here): asked about the version, which writes nothing.
-    fetch('/api/version', { cache: 'no-store' }).then((r) => reportServer({ status: r.status })).catch(() => reportServer({ failed: true }))
+    fetch('/api/version', { cache: 'no-store', signal: AbortSignal.timeout(10_000) }).then((r) => reportServer({ status: r.status }), () => reportServer({ failed: true })).finally(() => { asking = false })
   }, PROBE_MS)
 }
 
@@ -69,4 +72,4 @@ if (typeof window !== 'undefined') {
 }
 
 /** For tests. */
-export function resetRestarting() { failingSince = null; shown = false; clearTimeout(timer); stopProbing() }
+export function resetRestarting() { failingSince = null; shown = false; asking = false; clearTimeout(timer); stopProbing() }

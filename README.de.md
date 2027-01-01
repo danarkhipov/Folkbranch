@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 Weder Docker noch Node sind nötig: Es bringt alles Nötige selbst mit. Der Befehl gibt einen Link aus; öffnen Sie ihn, geben Sie Ihrer Familie einen Namen und laden Sie bei Bedarf die erfundene Demo-Familie, um sich zuerst umzusehen.
 
-Möchten Sie das Skript vorher lesen? [`install.sh`](install.sh) ist kurz, und unter [Releases](https://github.com/danarkhipov/folkbranch/releases/latest) finden Sie die Archive samt Prüfsummen.
+Möchten Sie das Skript vorher lesen? [`install.sh`](install.sh) ist ein einzelnes, gewöhnliches Shell-Skript, und unter [Releases](https://github.com/danarkhipov/folkbranch/releases/latest) finden Sie die Archive samt Prüfsummen.
 
 ### 2. Ein Befehl auf einem Linux-Server, damit Verwandte ihn erreichen
 
@@ -52,7 +52,7 @@ Möchten Sie das Skript vorher lesen? [`install.sh`](install.sh) ist kurz, und u
 curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server
 ```
 
-Das native Server-Installationsprogramm setzt systemd sowie erreichbare Ports 80 und 443 voraus. HTTPS richtet sich von selbst ein, und die App startet mit dem Server. Mit `--domain family.example.com` nutzen Sie Ihre eigene Domain. Getestet auf Ubuntu, Debian, AlmaLinux, Rocky, Fedora und Amazon Linux, einschließlich Neustart, mit 512 MB Arbeitsspeicher.
+Das native Server-Installationsprogramm setzt systemd sowie erreichbare Ports 80 und 443 voraus. HTTPS richtet sich von selbst ein, und die App startet mit dem Server. Mit `--domain family.example.com` nutzen Sie Ihre eigene Domain. Getestet in Containern mit 512 MB Arbeitsspeicher, Neustart eingeschlossen, auf Ubuntu, Debian, AlmaLinux, Rocky, Fedora und Amazon Linux.
 
 ### 3. Oder lassen Sie Ihre AI es installieren (Claude Code, Codex, Cursor)
 
@@ -80,7 +80,7 @@ In **Claude Code** können Sie auch das Plugin hinzufügen und dann *„Installi
 
 </details>
 
-Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.md).
+Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.md). Das Programm braucht wenig Arbeitsspeicher: etwa 70 MB in unserem kleinen Test, rund 130 MB bei 1.000 Personen und 20 gleichzeitigen Betrachtern.
 
 ![Stammbaum, Biografie, Genogramm mit Markierungen und Beziehungslinie, Karte mit Zeitachse und Druckvorschau](docs/images/demo.webp)
 
@@ -97,7 +97,7 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - **Verwandte kommen per Link dazu.** Kein Passwort, das man sich merken müsste. Sie sehen das Diagramm von ihrem Standpunkt aus beschriftet: „dein Großvater“, „deine Tante“. Danach melden sie sich mit Google, E-Mail-Code, Telegram, Yandex ID oder VK ID an, je nachdem, was Sie einschalten.
 - **Eine Großmutter kann mit einer Taste eine Geschichte erzählen.** Schicken Sie ihr einen Link: kein Konto, eine große Taste, und ihre Stimme wartet auf Ihre Prüfung, bevor sie ins Archiv kommt.
 - **Verwandte bekommen eine Kopie, die nichts braucht.** Eine einzige Datei mit Diagramm, Karten und Fotos öffnet sich in jedem Browser, ohne Server und ohne Internet, und die Lebenden bleiben verborgen.
-- **Die Lebenden bleiben privat.** Leser, Gäste und Agenten mit reinem Lesezugriff sehen weder lebende Verwandte noch Personen oder Erzählungen, die Sie privat halten wollen. Das setzt der Server durch, nicht die Seite.
+- **Die Lebenden bleiben privat.** Leser, Gäste und Agenten mit reinem Lesezugriff bekommen weder lebende Verwandte noch Personen oder Erzählungen gezeigt, die Sie privat halten wollen. Das filtert der Server, nicht die Seite; was jemand in eine Seite oder eine Bildunterschrift geschrieben hat, wird wie geschrieben angezeigt.
 - **Markieren, was eine Familie in sich trägt, wie in einem Genogramm.** Markierungen an Personen und Linien dafür, wie zwei Menschen miteinander auskommen, mit eigenen Datenschutzregeln und einer Legende, die sie erklärt.
 - **Eine Seite gemeinsam schreiben.** Zwei oder mehr Personen können auf derselben Seite tippen und die Cursor der anderen sehen, und nichts Getipptes geht verloren, wenn das Netz ausfällt.
 - Unter **Änderungsverlauf** im Profil sehen Sie, wer ein Datum geändert hat. Mit **Rückgängig** stellen Sie den alten Wert wieder her, sofern die Schaltfläche erscheint. Jede Fassung behält ihre Quelle.
@@ -122,7 +122,7 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Alle Generationen auf einem Bildschirm, jeder Verwandte von der geöffneten Person aus beschriftet.
 - Einen Verwandten von jeder Seite einer Karte aus hinzufügen oder eine Linie zwischen zwei Personen ziehen. Ziehen Sie ein Ende einer Linie, um sie zu verschieben, oder den Griff eines Kindes auf ein Elternteil oder auf den Punkt zwischen zwei Eltern, um zu ändern, wessen Kind es ist.
 - Partnerschaften und Kinder wie in einem Genogramm gezeichnet: unverheiratete Paare gestrichelt, eine Scheidung mit zwei Querstrichen, eine Trennung mit einem, und Adoptiv-, Pflege- und Stiefkinder jeweils im eigenen Stil, mit einer Legende am Diagramm.
-- Genogramm-Markierungen an Personen, aus einem Katalog von 128 oder eigene mit beliebigem Symbol, beliebiger Farbe oder beliebigem Bild, jede mit Jahren, einer Notiz und einer Quelle, und Beziehungslinien zwischen zwei Personen (40 Arten: nah, Kontaktabbruch, Konflikt, Fürsorge und mehr). Eine Linie ziehen Sie, indem Sie Alt gedrückt halten und zwischen zwei Personen ziehen. Sensible bleiben vor Lesern verborgen, und eine Legende erklärt das Diagramm und die Karte.
+- Genogramm-Markierungen an Personen, aus einem Katalog von 176 oder eigene mit beliebigem Symbol, beliebiger Farbe oder beliebigem Bild, jede mit Jahren, einer Notiz und einer Quelle, und Beziehungslinien zwischen zwei Personen (40 Arten: nah, Kontaktabbruch, Konflikt, Fürsorge und mehr). Eine Linie ziehen Sie, indem Sie Alt gedrückt halten und zwischen zwei Personen ziehen. Sensible, darunter die Familiengesundheit, bleiben vor Lesern verborgen und außerhalb von GEDCOM-Dateien, solange ein Bearbeiter sie nicht einschließt, und eine Legende erklärt das Diagramm und die Karte.
 - Diagrammebenen: Markierungen, Linien, die Legende, Fotos, Jahre und Verwandtschaftsbezeichnungen lassen sich ein- und ausschalten. Druck und Bild tragen die Markierungen, die Linien und die Legende und können einen kleinen umrahmten Schlüssel tragen.
 - Sehen, wie zwei Personen verwandt sind, und den Weg zwischen ihnen.
 - Ein Ahnenfächer für jede Person: die ganze Linie in einem Bild.
@@ -156,7 +156,7 @@ Sicherungen, Updates und Server: der [Self-Hosting-Leitfaden](docs/SELF_HOSTING.
 - Funktioniert im Browser auf dem Handy oder am Computer. Die Oberfläche gibt es auf Englisch, Spanisch, Katalanisch und Russisch, dazu als Beta auf Brasilianischem Portugiesisch, Französisch, Deutsch, Italienisch, Ukrainisch und Polnisch. In den Beta-Sprachen erscheinen die Verwandtschaftsbezeichnungen derzeit auf Englisch. [Helfen Sie, eine Übersetzung zu prüfen](docs/TRANSLATING.md). Eine kurze Anleitung stellt die App beim ersten Besuch vor.
 
 **Ihre Daten bleiben Ihre Daten**
-- Eine SQLite-Datei und ein Ordner mit Fotos auf Ihrem Server. Keine Telemetrie, es sei denn, Sie wählen sie, und für Suchmaschinen gesperrt. Der einzige Aufruf, den der Server von sich aus macht, fragt GitHub, ob es eine neuere Version gibt, höchstens zweimal am Tag und ohne etwas über Ihr Archiv; `FOLKBRANCH_UPDATE_CHECK=off` schaltet ihn ab.
+- Eine SQLite-Datei und ein Ordner mit Fotos auf Ihrem Server. Keine Telemetrie, und für Suchmaschinen gesperrt. Der einzige Aufruf, den der Server von sich aus macht, fragt GitHub, ob es eine neuere Version gibt, wenn der Eigentümer die App öffnet (höchstens alle 12 Stunden, ohne Antwort stündlich) und ohne etwas über Ihr Archiv; `FOLKBRANCH_UPDATE_CHECK=off` schaltet ihn ab.
 - Import von GEDCOM 5.5.1 und 7.0, Gramps-Dateien (.gramps und Gramps XML), Excel, CSV, JSON und reinem Text: zur Familie hinzufügen, mit den vorhandenen Personen zusammenführen oder alles ersetzen, und die Fotos zusammen mit der Datei mitbringen. Export als GEDCOM oder als vollständige Kopie des Archivs. Der [Umzug von Gramps oder webtrees](docs/MOVING.md) ist an deren eigenen Dateien geprüft.
 - Der Server kopiert die Datenbank jeden Tag von selbst, und in den Einstellungen steht, wann das zuletzt geschah.
 - Einen Recherchefall aus dem [ex-USSR kinship skill](https://github.com/DenisSergeevitch/ex-ussr-kinship-research) übernehmen: Was bewiesen wurde, kommt ins Diagramm, der Rest bleibt eine Notiz.
@@ -186,7 +186,7 @@ Folkbranch ist für eine Familie gedacht, die ihre Geschichte gemeinsam auf eine
 | Ein Verwandter erzählt eine Geschichte | ✓ Ein Link mit Ihren Fragen, eine Taste zum Sprechen, kein Konto. Sie prüfen vorab | Eine anderswo gemachte Aufnahme hochladen | Eine anderswo gemachte Aufnahme hochladen |
 | Eine Seite für jede Person | ✓ Blockeditor, Fotos im Text, Links zu Verwandten | ✓ Formatierte Notizen mit Bildern und ein Blog | Notizen und ein HTML-Block |
 | Vorgeschlagene Änderungen warten auf Prüfung | ✓ Von Lesern und Agenten | ✗ Mitwirkende ändern direkt | ✓ Moderierte Änderungen, pro Benutzer einstellbar |
-| Verlauf und Rückgängig | ✓ Jede Änderung, von der Karte aus zurückgenommen | ✓ Änderungen verglichen und rückgängig gemacht | Teilweise: Verlauf, und ausstehende Änderungen lassen sich ablehnen |
+| Verlauf und Rückgängig | ✓ Von der Karte aus zurückgenommen, sofern seitdem nicht bearbeitet | ✓ Änderungen verglichen und rückgängig gemacht | Teilweise: Verlauf, und ausstehende Änderungen lassen sich ablehnen |
 | Die Lebenden bleiben privat | ✓ Auf dem Server, ebenso alle Personen und Erzählungen, die Sie wählen | ✓ Private Markierungen an Datensätzen | ✓ Datenschutzregeln, pro Person und nach Verwandtschaft |
 | Eine Kopie, die nichts braucht | ✓ Eine HTML-Datei mit Diagramm, Karten und Fotos, ohne die Lebenden | Berichte als PDF und HTML | Berichte als PDF und HTML |
 | **AI zu Ihren Bedingungen** | | | |
@@ -264,13 +264,13 @@ Ja, wenn der Dienst GEDCOM exportiert. Folkbranch zeigt, was die Datei enthält,
 Personen, die Sie einladen, können sich anmelden. Auch ein gültiger Nur-Ansehen-Link gewährt Zugriff auf die Inhalte, die er erlaubt, einschließlich Fotos. Die Seite ist für Suchmaschinen gesperrt, und Leser sehen keine lebenden Verwandten.
 
 **Verlässt etwas meinen Server?**
-Der Server fragt bei GitHub nach Releases, sofern nicht `FOLKBRANCH_UPDATE_CHECK=off` gesetzt ist. Nur mit Zustimmung des Eigentümers sendet die App einen [täglichen Nutzungsbericht](docs/PRIVACY.md) ohne Namen, Orte oder Inhalte des Archivs. Wenn Sie einen AI-Anbieter anbinden, geht das, was der Assistent liest, an diesen Anbieter. Bei gewählter Cloud-Spracherkennung wird Audio an deren Anbieter gesendet, und die Cloud-Gesichtserkennung sendet das Foto und die markierten Gesichter. Ein lokales Modell wird auf Anfrage in den Browser geladen. Die Familienkarte gehört zur App. Der Bildschirm „Orte“ kann eine Karte von OpenStreetMap laden, das den sichtbaren Bereich sieht.
+Der Server fragt bei GitHub nach Releases, sofern nicht `FOLKBRANCH_UPDATE_CHECK=off` gesetzt ist. Wenn Sie einen KI-Anbieter anbinden, geht das, was der Assistent liest, an diesen Anbieter, auch ein Foto oder Scan, den er sich ansieht. Bei gewählter Cloud-Spracherkennung wird Audio an deren Anbieter gesendet, und die Cloud-Gesichtserkennung sendet das Foto und die markierten Gesichter. Ein lokales Modell wird auf Anfrage in den Browser geladen, von Hugging Face (oder dem Spiegel hf-mirror.com) und von unpkg.com oder jsDelivr. Ist die Anmeldung über Telegram eingeschaltet, lädt die Anmeldeseite das Skript von Telegram. Die Familienkarte gehört zur App. Der Bildschirm „Orte“ kann eine Karte von OpenStreetMap laden, das den sichtbaren Bereich und die Adresse Ihrer App sieht.
 
 **Was braucht es zum Betrieb?**
 Einen Mac- oder Linux-Computer oder einen unterstützten Linux-Server mit systemd und 512 MB Arbeitsspeicher. Die App selbst blieb bei etwa 130 MB in einem Test mit einer Familie von 1.000 Personen und 20 gleichzeitigen Betrachtern.
 
 **Wie sichere ich es?**
-Der Server kopiert die Datenbank jeden Tag von selbst und behält die letzten sieben, außerdem vor jedem Update, das sie ändert. Diese Kopien liegen auf demselben Datenträger, laden Sie daher auch eine vollständige Kopie unter **Einstellungen → Daten und Sicherungen** herunter oder führen Sie `./folkbranch backup` aus, und bewahren Sie sie woanders auf.
+Der Server kopiert die Datenbank jeden Tag von selbst und behält die letzten sieben, außerdem vor jedem Update, das sie ändert. Diese Kopien liegen auf demselben Datenträger, richten Sie daher auch eine **Tägliche vollständige Kopie** auf einem eingebundenen Laufwerk unter **Einstellungen → Daten und Sicherungen** ein (sieben geprüfte Stände mit Fotos, auf Wunsch mit einem Passwort geschützt), laden Sie dort eine vollständige Kopie herunter oder führen Sie `./folkbranch backup` aus, und bewahren Sie sie woanders auf.
 
 ## Dokumentation
 
@@ -295,7 +295,7 @@ Die App öffnet sich unter http://localhost:3417, ihre Daten liegen in `./data`.
 
 ## Folkbranch zitieren
 
-Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Offizielle Version](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+Arkhipov, Daniel (2027-01-01). *Folkbranch* 1.13.0. [Offizielle Version](https://github.com/danarkhipov/folkbranch/releases/tag/v1.13.0).
 
 Für Literaturverwaltungsprogramme gibt es [CITATION.cff](CITATION.cff). Bei anderen Versionen geben Sie Tag und Veröffentlichungsdatum an.
 

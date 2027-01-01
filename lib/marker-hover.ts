@@ -10,6 +10,7 @@
  *   pending-close ── pointer back on the badge or list ──▶ open(hover); on another badge ──▶ pending-open(it) at SWITCH_DELAY
  *   A pointer still moving faster than SWEEP_SPEED over the last SWEEP_WINDOW ms is sweeping, not aiming: its wait to open
  *   starts again until it slows, so a mouse crossing the chart opens nothing.
+ *   any ── mouse click ──▶ open(badge, hover) at once: it then follows the mouse like any hover list
  *   any ── tap ──▶ open(badge, tap); focus from the keyboard ──▶ open(badge, keyboard)
  *   a list opened by a tap or the keyboard ignores the pointer: it goes by `close()` (an outside tap, Escape, ✕, blur).
  *
@@ -33,6 +34,8 @@ export type Zone = { kind: 'pill'; pill: string } | { kind: 'list' } | { kind: '
 export const OPEN_DELAY = 450
 /** With a list already open, a mouse resting on a neighbouring badge this long moves the list there. */
 export const SWITCH_DELAY = 150
+/** A list that went as the mouse left it: for this long the next badge opens as quickly as a switch. */
+export const WARM_MS = 400
 /** Faster than this (px per ms) over the last SWEEP_WINDOW ms is a sweep across the chart, not aiming at a badge. */
 export const SWEEP_SPEED = 0.3
 export const SWEEP_WINDOW = 80
@@ -49,8 +52,8 @@ export interface MarkerHover {
   state(): HoverState
   /** The pointer moved to `zone`. Only a mouse (or pen) takes the hover way; touch is ignored. */
   pointer(zone: Zone, pointerType?: string, sample?: Sample): void
-  /** A tap or click on a badge: the list stays. */
-  tap(pill: string): void
+  /** A tap on a badge: the list stays. By a mouse (`mouse`) it opens at once and goes when the mouse goes. */
+  tap(pill: string, mouse?: boolean): void
   /** The keyboard reached a badge: the list stays while it has the focus. */
   key(pill: string): void
   /** The focus left a badge: a keyboard list goes. */
@@ -60,7 +63,8 @@ export interface MarkerHover {
   dispose(): void
 }
 
-export function createMarkerHover(onChange: (state: HoverState, previous: HoverState) => void): MarkerHover {
+/** `free`: asked as a wait ends, whether nothing else is open: a list that opens by itself closes nothing a person opened. */
+export function createMarkerHover(onChange: (state: HoverState, previous: HoverState) => void, free: () => boolean = () => true): MarkerHover {
   let state: HoverState = IDLE
   let timer: ReturnType<typeof setTimeout> | undefined
   /** The badge that was just closed and may not open by hover until the pointer has been off it. */
@@ -75,6 +79,9 @@ export function createMarkerHover(onChange: (state: HoverState, previous: HoverS
   /** The badge a running timer will open (a first open or a switch), if any. */
   let waiting: string | null = null
   let samples: Sample[] = []
+  /** Until when a mouse on its way from one list to another badge is still switching. */
+  let warm = 0
+  let quick = false
 
   const set = (next: HoverState) => {
     const previous = state
@@ -86,7 +93,7 @@ export function createMarkerHover(onChange: (state: HoverState, previous: HoverS
     stop(); waiting = pill
     timer = setTimeout(() => {
       timer = undefined; waiting = null
-      if ((state.kind === 'pending-open' && state.pill === pill) || (state.kind === 'open' && state.source === 'hover')) set({ kind: 'open', pill, source: 'hover' })
+      if ((state.kind === 'pending-open' && state.pill === pill) || (state.kind === 'open' && state.source === 'hover')) set(free() ? { kind: 'open', pill, source: 'hover' } : IDLE)
     }, delay)
   }
   const sweeping = (s?: Sample) => {
@@ -114,7 +121,8 @@ export function createMarkerHover(onChange: (state: HoverState, previous: HoverS
         if (quiet || blocked === pill) { stop(); if (state.kind === 'pending-open') set(IDLE); return }
         if (same(state, 'open', pill)) { stop(); return }
         if (same(state, 'pending-close', pill)) { stop(); set({ kind: 'open', pill, source: 'hover' }); return }
-        const switching = state.kind === 'open' || state.kind === 'pending-close'
+        const switching = state.kind === 'open' || state.kind === 'pending-close' || (waiting === pill ? quick : Date.now() < warm)
+        quick = switching
         const delay = switching ? SWITCH_DELAY : OPEN_DELAY
         // Already waiting for this badge: only a sweep starts the wait again.
         if (waiting === pill) { if (fast) arm(pill, delay); return }
@@ -135,12 +143,13 @@ export function createMarkerHover(onChange: (state: HoverState, previous: HoverS
         stop()
         closing = delay
         if (state.kind === 'open') set({ kind: 'pending-close', pill })
-        timer = setTimeout(() => { timer = undefined; if (state.kind === 'pending-close') set(IDLE) }, delay)
+        timer = setTimeout(() => { timer = undefined; if (state.kind === 'pending-close') { warm = Date.now() + WARM_MS; set(IDLE) } }, delay)
       }
     },
-    tap(pill) {
+    tap(pill, mouse) {
       stop(); unblock(); refocused = null
-      set(state.kind === 'open' && state.pill === pill && state.source === 'tap' ? state : { kind: 'open', pill, source: 'tap' })
+      const source = mouse ? 'hover' : 'tap'
+      set(state.kind === 'open' && state.pill === pill && state.source === source ? state : { kind: 'open', pill, source })
     },
     key(pill) {
       if (refocused === pill) return

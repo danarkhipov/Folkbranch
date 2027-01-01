@@ -19,10 +19,11 @@ try {
   for (const [width, height] of [[390, 844], [820, 1180], [1180, 820], [1366, 900]]) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1300, hasTouch: width < 1300, deviceScaleFactor: 2 })
     if (width === 390) {
-      // Preparation must still run for data-saver users; the map must draw on
-      // the page when this browser has neither workers nor OffscreenCanvas.
+      // Start on a metered connection and reconnect without reloading. The
+      // map must still draw without workers or OffscreenCanvas.
       await context.addInitScript(() => {
-        Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, effectiveType: '2g' } })
+        const connection = Object.assign(new EventTarget(), { saveData: true, effectiveType: '2g' })
+        Object.defineProperty(navigator, 'connection', { configurable: true, value: connection })
         Object.defineProperty(window, 'Worker', { configurable: true, value: undefined })
         Object.defineProperty(window, 'OffscreenCanvas', { configurable: true, value: undefined })
       })
@@ -35,11 +36,24 @@ try {
     await page.goto(B + '/')
     await page.locator('.pcard').first().waitFor()
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
+    const hasAtlas = () => page.evaluate(async () => !!(await caches.match('/atlas/names-ru.json')))
+    if (width === 390) {
+      await page.waitForFunction(() => !document.querySelector('.fb-loader-screen'))
+      await page.waitForTimeout(4000)
+      assert.equal(await hasAtlas(), false, 'Data Saver fetched the map')
+      await page.evaluate(() => {
+        Object.assign(navigator.connection, { saveData: false, effectiveType: '4g' })
+        navigator.connection.dispatchEvent(new Event('change'))
+      })
+    }
     // No trip to Settings or manual download should be needed.
-    await until(() => page.evaluate(async () => !!(await caches.match('/atlas/names-ru.json'))))
+    await until(hasAtlas)
     const paths = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async key =>
       (await (await caches.open(key)).keys()).map(request => new URL(request.url).pathname)))).flat())
     assert(!paths.some(path => path.startsWith('/api/')))
+    for (const part of ['land', 'lakes', 'rivers', 'borders']) {
+      assert(paths.includes('/atlas/' + part + '.json'), 'Map labels arrived before ' + part)
+    }
     await context.setOffline(true)
     const id = await page.locator('.pcard').evaluateAll(cards => cards.find(el => {
       const r = el.getBoundingClientRect()
@@ -55,8 +69,10 @@ try {
     await page.locator('.pcard', { hasText: updated }).first().waitFor()
     await panel.getByRole('button', { name: 'Закрыть', exact: true }).first()[press]()
     await panel.waitFor({ state: 'hidden' })
-    await page.locator('.view-tools [role=radio]').last()[press]()
-    await page.locator('.leaflet-atlas-pane canvas').first().waitFor({ timeout: 10000 })
+    await page.getByRole('radio', { name: 'Карта', exact: true })[press]()
+    await page.locator('.leaflet-atlas-pane canvas.map-canvas').waitFor({ timeout: 10000 })
+    await page.getByRole('button', { name: 'Слои карты', exact: true })[press]()
+    await page.getByRole('heading', { name: 'Слои карты', exact: true }).waitFor()
     await context.setOffline(false)
     await until(() => page.evaluate(async ([key, expected]) =>
       (await (await fetch('/api/v1/graph')).json()).persons.some(x => x.id === key && x.givenName === expected),

@@ -7,7 +7,7 @@ import { activeBucket, ageBucket, buildPayload, CONSENT, peopleBucket, pingIfDue
 import { ERROR_CODES, FEATURES, markActive, markError, markFailure, markRequest, markUsed, readMarks } from '../lib/stats-marks'
 import { editor, loadFamily, owner, reader, SECRETS } from './fixture-family'
 
-vi.mock('../lib/release-flags', () => ({ STATS_CONSENT: true, CHART_LOOK: false, NEW_PRINT: false }))
+vi.mock('../lib/release-flags', () => ({ STATS_CONSENT: true }))
 
 // A production-like environment for the calls that take one: tests themselves count as "dev" and are blocked.
 const PROD = { NODE_ENV: 'production' }

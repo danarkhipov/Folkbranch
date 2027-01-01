@@ -17,6 +17,7 @@ import { useDescribeChange } from '../sync-status'
 import { IconButton } from '@/components/ui/icon-button'
 import { qk } from '@/lib/query-keys'
 import { saveBlob } from '@/lib/util/download'
+import { Notice } from '@/components/ui/notice'
 
 type Kept = { key: string; value: { reason: string; value: unknown; at: number } }
 
@@ -35,7 +36,7 @@ export function Recovery() {
   useEffect(reload, [status.pending, status.held])
   if (!canEdit) return null
   const waiting = [...sync.pending(), ...sync.held()].sort((a, b) => a.at - b.at)
-  const reason = (r: string) => ({ discarded: t('Discarded by you'), unreadable: t('Could not be read back'), page: t('A page’s copy from this device'), unmigratable: t('Could not be carried over to the new version'), restored: t('Not saved before the archive was restored') } as Record<string, string>)[r] ?? r
+  const reason = (r: string) => ({ field: t('What you typed'), discarded: t('Discarded by you'), unreadable: t('Could not be read back'), page: t('A page’s copy from this device'), unmigratable: t('Could not be carried over to the new version'), restored: t('Not saved before the archive was restored') } as Record<string, string>)[r] ?? r
   const exportAll = async () => {
     saveBlob(JSON.stringify(await sync.exportAll(), null, 2), `folkbranch-unsaved-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json', revokeMs: 10_000 })
   }
@@ -64,7 +65,8 @@ export function Recovery() {
                 <li key={k.key} className="flex min-w-0 items-center gap-2 text-sm" data-kept={k.key}>
                   <span className="min-w-0 flex-1 break-anywhere">
                     {reason(k.value?.reason)}{k.value?.at ? ` · ${fmt.stamp(k.value.at)}` : ''}
-                    {k.value?.reason === 'restored' && isMutation(k.value.value) && <span className="block text-xs text-ink-soft">{describe(k.value.value)}</span>}
+                    {isMutation(k.value.value) && <span className="block text-xs text-ink-soft">{describe(k.value.value)}</span>}
+                    {k.value?.reason === 'field' && <span className="block select-text whitespace-pre-wrap text-xs text-ink-soft">{String((k.value.value as { label: string }).label)} · {String((k.value.value as { text: string }).text)}</span>}
                     {pagePart(k) && <span className="block text-xs text-ink-soft">{[pagePart(k)!.title, pagePart(k)!.preview].filter(Boolean).join(': ')}</span>}
                   </span>
                   {pagePart(k)?.personId && (
@@ -85,7 +87,9 @@ export function Recovery() {
             </ul>
           </div>
         )}
-        {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
+        {failed && <Notice size="sm">{failed}</Notice>}
+        {(waiting.some(m => m.entity === 'contact') || kept?.some(k => (k.value?.value as { entity?: string } | undefined)?.entity === 'contact')) &&
+          <p className="text-xs text-ink-soft">{t('How to reach')} · {t('Editors only. Never in files, exports or the assistant\'s answers.')}</p>}
         <span className="flex flex-wrap gap-2">
           <Button variant="secondary" leading={Download} disabled={!waiting.length && !kept?.length} onClick={() => void exportAll()}>{t('Export as a file')}</Button>
           {waiting.length > 0 && <Button variant="secondary" leading={RotateCw} onClick={() => sync.retry()}>{t('Retry now')}</Button>}

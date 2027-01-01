@@ -7,6 +7,10 @@
 import type { AvatarStyle } from '../chart-avatar'
 import type { SheetStyle } from '../chart-sheet'
 
+export interface YearAxis {
+  rowYears?: { x: number; y: number; top: number; bottom: number; text: string }[]
+}
+
 export type Pt = [number, number]
 /** square: right angles with sharp corners; rounded: right angles with round corners; smooth: S-curves, no corners. */
 export type LineKind = 'square' | 'rounded' | 'smooth'
@@ -212,4 +216,61 @@ export function chartCssVars(s: ResolvedChartStyle): Record<string, string> {
     '--line-w': px(s.lineWidth), '--union-w': px(s.unionWidth), '--halo-w': px(s.halo), '--dot-r': px(s.dotR), '--dot-ring': px(s.dotRing), '--end-w': px(s.endMarkWidth),
     ...(s.colors && chartColorVars(s.colors)),
   }
+}
+
+/** The year axis: the size of its dates (the screen's own), the dash of its line, the dot between two dates, the clearance around each. */
+export const YEAR_PX = 12, YEAR_DASH = [2, 3], YEAR_DOT = 2, YEAR_CLEAR = 2
+/** Each row's colour, in turn: the axis shows which dates belong to which row. */
+export const YEAR_COLORS = ['#8f3744', '#854e12', '#74365c', '#973c24'] as const
+
+/** One mark of the year axis, in chart units: a vertical dashed line, a date centred on x at its baseline y, or a dot. */
+export type YearMark =
+  | { k: 'line'; x: number; y1: number; y2: number; dash: readonly number[]; color: string }
+  | { k: 'text'; x: number; y: number; px: number; text: string; color: string }
+  | { k: 'dot'; x: number; y: number; r: number; color: string }
+
+/**
+ * The year axis of the printed charts, the same on paper, in the picture and in the SVG file (the screen draws its own in
+ * components/chart-views/row-years.tsx). A row with two years has the first above its centre (y) and the last below it, with
+ * a dot on the centre; a row with one year has that date on the centre alone. One dashed line runs down the rows, cut where
+ * the dates and the dots are, so it shows between the rows. Dates and dots take their row's colour in turn.
+ */
+export function* yearAxis(layout: YearAxis, lineColor: string): Generator<YearMark> {
+  const rows = layout.rowYears ?? []
+  if (!rows.length) return
+  const marks: YearMark[] = [], cuts: [number, number][] = []
+  let top = Infinity, bottom = -Infinity
+  rows.forEach((row, i) => {
+    const color = YEAR_COLORS[i % YEAR_COLORS.length]
+    top = Math.min(top, row.top)
+    bottom = Math.max(bottom, row.bottom)
+    const years = row.text.split('–')
+    const dates: [string, number][] = years.length > 1 ? [[years[0], row.y - 5], [years[1], row.y + 14]] : [[row.text, row.y + 4]]
+    for (const [text, y] of dates) {
+      marks.push({ k: 'text', x: row.x, y, px: YEAR_PX, text, color })
+      cuts.push([y - 0.75 * YEAR_PX - YEAR_CLEAR, y + YEAR_CLEAR])
+    }
+    if (years.length > 1) {
+      marks.push({ k: 'dot', x: row.x, y: row.y, r: YEAR_DOT, color })
+      cuts.push([row.y - YEAR_DOT - YEAR_CLEAR, row.y + YEAR_DOT + YEAR_CLEAR])
+    }
+  })
+  // The line runs from the top row to the bottom one, down the first row's x, skipping every cut.
+  const x = rows[0].x
+  const run = (y1: number, y2: number): YearMark => ({ k: 'line', x, y1, y2, dash: YEAR_DASH, color: lineColor })
+  let at = top
+  for (const [a, b] of cuts.sort((p, q) => p[0] - q[0])) {
+    if (at >= bottom) break
+    if (a > at) yield run(at, Math.min(a, bottom))
+    at = Math.max(at, b)
+  }
+  if (at < bottom) yield run(at, bottom)
+  yield* marks
+}
+
+/** The box a year mark covers, to skip the marks that are off the sheet being drawn. */
+export function yearMarkBox(m: YearMark): [number, number, number, number] {
+  if (m.k === 'line') return [m.x - 1, m.y1, m.x + 1, m.y2]
+  if (m.k === 'dot') return [m.x - m.r, m.y - m.r, m.x + m.r, m.y + m.r]
+  return [m.x - 1.5 * m.px, m.y - m.px, m.x + 1.5 * m.px, m.y + m.px / 2]
 }

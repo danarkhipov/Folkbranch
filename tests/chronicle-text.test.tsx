@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ChronicleText } from '../components/chronicle-text'
+import { ChronicleText } from '../components/map/chronicle-text'
 
 // An entry's words come from an agent: they become text, emphasis, safe links and buttons, never markup of their own.
 const html = (value: string, opts: { onPerson?: (id: string) => void; first?: boolean } = {}) => renderToStaticMarkup(createElement(ChronicleText, { value, ...opts }))

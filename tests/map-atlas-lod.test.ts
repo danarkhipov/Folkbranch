@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { type Geometry, levelStats, pickLevel, simplify } from '../components/map-atlas-draw'
+import { type Geometry, levelStats, pickLevel, simplify } from '../components/map/map-atlas-draw'
 
 describe('simplify', () => {
   it('drops a point within tol of the line and keeps the ends', () => {

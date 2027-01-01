@@ -2,7 +2,7 @@ import { commitMediaUploadMetadata, validateMediaUploadTarget } from '../ops/med
 import { getMedia } from '../ops/media-read'
 import { eq, sql } from 'drizzle-orm'
 import { getDb, schema } from '../db'
-import { DEMO_PHOTO_MAX_PIXELS, DEMO_PHOTO_MAX_RESERVATION, DEMO_PHOTO_STORAGE_BYTES, checkDemoPhotoBytes, inspectPhotoHeader } from '../ops/photo-upload-contract'
+import { DEMO_PHOTO_MAX_PIXELS, DEMO_PHOTO_MAX_RESERVATION, DEMO_PHOTO_STORAGE_BYTES, checkDemoPhotoBytes, inspectPhotoHeader } from '../photos/upload-contract'
 import { OpError } from '../op-error'
 import { newId, type Actor } from '../ops/core'
 import { seedMediaIdExists } from './media-pack'

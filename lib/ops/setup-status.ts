@@ -7,7 +7,7 @@ import { count, isNull } from 'drizzle-orm'
 import { currentProvider } from '../agent/provider-key'
 import { DATA_DIR, getDb, schema } from '../db'
 import { publicOrigins } from '../public-url'
-import { Actor, requireRole } from './core'
+import { type Actor, requireAccess } from './core'
 import { getSetting } from './settings'
 
 
@@ -25,7 +25,7 @@ export function addressProblem(h: Headers) {
 }
 
 export function setupStatus(actor: Actor, h: Headers) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   const db = getDb()
   const n = (t: typeof schema.persons | typeof schema.user) => db.select({ n: count() }).from(t as typeof schema.persons).get()!.n
   const here = reached(h) ?? ''

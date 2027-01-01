@@ -70,9 +70,9 @@ export function FamilyOverview({ onClose, onMap, section = 'dates' }: { onClose:
 
   return (
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
-      <DialogContent className="flex max-h-[calc(var(--app-h)-32px)] max-w-3xl flex-col gap-4 overflow-y-auto text-sm sm:max-w-3xl" data-overview={view}>
+      <DialogContent size="3xl" className="flex flex-col gap-4 text-sm" data-overview={view}>
         <div ref={top} className="pr-9">
-          <DialogTitle className="font-serif text-lg font-medium">{t('Family overview')}</DialogTitle>
+          <DialogTitle>{t('Family overview')}</DialogTitle>
           <DialogDescription className="text-ink-soft">{t('What is coming up in the family, how the years are spread, and where its people and sources come from.')}</DialogDescription>
         </div>
         <ScopeNote onAll={() => { viewInfo?.reset() }} />
@@ -201,7 +201,7 @@ function Years({ onOpen }: { onOpen: (id: string) => void }) {
         )}
         {kind === 'birth' && data.undated > 0 && <p className="text-xs text-ink-faint">{t('Without a year of birth: {n}').replace('{n}', String(data.undated))}</p>}
         <details className="text-xs text-ink-soft">
-          <summary className="w-fit cursor-pointer underline underline-offset-2">{t('As a table')}</summary>
+          <summary className="w-fit cursor-pointer underline-offset-2 hover:underline">{t('As a table')}</summary>
           <table className="mt-1 w-full"><tbody>{data.bins.filter((b) => b.ids.length).map((b) => <tr key={b.from} className="border-b border-border last:border-0"><th scope="row" className="py-0.5 text-left font-normal">{range(b)}</th><td className="py-0.5 text-right tabular-nums">{b.ids.length}</td></tr>)}</tbody></table>
         </details>
       </>}

@@ -1,0 +1,131 @@
+                                      token_reader  token_review  token_direct  token_trusted  assistant_of_owner  assistant_of_editor  assistant_of_reader
+get_overview                          done          done          done          done           at once, done       at once, done        at once, done
+describe_app                          done          done          done          done           at once, done       at once, done        at once, done
+find_gaps                             done          done          done          done           at once, done       at once, done        at once, done
+parse_table                           done          done          done          done           at once, done       at once, done        at once, done
+search_people                         done          done          done          done           at once, done       at once, done        at once, done
+list_markers                          done          done          done          done           at once, done       at once, done        at once, done
+list_chronicle                        done          done          done          done           at once, done       at once, done        at once, done
+list_views                            done          done          done          done           at once, done       at once, done        at once, done
+list_archives                         done          done          done          done           at once, done       at once, done        at once, done
+list_tie_kinds                        done          done          done          done           at once, done       at once, done        at once, done
+get_person                            done          done          done          done           at once, done       at once, done        at once, done
+get_people                            done          done          done          done           at once, done       at once, done        at once, done
+get_relatives                         done          done          done          done           at once, done       at once, done        at once, done
+count_relatives                       done          done          done          done           at once, done       at once, done        at once, done
+get_statistics                        done          done          done          done           at once, done       at once, done        at once, done
+find_overlaps                         done          done          done          done           at once, done       at once, done        at once, done
+how_related                           done          done          done          done           at once, done       at once, done        at once, done
+list_pages                            done          done          done          done           at once, done       at once, done        at once, done
+get_page                              done          done          done          done           at once, done       at once, done        at once, done
+list_photos                           done          done          done          done           at once, done       at once, done        at once, done
+list_places                           done          done          done          done           at once, done       at once, done        at once, done
+export_text                           done          done          done          done           at once, done       at once, done        at once, done
+preview_text                          done          done          done          done           at once, done       at once, done        at once, done
+export_gedcom                         done          done          done          done           at once, done       at once, done        at once, done
+preview_gedcom                        -             done          done          done           at once, done       at once, done        -
+get_history                           done          done          done          done           at once, done       at once, done        at once, done
+my_proposals                          done          done          done          done           -                   -                    -
+query_people                          done          done          done          done           at once, done       at once, done        at once, done
+search_archive                        done          done          done          done           at once, done       at once, done        at once, done
+chronicle_put                         -             review        done          done           asks, done          asks, done           -
+chronicle_put, words left out         -             review        review        done           always asks, done   always asks, done    -
+chronicle_delete                      -             review        review        done           always asks, done   always asks, done    -
+create_person                         -             review        done          done           asks, done          asks, done           -
+update_person                         -             review        done          done           asks, done          asks, done           -
+update_person, a fact left out        -             review        review        done           always asks, done   always asks, done    -
+add_fact                              -             review        done          done           asks, done          asks, done           -
+add_marker                            -             review        done          done           asks, done          asks, done           -
+update_marker                         -             review        done          done           asks, done          asks, done           -
+create_marker_kind                    -             review        done          done           asks, done          asks, done           -
+update_marker_kind                    -             review        done          done           asks, done          asks, done           -
+delete_marker_kind                    -             review        review        done           always asks, done   always asks, done    -
+remove_marker                         -             review        review        done           always asks, done   always asks, done    -
+add_tie                               -             review        done          done           asks, done          asks, done           -
+update_tie                            -             review        done          done           asks, done          asks, done           -
+update_tie, between other people      -             review        review        done           always asks, done   always asks, done    -
+remove_tie                            -             review        review        done           always asks, done   always asks, done    -
+set_tie_kind_hidden                   -             review        done          done           asks, done          asks, done           -
+update_people                         -             review        review        done           always asks, done   always asks, done    -
+add_fact_to_people                    -             review        review        done           always asks, done   always asks, done    -
+delete_people                         -             review        review        done           always asks, done   always asks, done    -
+link_people                           -             review        review        done           always asks, done   always asks, done    -
+delete_person                         -             review        review        done           always asks, done   always asks, done    -
+add_relation                          -             review        done          done           asks, done          asks, done           -
+update_relation                       -             review        done          done           asks, done          asks, done           -
+move_relation                         -             review        review        done           always asks, done   always asks, done    -
+set_parents                           -             review        done          done           asks, done          asks, done           -
+set_parents, a parent dropped         -             review        review        done           always asks, done   always asks, done    -
+remove_relation                       -             review        review        done           always asks, done   always asks, done    -
+remove_parent_links                   -             review        review        done           always asks, done   always asks, done    -
+create_page                           -             review        done          done           asks, done          asks, done           -
+update_page                           -             review        done          done           asks, done          asks, done           -
+update_page, its text left out        -             review        review        done           always asks, done   always asks, done    -
+move_page                             -             review        done          done           asks, done          asks, done           -
+duplicate_page                        -             review        done          done           asks, done          asks, done           -
+delete_page                           -             review        review        done           always asks, done   always asks, done    -
+upload_photo                          -             review        done          done           asks, done          asks, done           -
+revoke_story_request                  -             review        review        done           always asks, done   always asks, done    -
+update_photo                          -             review        done          done           asks, done          asks, done           -
+delete_photo                          -             review        review        done           always asks, done   always asks, done    -
+tag_photo                             -             review        done          done           asks, done          asks, done           -
+untag_photo                           -             review        review        done           always asks, done   always asks, done    -
+set_avatar                            -             review        done          done           asks, done          asks, done           -
+create_place                          -             review        done          done           asks, done          asks, done           -
+update_place                          -             review        done          done           asks, done          asks, done           -
+update_place, a name left out         -             review        review        done           always asks, done   always asks, done    -
+merge_places                          -             review        review        done           always asks, done   always asks, done    -
+add_version                           -             review        done          done           asks, done          asks, done           -
+add_source                            -             review        done          done           asks, done          asks, done           -
+update_source                         -             review        done          done           asks, done          asks, done           -
+remove_source                         -             review        review        done           always asks, done   always asks, done    -
+restore_version                       -             review        done          done           asks, done          asks, done           -
+choose_version                        -             review        done          done           asks, done          asks, done           -
+reject_version                        -             review        review        done           always asks, done   always asks, done    -
+import_text                           -             review        review        review         always asks, done   always asks, done    -
+import_gedcom                         -             review        review        review         always asks, done   always asks, done    -
+import_gedcom, replacing the tree     -             review        review        review         never, refused      never, refused       -
+import_kinship_case                   -             review        review        review         always asks, done   always asks, done    -
+undo                                  -             done          done          done           always asks, done   always asks, done    -
+rollback_to                           -             -             -             -              always asks, done   -                    -
+undo_person                           -             done          done          done           always asks, done   always asks, done    -
+update_fact                           -             review        done          done           asks, done          asks, done           -
+update_fact, a witness left out       -             review        review        done           always asks, done   always asks, done    -
+remove_fact                           -             review        review        done           always asks, done   always asks, done    -
+delete_place                          -             review        review        done           always asks, done   always asks, done    -
+add_archive                           -             review        done          done           asks, done          asks, done           -
+update_archive                        -             review        done          done           asks, done          asks, done           -
+delete_archive                        -             review        review        done           always asks, done   always asks, done    -
+create_view                           -             review        done          done           asks, done          asks, done           -
+update_view                           -             review        done          done           asks, done          asks, done           -
+delete_view                           -             review        review        done           always asks, done   always asks, done    -
+set_card_position                     -             review        done          done           asks, done          asks, done           -
+reset_card_positions                  -             review        done          done           asks, done          asks, done           -
+reset_card_positions, some placed     -             review        review        done           always asks, done   always asks, done    -
+reorder_markers                       -             review        done          done           asks, done          asks, done           -
+reorder_marker_kinds                  -             review        done          done           asks, done          asks, done           -
+get_settings                          -             -             -             -              at once, done       at once, done        at once, done
+update_settings                       -             -             -             -              always asks, done   -                    -
+list_users                            -             -             -             -              at once, done       -                    -
+set_user_role                         -             -             -             -              always asks, done   -                    -
+list_invites                          -             -             -             -              at once, done       -                    -
+create_invite                         -             -             -             -              always asks, done   -                    -
+revoke_invite                         -             -             -             -              always asks, done   -                    -
+use_tools                             -             -             -             -              at once, done       at once, done        at once, done
+set_plan                              -             -             -             -              at once, done       at once, done        at once, done
+focus_person                          -             -             -             -              at once, done       at once, done        at once, done
+show_branch                           -             -             -             -              at once, done       at once, done        at once, done
+show_path                             -             -             -             -              at once, done       at once, done        at once, done
+set_chart_layers                      -             -             -             -              at once, done       at once, done        at once, done
+set_map_layers                        -             -             -             -              at once, done       at once, done        at once, done
+set_chart_direction                   -             -             -             -              at once, done       at once, done        at once, done
+list_story_requests                   -             done          done          done           at once, done       at once, done        -
+create_story_request                  -             -             -             -              always asks, done   always asks, done    -
+find_duplicates                       -             done          done          done           at once, done       at once, done        -
+preview_merge                         -             done          done          done           at once, done       at once, done        -
+list_similar_places                   -             done          done          done           at once, done       at once, done        -
+get_place_suggestions                 -             done          done          done           at once, done       at once, done        -
+view_photo                            done          done          done          done           always asks, done   always asks, done    always asks, done
+read_attachment                       -             -             -             -              at once, done       at once, done        at once, done
+save_attachment                       -             -             -             -              asks, done          asks, done           -
+import_gedcom_attachment              -             -             -             -              always asks, done   always asks, done    -

@@ -43,6 +43,8 @@ const portraitOf = (page, id) => page.evaluate((id) => {
 }, id)
 const nameOf = (page, id) => page.evaluate((id) => { const r = document.querySelector(`[data-person="${id}"] .cap .nm`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } }, id)
 const AWAY = { x: 6, y: 520 }
+/** Longer than a closed list keeps its badge quiet (lib/marker-hover.ts, BLOCK_MS). */
+const BLOCK = 700
 const goto = async (page, at, steps = 6) => { await page.mouse.move(at.x, at.y, { steps }) }
 /** The list is not open (a closing one, shrinking back, is not open) and, after it, none is left in the page. */
 const closedWithin = async (page, ms) => {
@@ -186,20 +188,28 @@ for (const size of [{ width: 914, height: 992 }, { width: 1440, height: 900 }]) 
     ok(`${tag}: and back`, await openWithin(page, A.id, WAIT))
   }
 
-  // Tap and keyboard: the list stays until a tap elsewhere, Escape or ✕, whatever the mouse does.
+  // A mouse click must not pin the first person's list over the second badge.
   await goto(page, AWAY)
   await sleep(300)
   await page.mouse.click(A.x, A.y)
+  ok(`${tag}: clicking a badge opens its own list`, await openWithin(page, A.id, WAIT))
   await sleep(300)
-  ok(`${tag}: a click on the badge opens a pinned list`, (await page.locator('.geno-list').getAttribute('data-mode')) === 'pinned')
-  await goto(page, await portraitOf(page, A.id), 8)
-  await sleep(600)
-  ok(`${tag}: a pinned list stays when the mouse leaves for the portrait`, (await live(page).count()) === 1)
-  await goto(page, AWAY, 8)
-  await sleep(600)
-  ok(`${tag}: and when the mouse leaves for the empty chart`, (await live(page).count()) === 1)
+  const other = (await pills(page)).find(b => b.id !== A.id)
+  ok(`${tag}: another badge is within reach`, !!other)
+  if (other) {
+    await goto(page, other, 6)
+    const switched = await openWithin(page, other.id, WAIT)
+    ok(`${tag}: moving to another badge replaces the clicked list`, switched && await live(page).count() === 1)
+    await shot(page, `marker-after-click-${tag}`)
+  }
+  await goto(page, AWAY)
+  ok(`${tag}: leaving the two surfaces closes the list even after a click`, await closedWithin(page, 500))
   await page.keyboard.press('Escape')
-  ok(`${tag}: Escape closes it`, await closedWithin(page, 500))
+  await page.mouse.click(A.x, A.y)
+  await sleep(300)
+  await goto(page, await portraitOf(page, A.id), 8)
+  ok(`${tag}: leaving a clicked badge for its portrait closes the list`, await closedWithin(page, 500))
+  await page.keyboard.press('Escape')
   await goto(page, A, 6)
   await goto(page, AWAY, 6)
   await page.mouse.click(A.x, A.y)
@@ -222,6 +232,32 @@ for (const size of [{ width: 914, height: 992 }, { width: 1440, height: 900 }]) 
   ok(`${tag}: and the mouse passing by does not close it`, (await live(page).count()) === 1)
   await page.keyboard.press('Escape')
   ok(`${tag}: Escape closes it`, await closedWithin(page, 500))
+  // (c) The mouse rests on a badge, and before its list is due a line is chosen from the keyboard: the line's bar stays.
+  // The waiting list used to open after all and put the bar away at once (seen after closing the assistant, when the
+  // chart slides a badge under the pointer).
+  {
+    let kept = 0, tried = 0
+    for (let i = 0; i < 10; i++) {
+      await goto(page, AWAY, 3)
+      await sleep(BLOCK)
+      const badge = (await pills(page))[0]
+      const n = await page.evaluate(({ x, y }) => [...document.querySelectorAll('.line-hit[role=button]')].findIndex((el) => { const r = el.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y) > 300 && r.x > 0 && r.x < innerWidth && r.y > 0 && r.y < innerHeight }), badge)
+      await goto(page, badge, 1)
+      await sleep(100)
+      await page.locator('.line-hit[role=button]').nth(n).focus()
+      await page.keyboard.press('Enter')
+      await sleep(900)
+      tried += n >= 0 ? 1 : 0
+      const now = await page.evaluate(() => ({ bar: !!document.activeElement?.closest('.linkbar'), list: !!document.querySelector('.geno-list:not(.is-closing)') }))
+      if (now.bar && !now.list) kept++
+      await page.keyboard.press('Escape')
+      await sleep(200)
+    }
+    ok(`${tag}: ten lines chosen from the keyboard while the mouse waits on a badge: each keeps its bar, no list opens over it`, tried === 10 && kept === 10, `${kept} of ${tried}`)
+    await goto(page, AWAY, 3)
+    await sleep(BLOCK)
+  }
+
   ok(`${tag}: no errors`, errors.length === 0, errors.join(' | '))
   await ctx.close()
 }

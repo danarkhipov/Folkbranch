@@ -1,7 +1,7 @@
 // One floating thing at a time (lib/floats.ts): a marker list, a popover, a menu, the bar of a line, the card of two
 // people. One press on another opens that one and closes the first; a press anywhere else, Escape, a drag of the chart,
 // a side panel, a person's card or a window closes it. Under a finger (a tablet) and with a mouse.
-import { browser, finish, ok, O, shot, sleep } from './lib.mjs'
+import { browser, finish, ok, O, openSettledChart, shot, sleep } from './lib.mjs'
 import { cookiesFor } from './serve.mjs'
 import { api } from './geo.mjs'
 
@@ -35,7 +35,7 @@ const badges = (page) => page.evaluate(() => [...document.querySelectorAll('.gen
 }))
 /** A badge that the open list does not cover, other than `not`. */
 const another = async (page, not) => {
-  const list = await page.locator('.geno-list').boundingBox().catch(() => null)
+  const list = await page.evaluate(() => document.querySelector('.geno-list')?.getBoundingClientRect().toJSON() ?? null)
   return (await badges(page)).find((b) => !not.includes(b.id) && (!list || b.x < list.x - 4 || b.x > list.x + list.width + 4 || b.y < list.y - 4 || b.y > list.y + list.height + 4))
 }
 /** A point of the chart with nothing on it, nor near it: a browser moves a finger's tap onto a button close by. */
@@ -56,9 +56,8 @@ async function open(touch) {
   const page = await ctx.newPage()
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)))
-  await page.goto(O)
+  await openSettledChart(page)
   await page.locator('.geno-mark').first().waitFor({ timeout: 60000 })
-  await sleep(1500)
   const press = touch ? (p) => page.touchscreen.tap(p.x, p.y) : (p) => page.mouse.click(p.x, p.y)
   const center = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
   return { ctx, page, errors, press, pressOn: async (locator) => press(await center(locator)) }

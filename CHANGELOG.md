@@ -4,6 +4,262 @@ All notable changes are listed here, newest first. Versions follow [Semantic Ver
 
 ## Unreleased
 
+## 1.13.0 - 2027-01-01
+
+A family archive that looks better and is safer to keep. Schedule daily copies to a drive you choose, with photos and, if you like, a password. Pick how your chart looks and use the new print and image settings. The Genogram groups family health markers apart from family history, and keeps them out of GEDCOM files unless an editor includes them.
+
+### Highlights
+
+#### Daily copies on a drive you choose
+
+- **Seven verified dates.** The server copies the whole archive, photos included, to a mounted drive or share once a day. It checks every copy before it keeps it and holds the latest seven. Restore any date from the setup screen or from Settings.
+- **Photos take space once.** A photo that has not changed is stored once for all seven dates, on any drive, including FAT32 and exFAT, where large files are split into parts.
+- **A password, if you want one.** Turn on “Encrypt with a password” and a stolen drive is unreadable. A forgotten password cannot be recovered.
+
+#### A tree you can shape and print
+
+- **Choose how the chart looks** and use the new settings for printing and saving pictures.
+- **Family health in the Genogram.** Health markers sit in their own group: 15 common ones, and 49 more found by search in any language. Readers never see them. A GEDCOM file leaves them out unless an editor turns on “Include health information”.
+
+#### Tidier screens
+
+Portraits in the Relationships list are round again. The reminder about a full copy no longer stands over menus and windows or beside another notice, its words keep from its right edge, and long notices show five lines before they are cut. Choices such as together, separated, divorced and widowed, and the Legend tabs, stay on one line and scroll when they do not fit. Photo captions wrap instead of being cut, and no word is hyphenated. Settings and card menus, usage tiles, labels in Details and the list of people in a photo keep names and labels whole in every language. Buttons that look like links are underlined only when you point at them. The chart has less to load before it appears, and a maiden name can be read whole by pointing at it.
+
+#### In your language
+
+- **It is “AI” in every language.** The assistant, its settings and the privacy notes no longer use a local abbreviation.
+- **The demo family speaks your language.** Load it in Ukrainian, German, French, Italian, Portuguese or Polish and its names, places, biographies, photo captions and notes come in that language (Ukrainian in Cyrillic). The browser demo offers every interface language too, and both demos open in the first of your browser’s languages the app speaks.
+- **“Wife of Ivan” works in more languages.** Search now reads such questions in Ukrainian, Polish, German, French, Italian and Portuguese archives too, with names in their usual endings.
+- **Refusals speak your language.** Messages such as “you are already a couple”, a date that does not exist, demo limits or a wrong setup code now come in the language you use, not in English.
+- **Clearer wording.** Every language was read through: one word per thing (the chart, the markers, the assistant), one form of address, fewer word-for-word translations. Long section names in Settings wrap onto a second line instead of being cut off.
+- **French and German details.** French writes the first day of a month as “1er”; German calls a birth parent “leiblich”.
+
+### Upgrading
+
+- Run the installer again, or run `docker compose pull && docker compose up -d` in your existing Compose directory. Keep the same data volume.
+- For a Railway service using the ready-made image, use the image update button in the service settings. If Railway or Render builds from your repository, update your copy first.
+- You can upgrade directly from versions 0.1.0 through 1.12.0. This release adds one table, for conversations with the assistant; the app copies the database before it adds it.
+- Daily copies are off until the owner sets them up. Set `FOLKBRANCH_BACKUP_ROOT` to a folder on a mounted drive, then choose Settings → Data and backups → Daily full copy. With Docker, mount a separate folder at `/backups`. On Railway this needs a second persistent volume. See [Self-hosting](docs/SELF_HOSTING.md#backups).
+- GEDCOM files now leave health markers out. Turn on “Include health information” in the export dialog to include them again.
+- If you exported a GEDCOM file with 1.10.0, 1.11.0 or 1.12.0, export it again. In those files a date typed on a card with a day or a month, and a span of years, is written as free text, which other programs do not read as a date. The dates in your archive are unharmed.
+- Copy the whole data folder (database and photos) before you update. The automatic copy holds the database alone.
+- To go back to 1.12.0, install it over the same data. Everything stays. Version 1.12.0 does not know the 48 new health markers: it keeps them but cannot edit the marker list on a card that has one, so remove them first if you plan to go back. It ignores the chart appearance and the daily copy schedule, and cannot restore the daily copies. See Compatibility.
+- An access key whose edits apply at once now leaves deletions and changes of many people for review. If a program of yours relies on them, press “Trust with deletions” beside its key.
+
+### Security
+
+- Review who can open the archive from one place. Changing the photo analysis model requires renewed consent. Connected tools apply the same visibility rules as the archive.
+
+- **What readers see changes only on purpose.** Marking a hidden living person as deceased first says who will see the card. Changing someone's role says what changes for them, and making an owner is a step of its own.
+- **Links to one branch.** Only the owner can widen a saved view that a working view link shows. A view that lost its starting person shows nobody.
+- **Portraits follow the card.** A photo with nobody marked on it is hidden from readers while it is the portrait of someone hidden from them. Other unmarked photos stay visible.
+- **Account names are hidden from readers** in the history and in who is online.
+- **The history no longer gives away stories.** Readers see nothing of a story kept for editors or told by someone living, and see the others under their present title. AI programs learn that a story changed, not what it is called.
+- **Sensitive relationship lines are not sent to AI programs**, in tools, REST, GEDCOM files or the history.
+- **Accounts and cards.** An editor made a reader loses the link to a card. Nobody can take a card that another account already has.
+- **Access keys last 90 days** unless you choose another term, in the app, over REST and on the command line. Revoking a key also rejects the edits it left for review. Existing keys keep their term.
+- **The assistant is switched on only by you.** Choosing an AI service no longer turns it on.
+- **What a program may do waits for a person when it is dangerous.** Every deletion, and every change of many people at once, by an access key now waits for review, also when its other edits apply at once. The owner can trust a key with them, when making it or later. A key can no longer hand out story links.
+- **An edit that removes something is treated as removing it.** When a program or the assistant sends back a card, a page, a place or a chronicle entry with something left out, or changes a child's parents so that one is dropped, it waits for a person or asks, and says by name what would go.
+- **The assistant asks about more.** It asks before a photo or scan from the archive goes to the AI service, and before it removes a fact, a marker, a relationship line or a saved view. It cannot replace the whole tree. “Allow, and the next edits too” lets three ordinary edits through in a conversation, counted on the server; before, it was three for every question.
+- **A reader's own card** is one the owner gave with the invitation. A reader who chose a card while still an editor, in an earlier version, no longer sees that living person in full.
+- The text export leaves out people kept private along with the living, as the GEDCOM file does.
+- **Oversized files cannot stop the server**: spreadsheets given to the assistant, pictures with too many pixels and shared page edits have firm limits. A picture that is too large is kept as a file.
+- Links on a page are checked the same way however the page is edited. Editing together drops an address that is not allowed and keeps the text.
+- Speech, face and mail servers of your own go through the same address guard as AI services. Servers on your home network keep working.
+- Downloaded copies leave out the tokens that Google, Yandex or VK gave for signing in.
+- **Living people stay hidden.** An AI agent can no longer mark a person as not living when the card has no death and the birth was within the last 110 years, which would have shown the name and birth year to readers.
+- **Health markers stay private on agent access too.** The chart data that a token receives leaves out health, sensitive and editors-only markers, as the agent tools already did.
+- Sign-in, sharing and story-link requests with a body of unknown or very large size are refused before they are read.
+- **Windows: the keys an install makes now come from a cryptographic generator.** An existing install keeps its keys; to renew weak ones, see [Self-hosting](docs/SELF_HOSTING.md#on-your-own-computer).
+- **Pages run only the app’s own scripts**, and the window a card is printed from is shut in. Telegram’s button is allowed only where signing in by Telegram is on.
+- An invitation can no longer create a new owner: invite the person, then make them an owner. A new invitation starts as a reader, and a link’s password is hidden as you type it.
+- Tokens that Google, Yandex or VK hand over are stored sealed. Nobody has to sign in again.
+- The update from the app runs its installer only when it was downloaded whole.
+- **One person cannot use up the assistant’s day.** Everyone but the owner may use half of the daily limit; `AGENT_PERSON_DAILY_TOKENS` changes it. One key may make 1,200 requests a minute (`API_PER_MINUTE`).
+- **Sign-in tries** are counted by an address only when the proxy in front of the app writes it, and codes by mail by e-mail address as well. Where no address is known, one person no longer uses the limit up for everyone. A proxy of your own should set `X-Real-IP` ([Self-hosting](docs/SELF_HOSTING.md#on-a-server)).
+- **Wrong passwords on a view link** are counted for the address or the browser that typed them, so they no longer shut the link for the whole family.
+- **A new password for daily copies needs at least 10 characters.** Copies and passwords made before keep working.
+- **Names on cursors** in shared page editing come from the account, not from the browser.
+- **The monthly limit for cloud speech** counts the length the server reads from the recording itself, not the number the browser sends.
+- **`./folkbranch share`** downloads a fixed version of `cloudflared` and runs it only when its checksum matches.
+- **Your own marker kinds in the health and violence categories** are hidden from readers, as those categories say, unless an editor opens one on a card. This applies to kinds made before too.
+- **Signing out removes nothing you wrote.** Unsent changes, page text and conversations stay on that device for your account, and the app says so before you sign out. Copies of what the server holds are removed, and face prints are kept apart for each account.
+- **A new install keeps the data to its owner.** The data folder and what the app writes into it are readable by the account that runs it alone. A folder you opened to others on purpose stays as it is.
+- **The services can do less.** With Docker Compose the containers drop every Linux capability but the few they use and cannot gain rights; on a server the services cannot gain rights, see devices or write to system folders. An existing install gets this when the installer writes its files again; an existing `docker-compose.yml` is not changed.
+
+### Added
+
+- Keep changes to family links, contact fields, photo details and biography page names, icons and positions on this device until the server accepts them. Conflicting changes wait for review after reconnection.
+
+- Show ancestors and descendants together in an Hourglass view. Save the view or print the same branch. Turn on birth years by row in Chart layers to include the known years on the chart and in exports.
+- The ancestor fan opens with two or three generations. Choose up to five, zoom in, open a relative's card, or print the fan with living relatives hidden. On a phone, the numbers lead to a list of people with dates and birthplaces.
+
+- **Who has access, on one page.** Settings → Users and access opens with who sees living relatives now. Below it are the people with their roles and cards, open links, story links, access keys and the assistant, each with what it sees, what it may do and where to change it.
+- **Sign someone out on all their devices**, for a lost phone. A new sign-in link now says that the old devices stay signed in, and offers this beside it.
+- **Trust a key with deletions, or stop trusting it**, from the list of keys, also for keys made earlier.
+- **Link an account to a card** for someone who already has access. A reader then sees that one living person in full.
+- **An access log**: who gave or took away what, and when. Changes of roles, closed access and sign-outs are written down from 1.13.0 on; for older links, invitations and keys it shows the dates the archive already had.
+- **Daily full copy** to a drive or share you mount, with seven verified dates, shared storage for unchanged files, files split into 1 GiB parts for FAT32, an optional password and a reminder in the app until a copy exists. See [Self-hosting](docs/SELF_HOSTING.md#backups).
+- **Restore from a daily copy.** Choose the dated folder on your computer and a date. Only the files that date needs are uploaded. No secret of the old server is needed, only the password if you set one.
+- **Health markers in the Genogram.** A Health group with 15 common markers and 49 more through search, covering heart and blood vessels, lungs, bones and joints, immunity and allergies, mind and development, and habits. Search understands names in all ten app languages.
+- **Relatives are named in every language of the app.** German, French, Italian, Polish, Brazilian Portuguese and Ukrainian now have their own words on the chart, on cards and in the assistant's answers, instead of English ones. These words await review by native speakers.
+- **Include health information** in the GEDCOM export dialog. It is off by default.
+- **About Folkbranch** under Settings → My account: the licence (AGPL-3.0), the source code of the version you run, data credits and the licences of everything that comes with it. The Docker image and the download archives carry the licence files.
+- **`./folkbranch rollback`** goes back to the version that ran before the last update, and run again goes forward. The data is not touched.
+- A program that may send a create again can name it with an `Idempotency-Key` header: it is carried out once.
+- **Conversations with the assistant are kept in the archive**, so they are there after a sign-out, a cleared browser and on another device. Each is seen by its own account alone and can be deleted there. Those a browser already holds move over at the next sign-in.
+
+### Changed
+
+- **Windows are sized alike.** On a phone, windows that ran to the edge of the screen keep the same margins as the others.
+- The list of keys on the AI page is one line that leads to the keys, and the forms for inviting and making links open from their buttons.
+- Readers and editors are told what concerns them: whose server the archive is on, and only the features they can use. The invitation page says what the role means.
+- **A family rule answers the same everywhere.** Dates, links, who is living, who is the same person and how relatives are named are each decided in one place.
+- **Who may do what is one table**, the same for the server, the assistant, access keys, links and the buttons on the screens. Read it in [Who may do what](docs/ACCESS.md).
+- **Editors see the chronicle entries they may write.** The setting that kept them for “only you” now says what it does: you and the editors.
+- The texts say that the owner or any editor may accept a draft or a suggestion.
+- **Links that look impossible** (a parent less than 12 years older, a third birth parent, a couple of brother and sister or of parent and child) are asked about before you make them; you may still go on. AI programs are refused, and an import lists them in the history.
+- **A date of death wins over “living”.** The status switch says why it stays, and changing such a date on a card an older version saved with both first says that readers will see it.
+- **Only birth makes blood relatives.** Step, foster and adopted relatives have their own words, and in Russian a half-brother is no longer called a step-brother ("сводный").
+- **Possible duplicates:** accents no longer tell names apart, birth years more than three apart are two people, and a GEDCOM merge folds two cards only when the years are equal or one is unknown.
+- **Approximate dates are not anniversaries.** A birthday or remembrance day is announced only for a day written exactly.
+- Chart appearance and the new print and image settings are on for everyone.
+- The Genogram tab lists markers by group.
+- The screens say “key” wherever they said “token”. A key that applies its edits says so.
+
+### Fixed
+
+- Moving between genogram badges updates the details beside the person. Relationship lines soften behind names, and disabled settings stay readable.
+- Large charts on dotted A3 paper export to PDF without overflowing the call stack.
+
+- Catalan commands in the biography editor now use the same language as the page. Screen readers announce the image preview button in the selected language.
+- The German sign-in warning now explains that links sent without HTTPS are unencrypted. Invalid JSON files without a list of people get their own error.
+
+- **Large trees.** People stay in view when you reverse a zoom. Switching to the map releases the hidden cards while keeping their portraits ready to reuse.
+- **Small screens.** The fan and its index fit a phone in landscape. The chart keeps portraits clear of the controls when it opens.
+- What is still being typed on an open page is written into it before the server stops and before the daily copies, and a daily copy that failed is said in Settings.
+- Pages an older version left in a loop can be moved, copied and deleted instead of stopping the server.
+- Statistics and “who lived there at the same time” answer at once on a family of thousands, instead of holding the server for seconds.
+- The public demo keeps only small saved conversations, so one visitor cannot fill its database.
+- A full copy asked for while a change is being written says it could not be made, not “server error”, and a cancelled download leaves no file open.
+- A new page is held to the same size limits as a changed one, so none can be made that cannot then be saved.
+- An editor’s access key can read possible duplicates and what a merge would do over REST, as it already could through the tools. The merge itself stays with people.
+- **Keyboard.** Closing a window or a card puts the focus back where it was, and after a search it is on the person found. A person on the chart is one Tab stop, and Escape leads out of the chart. A second Escape pressed at once is no longer lost while the list before it closes. A marker list about to open under a resting mouse no longer closes what you opened meanwhile, such as the bar of a chosen line.
+- **Touch on a busy device.** A swipe that starts on a person no longer moves their card when the page is slow to hear it, and a quick tap still opens the card.
+- **Adding a relative on a computer.** The chosen card keeps its “+” buttons, and the two fields of the add window have names above them.
+- **Delete the whole chart works again.** The menu item had answered with an error.
+- A line on the chart is easier to click or tap when the whole family is on the screen.
+- **Nothing typed is dropped by age.** An unsent page draft older than 30 days is no longer removed, and a browser with no room says so.
+- A notice that your offline change replaced someone's newer one stays until you close it, and names the person.
+- On a phone, the map's note about people who are not on it no longer lies behind the buttons.
+- A very large tree says that drawing it takes time.
+- Saving a setting no longer drops Ctrl+Z for turning the chart over.
+- The copies of pages a browser keeps no longer grow without end; text the server has not confirmed always stays.
+- **Undo and signing out wait for a page you have just closed**, as they already did for an open one, so the last words are neither left out of an undo nor put back on top of it. Ctrl+Z pressed straight after leaving a field of a card takes back that change, not the one before it.
+- **Unsent page text survives a restore whatever happens on the device.** When the archive is put back from a copy, or a page is deleted while your last words were still unsent, the text goes to Settings, Recovery, and this device's copy goes only after that has worked. With a full disk or a tab closed midway the copy stays, and the next visit tries again. A page that is gone no longer keeps the browser asking for it.
+- A question to the assistant is kept while its answer is on the way, so closing the page meanwhile no longer costs it.
+- When the browser has no room for the newest page draft, the older one is no longer removed. What you type while your version is being copied to a page of its own goes into the copy.
+- **No portrait is missing from the print preview** when a setting is changed while photos are still loading: a face could turn into a drawn one, or into an empty circle. Memory taken by a cancelled drawing is given back at once.
+- **The last seconds typed into a page are never left out of the history.** Deleting a page or a person, merging two cards, an undo, a copy of a page or an accepted draft first write down what is being typed. A blank new page is not removed while somebody is writing in it in another window, and an undo no longer covers what somebody else has just typed.
+- A draft of a page that was deleted, left by any earlier version, can be found in Settings, Recovery, instead of waiting for a page nobody can open.
+- **A page renamed while somebody has it open keeps its new name.** The open page used to write the old one back with the next words typed.
+- A page's new text suggested by a program is refused, with the reason, when somebody has written in the page since. Accepting it used to put it over those words.
+- The copy made before an update started from the app holds the last seconds typed into open pages, and a program that reads a page gets them too.
+- The history no longer tells readers that a story was edited while it was private, once it is open.
+- After a tablet slept, or when the browser's storage did not open at the first try, changes are kept on the device again instead of in the tab alone, and Recovery shows what every tab has put there.
+- "Sign out on this device" shows at once that it is working: what is unsent is given a few seconds to go first, and the button looked as if it had not been pressed.
+- A connection that died without a word (another Wi-Fi, a laptop that slept) no longer stops the saving of pages and conversations: the request is given up after half a minute and sent again, and nothing arrives twice.
+- **The same page in two tabs.** When an archive is put back or a page is gone, the words another tab has left on this device are read and kept before its copy goes, and a tab that is late no longer takes away what was typed since in the other. A page that has only a title is kept the same way. It works on a plain address of the home network too.
+- On a shared computer whose browser is nearly full, what one person types on a page no longer takes the place of another's unsaved text on the same page.
+- A tab of 1.12 left open after the update stops writing and asks to be reloaded, instead of taking away the marks the new version keeps. Going back to 1.12.0 still sends everything that was waiting.
+- A program can send back a card with more than 100 facts, up to the 1000 a card holds, and a text import says when a new person has more than fit.
+- Words typed in a page that 1.12 had kept on the device are not taken for sent at a sign-out when the browser has no room for the mark that says so.
+- Text on the device that the browser had no room to mark as unsent is found and sent at the next start, not only when its page is opened.
+- On a full disk the tab says at once that a page is not kept, and asks before it closes. Words of a page that starts over while the disk refuses them stay in the tab until Recovery can take them.
+- Text typed offline in a second tab, or on a slow or full device, is no longer taken for saved before it is. The tab asks before it closes when the browser could not keep what you typed.
+- **What you typed to the assistant is not lost when sending fails.** It comes back into the box. A file too large to attach is now named, instead of being left out without a word.
+- Usage counting stays switched off, as in 1.12: nothing is sent.
+- **An archive that cannot be opened says why.** No permission, a damaged file or a full disk used to show an empty error page. Now every page says what happened and what to do, and `/api/health` answers 503 with the reason. An empty or missing database beside photos stops with that explanation instead of starting an empty archive over them.
+- `folkbranch backup` that is interrupted no longer looks like a whole copy: a copy takes its final name only when it is complete, and an unfinished one ends in `.unfinished`.
+- The install without Docker works on systems without `ps`, with `COLUMNS` set, and after only its watching process was killed.
+- Two new versions in a row that do not start no longer erase the last one that did. On Windows the old version is renamed, not deleted, and put back if the new one cannot be moved in.
+- Docker: running the installer again with `--port` moves the app, a failed update names the way back, and a 32-bit ARM system is told that it needs a 64-bit one.
+- Signing out works when the app is opened at another address than the configured one (an IP address, a second domain), and says so when it fails.
+- The map in Places follows OpenStreetMap's rules: its pictures now send your app's address (and nothing else) as the Referer, so each device is asked once more. The CARTO fallback, which stopped working without a key, is removed.
+- Corrected promises in the README and the documentation that the app did not keep in full (history, undo, what leaves the server, model checks, photos and the assistant).
+- A day that is not on the calendar is refused however it is written (31/02/1950 and 1950/02/31, as 31.02.1950 already was), and 12/31/1950 is no longer warned about.
+- A step or adoptive parent no longer stops you from adding the birth parent, and a marriage is never dropped without a word.
+- José is found as Jose in the person picker, places, page titles and the assistant’s search.
+- The search for possible duplicates is many times faster on a large family, and the server keeps answering while it runs.
+- Other open tabs now refresh for places, archives, contacts, duplicates, settings, access and the rest, not only for the chart, pages and photos.
+- A card and the History panel open in an archive of 20,000 people on a small server. A very large import is shown there by its first line only.
+- Invisible characters that reverse or hide text are removed from places, archives, names and settings too.
+- **Undoing a merge or a deletion of a card puts back what pointed at it**: accounts, invitations, story links, saved views and drafts waiting for review. After a merge they used to stay on the kept card, so a relative saw someone else's card as their own; after a deletion an account had no card. What somebody changed since stays as they made it. A merge or deletion made before 1.13.0 is undone as before.
+- **Photos are no longer deleted at start** when the database is empty or older than the photo files next to it, for example after putting an older `family.db` back. Files no record points at are moved to `media-orphans` in the data folder, are never deleted by the app, and move back by themselves when a database that knows them is in use.
+- **Dates leave as dates.** A GEDCOM file now carries every date a card can hold as a GEDCOM date, and free or uncertain dates as you wrote them. Both come back unchanged. Imported dates are stored in the same form as dates typed on a card.
+- **GEDCOM export keeps every set of parents** (birth, adoptive, foster and step), and a civil union keeps its date, place and kind.
+- **Files from older programs import with readable names.** Windows-1251, Windows-1252, ANSEL and UTF-16 are recognised, and when the letters could be read more than one way you choose the encoding.
+- **One loop in ancestry no longer cancels an import.** The preview names the people, everything else is imported, and the history says which link was left out.
+- The import preview lists more of what a file holds that will not come across, such as cause of death, addresses of events and source details.
+- A crafted or damaged Gramps or GEDCOM file can no longer stall the server. Family files over 30 MB are refused with a message.
+- Exporting a large tree to GEDCOM is much faster.
+- Portraits in the Relationships list are round again.
+- Notices no longer cover menus and windows. A long notice shows five lines.
+- Words are no longer cut or hyphenated in photo captions, menus, usage tiles, Details labels and the list of people in a photo. A long name ends in an ellipsis where the column is narrow, and the full name shows in the title.
+- Choice rows and the Legend tabs stay on one line.
+- On a phone, the “editing now” chip stands at the end of the line of pages instead of over its last button.
+- The keyboard focus ring on the chart’s tool rail stays inside the rail.
+- Links that look like buttons are underlined only under the pointer.
+- Side panels are no longer see-through. The setup steps answer a click, and the “not found” page looks like the other link pages.
+- “Hide from readers” now says who is affected: only editors see the person, and people with a view link do not.
+- **People known only by a given name are no longer joined.** Merging a GEDCOM file or importing text used to treat two people with the same given name and no surname as one. They now stay two cards, and equal birth years put them on the list of possible duplicates for you to decide.
+- A GEDCOM file made with living relatives hidden no longer names them, or their part, among the godparents and witnesses of an event.
+- When an editor hides a relationship line from readers, its kind and years also leave the history that readers see.
+- Text typed on a page edited together is kept in the page’s history if the server had to start the page’s shared state again.
+- Stepbrothers and stepsisters are named the same from both sides, and only when both parents of each are recorded. In English, adoptive parents now have an adopted son or daughter.
+- A date with a month that does not exist and no day, such as 1950-13 or 13.1950, is refused. Ranges of years such as 1941-45 are fine.
+- Talking to the assistant no longer makes every open tab load the settings again.
+- A site behind a proxy with its own password can be used: that password no longer blocks sign-in.
+- A story link holds its limit of recordings when many arrive at once.
+- Readers and visitors by a link are told of an update too.
+- In the demo, “Undo” takes back only what the last action changed; opening the map no longer forgets the chart changes Ctrl+Z can take back.
+- Turning the assistant on or off keeps the settings open.
+- **Nothing in a GEDCOM file is dropped in silence.** A line with no field on a card — a cause of death, a second birth record, a name suffix, a note on a marriage, the author of a source — is kept as the file wrote it, in a story “From the file” of that person that **only editors see** until an editor shows it to readers. A merge no longer drops the notes for a card that already has a page.
+- **A GEDCOM file with nobody hidden now carries the text of people’s pages** as notes. With the living hidden it stays out.
+- Dates of the Julian, Hebrew and French republican calendars, years before our era, dual years and periods (`FROM … TO`) leave a GEDCOM file as they came.
+- A person with only a burial or a cremation in a file is no longer imported as living.
+- **The same file imported twice no longer adds people again** who are known by one name, or a second stand-in for unknown parents.
+- A large import takes about half the memory and time, and its preview no longer slows down with the square of the family.
+- With Docker, the server’s memory limit follows the container’s: a family of tens of thousands no longer stops it at the first search.
+- A date written in words is read in every interface language, such as “8 février 1950” or “Aug 8, 1970”.
+- The person picker finds a name typed in Latin letters or in another case.
+- A daily copy that fails no longer removes one made the same minute, and downloading the archive no longer collides with the daily full copy.
+- A USB disk under `/run/media` can be chosen for the full copy, a folder that cannot be used says why, and a disk almost full is said in Settings.
+- A database busy with another program answers “try again” (503) instead of a server error, and a draft is accepted whole or not at all.
+- A container started with nothing mounted for the data says so.
+- `--help` (also with `npx folkbranch`) and `./folkbranch help` now say what to type, and a busy port names the command that moves the app to a free one.
+- **An import fills a card as far as the card holds.** A research case and a text import stopped at 100 facts and dropped the rest in silence, though a card holds 1000. Now they use all of it (100 for sources). What does not fit is said: a case names the person and the number, a text import brings in nothing until it is solved.
+- **Removing someone’s access now says that their conversations with the AI assistant are deleted with it**, before you confirm.
+- The “not verified” mark reads in your archive’s language in search results. In the Markdown that agents read it is written `[not verified](unverified:)`; the older Russian wording is still understood.
+- A date written out in words in French, German, Italian, Portuguese, Polish or Ukrainian now comes round in “Coming up” and the calendar file, and is found by its day and month. A month and year kept as `1890-04` is found when you search for that month.
+
+### Community
+
+Thanks to [@ankitbharakhda](https://github.com/ankitbharakhda) for the [Gujarati kinship vocabulary](https://github.com/danarkhipov/Folkbranch/pull/65), including separate terms for the maternal and paternal branches. The Gujarati interface is planned for a later release.
+
+### Compatibility
+
+Existing views keep their scope. Hourglass adds a new scope for saved views without changing the database schema. Birth years by row start off and are remembered in the browser.
+
+- **One new table, nothing else changes.** `assistant_chats` holds the conversations with the assistant; no data steps run, and the database is copied into `backups/before-migration` before the table is added. (The access log is kept as rows of the settings, which 1.12.0 ignores.) Copy the whole data folder (database and photos) before you update. Every archive made by 0.1.0 through 1.12.0 opens in 1.13.0 with the same people, relations, pages, photos, history and settings.
+- **Older versions.** 1.12.0 opens a data folder that 1.13.0 has used and keeps working. It does not recognize the 48 new health markers: they remain stored (its history lists them as "?"), but you cannot edit the marker list on a card containing one of them in 1.12.0. Remove them in 1.13.0 first if you want to go back. The chart appearance chosen in 1.13.0 stays stored and is ignored by 1.12.0. The scheduled full copies stop, and their settings file `full-backup.json` stays untouched in the data folder.
+- **Undoing a merge in 1.12.0.** If you go back, 1.12.0 cannot undo a merge or a deletion made in 1.13.0 that also moved a story link or a draft waiting for review. Undo it in 1.13.0 first.
+- **Archive copies.** Copies made by 0.6.0 through 1.12.0 restore in 1.13.0. A copy made by 1.13.0, downloaded or daily, restores only in 1.13.0 and later: 1.12.0 refuses it as made by a newer version.
+- **Conversations with the assistant** kept in a browser move into the archive at the next sign-in there. In 1.12.0 after going back they are no longer listed.
+- **GEDCOM.** The same family now exports without health markers by default; before, 1.12.0 included them.
+- **Photos.** 1.12.0 and older versions delete photo files that the database has no record of when they start (for example after you put an older `family.db` back). 1.13.0 sets them aside instead.
+
 ## 1.12.0 - 2026-12-24
 
 Your tree at hand. Even offline.

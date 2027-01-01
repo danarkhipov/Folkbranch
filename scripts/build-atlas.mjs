@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { mapSource } from './map-source.ts'
 
 const SRC = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson'
 const OUT = path.resolve('public/atlas')
@@ -13,10 +14,7 @@ fs.mkdirSync(OUT, { recursive: true })
 
 async function get(name) {
   const file = path.join(tmp, `${name}.geojson`)
-  const res = await fetch(`${SRC}/${name}.geojson`)
-  if (!res.ok) throw new Error(`${name}: ${res.status}`)
-  fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()))
-  return file
+  return mapSource(`${SRC}/${name}.geojson`, file)
 }
 const shaper = (args) => execFileSync('npx', ['-y', 'mapshaper@0.6', ...args], { stdio: 'inherit' })
 

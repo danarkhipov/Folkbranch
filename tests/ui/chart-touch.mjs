@@ -26,6 +26,10 @@ try {
       if (!saved.ok()) throw new Error('Could not prepare the marker list: ' + saved.status())
     }
     await page.goto(O + '/?p=' + person.id)
+    // The app opens by growing the chart out of the loader, past its place and back (components/chart-reveal.ts). A card's
+    // place is not its place until that is over, and on a busy computer it begins late.
+    await page.locator('.pcard').first().waitFor({ timeout: 30000 })
+    await page.waitForFunction(() => !document.querySelector('.fb-loader-screen') && !document.querySelector('.world-stage.growing'), null, { timeout: 30000 })
     await page.locator('.panel header button:is([aria-label="Close"],[aria-label="Закрыть"])').first().tap()
     await sleep(1100)
     const card = page.locator('.pcard[data-person="' + person.id + '"]')
@@ -36,17 +40,38 @@ try {
     }
     const moving = () => card.evaluate(el => el.classList.contains('moving'))
     const toast = page.locator('[data-toast][data-variant=undo]')
+    // A fixed time is not enough to read a place by: on a busy computer what was done is drawn later than that. A place is
+    // read once the card has stood for twenty frames.
+    const stands = () => cap.evaluate(el => new Promise(done => {
+      const from = performance.now()
+      let was = '', same = 0
+      const step = () => {
+        const r = el.getBoundingClientRect(), now = r.x + ' ' + r.y
+        same = now === was ? same + 1 : 0
+        was = now
+        if (same < 20 && performance.now() - from < 8000) requestAnimationFrame(step)
+        else done()
+      }
+      requestAnimationFrame(step)
+    }))
+    // Where cards were put by hand, as the server has it.
+    const pins = async () => JSON.stringify((await (await ctx.request.get(O + '/api/v1/views')).json()).find(v => v.id === 'main')?.pins ?? {})
     if (engine === chromium) {
       const cdp = await ctx.newCDPSession(page)
       const send = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type: 'touch' + type, touchPoints })
+      await page.locator('.panel').waitFor({ state: 'detached' })
+      await stands()
       let p = await point()
+      const before = await pins()
       await send('Start', p)
       await send('Move', { ...p, x: p.x + 18 })
       await sleep(420)
       await send('Move', { ...p, x: p.x + 50 })
       await send('End')
       await sleep(300)
-      ok(tag + ' swipe pans without pinning', (await point()).x - p.x > 35 && !await toast.count() && !await page.locator('.panel').count())
+      await stands()
+      const swiped = { moved: (await point()).x - p.x, toast: await toast.count(), panel: await page.locator('.panel').count(), moving: await moving(), before, after: await pins() }
+      ok(tag + ' swipe pans without pinning', swiped.moved > 35 && !swiped.toast && !swiped.panel, JSON.stringify(swiped))
       p = await point()
       await send('Start', p)
       await sleep(460)
@@ -62,10 +87,14 @@ try {
       await send('End')
       await toast.locator('.toast-action').waitFor()
       await sleep(450)
+      await stands()
       ok(tag + ' hold moves person', (await point()).x < p.x - 30)
+      const held = { off: (await point()).x - p.x, pins: await pins() }
       await toast.locator('.toast-action').tap()
       await sleep(700)
-      ok(tag + ' undo restores position', Math.abs((await point()).x - p.x) < 3)
+      await stands()
+      const off = (await point()).x - p.x
+      ok(tag + ' undo restores position', Math.abs(off) < 3, JSON.stringify({ off, held, pins: await pins(), toast: await toast.count() }))
       await send('Start', p)
       await send('Start', p, { x: p.x - 60, y: p.y })
       await sleep(450)
@@ -73,6 +102,33 @@ try {
       await send('End')
       await sleep(400)
       ok(tag + ' pinch never pins', !await moving() && !await toast.count())
+      // A busy page runs the hold's timer before it hears what the finger had done by then. CDP's `timestamp` says when the
+      // finger did it; the rest of the gesture is sent only after the card has lifted.
+      const late = (from, type, ms, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type: 'touch' + type, timestamp: from + ms / 1000, touchPoints })
+      await stands()
+      p = await point()
+      const kept = await pins()
+      let down = Date.now() / 1000
+      await late(down, 'Start', 0, p)
+      await sleep(600)
+      const lifted = await moving()
+      await late(down, 'Move', 200, { ...p, x: p.x + 50 })
+      await late(down, 'End', 300)
+      await sleep(600)
+      const heard = { lifted, moving: await moving(), toast: await toast.count(), kept, after: await pins() }
+      ok(tag + ' a swipe heard late moves nobody', !heard.moving && !heard.toast && heard.after === kept, JSON.stringify(heard))
+      await stands()
+      p = await point()
+      down = Date.now() / 1000
+      await late(down, 'Start', 0, p)
+      await sleep(600)
+      await late(down, 'End', 100)
+      const opened = await page.locator('aside.panel').waitFor({ timeout: 4000 }).then(() => true, () => false)
+      ok(tag + ' a tap heard late opens the person', opened)
+      if (opened) {
+        await page.locator('.panel header button:is([aria-label="Close"],[aria-label="Закрыть"])').first().tap()
+        await sleep(1100)
+      }
     }
     await card.locator('.geno-mark').tap()
     const list = page.locator('.geno-list')

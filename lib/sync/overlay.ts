@@ -9,12 +9,20 @@ export function applyPending(graph: Graph, changes: readonly Mutation[]): Graph 
   if (!changes.length) return graph
   let persons = graph.persons
   let ties = graph.ties
+  let { parentChild, unions } = graph
   for (const m of changes) {
     const p = m.payload as Record<string, unknown>
     switch (`${m.entity}.${m.op}`) {
       case 'person.update': {
         const patch = p.patch as Partial<Person>
         persons = persons.map((x) => (x.id === p.id ? { ...x, ...patch } : x))
+        break
+      }
+      case 'relation.update': {
+        const { id, type, seen: _seen, ...fields } = p
+        void _seen
+        if (type === 'union') unions = unions.map(u => u.id === id ? { ...u, ...fields } : u)
+        if (type === 'parent') parentChild = parentChild.map(l => l.id === id ? { ...l, ...fields } : l)
         break
       }
       case 'tie.add':
@@ -36,10 +44,11 @@ export function applyPending(graph: Graph, changes: readonly Mutation[]): Graph 
       }
     }
   }
-  if (persons === graph.persons && ties === graph.ties) return graph
+  if (persons === graph.persons && ties === graph.ties && parentChild === graph.parentChild && unions === graph.unions) return graph
+  if (persons.length === graph.persons.length) return { ...graph, persons, parentChild, unions, ...(ties ? { ties } : {}) }
   const ids = new Set(persons.map((x) => x.id))
   // Links to a card deleted here go with it.
-  const parentChild = persons.length === graph.persons.length ? graph.parentChild : graph.parentChild.filter((l) => ids.has(l.parentId) && ids.has(l.childId))
-  const unions = persons.length === graph.persons.length ? graph.unions : graph.unions.filter((u) => ids.has(u.aId) && ids.has(u.bId))
+  parentChild = parentChild.filter((l) => ids.has(l.parentId) && ids.has(l.childId))
+  unions = unions.filter((u) => ids.has(u.aId) && ids.has(u.bId))
   return { ...graph, persons, parentChild, unions, ...(ties ? { ties } : {}) }
 }

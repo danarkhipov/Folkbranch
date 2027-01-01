@@ -5,8 +5,8 @@
 import { createContext, Fragment, useContext, useEffect, useRef } from 'react'
 import type { DefaultReactSuggestionItem, SuggestionMenuProps } from '@blocknote/react'
 import { Search } from 'lucide-react'
-import { PersonRow } from '@/components/ui/person-row'
-import { useApp } from '@/lib/client'
+import { PersonRow } from './person-row'
+import { useT } from '@/lib/client'
 import { cn } from '@/lib/utils'
 import type { PageMeta, Person } from '@/lib/types'
 import { PageIcon } from '@/components/page-icon'
@@ -21,7 +21,7 @@ export const MentionMore = createContext(0)
 
 export function MentionMenu({ items: given, selectedIndex, onItemClick, loadingState }: SuggestionMenuProps<DefaultReactSuggestionItem>) {
   const items = given as MentionItem[]
-  const { t } = useApp()
+  const t = useT()
   const query = useContext(MentionQuery)
   const more = useContext(MentionMore)
   const firstPage = items.findIndex((x) => x.page)

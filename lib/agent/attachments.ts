@@ -6,8 +6,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { readSheet } from 'read-excel-file/node'
 import sharp from 'sharp'
+import { readPicture } from '../ops/picture-limit'
 import { sheetCell } from '../import-formats'
-import { safeToUnpack } from '../zip-guard'
+import { safeSpreadsheet } from '../zip-guard'
 import { DATA_DIR } from '../db'
 import { newId, OpError, type Actor } from '../ops/core'
 import { checkDemoUpload, demoOn, demoStorageBytes, fullCopy } from '../demo-mode'
@@ -39,32 +40,52 @@ function asText(buf: Buffer) {
   }
 }
 
-const isPicture = async (buf: Buffer) => ['jpeg', 'png', 'webp', 'gif', 'heif', 'tiff', 'avif'].includes((await sharp(buf, { failOn: 'none' }).metadata().catch(() => null))?.format ?? '')
-
 /** What a folder holds, for the demo's room limit; a folder that is not there yet holds nothing. */
 const folderBytes = async (dir: string) => Promise.all((await fs.readdir(dir).catch(() => [])).map((f) => fs.stat(path.join(/*turbopackIgnore: true*/ dir, f)).then((x) => x.size, () => 0))).then((a) => a.reduce((x, y) => x + y, 0))
 
-async function spreadsheetText(buf: Buffer) {
-  // A small file can unpack to gigabytes: its declared sizes are read first, and a file that would not fit is kept as a plain file.
-  if (!safeToUnpack(buf)) throw new Error('a spreadsheet that unpacks to more than 200 MB stays a plain file')
-  const rows = await readSheet(buf)
-  return rows.map((r) => r.map((c) => `"${sheetCell(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+/** The most text a spreadsheet may become: one long value can be repeated in every cell without making the file any bigger. */
+const MAX_TABLE_TEXT = 20_000_000
+
+/** One at a time: each takes tens of megabytes while it is read, and the server may have a quarter of a gigabyte in all. */
+let reading: Promise<unknown> = Promise.resolve()
+
+/** The table as text, or null when it is too large or too strange to read whole: such a file is kept as a plain file. */
+function spreadsheetText(buf: Buffer): Promise<string | null> {
+  const job = reading.then(async () => {
+    const safe = safeSpreadsheet(buf)
+    if (!safe) return null
+    const lines: string[] = []
+    let length = 0
+    for (const r of await readSheet(safe)) {
+      const cells: string[] = []
+      for (const c of r) {
+        const cell = `"${sheetCell(c).replace(/"/g, '""')}"`
+        length += cell.length + 1
+        if (length > MAX_TABLE_TEXT) return null
+        cells.push(cell)
+      }
+      lines.push(cells.join(','))
+    }
+    return lines.join('\n')
+  })
+  reading = job.catch(() => null)
+  return job
 }
 
 export async function saveAttachment(actor: Actor, buf: Buffer, name: string): Promise<Attachment> {
   if (!buf.length) throw new OpError(400, 'the file is empty')
   if (buf.length > MAX_SIZE) throw new OpError(413, 'file too large')
-  if (demoOn() && !(await isPicture(buf))) throw new OpError(403, 'The demo takes pictures and sound recordings only.')
+  if (demoOn() && !(await readPicture(buf))) throw new OpError(403, 'The demo takes pictures and sound recordings only.')
   checkDemoUpload(buf.length, true)
   if (demoOn() && (await folderBytes(dirOf(actor.userId))) + buf.length > demoStorageBytes()) throw fullCopy()
   const id = newId()
   await fs.mkdir(dirOf(actor.userId), { recursive: true })
   const put = (part: string, data: Buffer | string) => fs.writeFile(fileOf(actor.userId, id, part), data)
-  const meta = await sharp(buf, { failOn: 'none' }).metadata().catch(() => null)
+  const picture = await readPicture(buf)
   let kind: AttachmentKind = 'binary'
-  if (meta?.format && ['jpeg', 'png', 'webp', 'gif', 'heif', 'tiff', 'avif'].includes(meta.format)) {
+  if (picture) {
     // What the model looks at: a copy of a size it can use. A picture this server cannot decode stays a file.
-    const copy = await sharp(buf, { failOn: 'none' }).rotate().resize({ width: MODEL_IMAGE_SIDE, height: MODEL_IMAGE_SIDE, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer().catch(() => null)
+    const copy = !picture.fits ? null : await sharp(buf, { failOn: 'none' }).rotate().resize({ width: MODEL_IMAGE_SIDE, height: MODEL_IMAGE_SIDE, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer().catch(() => null)
     if (copy) {
       await put('view.jpg', copy)
       kind = 'image'

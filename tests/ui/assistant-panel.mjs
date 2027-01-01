@@ -31,6 +31,8 @@ const RECORD = (ms) => {
 
 const br = await browser()
 for (const [name, size] of [['phone-375', { width: 375, height: 812 }], ['desktop-1440', { width: 1440, height: 900 }]]) {
+  // Conversations are kept in the archive: each size starts with none, or it opens on the previous size's.
+  for (const chat of await (await fetch(`${O}/api/v1/assistant/chats`, { headers: origin })).json()) await fetch(`${O}/api/v1/assistant/chats/${chat.id}`, { method: 'DELETE', headers: origin })
   const { page, ctx, errors } = await open(br, size, { lang: 'en' })
   // Keep the stream open after the last text arrives, as on a slow connection.
   await ctx.addInitScript(() => {
@@ -96,6 +98,26 @@ for (const [name, size] of [['phone-375', { width: 375, height: 812 }], ['deskto
   ok('it names a few people and counts many', seen.some((s) => people.some((p) => s.includes(p.givenName))) && seen.some((s) => /^\d+$/.test(s) && +s > 3), `saw: ${seen.join(' → ')}`)
   ok('the answer arrives after the step', await page.getByText('Done.').count() > 0)
   ok('no script error: step subject', errors.length === 0, errors.join(' | '))
+  await ctx.close()
+}
+// A send that fails (the upload is refused) gives the typed words back, and a file over the limit is named, not dropped.
+{
+  const { page, ctx } = await open(br, { width: 1440, height: 900 }, { lang: 'en' })
+  await page.route('**/api/agent/files', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"no"}' }))
+  await page.goto(O + '/')
+  await page.locator('.pcard').first().waitFor({ timeout: 60000 })
+  await page.getByRole('button', { name: /^AI/ }).first().click()
+  const box = page.getByRole('textbox').last()
+  await box.waitFor({ timeout: 20000 })
+  const chooser = page.locator('input[type=file][aria-label="Upload files"]')
+  await chooser.setInputFiles([{ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('a note') }, { name: 'big.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(41 * 1024 * 1024) }])
+  ok('a file over the limit is named', await page.getByText('A file is too large to attach. The limit is 40 MB.').first().waitFor({ timeout: 5000 }).then(() => true, () => false))
+  const words = 'Grandmother moved to the coast in the spring'
+  await box.fill(words)
+  await box.press('Enter')
+  await page.getByText('Could not upload the file', { exact: false }).first().waitFor({ timeout: 10000 })
+  await sleep(300)
+  ok('a failed send gives the typed words back', await box.inputValue() === words, `box: "${await box.inputValue()}"`)
   await ctx.close()
 }
 await br.close()

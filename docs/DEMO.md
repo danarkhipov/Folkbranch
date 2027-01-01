@@ -2,7 +2,7 @@
 
 The public demo serves static files. A dedicated worker opens an in-memory SQLite archive in each tab, using the application’s family fixture, migrations, UI and operations. Closing or refreshing the tab discards edits. Large photos load on demand. The assistant starts off. Do not put personal data in the sample archive.
 
-Use Node 24 and run `pnpm build:demo-website`, then `node tests/browser-demo-website.mjs`, `node tests/demo-mobile.mjs` and `sh tests/demo-static-guard.sh`. The last check uses an offline Docker container. Deploy only the generated `.local/browser-demo-website` directory to the demo service. Verify each locale on the public host and check that a new worker restores the original family.
+Use Node 24 and run `pnpm build:demo-website`, then `node tests/browser-demo-website.mjs`, `node tests/demo-mobile.mjs` and `sh tests/demo-static-guard.sh`. The last check uses an offline Docker container. The same build has three more checks: `node tests/browser-demo-old-browser.mjs` (a browser too old for the demo is told so, in the page's language, and is not left on the loader), `node tests/browser-demo-save-data.mjs` (with Data Saver on, nothing is downloaded ahead) and `node tests/demo-loader.mjs` (on a slow line the loader names its step in the page's language and its bar moves from the start). Deploy only the generated `.local/browser-demo-website` directory to the demo service. Verify each locale on the public host and check that a new worker restores the original family.
 
 ## Previous server-based demo
 
@@ -30,7 +30,7 @@ visitor ─▶ router (demo/router.mjs, one port)
 
 ## The invented family
 
-The family is one table, `lib/demo-family.ts`, written once for both languages. Every key, date, place link, union and fact is shared; only the words differ. The English copy has English names, the Russian copy Russian names with patronymics. `lib/demo-family-types.ts` says what a row holds, and `lib/demo-family-check.ts` checks the table: kinship, spouses, birth spacing, adoption ages and both languages' names. `tests/demo-family.test.ts` runs that check in the normal test suite, and `scripts/check-demo-family.ts` prints the same problems on the command line.
+The family is one table, `lib/demo-data/demo-family.ts`, written once for both languages. Every key, date, place link, union and fact is shared; only the words differ. The English copy has English names, the Russian copy Russian names with patronymics. `lib/demo-data/demo-family-types.ts` says what a row holds, and `tests/support/demo-family-check/` checks the table: kinship, spouses, birth spacing, adoption ages and both languages' names. `tests/demo-family.test.ts` runs that check in the normal test suite, and `scripts/check-demo-family.ts` prints the same problems on the command line.
 
 - **82 invented people over six generations**, counted from the top ancestors down (28, 25, 14, 4, 6 and 5 people), with their marriages and partnerships. The root is Stephen Whitlock in the English copy and Sergei Sokolov in the Russian one. The first 27 people keep the keys and given names of the earlier demo.
 - **A portrait for every person**, shared by the installed example and the browser demo. Use the [family reference](DEMO-FAMILY.ru.md) and [portrait generation rules](../scripts/demo-portraits/README.md) for all landing pages and app examples. Early portraits are monochrome or sepia with softer detail. Recent portraits use clear, natural colour.
@@ -52,7 +52,7 @@ Router (`demo/router.mjs`):
 | `DEMO_TTL_MIN` | `60` | Total life of a copy |
 | `DEMO_IDLE_MIN` | `20` | Life without activity |
 | `DEMO_STARTS_PER_HOUR` | `3` | Copies one address may start per hour (`CF-Connecting-IP`, else the socket address) |
-| `DEMO_LANG` | `en` | Language a copy starts in (`en` or `ru`); a visitor of the other language gets a fresh copy in theirs |
+| `DEMO_LANG` | `en` | Language a copy starts in (any interface language); a visitor of the other language gets a fresh copy in theirs |
 | `DEMO_PUBLIC_URL` | `BETTER_AUTH_URL`, else `http://127.0.0.1:$PORT` | The address people open; every copy gets it as its `BETTER_AUTH_URL`. A `https` address makes the router's cookie `Secure` |
 | `DEMO_ROOT` | `/tmp/folkbranch-demo` | Where the copies' data folders live. Disk that can be lost |
 | `DEMO_BASE_PORT` | `4100` | Slot `n` listens on this plus `n`, on 127.0.0.1 only |
@@ -90,6 +90,7 @@ Each answers HTTP 403 with one sentence: *Not available in the demo: install you
 |---|---|
 | `PUT /api/v1/ai/keys`, `DELETE /ai/keys/:service`, `PUT /ai/custom`, `DELETE /ai/custom/:id`, `POST /ai/custom/models`, `POST /ai/custom/test`, `PUT/PATCH/DELETE /assistant/provider`, `PUT /ai-settings` | A visitor's key or address would spend or reach somewhere that is not theirs; the router's key is the only one |
 | `POST /tokens`, `PATCH /tokens/:id`; all of `/api/mcp` | An agent token is a door that outlives the copy |
+| `POST /shares` | No link for viewing: a page of a visitor's making would stand under the demo's address |
 | `POST /invites`; `/api/auth/family/accept`, `/family/setup`, `/family/telegram`; every `/api/auth` path except `get-session`, `sign-out`, `ok` and `error` | No more accounts and no other way in. Email sign-in, codes by mail and OAuth are all among them |
 | `PUT/DELETE /sign-in-methods/:id` (and `sendCode` in the functions) | Setting up OAuth or email sign-in; sending mail |
 | `POST /backups/now` | Each copy would keep a full copy of its database on the shared disk |

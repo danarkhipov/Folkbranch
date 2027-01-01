@@ -4,7 +4,7 @@
 // shown (they all came under the loader), and the chart no layer of its own once the fingers are off (a layer kept at the zoom it was
 // first shown at needed many times the tiles a phone has: lines with no cards, paper with no dots). And a pinch while the chart still
 // grows out of the loader ends the growing at once and is not lost. The tile budget is limited to 16 MB. The full frames-and-pixels
-// version of this is prototypes/portrait-frames/tools/early (PROTOCOL.md).
+// version lives outside the repository.
 import sharp from 'sharp'
 import { chromium } from 'playwright-core'
 import { finish, ok, O, COOKIE } from './lib.mjs'

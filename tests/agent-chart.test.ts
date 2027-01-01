@@ -82,9 +82,9 @@ describe('events on a card', () => {
 describe('the chart: saved views and cards placed by hand', () => {
   it('a view is saved, listed and deleted, each as one entry that undo reverses', async () => {
     const before = snapshot()
-    const made = await run(owner, 'create_view', { name: 'Ветка Ивана', scope: 'descendants', focusId: f.ivan.id, collapsed: [f.pyotr.id] })
+    const made = await run(owner, 'create_view', { name: 'Ветка Ивана', scope: 'hourglass', focusId: f.ivan.id, collapsed: [f.pyotr.id], pins: { [f.maria.id]: -32 } })
     const listed = await run(owner, 'list_views')
-    expect(listed.find((v: any) => v.id === made.id)).toMatchObject({ name: 'Ветка Ивана', scope: 'descendants', focusId: f.ivan.id, collapsed: [f.pyotr.id] })
+    expect(listed.find((v: any) => v.id === made.id)).toMatchObject({ name: 'Ветка Ивана', scope: 'hourglass', focusId: f.ivan.id, collapsed: [f.pyotr.id], pins: { [f.maria.id]: -32 } })
     undo(owner, lastHistory().id, 'Undone')
     expect(snapshot()).toBe(before)
     const again = await run(owner, 'create_view', { name: 'Ещё', scope: 'all' })
@@ -114,6 +114,8 @@ describe('the chart: saved views and cards placed by hand', () => {
 
   it('a branch needs a person, ids must exist, and the main chart stays', async () => {
     await expect(run(owner, 'create_view', { name: 'x', scope: 'ancestors' })).rejects.toThrow(/нужно выбрать/)
+    await expect(run(owner, 'create_view', { name: 'x', pins: { ghost: 1 } })).rejects.toThrow(/not found/)
+    await expect(run(owner, 'create_view', { name: 'x', pins: { [f.ivan.id]: 100001 } })).rejects.toThrow()
     await expect(run(owner, 'create_view', { name: 'x', scope: 'near', focusId: 'ghost' })).rejects.toThrow(/not found/)
     await expect(run(owner, 'create_view', { name: 'x', scope: 'all', collapsed: ['ghost'] })).rejects.toThrow(/not found/)
     await expect(run(owner, 'delete_view', { id: 'main' })).rejects.toThrow(/cannot be deleted/)
@@ -217,7 +219,7 @@ describe('markers: order', () => {
 
 describe('what the chart and the map draw', () => {
   it('answer with exactly what the screen applies, and refuse an unknown part', async () => {
-    expect(await run(owner, 'set_chart_layers', { markers: false, hiddenCategories: ['health', 'health'] })).toEqual({ markers: false, hidden: ['health'] })
+    expect(await run(owner, 'set_chart_layers', { markers: false, rowYears: true, hiddenCategories: ['health', 'health'] })).toEqual({ markers: false, rowYears: true, hidden: ['health'] })
     expect(await run(owner, 'set_map_layers', { routes: 'all', hiddenKinds: ['work'] })).toEqual({ routes: 'all', hidden: ['work'] })
     await expect(run(owner, 'set_chart_layers', { hiddenCategories: ['nonsense'] })).rejects.toThrow(/unknown marker category/)
     expect(() => TOOLS.find((t) => t.name === 'set_chart_layers')!.input.parse({})).toThrow()

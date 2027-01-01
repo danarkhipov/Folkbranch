@@ -103,7 +103,7 @@ await surface(p, 'b08-quickadd', async () => { const c = p.locator('.pcard', { h
 await home()
 await surface(p, 'c01-card-biography', async () => { await p.locator('.pcard .nm', { hasText: 'Иван Соколов' }).first().click(); await p.locator('.panel').waitFor(); await sleep(500) })
 for (const [tab, f] of [['Сведения', 'c02-card-details'], ['Семья', 'c03-card-family'], ['Фото', 'c04-card-photos']]) await surface(p, f, () => p.getByRole('tab', { name: tab }).click())
-await surface(p, 'c05-card-delete-confirm', async () => { await p.locator('.panel button[aria-label="Ещё"]').first().click(); await p.getByRole('menuitem', { name: 'Удалить человека' }).click() }); await esc(p)
+await surface(p, 'c05-card-delete-confirm', async () => { await p.locator('aside.panel').getByRole('button', { name: 'Действия с карточкой', exact: true }).click(); await p.getByRole('menuitem', { name: 'Удалить человека' }).click() }); await esc(p)
 await home()
 await surface(p, 'd00-assistant-off', () => viewBtn('AI-ассистент'))
 await surface(p, 'd01-assistant', async () => { await p.getByRole('button', { name: 'Включить ассистента' }).click({ timeout: 3000 }); await p.locator('.assistant textarea').waitFor({ timeout: 8000 }) })
@@ -125,7 +125,12 @@ await home()
 {
   const q = await session(A, cookie, { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
   await surface(q, 'g01-phone-chart', async () => { await q.goto(A + '/'); await q.locator('.pcard').first().waitFor() })
-  await surface(q, 'g02-phone-card', async () => { await q.locator('.pcard .nm', { hasText: 'Иван Соколов' }).first().tap(); await q.locator('.panel').waitFor() })
+  // A person within reach, by the portrait: a phone shows a part of the family, and a far card draws no caption.
+  await surface(q, 'g02-phone-card', async () => {
+    const seen = await q.evaluate(() => [...document.querySelectorAll('.pcard')].findIndex((c) => { const r = c.querySelector('.ava')?.getBoundingClientRect(); return !!r && r.left >= 8 && r.right <= innerWidth - 8 && r.top >= 70 && r.bottom <= innerHeight - 70 }))
+    if (seen < 0) throw new Error('no person within reach of a phone')
+    await q.locator('.pcard').nth(seen).locator('.ava').tap(); await q.locator('.panel').waitFor()
+  })
   await surface(q, 'g03-phone-details', () => q.getByRole('tab', { name: 'Сведения' }).tap())
 }
 // ---- Without any model: what a new owner sees first.
@@ -156,7 +161,7 @@ const measures = {
   'T9 кнопок длиннее 4 слов (0)': { d: list((a) => a.controls.filter((c) => c.tag === 'button' && !['radio', 'combobox'].includes(c.role) && c.text.split(' ').length > 4 && c.text.length < 60 && !c.text.endsWith('?')).map((c) => c.text)) },
   'T10 фраз длиннее 20 слов (0)': { d: list((a) => uiTexts(a).flatMap((t) => t.t.split(/(?<=[.!?])\s+/)).filter((x) => x.split(' ').length > 20).map((x) => x.slice(0, 90))) },
   'T11 подсказок, повторяющих подпись (0)': { d: list((a) => a.controls.filter((c) => c.title && c.text && c.title === c.text).map((c) => c.title)) },
-  'T12 значков без имени или подсказки (0)': { d: list((a, s) => a.controls.filter((c) => c.tag === 'button' && !c.text && !(c.aria && c.title)).map((c) => `${s}: ${c.aria || c.title || 'без имени'}`)) },
+  'T12 значков без имени или подсказки (0)': { d: list((a, s) => a.controls.filter((c) => c.tag === 'button' && !c.hid && !c.text && !(c.aria && c.title)).map((c) => `${s}: ${c.aria || c.title || 'без имени'}`)) },
   'T13 типографских ошибок (0)': { d: list((a) => [...uiTexts(a).map((t) => t.t), ...a.controls.flatMap((c) => [c.aria, c.title, c.placeholder])].filter((t) => /\.\.\.|"|(^|\s)-(\s|$)|\s,|ё{2}/.test(t)).map((t) => t.slice(0, 60))) },
   'T14 точек в конце кнопок, заглавных и курсива (0)': { d: list((a) => [...a.controls.filter((c) => /\.$/.test(c.text)).map((c) => c.text), ...uiTexts(a).filter((t) => t.upper || (t.t.length > 3 && t.t === t.t.toUpperCase() && /[А-Я]{4}/.test(t.t))).map((t) => t.t.slice(0, 40))]) },
   'T15 высот элементов управления (≤6)': { v: list((a) => a.controls.filter((c) => c.h >= 24 && c.h <= 60 && c.tag !== 'textarea').map((c) => c.h)).length, ok: (v) => v <= 6, d: list((a) => a.controls.filter((c) => c.h >= 24 && c.h <= 60 && c.tag !== 'textarea').map((c) => c.h)).sort((x, y) => x - y) },

@@ -33,6 +33,7 @@ describe('the list of tools', () => {
     // Structured participants and fields in six fact schemas, source details, block types and GEDCOM version: 55,348. Updating a source in place adds 888.
     expect(size, `${size} bytes for ${tools.length} tools`).toBeLessThan(56_500)
     const text = JSON.stringify(tools)
+    expect(tools.find((t) => t.name === 'create_view')?.inputSchema.properties?.pins).toMatchObject({ type: 'object', additionalProperties: { type: 'number' } })
     expect(text).not.toContain('$schema')
     expect(text).not.toContain('taskSupport')
     expect(text).not.toContain('maxLength')

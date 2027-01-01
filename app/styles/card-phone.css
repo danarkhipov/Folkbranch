@@ -1,0 +1,95 @@
+/* ---- The card on a phone, upright or on its side (the "phone" variant, components/hooks/use-phone.ts) ----
+   The screen is for what the card says. The card scrolls as a whole: its head goes up with the text and the tabs stay at the top
+   (with a way to close beside them, components/person-panel.tsx). The head is one compact row, the same height for everyone. */
+@media (max-width: 640px), (max-height: 500px) {
+  aside.panel:has(> .person-card-header) { overflow: hidden auto; overscroll-behavior: contain; scroll-padding-top: 56px; }
+  aside.panel > [data-slot=tabs] { flex: 1 0 auto; }
+  aside.panel > [data-slot=tabs] > [role=tabpanel][data-state=active] { flex: 1 0 auto; overflow: visible; }
+  aside.panel > [data-slot=tabs] > [role=tabpanel] .sticky { top: 48px; }
+  .person-card-header { --line: 20px; --ctl: 40px; --meta: 40px; --head-pad: 0px; height: 96px; row-gap: 4px; padding: 12px 8px 0 12px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 40px var(--meta); grid-template-areas: "ava name ctl" "ava meta meta"; column-gap: 8px; }
+  @media (max-width: 380px) { .person-card-header { padding-inline: 8px 4px; column-gap: 6px; } }
+  .pch-ava > :is(button, span) { width: 44px; height: 44px; box-shadow: none; }
+  .pch-name { margin: 0; align-self: center; }
+  .pch-name-text { font-size: clamp(14px, 4cqi, 16px); column-gap: 1px; }
+  /* Two lines of the name are two lines: its fields are no taller than their letters. */
+  .panel header .pch-name .grow-text { min-height: 0; }
+  .pch-name-short { top: 50%; transform: translateY(-50%); }
+  /* Keep the entire touch target below the second line of the editable name. */
+  .panel .pch-meta > button { min-height: 40px; min-width: 40px; }
+  .pch-ctl { position: static; display: flex; gap: 8px; margin: 0; }
+  .panel-tabstrip { position: sticky; top: 0; z-index: 6; align-self: stretch; width: auto; max-width: none; gap: 4px; margin: 0; padding: 2px 8px; background: #fffdf8; }
+  .panel-tabstrip > .strip-box { flex: 0 1 auto; }
+  .panel-tabs { flex: 0 1 auto; padding: 2px; min-height: 44px; }
+  .panel .panel-tabs > * { min-height: 40px; padding-inline: 11px; font-size: 14px; }
+  /* A finger slides the line of tabs, and its fade says there is more: two arrows took a quarter of it. */
+  html[data-typing] .panel .person-card-header { display: grid; }
+  html[data-typing] .panel .panel-tabstrip { display: flex; position: static; }
+
+  /* Typing, the card has the whole screen above the keyboard: what it leaves of the chart is of no use then. */
+  html[data-typing] #app-shell:has(.panel.panel) aside.panel { inset: 0; width: auto; max-width: none; height: auto; max-height: none; border-radius: 0; z-index: 41; }
+  html[data-typing] .panel .panel-edge-top { display: none; }
+  .panel .panel-tabs [role=tab]:focus-visible { outline-offset: -3px; }
+
+  /* The title, then the headings of the text, then the text. */
+  .panel [data-page-head] { gap: 0; padding: 2px 4px 0 6px; font-size: 26px; line-height: 1.25; }
+  .panel [data-page-head][data-long] { font-size: 22px; }
+  @media (hover: none) { aside.panel .page-editor.page-editor .bn-editor { padding-inline: 16px; } }
+  .panel .bn-editor [data-content-type=heading] { --level: 1.375em; }
+  .panel .bn-editor [data-content-type=heading][data-level="2"] { --level: 1.2em; }
+  .panel .bn-editor [data-content-type=heading][data-level="3"] { --level: 1.06em; }
+  .page-line { display: flex; align-items: center; gap: 6px; padding: 0 12px 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .page-line::-webkit-scrollbar { display: none; }
+  /* 30 px to the eye, 40 to the finger. */
+  .panel .page-line-item { display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 40px; min-height: 40px; padding: 0 10px; border: 5px solid transparent; border-inline-width: 0; border-radius: var(--r-md); background: var(--muted) padding-box; font-size: 14px; white-space: nowrap; color: var(--ink); }
+  .panel .page-line-item.quiet { background: none; color: var(--ink-soft); padding-inline: 4px; }
+}
+/* Upright: from edge to edge of the screen. */
+@media (max-width: 640px) {
+  .panel { left: 0; right: 0; border-inline: 0; bottom: calc(max(8px, env(safe-area-inset-bottom)) + 52px); }
+  .panel.full { inset: 0 0 calc(max(8px, env(safe-area-inset-bottom)) + 52px); border-top: 0; border-radius: 0 0 14px 14px; }
+  .panel.full .panel-edge-top { display: none; }
+}
+/* On its side: the expanded card is the whole screen, the tabs in the one row of its head, which stays. */
+@media (min-width: 641px) and (max-height: 500px) { .panel.full { bottom: 0; } }
+@media (max-height: 500px) {
+  .panel.full { top: 0; left: 0; right: 0; width: auto; border: 0; border-radius: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .pch-years:only-child { display: none; }
+  .person-card-header:is(:has(.pch-meta:empty), :has(.pch-years:only-child)) { height: 60px; row-gap: 0; --meta: 0px; padding-bottom: 8px; }
+  @container (min-width: 640px) {
+    .panel.full .person-card-header { position: sticky; top: 0; z-index: 5; height: 52px; padding: 6px 8px 0 12px; background: #fffdf8; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ava name ctl"; grid-template-rows: 40px; }
+    .panel.full .pch-ava > :is(button, span) { width: 40px; height: 40px; }
+    .panel.full .pch-name { max-width: 190px; }
+    .panel.full .pch-meta { display: none; }
+    .panel.full .pch-ctl { margin: 0; }
+    .panel.full .panel-tabstrip { position: sticky; top: 0; left: auto; right: auto; width: auto; margin: -50px 160px 4px 256px; padding: 0; background: none; }
+    html[data-typing] .panel.full .person-card-header, html[data-typing] .panel.full .panel-tabstrip { position: static; }
+  }
+}
+.world[data-placing] .pcard { transition: none; }
+.pcard.moving { transition: none; z-index: 5; cursor: grabbing; opacity: .9; }
+.pcard .movable { cursor: grab; }
+.pcard .folded { margin-top: 3px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--line); background: #fffdf8; color: var(--ink); font-size: calc(14px * var(--lbl, 1)); line-height: 1.5; white-space: nowrap; }
+.pcard .folded:hover { background: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Whatever does something when pressed says so under the pointer. */
+@layer base {
+  button:not(:disabled), a[href], summary, select, label:has(> input[type=checkbox]), label:has(> input[type=radio]),
+  [role=button], [role=tab], [role=radio], [role=switch], [role=checkbox], [role=menuitem], [role=option], [role=combobox]:not(input), [cmdk-item] { cursor: pointer; }
+  button:disabled, [aria-disabled=true], [data-disabled] { cursor: default; }
+}
+
+/* The button to hide the bars moves down here on a phone, to leave the labels room; fingers zoom without buttons. */
+.view-bar .hide-here { display: none; }
+@media (max-width: 640px) {
+  .view-bar .hide-here { display: inline-flex; }
+  /* The other panels on a phone: icons edge to edge, no padding around them to spare. */
+  .view-bar, .view-tools { padding: 2px; gap: 0; }
+  .view-tools > span[aria-hidden] { margin: 1px 6px; }
+}
+@media (max-width: 360px) {
+
+}

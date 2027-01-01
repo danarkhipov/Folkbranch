@@ -6,9 +6,9 @@ import { z } from 'zod'
 import { getDb, schema } from '../db'
 import { ISO_STYLE } from '../dates-format'
 import { TIE_HIDE_PREFIX, tieDef, tieKinds, tieRules, tieShownToReaders, tieYears, uniteTies, normaliseTie, type TieKind, type TieKindRow, type TieRules } from '../genogram-ties'
-import { personName, type Certainty, type MarkerVisibility, type Tie } from '../types'
+import { personName, type Certainty, type Graph, type MarkerVisibility, type Tie } from '../types'
 import type { ImportedTie } from '../gedcom'
-import { Actor, type Changes, mutate, newId, OpError, requireRole, seesOnlyPublic } from './core'
+import { type Actor, type Changes, mutate, newId, OpError, requireAccess, seesOnlyPublic } from './core'
 import { say } from './app-config'
 import { assertRange } from './date-range'
 
@@ -82,6 +82,34 @@ export function tieKindRows(): TieKindRow[] {
 
 export const currentTieRules = (): TieRules => tieRules(tieKindRows())
 
+/**
+ * Whether a model may be given this line: the same rule as for sensitive markers (agentMarkerFilter). Opening one to relatives
+ * is not consent to send it to a model, so a sensitive kind never goes, whoever it is shown to. `living` answers for the
+ * people at its ends; someone unknown counts as living.
+ */
+export function agentTieFilter(living: (personId: string) => boolean | undefined) {
+  const rules = currentTieRules()
+  return (t: Pick<Tie, 'aId' | 'bId' | 'kind' | 'visibility'>) => rules.known(t.kind) && !rules.sensitive.has(t.kind) && t.visibility !== 'editors'
+    && !(rules.whileLiving.has(t.kind) && ((living(t.aId) ?? true) || (living(t.bId) ?? true)))
+}
+
+/**
+ * Whether a change to a relationship line may be told to someone given this graph: only of a line that is in it, and each side of
+ * the change by who may see the line now. History keeps only the fields that moved, so the rest is read from the line. One hidden
+ * or removed since keeps its kind and years to editors, whatever was so then. `allowed` is the rule the graph's own lines went by.
+ */
+export function tieChangeShown(g: Graph, allowed: (t: Tie) => boolean) {
+  const now = new Map((g.ties ?? []).map((t) => [t.id, t]))
+  return (c: { table: string; id: string; before: object | null; after: object | null }) => {
+    const line = now.get(c.id)
+    return c.table !== 'ties' || (!!line && [c.before, c.after].every((side) => !side || allowed({ ...line, ...side, visibility: line.visibility })))
+  }
+}
+export function tieChangeForReaders(g: Graph) {
+  const byId = new Map(g.persons.map((p) => [p.id, p])), rules = currentTieRules()
+  return tieChangeShown(g, (t) => tieShownToReaders(t, new Set(), byId, rules))
+}
+
 /** The kinds a picker offers, with the ones the archive hides marked. A reader is not told about sensitive kinds at all. */
 export function listTieKinds(actor: Actor): TieKind[] {
   const all = tieKinds(tieKindRows())
@@ -90,7 +118,7 @@ export function listTieKinds(actor: Actor): TieKind[] {
 
 /** Hides a catalogue kind from the picker, or offers it again. Ties that have it keep it. */
 export function setTieKindHidden(actor: Actor, id: string, hidden: boolean) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.edit')
   const def = tieDef(id)
   if (!def) throw new OpError(404, 'not found')
   const rowId = `${TIE_HIDE_PREFIX}${id}`
@@ -142,7 +170,7 @@ function summaryOf(t: Omit<Tie, 'id'>, rules: TieRules) {
 const getRow = (id: string) => getDb().select().from(schema.ties).where(eq(schema.ties.id, id)).get()
 
 export function addTie(actor: Actor, raw: unknown): Tie {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.edit')
   const { certainty: cert, visibility: vis, ...v } = tieInput.parse(raw)
   const t = normaliseTie({ ...v, ...(cert ? { certainty: cert } : {}), ...(vis ? { visibility: vis } : {}) }, directionRule(v.kind))
   const rules = currentTieRules()
@@ -153,7 +181,7 @@ export function addTie(actor: Actor, raw: unknown): Tie {
 }
 
 export function updateTie(actor: Actor, id: string, raw: unknown): Tie {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.edit')
   const row = getRow(id)
   if (!row) throw new OpError(404, `relationship ${id} not found`)
   const patch = tiePatch.parse(raw)
@@ -174,7 +202,7 @@ export function updateTie(actor: Actor, id: string, raw: unknown): Tie {
 }
 
 export function removeTie(actor: Actor, id: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'genogram.delete')
   const row = getRow(id)
   if (!row) throw new OpError(404, `relationship ${id} not found`)
   const t = tieOfRow(row)

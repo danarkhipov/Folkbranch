@@ -10,6 +10,6 @@ export function assistantAside(open: boolean, width: number, dock: number): { id
     id: 'assistant-panel',
     hidden: !open,
     style: { width: `min(${width}px, calc(100vw - 24px))` },
-    className: 'assistant side-sheet float fixed left-3 top-[60px] bottom-[calc(var(--bottom-bar-top,56px)+8px)] z-10 flex flex-col !bg-[#fffdf8] text-sm [&[hidden]]:hidden',
+    className: 'assistant side-sheet float fixed left-3 top-[60px] bottom-[calc(var(--bottom-bar-top,56px)+8px)] z-10 flex flex-col !bg-background text-sm [&[hidden]]:hidden',
   }
 }

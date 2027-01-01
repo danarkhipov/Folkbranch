@@ -16,6 +16,8 @@
 | Google | Gmail и Android | Клиент в Google Cloud Console | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | Код на почту | Всем | Почтовый ящик и пароль приложения | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
 
+Если включён вход через Telegram, страница входа загружает скрипт Telegram: Telegram видит адрес каждого, кто её открыл, ещё до входа.
+
 Входа по SMS нет: каждое сообщение стоит денег, а Telegram и VK ID и так привязаны к номеру телефона.
 
 Ниже `https://family.example.com` означает адрес вашего архива.

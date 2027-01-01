@@ -91,7 +91,7 @@ describe('kinds for editors only', () => {
   it('are left out of a reader\'s GEDCOM and of a shareable one an editor makes', () => {
     for (const out of [exportGedcom(reader, true), exportGedcom(reader, false), exportGedcom(link, true), exportGedcom(editor, true)]) {
       expect(out).not.toMatch(new RegExp(`Moonlight|TYPE (${ALWAYS.join('|')})\\b|${NOTE} (${ALWAYS.join('|')})`))
-      expect(out).toContain('TYPE alcohol-misuse')
+      expect(out).not.toContain('TYPE alcohol-misuse')
     }
     // The editor's own full copy of the archive keeps them: nothing is lost.
     expect(exportGedcom(editor, false)).toContain('TYPE jehovahs-witness')

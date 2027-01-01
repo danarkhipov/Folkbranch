@@ -97,11 +97,12 @@ for (const [lang, name] of RUNS) {
     if (assistant === 'on') await page.route('**/api/**/assistant/provider', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: connected }) : r.continue()))
     await page.goto(O + '/')
     await page.locator('.pcard').first().waitFor({ timeout: 60000 })
+    await page.locator('.fb-loader').first().waitFor({ state: 'detached' })
     await pressBar(page, labels.settings)
     const dialog = page.getByRole('dialog')
     await dialog.waitFor({ timeout: 20000 })
-    await sleep(300)
     const items = dialog.locator('nav .settings-item')
+    await items.first().waitFor({ state: 'visible', timeout: 20000 })
     const count = await items.count()
     if (assistant === 'off') ok(`the list holds every section: ${at}`, count >= 10, `${count}`)
 
@@ -120,6 +121,7 @@ for (const [lang, name] of RUNS) {
       if (mode === 'turns') await item.tap()
       else await item.click()
       await dialog.getByRole('heading', { name: label, exact: true }).waitFor()
+      await dialog.locator('[data-settings-scroll]').filter({ hasText: /\S/ }).first().waitFor()
       if (labels.ai.test(label)) {
         await page.locator('[data-test="ai-usage"]').waitFor({ timeout: 20000 })
         await page.locator('[role="dialog"] [role="combobox"]').first().waitFor({ timeout: 20000 })

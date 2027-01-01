@@ -5,7 +5,7 @@ import { ACTIONS } from '@/components/ui/actions'
 import { Button } from '@/components/ui/button'
 import { ExportButton, ExportProgress, useKeptExportStore } from '@/components/ui/export-progress'
 import { ask, fetchFile, Refused } from '@/lib/export/download'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { saveBlob } from '@/lib/util/download'
 
 /**
@@ -30,7 +30,7 @@ export function ServerDownload({ id, url, label, estimate, describe, className, 
   /** More to say about the finished file, from the answer's headers. */
   describe?: (headers: Headers) => string
 } & Pick<React.ComponentProps<typeof Button>, 'variant' | 'size' | 'className'>) {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const store = useKeptExportStore(id)
   const preparing = t('The server is preparing the file…')
   const start = () => store.run(async ({ signal, step }) => {

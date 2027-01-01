@@ -7,7 +7,8 @@ import type { Role } from './types'
 
 const bearer = (headers: Headers) => headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1]
 
-export const hasBearer = (headers: Headers) => !!headers.get('authorization')
+/** Whether a key is presented. Another kind of `Authorization` (a password of a proxy in front of the app) is not one. */
+export const hasBearer = (headers: Headers) => /^bearer(\s|$)/i.test(headers.get('authorization') ?? '')
 
 export function tokenActor(headers: Headers): Actor | null {
   const t = bearer(headers)
@@ -20,7 +21,7 @@ export async function getActor(headers: Headers): Promise<Actor | null> {
   const session = await getAuth().api.getSession({ headers })
   if (!session) return null
   const u = session.user as typeof session.user & { role: Role; personId: string | null }
-  return { userId: u.id, name: u.name, role: u.role, personId: ownCard(u.personId) }
+  return { userId: u.id, name: u.name, role: u.role, personId: ownCard(u) }
 }
 
 /** Someone who opened a link for viewing. Asked only by the routes built for it, so nothing else can meet a guest. */

@@ -14,6 +14,8 @@ import { pacer } from './pace'
 import { render } from './render'
 import type { RenderJob, RenderResult } from './render-jobs'
 import { ExportCancelled } from './progress'
+import { letGo, type PortraitCache } from './portrait-cache'
+export { createPortraitCache } from './portrait-cache'
 
 type Given = 'onProgress' | 'onEncode' | 'onSave' | 'pace' | 'portrait' | 'createCanvas' | 'texts'
 
@@ -36,7 +38,7 @@ export function pictureCanBeMade(width: number, height: number, wanted: number) 
 
 /**
  * The portraits of everyone with a card. Drawn avatars go one by one: they cost the page its own time and nothing else.
- * Photos go a few at a time, as each waits for the line.
+ * Photos go a few at a time, as each waits for the line. Cancelled, it lets go what it has made, and what is still being made.
  */
 async function portraits<T>(layout: Layout, persons: Person[], photos: boolean, make: (p: Person, turn: () => Promise<void>) => Promise<T>, on: (done: number, total: number) => void, signal: AbortSignal) {
   const drawn = persons.filter((p) => layout.cards.has(p.id))
@@ -50,12 +52,19 @@ async function portraits<T>(layout: Layout, persons: Person[], photos: boolean, 
       // Starting a load costs time too: a drawn avatar is an SVG the page reads as soon as it is asked for.
       await pace()
       // A photo that will not load leaves the portrait drawn for those without one, as on the screen; failing that, a plain circle.
-      try { out.set(p.id, await make(p, pace).catch((e) => { if (signal.aborted || !photos || !p.avatarMediaId) throw e; return make({ ...p, avatarMediaId: null }, pace) })) } catch { /* left out */ }
-      if (signal.aborted) throw new ExportCancelled()
+      let made: T | undefined
+      try { made = await make(p, pace).catch((e) => { if (signal.aborted || !photos || !p.avatarMediaId) throw e; return make({ ...p, avatarMediaId: null }, pace) }) } catch { /* left out */ }
+      if (signal.aborted) { letGo(made); throw new ExportCancelled() }
+      if (made !== undefined) out.set(p.id, made)
       on(++done, drawn.length)
     }
   }
-  await Promise.all([worker(queues[0]), ...Array.from({ length: 4 }, () => worker(queues[1]))])
+  try {
+    await Promise.all([worker(queues[0]), ...Array.from({ length: 4 }, () => worker(queues[1]))])
+  } catch (e) {
+    out.forEach(letGo)
+    throw e
+  }
   return out
 }
 
@@ -70,30 +79,12 @@ async function withPictures(marks: PrintMarks | undefined, legend: LaidOutLegend
   for (const c of found) { try { made.set(c, await as(c)) } catch { /* the plain tag */ } }
   const swap = (m: PrintMark): PrintMark => (m.picture ? { ...m, picture: made.get(m.picture) } : m)
   return {
+    made: [...made.values()],
     marks: marks && {
       byPerson: new Map([...marks.byPerson].map(([id, v]) => [id, { ...v, shown: v.shown.map(swap) }])),
       legend: marks.legend && { ...marks.legend, groups: marks.legend.groups.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, mark: swap(i.mark) })) })) },
     },
     legend: legend && { ...legend, ops: legend.ops.map((op) => (op.k === 'marker' ? { ...op, mark: swap(op.mark) } : op)) },
-  }
-}
-
-/** Portraits already cut and decoded, kept by a preview that is drawn again and again. */
-export type PortraitCache = Map<string, Promise<ImageBitmap>>
-
-/** What a cache of portraits may hold, in pixels: a close-up asks for them at several sizes, and none is kept for ever. */
-const CACHE_PIXELS = 32_000_000
-const cachedPixels = (key: string) => { const px = Number(key.split(' ', 1)[0]); return px * px }
-function trimCache(cache: PortraitCache, keep: string) {
-  let total = 0
-  for (const key of cache.keys()) total += cachedPixels(key)
-  // The oldest go first (a Map keeps the order it was filled in; a portrait used again is moved to the end).
-  for (const key of [...cache.keys()]) {
-    if (total <= CACHE_PIXELS) break
-    if (key === keep) continue
-    total -= cachedPixels(key)
-    cache.get(key)?.then((b) => b.close(), () => undefined)
-    cache.delete(key)
   }
 }
 
@@ -108,39 +99,37 @@ export async function exportChart(chart: ChartExport, { photos, signal, onPhase,
   const bitmaps = (px: number) => portraits<CanvasImageSource>(layout, persons, photos, (p, turn) => {
     const make = async () => createImageBitmap(await squarePortrait(p, px, photos, turn, layout.style.faces))
     if (!cache) return make()
-    // What goes to the worker is handed over for good (lib/export/render.ts): the kept one stays, a copy goes.
     // Kept under what it was made from, never under the person: hidden as a living relative, they are drawn without their photo.
-    const key = `${px} ${portraitSource(p, photos, layout.style.faces)}`
-    let kept = cache.get(key)
-    if (kept) cache.delete(key)
-    else { const made = (kept = make()); made.catch(() => { if (cache.get(key) === made) cache.delete(key) }) }
-    cache.set(key, kept)
-    trimCache(cache, key)
-    return kept.then((bitmap) => createImageBitmap(bitmap))
+    return cache.copy(`${px} ${portraitSource(p, photos, layout.style.faces)}`, px, make)
   }, counted, signal)
   const asBitmaps = async (legend: LaidOutLegend | null | undefined, marks: PrintMarks | undefined) => withPictures(marks, legend, (c) => createImageBitmap(c as HTMLCanvasElement))
-  let job: RenderJob
+  let job: RenderJob, icons: Awaited<ReturnType<typeof withPictures>>
   if (chart.kind === 'picture') {
     const { input } = chart
     const wanted = input.wanted ?? 3, width = input.plan?.width ?? layout.bounds.w, height = input.plan?.height ?? layout.bounds.h
     if (input.scale === undefined && !pictureCanBeMade(width, height, wanted)) throw new Error('too-large')
     const faces = await bitmaps(Math.ceil(2 * AVATAR * (input.scale ?? imageScale(width, height, wanted))))
-    const icons = await asBitmaps(input.plan?.legend, input.marks)
+    icons = await asBitmaps(input.plan?.legend, input.marks)
     job = { kind: 'picture', portraits: faces, input: { ...input, persons, texts, marks: icons.marks, plan: input.plan && { ...input.plan, legend: icons.legend ?? null } } }
   } else if (chart.kind === 'sheets') {
     const { input } = chart
     const faces = await bitmaps(Math.ceil(2 * AVATAR * input.plan.scale * input.scale))
-    const icons = await asBitmaps(input.legend, input.marks)
+    icons = await asBitmaps(input.legend, input.marks)
     job = { kind: 'sheets', portraits: faces, input: { ...input, persons, texts, marks: icons.marks, legend: icons.legend } }
   } else {
     const { input } = chart
     const px = paperPortraitPx(input.plan.scale), quality = chart.kind === 'pdf' ? 0.86 : 0.8
     const faces = await portraits(layout, persons, photos, async (p, turn) => (await squarePortrait(p, px, photos, turn, layout.style.faces)).toDataURL('image/jpeg', quality), counted, signal)
-    const icons = await withPictures(input.marks, input.legend, async (c) => pictureUrl(c))
+    icons = await withPictures(input.marks, input.legend, async (c) => pictureUrl(c))
     job = chart.kind === 'pdf'
       ? { kind: 'pdf', portraits: faces, sheetLabels: chart.sheetLabels, input: { ...chart.input, texts, marks: icons.marks, legend: icons.legend } }
       : { kind: 'svg', portraits: faces, input: { ...chart.input, texts, marks: icons.marks, legend: icons.legend } }
   }
-  onPhase('load')
-  return render(job, onPhase, signal)
+  try {
+    onPhase('load')
+    return await render(job, onPhase, signal)
+  } finally {
+    // The worker has its own by now; what was not handed over (the marker pictures, a job never sent) is still this page's.
+    for (const picture of [...job.portraits.values(), ...icons.made]) letGo(picture)
+  }
 }

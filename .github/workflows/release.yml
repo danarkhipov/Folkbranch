@@ -27,7 +27,7 @@ jobs:
         run: pnpm rehearse --fixture all --no-browser
       - name: Keep the rehearsal reports
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rehearsal-reports
           path: .local/rehearsals
@@ -36,19 +36,18 @@ jobs:
 
   image:
     permissions:
-      contents: write
+      contents: read
       packages: write
     needs: rehearse
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # The release notes list the pull requests between this tag and the one before it.
-          fetch-depth: 0
+          persist-credentials: false
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -70,19 +69,9 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Publish the release notes (opening, highlights, upgrading, changes, pull requests) built from the changelog
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version="${GITHUB_REF_NAME#v}"
-          node scripts/release-notes.mjs "$version" > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag \
-            || gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
 
   # What the install command downloads when it does not use Docker. Each is built and tried on its own platform.
   bundles:
-    permissions:
-      contents: write
     needs: [rehearse, image]
     if: ${{ !cancelled() && needs.rehearse.result == 'success' && needs.image.result != 'failure' }}
     strategy:
@@ -102,8 +91,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          npm install -g node-gyp@latest
-          echo "npm_config_node_gyp=$(npm prefix -g)/node_modules/node-gyp/bin/node-gyp.js" >> "$GITHUB_ENV"
+          npm ci --prefix .github/windows-build --ignore-scripts --no-audit --no-fund
+          echo "npm_config_node_gyp=${GITHUB_WORKSPACE}/.github/windows-build/node_modules/node-gyp/bin/node-gyp.js" >> "$GITHUB_ENV"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: node scripts/make-bundle.mjs
@@ -122,9 +111,38 @@ jobs:
           .\\install.ps1
           Invoke-WebRequest http://127.0.0.1:3000/api/health -UseBasicParsing
           & (Join-Path $env:FOLKBRANCH_DIR 'folkbranch.cmd') stop
-      - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/folkbranch-* --clobber
+      - name: Keep tested archives and checksums for publication
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: bundle-${{ matrix.runner }}
+          path: dist/folkbranch-*
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+  publish:
+    needs: [image, bundles]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The release notes list the pull requests between this tag and the one before it.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Collect the tested archives from this run
+        run: gh run download "$GITHUB_RUN_ID" --pattern 'bundle-*' --dir artifacts
+      - name: Publish the release notes (opening, highlights, upgrading, changes, pull requests) built from the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          node scripts/release-notes.mjs "$version" > notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag \
+            || gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" artifacts/*/folkbranch-* --clobber

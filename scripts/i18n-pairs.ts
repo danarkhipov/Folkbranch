@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
-export const PAIR_FILES = ['lib/gedcom.ts', 'lib/agent/labels.ts']
+export const PAIR_FILES = ['lib/gedcom-read.ts', 'lib/agent/labels.ts']
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

@@ -1,6 +1,9 @@
 // What a family's dates add up to: what is coming up, a life in order, the family in numbers. Dates are free text here,
 // so only one written down to the day can come round again.
-import { datesIn } from './search/dates'
+import { realDay } from './date-valid'
+import { parseStored } from './dates-format'
+import { isLiving } from './life'
+import { storedDatesIn } from './search/dates'
 import { personName, yearOf, type Graph, type Person } from './types'
 
 export type DayKind = 'birthday' | 'birth-memory' | 'death-memory' | 'wedding' | 'wedding-memory'
@@ -8,12 +11,32 @@ export interface ComingDay { kind: DayKind; personIds: string[]; month: number; 
 
 const DAY = 86_400_000
 const shown = (p: Person) => !p.hidden
+/**
+ * The day a date names when it is known to the day, and nothing else: not "about", "before" or "after", not one of two,
+ * not a span, not a day no calendar has. Only such a day comes round again every year.
+ */
+export function exactDay(text: string): { year: number; month: number; day: number } | null {
+  const s = (text ?? '').trim().replace(/\s*(?:года|г)?\.?$/, '')
+  const stored = parseStored(s)
+  if (stored) return !stored.q && stored.d ? { year: stored.y, month: stored.m!, day: stored.d } : null
+  // Written in words: the date must be the whole text.
+  const [d, ...more] = storedDatesIn(s)
+  return d && !more.length && d.month && d.day && d.start === 0 && d.end === s.length && realDay(d.year, d.month, d.day) ? { year: d.year, month: d.month, day: d.day } : null
+}
+
+/** Count birthdays when both dates are precise. Keep the year estimate for partial dates. */
+export function ageAt(birth: string, at: string | Date, years: number) {
+  const start = exactDay(birth)
+  if (!start) return years
+  const end = typeof at === 'string' ? exactDay(at) : { month: at.getMonth() + 1, day: at.getDate() }
+  return end && (end.month < start.month || (end.month === start.month && end.day < start.day)) ? years - 1 : years
+}
+
 // The same text is read by the coming days, the calendar file and the overview: read it once (the reading builds patterns).
 const fullDates = new Map<string, { year: number; month: number; day: number } | null>()
 const fullDate = (text: string) => {
   if (fullDates.has(text)) return fullDates.get(text)!
-  const d = datesIn(text).find((x) => x.month && x.day)
-  const out = d ? { year: d.year, month: d.month!, day: d.day! } : null
+  const out = exactDay(text)
   if (fullDates.size > 20_000) fullDates.clear()
   fullDates.set(text, out)
   return out
@@ -38,13 +61,13 @@ export function comingDays(graph: Graph, today = new Date(), within = 60): Comin
   }
   const byId = new Map(graph.persons.map((p) => [p.id, p]))
   for (const p of graph.persons.filter(shown)) {
-    add(p.living ? 'birthday' : 'birth-memory', [p.id], p.birthDate)
-    if (!p.living) add('death-memory', [p.id], p.deathDate)
+    add(isLiving(p) ? 'birthday' : 'birth-memory', [p.id], p.birthDate)
+    if (!isLiving(p)) add('death-memory', [p.id], p.deathDate)
   }
   for (const u of graph.unions) {
     const a = byId.get(u.aId), b = byId.get(u.bId)
     if (!a || !b || !shown(a) || !shown(b) || u.endDate) continue
-    add(a.living && b.living ? 'wedding' : 'wedding-memory', [a.id, b.id], u.startDate)
+    add(isLiving(a) && isLiving(b) ? 'wedding' : 'wedding-memory', [a.id, b.id], u.startDate)
   }
   return out.sort((x, y) => x.daysAway - y.daysAway)
 }
@@ -60,7 +83,9 @@ export function lifeEvents(person: Person, graph: Graph): LifeEvent[] {
   const events: LifeEvent[] = []
   const add = (kind: LifeKind, date: string, title: string, note = '', otherId: string | null = null, place: string | null = null, factIndex?: number) => {
     const year = yearOf(date)
-    if (year !== null) events.push({ ...(factIndex === undefined ? {} : { factIndex }), kind, date, year, age: born !== null && year >= born && kind !== 'birth' ? year - born : null, title, note, otherId, place })
+    if (year === null) return
+    const age = born !== null && year >= born && kind !== 'birth' ? ageAt(person.birthDate, date, year - born) : null
+    events.push({ ...(factIndex === undefined ? {} : { factIndex }), kind, date, year, age: age !== null && age >= 0 ? age : null, title, note, otherId, place })
   }
   add('birth', person.birthDate, 'Birth', '', null, person.birthPlace)
   for (const u of graph.unions) {
@@ -118,33 +143,20 @@ export function familyNumbers(graph: Graph): FamilyNumbers {
   let earliest: FamilyNumbers['earliest'] = null
   for (const p of known) {
     if (p.birthYear !== null && (!earliest || p.birthYear < earliest.year)) earliest = { id: p.id, year: p.birthYear }
-    if (p.birthYear !== null && p.deathYear !== null && p.deathYear >= p.birthYear && (!oldest || p.deathYear - p.birthYear > oldest.age)) oldest = { id: p.id, age: p.deathYear - p.birthYear }
+    if (p.birthYear !== null && p.deathYear !== null && (!oldest || p.deathYear - p.birthYear > oldest.age)) {
+      const age = ageAt(p.birthDate, p.deathDate, p.deathYear - p.birthYear)
+      if (age >= 0 && (!oldest || age > oldest.age)) oldest = { id: p.id, age }
+    }
   }
   return {
     people: graph.persons.length,
-    living: graph.persons.filter((p) => p.living).length,
+    living: graph.persons.filter(isLiving).length,
     generations: Math.max(0, ...graph.persons.map((p) => down(p.id, new Set()))),
     surnames: top(known.flatMap((p) => [p.surname, p.maidenName])),
     places: top(known.flatMap((p) => [p.birthPlace, p.deathPlace])),
     oldest,
     earliest,
   }
-}
-
-/** Ancestors by place in the fan: the father's side first, then the mother's. A slot with nobody known stays empty. */
-export function fanSlots(rootId: string, graph: Graph, rings = 5): (Person | null)[][] {
-  const byId = new Map(graph.persons.map((p) => [p.id, p]))
-  const parentsOf = (id: string): [Person | null, Person | null] => {
-    const list = graph.parentChild.filter((l) => l.childId === id)
-    const people = [...list.filter((l) => l.kind === 'birth'), ...list.filter((l) => l.kind !== 'birth')].flatMap((l) => byId.get(l.parentId) ?? [])
-    const father = people.find((p) => p.sex === 'M') ?? null
-    const mother = people.find((p) => p.sex === 'F') ?? null
-    const rest = people.filter((p) => p !== father && p !== mother)
-    return [father ?? rest.shift() ?? null, mother ?? rest.shift() ?? null]
-  }
-  const levels: (Person | null)[][] = [[byId.get(rootId) ?? null]]
-  for (let g = 1; g <= rings; g++) levels.push(levels[g - 1].flatMap((p) => (p ? parentsOf(p.id) : [null, null])))
-  return levels
 }
 
 const icsText = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
@@ -166,8 +178,8 @@ export function familyCalendar(graph: Graph, t: (key: string) => string, stamp =
     lines.push('BEGIN:VEVENT', `UID:${uid}@folkbranch`, `DTSTAMP:${now}`, `DTSTART;VALUE=DATE:${day}`, 'RRULE:FREQ=YEARLY', `SUMMARY:${icsText(title)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT')
   }
   for (const p of graph.persons.filter(shown)) {
-    add(`b-${p.id}`, `${t(p.living ? 'Birthday' : 'Years since birth')}: ${name(p)}`, p.birthDate)
-    if (!p.living) add(`d-${p.id}`, `${t('Day of remembrance')}: ${name(p)}`, p.deathDate)
+    add(`b-${p.id}`, `${t(isLiving(p) ? 'Birthday' : 'Years since birth')}: ${name(p)}`, p.birthDate)
+    if (!isLiving(p)) add(`d-${p.id}`, `${t('Day of remembrance')}: ${name(p)}`, p.deathDate)
   }
   for (const u of graph.unions) {
     const a = byId.get(u.aId), b = byId.get(u.bId)

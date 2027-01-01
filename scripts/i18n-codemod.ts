@@ -2,14 +2,14 @@
 //
 //   node --disable-warning=ExperimentalWarning --import ./scripts/ts-register.mjs scripts/i18n-codemod.ts [--write]
 //
-// Input:  scripts/legacy/{en,es,ca}.ts (the old tables, key = Russian text), the [Russian, English] pairs of lib/gedcom.ts and
+// Input:  scripts/legacy/{en,es,ca}.ts (the old tables, key = Russian text), the [Russian, English] pairs of lib/gedcom-read.ts and
 //         lib/agent/labels.ts, and scripts/i18n-contexts.json (which Russian phrases share an English text).
 // Output: locales/{en,ru,es,ca}.json, and every Russian key in app/, components/, lib/ and tests/ rewritten to its English key.
 //
 // Afterwards run `pnpm i18n:check --prune` to drop the old tables' lines that nothing in the code asks for.
 // It is safe to run again on a tree where other branches added Russian phrases: put their versions of the old tables into
 // scripts/legacy/, run it, and the new phrases move over too. A run without --write only reports.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, ftruncateSync, openSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -84,7 +84,7 @@ const files: [string, Record<string, string>][] = [['ru', { ...ruFile, ...added.
 // Rewriting the sources.
 const SKIP = new Set(['lib/i18n.ts', 'lib/i18n-load.ts', 'lib/i18n-errors.ts'])
 // Russian here is data matched against what people typed or older archives hold, or Russian grammar handled by the plural and kinship work: left as it is.
-const DATA = new Set(['lib/ops/registry.ts', 'lib/import-formats.ts', 'lib/textformat.ts', 'lib/markdown.ts', 'lib/names.ts', 'lib/map-scrub.ts', 'lib/kinship.ts', 'lib/kinship-case.ts', 'lib/kinship-words.ts', 'lib/kinship-es.ts', 'lib/kinship-ca.ts', 'lib/demo.ts'])
+const DATA = new Set(['lib/ops/registry.ts', 'lib/import-formats.ts', 'lib/textformat.ts', 'lib/markdown.ts', 'lib/names.ts', 'lib/map/map-scrub.ts', 'lib/kinship.ts', 'lib/kinship-case.ts', 'lib/kinship-words.ts', 'lib/kinship-es.ts', 'lib/kinship-ca.ts', 'lib/demo.ts'])
 const CALLS = new Set(['t', 'translate', 'translatePair', 'tr', 'tell', 'say'])
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -217,10 +217,18 @@ if (write) {
   mkdirSync(outDir, { recursive: true })
   // English reads from the key itself; only the keys that carry a context (and plural forms, added by hand) need a line.
   const enPath = path.join(outDir, 'en.json')
-  const enFile: Record<string, string> = existsSync(enPath) ? JSON.parse(readFileSync(enPath, 'utf8')) : {}
-  for (const k of byId.values()) if (k.context) enFile[k.id] = k.text
-  Object.assign(enFile, added.en)
-  writeFileSync(enPath, JSON.stringify(enFile, null, 2) + '\n')
+  const fd = openSync(enPath, 'a+')
+  try {
+    const source = readFileSync(fd, 'utf8')
+    const enFile: Record<string, string> = source ? JSON.parse(source) : {}
+    for (const k of byId.values()) if (k.context) enFile[k.id] = k.text
+    Object.assign(enFile, added.en)
+    const updated = JSON.stringify(enFile, null, 2) + '\n'
+    ftruncateSync(fd)
+    writeFileSync(fd, updated)
+  } finally {
+    closeSync(fd)
+  }
   for (const [code, data] of files) writeFileSync(path.join(outDir, `${code}.json`), JSON.stringify(data, null, 2) + '\n')
 }
 writeFileSync(path.join(root, 'scripts/legacy/keys.json'), JSON.stringify([...byId.values()].map((k) => [k.ru, k.id, k.text]), null, 1) + '\n')

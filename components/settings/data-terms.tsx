@@ -1,11 +1,11 @@
 'use client'
 import { DATA_TERMS, TERMS_CHECKED } from '@/lib/ai/data-terms'
-import { useApp, useDates } from '@/lib/client'
+import { useDates, useT } from '@/lib/client'
 import { Disclosure } from '@/components/ui/section'
 
 /** How a service keeps what is sent to it, folded under one line, with its source and when it was read. */
 export function DataTerms({ service, open }: { service: string; open?: boolean }) {
-  const { t } = useApp()
+  const t = useT()
   const fmt = useDates()
   const d = DATA_TERMS[service]
   if (!d) return null

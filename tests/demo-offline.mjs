@@ -51,9 +51,9 @@ try {
   }
   await panel.getByRole('button', { name: 'Закрыть', exact: true }).first().tap()
   await panel.waitFor({ state: 'hidden' })
-  await page.locator('.view-tools [role=radio]').last().tap()
+  await page.getByRole('radio', { name: 'Карта', exact: true }).tap()
   await page.locator('.map-track').waitFor()
-  await page.locator('.leaflet-container canvas').first().waitFor()
+  await page.locator('.leaflet-atlas-pane canvas.map-canvas').waitFor()
   assert.deepEqual(errors, [])
   assert.deepEqual(host.unexpected, [])
   console.log('Offline navigation, tree, map and language isolation passed', paths.length)

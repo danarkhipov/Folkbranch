@@ -3,18 +3,18 @@
 import { dailyLimit, tokensToday } from './limits'
 import { monthTotal } from '../ai/usage'
 import { z } from 'zod'
-import { type Actor, OpError, requireRole } from '../ops/core'
+import { type Actor, OpError, requireAccess } from '../ops/core'
 import { getSetting, tell, setSetting } from '../ops/settings'
-import { getDb, schema } from '../db'
-import { eq } from 'drizzle-orm'
+import { deleteSetting } from '../ops/app-config'
 import { type LiveModel, newestFirst, PARSERS } from './models'
 import { lineOf, LINES, newestOfLine } from './lines'
-import { PRESETS, type PresetId } from './presets'
+import { PRESETS, PRESET_IDS, type PresetId } from './presets'
 import { activeProvider, keyEnvOf } from './provider'
 import { dropOldCopy, vaultKey, writeKey } from '../ai/keys'
 import { customActive } from './provider'
 import { customById, customKey, customUsable, isCustomId, readCustom } from '../ai/custom-providers'
 import { refuseInDemo } from '../demo-mode'
+import { setAssistantAccess } from '../ops/access-log'
 
 
 /** The service the assistant uses, with its key from the owner's list of keys. */
@@ -67,7 +67,7 @@ export function currentProvider() {
 
 /** Only OpenRouter tells an ordinary key what is left on it; the others keep that in their own account pages. Reading it costs nothing. */
 export async function keyBalance(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const p = currentProvider()
   if (p?.id !== 'openrouter' || activeProvider(process.env)) return null
   const r = await fetch('https://openrouter.ai/api/v1/key', { headers: { authorization: `Bearer ${p.key}` }, signal: AbortSignal.timeout(8_000) }).catch(() => null)
@@ -76,10 +76,16 @@ export async function keyBalance(actor: Actor) {
 }
 
 export function providerStatus(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const p = currentProvider()
   const fromEnv = !!activeProvider(process.env)
   return { connected: !!p, custom: !!p?.custom, autoPossible: !!(p && LINES[p.id as PresetId]?.length), auto: !fromEnv && getSetting('agentAuto') === '1', provider: p?.id ?? null, label: p?.label ?? null, model: p?.model ?? null, source: !p ? null : fromEnv ? 'server' as const : 'app' as const, keyEnding: p && !fromEnv && !p.custom ? p.key.slice(-4) : null, tokensToday: tokensToday(), dailyLimit: dailyLimit(), month: monthTotal('assistant') }
+}
+
+// Ignore a late model list when the owner has changed providers or selected another model.
+function stillSelected(previous: NonNullable<ReturnType<typeof saved>>) {
+  const now = saved()
+  return now?.id === previous.id && now.key === previous.key && now.folder === previous.folder && now.model === previous.model
 }
 
 // How often the newest model of the line is looked for: a release is picked up within hours, and the provider is not asked on every message.
@@ -100,7 +106,7 @@ export async function refreshAutoModel(force = false) {
   try {
     const live = await liveModels({ id: s.id, key: s.key, folder: s.folder ?? '' }, undefined, true)
     const best = newestOfLine(live.filter((m) => m.usable).map((m) => m.id), line)
-    if (best && best !== s.model) setSetting('agentModel', best)
+    if (best && best !== s.model && stillSelected(s) && getSetting('agentAuto') === '1') setSetting('agentModel', best)
   } catch {
     // The service could not be asked now: the model in use stays, and the next try is in a few hours.
   }
@@ -120,7 +126,7 @@ export async function replaceMissingModel(force = false) {
     const ids = live.map((m) => m.id)
     const line = lineOf(s.model ?? '', LINES[s.id] ?? [])
     const next = (line && newestOfLine(ids, line)) ?? PRESETS.find((p) => p.id === s.id)?.models.find((m) => ids.includes(m.id))?.id
-    if (next) setSetting('agentModel', next)
+    if (next && stillSelected(s)) setSetting('agentModel', next)
   } catch {
     // The service could not be asked now: the next message tries again.
   }
@@ -194,7 +200,7 @@ async function liveModels(p: { id: PresetId; key: string; folder: string }, time
 
 /** Every model the connected key can use for the assistant, newest first, with what the provider says it can do. */
 export async function modelChoices(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const p = currentProvider()
   if (!p || p.id === 'local' || p.custom) return { current: p?.model ?? null, models: [] as LiveModel[] }
   const all = await liveModels({ id: p.id as PresetId, key: p.key, folder: p.folder })
@@ -212,11 +218,14 @@ export async function modelSees(provider?: { id: string; key: string; folder: st
   }
 }
 
-/** Another model for the key already saved. */
+/**
+ * Another service or model for the key already saved. Neither this nor connecting a key switches the assistant on: from then on
+ * what editors ask, and what it reads about living relatives, goes to that service, so the owner does that on purpose.
+ */
 export async function chooseModel(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
-  const { model, auto, provider } = z.object({ model: z.string().trim().min(1).max(200).optional(), auto: z.boolean().optional(), provider: z.union([z.enum(PRESETS.map((p) => p.id) as [PresetId, ...PresetId[]]), z.string().regex(/^custom-[a-z0-9]{10}$/)]).optional() }).parse(raw)
+  requireAccess(actor, 'ai.manage')
+  const { model, auto, provider } = z.object({ model: z.string().trim().min(1).max(200).optional(), auto: z.boolean().optional(), provider: z.union([z.enum(PRESET_IDS), z.string().regex(/^custom-[a-z0-9]{10}$/)]).optional() }).parse(raw)
   if (activeProvider(process.env)) throw new OpError(409, tell('The model is set on the server'))
   // One the owner added: its model is the one saved with it, and only it is chosen here.
   const own = provider ?? getSetting('agentProvider')
@@ -227,7 +236,6 @@ export async function chooseModel(actor: Actor, raw: unknown) {
     setSetting('agentProvider', p.id)
     setSetting('agentModel', model ?? p.model)
     setSetting('agentAuto', '0')
-    setSetting('assistantEnabled', '1')
     return providerStatus(actor)
   }
   if (provider && !PRESETS.some((x) => x.id === provider)) throw new OpError(400, tell('Choose a service from the list'))
@@ -236,14 +244,12 @@ export async function chooseModel(actor: Actor, raw: unknown) {
   if (provider && provider !== getSetting('agentProvider')) {
     const entry = vaultKey(preset!)
     if (!entry) throw new OpError(400, tell('Add this service\'s key first'))
-    if (model) await check(preset!, entry.key, model, entry.folder)
+    if (model) await checkSelection(preset!, entry.key, model, entry.folder)
     // The previous version's key was for the old service: kept, it would be read as this one's.
     dropOldCopy()
     setSetting('agentProvider', preset!)
     setSetting('agentModel', model ?? PRESETS.find((p) => p.id === preset)!.models[0].id)
     setSetting('agentAuto', !model && LINES[preset!]?.length ? '1' : '0')
-    // Picking a service for the assistant is asking for it to answer.
-    setSetting('assistantEnabled', '1')
     if (getSetting('agentAuto') === '1') await refreshAutoModel(true)
     return providerStatus(actor)
   }
@@ -259,66 +265,75 @@ export async function chooseModel(actor: Actor, raw: unknown) {
     return providerStatus(actor)
   }
   if (!model) throw new OpError(400, 'model or auto required')
-  await check(s.id, s.key, model, s.folder)
+  await checkSelection(s.id, s.key, model, s.folder)
   setSetting('agentModel', model)
   setSetting('agentAuto', '0')
   return providerStatus(actor)
 }
 
 export const connectInput = z.object({
-  provider: z.enum(['openrouter', 'anthropic', 'openai', 'google', 'yandex', 'cloudru', 'deepseek', 'moonshot']),
+  provider: z.enum(PRESET_IDS),
   key: z.string().trim().min(10, 'the key is too short').max(500),
   model: z.string().trim().min(1).max(120).optional(),
   /** Yandex only: the folder the key's service account belongs to. */
   folder: z.string().trim().regex(/^[a-z0-9]{10,30}$/, 'the folder ID is letters and digits').optional(),
 })
 
+// A key check can finish after another settings change. Verify both the current selection and
+// the destination service's saved key before committing the result of the check.
+async function checkSelection(id: PresetId, key: string, model: string, folder?: string) {
+  const selection = () => {
+    const entry = vaultKey(id)
+    return [getSetting('agentProvider'), getSetting('agentModel'), getSetting('agentAuto'), entry?.key, entry?.folder]
+  }
+  const before = selection()
+  await check(id, key, model, folder)
+  if (selection().some((value, index) => value !== before[index])) throw new OpError(409, tell('This model is no longer available. Choose another under “Who answers”'))
+}
+
 /** Nothing is stored until the provider has accepted the key. */
 export async function connectProvider(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const input = connectInput.parse(raw)
   const model = input.model || PRESETS.find((p) => p.id === input.provider)!.models[0].id
   const folder = input.provider === 'yandex' ? input.folder : undefined
   if (input.provider === 'yandex' && !folder) throw new OpError(400, tell('Give the Yandex folder ID'))
-  await check(input.provider, input.key, model, folder)
+  await checkSelection(input.provider, input.key, model, folder)
   writeKey(input.provider, { key: input.key, folder })
   setSetting('agentProvider', input.provider)
   setSetting('agentModel', model)
   // No model named: the tested one is the floor, and the newest of its line is taken from then on.
   setSetting('agentAuto', !input.model && LINES[input.provider]?.length ? '1' : '0')
-  setSetting('assistantEnabled', '1')
   if (getSetting('agentAuto') === '1') await refreshAutoModel(true)
   return providerStatus(actor)
 }
 
 export function disconnectProvider(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   // The key stays in the list for the other functions; it is removed there, under Providers.
-  for (const key of ['agentProvider', 'agentKey', 'agentModel', 'agentFolder', 'agentAuto']) getDb().delete(schema.settings).where(eq(schema.settings.key, key)).run()
+  for (const key of ['agentProvider', 'agentKey', 'agentModel', 'agentFolder', 'agentAuto']) deleteSetting(key)
+  // Whichever service is connected next is switched on anew.
+  setAssistantAccess(actor, { on: false })
   return providerStatus(actor)
 }
 
-/** A key a server echoes back in an error must not reach the log. */
-function redact(text: string) {
-  const key = currentProvider()?.key
-  return key && key.length >= 8 ? text.split(key).join('…') : text
-}
-
-/** What went wrong with a request to the model, in words that say what to do. */
-export function providerFailure(e: unknown): string | null {
+// A provider may echo credentials, attachments or the conversation in any part of an error.
+export function providerFailure(e: unknown, provider = currentProvider(), oneOff = false): string | null {
   const failure = (e as { lastError?: unknown })?.lastError ?? e
-  const status = (failure as { statusCode?: number })?.statusCode
-  // The cause stays in the server log, without the conversation: a provider that changed its API shows up here.
-  const f = failure as { url?: string; responseBody?: string; message?: string }
-  console.error(`assistant: provider answered ${status ?? 'with an error'} ${f.url ?? ''} ${redact((f.responseBody ?? f.message ?? '').slice(0, 300))}`)
-  if (status === 404) void replaceMissingModel(true)
+  const code = (failure as { statusCode?: unknown })?.statusCode
+  const status = typeof code === 'number' ? code : undefined
+  console.error(`assistant: provider answered ${status ?? 'with an error'}`)
+  if (status === 404) {
+    if (!oneOff && activeProvider(process.env)) return tell('The provider could not find the model set on the server. Set another in AGENT_MODEL and restart the server')
+    const s = saved()
+    if (!oneOff && s && provider?.id === s.id && provider.model === s.model && provider.key === s.key && provider.folder === (s.folder ?? '')) void replaceMissingModel(true)
+    return tell('This model is no longer available. Choose another under “Who answers”')
+  }
   if (status === 401 || status === 403) return tell('The provider did not accept the key. Replace it in Settings → Assistant')
   if (status === 402) return tell('The provider account is out of money. Add some and the assistant will work again')
-  // A model set in the server's environment is the admin's to change: the app replaces only one chosen in the app.
-  if (status === 404) return activeProvider(process.env) ? tell('The provider could not find the model set on the server. Set another in AGENT_MODEL and restart the server') : tell('The provider did not find this model. We picked another, ask again')
-  if (status === 400) return tell('The provider refused the request, perhaps it changed its API. Details are in the server log')
+  if (status === 400) return tell('The provider refused the request. Check the model name')
   if (status === 429) return tell('The provider asks to wait: too many requests. Try again in a minute')
   if (status && status >= 500) return tell('The provider is having trouble. Try again in a few minutes')
   return null

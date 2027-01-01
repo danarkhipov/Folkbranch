@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it } from 'vitest'
-import { App, type AppCtx } from '../lib/client'
+import { AppProvider, type AppCtx } from '../lib/client'
 import { SetupGuide } from '../components/settings/setup-guide'
 
 const status = { address: 'https://demo.example.test', addressWrong: 'https://other.example.test', insecure: true, dataDir: '/srv/folkbranch/data', freeBytes: 5 * 1024 ** 3, lowDisk: true, people: 3, users: 1, agents: 0, assistant: null, assistantOn: false, signIn: false, mcpUrl: 'https://demo.example.test/mcp' }
@@ -14,7 +14,7 @@ function render(demo: boolean) {
   qc.setQueryData(['setup'], status)
   ;(globalThis as { document?: unknown }).document = { querySelector: (sel: string) => (demo && sel === '[data-demo-banner]' ? {} : null) }
   const ctx = { t: (k: string) => k, lang: 'en', confirm: async () => true, notify: () => {} } as unknown as AppCtx
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, createElement(App.Provider, { value: ctx }, createElement(SetupGuide, {}))))
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, createElement(AppProvider, { value: ctx }, createElement(SetupGuide, {}))))
 }
 afterEach(() => { delete (globalThis as { document?: unknown }).document })
 

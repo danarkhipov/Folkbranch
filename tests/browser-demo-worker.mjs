@@ -121,7 +121,7 @@ try {
   await other.goto(`http://127.0.0.1:${server.address().port}`)
   const secondTab = await other.evaluate(() => new Promise((resolve, reject) => {
     const worker = new Worker('/browser-demo/worker.js', { type: 'module' })
-    worker.onmessage = (event) => { worker.terminate(); resolve(event.data) }
+    worker.onmessage = (event) => { if (event.data.id !== 1) return; worker.terminate(); resolve(event.data) }
     worker.onerror = (event) => reject(new Error(event.message))
     worker.postMessage({ id: 1, type: 'open', seed: 'en' })
   }))

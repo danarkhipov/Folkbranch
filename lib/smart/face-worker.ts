@@ -132,7 +132,10 @@ async function describe(image: ImageBitmap, box: Box) {
   return face ? print(part, face.marks) : null
 }
 
-self.onmessage = async ({ data: m }) => {
+// Dedicated workers receive trusted messages over their private port, with no window origin or source.
+self.onmessage = async (event) => {
+  if (!event.isTrusted || event.origin !== '' || event.source !== null) return
+  const m = event.data
   try {
     await prepare(m.threads)
     let result: unknown = null

@@ -1,12 +1,16 @@
 // Cloud transcription: set up once by the owner, used by editors, never showing the key, and kept within a monthly limit.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Actor } from '../lib/ops/core'
+import { speechRoutes } from '../lib/api/routes/speech'
+import type { Ctx } from '../lib/api/route-primitives'
+import { wav } from './wav'
 import { removeTranscription, saveTranscription, testTranscription, transcribe, transcriptionInfo, transcriptionStatus } from '../lib/transcribe/service'
 
 const owner: Actor = { userId: 'o', name: 'Owner', role: 'owner', personId: null }
 const editor: Actor = { userId: 'e', name: 'Ed', role: 'editor', personId: null }
 const reader: Actor = { userId: 'r', name: 'Rita', role: 'reader', personId: null }
 const audio = { bytes: Buffer.from('not really audio'), name: 'story.webm', mime: 'audio/webm' }
+const long = (seconds: number) => ({ bytes: wav(seconds), name: 'story.wav', mime: 'audio/wav' })
 
 const calls: { url: string; init: RequestInit }[] = []
 const server = (answer: (url: string, init: RequestInit) => Response) => vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => { calls.push({ url, init }); return answer(url, init) }))
@@ -26,7 +30,7 @@ afterEach(() => { vi.unstubAllGlobals(); calls.length = 0 })
 describe('cloud transcription', () => {
   it('is off until the owner connects a service', async () => {
     expect(transcriptionInfo()).toEqual({ enabled: false, label: null, where: null })
-    await expect(transcribe(editor, audio, { seconds: 5 })).rejects.toMatchObject({ status: 409 })
+    await expect(transcribe(editor, audio)).rejects.toMatchObject({ status: 409 })
   })
 
   it('checks the key for free before keeping it, and keeps it away from everyone', async () => {
@@ -48,7 +52,7 @@ describe('cloud transcription', () => {
     const before = transcriptionStatus(owner).usage
     // The service lists a newer model of the tested line: it is used, and an older one is not.
     server((url) => (url.endsWith('/models') ? json({ data: [{ id: 'whisper-large-v2-turbo' }, { id: 'whisper-large-v3-turbo' }, { id: 'whisper-large-v4-turbo' }] }) : json({ text: ' Привет, это бабушка ' })))
-    const r = await transcribe(editor, audio, { language: 'ru', seconds: 30 })
+    const r = await transcribe(editor, long(30), { language: 'ru' })
     expect(r.text).toBe('Привет, это бабушка')
     const { url, init } = calls.find((c) => c.url.endsWith('/audio/transcriptions'))!
     expect(url).toBe('https://api.groq.com/openai/v1/audio/transcriptions')
@@ -65,22 +69,42 @@ describe('cloud transcription', () => {
     expect(s.minutes).toBeCloseTo(before.minutes + 0.5)
   })
 
-  it('stops at the monthly limit the owner set', async () => {
+  it('shares the last minute across editors and owner checks even before a request finishes', async () => {
+    const used = transcriptionStatus(owner).usage.minutes
+    await groqSetUp(Math.floor(used) + 1)
+    const remaining = Math.round(60 * (Math.floor(used) + 1 - used))
+    server(() => json({ text: 'ok' }))
+    const sent = transcribe({ ...editor, userId: 'last' }, long(remaining))
+    const other = transcribe(owner, long(remaining))
+    const probe = testTranscription(owner)
+    expect(await Promise.allSettled([sent, other, probe])).toMatchObject([
+      { status: 'fulfilled', value: { text: 'ok' } }, { status: 'rejected', reason: { status: 429 } }, { status: 'rejected', reason: { status: 429 } },
+    ])
+    expect(calls.filter((c) => c.url.endsWith('/audio/transcriptions'))).toHaveLength(1)
+  })
+
+  it('stops at the monthly limit the owner set, by the length of the recording and not what the browser says', async () => {
     await groqSetUp(1)
     server(() => json({ text: 'ещё' }))
-    await expect(transcribe(editor, audio, { seconds: 100 })).rejects.toMatchObject({ status: 429 })
+    const form = new FormData()
+    form.set('file', new File([new Uint8Array(wav(100))], 'story.wav', { type: 'audio/wav' }))
+    form.set('seconds', '1')
+    const route = speechRoutes.find((r) => r.path === 'transcribe')!
+    await expect(route.handler({ actor: editor, req: new Request('http://localhost/', { method: 'POST', body: form }) } as unknown as Ctx)).rejects.toMatchObject({ status: 429 })
+    await expect(transcribe(editor, long(100))).rejects.toMatchObject({ status: 429 })
+    expect(calls.filter((c) => c.url.endsWith('/audio/transcriptions'))).toEqual([])
   })
 
   it('lets readers and strangers do nothing', async () => {
     await groqSetUp()
     server(() => json({ text: 'x' }))
-    await expect(transcribe(reader, audio, { seconds: 5 })).rejects.toMatchObject({ status: 403 })
+    await expect(transcribe(reader, audio)).rejects.toMatchObject({ status: 403 })
   })
 
   it('speaks the other shape to OpenRouter, takes its exact cost, and can borrow the assistant key only for the same service', async () => {
     server((url) => (url.includes('/key') ? json({ data: {} }) : json({ text: 'hello', usage: { seconds: 9.2, cost: 0.000508 } })))
     await saveTranscription(owner, { provider: 'openrouter', key: 'sk-or-v1-abcdef9999', limitMinutes: 100, model: 'mistralai/voxtral-mini-transcribe' })
-    const r = await transcribe(editor, audio, { language: 'en', seconds: 9 })
+    const r = await transcribe(editor, audio, { language: 'en' })
     expect(r.text).toBe('hello')
     const sent = calls.find((c) => c.url.endsWith('/audio/transcriptions'))!
     expect(sent.url).toBe('https://openrouter.ai/api/v1/audio/transcriptions')
@@ -98,7 +122,7 @@ describe('cloud transcription', () => {
   it('shows a refused key as the owner\'s problem, and tests with silence', async () => {
     await openRouterSetUp()
     server(() => json({ error: 'bad' }, 401))
-    await expect(transcribe(editor, audio, { seconds: 5 })).rejects.toMatchObject({ status: 502 })
+    await expect(transcribe(editor, audio)).rejects.toMatchObject({ status: 502 })
     server(() => json({ text: '' }))
     await expect(testTranscription(owner)).resolves.toEqual({ ok: true })
     const sent = calls.at(-1)!.init.body as string
@@ -110,7 +134,7 @@ describe('cloud transcription', () => {
     await saveTranscription(owner, { provider: 'groq', key: 'gsk_secretvalue1234' })
     let gone = true
     server((url, init) => (url.endsWith('/models') ? json({ data: [{ id: 'whisper-large-v3-turbo' }] }) : gone && String((init.body as FormData).get('model')) !== 'whisper-large-v3' ? json({ error: 'model not found' }, 404) : json({ text: 'сказано' })))
-    expect((await transcribe(editor, audio, { language: 'ru', seconds: 30 })).text).toBe('сказано')
+    expect((await transcribe(editor, audio, { language: 'ru' })).text).toBe('сказано')
     expect(calls.filter((c) => c.url.endsWith('/audio/transcriptions')).length).toBeGreaterThan(1)
     gone = false
   })
@@ -119,7 +143,7 @@ describe('cloud transcription', () => {
     // https://developers.openai.com/api/docs/guides/speech-to-text
     server(() => json({ text: 'hello', languages: [{ code: 'en' }] }))
     await saveTranscription(owner, { provider: 'openai', key: 'sk-openai-secret-1234' })
-    await transcribe(editor, audio, { language: 'ru', seconds: 3 })
+    await transcribe(editor, audio, { language: 'ru' })
     const sent = calls.find((c) => c.url.endsWith('/audio/transcriptions'))!
     const form = sent.init.body as FormData
     expect(form.get('model')).toBe('gpt-transcribe')
@@ -131,7 +155,7 @@ describe('cloud transcription', () => {
     // https://docs.siliconflow.cn/en/api-reference/audio/create-audio-transcriptions
     server((url) => url.endsWith('/models') ? json({ data: [{ id: 'FunAudioLLM/SenseVoiceSmall' }] }) : json({ text: 'привет' }))
     await saveTranscription(owner, { provider: 'siliconflow', key: 'sf-secret-1234' })
-    await transcribe(editor, audio, { language: 'ru', seconds: 4 })
+    await transcribe(editor, audio, { language: 'ru' })
     const sent = calls.find((c) => c.url.endsWith('/audio/transcriptions'))!
     const form = sent.init.body as FormData
     expect(form.get('model')).toBe('FunAudioLLM/SenseVoiceSmall')
@@ -143,7 +167,7 @@ describe('cloud transcription', () => {
     server((url) => (url.endsWith('/models') ? json({ data: [{ id: 'my-whisper' }] }) : json({ text: 'x' })))
     await saveTranscription(owner, { provider: 'groq', key: 'gsk_secretvalue1234', model: 'my-whisper' })
     const before = transcriptionStatus(owner).usage
-    await transcribe(editor, audio, { seconds: 30 })
+    await transcribe({ ...editor, userId: 'custom-model' }, audio)
     const after = transcriptionStatus(owner).usage
     expect(after.dollars).toBe(before.dollars)
     expect(after.unpriced).toBe(before.unpriced + 1)

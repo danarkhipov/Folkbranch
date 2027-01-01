@@ -1,4 +1,6 @@
 // Cloud faces: one service for the whole archive, the owner's key and bill, editors use it, nothing is kept.
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { facesInfo, facesStatus, removeFaces, saveFaces, scanFaces, testFaces } from '../lib/faces/service'
 import { setSetting } from '../lib/ops/settings'
@@ -79,6 +81,20 @@ describe('cloud faces', () => {
     await expect(scanFaces(reader, { photo: image(), references: [] })).rejects.toMatchObject({ status: 403 })
   })
 
+  it('reserves the last scan for one caller and counts a failed attempt only once', async () => {
+    server(() => json({ facesets: [] }))
+    const used = facesStatus(owner).usage.requests
+    await saveFaces(owner, { provider: 'facepp', key: 'fp-secret-key-1234', secret: 'fp-secret-5678', limitRequests: used + 1 })
+    server(() => json({}, 502))
+    const first = scanFaces(owner, { photo: image(), references: [] })
+    const other = scanFaces({ ...editor, userId: 'another' }, { photo: image(), references: [] })
+    expect(await Promise.allSettled([first, other])).toMatchObject([
+      { status: 'rejected', reason: { status: 502 } }, { status: 'rejected', reason: { status: 429 } },
+    ])
+    expect(calls.filter((c) => c.url.endsWith('/detect'))).toHaveLength(1)
+    expect(facesStatus(owner).usage.requests).toBe(used + 1)
+  })
+
   it('stops at the monthly limit the owner set', async () => {
     server((url) => url.endsWith('/getfacesets') ? json({ facesets: [] }) : json(detectBody))
     await saveFaces(owner, { provider: 'facepp', key: 'fp-secret-key-1234', secret: 'fp-secret-5678', limitRequests: 1 })
@@ -108,9 +124,12 @@ describe('cloud faces', () => {
 
   it('gives a custom CompreFace a required address', async () => {
     await expect(saveFaces(owner, { provider: 'compreface', key: 'k' })).rejects.toMatchObject({ status: 400 })
-    server(() => json({ subjects: [] }))
-    const status = await saveFaces(owner, { provider: 'compreface', key: 'k', baseUrl: 'https://faces.example.org' })
-    expect(status.current).toMatchObject({ provider: 'compreface', baseUrl: 'https://faces.example.org' })
+    // A real server on this computer, as at home: an address of the owner's own does not go through the global fetch.
+    const home = createServer((_req, res) => { res.setHeader('content-type', 'application/json'); res.end('{"subjects":[]}') })
+    await new Promise<void>((r) => home.listen(0, '127.0.0.1', r))
+    const baseUrl = `http://127.0.0.1:${(home.address() as AddressInfo).port}`
+    const status = await saveFaces(owner, { provider: 'compreface', key: 'k', baseUrl }).finally(() => home.close())
+    expect(status.current).toMatchObject({ provider: 'compreface', baseUrl })
   })
 
   it('refuses photos that are too large before calling the service', async () => {

@@ -20,7 +20,7 @@ const SURFACE =
   "z-50 min-w-[12rem] max-w-[min(20rem,calc(100vw-1rem))] overflow-x-hidden overflow-y-auto rounded-surface border border-border bg-popover p-1 text-sm text-popover-foreground shadow-pop outline-none " +
   "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-100"
 const ITEM =
-  "relative flex min-h-(--menu-row) w-full cursor-pointer select-none items-center gap-2 rounded-control px-2 text-left text-ink outline-none " +
+  "relative flex min-h-(--menu-row) w-full cursor-pointer select-none items-center gap-2 rounded-control px-2 py-1.5 text-left text-ink outline-none " +
   "focus-visible:outline-offset-[-2px] data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-45 " +
   "data-[tone=danger]:text-destructive pointer-coarse:min-h-(--h-touch) [&>svg]:flex-none [&>svg:not([data-tone])]:text-ink-soft data-[tone=danger]:[&>svg]:text-destructive"
 
@@ -79,12 +79,12 @@ function MenuTrigger(props: React.ComponentProps<typeof MenuPrimitive.Trigger>) 
 const MenuGroup = MenuPrimitive.Group
 const MenuRadioGroup = MenuPrimitive.RadioGroup
 
-function MenuContent({ children, className, sideOffset = 4, align = "end", onCloseAutoFocus, ...props }: React.ComponentProps<typeof MenuPrimitive.Content>) {
+function MenuContent({ anchored = false, children, className, sideOffset = 4, align = "end", onCloseAutoFocus, ...props }: React.ComponentProps<typeof MenuPrimitive.Content> & { /** Keep short action menus next to their trigger on touch screens. */ anchored?: boolean }) {
   const node = React.useContext(OwnMenu)?.node
   return (
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Content data-list-sheet="" data-kit="menu" data-float={node?.id} onCloseAutoFocus={(e) => { if (node?.dismissed) e.preventDefault(); else onCloseAutoFocus?.(e) }} sideOffset={sideOffset} align={align} collisionPadding={8} className={cn(SURFACE, "max-h-(--radix-dropdown-menu-content-available-height)", className)} {...props}>
-        <ListHeader title={props['aria-label'] ?? actionLabel('more')} close={() => node?.close()} />
+      <MenuPrimitive.Content data-list-sheet={anchored ? undefined : ''} data-kit="menu" data-float={node?.id} onCloseAutoFocus={(e) => { if (node?.dismissed) e.preventDefault(); else onCloseAutoFocus?.(e) }} sideOffset={sideOffset} align={align} collisionPadding={8} className={cn(SURFACE, "max-h-(--radix-dropdown-menu-content-available-height)", className)} {...props}>
+        {!anchored && <ListHeader title={props['aria-label'] ?? actionLabel('more')} close={() => node?.close()} />}
         {children}
       </MenuPrimitive.Content>
     </MenuPrimitive.Portal>

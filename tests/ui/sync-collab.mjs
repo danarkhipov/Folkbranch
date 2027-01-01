@@ -131,7 +131,6 @@ b2.on('pageerror', (e) => bErrors.push(e.message.slice(0, 200)))
   const card = async (page) => {
     await page.goto(`${O}/?p=${s.person.id}`)
     await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
-    await page.locator('[data-test=edit-basics]').click()
     await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
   }
   await card(a); await card(b2)
@@ -165,7 +164,6 @@ for (const [label, size] of [['914', WIDE]]) {
   const { page, ctx } = await open(br, size)
   await page.goto(`${O}/?p=${s.person.id}`)
   await page.getByRole('tab', { name: 'Details' }).click({ timeout: 60000 })
-  await page.locator('[data-test=edit-basics]').click()
   await page.locator('#f-birth-place').waitFor({ timeout: 20000 })
   ok(`F ${label}: all saved at the start`, await until(async () => (await status(page)) === 'idle', 10000))
   if (label === '914') await shot(page, `sync-status-idle-${label}`)

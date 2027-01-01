@@ -1,4 +1,5 @@
 'use client'
+import { may } from '@/lib/access/policy'
 import { useEffect, useRef, useState } from 'react'
 import { lazyPart } from './lazy'
 import { FRAMES } from './window-frames'
@@ -10,6 +11,7 @@ import { personName, type Person, type Story } from '@/lib/types'
 import { ReadText } from './person-fields'
 import { AskDialog, PersonRequests } from './story-ask'
 import { Button } from '@/components/ui/button'
+import { PagedList } from '@/components/ui/paged-list'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ActionButton } from '@/components/ui/action-button'
 import { qk } from '@/lib/query-keys'
@@ -65,26 +67,26 @@ export function StoriesTab({ person }: { person: Person }) {
   }
   return (
     <div className="px-4 py-4 flex flex-col gap-3">
-      {!me.guest && (
+      {may(me, 'story.tell') && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="dashed" aria-haspopup="dialog" aria-expanded={editing === 'new'} data-warm="story" onClick={() => setEditing('new')}>{demo ? <ScrollText size={14} /> : <Mic size={14} />} {t('Add a story')}</Button>
-          {canEdit && !demo && <Button variant="dashed" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</Button>}
+          <Button variant="secondary" aria-haspopup="dialog" aria-expanded={editing === 'new'} data-warm="story" onClick={() => setEditing('new')}>{demo ? <ScrollText size={14} /> : <Mic size={14} />} {t('Add a story')}</Button>
+          {canEdit && !demo && <Button variant="ghost" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking(true)}><Link2 size={14} /> {t('Ask to tell by a link')}</Button>}
         </div>
       )}
       {canEdit && !demo && <PersonRequests person={person} />}
-      {<p className="text-xs text-ink-soft">{t('Stories are kept apart from the record: they are someone\'s words, not checked facts.')}</p>}
+      {!stories.length && <p className="text-xs text-ink-soft">{t('Stories are kept apart from the record: they are someone\'s words, not checked facts.')}</p>}
       {unanswered(asked) ? <NoAnswer query={asked} /> : !stories.length && <EmptyState title={t('No stories yet')} />}
-      {stories.map((s) => {
+      <PagedList items={stories} className="grid gap-3" label={t('Stories')} text={s => [s.title, s.body, s.toldOn, teller(s)].join(' ')}>{s => {
         const who = teller(s)
         const line = [who && `${t('As told by')}: ${who}`, fmt.date(s.toldOn), s.createdBy && `${t('Added by')}: ${s.createdBy}`].filter(Boolean).join(' · ')
         return (
-          <article key={s.id} className="min-w-0 rounded-lg border border-border bg-white/60 px-3 py-2">
+          <article key={s.id} className="min-w-0 border-t border-border pt-3 pb-1">
             {s.title && <h4 className="font-serif text-base font-medium leading-snug break-anywhere">{s.title}</h4>}
             {line && <p className="text-xs text-ink-soft break-anywhere">{line}</p>}
             {s.keepPrivate && <p className="flex items-center gap-1 text-xs text-ink-soft"><EyeOff size={12} /> {t('Editors only')}</p>}
             {!demo && s.hasAudio && <Voice id={s.id} />}
             {demo && s.hasAudio && <p className="mt-1.5 text-xs text-ink-faint">{t('Audio playback is unavailable in the browser demo.')}</p>}
-            {s.body && <p className="mt-1.5 text-sm leading-relaxed"><ReadText value={s.body} /></p>}
+            {s.body && <p className="mt-1.5 break-anywhere text-sm leading-relaxed"><ReadText value={s.body} /></p>}
             {canEdit && (
               <div className="-mx-2 mt-1 flex flex-wrap gap-0.5 text-ink-soft">
                 <Button variant="ghost" size="xs" className="text-ink-soft" leading={ScrollText} onClick={() => setFact(s)}>{t('Make it a fact')}</Button>
@@ -95,7 +97,7 @@ export function StoriesTab({ person }: { person: Person }) {
             )}
           </article>
         )
-      })}
+      }}</PagedList>
       {editing && <StoryDialog person={person} story={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onAsk={canEdit && !demo && editing === 'new' ? () => { setEditing(null); setAsking(true) } : undefined} />}
       {asking && !demo && <AskDialog person={person} onClose={() => setAsking(false)} />}
       {fact && <StoryFactDialog story={fact} teller={teller(fact)} person={person} onClose={() => setFact(null)} />}

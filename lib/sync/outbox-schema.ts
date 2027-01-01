@@ -7,14 +7,14 @@
  * Never backwards: a page whose code is older than the outbox it finds (another tab already updated it) does not read, send or
  * delete anything in it; it says it must be reloaded. Two tabs of one version migrate once: the step runs under a Web Lock.
  */
-import { OUTBOX_SCHEMA } from './protocol'
+import { OUTBOX_SCHEMA, TAB_FORMAT } from './protocol'
 import type { DurableStore } from './store'
 
 /** A record as some version kept it. */
 type Raw = Record<string, unknown>
 
 /** What a version of the outbox may hold: the kinds of change the server knows. */
-const KNOWN = new Set(['person.update', 'person.delete', 'tie.add', 'tie.update', 'tie.remove', 'relation.add', 'relation.update', 'relation.remove', 'view.pin', 'view.unpinAll', 'page.delete'])
+const KNOWN = new Set(['page.meta', 'media.update', 'contact.update', 'person.update', 'person.delete', 'tie.add', 'tie.update', 'tie.remove', 'relation.add', 'relation.update', 'relation.remove', 'view.pin', 'view.unpinAll', 'page.delete'])
 
 export class Unmigratable extends Error {}
 
@@ -77,8 +77,7 @@ export async function prepareOutbox(store: DurableStore, lockName: string, now =
             if (next !== value) await store.put('outbox', key, next)
           } catch (e) {
             // Kept for the person, with the reason; never sent and never lost.
-            await store.put('recovery', `unmigratable:${key}`, { reason: 'unmigratable', detail: (e as Error).message, value, at: now() })
-            await store.delete('outbox', key)
+            await store.move('outbox', key, 'recovery', `unmigratable:${key}`, { reason: 'unmigratable', detail: (e as Error).message, value, at: now() })
           }
         }
       }
@@ -91,13 +90,31 @@ export async function prepareOutbox(store: DurableStore, lockName: string, now =
 }
 
 /**
- * Tells this browser's other tabs which outbox schema this page writes, and hears theirs: a tab that finds a newer one says
- * so (`onNewer`), and stops writing until it is reloaded.
+ * Tells this browser's other tabs how this page keeps things (`TAB_FORMAT`), and hears theirs: a tab that finds a newer one says
+ * so (`onNewer`), and stops writing until it is reloaded. An older one that opens later is answered.
+ *
+ * `mayStop`: whether this page is of the version the server runs now, asked each time before a word is said. After a return to
+ * an earlier version a page left open must not stop the tabs that are right. While the server cannot be asked nothing is said, and
+ * the question is put again every few seconds: an older tab has no answers from it either, so it takes nothing for sent
+ * meanwhile. In the seconds after that the `:owed` mark keeps what is typed here from its cleaning (page-cache.ts).
  */
-export function announceSchema(user: string, onNewer: () => void) {
+export function announceSchema(user: string, onNewer: () => void, mayStop: () => Promise<boolean> = async () => true) {
   if (typeof BroadcastChannel === 'undefined') return () => {}
   const channel = new BroadcastChannel(`folkbranch-sync:${user}`)
-  channel.onmessage = (e) => { if (typeof e.data?.schema === 'number' && e.data.schema > OUTBOX_SCHEMA) onNewer() }
-  channel.postMessage({ schema: OUTBOX_SCHEMA })
+  let asking = false, again = false
+  const say = async () => {
+    // Heard while the question is out: the answer may be from before that tab was opened.
+    if (asking) { again = true; return }
+    asking = true
+    do { again = false; if (await mayStop()) channel.postMessage({ schema: TAB_FORMAT }) } while (again)
+    asking = false
+  }
+  channel.onmessage = (e) => {
+    const theirs = e.data?.schema
+    if (typeof theirs !== 'number') return
+    if (theirs > TAB_FORMAT) onNewer()
+    else if (theirs < TAB_FORMAT) void say()
+  }
+  void say()
   return () => channel.close()
 }

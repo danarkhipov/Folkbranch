@@ -68,15 +68,19 @@ const tip = (page) => page.locator('.geno-list')
 {
   const { page, ctx, errors } = await open(br, SIZE)
   await chart(page)
-  const marks = await page.locator('.pcard .geno-mark').evaluateAll((els) => els.map((el, i) => { const r = el.getBoundingClientRect(); return { i, x: r.left + r.width / 2, y: r.top + r.height / 2, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el } }).filter((m) => m.top && m.x > 4 && m.x < innerWidth - 4 && m.y > 4 && m.y < innerHeight - 4))
+  const marks = await page.locator('.pcard .geno-mark').evaluateAll((els) => els.map((el, i) => { const r = el.getBoundingClientRect(); return { i, person: el.closest('.pcard').dataset.person, x: r.left + r.width / 2, y: r.top + r.height / 2, top: document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el } }).filter((m) => m.top && m.x > 4 && m.x < innerWidth - 4 && m.y > 4 && m.y < innerHeight - 4))
   ok('tip: badges are reachable on the chart', marks.length > 8, String(marks.length))
   // Eight badges spread over the chart: nearest the corners and the middle, where the bars and the legend are.
   const pick = [...marks].sort((a, b) => (a.x + a.y * 3) - (b.x + b.y * 3))
-  const some = Array.from(new Set([0, 1, Math.floor(pick.length / 3), Math.floor(pick.length / 2), Math.floor(pick.length * 2 / 3), pick.length - 2, pick.length - 1].map((k) => pick[k]).filter(Boolean)))
+  const some = Array.from({ length: Math.min(8, pick.length) }, (_, i) => pick[Math.round(i * (pick.length - 1) / 7)])
   const bad = []
   for (const m of some) {
     await page.mouse.move(m.x, m.y)
-    await tip(page).waitFor({ timeout: 5000 }).catch(() => {})
+    // A visible Playwright locator may still be on the first, transparent frame.
+    await page.waitForFunction(person => {
+      const list = document.querySelector('.geno-list:not(.is-closing)')
+      return list?.dataset.person === person && Number(getComputedStyle(list).opacity) === 1
+    }, m.person, { timeout: 5000 })
     const l = await layout(page, ['.geno-list', ...RAILS])
     if (l.boxes['.geno-list'] && (l.outside.length || l.overlaps.length)) bad.push(`${Math.round(m.x)},${Math.round(m.y)}: ${l.outside.concat(l.overlaps).join('; ')}`)
     if (!l.boxes['.geno-list']) bad.push(`${Math.round(m.x)},${Math.round(m.y)}: no tip`)
@@ -85,7 +89,7 @@ const tip = (page) => page.locator('.geno-list')
   }
   ok('tip: on eight badges it stays in the window and off the bars', !bad.length, bad.join(' | '))
 
-  // With the legend open, a tip over it is on top. A pinned tip takes the pointer, so elementFromPoint can name it.
+  // With the legend open, a tip over it is on top. An open tip takes the pointer, so elementFromPoint can name it.
   if (!(await expanded(page))) await toggle(page)
   const lg0 = await box(page, 'section.chart-legend')
   const free = marks.filter((m) => !(m.x > lg0.l - 30 && m.x < lg0.r + 30 && m.y > lg0.t - 30 && m.y < lg0.b + 30))

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
-import { IMAGE, sh, sleep, waitUp } from './lib.mjs'
+import { IMAGE, personIds, sh, sleep, waitUp } from './lib.mjs'
 
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' · ' + x : ''}`); if (!c) process.exitCode = 1 }
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'family-print-'))
@@ -85,7 +85,9 @@ fs.copyFileSync(many, '.local/e2e/family-print-many.pdf')
 await A.keyboard.press('Escape'); await sleep(200)
 
 // A branch prints alone.
-await A.locator('.pcard .nm', { hasText: 'Иван' }).first().click(); await A.locator('.panel').waitFor(); await sleep(300)
+// By id and by the portrait: a caption can be missing at a far zoom, and a name can start another name.
+const { find } = await personIds(O, cookie)
+await A.locator(`.pcard[data-person="${find('Иван', 'Соколов')}"] .ava`).click(); await A.locator('.panel').waitFor(); await sleep(300)
 await A.getByRole('button', { name: 'Кого показать' }).first().click(); await A.getByRole('button', { name: /^Предки/ }).click(); await sleep(600); await A.keyboard.press('Escape')
 await A.getByRole('button', { name: 'Печать и картинка' }).click(); await A.getByRole('dialog').waitFor(); await sleep(300)
 const part = await download(A, 'branch.pdf')

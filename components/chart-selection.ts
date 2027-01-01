@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { Layout } from '@/lib/graph/layout'
-import { api, apiMade, useApp } from '@/lib/client'
+import { saveRelation, apiMade, useApp } from '@/lib/client'
 import { useTieWrites } from './tie-controls'
 import { qk } from '@/lib/query-keys'
 
@@ -55,8 +55,8 @@ export function useLineSelection(layout: Layout, onPick: () => void, anchorForEd
     // The line's change re-lays the chart out: keep the person it belongs to (the child, or the first of a couple) where it is on the screen.
     const anchorId = selEdges[0]?.childId ?? selUnion?.union.aId
     const cancelAnchor = anchorId ? anchorForEdit?.(anchorId) : undefined
-    const calls: Promise<unknown>[] = selEdges.flatMap((e) => e.links.map((l) => api(`relations/parent/${l.id}`, { method: 'PATCH', json: patch })))
-    if (selUnion) calls.push(api(`relations/union/${selUnion.id}`, { method: 'PATCH', json: patch }))
+    const calls: Promise<unknown>[] = selEdges.flatMap((e) => e.links.map((l) => saveRelation(l, patch)))
+    if (selUnion) calls.push(saveRelation(selUnion.union, patch))
     try {
       await Promise.all(calls)
     } catch (e) {

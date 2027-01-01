@@ -5,10 +5,11 @@ import { lowOnRoom } from './disk'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { DATA_DIR, getDb } from '../db'
-import { Actor, requireRole } from './core'
+import { type Actor, requireAccess } from './core'
 import { refuseInDemo } from '../demo-mode'
 import { writeOut } from '../live'
 import { markError } from '../stats-marks'
+import { perProcess } from '../util/per-process'
 
 const DAY = 24 * 3600 * 1000
 export const KEEP = 7
@@ -16,9 +17,11 @@ export const KEEP = 7
 const dir = () => path.join(/*turbopackIgnore: true*/ DATA_DIR, 'backups', 'daily')
 const NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}$/
 
-export interface BackupStatus { on: boolean; last: number | null; count: number; bytes: number; keep: number; problem: 'disk' | 'failed' | null }
+/** `low`: the disk is almost full now, whatever the last copy did. */
+export interface BackupStatus { on: boolean; last: number | null; count: number; bytes: number; keep: number; problem: 'disk' | 'failed' | null; low: boolean }
 
-let problem: BackupStatus['problem'] = null
+// The timer that makes the copies and the page that reports on them are apart in the built server: one note for both.
+const state = perProcess('auto-backup', () => ({ problem: null as BackupStatus['problem'], made: 0 }))
 export const autoBackupOn = () => process.env.FOLKBRANCH_AUTO_BACKUP !== '0'
 
 async function copies() {
@@ -30,24 +33,39 @@ async function copies() {
   }))
 }
 
+/** Whether the archive's disk is close to full: saves, photos and copies are about to fail. */
+export async function diskLow() {
+  const disk = await fs.statfs(DATA_DIR).catch(() => null)
+  return !!disk && lowOnRoom(disk)
+}
+
 /** Makes one copy when the last is a day old, or now when asked; keeps the newest few. */
 export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
   const list = (await copies()).filter((c) => c.at)
   if (!force && list.length && now - list[list.length - 1].at < DAY) return null
-  const disk = await fs.statfs(DATA_DIR).catch(() => null)
-  if (disk && lowOnRoom(disk)) { problem = 'disk'; return null }
+  if (await diskLow()) { state.problem = 'disk'; return null }
   const name = new Date(now).toISOString().slice(0, 16).replace(':', '-')
   const target = path.join(/*turbopackIgnore: true*/ dir(), name)
+  // Written beside its name and renamed when whole: a second copy in the same minute that fails leaves the first as it was.
+  const part = path.join(/*turbopackIgnore: true*/ target, `family.db.${process.pid}-${++state.made}.part`)
+  const failed = async () => {
+    state.problem = 'failed'
+    markError('backup')
+    await fs.rm(part, { force: true })
+    // The folder goes only when nothing is in it.
+    await fs.rmdir(target).catch(() => {})
+  }
   try {
     await fs.mkdir(target, { recursive: true })
     // A consistent copy, safe while people are writing.
     writeOut()
-    await getDb().$client.backup(path.join(/*turbopackIgnore: true*/ target, 'family.db'))
-    problem = null
+    const { totalPages } = await getDb().$client.backup(part)
+    // While a change is still open on the connection, SQLite says it is done and has copied nothing.
+    if (!totalPages) { await failed(); return null }
+    await fs.rename(part, path.join(/*turbopackIgnore: true*/ target, 'family.db'))
+    state.problem = null
   } catch (e) {
-    problem = 'failed'
-    markError('backup')
-    await fs.rm(target, { recursive: true, force: true })
+    await failed()
     throw e
   }
   const kept = (await copies()).filter((c) => c.at)
@@ -56,15 +74,15 @@ export async function runAutoBackup({ force = false, now = Date.now() } = {}) {
 }
 
 export async function backupStatus(actor: Actor): Promise<BackupStatus> {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   const list = (await copies()).filter((c) => c.at)
   const last = list[list.length - 1]
-  return { on: autoBackupOn(), last: last?.at ?? null, count: list.length, bytes: last?.bytes ?? 0, keep: KEEP, problem }
+  return { on: autoBackupOn(), last: last?.at ?? null, count: list.length, bytes: last?.bytes ?? 0, keep: KEEP, problem: state.problem, low: await diskLow() }
 }
 
 export async function backupNow(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'server.manage')
   await runAutoBackup({ force: true })
   return backupStatus(actor)
 }

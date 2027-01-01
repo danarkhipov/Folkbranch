@@ -11,6 +11,7 @@ import type { Lang } from '@/lib/types'
 import { clock, useRecorder } from '@/lib/use-recorder'
 import { Logo } from './logo'
 import { ActionIcon } from '@/components/ui/action-button'
+import { Notice } from '@/components/ui/notice'
 
 const big = 'flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-medium disabled:opacity-50'
 const TOPICS = ['What do you remember most?', 'Where did the family live? What was the house like?', 'What story does the family tell?', 'What should not be forgotten?']
@@ -101,7 +102,7 @@ export function TellScreen({ token, info, lang }: { token: string; info: { about
           </div>
         )}
         {rec.problem && !audio && <p role="alert" className="text-base">{t(rec.problem === 'denied' ? 'The browser did not allow the microphone. You can record in the phone\'s usual app and choose the file.' : 'Recording in the browser does not work here. Record in the phone\'s usual app and choose the file.')}</p>}
-        {error && <p role="alert" className="text-base text-destructive">{error}</p>}
+        {error && <Notice size="inherit" className="text-base">{error}</Notice>}
         {!audio && !rec.recording && asked.length < 2 && (
           <div className="text-base text-ink-soft">
             <p className="font-medium">{t('If you are not sure where to start:')}</p>

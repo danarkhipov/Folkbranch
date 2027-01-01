@@ -1,5 +1,5 @@
 // A zone's front sliding from one dated outline to the next, rather than one outline fading into the other.
-// Pure and DOM-free: the chronicle's worker runs it (components/map-chronicle.worker.ts), the tests run it here.
+// Pure and DOM-free: the chronicle's worker runs it (components/map/map-chronicle.worker.ts), the tests run it here.
 //
 // How: both outlines are laid on one grid over the part of the map where they differ, each as a signed distance field
 // (how far every grid point is from the outline's edge, negative inside). At a share u of the way from one date to the

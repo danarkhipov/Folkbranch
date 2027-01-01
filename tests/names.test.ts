@@ -52,3 +52,8 @@ describe('surnames of a new child', () => {
     expect(childSurname([], 'M')).toBe('')
   })
 })
+
+it('tells a Ukrainian patronymic of a daughter from a second name', () => {
+  expect(splitPatronymic('Олена Іванівна')).toEqual(['Олена', 'Іванівна'])
+  expect(splitPatronymic('Марія Андріївна')).toEqual(['Марія', 'Андріївна'])
+})

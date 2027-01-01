@@ -10,7 +10,7 @@ The app draws its icons from [Lucide](https://lucide.dev) (`lucide-react`) and u
 | Genogram marker badges, the legend, own marker kinds | Lucide: the catalogue in `components/genogram-icons.tsx`, any other icon loaded by name (`components/lucide-icon.tsx`) | kept |
 | Own marker kinds' uploaded pictures | PNG, SVG or WebP data URL drawn as `<img>` (the owner's own artwork, not an icon set) | kept |
 | Page icons | one emoji stored per page (`📖`, `🎖️`, `📄` ...); a 12-emoji picker | Lucide, `lucide:name`; searchable picker (`components/page-icon-picker.tsx`), drawn by `components/page-icon.tsx` |
-| Demo family pages (`lib/demo-text-*.ts`) | emoji | `lucide:name` |
+| Demo family pages (`lib/demo-data/demo-text-*.ts`) | emoji | `lucide:name` |
 | Warning, place and link marks in the card, the page editor, imports and settings | `⚠`, `📍`, `🔗` as text | Lucide `TriangleAlert`, `MapPin`, `Link2` |
 | Marker `glyph` field of the catalogue | one-letter text hints (`♛`, `⚒` ...), never drawn | kept as data; the guard test skips `glyph:` values |
 | Text symbols (arrows `→ ↔`, `†`, `∞`, `©`) | plain text characters | kept; they are not emoji |

@@ -6,7 +6,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { hideToast, showToast } from '@/components/ui/toast'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { reloadNow, sync } from '@/lib/sync'
 import { dismissUpdate, subscribeUpdate, updateDismissed, updateState, type UpdateState } from '@/lib/sync/version'
 
@@ -22,7 +22,7 @@ export function idleForReload() {
 }
 
 export function UpdateBanner() {
-  const { t } = useApp()
+  const t = useT()
   const state = useSyncExternalStore(subscribeUpdate, updateState, () => 'current' as UpdateState)
   const dismissed = useSyncExternalStore(subscribeUpdate, updateDismissed, () => false)
   const keep = t('Your changes are saved on this device.')

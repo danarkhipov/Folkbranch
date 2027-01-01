@@ -6,13 +6,13 @@ When a new version of Folkbranch is deployed, people may have the old one open i
 
 | Piece | Where |
 | --- | --- |
-| `SYNC_PROTOCOL` (now 2), `MIN_CLIENT_PROTOCOL` (1), `OUTBOX_SCHEMA` (2), `BUILD` | `lib/sync/protocol.ts` |
+| `SYNC_PROTOCOL` (now 2), `MIN_CLIENT_PROTOCOL` (1), `OUTBOX_SCHEMA` (2), `TAB_FORMAT` (3), `BUILD` | `lib/sync/protocol.ts` |
 | `BUILD` = version + build time, or `FOLKBRANCH_BUILD_ID`; also Next's `deploymentId` | `next.config.ts` |
 | Every request from a page to `/api`: `X-Folkbranch-Client: <build>/<protocol>` | `lib/sync/version.ts` (`watchVersion` wraps `fetch`) |
 | Every answer of `/api/v1`: `X-Folkbranch-Server: <build>/<protocol>/<min>/<max>`, and `x-folkbranch-skew` when they differ | `app/api/v1/[...path]/route.ts` |
 | The live channel and a page edited together say the server's version when they (re)connect: `event: version`, `init.server` | `app/api/events/route.ts`, `lib/sync-server/doc-store.ts` |
 | `GET /api/version`: `{ build, protocol, minClientProtocol, maxClientProtocol, state }`, public, writes nothing; asked on focus at most once a minute | `app/api/version/route.ts` |
-| `GET /api/health`: `{ ok, state, build, protocol }`, `503` + `Retry-After` while the archive cannot be opened | `app/api/health/route.ts` |
+| `GET /api/health`: `{ ok, state, build, protocol }`; while the archive cannot be opened `503` + `Retry-After` and `{ ok: false, state: 'failed', reason }` | `app/api/health/route.ts` |
 
 A page that sends no header was built before the handshake: it counts as protocol 1. Programs with a token (MCP, agents, scripts) are not pages: the policy never refuses them; their API is unchanged.
 
@@ -26,7 +26,7 @@ A page that sends no header was built before the handshake: it counts as protoco
 | older than `min` | `client-too-old` | yes | **refused**: `426 {reason:'client-too-old', serverBuild, reloadHint}`, never applied | "This page is from an older version of Folkbranch. Reload to continue. Your changes are saved on this device." The outbox pauses (indicator: Waiting for the update) |
 | newer than `max` (a rollback, or two versions during a deploy) | `server-too-old` | yes | **refused**: `426 {reason:'server-too-old'}` | "The server was rolled back… will be sent when it is updated again." The outbox pauses and sends by itself when an answer shows the server caught up |
 | a file did not load and `/api/version` answers with another build | `stale` | | | "Folkbranch was updated. Reload to continue." Reloads by itself when idle |
-| another tab moved the outbox to a newer schema | `newer-tab` | | this tab writes nothing | "A newer version of Folkbranch is open in another tab. Reload this one…" |
+| another tab keeps things in a newer way (`TAB_FORMAT`) | `newer-tab` | | this tab writes nothing | "A newer version of Folkbranch is open in another tab. Reload this one…" |
 | the server restarts or migrates | (transient) | | retried 1, 2, 4, 8, 15, 30 s with `Retry-After` | the indicator: Saving… / Not saved yet |
 
 `Reload` first sends what waits and writes open pages (at most 5 s), then reloads; what could not go is in IndexedDB and is sent by the new page. Automatic reloads happen only with nothing waiting, no dialog open and no cursor in a field or a page.
@@ -34,7 +34,8 @@ A page that sends no header was built before the handshake: it counts as protoco
 ## The outbox across versions
 
 - Each record carries `schema`; the store's `meta.schema` says what the outbox is at (`lib/sync/outbox-schema.ts`). Before the outbox is read, `prepareOutbox` brings it forward step by step (`MIGRATIONS[n]`, pure, tested), under a Web Lock so two tabs migrate once. A record a step cannot carry (an unknown kind, a broken record) is moved, as it was, to the recovery list with the reason ("Could not be carried over to the new version"), with Export in Settings.
-- Never backwards: a page older than the outbox it finds does not read, send or delete anything in it (`frozen`), and says so. Tabs tell each other their schema over a `BroadcastChannel`.
+- Never backwards: a page older than the outbox it finds does not read, send or delete anything in it (`frozen`), and says so. Tabs tell each other their `TAB_FORMAT` over a `BroadcastChannel`; one that hears a higher number stops writing until it is reloaded.
+- `TAB_FORMAT` is told and never stored, and is apart from `OUTBOX_SCHEMA` on purpose. 1.13 keeps page copies in a way a 1.12 tab left open would undo, so that tab has to stop; but the outbox itself did not change, and a stored schema of 3 would have 1.12 leave everything that waits alone after a return to it, never sent. Before a word is said the server is asked which version it runs (`GET /api/version`), each time: a page of another version says nothing, so after a rollback one left open does not stop the right ones. A server that cannot be asked (a restart, no line) is asked again every 3 s and nothing is said until it answers. Both directions are tested with the code of the 1.12.0 tag (`tests/sync-tabs-earlier.test.ts`).
 - Records of the first sync engine (no `schema`) are schema 1; 1 → 2 adds `schema`, drops a dead screen's wait, refuses kinds the server does not take.
 
 ## Compatibility policy
@@ -73,7 +74,7 @@ Nothing is deleted from a browser's outbox or recovery list without the person's
 
 ## Rollback
 
-Deploy the older image. Pages of the newer version see `server-too-old` at their next request and hold their writes; nothing newer is written into the older schema. Deploy the newer one again: they send what waited, once. Data written by the newer version stays readable by the older one only as far as `docs/MIGRATIONS.md` says (migrations only add); the copy in `backups/before-migration-*` is the way back for the database.
+Deploy the older image. Pages of the newer version see `server-too-old` at their next request and hold their writes; nothing newer is written into the older schema. Deploy the newer one again: they send what waited, once. Data written by the newer version stays readable by the older one only as far as `docs/MIGRATIONS.md` says (migrations only add); the copy in `backups/before-migration-*` is the way back for the database. Before using it, read what happens to photos added since: [SELF_HOSTING.md](SELF_HOSTING.md#the-copy-before-an-update).
 
 ## For operators
 

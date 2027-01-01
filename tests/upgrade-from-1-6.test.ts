@@ -1,5 +1,6 @@
 // An archive set up with version 1.6.0, opened by this version: the settings are written exactly as 1.6.0 wrote them
 // (lib/agent/provider-key.ts, lib/transcribe/service.ts at the v1.6.0 tag), and nothing the owner set may stop working.
+import { wav } from './wav'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { currentProvider, chooseModel } from '../lib/agent/provider-key'
 import { PRESETS } from '../lib/agent/presets'
@@ -36,7 +37,7 @@ describe('an archive from version 1.6.0', () => {
     expect(monthTotal('speech')).toMatchObject({ requests: 6, seconds: 540, dollars: 0, unpriced: 6 })
     // 9 minutes used of 10: two more minutes are refused before anything is sent.
     const sent = vi.spyOn(globalThis, 'fetch')
-    await expect(transcribe(editor, audio, { seconds: 120 })).rejects.toMatchObject({ status: 429 })
+    await expect(transcribe(editor, { ...audio, bytes: wav(120) })).rejects.toMatchObject({ status: 429 })
     expect(sent).not.toHaveBeenCalled()
     // The earlier counts are in the totals, not shown as a person.
     expect(usageReport(owner).people.some((p) => p.id.startsWith('~'))).toBe(false)

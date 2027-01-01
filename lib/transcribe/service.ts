@@ -3,11 +3,12 @@
 import { z } from 'zod'
 import { currentProvider } from '../agent/provider-key'
 import { vaultKey, writeKey, type Service } from '../ai/keys'
-import { monthTotal, recordUse } from '../ai/usage'
-import { type Actor, OpError, requireRole } from '../ops/core'
+import { beginUse, monthTotal } from '../ai/usage'
+import { type Actor, OpError, requireAccess } from '../ops/core'
 import { getSetting, tell, setSetting } from '../ops/settings'
 import { seal, unseal } from '../sealed'
 import { newestOfLine, type Line } from '../agent/lines'
+import { audioSeconds } from './duration'
 import { STT_PRESETS, sttPreset, type SttId } from './presets'
 import { refuseInDemo } from '../demo-mode'
 import { askService } from '../ops/http'
@@ -90,7 +91,7 @@ export function transcriptionInfo() {
 
 /** For the owner: the services, what is set, and what this month has cost. The key itself never leaves. */
 export function transcriptionStatus(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const c = config()
   const usage = monthTotal('speech')
   return {
@@ -110,7 +111,8 @@ const input = z.object({
   limitMinutes: z.number().int().min(0).max(1_000_000).optional(),
 })
 
-const ask = (url: string, init: RequestInit, timeout = 20_000) => askService(url, init, timeout)
+const call = askService(['https://openrouter.ai', ...STT_PRESETS.map((p) => p.base)])
+const ask = (url: string, init: RequestInit, timeout = 20_000) => call(url, init, timeout)
 
 /** Reading the list of models costs nothing, so a check never spends the owner's money. */
 export async function checkKey(style: 'openai' | 'openrouter', base: string, key: string) {
@@ -123,7 +125,7 @@ export async function checkKey(style: 'openai' | 'openrouter', base: string, key
 
 export async function saveTranscription(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   if (fromEnv()) throw new OpError(409, tell('Transcription is set in the server\'s settings'))
   const b = input.parse(raw)
   const preset = sttPreset(b.provider)!
@@ -149,7 +151,7 @@ export async function saveTranscription(actor: Actor, raw: unknown) {
 
 export function removeTranscription(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   if (fromEnv()) throw new OpError(409, tell('Transcription is set in the server\'s settings'))
   setSetting('sttConfig', '')
   return transcriptionStatus(actor)
@@ -211,37 +213,36 @@ function slowDown(userId: string) {
   recent.set(userId, [...list, now])
 }
 
-export async function transcribe(actor: Actor, audio: { bytes: Buffer; name: string; mime: string }, opts: { language?: string | null; seconds: number }) {
+export async function transcribe(actor: Actor, audio: { bytes: Buffer; name: string; mime: string }, opts: { language?: string | null } = {}) {
   refuseInDemo()
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'cloud.use')
   const c = config()
   if (!c) throw new OpError(409, tell('Cloud transcription is not set up'))
   if (!audio.bytes.length) throw new OpError(400, tell('The recording is empty'))
   if (audio.bytes.length > MAX_BYTES) throw new OpError(413, tell('The recording is too long for the service: up to 25 MB'))
-  const seconds = Math.min(Math.max(opts.seconds, 1), 6 * 3600)
-  const usage = monthTotal('speech')
-  const cap = c.cfg.limitMinutes
-  if (cap > 0 && (usage.seconds + seconds) / 60 > cap) throw new OpError(429, tell('This month\'s transcription limit set by the owner has been used up'))
+  // Never what the browser says: the limit is what keeps the owner's money.
+  const seconds = Math.max(audioSeconds(audio.bytes), 1)
   slowDown(actor.userId)
+  const finish = beginUse('speech', actor.userId, { amount: seconds, cap: c.cfg.limitMinutes * 60, message: tell("This month's transcription limit set by the owner has been used up") })
   const out = await send(c, audio, opts.language ? opts.language.slice(0, 2).toLowerCase() : null)
   // Money only as the provider states it (OpenRouter does, per request); a free service of one's own costs nothing.
   const free = c.preset.models.find((m) => m.id === out.model)?.perMinute === 0 || c.preset.models.every((m) => m.perMinute === 0)
   const dollars = out.cost ?? (free ? 0 : null)
   const heard = out.seconds ?? seconds
-  recordUse('speech', actor.userId, { requests: 1, seconds: heard, dollars })
+  finish({ seconds: heard, dollars })
   return { text: out.text, seconds }
 }
 
 /** Two seconds of silence: enough to see that the key, the model and the address work together, for a fraction of a cent. */
 export async function testTranscription(actor: Actor) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const c = config()
   if (!c) throw new OpError(409, tell('Connect a service first'))
   const rate = 16000, n = rate * 2
   const wav = Buffer.alloc(44 + n * 2)
   wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22)
   wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40)
-  await send(c, { bytes: wav, name: 'test.wav', mime: 'audio/wav' }, null)
+  await transcribe(actor, { bytes: wav, name: 'test.wav', mime: 'audio/wav' })
   return { ok: true }
 }

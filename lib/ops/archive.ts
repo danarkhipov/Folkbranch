@@ -4,16 +4,18 @@ import { createHash, randomBytes } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { PassThrough, Transform, type Readable } from 'node:stream'
+import { PassThrough, Transform, Writable, type Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import Database from 'better-sqlite3'
 import { nanoid } from 'nanoid'
 import yauzl from 'yauzl'
 import yazl from 'yazl'
 import { DATA_DIR, getDb, MEDIA_DIR } from '../db'
+import { objectSource, type SnapshotKey, type objectWriter } from './snapshot'
+import { decryptTo } from './backup-cipher'
 import { PENDING } from '../db/restore'
 import { publicUrl } from '../public-url'
-import { Actor, OpError, requireRole } from './core'
+import { type Actor, OpError, requireAccess } from './core'
 import { tell } from './settings'
 import { entryInput } from './chronicle'
 import { refuseInDemo } from '../demo-mode'
@@ -53,11 +55,11 @@ let exporting = false
 
 /** The files a copy takes besides the database. Avatars are cut again on demand, and a .part is an unfinished write. The same
  * rule restore uses: a name this app would not accept must not go in, or the copy could never be read back. */
-const copiedMedia = async () => (await fs.readdir(MEDIA_DIR).catch(() => [])).filter((f) => isMediaFileName(f) && !f.includes('.avatar.') && !f.endsWith('.part'))
+const copiedMedia = async () => (await fs.readdir(MEDIA_DIR)).filter((f) => isMediaFileName(f) && !f.includes('.avatar.') && !f.endsWith('.part'))
 
 /** About how large the copy will be: the database and the files, without the zip's own few bytes a file. Makes nothing. */
 export async function archiveEstimate(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'archive.download')
   const db = getDb().$client
   let bytes = Number(db.pragma('page_count', { simple: true })) * Number(db.pragma('page_size', { simple: true }))
   for (const f of await copiedMedia()) bytes += (await fs.stat(path.join(/*turbopackIgnore: true*/ MEDIA_DIR, f)).catch(() => null))?.size ?? 0
@@ -65,24 +67,28 @@ export async function archiveEstimate(actor: Actor) {
 }
 
 /** Everything needed to bring the archive back elsewhere, except the sign-ins of the moment. */
-export async function archiveStream(actor: Actor): Promise<{ stream: Readable; filename: string; bytes: number }> {
-  requireRole(actor, 'owner')
-  if (exporting) throw refuse('A copy is already being made. Please wait', 409)
-  exporting = true
+export async function archiveStream(actor: Actor, store?: ReturnType<typeof objectWriter>): Promise<{ stream: Readable; filename: string; bytes: number }> {
+  requireAccess(actor, 'archive.download')
+  // One download at a time. The daily full copy (`store`) is never two at once by its own rule, and neither waits for the other.
+  if (!store && exporting) throw refuse('A copy is already being made. Please wait', 409)
+  if (!store) exporting = true
   const snapshot = inData(`.archive-${nanoid(8)}.db`)
   const done = async () => {
-    exporting = false
+    if (!store) exporting = false
     await fs.rm(snapshot, { force: true })
   }
   try {
     // Pages being edited together are written first, so the copy holds what everyone has typed so far.
     writeOut()
-    await getDb().$client.backup(snapshot)
+    const { totalPages } = await getDb().$client.backup(snapshot)
+    // While a change is still open on the connection, SQLite says it is done and has copied nothing.
+    if (!totalPages) throw refuse('Could not make the copy, so nothing was changed. Try again.', 409)
     const copy = new Database(snapshot)
     // A session in the file could sign someone in on this very server. Vacuum, or the pages would keep them.
+    // What Google or Yandex handed over for an account goes too; the account itself stays, so its owner still signs in after a restore.
     // Keys travel nowhere: those to AI services, sign-in methods and cloud speech and faces stay on this server,
     // even sealed, so a copy that leaks leaks no key. After a restore they are added again.
-    copy.exec("delete from session; delete from verification; delete from settings where key in ('aiKeys', 'agentKey', 'sttConfig', 'faceConfig', 'stats.days', 'stats.use', 'stats.errors') or key like 'signIn:%'; vacuum;")
+    copy.exec("delete from session; delete from verification; delete from settings where key in ('aiKeys', 'agentKey', 'sttConfig', 'faceConfig', 'stats.days', 'stats.use', 'stats.errors') or key like 'signIn:%'; update account set access_token = null, refresh_token = null, id_token = null, access_token_expires_at = null, refresh_token_expires_at = null; vacuum;")
     copy.close()
     const zip = new yazl.ZipFile()
     const out = new PassThrough()
@@ -92,20 +98,28 @@ export async function archiveStream(actor: Actor): Promise<{ stream: Readable; f
     for (const f of await copiedMedia()) queue.push({ name: `media/${f}`, file: path.join(/*turbopackIgnore: true*/ MEDIA_DIR, f) })
     let bytes = 0
     for (const item of queue) bytes += (await fs.stat(item.file).catch(() => null))?.size ?? 0
-    // The file being read now, closed at once when the person cancels the download.
-    let current: ReturnType<typeof createReadStream> | null = null
+    // The file being read now and its way into the zip, closed at once when the person cancels the download.
+    let open: Readable[] = []
+    let cancelled = false
     const schema = await latestMigration()
     // One at a time: the sums go into the manifest, which is written last.
     const next = async (): Promise<void> => {
+      // Looked at again after every wait: the person may have cancelled meanwhile, and nothing would close what is opened now.
+      if (cancelled) return
       const item = queue.shift()
       if (!item) {
-        zip.addBuffer(Buffer.from(JSON.stringify({ format: FORMAT, createdAt: new Date().toISOString(), schema, files } satisfies Manifest, null, 1)), 'manifest.json', { compress: false })
+        zip.addBuffer(Buffer.from(JSON.stringify({ format: store ? 3 : FORMAT, createdAt: new Date().toISOString(), schema, files } satisfies Manifest, null, 1)), 'manifest.json', { compress: false })
         zip.end()
         return
       }
       const stat = await fs.stat(item.file).catch(() => null)
+      if (cancelled) return
       // Deleted a moment ago by someone else: the database copy already says so.
       if (!stat) return next()
+      if (store && item.name !== 'family.db') {
+        files.push({ path: item.name, ...await store(item.file, stat.size) })
+        return next()
+      }
       const sum = createHash('sha256')
       const counted = new Transform({
         transform(chunk, _, cb) {
@@ -117,12 +131,13 @@ export async function archiveStream(actor: Actor): Promise<{ stream: Readable; f
         files.push({ path: item.name, size: stat.size, sha256: sum.digest('hex') })
         next().catch(fail)
       })
-      current = createReadStream(item.file)
-      current.on('error', fail).pipe(counted)
+      const file = createReadStream(item.file)
+      open = [file, counted]
+      file.on('error', fail).pipe(counted)
       zip.addReadStream(counted, item.name, { compress: false, mtime: stat.mtime })
     }
     zip.outputStream.on('error', (e) => out.destroy(e)).pipe(out)
-    out.on('close', () => { current?.destroy(); void done() })
+    out.on('close', () => { cancelled = true; open.forEach((s) => s.destroy()); void done() })
     await next()
     const day = new Date().toISOString().slice(0, 10)
     return { stream: out, filename: `folkbranch-archive-${day}.zip`, bytes }
@@ -158,7 +173,7 @@ async function readManifest(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<Man
   for await (const c of await streamOf(zip, entry)) chunks.push(c as Buffer)
   try {
     const m = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Manifest
-    const sound = m.format === FORMAT && Array.isArray(m.files) && m.files.every((f) => typeof f.path === 'string' && Number.isSafeInteger(f.size) && f.size >= 0 && /^[0-9a-f]{64}$/.test(f.sha256))
+    const sound = (m.format === FORMAT || m.format === 3) && Array.isArray(m.files) && m.files.every((f) => typeof f.path === 'string' && Number.isSafeInteger(f.size) && f.size >= 0 && /^[0-9a-f]{64}$/.test(f.sha256))
     if (sound) return m
   } catch {
     // Reported below, like any other broken manifest.
@@ -167,7 +182,7 @@ async function readManifest(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<Man
 }
 
 /** Writes one file out, stopping as soon as it grows past what the manifest promised. */
-async function extract(zip: yauzl.ZipFile, entry: yauzl.Entry, expected: ManifestFile, target: string) {
+async function extract(source: AsyncIterable<Buffer>, expected: ManifestFile, target: string | null) {
   const sum = createHash('sha256')
   let seen = 0
   const check = new Transform({
@@ -178,7 +193,7 @@ async function extract(zip: yauzl.ZipFile, entry: yauzl.Entry, expected: Manifes
       cb(null, chunk)
     },
   })
-  await pipeline(await streamOf(zip, entry), check, createWriteStream(target, { flags: 'wx' }))
+  await pipeline(source, check, target ? createWriteStream(target, { flags: 'wx' }) : new Writable({ write(_, __, done) { done() } }))
   if (seen !== expected.size || sum.digest('hex') !== expected.sha256) throw refuse('The copy file is damaged: a checksum does not match')
 }
 
@@ -240,37 +255,76 @@ async function inspectDatabase(file: string, newestKnown: number, inCopy: Set<st
 /** What an interrupted copy or upload left behind. */
 export async function sweepArchiveLeftovers() {
   const names = await fs.readdir(DATA_DIR).catch(() => [] as string[])
-  await Promise.all(names.filter((n) => n.startsWith('.archive-') || n.startsWith('.restore-') || n === STAGING).map((n) => fs.rm(inData(n), { recursive: true, force: true })))
+  await Promise.all(names.filter((n) => n.startsWith('.verify-') || n.startsWith('.archive-') || n.startsWith('.restore-') || n === STAGING).map((n) => fs.rm(inData(n), { recursive: true, force: true })))
+}
+
+// Scheduled copies go through the restore checks without queuing a swap or duplicating all photos locally.
+export async function verifyArchive(file: string, dir?: string, keys?: SnapshotKey) {
+  const stage = await fs.mkdtemp(inData('.verify-'))
+  let zip: yauzl.ZipFile | undefined
+  try {
+    zip = await openZip(file)
+    await checkContents(zip, stage, true, dir, keys)
+  } finally {
+    zip?.close()
+    await fs.rm(stage, { recursive: true, force: true })
+  }
+}
+
+async function checkContents(zip: yauzl.ZipFile, stage: string, verifyOnly: boolean, dir?: string, keys?: SnapshotKey) {
+  const entries = await entriesOf(zip)
+  if (entries.some((e) => !SAFE_NAME.test(e.fileName))) throw refuse('The copy holds unexpected files')
+  const names = entries.map((e) => e.fileName)
+  if (new Set(names).size !== names.length) throw refuse('The copy holds unexpected files')
+  const manifestEntry = entries.find((e) => e.fileName === 'manifest.json')
+  if (!manifestEntry) throw refuse('This is not an archive copy')
+  const manifest = await readManifest(zip, manifestEntry)
+  const body = entries.filter((e) => e !== manifestEntry)
+  const promised = new Map(manifest.files.map((f) => [f.path, f]))
+  const objects = dir ? manifest.files.filter(f => f.path.startsWith('media/')) : []
+  if (manifest.format !== (dir ? 3 : FORMAT) || promised.size !== manifest.files.length || promised.size > MAX_FILES ||
+    objects.some(f => !SAFE_NAME.test(f.path)) || (dir && body.length !== 1)) throw refuse('The copy file is damaged')
+  if (promised.size !== body.length + objects.length || body.some((e) => !promised.has(e.fileName)) || !promised.has('family.db')) throw refuse('The copy file is damaged: files are missing')
+  const newest = await latestMigration()
+  if (manifest.schema > newest) throw refuse('The copy comes from a newer version of the app. Update the app first', 409)
+  await roomFor(verifyOnly ? promised.get('family.db')!.size : manifest.files.reduce((n, f) => n + f.size, 0))
+  await fs.mkdir(path.join(/*turbopackIgnore: true*/ stage, 'media'), { recursive: true })
+  for (const e of body) await extract(await streamOf(zip, e), promised.get(e.fileName)!, verifyOnly && e.fileName !== 'family.db' ? null : path.join(/*turbopackIgnore: true*/ stage, e.fileName))
+  if (dir) for (const item of objects) {
+    names.push(item.path)
+    try {
+      await extract(objectSource(dir, item, keys), item, verifyOnly ? null : path.join(/*turbopackIgnore: true*/ stage, item.path))
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOSPC') throw e
+      throw refuse('The copy file is damaged')
+    }
+  }
+  return inspectDatabase(path.join(/*turbopackIgnore: true*/ stage, 'family.db'), newest, new Set(names))
 }
 
 let staging = false
 
 /** Checks a saved copy completely and lays it out next to the archive, which is not touched. The swap comes at the next start. */
-export async function stageRestore(zipFile: string) {
+export async function stageRestore(zipFile: string, password?: string, dir?: string) {
   refuseInDemo()
   if (staging) throw refuse('A restore is already running', 409)
   staging = true
   const stage = inData(STAGING)
+  const decrypted = inData('.restore-' + nanoid(12))
   let zip: yauzl.ZipFile | null = null
   try {
     await fs.rm(stage, { recursive: true, force: true })
-    zip = await openZip(zipFile)
-    const entries = await entriesOf(zip)
-    if (entries.some((e) => !SAFE_NAME.test(e.fileName))) throw refuse('The copy holds unexpected files')
-    const names = entries.map((e) => e.fileName)
-    if (new Set(names).size !== names.length) throw refuse('The copy holds unexpected files')
-    const manifestEntry = entries.find((e) => e.fileName === 'manifest.json')
-    if (!manifestEntry) throw refuse('This is not an archive copy')
-    const manifest = await readManifest(zip, manifestEntry)
-    const body = entries.filter((e) => e !== manifestEntry)
-    const promised = new Map(manifest.files.map((f) => [f.path, f]))
-    if (promised.size !== body.length || body.some((e) => !promised.has(e.fileName)) || !promised.has('family.db')) throw refuse('The copy file is damaged: files are missing')
-    const newest = await latestMigration()
-    if (manifest.schema > newest) throw refuse('The copy comes from a newer version of the app. Update the app first', 409)
-    await roomFor(manifest.files.reduce((n, f) => n + f.size, 0))
-    await fs.mkdir(path.join(/*turbopackIgnore: true*/ stage, 'media'), { recursive: true })
-    for (const e of body) await extract(zip, e, promised.get(e.fileName)!, path.join(/*turbopackIgnore: true*/ stage, e.fileName))
-    const report = await inspectDatabase(path.join(/*turbopackIgnore: true*/ stage, 'family.db'), newest, new Set(names))
+    let keys: SnapshotKey | undefined
+    if (password) {
+      await roomFor((await fs.stat(zipFile)).size)
+      try { keys = await decryptTo(zipFile, decrypted, { password }) }
+      catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOSPC') throw e
+        throw refuse('Wrong password or damaged copy.')
+      }
+    }
+    zip = await openZip(password ? decrypted : zipFile)
+    const report = await checkContents(zip, stage, false, dir, keys)
     await fs.rm(inData(PENDING), { recursive: true, force: true })
     await fs.rename(stage, inData(PENDING))
     return report
@@ -281,5 +335,6 @@ export async function stageRestore(zipFile: string) {
   } finally {
     zip?.close()
     staging = false
+    if (password) await fs.rm(decrypted, { force: true })
   }
 }

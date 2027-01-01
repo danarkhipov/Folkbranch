@@ -23,7 +23,7 @@ const FADE_ZOOM = 0.25
 /** A browser opens six connections to one server; more would only queue there, where they cannot be put in order. */
 const AT_ONCE = 6
 /** The faces out of the window come last, one after another, in this size: when the zoom comes to them, they are there. */
-const SPARE_SIZE: AvatarSize = 64
+const SPARE_SIZE: AvatarSize = 32
 /** And this many of them at once: one after another, a family of three hundred took minutes on a slow line. */
 const SPARE_AT_ONCE = 3
 /** How many are put on the page in one frame, while the chart moves and when it stands, and in how many ms of it at most: they
@@ -71,6 +71,15 @@ const away = (v: FaceView, f: { x: number; y: number }) => Math.hypot(v.x + f.x 
 const best = (f: Pick<Face, 'copies'>) => (f.copies.size ? Math.max(...f.copies.keys()) : undefined)
 const weight = (img: HTMLImageElement) => img.naturalWidth * img.naturalHeight * 4
 
+function portrait(faces: Map<string, Face>, { id, url, x, y }: Pick<Face, 'id' | 'url' | 'x' | 'y'>) {
+  let f = faces.get(id)
+  if (!f) {
+    f = { id, url, x, y, host: null, copies: new Map(), shown: null, most: AVATAR_SIZES.at(-1)!, asking: false, fails: 0, after: 0, gone: false }
+    faces.set(id, f)
+  }
+  return f
+}
+
 /** The size this face should be asked for now, or null. */
 export function wanted(f: Pick<Face, 'copies' | 'most' | 'asking' | 'gone' | 'after'>, v: FaceView, moving: boolean, now: number): AvatarSize | null {
   if (f.asking || f.gone || f.after > now || v.k < DOT_ZOOM) return null
@@ -94,6 +103,24 @@ export interface FaceKeeper {
   bytes: () => number
 }
 
+/** Drop detached copies first. Mounted portraits keep at least their smallest copy. */
+function trimFaces(faces: Map<string, Face>, held: Set<Face>, opening: Set<Face>, v: FaceView, over: number, show: (f: Face, img: HTMLImageElement) => void) {
+  if (over <= 0) return
+  for (const f of faces.values()) {
+    if (f.host || f.asking || held.has(f) || opening.has(f)) continue
+    for (const img of f.copies.values()) over -= weight(img)
+    faces.delete(f.id)
+    if (over <= 0) return
+  }
+  const far = [...faces.values()].filter((f) => f.copies.size > 1 && !(f.host && onScreen(v, f.x, f.y))).sort((a, b) => away(v, b) - away(v, a))
+  for (const f of far) {
+    const least = Math.min(...f.copies.keys()) as AvatarSize
+    for (const [size, img] of f.copies) if (size !== least) { over -= weight(img); f.copies.delete(size) }
+    show(f, f.copies.get(least)!)
+    if (over <= 0) return
+  }
+}
+
 interface Tools { /** Many faces of one size in one answer: person id → an address to show it from; null when that fails. */ pack?: (faces: { id: string; url: string }[], size: AvatarSize) => Promise<Map<string, string> | null>; /** Whether nothing may be put on the page now but what is in sight (the chart growing out of the loader). */ paused?: () => boolean; image: () => HTMLImageElement; frame: (fn: () => void) => void; status: (url: string) => Promise<number>; limit?: number; /** Whether the line may be used for faces nobody sees yet. */ spare?: () => boolean; /** How much longer, in ms, the page must be left alone before those faces are asked for and put on it. */ lull?: () => number; /** Runs `fn` in a task of its own, soon. */ defer?: (fn: () => void) => void }
 
 export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = () => false, lull = () => 0, paused = () => false, pack, defer: task = (fn) => { setTimeout(fn, 0) } }: Tools): FaceKeeper {
@@ -106,6 +133,7 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
   let loading = 0
   let soon = false
   let putting = false
+  let trimPending = false
   let timer: ReturnType<typeof setTimeout> | undefined
   let later: ReturnType<typeof setTimeout> | undefined
 
@@ -142,12 +170,13 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
       f.asking = false
       if (f.url !== url || faces.get(f.id) !== f) continue
       f.copies.set(size, img)
+      trimPending = true
       if (img.naturalWidth < size) f.most = size
       f.fails = 0
       show(f, img)
       if (f.host) n--
     }
-    if (!ready.length) { trim(); pump() }
+    if (!ready.length) pump()
     else if (ready.some(now)) putSoon()
     else if (!moving) { clearTimeout(later); later = setTimeout(putSoon, Math.max(200, lull())) }
   }
@@ -226,6 +255,11 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
     soon = false
     clearTimeout(timer)
     if (!view) return
+    // A whole branch can unmount after the last download. Sweep once after the gesture, even on a cache hit.
+    if (trimPending && !ready.length && (!moving || !held.size)) {
+      trimPending = false
+      trimFaces(faces, held, opening, view, bytes() - limit, show)
+    }
     const v = view, now = Date.now(), list: { f: Face; size: AvatarSize; rank: number }[] = []
     let next = Infinity
     for (const f of held) {
@@ -243,7 +277,7 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
       if (group.length >= 3 && loading < AT_ONCE) void askMany(group, size, false)
     }
     for (const { f, size } of list) { if (loading >= AT_ONCE) break; if (!f.asking) ask(f, size) }
-    // Fetch the rest of the chart under the cover. Keep the on-screen pack first.
+    // Fetch the remaining opening portraits under the cover. Keep the on-screen pack first.
     if (opening.size && !isOpened()) {
       const batch: Face[] = []
       for (const f of opening) {
@@ -256,7 +290,7 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
       if (batch.length && loading < AT_ONCE) void askMany(batch, SPARE_SIZE, false)
     }
     if (paused()) next = Math.min(next, now + 300)
-    else if (!moving && loading < SPARE_AT_ONCE && !ready.length && !list.length && spare()) {
+    else if (v.k >= DOT_ZOOM && !moving && loading < SPARE_AT_ONCE && !ready.length && !list.length && spare()) {
       const first = [...held].filter((f) => !f.copies.size && !f.asking && !f.gone && f.after <= now && !(packs && f.alone)).sort((a, b) => away(v, a) - away(v, b)).slice(0, packs ? SPARE_PACK : SPARE_AT_ONCE - loading)
       const wait = first.length ? lull() : 0
       if (first.length && wait > 0) next = Math.min(next, now + wait)
@@ -268,20 +302,6 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
   const pumpSoon = () => { if (!soon) { soon = true; frame(pump) } }
 
   const bytes = () => { let n = 0; for (const f of faces.values()) for (const img of f.copies.values()) n += weight(img); return n }
-  /** Over the limit, the faces furthest from the window go back to the smallest copy they have; none is left without one. */
-  const trim = () => {
-    if (!view || moving) return
-    let over = bytes() - limit
-    if (over <= 0) return
-    const v = view
-    const far = [...faces.values()].filter((f) => f.copies.size > 1 && !(f.host && onScreen(v, f.x, f.y))).sort((a, b) => away(v, b) - away(v, a))
-    for (const f of far) {
-      const least = Math.min(...f.copies.keys()) as AvatarSize
-      for (const [size, img] of f.copies) if (size !== least) { over -= weight(img); f.copies.delete(size) }
-      show(f, f.copies.get(least)!)
-      if (over <= 0) return
-    }
-  }
 
   return {
     pending() {
@@ -290,31 +310,33 @@ export function faceKeeper({ image, frame, status, limit = FACE_BYTES, spare = (
       return n
     },
     expect(list, preload = false) {
+      for (const f of held) if (!f.host) held.delete(f)
+      trimPending = true
       opening.clear()
-      for (const { id, url, x, y } of list) {
-        const existing = faces.get(id)
-        if (existing) {
-          if (preload) opening.add(existing)
-          continue
-        }
-        const f: Face = { id, url, x, y, host: null, copies: new Map(), shown: null, most: AVATAR_SIZES.at(-1)!, asking: false, fails: 0, after: 0, gone: false }
-        faces.set(id, f)
+      for (const item of list) {
+        const f = portrait(faces, item)
         if (preload) opening.add(f)
         held.add(f)
       }
       pumpSoon()
     },
-    hold(host, { id, url, x, y }) {
-      let f = faces.get(id)
-      if (!f) { f = { id, url, x, y, host, copies: new Map(), shown: null, most: AVATAR_SIZES.at(-1)!, asking: false, fails: 0, after: 0, gone: false }; faces.set(id, f) }
+    hold(host, item) {
+      const face = portrait(faces, item), { url, x, y } = item
       // A new photo of the same person: the old one stands until the new one is here.
-      else if (f.url !== url) Object.assign(f, { url, copies: new Map(), most: AVATAR_SIZES.at(-1)!, fails: 0, after: 0, gone: false, alone: false })
-      const face = f
+      if (face.url !== url) Object.assign(face, { url, copies: new Map(), most: AVATAR_SIZES.at(-1)!, fails: 0, after: 0, gone: false, alone: false })
       Object.assign(face, { host, x, y })
       held.add(face)
       if (face.shown) { host.append(face.shown); host.dataset.here = '' }
       pumpSoon()
-      return () => { if (face.host === host) { face.host = null; held.delete(face) } }
+      return () => {
+        if (face.host !== host) return
+        // A cached image must not keep a detached card and its React tree alive.
+        if (face.shown?.parentNode === host) face.shown.remove()
+        face.host = null
+        held.delete(face)
+        trimPending = true
+        pumpSoon()
+      }
     },
     look(next, busy) {
       view = next

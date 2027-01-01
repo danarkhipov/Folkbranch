@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { IMAGE, sh, waitUp } from './lib.mjs'
+import { ownContainer, waitUp } from './lib.mjs'
 
 const ok = (n, c, x = '') => { console.log(`${c ? 'PASS' : 'FAIL'} ${n}${x ? ' · ' + x : ''}`); if (!c) process.exitCode = 1 }
 const SHOTS = process.env.SHOTS
@@ -13,11 +13,7 @@ const has = (s) => /[А-Яа-яЁё]/.test(s ?? '')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 let B = process.env.FB_BASE
-if (!B) {
-  B = 'http://localhost:3454'
-  try { sh('docker rm -fv fb-all') } catch {}
-  sh(`docker run -d --name fb-all -p 127.0.0.1:3454:3000 -e BETTER_AUTH_URL=${B} -e SETUP_TOKEN=x ${IMAGE}`)
-}
+if (!B) ({ B } = await ownContainer('fb-all'))
 await waitUp(B, 180000)
 
 // The archive, filled through the API.
@@ -268,7 +264,7 @@ await chart(owner)
 await owner.getByRole('button', { name: /^Settings/ }).first().click().catch(() => {})
 await owner.getByRole('dialog').getByRole('button', { name: 'Outside programs', exact: true }).click().catch(() => {})
 await owner.getByRole('dialog').getByRole('textbox').first().pressSequentially('agent').catch(() => {})
-await owner.getByRole('button', { name: 'Create token' }).click({ timeout: 3000 }).catch(() => {})
+await owner.getByRole('button', { name: 'Create key' }).click({ timeout: 3000 }).catch(() => {})
 await sleep(500)
 await explore(owner, 'token just made', async () => { await sleep(50) })
 await shot(owner, 'token-made')
@@ -297,8 +293,9 @@ await reader.locator('.pcard').filter({ hasText: 'Stephen' }).first().click()
 await reader.getByRole('tab', { name: 'Details' }).click()
 await sleep(400)
 ok('a label stays beside its value on a read-only card', await reader.evaluate(() => {
-  const dt = [...document.querySelectorAll('.panel div, .panel dt')].find((e) => e.textContent === 'Sex')
-  const next = dt?.nextElementSibling
+  // The sex row: its value has an id, and the label is the cell just before it.
+  const next = document.querySelector('.panel #f-sex')
+  const dt = next?.previousElementSibling
   return !!dt && !!next && Math.abs(dt.getBoundingClientRect().top - next.getBoundingClientRect().top) < 12 && dt.getBoundingClientRect().left < next.getBoundingClientRect().left
 }))
 await walkArchive(reader, 'reader', false)
@@ -340,4 +337,3 @@ console.log(`pressed ${presses} things in ${Math.round((Date.now() - started) / 
 ok('no page errors', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '))
 ok('no Russian anywhere', found.size === 0, `${found.size} found: ${[...found].slice(0, 5).join(' | ').slice(0, 400)}`)
 await br.close()
-if (!process.env.FB_BASE) sh('docker rm -fv fb-all')

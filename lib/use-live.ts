@@ -2,12 +2,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, matchesGraph } from './client'
+import { keysFor } from './live-kinds'
 import { sawServer } from './sync/version'
 
 export interface Present { id: string; name: string; focusId: string | null }
 
-/** What a change elsewhere can touch. An open page's text is read again too: its editor never replaces what is typed in it, and settles the rest by itself. */
-const FRESH = ['page', 'graph', 'history', 'gaps', 'pages', 'media', 'proposals', 'views', 'stories', 'story-requests', 'chronicle', 'chronicle-shape', 'marker-kinds', 'genogram', 'chart-look']
 const RETRY_MS = 2000
 const MAX_RETRY_MS = 60_000
 const SPREAD_MS = 3000
@@ -45,11 +44,15 @@ export function useLive(focusId: string | null, enabled = true) {
     let wait = RETRY_MS
     let returning = false
     let heard = 0
-    const refresh = (tag?: string) => FRESH.forEach((k) => {
+    // lib/live-kinds.ts says what each kind of change touches. A page being typed in is read again too: its editor never
+    // replaces what is typed, and settles the rest by itself.
+    const refresh = (kinds?: unknown[] | null, tag?: string) => keysFor(kinds).forEach((queryKey) => {
       // A write between the initial GET and the stream opening must still trigger a refresh.
-      if (k === 'graph' && matchesGraph(qc.getQueryData([k]), tag)) return
-      qc.invalidateQueries({ queryKey: [k] })
+      if (queryKey[0] === 'graph' && matchesGraph(qc.getQueryData(queryKey), tag)) return
+      qc.invalidateQueries({ queryKey })
     })
+    /** The kinds a change names; a server of an older version names none, so everything is read again. */
+    const kindsOf = (e: Event) => { try { return JSON.parse((e as MessageEvent).data).kinds as unknown[] } catch { return null } }
     const open = () => {
       if (source || document.hidden) return
       source = new EventSource('/api/events')
@@ -63,11 +66,11 @@ export function useLive(focusId: string | null, enabled = true) {
         wait = RETRY_MS
         setLiveConnected(true)
         // Whatever changed before this line opened was not announced here. After a restart all pages ask at once, so they spread out.
-        setTimeout(refresh, returning ? Math.random() * SPREAD_MS : 0, returning ? undefined : hello.graphTag)
+        setTimeout(refresh, returning ? Math.random() * SPREAD_MS : 0, null, returning ? undefined : hello.graphTag)
         returning = true
         if (focus.current) api('presence', { json: { client: client.current, focusId: focus.current } }).catch(() => {})
       })
-      source.addEventListener('change', () => { alive(); refresh() })
+      source.addEventListener('change', (e) => { alive(); refresh(kindsOf(e)) })
       // Which server answers: after a deploy (or a rollback) the reconnected line says so.
       source.addEventListener('version', (e) => { alive(); try { sawServer(JSON.parse((e as MessageEvent).data)) } catch {} })
       // This account has too many pages open: the oldest is closed. It does not fight for the place; it comes back after a while, or when its tab is shown again.

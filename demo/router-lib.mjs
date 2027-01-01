@@ -5,6 +5,8 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+// The app's own list of languages and the way it reads a browser's wishes (the image carries this one file of lib/).
+import { isLang, matchLanguage } from '../lib/languages.ts'
 
 export const COOKIE = 'fb_demo'
 
@@ -131,10 +133,36 @@ const WORDS = {
     starting: 'Копия демо запускается. Страница обновится сама.', broken: 'Демо не отвечает. Попробуйте ещё раз через минуту.', other: 'English',
     loading: 'Загрузка',
   },
+  uk: {
+    title: 'Демо Folkbranch', lead: 'Спробуй Folkbranch на вигаданій родині. Ти отримаєш власну копію й увійдеш у неї власником. Реєстрація не потрібна.', start: 'Почати демо', note: 'Копія видаляється через годину або після 20 хвилин без дій. Не завантажуй справжні родинні дані.', busyTitle: 'Усі копії демо зайняті.', busy: (n) => `Усі копії демо зайняті. Спробуй ще раз приблизно через ${n} хв.`, endedTitle: 'Твоє демо закінчилося', ended: 'Твоє демо закінчилося. Почни знову, щоб отримати нову копію.', again: 'Почати знову', limit: 'Із твого підключення забагато запусків демо. Спробуй пізніше.', already: (n) => `Із твого підключення вже запущена копія демо, вона закінчиться приблизно через ${n} хв. Відкрий сайт у тому браузері, де ти її почав, або зайди пізніше.`, alreadyStarting: 'Копія демо для твого підключення ще готується. Зачекай трохи й онови сторінку або відкрий сайт у тому браузері, де ти її почав.', slow: 'Запит тривав надто довго. Повернися назад і спробуй ще раз.', big: 'Запит завеликий.', check: 'Перевірку не пройдено. Повернися назад і спробуй ще раз.', starting: 'Копія демо запускається. Сторінка оновиться сама.', broken: 'Демо не відповідає. Спробуй ще раз за хвилину.', other: 'English', loading: 'Завантаження',
+  },
+  de: {
+    title: 'Folkbranch-Demo', lead: 'Probier Folkbranch mit einer erfundenen Familie aus. Du bekommst deine eigene Kopie und bist darin Eigentümer. Ohne Registrierung.', start: 'Demo starten', note: 'Deine Kopie wird nach einer Stunde gelöscht, oder nach 20 Minuten ohne Aktivität. Lade keine echten Familiendaten hoch.', busyTitle: 'Alle Demo-Kopien sind belegt.', busy: (n) => `Alle Demo-Kopien sind belegt. Versuch es in etwa ${n} Min. noch einmal.`, endedTitle: 'Deine Demo ist beendet', ended: 'Deine Demo ist beendet. Starte neu, um eine frische Kopie zu bekommen.', again: 'Neu starten', limit: 'Zu viele Demos von deinem Anschluss. Versuch es später noch einmal.', already: (n) => `Von deinem Anschluss läuft schon eine Demo-Kopie, sie endet in etwa ${n} Min. Öffne die Seite in dem Browser, in dem du sie gestartet hast, oder komm dann wieder.`, alreadyStarting: 'Eine Demo-Kopie für deinen Anschluss wird vorbereitet. Warte kurz und lade die Seite neu, oder öffne sie in dem Browser, in dem du sie gestartet hast.', slow: 'Die Anfrage hat zu lange gedauert. Geh zurück und versuch es noch einmal.', big: 'Die Anfrage war zu groß.', check: 'Die Prüfung ist fehlgeschlagen. Geh zurück und versuch es noch einmal.', starting: 'Die Demo-Kopie startet. Diese Seite lädt sich selbst neu.', broken: 'Die Demo antwortet nicht. Versuch es gleich noch einmal.', other: 'English', loading: 'Wird geladen',
+  },
+  fr: {
+    title: 'Démo Folkbranch', lead: 'Essaie Folkbranch avec une famille inventée. Tu reçois ta propre copie, dont tu es propriétaire. Aucune inscription.', start: 'Lancer la démo', note: 'Ta copie est supprimée au bout d’une heure, ou après 20 minutes sans activité. N’envoie pas de vraies données familiales.', busyTitle: 'Toutes les copies de la démo sont occupées.', busy: (n) => `Toutes les copies de la démo sont occupées. Réessaie dans environ ${n} min.`, endedTitle: 'Ta démo est terminée', ended: 'Ta démo est terminée. Recommence pour avoir une copie neuve.', again: 'Recommencer', limit: 'Trop de démos depuis ta connexion. Réessaie plus tard.', already: (n) => `Une copie de la démo tourne déjà depuis ta connexion et se termine dans environ ${n} min. Ouvre ce site dans le navigateur où tu l’as lancée, ou reviens à ce moment-là.`, alreadyStarting: 'Une copie de la démo se prépare pour ta connexion. Attends un instant et recharge la page, ou ouvre ce site dans le navigateur où tu l’as lancée.', slow: 'La requête a pris trop de temps. Reviens en arrière et réessaie.', big: 'La requête était trop volumineuse.', check: 'La vérification a échoué. Reviens en arrière et réessaie.', starting: 'La copie de la démo démarre. La page se recharge toute seule.', broken: 'La démo ne répond pas. Réessaie dans un instant.', other: 'English', loading: 'Chargement',
+  },
+  es: {
+    title: 'Demo de Folkbranch', lead: 'Prueba Folkbranch con una familia inventada. Recibes tu propia copia y entras como su propietario. Sin registro.', start: 'Empezar la demo', note: 'Tu copia se borra al cabo de una hora, o tras 20 minutos sin actividad. No subas datos familiares reales.', busyTitle: 'Todas las copias de la demo están ocupadas.', busy: (n) => `Todas las copias de la demo están ocupadas. Vuelve a intentarlo en unos ${n} min.`, endedTitle: 'Tu demo ha terminado', ended: 'Tu demo ha terminado. Empieza de nuevo para tener una copia limpia.', again: 'Empezar de nuevo', limit: 'Demasiadas demos desde tu conexión. Inténtalo más tarde.', already: (n) => `Ya hay una copia de la demo en marcha desde tu conexión y termina en unos ${n} min. Abre este sitio en el navegador donde la empezaste, o vuelve entonces.`, alreadyStarting: 'Se está preparando una copia de la demo para tu conexión. Espera un momento y recarga la página, o abre este sitio en el navegador donde la empezaste.', slow: 'La petición ha tardado demasiado. Vuelve atrás e inténtalo de nuevo.', big: 'La petición era demasiado grande.', check: 'La comprobación no ha pasado. Vuelve atrás e inténtalo de nuevo.', starting: 'La copia de la demo está arrancando. La página se recarga sola.', broken: 'La demo no responde. Vuelve a intentarlo en un momento.', other: 'English', loading: 'Cargando',
+  },
+  it: {
+    title: 'Demo di Folkbranch', lead: 'Prova Folkbranch con una famiglia inventata. Hai la tua copia personale e ne sei il proprietario. Senza registrazione.', start: 'Avvia la demo', note: 'La tua copia viene cancellata dopo un’ora, o dopo 20 minuti di inattività. Non caricare dati di famiglia veri.', busyTitle: 'Tutte le copie della demo sono occupate.', busy: (n) => `Tutte le copie della demo sono occupate. Riprova tra circa ${n} min.`, endedTitle: 'La tua demo è terminata', ended: 'La tua demo è terminata. Ricomincia per avere una copia nuova.', again: 'Ricomincia', limit: 'Troppe demo dalla tua connessione. Riprova più tardi.', already: (n) => `Dalla tua connessione c’è già una copia della demo in funzione, che termina tra circa ${n} min. Apri questo sito nel browser in cui l’hai avviata, o torna allora.`, alreadyStarting: 'Una copia della demo per la tua connessione è in preparazione. Aspetta un momento e ricarica la pagina, o apri questo sito nel browser in cui l’hai avviata.', slow: 'La richiesta ha impiegato troppo tempo. Torna indietro e riprova.', big: 'La richiesta era troppo grande.', check: 'Il controllo non è riuscito. Torna indietro e riprova.', starting: 'La copia della demo si sta avviando. La pagina si ricarica da sola.', broken: 'La demo non risponde. Riprova tra un momento.', other: 'English', loading: 'Caricamento',
+  },
+  'pt-BR': {
+    title: 'Demonstração do Folkbranch', lead: 'Experimente o Folkbranch com uma família inventada. Você recebe a sua própria cópia e entra como proprietário. Sem cadastro.', start: 'Iniciar a demonstração', note: 'A sua cópia é apagada depois de uma hora, ou após 20 minutos sem atividade. Não envie dados reais da sua família.', busyTitle: 'Todas as cópias da demonstração estão em uso.', busy: (n) => `Todas as cópias da demonstração estão em uso. Tente de novo em cerca de ${n} min.`, endedTitle: 'A sua demonstração terminou', ended: 'A sua demonstração terminou. Comece de novo para ter uma cópia nova.', again: 'Começar de novo', limit: 'Demonstrações demais a partir da sua conexão. Tente mais tarde.', already: (n) => `Já há uma cópia da demonstração rodando a partir da sua conexão, e ela termina em cerca de ${n} min. Abra este site no navegador em que você a iniciou, ou volte depois.`, alreadyStarting: 'Uma cópia da demonstração para a sua conexão está sendo preparada. Aguarde um momento e recarregue a página, ou abra este site no navegador em que você a iniciou.', slow: 'O pedido demorou demais. Volte e tente de novo.', big: 'O pedido era grande demais.', check: 'A verificação não passou. Volte e tente de novo.', starting: 'A cópia da demonstração está iniciando. Esta página recarrega sozinha.', broken: 'A demonstração não está respondendo. Tente de novo em instantes.', other: 'English', loading: 'Carregando',
+  },
+  ca: {
+    title: 'Demostració de Folkbranch', lead: 'Prova Folkbranch amb una família inventada. Reps la teva pròpia còpia i hi entres com a propietari. Sense registre.', start: 'Comença la demostració', note: 'La teva còpia s’esborra al cap d’una hora, o després de 20 minuts sense activitat. No hi pugis dades familiars reals.', busyTitle: 'Totes les còpies de la demostració estan ocupades.', busy: (n) => `Totes les còpies de la demostració estan ocupades. Torna-ho a provar d’aquí a uns ${n} min.`, endedTitle: 'La teva demostració s’ha acabat', ended: 'La teva demostració s’ha acabat. Torna a començar per tenir una còpia nova.', again: 'Torna a començar', limit: 'Massa demostracions des de la teva connexió. Torna-ho a provar més tard.', already: (n) => `Ja hi ha una còpia de la demostració en marxa des de la teva connexió i s’acaba d’aquí a uns ${n} min. Obre aquest lloc al navegador on la vas començar, o torna llavors.`, alreadyStarting: 'S’està preparant una còpia de la demostració per a la teva connexió. Espera un moment i torna a carregar la pàgina, o obre aquest lloc al navegador on la vas començar.', slow: 'La petició ha trigat massa. Torna enrere i prova-ho una altra vegada.', big: 'La petició era massa gran.', check: 'La comprovació no ha passat. Torna enrere i prova-ho una altra vegada.', starting: 'La còpia de la demostració s’està engegant. La pàgina es torna a carregar sola.', broken: 'La demostració no respon. Torna-ho a provar d’aquí a un moment.', other: 'English', loading: 'S’està carregant',
+  },
+  pl: {
+    title: 'Demo Folkbranch', lead: 'Wypróbuj Folkbranch na wymyślonej rodzinie. Dostajesz własną kopię i jesteś jej właścicielem. Bez rejestracji.', start: 'Uruchom demo', note: 'Twoja kopia jest usuwana po godzinie albo po 20 minutach bez aktywności. Nie przesyłaj prawdziwych danych rodzinnych.', busyTitle: 'Wszystkie kopie demo są zajęte.', busy: (n) => `Wszystkie kopie demo są zajęte. Spróbuj ponownie za około ${n} min.`, endedTitle: 'Twoje demo się skończyło', ended: 'Twoje demo się skończyło. Zacznij od nowa, aby dostać świeżą kopię.', again: 'Zacznij od nowa', limit: 'Zbyt wiele uruchomień demo z twojego łącza. Spróbuj później.', already: (n) => `Z twojego łącza działa już kopia demo i skończy się za około ${n} min. Otwórz tę stronę w przeglądarce, w której ją uruchomiono, albo wróć wtedy.`, alreadyStarting: 'Kopia demo dla twojego łącza jest przygotowywana. Poczekaj chwilę i odśwież stronę albo otwórz ją w przeglądarce, w której ją uruchomiono.', slow: 'Żądanie trwało zbyt długo. Wróć i spróbuj ponownie.', big: 'Żądanie było zbyt duże.', check: 'Weryfikacja się nie powiodła. Wróć i spróbuj ponownie.', starting: 'Kopia demo się uruchamia. Strona odświeży się sama.', broken: 'Demo nie odpowiada. Spróbuj za chwilę.', other: 'English', loading: 'Wczytywanie',
+  },
 }
 
-/** Russian for a browser that asks for it first, English for the rest. */
-export const langOfHeader = (accept) => (/^\s*ru\b/i.test(String(accept ?? '')) ? 'ru' : 'en')
+/** The first of the browser's languages the app speaks, or English. */
+export const langOfHeader = (accept) => matchLanguage(String(accept ?? ''))
+/** A language named outright (`?lang=`, the start page's form) comes before the browser's wishes. */
+const langAsked = (named, accept) => (isLang(named) ? named : langOfHeader(accept))
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -152,13 +180,6 @@ export const LOADER_CSS = `.fb-loader{display:block;flex:none;box-sizing:border-
 @keyframes fb-fade{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.fb-loader{animation:fb-fade 2.6s ease-in-out infinite!important}.fb-wait .fb-loader{animation:fb-appear .3s ease-out .4s both,fb-fade 2.6s ease-in-out .4s infinite!important}}
 .fb-loader-inline{display:flex;align-items:center;gap:12px}
-.fb-loader-words{position:absolute;top:calc(100% + 26px);left:50%;width:min(88vw,30rem);height:3em;margin-left:calc(min(88vw,30rem)/-2);text-align:center;font-family:var(--font-serif,Georgia,serif);font-size:17px;line-height:1.5;color:var(--ink-soft,#5d5446)}
-.fb-loader-words.flow{position:relative;top:auto;left:auto;width:100%;margin:0;font-size:15px}
-.fb-loader-words>span{position:absolute;inset:0;text-wrap:balance;opacity:0;animation:fb-word 25.2s linear infinite both;animation-delay:calc(var(--from,.6s) + var(--i)*1.8s)}
-.fb-loader-words.quiet{visibility:hidden}
-@keyframes fb-word{0%{opacity:0;transform:translateY(9px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}1.7%,6.3%{opacity:1;transform:translateY(0)}6.3%{animation-timing-function:ease-in}7.5%,100%{opacity:0;transform:translateY(-7px)}}
-@keyframes fb-word-still{0%{opacity:1}7.142857%,100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.fb-loader-words>span{animation:fb-word-still 25.2s step-end calc(var(--from,.6s) + var(--i)*1.8s) infinite!important}}
 .fb-loader-body{position:relative}
 .fb-loader-screen{position:fixed;inset:0;z-index:1;display:grid;place-items:center;pointer-events:none;transition:opacity .2s ease-out}
 .fb-loader-screen.cover{z-index:70;background-color:var(--paper,#f7f3ea);background-image:radial-gradient(var(--paper-dot,#d9d2c2) 1px,transparent 1.2px);background-size:22px 22px}
@@ -182,7 +203,7 @@ export function startPage(lang, { siteKey } = {}) {
   const w = WORDS[lang]
   const widget = siteKey ? `<div class="cf-turnstile" data-sitekey="${esc(siteKey)}"></div>` : ''
   const head = siteKey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ''
-  return shell(lang, w.title, `<h1>${esc(w.title)}</h1><p>${esc(w.lead)}</p><form method="post" action="/start"><input type="hidden" name="lang" value="${lang}">${widget}<br><button type="submit">${esc(w.start)}</button></form><p class="note">${esc(w.note)}</p><p><small><a href="/?lang=${lang === 'ru' ? 'en' : 'ru'}">${esc(w.other)}</a></small></p>`, head)
+  return shell(lang, w.title, `<h1>${esc(w.title)}</h1><p>${esc(w.lead)}</p><form method="post" action="/start"><input type="hidden" name="lang" value="${lang}">${widget}<br><button type="submit">${esc(w.start)}</button></form><p class="note">${esc(w.note)}</p><p><small><a href="/?lang=${lang === 'en' ? 'ru' : 'en'}">${esc(w.other)}</a></small></p>`, head)
 }
 export const busyPage = (lang, minutes) => shell(lang, WORDS[lang].busyTitle, `<h1>${esc(WORDS[lang].busyTitle)}</h1><p>${esc(WORDS[lang].busy(minutes))}</p>`, '<meta http-equiv="refresh" content="60">')
 export const endedPage = (lang) => shell(lang, WORDS[lang].endedTitle, `<h1>${esc(WORDS[lang].endedTitle)}</h1><p>${esc(WORDS[lang].ended)}</p><form method="post" action="/start"><input type="hidden" name="lang" value="${lang}"><button type="submit">${esc(WORDS[lang].again)}</button></form>`)
@@ -375,7 +396,7 @@ export function createRouter({
       res.on('finish', () => req.destroy())
       return html(res, e.code === 413 ? 413 : 408, noticePage(lang, e.code === 413 ? 'big' : 'slow'), { connection: 'close' })
     }
-    const lang = form.get('lang') === 'ru' ? 'ru' : form.get('lang') === 'en' ? 'en' : langOfHeader(req.headers['accept-language'])
+    const lang = langAsked(form.get('lang'), req.headers['accept-language'])
     if (!limiter.peek(ip)) { log('start-limited', { ip: owner }); return html(res, 429, noticePage(lang, 'limit')) }
     if (starting.has(owner) || pool.liveFor(owner)) {
       log('start-already', { ip: owner })
@@ -439,7 +460,7 @@ export function createRouter({
   async function handle(req, res) {
     try {
       const url = new URL(req.url, 'http://x')
-      const lang = url.searchParams.get('lang') === 'ru' ? 'ru' : url.searchParams.get('lang') === 'en' ? 'en' : langOfHeader(req.headers['accept-language'])
+      const lang = langAsked(url.searchParams.get('lang'), req.headers['accept-language'])
       // Up only once a copy has been ready: a release that cannot start is seen as broken, and a busy demo is not.
       if (url.pathname === '/health') { res.writeHead(everReady ? 200 : 503, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: everReady })) }
       if (url.pathname === '/stats') {

@@ -98,8 +98,8 @@ describe('review queue', () => {
 
   it('a token cannot review or undo a person’s change', async () => {
     const bot = issue('editor', false)
-    expect(() => reg.listProposals(bot)).toThrow('cannot review')
-    expect(() => reg.acceptProposal(bot, 'x')).toThrow('cannot review')
+    expect(() => reg.listProposals(bot)).toThrow('forbidden')
+    expect(() => reg.acceptProposal(bot, 'x')).toThrow('forbidden')
     people.createPerson(owner, { givenName: 'Человек' })
     const entry = settings.listHistory(owner)[0]
     await expect(reg.dispatch(bot, 'undo', { historyId: entry.id })).rejects.toThrow('only its own')
@@ -231,7 +231,8 @@ describe('markdown', () => {
     const inline = markdownToBlocks(md)[0].content as { type: string; props?: Record<string, string> }[]
     expect(inline.map((c) => c.type)).toEqual(['text', 'unverified', 'text', 'citation'])
     expect(inline[3].props).toEqual({ sourceId: 'abc', label: 'Метрика' })
-    expect(blocksToMarkdown(markdownToBlocks(md))).toBe(md)
+    // The mark is read in the older words and written in the neutral ones.
+    expect(blocksToMarkdown(markdownToBlocks(md))).toBe(md.replace('не проверено', 'not verified'))
   })
   it('round-trips the blocks a model uses', () => {
     const md = '# Заголовок\nТекст **жирный** и *курсив*, [@Иван](person:abc) и [ссылка](https://e.org)\n- пункт\n1. раз\n2. два\n> цитата\n---\n![подпись](/api/v1/media/x/file)'
@@ -296,7 +297,8 @@ describe('agents over MCP', () => {
 
   it('records a found value as a version with its source, keeping what was there', async () => {
     const p = people.createPerson(owner, { givenName: 'Версия', surname: 'Проверкина', birthDate: '1923', deathDate: '1990' })
-    const bot = issue('editor', false)
+    // Rejecting a version waits for review unless the owner trusted the token with it.
+    const bot = { ...issue('editor', false), trustBulk: true }
     const { call } = await connect(bot)
     await call('add_version', { personId: p.id, field: 'birthDate', value: '1925', source: { title: 'Метрика', ref: 'ф. 1', reliability: 'original' } })
     const after = (await call('get_person', { id: p.id })).person

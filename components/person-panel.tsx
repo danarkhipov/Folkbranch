@@ -1,22 +1,23 @@
 'use client'
+import { may } from '@/lib/access/policy'
 import { pendingCardTab, useCardTabRequests } from '@/lib/card-tab'
 import { useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazyPart } from './lazy'
 import { FRAMES } from './window-frames'
 import { Search } from 'lucide-react'
-import { Tabs, TabsContent, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { CardTabStrip } from './card-tab-strip'
 import { cardTabs, homeTab } from './card-tabs'
-import { api, avatarUrl, Presence, useApp, useDates, usePersonSave } from '@/lib/client'
+import { api, Presence, useApp, useDates, usePersonSave } from '@/lib/client'
 import { yourTerm } from '@/lib/kinship'
-import { editValue,  } from '@/lib/claims'
+import { useCardWriter } from './use-card-writer'
 import { patronymicFrom } from '@/lib/names'
 import { useTellCard } from '@/lib/follow-card'
 import { normal } from '@/lib/search/words'
 import { cn } from '@/lib/utils'
 import { Settled } from '@/components/ui/settled'
-import { personName, type ClaimField, type HistoryEntry, type PageMeta, type Person, type Story } from '@/lib/types'
+import { lifeYearsShort, personName, type ClaimField, type HistoryEntry, type PageMeta, type Person } from '@/lib/types'
 import { PanelEdge, useCardSize } from './panel-size'
 import { toTabs } from './card-scroll'
 import { frameUp, FromWindowFrame } from '@/components/ui/window-swap'
@@ -35,13 +36,13 @@ import { Button } from '@/components/ui/button'
 import { ActionIcon } from '@/components/ui/action-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { qk } from '@/lib/query-keys'
-import { importRetry } from '@/lib/import-retry'
+import { loadSheet, printPersonSheet } from './person-print'
 import { usePhone } from '@/components/hooks/use-phone'
 
 const NO_TERMS: string[] = []
 const RECENT = 7 * 24 * 3600 * 1000
 /** Found in the card's own heading: no need to leave the tab the card opens on. */
-const HEADER_KEYS = new Set(['givenName', 'surname', 'patronymic', 'maidenName'])
+const HEADER_KEYS = new Set(['givenName', 'surname', 'patronymic'])
 
 /**
  * Colours the found words in whatever the tab shows, a biography included, and brings the first one into view.
@@ -92,9 +93,6 @@ const SuggestDialog = lazyPart(() => import('./suggest-dialog').then((m) => m.Su
 // The Biography tab's tree and pages load when the tab is first opened, not with the card.
 const Pages = lazyPart(() => import('./person-pages').then((m) => m.Pages), { frame: 'fill', rank: 2, name: 'pages' })
 
-/** The card's printable sheet; also fetched ahead for use without a connection (lazy.tsx), from here so the files match. */
-const loadSheet = () => importRetry(() => Promise.all([import('@/lib/person-sheet'), import('./waiting-page')]))
-
 /**
  * On a phone the whole card scrolls (globals.css, "The card on a phone"): its head goes up with the text and the tabs stay at the top.
  * Says whether the head is out of sight, and keeps the tabs where they are when another tab or person comes in.
@@ -120,6 +118,9 @@ function useHeadAway(box: RefObject<HTMLElement | null>, on: boolean, personId: 
 /** When a panel last went away: the next one that opens straight after it does not slide in again. */
 let closedAt = 0
 
+/** A tab of the card that scrolls its own content. */
+const TAB_BODY = 'flex-1 min-h-0 overflow-auto pt-3'
+
 export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { person: Person; hit: SearchHit | null; onClearHit: () => void; onClose: () => void; onDelete: (id: string) => void }) {
   const { width: [width, setWidth], height: [height, setHeight] } = useCardSize()
   const [swapped] = useState(frameUp)
@@ -131,21 +132,22 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   const [full, setFull] = useState(false)
   useEsc(onClose)
   const qc = useQueryClient()
-  const patch = usePersonSave(person, (e) => {
+  const send = usePersonSave(person, (e, retry) => {
     const { status } = e as Error & { status?: number }
     if (status === 409 || status === 404) {
       notify(t(status === 409 ? 'This was just changed on another device or by someone else. The new version is shown; please check it.' : 'This person has just been deleted.'))
       qc.invalidateQueries({ queryKey: qk.graph })
       return
     }
-    notify(t('Not saved. What you wrote is still on this screen. Check the connection and try again.'), [{ label: t('Try again'), run: () => patch.mutate(patch.variables as Partial<Person>) }], true)
+    notify(t('Not saved. What you wrote is still on this screen. Check the connection and try again.'), [{ label: t('Try again'), run: retry }], true)
   })
+  const card = useCardWriter(person, send)
   /** A name with versions keeps them in step: typing corrects the main one. */
-  const saveName = (key: ClaimField) => (v: string) => patch.mutate(person.claims.some((c) => c.field === key) ? editValue(person, key, v) : { [key]: v })
+  const saveName = (key: ClaimField) => (v: string) => card.current().claims.some((c) => c.field === key) ? card.saveClaimField(key)(v) : card.patch({ [key]: v })
   // What the card asks the server for is asked once its first frame is out (settledTab, below, is empty until then).
   const [ready, setReady] = useState(false)
   useEffect(() => { const frame = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(frame) }, [])
-  const { data: changes } = useQuery({ queryKey: qk.historyOf(person.id), queryFn: () => api<HistoryEntry[]>(`persons/${person.id}/history`), enabled: !me.guest && ready })
+  const { data: changes } = useQuery({ queryKey: qk.historyOf(person.id), queryFn: () => api<HistoryEntry[]>(`persons/${person.id}/history`), enabled: may(me, 'history.read') && ready })
   // Someone else's recent edit is worth a word before anyone relies on the card.
   const last = changes?.find((r) => !r.undoOf && !r.undoneAt)
   const changedByOther = last && last.userId !== me.id && Date.now() - last.at < RECENT ? last : null
@@ -184,54 +186,10 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
   const toMe = me.personId && me.personId !== person.id ? family.relation(me.personId, person.id, lang) : null
   const ro = !canEdit
   const [addPatronymic, setAddPatronymic] = useState(false)
-  const [addMaiden, setAddMaiden] = useState(false)
   const [suggesting, setSuggesting] = useState(false)
   const [menu, setMenu] = useState(false)
   /** The card on paper: only what this person may see, in a separate printable view. */
-  const printSheet = async () => {
-    // Open while the menu action still has a user gesture: iPad Safari may block a window opened after fetching pages.
-    const printWindow = window.open('', '_blank')
-    if (!printWindow) { notify(t('The sheet could not be made. Try again.')); return }
-    try {
-      const [{ personSheet }, { waitingPage }] = await loadSheet()
-      const showStep = waitingPage(printWindow, { lang, title: personName(person) || t('Untitled'), first: t('Preparing the sheet…'), cancel: t('Cancel') })
-      const list = await api<PageMeta[]>(`persons/${person.id}/pages`).catch(() => [] as PageMeta[])
-      let loaded = 0
-      const counted = () => showStep(`${t('Loading pages')}: ${t('{done} of {total}').replace('{done}', String(loaded)).replace('{total}', String(list.length))}`)
-      if (list.length) counted()
-      const pages = await Promise.all(list.map(async (m) => { const p = await api<{ title: string; content: string }>(`pages/${m.id}`); loaded++; counted(); return { title: p.title, content: JSON.parse(p.content || '[]') } }))
-      // Closing the window is how this is cancelled.
-      if (printWindow.closed) return
-      showStep(t('Preparing the sheet…'))
-      const stories = await api<Story[]>(`persons/${person.id}/stories`).catch(() => [] as Story[])
-      const html = personSheet({ person, graph, pages, stories, avatar: avatarUrl(person), t, lang })
-      const doc = printWindow.document
-      doc.open()
-      doc.write(html)
-      doc.close()
-      const button = doc.createElement('button')
-      button.textContent = t('Print or save as PDF')
-      button.type = 'button'
-      button.onclick = () => printWindow.print()
-      button.className = 'print-action'
-      const style = doc.createElement('style')
-      style.textContent = '.print-action{margin:12px 0;padding:10px 16px;font:inherit;cursor:pointer}@media print{.print-action{display:none}}'
-      doc.head.append(style)
-      doc.body.prepend(button)
-      await Promise.all([...doc.images].map((img) => img.complete ? null : new Promise<void>((resolve) => {
-        const done = () => resolve()
-        img.addEventListener('load', done, { once: true })
-        img.addEventListener('error', done, { once: true })
-        setTimeout(done, 5000)
-      })))
-      printWindow.focus()
-      printWindow.print()
-    } catch (e) {
-      if (printWindow.closed) return
-      printWindow.close()
-      notify(`${t('The sheet could not be made. Try again.')} ${(e as Error).message}`, [{ label: t('Try again'), run: () => void printSheet() }])
-    }
-  }
+  const printSheet = () => printPersonSheet({ person, graph, lang, t, notify })
   // Sliding in is for opening the panel; going from one person to the next only changes what is inside.
   const [entering] = useState(() => Date.now() - closedAt > 300)
   useEffect(() => () => { closedAt = Date.now() }, [])
@@ -250,24 +208,23 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
         </CardName>
         {/* Everything else about who this is, on one line that scrolls when there is a lot of it. */}
         <div className="pch-meta">
-          {(person.maidenName || addMaiden) && <span className="pch-maiden"><span className="text-ink-faint">{t('maiden name')}:</span><Field id="f-maiden" fit readOnly={ro} value={person.maidenName} placeholder={t('maiden name')} onSave={saveName('maidenName')} /></span>}
+          {(person.birthYear || person.deathYear) && <span className="pch-years tabular-nums">{lifeYearsShort(person)}</span>}
           {toMe && <span className="text-rust">{yourTerm(toMe.label, person.sex, lang)}</span>}
           {me.personId === person.id && <span className="text-rust">{t('This is you')}</span>}
           <CardMarkerStrip person={person} onOpen={() => setTab('genogram')} />
           {hereToo.length > 0 && <span>{t('Also here')}: {hereToo.join(', ')}</span>}
-          {!person.maidenName && !addMaiden && !ro && person.sex === 'F' && <Button variant="link" className="px-0" onClick={() => { setAddMaiden(true); setTimeout(() => document.getElementById('f-maiden')?.focus(), 30) }}>+ {t('maiden name')}</Button>}
           {!person.patronymic && !addPatronymic && !ro && archiveLang === 'ru' && !suggested && <Button variant="link" className="px-0" onClick={() => { setAddPatronymic(true); setTimeout(() => document.getElementById('f-patronymic')?.focus(), 30) }}>{t('Add patronymic')}</Button>}
-          {!person.patronymic && !ro && archiveLang === 'ru' && suggested && <Button variant="link" className="px-0" title={t('Fill in from the father\'s name')} onClick={() => patch.mutate({ patronymic: suggested })}>{t('Add patronymic')} «{suggested}»</Button>}
-          {ro && !me.guest && <Button variant="link" className="flex items-center gap-1" onClick={() => setSuggesting(true)}><ActionIcon action="edit" size={12} /> {t('Suggest a correction')}</Button>}
+          {!person.patronymic && !ro && archiveLang === 'ru' && suggested && <Button variant="link" className="px-0" title={t('Fill in from the father\'s name')} onClick={() => saveName('patronymic')(suggested)}>{t('Add patronymic')} «{suggested}»</Button>}
+          {ro && may(me, 'correction.suggest') && <Button variant="link" className="flex items-center gap-1" onClick={() => setSuggesting(true)}><ActionIcon action="edit" size={12} /> {t('Suggest a correction')}</Button>}
         </div>
         {/* Closing stands apart from expanding, with the menu between them: a finger does not take one for the other. */}
         <div className="pch-ctl">
           <DialogControl kind={full ? 'collapse' : 'expand'} aria-expanded={full} label={t(full ? 'Collapse' : 'Expand')} onClick={() => setFull(!full)} />
           <Menu open={menu} onOpenChange={setMenu}>
-            <MenuTrigger asChild><DialogControl action="more" label={t('More')} /></MenuTrigger>
-            <MenuContent align="end" className="w-56">
+            <MenuTrigger asChild><DialogControl action="more" label={t('Person actions')} /></MenuTrigger>
+            <MenuContent anchored align="end" className="min-w-56">
               <MenuItem action="print" onSelect={() => void printSheet()}>{t('Print or save as PDF')}</MenuItem>
-              {!me.guest && <MenuItem action="history" onSelect={() => setTab('history')}>{t('Change history')}</MenuItem>}
+              {may(me, 'history.read') && <MenuItem action="history" onSelect={() => setTab('history')}>{t('Change history')}</MenuItem>}
               {canEdit && <MenuItem action="delete" onSelect={() => onDelete(person.id)}>{t('Delete person')}</MenuItem>}
             </MenuContent>
           </Menu>
@@ -276,14 +233,12 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
       </header>
 
       <Tabs value={activeTab} onValueChange={setTab} className="flex-1 min-h-0 flex flex-col gap-0">
-        <CardTabStrip active={activeTab} end={headAway && <CloseButton className="ms-auto" onClick={onClose} />}>
-          {cardTabs(person, graph, me, canEdit).map(([id, key]) => <TabsTrigger key={id} value={id} data-warm={id === 'photos' ? 'photo' : id === 'pages' ? 'pages' : undefined}>{t(key)}</TabsTrigger>)}
-        </CardTabStrip>
+        <CardTabStrip active={activeTab} tabs={cardTabs(person, graph, me, canEdit)} end={headAway && <CloseButton className="ms-auto" onClick={onClose} />} />
         {/* Under the tab line: what appears on one card only must not move the tabs. */}
         {changedByOther && !hit && (
           <Button variant="ghost" className="mx-3 mb-2 h-auto min-h-0 flex-none justify-start gap-1.5 whitespace-normal bg-muted px-2.5 py-1.5 text-left text-xs font-normal text-ink-soft hover:text-ink" onClick={() => setTab('history')}>
             <ActionIcon action="history" size={13} className="flex-none" />
-            <span className="min-w-0 break-anywhere">{t('Last change')}: {changedByOther.actorName}, {fmt.stamp(changedByOther.at)}{changedByOther.details?.length ? ` · ${changedByOther.details.map((d) => d.label).join(', ')}` : ''}</span>
+            <span className="min-w-0 break-anywhere">{t('Last change')}: {changedByOther.actorName && `${changedByOther.actorName}, `}{fmt.stamp(changedByOther.at)}{changedByOther.details?.length ? ` · ${changedByOther.details.map((d) => d.label).join(', ')}` : ''}</span>
           </Button>
         )}
         {hit && (
@@ -297,14 +252,14 @@ export function PersonPanel({ person, hit, onClearHit, onClose, onDelete }: { pe
           </div>
         )}
         <TabsContent value="pages" className="flex-1 min-h-0 overflow-hidden">{settledTab === 'pages' && <FromWindowFrame value={fromFrame}><Pages key={pageId} person={person} full={full} startAt={pageId} onDetails={() => go('details')} /></FromWindowFrame>}</TabsContent>
-        <TabsContent value="details" className="flex-1 min-h-0 overflow-auto pt-3">
-          {settledTab === 'details' && <Settled fromFrame={fromFrame}><Details person={person} patch={patch.mutateAsync} /></Settled>}
+        <TabsContent value="details" className={TAB_BODY}>
+          {settledTab === 'details' && <Settled fromFrame={fromFrame}><Details person={person} card={card} /></Settled>}
         </TabsContent>
-        <TabsContent value="family" className="flex-1 min-h-0 overflow-auto pt-3">{settledTab === 'family' && <Settled fromFrame={fromFrame}><FamilyTab person={person} /></Settled>}</TabsContent>
+        <TabsContent value="family" className={TAB_BODY}>{settledTab === 'family' && <Settled fromFrame={fromFrame}><FamilyTab person={person} /></Settled>}</TabsContent>
         <TabsContent value="photos" className="flex-1 min-h-0 overflow-auto">{settledTab === 'photos' && <Settled fromFrame={fromFrame}><PhotosTab person={person} /></Settled>}</TabsContent>
         <TabsContent value="stories" className="flex-1 min-h-0 overflow-auto">{settledTab === 'stories' && <Settled fromFrame={fromFrame}><StoriesTab person={person} /></Settled>}</TabsContent>
-        <TabsContent value="genogram" className="flex-1 min-h-0 overflow-auto pt-3">{settledTab === 'genogram' && <Settled fromFrame={fromFrame}><GenogramTab person={person} save={patch.mutateAsync} /></Settled>}</TabsContent>
-        {!me.guest && <TabsContent value="history" className="flex-1 min-h-0 overflow-auto pt-3">{settledTab === 'history' && <Settled fromFrame={fromFrame}><PersonHistory personId={person.id} /></Settled>}</TabsContent>}
+        <TabsContent value="genogram" className={TAB_BODY}>{settledTab === 'genogram' && <Settled fromFrame={fromFrame}><GenogramTab person={person} save={send} /></Settled>}</TabsContent>
+        {may(me, 'history.read') && <TabsContent value="history" className={TAB_BODY}>{settledTab === 'history' && <Settled fromFrame={fromFrame}><PersonHistory personId={person.id} /></Settled>}</TabsContent>}
       </Tabs>
       {suggesting && <SuggestDialog person={person} onClose={() => setSuggesting(false)} />}
     </aside>

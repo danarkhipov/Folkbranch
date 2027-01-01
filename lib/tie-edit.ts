@@ -112,13 +112,14 @@ export function swatchOf(line: TieLine, way: TieWay, w = 28, h = 10): Swatch {
 }
 
 /**
- * Whether readers miss this tie, for the lock beside it: an editor's choice first, else its kind's rule. An unknown kind
- * is hidden. `anyLiving`: either person is alive.
+ * Whether the line itself is held back from readers, for the lock beside it: an editor's choice first, else its kind's rule.
+ * An unknown kind is hidden whatever was chosen, as the server hides it. `anyLiving`: either person is alive. That a person
+ * is hidden from readers is said by their own lock, not by this one.
  */
 export function tieHiddenFromReaders(t: Pick<Tie, 'visibility'>, kind: { sensitive: boolean; sensitiveWhileLiving: boolean } | undefined, anyLiving: boolean) {
-  if (t.visibility === 'editors') return true
+  if (!kind || t.visibility === 'editors') return true
   if (t.visibility === 'readers') return false
-  return !kind || kind.sensitive || (anyLiving && kind.sensitiveWhileLiving)
+  return kind.sensitive || (anyLiving && kind.sensitiveWhileLiving)
 }
 
 /** Person markers that say half of what a tie says: the tie kind to suggest beside them in the marker picker. */

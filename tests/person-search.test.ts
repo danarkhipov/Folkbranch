@@ -34,3 +34,8 @@ describe('the search of the person picker', () => {
     expect(found('  ')).toEqual(['vas', 'ana', 'deda'])
   })
 })
+
+it('finds a Cyrillic name typed in Latin letters or in another case, as the page mentions do', () => {
+  expect(matchPeople(people, 'Sokolova').map((p) => p.id)).toEqual(['ana'])
+  expect(matchPeople(people, 'соколовой').map((p) => p.id)).toEqual(['vas', 'ana'])
+})

@@ -1,7 +1,7 @@
 // Odd data on the map: bad coordinates, names a record does not carry word for word, and dates outside a life.
 import { describe, expect, it } from 'vitest'
-import { stackShift } from '../lib/map-layout'
-import { mapTimeline, routePoints } from '../lib/map-timeline'
+import { stackShift } from '../lib/map/map-layout'
+import { mapTimeline, routePoints } from '../lib/map/map-timeline'
 import { badCoords, findPlace, lifeStops, mapSpots, onMap } from '../lib/places'
 import type { Graph, Person, Place } from '../lib/types'
 

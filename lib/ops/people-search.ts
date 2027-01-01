@@ -5,10 +5,10 @@ import { blocksToMarkdown } from '../markdown'
 import { buildIndex, search, type SearchDoc, type SearchField, type SearchIndex, type SearchResult } from '../search/engine'
 import { normal } from '../search/words'
 import { placeWords } from '../places'
-import { personName, shownTags, type Person, type Place, type Sex } from '../types'
+import { personName, shownTags, type Lang, type Person, type Place, type Sex } from '../types'
 import { listPlaces } from './places'
-import { archiveLang, tell, viewerLangNow } from './app-config'
-import { seesOnlyPublic, type Actor } from './core'
+import { archiveLang, say, tell, viewerLangNow } from './app-config'
+import { isAgent, seesOnlyPublic, type Actor } from './core'
 import { searchableMedia } from './media-read'
 import { iterateReadablePages } from './pages'
 import { getGraph } from './people'
@@ -51,7 +51,8 @@ function buildDocs(actor: Actor): SearchDoc[] {
     const doc = docs.get(page.personId)
     if (!doc) continue
     if (page.title) doc.fields.push({ key: 'pageTitle', label: tell('Biography'), text: page.title, tab: 'pages', weight: 0.6, refId: page.id, pageIcon: page.icon })
-    const text = plain(blocksToMarkdown(JSON.parse(page.content)))
+    // The Markdown's own mark is for programs: a person reading a snippet gets the word in the archive's language.
+    const text = plain(blocksToMarkdown(JSON.parse(page.content)).replace(/\[not verified\]\(unverified:\)/g, () => say('not verified')))
     if (text) doc.fields.push({ key: 'page', label: tell('Biography'), text, tab: 'pages', weight: 0.5, refId: page.id, pageIcon: page.icon })
   }
   for (const m of searchableMedia(actor)) {
@@ -60,7 +61,7 @@ function buildDocs(actor: Actor): SearchDoc[] {
     for (const personId of m.personIds) docs.get(personId ?? '')?.fields.push({ key: 'photo', label: tell('Photos_short'), text, tab: 'photos', weight: 0.5, refId: m.id })
   }
   // Someone's own words stay among people, as they do in the card.
-  if (!actor.tokenId && !actor.assistant) {
+  if (!isAgent(actor)) {
     const sp = schema.storyPeople
     const about = new Set(getDb().select({ id: sp.personId, role: sp.role }).from(sp).all().filter((r) => r.role === 'about').map((r) => r.id))
     for (const id of about) {
@@ -75,19 +76,21 @@ function buildDocs(actor: Actor): SearchDoc[] {
   return [...docs.values()]
 }
 
-interface Indexes { index: SearchIndex; names: SearchIndex }
+/** `names` is asked about only by "whose wife" questions, and is a second index in memory: it is made when first asked. */
+interface Indexes { index: SearchIndex; names: () => SearchIndex }
 const shared = globalThis as unknown as { __folkbranchSearch?: Indexes & { stamp: string } }
 const NAME_KEYS = new Set(['givenName', 'surname', 'patronymic', 'maidenName', 'otherNames'])
 
 /** Readers and links see less, so only the full view is kept between searches. */
 function indexFor(actor: Actor): Indexes {
   const stamp = searchStamp()
-  const full = !seesOnlyPublic(actor) && !actor.guest && !actor.tokenId && !actor.assistant
+  const full = !seesOnlyPublic(actor) && !actor.guest && !isAgent(actor)
   // The field labels read in the viewer's language, so a kept index belongs to one language too.
   const key = stamp && `${stamp}:${viewerLangNow()}`
   if (full && key && shared.__folkbranchSearch?.stamp === key) return shared.__folkbranchSearch
   const docs = buildDocs(actor)
-  const indexes = { index: buildIndex(docs), names: buildIndex(docs.map((d) => ({ id: d.id, fields: d.fields.filter((f) => NAME_KEYS.has(f.key)) }))) }
+  let names: SearchIndex | undefined
+  const indexes = { index: buildIndex(docs), names: () => (names ??= buildIndex(docs.map((d) => ({ id: d.id, fields: d.fields.filter((f) => NAME_KEYS.has(f.key)) })))) }
   if (full && key) shared.__folkbranchSearch = { stamp: key, ...indexes }
   return indexes
 }
@@ -114,30 +117,89 @@ const ROLES_ES_CA: typeof ROLES = [
 /** "la esposa de Iván", "l'avi d'en Joan": [article] relative, de / del / d', [personal article] name. */
 const OF_NAME = /^(?:(?:el|la|los|las|els|les)\s+|l')?(\p{L}+)\s+(?:del?\s+|d')(?:(?:en|na|el|la)\s+|l')?(.+)$/u
 
-/** "жена Ивана" / "Ivan's wife": the relative's word and the rest, the name. */
-function relationIn(query: string) {
-  const words = normal(query).trim().split(/\s+/)
+/** A language's relative words and, where the relative comes first, the shape of "wife of Ivan". Words are matched lower-cased
+ *  but with their accents: in Portuguese only the accent tells a grandmother (avó) from a grandfather (avô). */
+interface Asking { roles: typeof ROLES; of?: RegExp; lastRole?: boolean }
+const role = (words: string, kind: (typeof ROLES)[number][1], sex: Sex | null, word: string): (typeof ROLES)[number] => [new RegExp(`^(${words})$`, 'u'), kind, sex, word]
+const RELATIVES = (w: Record<'wife' | 'husband' | 'mother' | 'father' | 'parents' | 'son' | 'daughter' | 'children' | 'brother' | 'sister' | 'granddaughter' | 'grandson' | 'grandmother' | 'grandfather', string>): typeof ROLES => [
+  role(w.wife, 'spouses', 'F', 'wife'), role(w.husband, 'spouses', 'M', 'husband'),
+  role(w.mother, 'parents', 'F', 'mother'), role(w.father, 'parents', 'M', 'father'), role(w.parents, 'parents', null, 'parent'),
+  role(w.son, 'children', 'M', 'son'), role(w.daughter, 'children', 'F', 'daughter'), role(w.children, 'children', null, 'child'),
+  role(w.brother, 'siblings', 'M', 'brother'), role(w.sister, 'siblings', 'F', 'sister'),
+  role(w.granddaughter, 'grandchildren', 'F', 'granddaughter'), role(w.grandson, 'grandchildren', 'M', 'grandson'),
+  role(w.grandmother, 'grandparents', 'F', 'grandmother'), role(w.grandfather, 'grandparents', 'M', 'grandfather'),
+]
+/** Only an archive in the language reads its words, so a name never turns into a question in another. */
+const ASKING: Partial<Record<Lang, Asking>> = {
+  es: { roles: ROLES_ES_CA, of: OF_NAME },
+  ca: { roles: ROLES_ES_CA, of: OF_NAME },
+  uk: { roles: RELATIVES({ wife: 'дружина|дружину|дружини|жінка|жінку', husband: 'чоловік|чоловіка|чоловіку', mother: 'мати|матір|мама|мами|маму|матері', father: 'батько|батька|тато|тата', parents: 'батьки|батьків', son: 'син|сина|сини', daughter: 'донька|доньки|дочка|дочки|доньку|дочку', children: 'діти|дітей|дитина', brother: 'брат|брата', sister: 'сестра|сестри|сестру', granddaughter: 'онука|онуки|внучка|внучки', grandson: 'онук|онука|внук|внука', grandmother: 'бабуся|бабусі|баба|бабу', grandfather: 'дід|діда|дідусь|дідуся' }) },
+  pl: { roles: RELATIVES({ wife: 'żona|żony|żonę|zona', husband: 'mąż|męża|maz', mother: 'matka|matki|mama|mamy', father: 'ojciec|ojca|tata|taty', parents: 'rodzice|rodziców', son: 'syn|syna|synowie', daughter: 'córka|córki|córkę|corka', children: 'dzieci|dziecko', brother: 'brat|brata', sister: 'siostra|siostry|siostrę', granddaughter: 'wnuczka|wnuczki', grandson: 'wnuk|wnuka', grandmother: 'babcia|babci|babka', grandfather: 'dziadek|dziadka' }) },
+  de: { roles: RELATIVES({ wife: 'frau|ehefrau|gattin', husband: 'mann|ehemann|gatte', mother: 'mutter|mama', father: 'vater|papa', parents: 'eltern', son: 'sohn|söhne', daughter: 'tochter|töchter', children: 'kinder|kind', brother: 'bruder|brüder', sister: 'schwester|schwestern', granddaughter: 'enkelin|enkeltochter', grandson: 'enkel|enkelsohn', grandmother: 'großmutter|grossmutter|oma', grandfather: 'großvater|grossvater|opa' }), of: /^(?:(?:der|die|das)\s+)?([\p{L}-]+)\s+(?:von|des|der)\s+(?:(?:dem|der)\s+)?(.+)$/u, lastRole: true },
+  fr: { roles: RELATIVES({ wife: 'femme|épouse|epouse', husband: 'mari|époux|epoux', mother: 'mère|mere|maman', father: 'père|pere|papa', parents: 'parents', son: 'fils', daughter: 'fille|filles', children: 'enfants|enfant', brother: 'frère|frere|frères', sister: 'sœur|soeur|sœurs', granddaughter: 'petite-fille', grandson: 'petit-fils', grandmother: 'grand-mère|grand-mere', grandfather: 'grand-père|grand-pere' }), of: /^(?:(?:le|la|les)\s+|l')?([\p{L}-]+)\s+(?:de\s+la\s+|de\s+l'|d'|de\s+|du\s+)(.+)$/u },
+  it: { roles: RELATIVES({ wife: 'moglie', husband: 'marito', mother: 'madre|mamma', father: 'padre|papà|papa', parents: 'genitori', son: 'figlio', daughter: 'figlia', children: 'figli|figlie', brother: 'fratello', sister: 'sorella', granddaughter: 'nipote', grandson: 'nipote', grandmother: 'nonna', grandfather: 'nonno' }), of: /^(?:(?:il|la|lo|i|le|gli)\s+|l')?([\p{L}-]+)\s+(?:di\s+|del(?:la|lo)?\s+|dell'|d')(.+)$/u },
+  'pt-BR': { roles: RELATIVES({ wife: 'esposa|mulher', husband: 'marido|esposo', mother: 'mãe|mae|mamãe', father: 'pai|papai', parents: 'pais', son: 'filho', daughter: 'filha', children: 'filhos|filhas', brother: 'irmão|irmao', sister: 'irmã|irma', granddaughter: 'neta', grandson: 'neto', grandmother: 'avó', grandfather: 'avô' }), of: /^(?:(?:o|a|os|as)\s+)?([\p{L}-]+)\s+(?:de\s+|do\s+|da\s+|d')(.+)$/u },
+}
+
+/** "жена Ивана" / "Ivan's wife": the relative's word and the rest, the name. Russian and English are read in any archive. */
+function relationIn(query: string): { roles: (typeof ROLES)[number][]; name: string } | null {
+  const raw = query.normalize('NFC').toLowerCase().replace(/’/g, "'").trim().replace(/\s+/g, ' ')
+  const words = raw.split(' ')
   if (words.length < 2) return null
-  const at = words.findIndex((w) => ROLES.some(([re]) => re.test(w)))
-  if (at >= 0) return { role: ROLES.find(([re]) => re.test(words[at]))!, name: words.filter((_, i) => i !== at).join(' ') }
-  if (!['es', 'ca'].includes(archiveLang())) return null
-  const m = normal(query).trim().replace(/’/g, "'").replace(/\s+/g, ' ').match(OF_NAME)
-  const role = m && ROLES_ES_CA.find(([re]) => re.test(m[1]))
-  return role ? { role, name: m[2] } : null
+  const without = (i: number) => normal(words.filter((_, j) => j !== i).join(' '))
+  const at = words.findIndex((w) => ROLES.some(([re]) => re.test(normal(w))))
+  if (at >= 0) return { roles: [ROLES.find(([re]) => re.test(normal(words[at])))!], name: without(at) }
+  const asking = ASKING[archiveLang()]
+  if (!asking) return null
+  const es = asking.roles === ROLES_ES_CA
+  const named = (word: string) => asking.roles.filter(([re]) => re.test(es ? normal(word) : word))
+  if (asking.of) {
+    const m = (es ? normal(raw) : raw).match(asking.of)
+    const roles = m ? named(m[1]) : []
+    if (m && roles.length) return { roles, name: normal(m[2]) }
+    // German also says "Ivans Frau": the name in its genitive, the relative last.
+    const last = named(words[words.length - 1])
+    return asking.lastRole && last.length ? { roles: last, name: without(words.length - 1) } : null
+  }
+  const found = words.findIndex((w) => named(w).length)
+  return found >= 0 ? { roles: named(words[found]), name: without(found) } : null
+}
+
+/** The name as typed, then as its nominative may read: Polish and German decline names in Latin letters, where the search's
+ *  own case endings (Cyrillic) do not reach, and Ukrainian changes a vowel inside some given names when declined. */
+function nameForms(name: string): string[] {
+  const lang = archiveLang()
+  const forms = (word: string): string[] => {
+    if (lang === 'de') return /(s|')$/.test(word) ? [word.replace(/'?s$|'$/, '')] : []
+    if (lang === 'uk') return /о[бвгджзклмнпрстфхцчшщ]а$/.test(word) ? [word.replace(/о(.)а$/, 'і$1')] : []
+    if (lang !== 'pl') return []
+    const rules: [RegExp, string][] = [[/skiego$/, 'ski'], [/ckiego$/, 'cki'], [/skiej$/, 'ska'], [/ckiej$/, 'cka'], [/ego$/, 'y'], [/ii$/, 'ia'], [/ji$/, 'ja'], [/ej$/, 'a'], [/ka$/, 'ek'], [/ła$/, 'eł'], [/y$/, 'a'], [/i$/, 'a'], [/i$/, 'ia'], [/a$/, '']]
+    return rules.filter(([re]) => re.test(word)).map(([re, to]) => word.replace(re, to))
+  }
+  let out = ['']
+  for (const word of name.split(' ')) out = out.flatMap((head) => [word, ...forms(word)].map((w) => `${head} ${w}`.trim())).slice(0, 40)
+  return out
 }
 
 /** "жена Ивана": finds Ivan, then answers with his wife. */
-function byRelation(actor: Actor, names: SearchIndex, query: string): SearchResult[] {
+function byRelation(actor: Actor, names: Indexes['names'], query: string): SearchResult[] {
   const asked = relationIn(query)
   if (!asked) return []
-  const [, kind, sex, word] = asked.role
-  const sure = search(names, asked.name, 10, archiveLang()).filter((r) => !r.partial)
-  if (!sure.length) return []
+  for (const name of nameForms(asked.name)) {
+    const sure = search(names(), name, 10, archiveLang()).filter((r) => !r.partial)
+    const found = sure.length ? relativesOf(actor, sure, asked.roles) : []
+    if (found.length) return found
+  }
+  return []
+}
+
+/** The relatives of those found, in the roles the word names ("nipote" is a grandchild of either sex). */
+function relativesOf(actor: Actor, sure: SearchResult[], roles: (typeof ROLES)[number][]): SearchResult[] {
   const g = getGraph(actor)
   const people = new Map(g.persons.filter((p) => !p.hidden).map((p) => [p.id, p]))
   const parents: Who = (id) => g.parentChild.filter((l) => l.childId === id).map((l) => l.parentId)
   const children: Who = (id) => g.parentChild.filter((l) => l.parentId === id).map((l) => l.childId)
-  const related: Record<typeof kind, Who> = {
+  const related: Record<(typeof ROLES)[number][1], Who> = {
     parents, children,
     spouses: (id) => g.unions.flatMap((u) => (u.aId === id ? [u.bId] : u.bId === id ? [u.aId] : [])),
     siblings: (id) => parents(id).flatMap(children).filter((c) => c !== id),
@@ -147,11 +209,13 @@ function byRelation(actor: Actor, names: SearchIndex, query: string): SearchResu
   const out = new Map<string, SearchResult>()
   for (const base of sure) {
     const baseName = personName(people.get(base.personId)!)
-    for (const id of related[kind](base.personId)) {
-      const p = people.get(id)
-      if (!p || (sex && p.sex !== sex) || out.has(id)) continue
-      const text = `${tell(word)}: ${baseName}`
-      out.set(id, { personId: id, score: 3 + base.score, partial: false, terms: [baseName], matches: [{ key: 'relation', label: tell('Family'), tab: 'family', text, ranges: [[0, text.length]] }] })
+    for (const [, kind, sex, word] of roles) {
+      for (const id of related[kind](base.personId)) {
+        const p = people.get(id)
+        if (!p || (sex && p.sex !== sex) || out.has(id)) continue
+        const text = `${tell(word)}: ${baseName}`
+        out.set(id, { personId: id, score: 3 + base.score, partial: false, terms: [baseName], matches: [{ key: 'relation', label: tell('Family'), tab: 'family', text, ranges: [[0, text.length]] }] })
+      }
     }
   }
   return [...out.values()]

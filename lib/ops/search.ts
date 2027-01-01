@@ -1,4 +1,5 @@
 // Finding things in the archive: by what is written anywhere, or by exact conditions on people.
+import { fold } from '../util/fold'
 import { collator } from '../languages'
 import { archiveLang } from './app-config'
 import { factWords } from '../fact-kinds'
@@ -13,7 +14,6 @@ import { getPage, iterateReadablePages } from './pages'
 import { getGraph } from './people'
 import { searchPeople } from './people-search'
 
-const normal = (s: string) => s.toLowerCase().replace(/ё/g, 'е')
 const fullName = (p: Person) => [p.givenName, p.patronymic, p.surname].filter(Boolean).join(' ')
 const personText = (p: Person) => [
   fullName(p), p.maidenName, p.otherNames, p.birthPlace, p.deathPlace, shownTags(p.tags).join(' '),
@@ -36,7 +36,7 @@ function archiveIndex(actor: Actor) {
     fields: ['title', 'text'], storeFields: ['kind', 'refId', 'personId', 'title', 'preview'],
     // Keep the terms but no second copy of every biography. Only returned hits need snippets.
     extractField: (doc, field) => field === 'preview' ? (doc.kind === 'page' ? undefined : doc.text) : doc[field as keyof Doc],
-    processTerm: normal,
+    processTerm: fold,
   })
   for (const p of people) index.add({ id: `person:${p.id}`, kind: 'person', refId: p.id, personId: p.id, title: fullName(p), text: personText(p) })
   for (const p of iterateReadablePages(actor)) index.add({ id: `page:${p.id}`, kind: 'page', refId: p.id, personId: p.personId, title: p.title, text: blocksToMarkdown(JSON.parse(p.content)) })
@@ -60,7 +60,7 @@ export function searchArchive(actor: Actor, query: string, limit = 20) {
 }
 
 function snippet(text: string, terms: string[]) {
-  const low = normal(text)
+  const low = fold(text)
   const at = terms.map((t) => low.indexOf(t)).filter((i) => i >= 0).sort((a, b) => a - b)[0] ?? 0
   const start = Math.max(0, at - 60)
   return `${start ? '…' : ''}${text.slice(start, at + 140).trim()}${at + 140 < text.length ? '…' : ''}`
@@ -80,7 +80,7 @@ function within(a: string, b: string) {
   return row[b.length] <= max
 }
 
-const allWords = (value: string, query: string) => normal(query).split(/\s+/).filter(Boolean).every((w) => normal(value).includes(w))
+const allWords = (value: string, query: string) => fold(query).split(/\s+/).filter(Boolean).every((w) => fold(value).includes(w))
 
 /** People by words in any order; if none has them all, whoever comes closest, so a typo still finds them. */
 export function findPeople(actor: Actor, query: string, limit: number) {
@@ -88,7 +88,7 @@ export function findPeople(actor: Actor, query: string, limit: number) {
   const exact = people.filter((p) => allWords(`${fullName(p)} ${p.maidenName} ${p.otherNames} ${p.birthPlace} ${p.deathPlace} ${p.tags.join(' ')} ${p.facts.map((f) => `${f.kind} ${f.place} ${f.note}`).join(' ')}`, query))
   if (exact.length || !query.trim()) return exact.slice(0, limit)
   // A name with a letter wrong, missing or added: every word of the query is close to a word of the name.
-  const close = people.filter((p) => { const names = `${fullName(p)} ${p.maidenName} ${p.otherNames}`.split(/\s+/).filter(Boolean); return normal(query).split(/\s+/).filter(Boolean).every((w) => names.some((n) => within(normal(n), w))) })
+  const close = people.filter((p) => { const names = `${fullName(p)} ${p.maidenName} ${p.otherNames}`.split(/\s+/).filter(Boolean); return fold(query).split(/\s+/).filter(Boolean).every((w) => names.some((n) => within(fold(n), w))) })
   if (close.length) return close.slice(0, limit)
   return searchPeople(actor, query, limit).flatMap((r) => people.find((p) => p.id === r.personId) ?? [])
 }
@@ -118,7 +118,7 @@ export const queryInput = z.strictObject({
 export function queryPeople(actor: Actor, x: z.infer<typeof queryInput>) {
   const g = getGraph(actor)
   const withParents = new Set(g.parentChild.map((l) => l.childId))
-  const has = (value: string, part?: string) => !part || normal(value).includes(normal(part))
+  const has = (value: string, part?: string) => !part || fold(value).includes(fold(part))
   const between = (year: number | null, from?: number, to?: number) => (from === undefined && to === undefined) || (year !== null && year >= (from ?? -Infinity) && year <= (to ?? Infinity))
   const found = g.persons.filter((p) => !p.hidden
     && (!x.name || allWords(`${fullName(p)} ${p.maidenName} ${p.otherNames}`, x.name))

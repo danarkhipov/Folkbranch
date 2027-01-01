@@ -1,14 +1,15 @@
 // Run as
 //   node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-register.mjs scripts/check-demo-family.ts [--file=path]
-// Loads DEMO_FAMILY from lib/demo-family.ts (or --file), prints the problems grouped by rule, and exits 1 on any error.
+// Loads DEMO_FAMILY from lib/demo-data/demo-family.ts (or --file), prints the problems grouped by rule, and exits 1 on any error.
 // Exit 2 when the file is missing. Imports only the checker and the types, never lib/demo.ts (the whole app).
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { checkFamily, summarize, type Problem } from '../lib/demo-family-check'
-import type { DemoFamilyData } from '../lib/demo-family-types'
+import { checkFamily, summarize } from '../tests/support/demo-family-check'
+import type { Problem } from '../tests/support/demo-family-check/model'
+import type { DemoFamilyData } from '../lib/demo-data/demo-family-types'
 
 const flag = process.argv.find((arg) => arg.startsWith('--file='))
-const file = flag ? flag.slice('--file='.length) : 'lib/demo-family.ts'
+const file = flag ? flag.slice('--file='.length) : 'lib/demo-data/demo-family.ts'
 
 async function main(): Promise<void> {
   const path = resolve(file)

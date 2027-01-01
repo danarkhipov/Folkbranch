@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 import { useFieldProps } from './field'
 
 const BOXED = 'kit-field w-full min-w-0 rounded-control border border-input bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-faint disabled:opacity-50 aria-invalid:border-destructive'
-export const textareaClass = BOXED
 
 /**
  * The one multi-line field: the same frame as Input. `prose` is long free text (a story, a message): the browser may check its

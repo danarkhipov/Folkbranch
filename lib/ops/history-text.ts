@@ -1,7 +1,8 @@
+import { factWords } from '../fact-kinds'
 import { changedSpan } from '../history-diff'
 import { translate } from '../i18n'
 import { LANGS } from '../languages'
-import type { HistoryEntry, HistoryKind, Marker } from '../types'
+import type { Fact, HistoryEntry, HistoryKind, Marker, Source } from '../types'
 import { catalogueMarker, markerYears } from '../genogram'
 import { tieDef } from '../genogram-ties'
 import { archiveLang, dateStyleNow, sayDate, tell } from './app-config'
@@ -17,14 +18,9 @@ const DONE: [string, string][] = [['Add', 'Person added'], ['Delete person', 'Pe
 const KIND: Record<string, string> = { birth: 'birth_masculine', adopted: 'adopted_masculine', foster: 'foster', step: 'step', marriage: 'marriage', civil: 'civil union' }
 const CERTAIN: Record<string, string> = { documented: 'documented', family: 'family account', assumed: 'assumption' }
 const PLAIN = ['givenName', 'surname', 'maidenName', 'patronymic', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace', 'sex', 'otherNames', 'certainty']
-const LONGEST = 60
 
 const words = (key: string) => [...new Set(LANGS.map((l) => translate(l, key)))]
-const short = (v: unknown) => {
-  if (v === null || v === undefined || v === '') return null
-  const s = String(v)
-  return s.length > LONGEST ? `${s.slice(0, LONGEST)}…` : s
-}
+const displayValue = (v: unknown) => v === null || v === undefined || v === '' ? null : String(v)
 const relationWords = (row: Row | null) => [KIND[String(row?.kind)], CERTAIN[String(row?.certainty)]].filter(Boolean).map((k) => tell(k)).join(', ')
 const isRelation = (c: Change) => c.table === 'parentChild' || c.table === 'unions'
 const ends = (row: Row | null) => (row ? ('parentId' in row ? [row.parentId, row.childId] : 'aId' in row ? [row.aId, row.bId] : []).map(String) : [])
@@ -47,7 +43,7 @@ const tieFields = (row: Row | null, own: (kind: string) => string | undefined, a
   if (CERTAIN[String(row.certainty)]) out.push([tell('Certainty'), tell(CERTAIN[String(row.certainty)])])
   const seen = row.visibility === 'editors' ? tell('Editors only') : row.visibility === 'readers' ? tell('Show to readers') : ''
   if (seen) out.push([tell('Who sees it'), seen])
-  for (const [label, key] of [[tell('Note'), 'note'], [tell('Source'), 'source']] as const) { const v = short(row[key]); if (v) out.push([label, v]) }
+  for (const [label, key] of [[tell('Note'), 'note'], [tell('Source'), 'source']] as const) { const v = displayValue(row[key]); if (v) out.push([label, v]) }
   return out
 }
 const rowName = (row: Row | null) => (row ? [row.givenName, row.surname].filter(Boolean).join(' ').trim() : '')
@@ -83,12 +79,36 @@ export function readableSummary(summary: string, changes: Change[], nameOf: Name
   return summary
 }
 
-/** A card's facts as one line each: the kind, then date, place and note when there are any. */
-const factLines = (raw: unknown) => {
-  try { return (JSON.parse(String(raw)) as { kind?: string; date?: string; place?: string; note?: string }[]).map((f) => [f.kind, f.date, f.place].filter(Boolean).join(' ') + (f.note ? ` (${f.note})` : '')) } catch { return [] }
+/** Compare repeated values by count. Adding a second occurrence is still a change. */
+function difference(left: string[], right: string[]) {
+  const remaining = new Map<string, number>()
+  for (const value of right) remaining.set(value, (remaining.get(value) ?? 0) + 1)
+  return left.filter(value => {
+    const count = remaining.get(value) ?? 0
+    if (!count) return true
+    remaining.set(value, count - 1)
+    return false
+  })
 }
-const titles = (raw: unknown) => {
-  try { return (JSON.parse(String(raw)) as { title?: string }[]).map((s) => s.title ?? '').filter(Boolean) } catch { return [] }
+
+/** A card's facts as one line each: the kind, then date, place and note when there are any. */
+const factLines = (raw: unknown, nameOf: NameOf) => {
+  try {
+    return (JSON.parse(String(raw)) as Fact[]).map((f) => {
+      const people = f.people?.map(p => p.personId ? { ...p, name: `${p.name ? p.name + ' ' : ''}[${tell('card')}: ${nameOf(p.personId) || tell('Untitled')}]` } : p)
+      const words = [factWords({ ...f, people }, tell), f.source && `${tell('Source')}: ${f.source}`].filter(Boolean).join('; ')
+      return [f.kind, f.date, f.place].filter(Boolean).join(' ') + (words ? ` (${words})` : '')
+    })
+  } catch { return [] }
+}
+const sourceLines = (raw: unknown, archiveName: NameOf) => {
+  const labels = { original: tell('original document'), copy: tell('copy or extract'), transcript: tell('transcription'), witness: tell('eyewitness account'), hearsay: tell('hearsay'), guess: tell('assumption') }
+  try {
+    return (JSON.parse(String(raw)) as Source[]).map(s =>
+      [s.title, s.ref, s.page, s.record, s.date, s.url, s.transcription,
+        s.reliability && labels[s.reliability],
+        s.repositoryId && `${tell('Archive')}: ${archiveName(s.repositoryId)}`].filter(Boolean).join(' · '))
+  } catch { return [] }
 }
 
 /** A card's markers as words: each kind's label, with its years. The archive's own kinds are named by `own`. */
@@ -178,11 +198,15 @@ function contentDetails(c: Change): Detail[] {
     if (table === 'stories' && row) out.push({ label: after ? tell('Story added') : tell('Story removed'), before: null, after: null })
     return out
   }
-  const fields = table === 'pages' ? ['title'] : table === 'stories' ? ['title', 'body', 'toldOn'] : table === 'media' ? ['caption', 'date', 'place'] : ['startDate', 'endDate', 'place']
-  const labels: Record<string, string> = { title: tell('Title_name'), body: tell('text'), caption: tell('Caption'), date: tell('Date'), toldOn: tell('Date'), place: tell('Place'), startDate: tell('Start date'), endDate: tell('End date') }
+  const fields = table === 'pages' ? ['title'] : table === 'stories' ? ['title', 'body', 'toldOn'] : table === 'media' ? ['caption', 'date', 'place'] : ['startDate', 'endDate', 'endKind', 'place']
+  const labels: Record<string, string> = { title: tell('Title_name'), body: tell('text'), caption: tell('Caption'), date: tell('Date'), toldOn: tell('Date'), place: tell('Place'), startDate: tell('Start date'), endDate: tell('End date'), endKind: tell('Union status') }
   for (const key of fields) {
     if (before[key] === after[key]) continue
-    const value = (row: Row) => typeof row[key] === 'string' && row[key] || null
+    const value = (row: Row) => {
+      const v = row[key]
+      if (key === 'endKind') return v === 'separated' ? tell('separated') : v === 'divorced' || (!v && row.endDate) ? tell('divorced') : v === 'widowed' ? tell('widowed') : tell('together')
+      return typeof v === 'string' && v || null
+    }
     out.push({ label: labels[key], before: value(before), after: value(after), prose: key === 'body' || key === 'caption' })
   }
   if (table !== 'pages') return out
@@ -205,7 +229,7 @@ function contentDetails(c: Change): Detail[] {
   return out
 }
 
-export function changeDetails(changes: Change[], nameOf: NameOf = () => '', relationEnds?: (id: string) => string[], markerKind: (kind: string) => string | undefined = () => undefined, allowed?: (m: Marker) => boolean): NonNullable<HistoryEntry['details']> {
+export function changeDetails(changes: Change[], nameOf: NameOf = () => '', relationEnds?: (id: string) => string[], markerKind: (kind: string) => string | undefined = () => undefined, allowed?: (m: Marker) => boolean, archiveName: NameOf = () => tell('Untitled')): NonNullable<HistoryEntry['details']> {
   const out: NonNullable<HistoryEntry['details']> = []
   // One line between two people is named by the entry's first line; several in one entry say whose each is.
   const several = changes.filter((c) => isRelation(c) || isTie(c)).length > 1
@@ -221,8 +245,8 @@ export function changeDetails(changes: Change[], nameOf: NameOf = () => '', rela
       const names = (who.length ? who : relationEnds?.(c.id) ?? []).map(nameOf).filter(Boolean)
       // Both ends, and which is which: a line between two names says nothing about who is the parent.
       const sides = (c.table === 'parentChild' && names.length === 2 ? `${names[0]} (${tell('Parent')}), ${names[1]} (${tell('Child')})` : c.table === 'unions' && names.length === 2 ? `${names[0]} + ${names[1]}` : names.join(' — '))
-      if (!c.before) out.push({ label: tell('Relation added'), before: null, after: short(sides) })
-      else if (!c.after) out.push({ label: tell('Relation removed'), before: short(sides), after: null })
+      if (!c.before) out.push({ label: tell('Relation added'), before: null, after: displayValue(sides) })
+      else if (!c.after) out.push({ label: tell('Relation removed'), before: displayValue(sides), after: null })
       else if (was !== now) out.push({ label: names.length && several ? `${tell('Relationship')} (${names.join(' — ')})` : tell('Relationship'), before: was || null, after: now || null })
       continue
     }
@@ -247,20 +271,20 @@ export function changeDetails(changes: Change[], nameOf: NameOf = () => '', rela
         // Which marker came or went, by its name; a changed note or year shows as the marker before and after.
         const was = markerNames(c.before[k], markerKind, allowed), now = markerNames(c.after[k], markerKind, allowed)
         if (allowed && JSON.stringify(was) === JSON.stringify(now)) continue
-        const gone = was.filter((x) => !now.includes(x)), came = now.filter((x) => !was.includes(x))
-        out.push({ label, before: short(gone.join(', ')), after: short(came.join(', ') || (gone.length ? '' : now.join(', '))) })
+        const gone = difference(was, now), came = difference(now, was)
+        out.push({ label, before: displayValue(gone.join(', ')), after: displayValue(came.join(', ') || (gone.length ? '' : now.join(', '))) })
         continue
       }
       if (k === 'sources') {
         // Which source was added or removed says more than that the list changed.
-        const was = titles(c.before[k]), now = titles(c.after[k])
-        out.push({ label, before: short(was.filter((x) => !now.includes(x)).join(', ')), after: short(now.filter((x) => !was.includes(x)).join(', ')) })
+        const was = sourceLines(c.before[k], archiveName), now = sourceLines(c.after[k], archiveName)
+        out.push({ label, before: displayValue(difference(was, now).join(', ')), after: displayValue(difference(now, was).join(', ')) })
         continue
       }
       if (k === 'facts') {
         // Which event came, went or changed, in words: a changed one shows as the fact before and after.
-        const was = factLines(c.before[k]), now = factLines(c.after[k])
-        out.push({ label, before: short(was.filter((x) => !now.includes(x)).join('; ')), after: short(now.filter((x) => !was.includes(x)).join('; ')) })
+        const was = factLines(c.before[k], nameOf), now = factLines(c.after[k], nameOf)
+        out.push({ label, before: displayValue(difference(was, now).join('; ')), after: displayValue(difference(now, was).join('; ')) })
         continue
       }
       if (typeof c.before[k] === 'boolean' && typeof c.after[k] === 'boolean') {
@@ -269,7 +293,7 @@ export function changeDetails(changes: Change[], nameOf: NameOf = () => '', rela
       }
       const plain = PLAIN.includes(k)
       // A date reads in the format of the person the list is for; what is stored stays as it is.
-      const read = (v: unknown) => (k === 'birthDate' || k === 'deathDate' ? short(sayDate(String(v ?? ''))) : short(v))
+      const read = (v: unknown) => (k === 'birthDate' || k === 'deathDate' ? displayValue(sayDate(String(v ?? ''))) : displayValue(v))
       out.push({ label, before: plain ? read(c.before[k]) : null, after: plain ? read(c.after[k]) : null })
     }
   }

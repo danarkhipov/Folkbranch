@@ -57,6 +57,22 @@ describe('a save is checked before the stored page is touched', () => {
     try { pages.updatePage(owner, id, { content: huge }); throw new Error('accepted') } catch (e) { expect((e as { status?: number }).status).toBe(413) }
     expect(stored(id).content).toBe(before)
   })
+  it('asks the same of a new page as of a changed one, and leaves a longer one that is already there readable', async () => {
+    const { person, id } = fresh()
+    const count = pages.listPages(owner, person.id).length
+    const huge = para('я'.repeat(pages.MAX_PAGE_BYTES / 2))
+    expect(() => pages.createPage(owner, { personId: person.id, title: 'x'.repeat(5000) })).toThrow(expect.objectContaining({ status: 422 }))
+    expect(() => pages.createPage(owner, { personId: person.id, title: 5 as never })).toThrow(expect.objectContaining({ status: 422 }))
+    expect(() => pages.createPage(owner, { personId: person.id, content: huge })).toThrow(expect.objectContaining({ status: 413 }))
+    await expect(dispatch(owner, 'create_page', { personId: person.id, content: huge })).rejects.toMatchObject({ status: 413 })
+    expect(pages.listPages(owner, person.id)).toHaveLength(count)
+    // Made before this check: read, moved and renamed as before.
+    getDb().update(schema.pages).set({ title: 'x'.repeat(5000), content: JSON.stringify(huge) }).where(eq(schema.pages.id, id)).run()
+    expect(pages.getPage(owner, id).title).toHaveLength(5000)
+    pages.updatePage(owner, id, { icon: 'scroll-text' })
+    pages.updatePage(owner, id, { title: 'Shorter' })
+    expect(stored(id).content).toBe(JSON.stringify(huge))
+  })
   it('a body without a content field only changes what it names', () => {
     const { id } = fresh()
     const text = stored(id).content
@@ -191,5 +207,39 @@ describe('a blank new page is deleted only while it is blank', () => {
     const c = pages.createPage(owner, { personId: person.id, title: '' })
     pages.deletePage(owner, c.id, undefined, undefined, true)
     expect(getDb().select().from(schema.pages).where(eq(schema.pages.id, c.id)).get()).toBeUndefined()
+  })
+})
+
+describe('pages an older version left in a loop, each inside the other', () => {
+  function loop() {
+    const person = people.createPerson(owner, { givenName: 'Loop' })
+    const root = pages.createPage(owner, { personId: person.id, title: 'Main', content: para('main') }).id
+    const make = (title: string) => pages.createPage(owner, { personId: person.id, title, content: para(title) }).id
+    const a = make('A'), b = make('B'), other = make('Other')
+    for (const [id, parentPageId] of [[a, b], [b, a]]) getDb().update(schema.pages).set({ parentPageId }).where(eq(schema.pages.id, id)).run()
+    return { person, root, a, b, other }
+  }
+
+  it('takes no page into the loop without end, and lets one be moved out of it', () => {
+    const { root, a, b, other } = loop()
+    pages.updatePage(owner, other, { parentPageId: a })
+    expect(stored(other).parentPageId).toBe(a)
+    expect(() => pages.updatePage(owner, a, { parentPageId: b })).not.toThrow()
+    pages.updatePage(owner, a, { parentPageId: root })
+    expect([stored(a).parentPageId, stored(b).parentPageId]).toEqual([root, a])
+  })
+
+  it('copies it once, outside the loop, and deletes and brings it back whole', () => {
+    const { person, root, a, b } = loop()
+    const copy = pages.duplicatePage(owner, a)
+    const after = pages.listPages(owner, person.id)
+    expect(after).toHaveLength(6)
+    expect(copy.parentPageId).toBe(root)
+    expect(after.filter((p) => p.parentPageId === copy.id).map((p) => p.title)).toEqual(['B'])
+    expect(pages.subtreeIds(a).sort()).toEqual([a, b].sort())
+    pages.deletePage(owner, a)
+    expect(pages.listPages(owner, person.id)).toHaveLength(4)
+    undo(owner, listHistory(owner)[0].id, 'Undone')
+    expect([stored(a).parentPageId, stored(b).parentPageId]).toEqual([b, a])
   })
 })

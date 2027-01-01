@@ -3,9 +3,10 @@
 // stepped into does not hold the key back. Everything goes through the history, so it is recorded like the Undo button and
 // anyone else's later edit is never overwritten. Every way of undoing in the app ends in `takeBack` below: one place that
 // settles what is still unsaved first, takes back exactly one entry, and says what happened, with a way to try again.
+import { may } from '@/lib/access/policy'
 import { useEffect } from 'react'
 import type { QueryClient } from '@tanstack/react-query'
-import { api, apiMade, settleWrites, undoFailure, useApp, type AppCtx } from '@/lib/client'
+import { api, apiMade, settleWrites, undoFailure, useApp, type AppCtx, refreshAfter } from '@/lib/client'
 import type { HistoryEntry } from '@/lib/types'
 import { lastDrag, takeView } from '@/lib/view-undo'
 
@@ -59,7 +60,7 @@ export async function takeBack(env: UndoEnv, id: string, opts: { redo?: boolean;
       return false
     }
     await apiMade(`history/${id}/undo`, { json: {} })
-    await qc.invalidateQueries()
+    await refreshAfter(qc)
     notify(opts.summary ? `${t(opts.redo ? 'Redone' : 'Undone')}: ${opts.summary}` : t(opts.redo ? 'Redone' : 'Undone'))
     return true
   } catch (err) {
@@ -67,7 +68,7 @@ export async function takeBack(env: UndoEnv, id: string, opts: { redo?: boolean;
     if (status === 409) {
       // Taken back already (another window, a double press), or changed after it: the history says which.
       const rows = await api<HistoryEntry[]>('history?limit=100').catch(() => null)
-      void qc.invalidateQueries()
+      void refreshAfter(qc)
       notify(rows?.find((r) => r.id === id)?.undoneAt ? t('This change is already taken back') : undoFailure(err, t))
     } else if (status && status < 500 && status !== 408 && status !== 429) {
       notify(undoFailure(err, t))
@@ -130,9 +131,10 @@ export function keysAreTheirs(t: EventTarget | null): boolean {
 
 /** Renders nothing: listens for the keys while the archive is open. */
 export function UndoKeys() {
-  const { me, canEdit, undoStep: step } = useApp()
+  const { me, undoStep: step } = useApp()
+  const undoes = may(me, 'history.undo')
   useEffect(() => {
-    if (!canEdit || me.guest) return
+    if (!undoes) return
     const onInput = (e: Event) => { if (e.target) typed.add(e.target) }
     const onFocus = (e: FocusEvent) => { if (e.target) typed.delete(e.target) }
     const onKey = (e: KeyboardEvent) => {
@@ -149,6 +151,6 @@ export function UndoKeys() {
     window.addEventListener('input', onInput, true)
     window.addEventListener('focusin', onFocus, true)
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('input', onInput, true); window.removeEventListener('focusin', onFocus, true) }
-  }, [canEdit, me.guest, step])
+  }, [undoes, step])
   return null
 }

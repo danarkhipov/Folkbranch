@@ -1,6 +1,7 @@
 // What the compact date control (components/ui/date-input.tsx) does with its three boxes, kept apart from the screen so it can be tested:
 // the order of the boxes in the person's format, turning what is typed into a stored date and back, stepping a box with the
 // arrow keys, and checking that a range does not end before it starts. A date is stored exactly as before: "1887", "1887-04", "1887-04-09".
+import { daysIn } from './date-valid'
 import { parseStored, resolveFormat, type DateStyle } from './dates-format'
 
 export type Part = 'y' | 'm' | 'd'
@@ -18,7 +19,6 @@ export function segmentOrder(style: DateStyle): { order: Part[]; sep: string } {
 }
 
 export const MAX_LENGTH: Record<Part, number> = { y: 4, m: 2, d: 2 }
-const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate()
 const two = (n: number) => String(n).padStart(2, '0')
 
 /** The boxes of a stored date; null for text that is not a plain date (a "~1930" or "spring 1900"), which the control shows as written. */
@@ -66,14 +66,14 @@ export function step(d: Draft, part: Part, dir: 1 | -1, o: { start: number; max:
 }
 
 /**
- * `end-before-start` when the end is before the start, else null. Each side is read as a stored date (a "~" or "<" or ">"
- * in front is ignored: an approximate date compares as its date). They are compared at the coarsest precision both have:
+ * `end-before-start` when the end is before the start, else null. Each side is read as a stored date (an approximate "~"
+ * date compares as its date; a start "before" a date or an end "after" one can contradict nothing). They are compared at the coarsest precision both have:
  * year against full date compares the years, year-month against full date the months. Equal is valid. A missing end means
  * still going, a missing start means unknown, and text that is not a date ("spring 1900") is not compared: all valid.
  */
 export function rangeProblem(from: string, to: string): 'end-before-start' | null {
   const a = parseStored(from ?? ''), b = parseStored(to ?? '')
-  if (!a || !b) return null
+  if (!a || !b || a.q === '<' || b.q === '>') return null
   const pa = [a.y, a.m ?? 0, a.d ?? 0], pb = [b.y, b.m ?? 0, b.d ?? 0]
   for (let i = 0; i < 3; i++) {
     if (!pa[i] || !pb[i]) return null

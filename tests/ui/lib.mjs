@@ -99,13 +99,9 @@ export async function pressBar(page, name) {
   await page.locator('.mobile-actions').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
 }
 
-// On a phone the list opens from the page line. A narrow desktop card
-// groups it with the headings of this page under Contents.
+// The same visible way to the list on a phone and in a narrow desktop card.
 export async function showPageList(page) {
-  const direct = page.locator('[data-all-pages]')
-  if (await direct.isVisible()) return direct.click()
-  await page.locator('aside.panel [data-page-contents]').click()
-  await page.locator('[data-open-page-list]').click()
+  await page.locator('aside.panel [data-all-pages]').click()
 }
 
 // The chart comes out in waves (1.12), the outer people last: it is left alone once its cards and badges stand where they will stay.

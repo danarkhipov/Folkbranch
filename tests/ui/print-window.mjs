@@ -1,4 +1,4 @@
-// The print window, as the checks drive it. Its preview is a drawing of the file (components/print-preview.tsx), so where
+// The print window, as the checks drive it. Its preview is a drawing of the file (components/print/print-preview.tsx), so where
 // the page, the chart and the key stand is read from the plan it was drawn from (data-geometry, in the page's own units).
 import { sleep } from './lib.mjs'
 

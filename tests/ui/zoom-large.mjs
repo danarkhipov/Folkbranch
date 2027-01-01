@@ -5,59 +5,8 @@
 import sharp from 'sharp'
 import { browser, finish, ok, O, COOKIE, shot, sleep } from './lib.mjs'
 import { cookiesFor } from './serve.mjs'
+import { pinch } from './perf-lib.mjs'
 
-const pinch = async (steps) => {
-  const el = document.querySelector('.canvas'), world = document.querySelector('.world'), W = innerWidth, H = innerHeight
-  const num = (v) => parseFloat(el.style.getPropertyValue(v)), frame = () => new Promise((r) => requestAnimationFrame(r))
-  const touch = (type, d) => {
-    const all = [-d, d].map((dx, i) => ({ identifier: i + 1, target: el, clientX: W / 2 + dx, clientY: H / 2, pageX: W / 2 + dx, pageY: H / 2 })), e = new Event(type, { bubbles: true, cancelable: true })
-    Object.defineProperties(e, { touches: { value: type === 'touchend' ? [] : all }, targetTouches: { value: all }, changedTouches: { value: all } })
-    el.dispatchEvent(e)
-  }
-  // Inspect each card once on arrival. Walking the live HTMLCollection and
-  // allocating a new map of 600 nodes at every frame measures the probe itself.
-  const at = new Map(), seen = new Set(), lost = new Set(), frames = []
-  const track = c => {
-    const id = c.dataset?.person
-    if (!id) return
-    const entry = at.get(id)
-    if (entry) entry.node = c
-    else at.set(id, { node: c, cx: parseFloat(c.style.left) + 78, cy: parseFloat(c.style.top) + 34 })
-  }
-  const changes = records => {
-    for (const r of records) for (const c of r.addedNodes) track(c)
-  }
-  const observer = new MutationObserver(changes)
-  observer.observe(world, { childList: true })
-  for (const c of world.children) track(c)
-  const look = () => {
-    changes(observer.takeRecords())
-    const x = num('--tx'), y = num('--ty'), k = num('--k')
-    for (const [id, { node, cx, cy }] of at) {
-      const sx = x + cx * k, sy = y + cy * k
-      if (sx < 0 || sy < 0 || sx > W || sy > H) continue
-      if (node.parentElement === world && node.dataset.person === id) seen.add(id); else if (seen.has(id)) lost.add(id)
-    }
-  }
-  let last = await frame()
-  for (const [to, ms, rest] of steps) {
-    const from = num('--k'), total = Math.log2(to / from), parts = Math.ceil(Math.abs(total) / 2.5), start = last
-    let part = -1, base = 0, d = 0
-    while (last - start <= ms + rest) {
-      const t = (last - start) / ms
-      if (t < 1) {
-        const p = Math.min(parts - 1, Math.floor(t * parts)), s = total / parts
-        if (p !== part) { if (part >= 0) touch('touchend', d); part = p; d = base = s > 0 ? 30 : 30 * 2 ** -s; touch('touchstart', d) }
-        d = base * 2 ** (s * (t * parts - p)); touch('touchmove', d)
-      } else if (d) { touch('touchend', d); d = 0 }
-      look()
-      const now = await frame()
-      frames.push(now - last); last = now
-    }
-  }
-  observer.disconnect()
-  return { frames, lost: lost.size, seen: seen.size, family: at.size, cards: world.querySelectorAll(':scope > .pcard').length }
-}
 // Far out (where all of a large family is in the window) and close in, fast and slow.
 const SERIES = [[0.05, 900, 500], [1.4, 900, 500], [0.05, 900, 500], [1.4, 350, 250], [0.05, 350, 250], [1, 300, 200], [0.3, 300, 200], [1.8, 500, 400], [0.3, 500, 400], [1, 1500, 300], [0.05, 1500, 600]]
 

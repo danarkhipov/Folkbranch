@@ -70,6 +70,7 @@ const seconds = {
   'print-legend': 126,
   'rail-hint': 17,
   'save-indicator': 141,
+  'access-questions': 25,
   'settings-ai': 30,
   'settings-layout': 54,
   'smoke': 5,

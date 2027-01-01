@@ -57,9 +57,9 @@ describe('text that hides in text', () => {
     expect(getDb().select().from(schema.persons).all().find((p) => p.id === made.id)!.deathPlace).toBe('Москва')
     const page = await run(assistantActor(owner), 'create_page', { personId: made.id, title: 'Жизнь‮', markdown: 'Текст‮' })
     expect(getDb().select().from(schema.pages).all().find((p) => p.id === page.id)!.title).toBe('Жизнь')
-    // A joiner some scripts need stays.
+    // Persian keeps its zero-width non-joiner (U+200C).
     const persian = await run(assistantActor(owner), 'create_person', { person: { givenName: 'می‌خواهم', surname: 'نمونه' } })
-    expect(getDb().select().from(schema.persons).all().find((p) => p.id === persian.id)!.givenName).toBe('می‌خواهم'.replace('‌', '‌'))
+    expect(getDb().select().from(schema.persons).all().find((p) => p.id === persian.id)!.givenName).toBe('می\u200Cخواهم')
   })
 
   it('a name made only of such characters is no name', async () => {

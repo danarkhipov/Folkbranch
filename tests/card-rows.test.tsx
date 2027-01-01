@@ -10,7 +10,7 @@ import { CardRow, CardRowMain, RowBadge } from '../components/ui/card-row'
 const root = path.resolve(__dirname, '..')
 
 /** Files whose rows are the kit's; the file → why a line that looks like an old row is still right. */
-const MIGRATED = ['components/genogram.tsx', 'components/genogram-ties.tsx', 'components/settings/genogram.tsx', 'components/check-lists.tsx', 'components/map-gaps.tsx', 'components/assistant-panel.tsx']
+const MIGRATED = ['components/genogram.tsx', 'components/genogram-ties.tsx', 'components/settings/genogram.tsx', 'components/check-lists.tsx', 'components/map/map-gaps.tsx', 'components/assistant-panel.tsx']
 const ALLOWED: Array<[string, string, string]> = [
   ['components/genogram.tsx', 'Did not find it?', 'a button that offers to make something, not a row of a list'],
   ['components/genogram.tsx', 'Manage markers', 'a text link in the footer'],

@@ -5,7 +5,7 @@
 import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Check, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { DIALOG_BAR, Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Range } from '@/components/ui/file-input'
 import { CloseButton } from '@/components/ui/icon-button'
 import { PictureChoice } from '@/components/ui/picture-choice'
@@ -14,13 +14,14 @@ import { Switch } from '@/components/ui/switch'
 import { TabRow } from '@/components/ui/tab-row'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { DEFAULT_LOOK, LINE_COLORS, FRAME_COLORS, LOOK_CHOICES, LOOK_PRESETS, LOOK_RANGE, lookDiff, lookNotes, readLook, sameLook, visibleLookControls, type ChartLook, type PresetId } from '@/lib/chart-look'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { styleFamily } from '@/lib/look-sample'
 import { storedValue } from '@/lib/util/stored'
 import { useChartLook, useSaveChartLook } from './chart-style'
 import { LookHint } from './look-hint'
 import { LinesPicture, LookPicture, PaperPicture, PortraitPicture } from './look-pictures'
 import { LookPreview } from './look-preview'
+import { Notice } from '@/components/ui/notice'
 
 type Tab = 'ready' | 'lines' | 'avatars' | 'sheet'
 type Side = 'new' | 'old' | 'both'
@@ -84,7 +85,7 @@ function Slide({ label, value, text, range, onChange }: { label: string; value: 
 const Swatch = ({ color }: { color: string }) => <span className="my-1 block size-6 rounded-full border border-ink/15" style={{ background: color }} />
 
 export function LookWindow({ onClose }: { onClose: () => void }) {
-  const { t, lang, notify } = useApp()
+  const { t, lang, notify } = useWords()
   const saved = useChartLook()
   const save = useSaveChartLook()
   const beside = useBeside()
@@ -209,15 +210,15 @@ export function LookWindow({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose() }}>
-      <DialogContent showCloseButton={false} aria-describedby={undefined} data-look="window"
+      <DialogContent showCloseButton={false} aria-describedby={undefined} data-look="window" size="screen" flush
         // The tabs first, not the cross: a keyboard starts where the choices are.
         onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role=tab][data-state=active]')?.focus() }}
         // A press beside the window does not throw away what was chosen.
         onInteractOutside={(e) => { if (changed.length) e.preventDefault() }}
         // As large as the screen, it does not grow into place: everything stands where it will be from the first frame.
-        className="[overflow-wrap:anywhere] animate-none! flex h-[calc(var(--app-h)-1rem)] max-w-[calc(var(--app-w)-1rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(1280px,calc(var(--app-w)-1rem))]">
-        <div className="flex flex-none items-center gap-2 border-b border-border py-1.5 pl-4 pr-2">
-          <DialogTitle className="min-w-0 flex-1 font-serif text-lg font-medium">{t('Chart style')}</DialogTitle>
+        className="[overflow-wrap:anywhere] animate-none! flex h-[calc(var(--app-h)-1rem)] max-h-[calc(var(--app-h)-1rem)] flex-col">
+        <div className={DIALOG_BAR}>
+          <DialogTitle className="min-w-0 flex-1">{t('Chart style')}</DialogTitle>
           <span className="flex max-w-[44%] items-center gap-1 text-xs text-ink-soft"><Star aria-hidden className="flex-none text-[var(--accent)]" size={12} fill="currentColor" />{standard}</span>
           <CloseButton onClick={onClose} />
         </div>
@@ -231,7 +232,7 @@ export function LookWindow({ onClose }: { onClose: () => void }) {
               <TabsContent key={tab} value={tab} data-look="settings" className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain scroll-pt-9 px-3 pb-4 [scrollbar-gutter:stable]">{panels[tab]}</TabsContent>
             </Tabs>
             <div className="flex flex-none flex-col gap-1 border-t border-border px-3 pt-1 pb-2">
-              {failed && <p role="alert" className="text-xs text-destructive">{t('Could not save')}: {failed}</p>}
+              {failed && <Notice>{t('Could not save')}: {failed}</Notice>}
               <LookHint notes={notes} rest={t('Everyone who opens the archive will see the chart this way.')} onFix={change} />
               <div className="flex items-center gap-1.5">
                 <Button variant="ghost" className="-ml-1 min-w-0 px-2" disabled={busy || sameLook(look, DEFAULT_LOOK)} title={t('Back to the look the app came with')} onClick={() => change(DEFAULT_LOOK)}>{t('Reset')}</Button>

@@ -14,5 +14,3 @@ export type ControlSize = keyof typeof HEIGHT
 /** The icon that goes with a control of this size. */
 export const ICON_FOR: Record<ControlSize, IconSize> = { xs: 'sm', sm: 'md', md: 'md', lg: 'lg' }
 
-/** Stacking, lowest first (CSS: --z-*). */
-export const Z = { canvas: 0, bar: 10, panel: 20, dialog: 40, pop: 50, toast: 60, hint: 70 } as const

@@ -53,10 +53,16 @@ const layout = (page, ids) => page.evaluate((ids) => {
   const el = document.querySelector('[data-link-panel]')
   if (!el) return { missing: true }
   const r = el.getBoundingClientRect()
-  const kids = [...el.querySelectorAll('button, [role=radio]')].map((b) => ({ n: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 20), r: b.getBoundingClientRect() })).filter((k) => k.r.width > 0 && k.r.height > 0)
+  const kids = [...el.querySelectorAll('button, [role=radio]')].map((b) => {
+    const r = b.getBoundingClientRect(), strip = b.closest('.strip')?.getBoundingClientRect()
+    // The hidden part of a scrolling radio is not a hit target. Retain its full size for the touch check.
+    const visible = strip ? { left: Math.max(strip.left, r.left), right: Math.min(strip.right, r.right), top: r.top, bottom: r.bottom } : r
+    return { n: (b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 20), r, visible }
+  }).filter((k) => k.r.width > 0 && k.r.height > 0)
   const hit = []
   for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
-    const a = kids[i].r, b = kids[j].r
+    const a = kids[i].visible, b = kids[j].visible
+    if (a.left >= a.right || b.left >= b.right) continue
     if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) hit.push(`${kids[i].n} × ${kids[j].n}`)
   }
   const coarse = matchMedia('(pointer: coarse)').matches
@@ -77,12 +83,12 @@ const t = await pairs('a')
   ok('unrelated: a card opens, not a notice', await p.count() === 1 && await page.locator('.toast').count() === 0)
   const text = await p.innerText()
   ok('unrelated: it names both people and says they are not related yet', /Xenia/.test(text) && /Yuri/.test(text) && /not related in the tree yet/.test(text), text.slice(0, 160))
-  ok('unrelated: it offers parent, child, spouse and sibling', (await Promise.all(['Parent', 'Child', 'Spouse', 'Sibling'].map((n) => p.getByRole('button', { name: n, exact: true }).count()))).every((c) => c === 1))
+  ok('unrelated: it offers parent, child, spouse and sibling', (await Promise.all(['Parent', 'Child', 'Spouse', 'Sibling'].map((n) => p.getByRole('radio', { name: n, exact: true }).count()))).every((c) => c === 1))
   ok('unrelated: and the line kinds, close among them', await p.getByRole('button', { name: /^Close bond/ }).count() === 1)
   await shot(page, 'link-panel-unrelated-1440')
-  const chosen = await p.locator('button[aria-pressed=true]').first().innerText().catch(() => '')
+  const chosen = await p.getByRole('radiogroup', { name: 'Add a family link' }).getByRole('radio', { checked: true }).innerText()
   ok('unrelated: the guess from the chart is already chosen', chosen.length > 0, chosen)
-  await p.getByRole('button', { name: 'Spouse', exact: true }).click()
+  await p.getByRole('radio', { name: 'Spouse', exact: true }).click()
   await p.getByRole('button', { name: /^Add: Spouse/ }).click(); await sleep(900)
   const g = await graph()
   ok('unrelated: pressing Add makes them a couple', g.unions.some((u) => [u.aId, u.bId].sort().join() === [t.x, t.y].sort().join()))

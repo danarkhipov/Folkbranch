@@ -9,7 +9,7 @@ import { LoaderMark } from '@/components/ui/loader'
 import { Portal } from '@/components/ui/overlay'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { holdsFocus, useFrameUp } from '@/components/ui/window-swap'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { cn } from '@/lib/utils'
 
 /** A wait shorter than this shows the frame only. */
@@ -26,7 +26,7 @@ export interface FrameProps {
 export type WindowFrame = (frame: FrameProps) => ReactNode
 
 export function Waiting() {
-  const t = useApp()?.t ?? ((s: string) => s)
+  const t = useWords()?.t ?? ((s: string) => s)
   const [late, setLate] = useState(false)
   useEffect(() => { const timer = setTimeout(() => setLate(true), WAIT_MS); return () => clearTimeout(timer) }, [])
   return late ? <div role="status" aria-busy="true" aria-label={t('Loading…')} data-lazy-loading="" className="flex w-full justify-center p-2"><LoaderMark /></div> : null

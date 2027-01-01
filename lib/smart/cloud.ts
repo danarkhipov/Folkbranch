@@ -3,7 +3,6 @@ import { useCallback, useSyncExternalStore } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../client'
 import type { Lang } from '../types'
-import { decodeSpeech, RATE } from './audio'
 import { qk } from '@/lib/query-keys'
 import { errorMessage } from '../http'
 
@@ -34,12 +33,9 @@ export class CloudError extends Error {}
 
 /** The recording goes to this archive's server, which forwards it to the owner's service. Nothing is kept on the way. */
 export async function transcribeCloud(blob: Blob, lang: Lang, signal: AbortSignal) {
-  let seconds = 0
-  try { seconds = (await decodeSpeech(blob)).length / RATE } catch { seconds = blob.size / 4000 }
   const form = new FormData()
   form.set('file', blob, `recording.${blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : blob.type.includes('wav') ? 'wav' : 'webm'}`)
   form.set('language', lang)
-  form.set('seconds', String(Math.ceil(seconds)))
   const res = await fetch('/api/v1/transcribe', { method: 'POST', body: form, signal })
   if (!res.ok) throw new CloudError(await errorMessage(res))
   return ((await res.json()) as { text: string }).text

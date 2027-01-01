@@ -11,6 +11,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { mapSource } from './map-source.ts'
 import readline from 'node:readline'
 import zlib from 'node:zlib'
 import { skeleton, writeGazetteer } from '../lib/place-guess.ts'
@@ -32,11 +33,7 @@ fs.mkdirSync(OUT, { recursive: true })
 
 async function get(rel) {
   const file = path.join(cache, rel.replace(/\//g, '_'))
-  if (fs.existsSync(file) && fs.statSync(file).size > 0) return file
-  const res = await fetch(`${SRC}/${rel}`)
-  if (!res.ok) throw new Error(`${rel}: ${res.status}`)
-  fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()))
-  return file
+  return mapSource(`${SRC}/${rel}`, file)
 }
 const unzip = (zip, member) => execFileSync('unzip', ['-p', zip, member], { maxBuffer: 2 ** 31 - 1 }).toString('utf8')
 const lines = (text) => text.split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('\t'))

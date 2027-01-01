@@ -8,7 +8,7 @@ The public site: home pages, eight guides and a release feed in English, Russian
 - `nginx.conf` holds the host redirect (`www` to the bare domain), the cache headers and the 404 page.
 - The isolated browser-preview packaging and local Nginx smoke use `pnpm test:landing-browser-preview-nginx` from the repository root. It builds `landing/.generated-browser-preview`, verifies its ownership manifest, then builds and runs the separate `Dockerfile.browser-preview` against an already available `nginx:1.27-alpine` image. The test does not pull images, change `site/`, or deploy; preview assets are served with `no-cache`, WASM MIME, COOP/COEP and the site security headers.
 - Check locally: `docker build -t folkbranch-landing landing && docker run --rm -p 8081:8080 folkbranch-landing`.
-- Deploy (public): `railway up --project 5153e471-ba06-4523-a79f-005db5ba52a4 --environment production --service landing --ci` from this folder, then compare the live HTML with `site/`.
+- Deploy (public): `railway up --project <project id> --environment production --service landing --ci` from this folder, then compare the live HTML with `site/`.
 - Keep the same demo family across home-page scenes and related guides. Older generations appear below their children.
 
 ### Rebuild translations
@@ -34,7 +34,7 @@ Without `--write`, the guide builder only creates review copies in `landing/i18n
 
 ### Release highlights
 
-Each version in CHANGELOG.md gets a short entry in scripts/landing-releases.json. For 1.12.0 the first three sections of each localized release note in `docs/releases/1.12.0/` supply the full text.
+Each version in CHANGELOG.md gets a short entry in scripts/landing-releases.json. From 1.12.0 on, the first three sections of each localized release note in `docs/releases/<version>/` supply the full text.
 Add a distinct language-neutral paper illustration for that version and a matching icon. Use the topic key from scripts/release-art.mjs, a Russian title and paragraph, then an English title and paragraph.
 Describe one concrete change, include essential upgrade caveats and keep technical notes in the GitHub release.
 Run `node scripts/gen-landing-changelog.mjs` from the repository root, then run it with `--check`.

@@ -1,6 +1,8 @@
 // The browser database must understand the same SQL migrations as the installed application.
 // OPFS and the application operation layer are tested separately in a real browser.
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import Database from 'better-sqlite3'
 import initSqlite from '@sqlite.org/sqlite-wasm'
@@ -12,9 +14,15 @@ import { migrateBrowserDatabase } from '../lib/browser-demo/migrate'
 
 describe('browser SQLite migration compatibility', () => {
   it('generates the browser migration bundle from the server migration files', () => {
-    execFileSync(process.execPath, ['scripts/browser-demo-assets.mjs'])
-    const bundled = JSON.parse(readFileSync('public/browser-demo/migrations.json', 'utf8'))
-    expect(bundled).toEqual(readMigrationFiles({ migrationsFolder: 'drizzle' }))
+    // Never replace the running demo's worker or invalidate a production build.
+    const dir = mkdtempSync(join(tmpdir(), 'fb-migrations-'))
+    try {
+      execFileSync(process.execPath, ['scripts/browser-demo-assets.mjs', dir])
+      const bundled = JSON.parse(readFileSync(join(dir, 'migrations.json'), 'utf8'))
+      expect(bundled).toEqual(readMigrationFiles({ migrationsFolder: 'drizzle' }))
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('creates the same schema as the native SQLite engine', async () => {

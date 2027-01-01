@@ -290,7 +290,7 @@ describe('the catalogue', () => {
     expect(catalogueMarker('caregiver')?.icon).toBe('house-plus')
   })
   it('gives the demo family only real kinds, on real people, within their lives', async () => {
-    const { DEMO_FAMILY } = await import('../lib/demo-family')
+    const { DEMO_FAMILY } = await import('../lib/demo-data/demo-family')
     const { catalogueMarker } = await import('../lib/genogram')
     const byKey = new Map(DEMO_FAMILY.people.map((p) => [p.key, p]))
     for (const m of DEMO_FAMILY.markers ?? []) {
@@ -377,7 +377,8 @@ describe('found in review: nothing slips past the owner or a reader', () => {
     const passed = gedcom.exportGedcom(editor, true)
     expect(passed).toContain('open')
     expect(passed).not.toMatch(/kept back|drank|alcohol-misuse/)
-    expect(gedcom.exportGedcom(editor, false)).toMatch(/kept back[\s\S]*drank/)
+    expect(gedcom.exportGedcom(editor, false)).not.toContain('drank')
+    expect(gedcom.exportGedcom(editor, false, '5.5.1', true)).toMatch(/kept back[\s\S]*drank/)
   })
   it('a date with a line break in it cannot start a record of its own in a GEDCOM', async () => {
     const { parseGedcom } = await import('../lib/gedcom')

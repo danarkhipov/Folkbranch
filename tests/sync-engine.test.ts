@@ -1,9 +1,10 @@
 // The outbox's own rules, one at a time, with a fake clock and a scripted network; and its store on a real IndexedDB
 // implementation (fake-indexeddb), including a full quota and records that cannot be read.
 import 'fake-indexeddb/auto'
-import { IDBFactory } from 'fake-indexeddb'
-import { describe, expect, it } from 'vitest'
+import { forceCloseDatabase, IDBFactory } from 'fake-indexeddb'
+import { describe, expect, it, vi } from 'vitest'
 import { createSyncEngine, type Mutation, type PushResult, type Transport } from '../lib/sync/engine'
+import { prepareOutbox } from '../lib/sync/outbox-schema'
 import { BACKOFF_MS, classify, retryDelay } from '../lib/sync/retry'
 import { indexedStore, memoryStore, type DurableStore } from '../lib/sync/store'
 import { fakeClock } from './sync-sim'
@@ -32,6 +33,18 @@ function setup(answers: Parameters<typeof scripted>[0] = [], store: DurableStore
   return { engine, advance, calls: net.calls, store, online, clock }
 }
 const change = (engine: ReturnType<typeof setup>['engine'], key = 'person:a', patch: Record<string, unknown> = { otherNames: 'x' }) => engine.mutate('person', 'update', { id: key.split(':')[1], patch }, { key })
+
+it('replays same-tick edits in creation order after the tab closes, keeping a refusal for the absent editor', async () => {
+  const a = setup([], memoryStore(), { v: false })
+  await a.engine.start()
+  for (let i = 1; i <= 11; i++) await a.engine.mutate('relation', 'update', { id: 'u', place: String(i) }, { key: 'union:u', waitMs: 8000 })
+  a.engine.stop()
+  const b = setup([(ms) => ms.map(({ id }, i) => ({ id, status: i === 10 ? 'conflict' : 'applied' }))], a.store)
+  await b.engine.start()
+  await b.advance(200)
+  expect(b.calls[0].map(m => m.payload.place)).toEqual(Array.from({ length: 11 }, (_, i) => String(i + 1)))
+  expect(b.engine.held().map(m => m.payload.place)).toEqual(['11'])
+})
 
 describe('the retry policy', () => {
   it('waits 1, 2, 4, 8, 15 s, then 30 s, each within ±20 %, and never less than Retry-After', () => {
@@ -143,6 +156,18 @@ describe('the outbox', () => {
     expect(engine.status().phase).toBe('idle')
   })
 
+  it('holds an interactive refusal if a later edit already depends on it', async () => {
+    const { engine, advance, calls } = setup([ms => [
+      { id: ms[0].id, status: 'conflict', httpStatus: 409 },
+      { id: ms[1].id, status: 'blocked' },
+    ]])
+    await engine.mutate('person', 'update', { id: 'a', patch: { facts: ['A'] } }, { key: 'person:a', waitMs: 3000 })
+    await change(engine, 'person:a', { facts: ['A', 'B'] })
+    await advance(600)
+    expect(engine.status()).toMatchObject({ phase: 'conflict', pending: 2, held: 1 })
+    expect(calls).toHaveLength(1)
+  })
+
   it('a conflict says so; a change the person discards stays in the recovery list', async () => {
     const { engine, advance } = setup([(ms) => ms.map((m) => ({ id: m.id, status: 'conflict', httpStatus: 409, error: 'changed by someone else meanwhile: facts' }))])
     const { id } = await change(engine)
@@ -199,6 +224,19 @@ describe('the outbox', () => {
     await second.advance(10)
     expect(second.calls.flat().map((m) => m.payload.patch)).toEqual([{ otherNames: 'offline' }])
     expect(store.data.outbox.size).toBe(0)
+  })
+
+  it('settled waits for a change made a moment ago, which is still being put on the disk: an undo pressed at once must find it', async () => {
+    const store = memoryStore()
+    const put = store.put
+    // A disk takes a few milliseconds; the key is pressed sooner.
+    store.put = async (...args) => { await new Promise((r) => setImmediate(r)); return put(...args) }
+    const { engine, calls } = setup([], store)
+    await engine.start()
+    void change(engine)
+    await engine.settled()
+    expect(calls).toHaveLength(1)
+    expect(engine.all()).toEqual([])
   })
 
   it('never sends another account’s changes kept on this device', async () => {
@@ -271,9 +309,131 @@ describe('the store on IndexedDB', () => {
     }
   })
 
+  /** The same database, whose opening can be refused, and whose connections a browser can take away. */
+  const moody = (idb: IDBFactory) => {
+    const on = { refuse: false, connections: [] as IDBDatabase[], sleep() { for (const c of on.connections.splice(0)) forceCloseDatabase(c as never) } }
+    const factory = { open(name: string, v?: number) {
+      if (on.refuse) { const r = { onerror: null as (() => void) | null }; queueMicrotask(() => r.onerror?.()); return r }
+      const r = idb.open(name, v)
+      r.addEventListener('success', () => on.connections.push(r.result))
+      return r
+    } } as unknown as IDBFactory
+    return { on, factory }
+  }
+  it('a connection the browser took away (a tablet that slept) is opened anew, and nothing falls between', async () => {
+    const idb = new IDBFactory(), { on, factory } = moody(idb)
+    const s = indexedStore('t5', factory)
+    expect(await s.put('outbox', 'a', 1)).toBe(true)
+    on.sleep()
+    expect(await s.put('outbox', 'b', 2)).toBe(true)
+    on.sleep()
+    expect(await s.move('outbox', 'a', 'recovery', 'a', 1)).toBe(true)
+    on.sleep()
+    await s.delete('outbox', 'b')
+    expect(s.durable()).toBe(true)
+    const next = indexedStore('t5', idb)
+    expect([await next.all('outbox'), await next.all('recovery')]).toEqual([[], [{ key: 'a', value: 1 }]])
+  })
+  it('a database that did not open once is asked again, and what is on the disk is still found', async () => {
+    const idb = new IDBFactory(), { on, factory } = moody(idb)
+    await indexedStore('t6', idb).put('outbox', 'before', 1)
+    on.refuse = true
+    const s = indexedStore('t6', factory)
+    expect(await s.all('outbox')).toEqual([])
+    expect(await s.put('outbox', 'now', 2)).toBe(false)
+    on.refuse = false
+    expect(await s.put('outbox', 'later', 3)).toBe(true)
+    expect((await s.all('outbox')).map((r) => r.key).sort()).toEqual(['before', 'later', 'now'])
+  })
+  it('a move while the database does not open is not called done: the record is still where it was', async () => {
+    const idb = new IDBFactory(), { on, factory } = moody(idb)
+    const s = indexedStore('t7', factory)
+    await s.put('outbox', 'a', 1)
+    on.sleep(); on.refuse = true
+    expect(await s.move('outbox', 'a', 'recovery', 'a', 1)).toBe(false)
+    expect(await s.all('outbox')).toEqual([{ key: 'a', value: 1 }])
+    on.refuse = false
+    expect(await s.move('outbox', 'a', 'recovery', 'a', 1)).toBe(true)
+  })
+  it('an entry on its way to a disk that then refuses it is never taken for kept, by whoever looks meanwhile', async () => {
+    const idb = new IDBFactory(), s = indexedStore('t9', idb), real = IDBObjectStore.prototype.put
+    await s.all('recovery')
+    // A disk says that it is full when the step ends.
+    IDBObjectStore.prototype.put = function (...args) { const r = real.apply(this, args); r.addEventListener('success', () => this.transaction.abort()); return r }
+    try {
+      const look = s.all('recovery'), put = s.put('recovery', 'a', 1)
+      expect(await look).toEqual([{ key: 'a', value: 1, unkept: true }])
+      expect(await put).toBe(false)
+    } finally { IDBObjectStore.prototype.put = real }
+    expect(await s.put('recovery', 'a', 1)).toBe(true)
+    expect(await s.all('recovery')).toEqual([{ key: 'a', value: 1 }])
+  })
+  it('the recovery list is every tab\'s: what another one kept or removed is known here', async () => {
+    const idb = new IDBFactory(), here = indexedStore('t8', idb), there = indexedStore('t8', idb)
+    await here.put('recovery', 'a', 1)
+    expect(await there.all('recovery')).toHaveLength(1)
+    await there.put('recovery', 'b', 2); await there.delete('recovery', 'a')
+    expect(await here.all('recovery')).toEqual([{ key: 'b', value: 2 }])
+  })
+
   it('no IndexedDB at all (an old or locked-down browser): memory, and no error', async () => {
     const s = indexedStore('t4', null)
     expect(await s.put('outbox', 'k', 1)).toBe(false)
     expect(await s.all('outbox')).toEqual([{ key: 'k', value: 1 }])
+  })
+})
+
+describe('a change moves to the recovery list, never out of both', () => {
+  /** A disk that takes no more of the recovery list, while everything else of the store works. */
+  const refusing = async (run: () => Promise<void>) => {
+    const real = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args) { if (this.name === 'recovery') throw new DOMException('full', 'QuotaExceededError'); return real.apply(this, args) }
+    try { await run() } finally { IDBObjectStore.prototype.put = real }
+  }
+  const onDisk = async (idb: IDBFactory, name: string, kind: 'outbox' | 'recovery') => (await indexedStore(name, idb).all(kind)).map((r) => r.key)
+
+  it('discarded with a full disk: it stays where it was, and says so', async () => {
+    const idb = new IDBFactory()
+    const { engine, advance } = setup([(ms) => ms.map((m) => ({ id: m.id, status: 'rejected', httpStatus: 404 }))], indexedStore('m1', idb))
+    const { id } = await change(engine)
+    await vi.waitFor(async () => { await advance(500); expect(engine.held()).toHaveLength(1) })
+    await refusing(async () => { await engine.discard(id) })
+    expect(engine.held()).toHaveLength(1)
+    expect(await onDisk(idb, 'm1', 'outbox')).toEqual([id])
+    await engine.discard(id)
+    expect(engine.held()).toEqual([])
+    expect(await onDisk(idb, 'm1', 'outbox')).toEqual([])
+    expect(await onDisk(idb, 'm1', 'recovery')).toEqual([`discarded:${id}`])
+  })
+
+  it('made against an archive that was restored, with a full disk: it stays, is not sent to the restored one, and moves when there is room', async () => {
+    const idb = new IDBFactory()
+    const restored = () => Object.assign(new Error('restored'), { status: 410, code: 'restored' })
+    const told = vi.fn()
+    const { clock, advance } = fakeClock()
+    const { transport, calls } = scripted(Array(10).fill(restored))
+    const engine = createSyncEngine({ transport, store: indexedStore('m3', idb), user: 'u1', clock, random: () => 0.5, onRestored: told })
+    const { id } = await change(engine)
+    await refusing(async () => {
+      await vi.waitFor(async () => { await advance(500); expect(calls.length).toBeGreaterThan(1) })
+      expect(engine.all().map((m) => m.id)).toEqual([id])
+    })
+    // Not told, and the page has not taken the new archive for the one its changes were made against.
+    expect(told).not.toHaveBeenCalled()
+    await vi.waitFor(async () => { await advance(2000); expect(told).toHaveBeenCalledTimes(1) })
+    expect(engine.all()).toEqual([])
+    expect(await onDisk(idb, 'm3', 'outbox')).toEqual([])
+    expect(await onDisk(idb, 'm3', 'recovery')).toEqual([`restored:${id}`])
+  })
+
+  it('an unreadable or unmigratable record with a full disk is left for the next start', async () => {
+    const idb = new IDBFactory()
+    await indexedStore('m2', idb).put('outbox', 'bad', { nonsense: true })
+    await refusing(async () => { await setup([], indexedStore('m2', idb)).engine.start() })
+    expect(await onDisk(idb, 'm2', 'outbox')).toEqual(['bad'])
+    await refusing(async () => { await prepareOutbox(indexedStore('m2', idb), 'lock') })
+    expect(await onDisk(idb, 'm2', 'outbox')).toEqual(['bad'])
+    await setup([], indexedStore('m2', idb)).engine.start()
+    expect(await onDisk(idb, 'm2', 'recovery')).toEqual(['unreadable:bad'])
   })
 })

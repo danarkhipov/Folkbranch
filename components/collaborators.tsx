@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react'
 import { Users } from 'lucide-react'
 import type { Awareness } from 'y-protocols/awareness'
 import { Chip } from '@/components/ui/chip'
-import { useApp } from '@/lib/client'
+import { useWords } from '@/lib/client'
 import { translate } from '@/lib/i18n'
 
 interface Someone { id: number; name: string; color: string }
 
 export function Collaborators({ awareness }: { awareness: Awareness }) {
-  const { t, lang } = useApp()
+  const { t, lang } = useWords()
   const [others, setOthers] = useState<Someone[]>([])
   useEffect(() => {
     const read = () => {

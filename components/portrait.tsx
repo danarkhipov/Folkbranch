@@ -4,7 +4,7 @@
 // jumps, and no bare circle or broken-picture mark is ever seen. The look is in globals.css (.portrait); when a photo counts
 // as here is told by the one watcher of pictures (lib/image-retry.ts).
 import { useLayoutEffect, useRef, useState } from 'react'
-import { avatarUrl } from '@/lib/client'
+import { avatarUrl, portraitUrl } from '@/lib/client'
 import { faceAvatar, waitingAvatar } from '@/lib/avatar'
 import { pastPortrait } from '@/lib/avatar-tone'
 import { chartFaces } from '@/lib/chart-faces'
@@ -15,8 +15,7 @@ import { cn } from '@/lib/utils'
 
 /** Fills the box it is put in, or takes the size `className` gives it. `photo` off: the drawn portrait, whatever there is. */
 export function Portrait({ person, photo = true, faces, lazy = true, className }: { person: Person; photo?: boolean; /** What stands for someone without a photo (the chart's choice); the drawn portrait when not said. */ faces?: FaceKind; lazy?: boolean; className?: string }) {
-  const drawn = !photo || !person.avatarMediaId
-  const src = drawn ? faceAvatar(person, faces) : avatarUrl(person)
+  const src = portraitUrl(person, photo, faces)
   // A picture made on this page (the drawn one, the demo's) has nothing to wait for.
   const waits = src.startsWith('/api/')
   // One already shown on this page is shown at once, without fading in again. Keyed by the person: another person's face

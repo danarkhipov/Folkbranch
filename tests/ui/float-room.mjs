@@ -79,7 +79,7 @@ for (const [w, h] of [[820, 1180], [1180, 820]]) {
   await page.keyboard.press('Escape'); await sleep(300)
   await page.locator('.bottom-row').getByRole('button', { name: 'Who to show', exact: true }).click()
   await check('who to show')
-  await page.locator('[data-slot=popover-content] button[aria-haspopup=dialog]').first().click()
+  await page.locator('[data-slot=popover-content] button[data-kit=picker]').first().click()
   await check('who to show, choosing a person')
   await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(300)
 
@@ -103,7 +103,7 @@ for (const [w, h] of [[820, 1180], [1180, 820]]) {
   await go(`p=${person.id}`)
   await page.locator('aside.panel').waitFor({ timeout: 30000 })
   await sleep(800)
-  await page.locator('aside.panel').getByRole('button', { name: 'More', exact: true }).first().click()
+  await page.locator('aside.panel').getByRole('button', { name: 'Person actions', exact: true }).first().click()
   await check("the card's menu")
   await page.keyboard.press('Escape'); await sleep(300)
   await page.locator('aside.panel [data-page-menu]').filter({ visible: true }).first().click()

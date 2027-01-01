@@ -1,12 +1,16 @@
 // Two cards that turn out to be one person. Everything either card held survives on the one that stays: a value
 // that lost becomes a version, nothing is thrown away, and one undo brings both cards back as they were.
-import { eq, or } from 'drizzle-orm'
+import { eq, or, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { cardCertainty, mergeClaims } from '../claims'
 import { getDb, schema } from '../db'
+import { isLiving } from '../life'
+import { relationIndex } from '../relation-rules'
+import { likeness, NEAR_YEARS } from '../same-person'
+import { foldText } from '../util/fold'
 import { uniteMarkers } from '../genogram'
 import { personName, yearOf, type Claim, type ClaimField, type Fact, type Marker, type Source } from '../types'
-import { Actor, Changes, mutate, mutateGroup, newId, OpError, requireRole } from './core'
+import { type Actor, Changes, mutate, mutateGroup, newId, OpError, requireAccess, settlePages } from './core'
 import { rootOf } from '../page-root'
 import { getPersonRow } from './people'
 import { rowsOf, settleRoot } from './page-root'
@@ -19,6 +23,8 @@ export type MergeField = (typeof MERGE_FIELDS)[number]
 const VERSIONED: ClaimField[] = ['givenName', 'patronymic', 'surname', 'maidenName', 'birthDate', 'birthPlace', 'deathDate', 'deathPlace']
 const NOT_SAME = 'notDuplicates'
 const MAX_CANDIDATES = 100
+/** The score from which two cards are offered as one person. */
+const ENOUGH = 6
 
 type Row = typeof schema.persons.$inferSelect
 const list = <T>(s: string | null) => JSON.parse(s ?? '[]') as T[]
@@ -60,13 +66,12 @@ function whyNot(keepId: string, dropId: string) {
   if (partners.some((p) => p.a === p.b)) return tell('They are spouses: a person cannot be married to themself')
   const spouses = partners.map((p) => (p.a === keepId ? p.b : p.a))
   if (spouses.some((id) => above.has(id) || below.has(id))) return tell('A person would be married to their own ancestor or descendant')
-  const parentsOf = (id: string) => {
-    const pc = schema.parentChild
-    const where = id === keepId ? or(eq(pc.childId, keepId), eq(pc.childId, dropId)) : eq(pc.childId, id)
-    return getDb().select({ p: pc.parentId }).from(pc).where(where).all().map((r) => (r.p === dropId ? keepId : r.p))
-  }
-  const keepParents = new Set(parentsOf(keepId))
-  if (spouses.some((id) => keepParents.has(id) || parentsOf(id).some((p) => p === keepId || keepParents.has(p)))) return tell('After the merge the person would be married to their own relative')
+  // Whether the card that stays may be a partner of each of its partners-to-be is the shared rule of links, asked of the links as the merge leaves them.
+  const pc = schema.parentChild
+  const stays = (id: string) => (id === dropId ? keepId : id)
+  const links = getDb().select().from(pc).where(inArray(pc.childId, [keepId, dropId, ...spouses])).all().map((l) => ({ ...l, parentId: stays(l.parentId), childId: stays(l.childId) }))
+  const problems = relationIndex({ persons: [], parentChild: links, unions: [] })
+  if (spouses.some((id) => problems({ type: 'union', aId: keepId, bId: id }).length)) return tell('After the merge the person would be married to their own relative')
   return null
 }
 
@@ -88,7 +93,7 @@ const birthParents = (id: string) => getDb().select().from(schema.parentChild).w
 
 /** What the merge would do, for a person to read before saying yes. */
 export function previewMerge(actor: Actor, keepId: string, dropId: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'editors.read')
   const keep = getPersonRow(keepId), drop = getPersonRow(dropId)
   const warnings: string[] = []
   const parents = new Set([...birthParents(keepId), ...birthParents(dropId)])
@@ -213,30 +218,30 @@ function moveContent(c: Changes, keepId: string, dropId: string, keepName: strin
   }
 }
 
-/** Not facts about the family, so not in the history: they follow the person and stay valid after an undo too. */
-function moveOutsideHistory(keepId: string, dropId: string) {
+/** Accounts, invitations, story links, saved views and waiting drafts follow the person; an undo takes back each one nobody has changed since (pointers.ts). */
+function movePointers(c: Changes, keepId: string, dropId: string) {
   const db = getDb()
-  db.update(schema.user).set({ personId: keepId }).where(eq(schema.user.personId, dropId)).run()
-  db.update(schema.invites).set({ personId: keepId }).where(eq(schema.invites.personId, dropId)).run()
-  db.update(schema.storyRequests).set({ personId: keepId }).where(eq(schema.storyRequests.personId, dropId)).run()
+  for (const [name, table] of [['user', schema.user], ['invites', schema.invites], ['storyRequests', schema.storyRequests]] as const) {
+    for (const r of db.select({ id: table.id }).from(table).where(eq(table.personId, dropId)).all()) c.update(name, r.id, { personId: keepId })
+  }
   for (const v of db.select().from(schema.views).all()) {
     const pins = JSON.parse(v.pins) as Record<string, number>
     const collapsed = JSON.parse(v.collapsed) as string[]
     if (v.focusId !== dropId && !(dropId in pins) && !collapsed.includes(dropId)) continue
     if (dropId in pins) { pins[keepId] ??= pins[dropId]; delete pins[dropId] }
-    db.update(schema.views).set({ focusId: v.focusId === dropId ? keepId : v.focusId, pins: JSON.stringify(pins), collapsed: JSON.stringify([...new Set(collapsed.map((id) => (id === dropId ? keepId : id)))]) }).where(eq(schema.views.id, v.id)).run()
+    c.update('views', v.id, { focusId: v.focusId === dropId ? keepId : v.focusId, pins: JSON.stringify(pins), collapsed: JSON.stringify([...new Set(collapsed.map((id) => (id === dropId ? keepId : id)))]) })
   }
   // A draft waiting for review may name the card that is going away.
-  for (const p of db.select().from(schema.proposals).where(eq(schema.proposals.status, 'pending')).all()) {
-    if (p.ops.includes(dropId)) db.update(schema.proposals).set({ ops: p.ops.split(dropId).join(keepId) }).where(eq(schema.proposals.id, p.id)).run()
+  for (const p of db.select({ id: schema.proposals.id, ops: schema.proposals.ops }).from(schema.proposals).where(eq(schema.proposals.status, 'pending')).all()) {
+    if (p.ops.includes(dropId)) c.update('proposals', p.id, { ops: p.ops.split(dropId).join(keepId) })
   }
 }
 
 /** A person's say, always: no model and no token is offered this. */
 export function mergePeople(actor: Actor, raw: unknown) {
-  requireRole(actor, 'editor')
-  if (actor.tokenId || actor.assistant) throw new OpError(403, 'only a person can merge')
+  requireAccess(actor, 'person.merge')
   const { keepId, dropId, choose, seen } = input.parse(raw)
+  settlePages()
   const summary = `${say('Merge')}: ${personName(getPersonRow(dropId) as never)} → ${personName(getPersonRow(keepId) as never)}`
   const { historyId } = mutateGroup(actor, summary, () => mutate(actor, { summary, personIds: [keepId, dropId] }, (c) => {
     // Read inside the write: what was shown for confirmation must still be true.
@@ -262,7 +267,7 @@ export function mergePeople(actor: Actor, raw: unknown) {
       ...chosen,
       birthYear: yearOf(String(chosen.birthDate ?? '')),
       deathYear: yearOf(String(chosen.deathDate ?? '')),
-      living: keep.living && drop.living && !chosen.deathDate,
+      living: isLiving({ living: keep.living && drop.living, deathDate: String(chosen.deathDate ?? '') || keep.deathDate || drop.deathDate }),
       // Either card's caution stays: a card hidden from readers, or known to have no children, does not become ordinary or unknown.
       keepPrivate: keep.keepPrivate || drop.keepPrivate,
       noChildren: keep.noChildren || drop.noChildren,
@@ -281,70 +286,92 @@ export function mergePeople(actor: Actor, raw: unknown) {
     moveContent(c, keepId, dropId, personName(keep), personName(drop), personName({ givenName: String(chosen.givenName ?? ''), surname: String(chosen.surname ?? '') }))
     c.update('persons', keepId, row)
     c.remove('persons', dropId)
-    moveOutsideHistory(keepId, dropId)
+    movePointers(c, keepId, dropId)
   }))
   return { keepId, historyId }
-}
-
-const plain = (s: string) => s.trim().toLowerCase().replace(/ё/g, 'е')
-
-/** How alike two cards are, and why. Relatives never qualify: a father and son often share every name. */
-function likeness(a: Row, b: Row) {
-  let score = 0
-  const why: string[] = []
-  const surnames = (p: Row) => [p.surname, p.maidenName].map(plain).filter(Boolean)
-  if (surnames(a).some((s) => surnames(b).includes(s))) { score += 3; why.push('surname') }
-  const ga = plain(a.givenName), gb = plain(b.givenName)
-  if (ga && ga === gb) { score += 3; why.push('given name') }
-  else if (ga.length > 2 && gb.length > 2 && (ga.startsWith(gb.slice(0, 3)) || gb.startsWith(ga.slice(0, 3)))) score += 1
-  else if (ga && gb) score -= 2
-  const pa = plain(a.patronymic), pb = plain(b.patronymic)
-  if (pa && pa === pb) { score += 2; why.push('patronymic') } else if (pa && pb) score -= 2
-  if (a.birthYear && b.birthYear) {
-    const d = Math.abs(a.birthYear - b.birthYear)
-    if (d === 0) { score += 3; why.push('birth year') } else if (d <= 2) score += 1
-    else if (d > 5) score -= 4
-  }
-  if (a.deathYear && a.deathYear === b.deathYear) { score += 1; why.push('death year') }
-  if (a.sex !== 'U' && b.sex !== 'U' && a.sex !== b.sex) score -= 5
-  return { score, why }
 }
 
 const pairKey = (a: string, b: string) => [a, b].sort().join('|')
 const notSame = () => new Set(JSON.parse(getSetting(NOT_SAME) ?? '[]') as string[])
 
-export function duplicateCandidates(actor: Actor) {
-  requireRole(actor, 'editor')
-  const db = getDb()
-  const people = db.select().from(schema.persons).all()
-  const skip = notSame()
-  const linked = new Set(db.select().from(schema.parentChild).all().map((l) => pairKey(l.parentId, l.childId)))
-  for (const u of db.select().from(schema.unions).all()) linked.add(pairKey(u.aId, u.bId))
-  const parentsOf = Map.groupBy(db.select().from(schema.parentChild).all(), (l) => l.childId)
-  // Only people who share a surname or a first name and birth year are compared, so a big family stays quick.
-  const buckets = new Map<string, Row[]>()
-  const add = (key: string, p: Row) => { const b = buckets.get(key); if (b) b.push(p); else buckets.set(key, [p]) }
+type Candidate = Pick<Row, 'id' | 'givenName' | 'surname' | 'maidenName' | 'patronymic' | 'sex' | 'birthYear' | 'deathYear'>
+/** A card is compared with at most this many neighbours of one group: only a family of namesakes reaches it, and it keeps the search linear. */
+const NEIGHBOURS = 200
+/** How many comparisons are made between two turns given to everything else the server is doing. */
+const BEAT = 2000
+
+/**
+ * The groups outside which no two cards can score enough: a surname shared and given names that begin alike, or the same
+ * given name and birth year under any surname. Within a group only years near enough are compared, so the work grows with
+ * the family, not with its square.
+ */
+function groups(people: Candidate[]) {
+  const out = new Map<string, Candidate[]>()
+  const add = (key: string, p: Candidate) => { const b = out.get(key); if (b) b.push(p); else out.set(key, [p]) }
   for (const p of people) {
-    for (const s of [p.surname, p.maidenName].map(plain).filter(Boolean)) add(`s:${s}:${plain(p.givenName)[0] ?? ''}`, p)
-    if (p.birthYear && plain(p.givenName)) add(`b:${plain(p.givenName)}:${p.birthYear}`, p)
+    const given = foldText(p.givenName)
+    for (const s of new Set([p.surname, p.maidenName].map(foldText).filter(Boolean))) {
+      if (given) add(`s:${s}:${given.slice(0, 3)}`, p)
+      // With no given name, only the surname and the year can speak for a card.
+      if (p.birthYear) add(`y:${s}:${p.birthYear}`, p)
+    }
+    if (p.birthYear && given) add(`b:${given}:${p.birthYear}`, p)
   }
-  const found = new Map<string, { a: string; b: string; score: number; why: string[] }>()
-  for (const group of buckets.values()) {
-    for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
-      const a = group[i], b = group[j]
-      const key = pairKey(a.id, b.id)
-      if (a.id === b.id || found.has(key) || linked.has(key) || skip.has(key)) continue
+  return out
+}
+
+/** Pairs of one group worth comparing: those with near birth years, and those where a year is missing. */
+function* pairs(key: string, group: Candidate[]): Generator<[Candidate, Candidate]> {
+  if (key.startsWith('y:')) {
+    const nameless = group.filter((p) => !foldText(p.givenName))
+    for (const a of nameless) for (const b of group.slice(0, NEIGHBOURS)) if (a !== b) yield [a, b]
+    return
+  }
+  const dated = group.filter((p) => p.birthYear).sort((a, b) => a.birthYear! - b.birthYear!)
+  for (let i = 0; i < dated.length; i++) for (let j = i + 1; j < Math.min(dated.length, i + 1 + NEIGHBOURS) && dated[j].birthYear! - dated[i].birthYear! <= NEAR_YEARS; j++) yield [dated[i], dated[j]]
+  const undated = group.filter((p) => !p.birthYear)
+  for (let i = 0; i < undated.length; i++) {
+    for (const b of undated.slice(i + 1, i + 1 + NEIGHBOURS)) yield [undated[i], b]
+    for (const b of dated.slice(0, NEIGHBOURS)) yield [undated[i], b]
+  }
+}
+
+/** Async, so a large archive does not stop the server from answering others while it is searched. */
+export async function duplicateCandidates(actor: Actor) {
+  requireAccess(actor, 'editors.read')
+  const db = getDb()
+  const t = schema.persons
+  const people: Candidate[] = db.select({ id: t.id, givenName: t.givenName, surname: t.surname, maidenName: t.maidenName, patronymic: t.patronymic, sex: t.sex, birthYear: t.birthYear, deathYear: t.deathYear }).from(t).all()
+  const skip = notSame()
+  const links = db.select().from(schema.parentChild).all()
+  const linked = new Set(links.map((l) => pairKey(l.parentId, l.childId)))
+  for (const u of db.select().from(schema.unions).all()) linked.add(pairKey(u.aId, u.bId))
+  const parentsOf = Map.groupBy(links, (l) => l.childId)
+  type Found = { a: string; b: string; score: number; why: string[] }
+  const found = new Map<string, Found>()
+  const best = () => [...found].sort((x, y) => y[1].score - x[1].score)
+  let compared = 0
+  for (const [key, group] of groups(people)) {
+    if (group.length < 2) continue
+    for (const [a, b] of pairs(key, group)) {
+      if (++compared % BEAT === 0) await new Promise((done) => setTimeout(done))
       const { score, why } = likeness(a, b)
+      // A shared parent adds one point: nothing further off can reach the line.
+      if (score < ENOUGH - 1) continue
+      const pair = pairKey(a.id, b.id)
+      if (a.id === b.id || found.has(pair) || linked.has(pair) || skip.has(pair)) continue
       const sharedParent = (parentsOf.get(a.id) ?? []).some((l) => (parentsOf.get(b.id) ?? []).some((m) => m.parentId === l.parentId))
       const total = score + (sharedParent ? 1 : 0)
-      if (total >= 6) found.set(key, { a: a.id, b: b.id, score: total, why: why.map(say) })
+      if (total >= ENOUGH) found.set(pair, { a: a.id, b: b.id, score: total, why })
+      // A family of namesakes could list millions: only the best are kept.
+      if (found.size > MAX_CANDIDATES * 50) { const kept = best().slice(0, MAX_CANDIDATES); found.clear(); for (const [k, v] of kept) found.set(k, v) }
     }
   }
-  return [...found.values()].sort((x, y) => y.score - x.score).slice(0, MAX_CANDIDATES)
+  return best().slice(0, MAX_CANDIDATES).map(([, v]) => ({ ...v, why: v.why.map(say) }))
 }
 
 /** "These are two different people" is remembered, so the same pair is not offered again. */
 export function dismissDuplicate(actor: Actor, a: string, b: string) {
-  requireRole(actor, 'editor')
+  requireAccess(actor, 'person.merge')
   setSetting(NOT_SAME, JSON.stringify([...notSame(), pairKey(a, b)]))
 }

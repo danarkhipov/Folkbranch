@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useApp } from '@/lib/client'
+import { useT } from '@/lib/client'
 import { APP_MIN, DOCK_GAP, DOCK_MIN, appWidth } from '@/lib/app-box'
 
 /** A size the person dragged to, remembered in this browser. */
@@ -80,7 +80,7 @@ export function useAssistantDock(open: boolean) {
 
 /** The handle on a panel's edge: drag it, or use the arrow keys when it has focus. A double click goes back to `home`. */
 export function PanelEdge({ width, onWidth, home = 420, edge = 'right', label = 'Chat width', className }: { width: number; onWidth: (w: number) => void; home?: number; edge?: 'right' | 'left' | 'top'; label?: string; className?: string }) {
-  const { t } = useApp()
+  const t = useT()
   const start = useRef<{ at: number; width: number } | null>(null)
   const place = (e: { clientX: number; clientY: number }) => (edge === 'top' ? e.clientY : e.clientX)
   const sign = edge === 'right' ? 1 : -1

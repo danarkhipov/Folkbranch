@@ -32,7 +32,7 @@ describe('rolling the archive back', () => {
 
   it('is the owner\'s alone', () => {
     people.createPerson(owner, { givenName: 'Никто' })
-    expect(() => core.rollbackTo(editor, lastEntry().id, 'rollback')).toThrow('only the owner')
+    expect(() => core.rollbackTo(editor, lastEntry().id, 'rollback')).toThrow('forbidden')
   })
 
   it('takes back one person of an import and leaves the others', () => {

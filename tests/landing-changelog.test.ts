@@ -36,12 +36,12 @@ describe('the website changelog, generated from CHANGELOG.md', () => {
         expect(images).toEqual(releases[i].version === '1.1.0' ? ['/assets/logo.svg'] : [])
         expect(card).toMatch(/<div class="when"><a [^>]*><svg [^>]*><path d="[^"]+"/)
         const version = releases[i].version
-        if (version === '1.12.0') {
-          const notes = readFileSync(`docs/releases/1.12.0/${lang.slice(0, -1) || 'en'}.md`, 'utf8')
+        if (version === '1.12.0' || version === '1.13.0') {
+          const notes = readFileSync(`docs/releases/${version}/${lang.slice(0, -1) || 'en'}.md`, 'utf8')
           const headings = [...notes.matchAll(/^### (.+)$/gm)].slice(0, 3).map(m => m[1])
           expect([...card.matchAll(/<h3>(.+)<\/h3>/g)].map(m => m[1])).toEqual(headings)
-          expect(card).toContain('<code>dpolyakov</code>')
         }
+        if (version === '1.12.0') expect(card).toContain('<code>dpolyakov</code>')
         if (lang === '') pictures.set(version, drawing!)
         else expect(drawing, version).toBe(pictures.get(version))
         expect(card).toMatch(lang === 'ru/' ? /<h2>[^<]*[а-я]/ : /<h2>[A-ZÁÉÍÓÚÑ¿¡][^<]+<\/h2>/)

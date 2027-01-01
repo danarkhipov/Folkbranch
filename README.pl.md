@@ -44,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install
 
 Nie potrzeba Dockera ani Node: program przynosi własne. Wypisze link; otwórz go, nazwij swoją rodzinę i, jeśli chcesz najpierw się rozejrzeć, wczytaj wymyśloną rodzinę demonstracyjną.
 
-Chcesz najpierw przeczytać skrypt? [`install.sh`](install.sh) jest krótki, a w [wydaniach](https://github.com/danarkhipov/folkbranch/releases/latest) znajdziesz archiwa i ich sumy kontrolne.
+Chcesz najpierw przeczytać skrypt? [`install.sh`](install.sh) to jeden zwykły skrypt powłoki, a w [wydaniach](https://github.com/danarkhipov/folkbranch/releases/latest) znajdziesz archiwa i ich sumy kontrolne.
 
 ### 2. Jedno polecenie na serwerze z Linuksem, żeby krewni mieli dostęp
 
@@ -52,7 +52,7 @@ Chcesz najpierw przeczytać skrypt? [`install.sh`](install.sh) jest krótki, a w
 curl -fsSL https://raw.githubusercontent.com/danarkhipov/folkbranch/main/install.sh | sudo sh -s -- --server
 ```
 
-Natywny instalator serwerowy wymaga systemd oraz dostępnych portów 80 i 443. HTTPS konfiguruje się samo, a aplikacja startuje razem z serwerem. Dla własnej domeny dodaj `--domain family.example.com`. Sprawdzone na Ubuntu, Debianie, AlmaLinux, Rocky, Fedorze i Amazon Linux, z restartem i 512 MB pamięci.
+Natywny instalator serwerowy wymaga systemd oraz dostępnych portów 80 i 443. HTTPS konfiguruje się samo, a aplikacja startuje razem z serwerem. Dla własnej domeny dodaj `--domain family.example.com`. Sprawdzone w kontenerach z 512 MB pamięci, razem z restartem, na Ubuntu, Debianie, AlmaLinux, Rocky, Fedorze i Amazon Linux.
 
 ### 3. Albo poproś swoje AI o instalację (Claude Code, Codex, Cursor)
 
@@ -80,7 +80,7 @@ W **Claude Code** możesz też dodać wtyczkę, a potem poprosić *„Zainstaluj
 
 </details>
 
-Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/SELF_HOSTING.md).
+Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/SELF_HOSTING.md) (po angielsku). Program potrzebuje niewiele pamięci: około 70 MB w naszej małej próbie, blisko 130 MB przy 1000 osób i 20 oglądających naraz.
 
 ![Drzewo rodzinne, biografia, znaczniki i linia relacji na genogramie, mapa z osią czasu i podgląd wydruku](docs/images/demo.webp)
 
@@ -97,7 +97,7 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - **Krewni dołączają linkiem.** Nie trzeba pamiętać hasła. Widzą schemat opisany z ich perspektywy: „Twój dziadek”, „Twoja ciocia”. Potem logują się przez Google, kod z e-maila, Telegram, Yandex ID lub VK ID, zależnie od tego, co włączysz.
 - **Babcia opowie historię jednym przyciskiem.** Wyślij jej link: bez konta, jeden duży przycisk, a jej głos czeka na Twoją akceptację, zanim trafi do archiwum.
 - **Krewni dostają kopię, która niczego nie wymaga.** Jeden plik ze schematem, kartami i zdjęciami otwiera się w każdej przeglądarce, bez serwera i bez internetu, a osoby żyjące są w nim ukryte.
-- **Żyjący pozostają prywatni.** Czytelnicy, goście i agenci tylko do odczytu nigdy nie widzą żyjących krewnych ani żadnej osoby czy opowieści, które postanowisz ukryć. Pilnuje tego serwer, nie strona.
+- **Żyjący pozostają prywatni.** Czytelnicy, goście i agenci tylko do odczytu nie dostają żyjących krewnych ani żadnej osoby czy opowieści, które postanowisz ukryć. Filtruje to serwer, nie strona; to, co ktoś wpisał na stronie lub w podpisie zdjęcia, pokazuje się tak, jak zostało napisane.
 - **Oznaczaj to, co niesie rodzina, tak jak robi to genogram.** Znaczniki przy osobach i linie pokazujące, jak układa się relacja dwóch osób, z własnymi zasadami prywatności i jedną legendą, która je objaśnia.
 - **Pisz stronę razem z innymi.** Dwie lub więcej osób może pisać na tej samej stronie i widzieć nawzajem swoje kursory, a nic z wpisanego nie ginie, gdy zniknie sieć.
 - Otwórz zakładkę **Historia zmian** na karcie osoby, aby sprawdzić, kto zmienił datę. Jeśli widzisz przycisk **Cofnij**, możesz przywrócić poprzednią wartość. Każda wersja ma własne źródło.
@@ -122,7 +122,7 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - Wszystkie pokolenia na jednym ekranie, każdy krewny opisany od osoby, którą otwierasz.
 - Dodaj krewnego z dowolnej strony karty albo przeciągnij linię między dwiema osobami. Przeciągnij dowolny koniec linii, żeby ją przesunąć, albo uchwyt dziecka na rodzica lub na kropkę między dwojgiem rodziców, żeby zmienić, czyim jest dzieckiem.
 - Związki i dzieci rysowane jak na genogramie: niezamężni partnerzy linią przerywaną, rozwód dwiema kreskami, separacja jedną, a dzieci adoptowane, w rodzinie zastępczej i przyrodnie każde w swoim stylu, z legendą na schemacie.
-- Znaczniki genogramu przy osobach, z katalogu 128 lub własne z dowolną ikoną, kolorem czy zdjęciem, każdy z latami, notatką i źródłem, oraz linie relacji między dwiema osobami (40 rodzajów: bliskość, zerwanie kontaktu, konflikt, troska i inne). Linię narysujesz, przytrzymując Alt i przeciągając między dwiema osobami. Wrażliwe pozostają ukryte przed czytelnikami, a jedna legenda objaśnia i schemat, i mapę.
+- Znaczniki genogramu przy osobach, z katalogu 176 lub własne z dowolną ikoną, kolorem czy zdjęciem, każdy z latami, notatką i źródłem, oraz linie relacji między dwiema osobami (40 rodzajów: bliskość, zerwanie kontaktu, konflikt, troska i inne). Linię narysujesz, przytrzymując Alt i przeciągając między dwiema osobami. Wrażliwe, w tym zdrowie rodziny, pozostają ukryte przed czytelnikami i poza plikami GEDCOM, dopóki redaktor ich nie uwzględni, a jedna legenda objaśnia i schemat, i mapę.
 - Warstwy schematu: włączaj i wyłączaj znaczniki, linie, legendę, zdjęcia, lata i nazwy pokrewieństwa. Wydruk i obraz zawierają znaczniki, linie i legendę, a mogą też zawierać małą ramkę z kluczem.
 - Zobacz, jak spokrewnione są dwie osoby, i jaką drogą.
 - Wachlarz przodków dla każdego: cała linia na jednym obrazie.
@@ -156,7 +156,7 @@ Kopie zapasowe, aktualizacje i serwery: [poradnik samodzielnego hostingu](docs/S
 - Działa w przeglądarce na telefonie lub komputerze. Interfejs jest dostępny po angielsku, hiszpańsku, katalońsku i rosyjsku, a po portugalsku (Brazylia), francusku, niemiecku, włosku, ukraińsku i polsku w wersji beta. W językach beta nazwy pokrewieństwa na razie pojawiają się po angielsku. [Pomóż sprawdzić tłumaczenie](docs/TRANSLATING.md). Krótki przewodnik przedstawia aplikację podczas pierwszej wizyty.
 
 **Twoje dane zostają Twoje**
-- Jeden plik SQLite i folder ze zdjęciami na Twoim serwerze. Bez telemetrii, chyba że sam ją wybierzesz, i zamknięte dla wyszukiwarek. Jedyne zapytanie, które serwer wysyła sam, pyta GitHub, czy jest nowsze wydanie: najwyżej dwa razy dziennie i bez żadnych informacji o Twoim archiwum; `FOLKBRANCH_UPDATE_CHECK=off` je wyłącza.
+- Jeden plik SQLite i folder ze zdjęciami na Twoim serwerze. Bez telemetrii, i zamknięte dla wyszukiwarek. Jedyne zapytanie, które serwer wysyła sam, pyta GitHub, czy jest nowsze wydanie: gdy właściciel otwiera aplikację (najwyżej co 12 godzin, a dopóki nie ma odpowiedzi, co godzinę) i bez żadnych informacji o Twoim archiwum; `FOLKBRANCH_UPDATE_CHECK=off` je wyłącza.
 - Import GEDCOM 5.5.1 i 7.0, plików Gramps (.gramps i Gramps XML), Excela, CSV, JSON i zwykłego tekstu: dodaj do rodziny, połącz z osobami, które już są, albo zastąp wszystko, a zdjęcia przynieś razem z plikiem. Eksport GEDCOM lub pełnej kopii archiwum. [Przeprowadzka z Gramps lub webtrees](docs/MOVING.md) jest sprawdzona na plikach, jakie te programy tworzą.
 - Serwer sam kopiuje bazę każdego dnia, a ustawienia pokazują, kiedy zrobił to ostatnio.
 - Wczytaj sprawę badawczą z [umiejętności ex-USSR kinship](https://github.com/DenisSergeevitch/ex-ussr-kinship-research): to, co udowodniono, trafia na schemat, reszta zostaje notatką.
@@ -186,7 +186,7 @@ Folkbranch jest dla rodziny, która wspólnie prowadzi swoją historię na włas
 | Krewny opowiada historię | ✓ Link z Twoimi pytaniami, jeden przycisk do mówienia, bez konta. Najpierw sprawdzasz Ty | Wgranie nagrania zrobionego gdzie indziej | Wgranie nagrania zrobionego gdzie indziej |
 | Strona dla każdej osoby | ✓ Edytor blokowy, zdjęcia w tekście, linki do krewnych | ✓ Sformatowane notatki z obrazami i blog | Notatki i blok HTML |
 | Proponowane zmiany czekają na akceptację | ✓ Od czytelników i agentów | ✗ Współtwórcy dodają bezpośrednio | ✓ Moderowane zmiany, ustawiane dla każdego użytkownika |
-| Historia i cofanie | ✓ Każda zmiana, cofana z karty | ✓ Zmiany porównywane i cofane | Częściowo: historia, a oczekujące zmiany można odrzucić |
+| Historia i cofanie | ✓ Cofana z karty, jeśli nie edytowano jej później | ✓ Zmiany porównywane i cofane | Częściowo: historia, a oczekujące zmiany można odrzucić |
 | Żyjący pozostają prywatni | ✓ Na serwerze, razem z każdą osobą i opowieścią, które wybierzesz | ✓ Znaczniki prywatności przy rekordach | ✓ Reguły prywatności, dla każdej osoby i według pokrewieństwa |
 | Kopia, która niczego nie wymaga | ✓ Jeden plik HTML ze schematem, kartami i zdjęciami, bez żyjących | Raporty w PDF i HTML | Raporty w PDF i HTML |
 | **AI na Twoich warunkach** | | | |
@@ -264,13 +264,13 @@ Tak, jeśli serwis eksportuje GEDCOM. Folkbranch pokazuje, co zawiera plik, zani
 Zalogować mogą się osoby, które zaprosisz. Ważny link tylko do przeglądania daje też dostęp do treści, na które pozwala, łącznie ze zdjęciami. Strona jest zamknięta dla wyszukiwarek, a czytelnicy nie widzą żyjących krewnych.
 
 **Czy coś opuszcza mój serwer?**
-Serwer sprawdza w GitHubie, czy są nowe wydania, chyba że ustawisz `FOLKBRANCH_UPDATE_CHECK=off`. Tylko za zgodą właściciela aplikacja wysyła [dzienne zestawienie użycia funkcji](docs/PRIVACY.md) bez nazwisk, miejsc ani treści archiwum. Podłączenie dostawcy AI wysyła do niego to, co czyta asystent. Po wybraniu mowa w chmurze wysyła dźwięk do swojego dostawcy, a rozpoznawanie twarzy w chmurze wysyła zdjęcie i oznaczone twarze. Model lokalny pobiera się do przeglądarki na żądanie. Mapa rodziny jest w aplikacji. Ekran „Miejsca” może wczytać mapę z OpenStreetMap, który widzi obszar na ekranie.
+Serwer sprawdza w GitHubie, czy są nowe wydania, chyba że ustawisz `FOLKBRANCH_UPDATE_CHECK=off`. Podłączenie dostawcy AI wysyła do niego to, co czyta asystent, także zdjęcie lub skan, na który patrzy. Po wybraniu mowa w chmurze wysyła dźwięk do swojego dostawcy, a rozpoznawanie twarzy w chmurze wysyła zdjęcie i oznaczone twarze. Model lokalny pobiera się do przeglądarki na żądanie z Hugging Face (lub jego kopii lustrzanej hf-mirror.com) oraz z unpkg.com albo jsDelivr. Jeśli włączone jest logowanie przez Telegram, strona logowania wczytuje skrypt Telegrama. Mapa rodziny jest w aplikacji. Ekran „Miejsca” może wczytać mapę z OpenStreetMap, który widzi obszar na ekranie i adres Twojej aplikacji.
 
 **Czego potrzebuje do działania?**
 Komputera z macOS lub Linuksem albo obsługiwanego serwera z Linuksem z systemd i 512 MB pamięci. Sama aplikacja utrzymywała się w okolicach 130 MB w teście z rodziną liczącą 1000 osób i 20 jednoczesnymi oglądającymi.
 
 **Jak zrobić kopię zapasową?**
-Serwer sam kopiuje bazę każdego dnia i przechowuje ostatnie siedem kopii oraz kopię przed każdą aktualizacją, która ją zmienia. Te kopie leżą na tym samym dysku, więc pobierz też pełną kopię w **Ustawienia → Dane i kopie zapasowe** albo uruchom `./folkbranch backup` i trzymaj ją gdzie indziej.
+Serwer sam kopiuje bazę każdego dnia i przechowuje ostatnie siedem kopii oraz kopię przed każdą aktualizacją, która ją zmienia. Te kopie leżą na tym samym dysku, więc skonfiguruj też **Codzienną pełną kopię** na podłączonym dysku w **Ustawienia → Dane i kopie zapasowe** (siedem sprawdzonych dat ze zdjęciami, opcjonalnie chronione hasłem), pobierz tam pełną kopię albo uruchom `./folkbranch backup` i trzymaj ją gdzie indziej.
 
 ## Dokumentacja
 
@@ -295,7 +295,7 @@ Aplikacja otwiera się pod adresem http://localhost:3417, a jej dane leżą w `.
 
 ## Jak cytować Folkbranch
 
-Arkhipov, Daniel (2026-12-24). *Folkbranch* 1.12.0. [Oficjalne wydanie](https://github.com/danarkhipov/folkbranch/releases/tag/v1.12.0).
+Arkhipov, Daniel (2027-01-01). *Folkbranch* 1.13.0. [Oficjalne wydanie](https://github.com/danarkhipov/folkbranch/releases/tag/v1.13.0).
 
 Do programów bibliograficznych służy [CITATION.cff](CITATION.cff). W przypadku innej wersji podaj jej tag i datę wydania.
 

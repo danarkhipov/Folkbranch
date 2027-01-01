@@ -12,29 +12,13 @@
  * No React and no browser here: the clock, the store and the network come in from outside, so tests and the simulation
  * (tests/sync-sim.test.ts) run it with a fake clock and a faulty network.
  */
+import { keepMine } from './keep-mine'
 import { classify, retryDelay, stalled, type SaveFailure } from './retry'
 import { OUTBOX_SCHEMA } from './protocol'
 import type { DurableStore } from './store'
 
-export interface Mutation {
-  /** The idempotency key: unique per change, kept by the server's receipt. */
-  id: string
-  entity: string
-  op: string
-  /** The record this change is about (`person:<id>`): later changes to it wait behind one that is held. */
-  key: string
-  payload: Record<string, unknown>
-  user: string
-  at: number
-  /** A record this change makes under a name the page chose (`tmp_...`); later changes may use that name. */
-  tempId?: string
-  /** The outbox schema it was written in (lib/sync/outbox-schema.ts); none for the first sync engine's records. */
-  schema?: number
-  /** Until this moment the screen that made the change waits for its answer: a refusal before then is shown there and not held. */
-  interactiveUntil?: number
-  /** Set while the change waits for the person: why it was refused or what it conflicts with. */
-  held?: { kind: 'rejected' | 'conflict'; status?: number; reason: string; delete?: boolean; deleted?: { historyId: string; by: string } }
-}
+import type { Mutation } from './mutation'
+export type { Mutation } from './mutation'
 
 export type PushStatus = 'applied' | 'duplicate' | 'rejected' | 'conflict' | 'blocked'
 export interface PushResult {
@@ -116,6 +100,15 @@ export function isMutation(v: unknown): v is Mutation {
 
 const uuid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`)
 
+// Only a screen still waiting for the answer can take care of the refusal itself.
+// A dependent edit needs both changes in the outbox for conflict recovery.
+function canReturnToEditor(m: Mutation, queue: Mutation[], now: number) {
+  if (m.op === 'meta' || ['contact', 'media', 'relation'].includes(m.entity)) return false
+  if (!m.interactiveUntil || now > m.interactiveUntil) return false
+  const index = queue.indexOf(m)
+  return index >= 0 && !queue.some((next, i) => i > index && next.key === m.key)
+}
+
 export function createSyncEngine(o: EngineOptions) {
   const clock = o.clock ?? realClock
   const random = o.random ?? Math.random
@@ -133,7 +126,7 @@ export function createSyncEngine(o: EngineOptions) {
   /** The changes of the request on its way: one of them can no longer be taken back without the server. */
   let inFlight = new Set<string>()
   /** Changes still being written to the store: nothing goes to the network before it is kept. */
-  const writing = new Set<string>()
+  const writing = new Map<string, Promise<boolean>>()
   let started: Promise<void> | null = null
   let sending = false
   let attempt = 0
@@ -149,7 +142,7 @@ export function createSyncEngine(o: EngineOptions) {
   const compute = (): SyncStatus => {
     const held = queue.filter((m) => m.held)
     const pending = queue.length
-    const base = { pending, held: held.length, lastSavedAt, durable: o.store.durable() || !pending }
+    const base = { pending, held: held.length, lastSavedAt, durable: (o.store.durable() && !writing.size) || !pending }
     if (held.some((m) => m.held!.kind === 'conflict')) return { ...base, phase: 'conflict' }
     if (held.length) return { ...base, phase: 'error' }
     if (failure === 'auth' && pending) return { ...base, phase: 'auth' }
@@ -189,25 +182,29 @@ export function createSyncEngine(o: EngineOptions) {
     await o.store.delete('outbox', m.id)
   }
 
+  /** Out of the outbox into the recovery list, or neither (a full disk): the change then stays where it is. */
+  async function setAside(m: Mutation, reason: 'restored' | 'discarded') {
+    if (!(await o.store.move('outbox', m.id, 'recovery', `${reason}:${m.id}`, { reason, value: m, at: clock.now() }))) return false
+    queue = queue.filter((x) => x.id !== m.id)
+    settle(m.id, { id: m.id, status: 'rejected', error: reason })
+    return true
+  }
+
+  /** False when some could not be kept: the page is not told, goes on naming the old archive, and so is refused and tries again. */
   async function setAsideRestored() {
     // A change still being written to the store was made a moment ago, on this screen: it goes on with the next send.
     const gone = queue.filter((m) => !writing.has(m.id))
-    for (const m of gone) {
-      await o.store.put('recovery', `restored:${m.id}`, { reason: 'restored', value: m, at: clock.now() })
-      await drop(m)
-      settle(m.id, { id: m.id, status: 'rejected', error: 'restored' })
-    }
+    for (const m of gone) if (!(await setAside(m, 'restored'))) return false
     o.onRestored?.(gone.length)
+    return true
   }
 
   async function send(): Promise<void> {
     await start()
     // A session that ended waits for the person (flush or retry clears it): trying blindly would only fail again.
-    if (sending || failure === 'auth' || frozen) { emit(); return }
-    if (!canSend()) { emit(); return }
+    if (sending || failure === 'auth' || frozen || !canSend()) { emit(); return }
     const batch = ready()
-    if (!batch.length) { emit(); return }
-    if (!online()) { emit(); return }
+    if (!batch.length || !online()) { emit(); return }
     sending = true
     inFlight = new Set(batch.map((m) => m.id))
     emit()
@@ -218,13 +215,11 @@ export function createSyncEngine(o: EngineOptions) {
     try {
       results = await o.transport.push(batch, ac.signal)
     } catch (e) {
-      clock.clearTimeout(cut)
-      current = undefined
       sending = false
       inFlight = new Set()
       // The archive was restored or replaced while this page was away: nothing waiting was made against it. It is all kept aside for
       // the person (the recovery list, never applied on top, never dropped), and the page starts over from the server.
-      if ((e as { code?: string }).code === 'restored') { await setAsideRestored(); attempt = 0; failure = null; retryAt = undefined; emit(); return }
+      if ((e as { code?: string }).code === 'restored' && await setAsideRestored()) { attempt = 0; failure = null; retryAt = undefined; emit(); return }
       const why = classify(e)
       if (why === 'auth') { failure = 'auth'; emit(); return }
       // The server takes no writes from this version: kept, and sent when the versions agree again (flush clears it).
@@ -237,9 +232,10 @@ export function createSyncEngine(o: EngineOptions) {
       schedule(wait)
       emit()
       return
+    } finally {
+      clock.clearTimeout(cut)
+      current = undefined
     }
-    clock.clearTimeout(cut)
-    current = undefined
     attempt = 0
     failure = null
     retryAt = undefined
@@ -253,8 +249,7 @@ export function createSyncEngine(o: EngineOptions) {
         lastSavedAt = clock.now()
         // Later changes that named a record this one made by a temporary name now name it by its id.
         if (m.tempId && r.realId) for (const later of queue) later.payload = swapId(later.payload, m.tempId, r.realId) as Record<string, unknown>
-      } else if (m.interactiveUntil && clock.now() <= m.interactiveUntil) {
-        // The screen that made it is still waiting: it shows the refusal where the person is, with what they typed still there.
+      } else if (canReturnToEditor(m, queue, clock.now())) {
         await drop(m)
       } else {
         m.held = { kind: r.status === 'conflict' ? 'conflict' : 'rejected', status: r.httpStatus, reason: r.error ?? '', ...(r.conflict === 'delete' ? { delete: true } : {}), ...(r.deleted ? { deleted: r.deleted } : {}) }
@@ -278,11 +273,10 @@ export function createSyncEngine(o: EngineOptions) {
       for (const { key, value } of kept) {
         // Written by a newer version of the app (another tab): left exactly as it is.
         if (isMutation(value) && (value.schema ?? 1) > OUTBOX_SCHEMA) continue
-        if (isMutation(value) && value.user === o.user) good.push(value)
+        if (isMutation(value) && value.user === o.user) good.push({ ...value, interactiveUntil: undefined })
         else if (!isMutation(value)) {
           // Unreadable: kept apart for the person, never dropped, never sent.
-          await o.store.put('recovery', `unreadable:${key}`, { reason: 'unreadable', value, at: clock.now() })
-          await o.store.delete('outbox', key)
+          await o.store.move('outbox', key, 'recovery', `unreadable:${key}`, { reason: 'unreadable', value, at: clock.now() })
         }
       }
       good.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))
@@ -301,12 +295,12 @@ export function createSyncEngine(o: EngineOptions) {
      * waiting for the network; `saved` resolves when the server has answered for it.
      */
     async mutate(entity: string, op: string, payload: Record<string, unknown>, opts: { key: string; tempId?: string; waitMs?: number }) {
-      const m: Mutation = { id: newId(), schema: OUTBOX_SCHEMA, entity, op, key: opts.key, payload, user: o.user, at: clock.now(), ...(opts.tempId ? { tempId: opts.tempId } : {}), ...(opts.waitMs ? { interactiveUntil: clock.now() + opts.waitMs } : {}) }
+      const m: Mutation = { id: newId(), schema: OUTBOX_SCHEMA, entity, op, key: opts.key, payload, user: o.user, at: Math.max(clock.now(), (queue.at(-1)?.at ?? -1) + 1), ...(opts.tempId ? { tempId: opts.tempId } : {}), ...(opts.waitMs ? { interactiveUntil: clock.now() + opts.waitMs } : {}) }
       const saved = new Promise<PushResult>((r) => { const list = waiters.get(m.id) ?? []; list.push(r); waiters.set(m.id, list) })
-      writing.add(m.id)
       queue.push(m)
+      writing.set(m.id, o.store.put('outbox', m.id, m))
       emit()
-      try { await o.store.put('outbox', m.id, m) } finally { writing.delete(m.id) }
+      try { await writing.get(m.id) } finally { writing.delete(m.id) }
       emit()
       schedule(delay)
       return { id: m.id, saved }
@@ -318,6 +312,7 @@ export function createSyncEngine(o: EngineOptions) {
       for (const m of queue) if (m.held && (!id || m.id === id)) {
         // "Delete anyway": the delete goes, whatever changed since (a new change id: the refused one has no receipt to collide with).
         if (opts.force && m.held.delete) m.payload = { ...m.payload, force: true }
+        if (id) keepMine(m)
         delete m.held
         await o.store.put('outbox', m.id, m)
       }
@@ -326,7 +321,6 @@ export function createSyncEngine(o: EngineOptions) {
       emit()
       void send()
     },
-    /** Takes a held change out of the outbox at the person's word; it stays in the recovery list until they clear that. */
     /**
      * Takes back a change the server has not seen yet (an Undo pressed while it waits): it leaves the outbox and is never sent.
      * False when it is already on its way or applied: then it is taken back through the history, like any applied change.
@@ -339,19 +333,18 @@ export function createSyncEngine(o: EngineOptions) {
       emit()
       return true
     },
+    /** Takes a held change out of the outbox at the person's word; it stays in the recovery list until they clear that. */
     async discard(id: string) {
       const m = queue.find((x) => x.id === id)
-      if (!m) return
-      await o.store.put('recovery', `discarded:${m.id}`, { reason: 'discarded', value: m, at: clock.now() })
-      await drop(m)
-      settle(m.id, { id: m.id, status: 'rejected', error: 'discarded' })
+      if (m) await setAside(m, 'discarded')
       emit()
       if (ready().length) schedule(0)
     },
-    /** Resolves when nothing is waiting to be sent that could go now, or after `ms`. */
+    /** Resolves when nothing waits that could go now, a change still being put on the disk included, or after `ms`. */
     async settled(ms = 4000) {
       await start()
       const deadline = clock.now() + ms
+      if (writing.size) await Promise.race([Promise.allSettled(writing.values()), new Promise<void>((r) => { clock.setTimeout(r, ms) })])
       engine.flush()
       while (ready().length && clock.now() < deadline) await new Promise<void>((r) => { const off = engine.subscribe(() => { off(); r() }); clock.setTimeout(() => { off(); r() }, 100) })
     },

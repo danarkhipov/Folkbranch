@@ -1,7 +1,8 @@
 // Developer sign-in: opens the TEST archive as its owner with no link, on this computer only.
 // It exists for `pnpm dev:local` and the browser checks. Every gate below fails closed, on every request, and the
 // route answers a plain 404 for any of them. SECURITY.md lists the gates and why a server can never pass them.
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { sameSecret } from './same-secret'
+import { createHmac } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -102,7 +103,7 @@ export function devLoginArchiveRefusal(): { ownerId: string } | { refusal: strin
   if (!ownerId) return { refusal: 'the archive has no owner yet' }
   const mark = getSetting(DEV_MARK_KEY)
   const want = devMarkValue(serverSecret(), ownerId)
-  if (!mark || mark.length !== want.length || !timingSafeEqual(Buffer.from(mark), Buffer.from(want))) return { refusal: 'the archive is not marked as a test archive' }
+  if (!mark || !sameSecret(mark, want)) return { refusal: 'the archive is not marked as a test archive' }
   const db = getDb()
   // A test owner is made by the seed command, never from an invitation, and has no invitation of their own.
   // A throwaway archive has exactly one account, the owner, and nobody was ever invited. A real archive that anyone was invited to fails this.

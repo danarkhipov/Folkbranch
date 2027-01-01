@@ -1,11 +1,12 @@
 // The public demo's app side: the session door for the router, what a copy refuses, and what it caps.
 // Everything runs on one seeded copy; FOLKBRANCH_DEMO is switched off in places to show the same call works as before.
+import { translate } from '../lib/i18n'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
 import sharp from 'sharp'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as providerHttp from '../lib/ai/safe-url'
-import { DEMO_FAMILY } from '../lib/demo-family'
+import { DEMO_FAMILY } from '../lib/demo-data/demo-family'
 
 let hdrs = new Headers()
 vi.mock('next/headers', () => ({ headers: async () => hdrs }))
@@ -16,7 +17,7 @@ const HOST = 'localhost:3417'
 
 let cookie = ''
 const demo = (on: boolean) => { if (on) process.env.FOLKBRANCH_DEMO = '1'; else delete process.env.FOLKBRANCH_DEMO }
-const forMe = (init: Record<string, string> = {}) => new Headers({ host: HOST, origin: `http://${HOST}`, cookie, ...init })
+const forMe = (init: Record<string, string> = {}) => new Headers({ host: HOST, origin: `http://${HOST}`, cookie, 'accept-language': 'en', ...init })
 
 /** One call to the REST API, signed in as the demo owner. */
 async function rest(method: string, path: string, body?: unknown) {
@@ -101,7 +102,7 @@ const REFUSED: [string, string, unknown?][] = [
   ['PUT', 'assistant/provider', { provider: 'openai', key: 'x' }], ['PATCH', 'assistant/provider', { model: 'x' }], ['DELETE', 'assistant/provider'],
   ['PUT', 'ai-settings', { folkbranch: 'ai-settings', version: 1 }],
   ['POST', 'tokens', { name: 'bot', role: 'editor' }], ['PATCH', 'tokens/x', { trustBulk: true }],
-  ['POST', 'invites', { name: 'Aunt', role: 'reader' }],
+  ['POST', 'invites', { name: 'Aunt', role: 'reader' }], ['POST', 'shares', { name: 'Cousin' }],
   ['PUT', 'sign-in-methods/email', {}], ['DELETE', 'sign-in-methods/email'], ['PUT', 'sign-in-methods/google', {}],
   ['GET', 'update'], ['POST', 'update'],
   ['PUT', 'transcription', { provider: 'openai' }], ['DELETE', 'transcription'], ['POST', 'transcription/test'], ['POST', 'transcribe'],
@@ -142,6 +143,7 @@ describe('what a demo copy refuses', () => {
     const owner = { userId: 'u', name: 'O', role: 'owner' as const, personId: null }
     const tokens = await import('../lib/ops/tokens')
     const settings = await import('../lib/ops/settings')
+    const share = await import('../lib/ops/share')
     const ai = await import('../lib/ai/services')
     const custom = await import('../lib/ai/custom-providers')
     const provider = await import('../lib/agent/provider-key')
@@ -157,12 +159,13 @@ describe('what a demo copy refuses', () => {
       ['createToken', () => tokens.createToken(owner, { name: 'b', role: 'editor', review: true })],
       ['setTokenTrustBulk', () => tokens.setTokenTrustBulk(owner, 'x', true)],
       ['createInvite', () => settings.createInvite(owner, { name: 'a', role: 'reader' })],
+      ['createShare', () => share.createShare(owner, { name: 'a' })],
       ['addKey', () => ai.addKey(owner, {})], ['removeKey', () => ai.removeKey(owner, 'openai')], ['removeOwnProvider', () => ai.removeOwnProvider(owner, 'x')],
       ['saveCustom', () => custom.saveCustom(owner, {})], ['removeCustom', () => custom.removeCustom(owner, 'x')], ['customModels', () => custom.customModels(owner, {})], ['testCustom', () => custom.testCustom(owner, {})],
       ['connectProvider', () => provider.connectProvider(owner, {})], ['disconnectProvider', () => provider.disconnectProvider(owner)], ['chooseModel', () => provider.chooseModel(owner, {})],
       ['importAiSettings', () => aiConfig.importAiSettings(owner, {})],
       ['saveTranscription', () => speech.saveTranscription(owner, {})], ['removeTranscription', () => speech.removeTranscription(owner)],
-      ['transcribe', () => speech.transcribe(owner, { bytes: Buffer.from('x'), name: 'a.webm', mime: 'audio/webm' }, { seconds: 0 })], ['testTranscription', () => speech.testTranscription(owner)],
+      ['transcribe', () => speech.transcribe(owner, { bytes: Buffer.from('x'), name: 'a.webm', mime: 'audio/webm' })], ['testTranscription', () => speech.testTranscription(owner)],
       ['saveFaces', () => faces.saveFaces(owner, {})], ['removeFaces', () => faces.removeFaces(owner)], ['scanFaces', () => faces.scanFaces(owner, {})], ['testFaces', () => faces.testFaces(owner)],
       ['saveMethod', () => methods.saveMethod(owner, 'email', {})], ['removeMethod', () => methods.removeMethod(owner, 'email')], ['sendCode', () => methods.sendCode('a@b.test', '123456')],
       ['updateStatus', () => updates.updateStatus(owner)], ['applyUpdate', () => self.applyUpdate(owner)],
@@ -180,6 +183,12 @@ describe('what a demo copy refuses', () => {
     const restore = await archive.POST(new Request(`http://${HOST}/api/archive`, { method: 'POST', headers: hdrs, body: 'PK' }))
     expect(restore.status).toBe(403)
     expect((await restore.json()).error).toBe(REFUSAL)
+
+    // A person reading in another language gets the same sentence in it.
+    hdrs = forMe({ 'content-type': 'application/zip', 'accept-language': 'ru' })
+    const russian = await archive.POST(new Request(`http://${HOST}/api/archive`, { method: 'POST', headers: hdrs, body: 'PK' }))
+    expect((await russian.json()).error).toBe(translate('ru', REFUSAL))
+    hdrs = forMe({ 'content-type': 'application/zip' })
 
     const mcp = await import('../app/api/mcp/route')
     expect((await mcp.POST(new Request(`http://${HOST}/api/mcp`, { method: 'POST', headers: { authorization: 'Bearer fb_x' }, body: '{}' }))).status).toBe(403)

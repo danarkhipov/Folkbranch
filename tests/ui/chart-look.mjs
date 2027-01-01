@@ -69,6 +69,16 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
   ok(`${name}: opens on the first tab, with Apply waiting for a change`, (await win(page).getByRole('tab', { name: 'Ready' }).evaluate((el) => el === document.activeElement)) && (await win(page).getByRole('button', { name: 'Apply' }).isDisabled()))
   const people = await page.evaluate(() => [...document.querySelectorAll('[data-look-preview]')].map((el) => el.querySelectorAll('.pcard').length))
   ok(`${name}: a few people close up${size.width > 640 ? ' and a part of the family from afar' : ''}`, people.length === (size.width <= 640 ? 1 : 2) && people.every((n) => n === 10), JSON.stringify(people))
+  await page.evaluate(() => document.fonts.ready)
+  const grandparents = await win(page).locator('[data-look-preview] .nm').evaluateAll(nodes => nodes
+    .filter(n => n.offsetWidth && /^Grand(mother|father)$/.test(n.innerText))
+    .map(n => {
+      // Ink can extend past the line box. Count the actual text fragments instead.
+      const range = document.createRange()
+      range.selectNodeContents(n)
+      return n.scrollWidth <= n.clientWidth + 1 && range.getClientRects().length === 1
+    }))
+  ok(`${name}: the grandparent labels fit on one line`, grandparents.length >= 4 && grandparents.every(Boolean), JSON.stringify(grandparents))
   await shot(page, `chart-look-${name}-ready`)
   // Three things are changed; the picture follows each at once and nothing in it jumps.
   const where = () => page.evaluate(() => { const r = document.querySelector('[data-look-preview] .pcard').getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)].join() })
@@ -95,7 +105,7 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
   // Seen from afar the lines and faces are there to be seen, and nothing said in the window moves anything in it.
   if (size.width <= 640) await choose(page, 'From afar')
   const afar = await page.locator('[data-look-preview]').last().evaluate((el) => { const k = new DOMMatrix(getComputedStyle(el.querySelector('.world')).transform).a; return { face: el.querySelector('.ava').getBoundingClientRect().width, line: parseFloat(getComputedStyle(el.querySelector('.line')).strokeWidth) * k } })
-  ok(`${name}: from afar a face is 26 px or more and a line a pixel and a half`, afar.face >= 26 && afar.line >= 1.49, JSON.stringify(afar))
+  ok(`${name}: from afar a face is 26 px or more and a line keeps more than a pixel (lineScale tapers 1.5 px to 1 px)`, afar.face >= 26 && afar.line >= 1.1, JSON.stringify(afar))
   const moved = {
     'a hint comes': await steady(page, () => choose(page, 'Squares')),
     'and goes': await steady(page, () => choose(page, 'No pattern')),

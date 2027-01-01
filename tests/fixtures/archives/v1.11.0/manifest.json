@@ -1,0 +1,66 @@
+{
+ "tag": "v1.11.0",
+ "size": "small",
+ "schemaMigrations": 24,
+ "counts": {
+  "persons": 3,
+  "parent_child": 2,
+  "unions": 0,
+  "pages": 12,
+  "media": 2,
+  "stories": 1,
+  "story_people": 1,
+  "history": 28
+ },
+ "ids": {
+  "persons": [
+   "6H_mKGeK4ZlS",
+   "Kq5YW-WGtvKm",
+   "fQj8Clhf84oB"
+  ],
+  "pages": [
+   "1eIuxnTV2XRU",
+   "CDGSI3XbOf-y",
+   "MC5lUx9WIELk",
+   "gNOG3Kfuq8GI",
+   "ggzxFU1teXHU",
+   "jy4A83saMO-N",
+   "n68NAS-gJZ10",
+   "oaZFEu4HeJh9",
+   "pOYDTW9la6Ew",
+   "ufUtSwZn3EgW",
+   "w98DKRHpgHDM",
+   "zFMzicdWkrnf"
+  ],
+  "media": [
+   "fixture-photo-0",
+   "fixture-photo-1"
+  ],
+  "stories": [
+   "fixture-story"
+  ]
+ },
+ "pageIcons": {
+  "lucide:anchor": 1,
+  "lucide:book-open": 2,
+  "lucide:factory": 1,
+  "lucide:file-text": 1,
+  "lucide:heart": 1,
+  "lucide:mail": 1,
+  "lucide:medal": 1,
+  "lucide:scroll-text": 2,
+  "lucide:wheat": 1,
+  "lucide:wrench": 1
+ },
+ "iconChange": {
+  "pageId": "gNOG3Kfuq8GI",
+  "historyId": "x5w4qw8VDyDv",
+  "before": "📖",
+  "after": "🎖️"
+ },
+ "mediaFiles": {
+  "fixture-photo-0.jpg": "bm90IGEgcmVhbCBwaG90byAw",
+  "fixture-photo-1.jpg": "bm90IGEgcmVhbCBwaG90byAx"
+ },
+ "contentSha256": "6e6c4966dccb4e021f13ca395ab7be708c5c59d818648b0b0c01bdf556f7106a"
+}

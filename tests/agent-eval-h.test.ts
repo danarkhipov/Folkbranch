@@ -2,6 +2,7 @@
 // How an agent learns what the app can do: describe_app, called the way agents call it. The assistant for each role, a
 // token whose edits apply at once, a token whose edits go to review, and a reader token each get the guide, one topic at a
 // time; it changes nothing, queues nothing, and holds nothing from the archive.
+import { isRead } from '../lib/access/policy'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -52,7 +53,7 @@ describe('the assistant reads the guide', () => {
 
   it('is one of the tools the assistant always has, and asks nobody', () => {
     const t = TOOLS.find((x) => x.name === 'describe_app')!
-    expect(t.risk).toBe('read')
+    expect(isRead(t.access)).toBe(true)
     expect(toolsFor(assistantActor(reader), 'assistant').map((x) => x.name)).toContain('describe_app')
   })
 })

@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { FIRST, SECOND } from '../lib/brand'
-import { LOADER_CSS, TURN_MS, WORD_MS, WORDS, WORDS_AFTER_MS } from '../components/ui/loader-css'
+import { LOADER_CSS, TURN_MS } from '../components/ui/loader-css'
 import { PROGRESS_JS, progressNames, STEP } from '../components/ui/loader-progress'
-import { openingWords, windowWords } from '../components/ui/loader-words'
 import { translate } from '../lib/i18n'
 import { LANGUAGES, type Lang } from '../lib/languages'
 // @ts-expect-error plain JavaScript, run by Node as it is
 import { LOADER_CSS as DEMO_CSS, MARK_FIRST, MARK_SECOND, noticePage, startPage } from '../demo/router-lib.mjs'
+import { globalCss } from '../scripts/global-css.mjs'
 
 const turnOf = (css: string) => [...css.matchAll(/fb-turn ([\d.]+)s (linear|cubic-bezier\([^)]+\)|ease[a-z-]*)/g)].map((m) => `${m[1]}s ${m[2].replace(/\s/g, '')}`)
 const fadeOf = (css: string) => [...css.matchAll(/fb-fade ([\d.]+s ease-in-out)/g)].map((m) => m[1])
@@ -29,7 +29,7 @@ describe('the loader', () => {
   it('uses resource bytes before startup and waits for real archive and chart work', () => {
     let now = 0, frame = () => {}
     const sizes = [1024, 1024, 1024, 0, 0, 0]
-    const window = {} as { __fbProgress: { log: [number, string, number][]; step: (i: number, done: number, total: number) => void } }
+    const window = {} as { __fbProgress: { log: [number, string, number][]; step: (i: number, done: number, total: number) => void; now: () => number; real: () => number } }
     runInNewContext(PROGRESS_JS, {
       window,
       document: {
@@ -44,6 +44,16 @@ describe('the loader', () => {
     tick() // Half the requests, but only 3 KiB.
     sizes[3] = 300_000
     tick()
+    // After a burst of small files the next bundle can take seconds on a phone.
+    // Keep advancing within that file's allowance without counting it as loaded.
+    const waitForFile = () => {
+      for (let i = 0; i < 42; i++) { now += 16; frame() }
+      return Math.floor(engine.now() * 100)
+    }
+    const counted = engine.real(), early = waitForFile()
+    expect(waitForFile()).toBeGreaterThan(early)
+    expect(engine.real()).toBe(counted)
+    expect(engine.now() - counted).toBeLessThanOrEqual(0.06)
     sizes[4] = 900_000
     tick()
     sizes[5] = 1
@@ -60,7 +70,7 @@ describe('the loader', () => {
   })
 
   it('has one source: the app styles carry none of it, the layout inlines it, the demo copy begins with it', () => {
-    expect(readFileSync('app/globals.css', 'utf8')).not.toMatch(/\.fb-loader|fb-turn|fb-appear/)
+    expect(globalCss()).not.toMatch(/\.fb-loader|fb-turn|fb-appear/)
     expect(readFileSync('app/layout.tsx', 'utf8')).toMatch(/<style id="fb-loader-css" dangerouslySetInnerHTML=\{\{ __html: LOADER_CSS \}\}/)
     expect(readFileSync('components/ui/loader.tsx', 'utf8')).not.toMatch(/export const LOADER_CSS = `/)
     expect(DEMO_CSS.startsWith(LOADER_CSS)).toBe(true)
@@ -111,32 +121,6 @@ describe('the loader', () => {
     expect(LOADER_CSS).toMatch(/\.fb-loader \.a\{fill:var\(--fb-a,var\(--ink,#2a2620\)\)\}\.fb-loader \.b\{fill:var\(--fb-b,var\(--accent,#a4502e\)\)\}/)
     expect(LOADER_CSS).not.toMatch(/@keyframes [^{]*\{[^@]*fill/)
     expect(new Set([...turnOf(LOADER_CSS), ...turnOf(DEMO_CSS)]).size).toBe(1)
-  })
-
-  it('says phrases one after another by an animation the page\'s thread has no part in, one at a time, each for 1.6 to 2.2 s', () => {
-    expect(openingWords((s) => s)).toHaveLength(WORDS)
-    expect(WORD_MS).toBeGreaterThanOrEqual(1600)
-    expect(WORD_MS).toBeLessThanOrEqual(2200)
-    expect(LOADER_CSS).toContain(`fb-word ${(WORDS * WORD_MS) / 1000}s linear infinite both`)
-    expect(LOADER_CSS).toContain(`var(--from,${String(WORDS_AFTER_MS / 1000).replace('0.', '.')}s) + var(--i)*${WORD_MS / 1000}s`)
-    const word = keyframes(LOADER_CSS, 'fb-word')
-    expect(word.replace(/opacity|transform|animation-timing-function/g, '')).not.toMatch(/[a-z-]+:(?!cubic|translateY|ease)[a-z]/)
-    // With reduced motion a phrase takes the place of the one before at once.
-    expect(keyframes(LOADER_CSS, 'fb-word-still')).not.toContain('transform')
-    expect(LOADER_CSS).toMatch(/prefers-reduced-motion:reduce\)\{\.fb-loader-words>span\{animation:fb-word-still [\d.]+s step-end/)
-    // A phrase's block does not change size, whatever stands in it.
-    expect(LOADER_CSS).toMatch(/\.fb-loader-words\{[^}]*height:3em/)
-    expect(LOADER_CSS).toMatch(/\.fb-loader-words>span\{position:absolute/)
-  })
-
-  it('has every phrase in every language, short, all different, and a window says the same ones', () => {
-    for (const code of (Object.keys(LANGUAGES) as Lang[]).filter((l) => l !== 'xx')) {
-      const words = openingWords((s) => translate(code, s))
-      expect(new Set(words).size, code).toBe(WORDS)
-      if (code !== 'en') expect(words.filter((w, i) => w === openingWords((s) => s)[i]), code).toEqual([])
-      for (const w of words) expect(w.length, `${code}: ${w}`).toBeLessThanOrEqual(42)
-    }
-    expect(windowWords((s) => s).toSorted()).toEqual(openingWords((s) => s).toSorted())
   })
 
   it('draws the brand mark on the demo pages, in the same box', () => {

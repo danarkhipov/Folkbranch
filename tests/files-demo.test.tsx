@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, describe, expect, it } from 'vitest'
-import { App, type AppCtx } from '../lib/client'
+import { AppProvider, type AppCtx } from '../lib/client'
 import { translate } from '../lib/i18n'
 import { Files } from '../components/settings/files'
 
@@ -15,7 +15,7 @@ function render(demo: boolean, lang: 'en' | 'ru' = 'en') {
   qc.setQueryData(['backups'], { on: true, last: null, count: 0, bytes: 0, keep: 7, problem: null })
   ;(globalThis as { document?: unknown }).document = { querySelector: (sel: string) => (demo && sel === '[data-demo-banner]' ? {} : null) }
   const ctx = { t: (k: string) => translate(lang, k), lang, canEdit: false, me: { role: 'owner' } } as unknown as AppCtx
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, createElement(App.Provider, { value: ctx }, createElement(Files, { onText: () => {} }))))
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, createElement(AppProvider, { value: ctx }, createElement(Files, { onText: () => {} }))))
 }
 afterEach(() => { delete (globalThis as { document?: unknown }).document })
 

@@ -18,8 +18,8 @@ const JOG_PRICE = 1000
 const BENT_PRICE = 20
 /** A stranger standing under a family's bar, beside its children: the bar now crosses that stranger's line. */
 const STRANGER_PRICE = 60
-/** Each pixel the chart grows wider: a straight line is worth some width, not any. */
-const WIDTH_PRICE = 1
+/** Each pixel the chart grows wider: a straight line is worth some width, not any. On paper width is dearer (see `PRINT_WIDTH_PRICE` in layout.ts). */
+export const WIDTH_PRICE = 1
 /** A child of several this close to its parents' stem, but not on it, reads as the stem stepping aside: half a card. */
 const NEAR = CARD_W / 2
 const ROUNDS = 8
@@ -36,7 +36,7 @@ export const price = (o: number) => {
  * Moves blocks along their rows so that the children of each family (their middle) stand under the parents' middle,
  * and a couple stands over its children. `rows` are in order and keep it; `pinned` blocks stay where they are.
  */
-export function align(rows: AlignBlock[][], edges: OrderEdge[], blockFor: Map<string, AlignBlock>, offsetOf: Map<string, number>, pinned: Set<AlignBlock>, gap: number, compact = false) {
+export function align(rows: AlignBlock[][], edges: OrderEdge[], blockFor: Map<string, AlignBlock>, offsetOf: Map<string, number>, pinned: Set<AlignBlock>, gap: number, compact = false, widthPrice = WIDTH_PRICE) {
   const xOf = (slot: string) => blockFor.get(slot)!.x + offsetOf.get(slot)!
   // One family in one row of children: the same parents (or the same line passing through) above.
   type Fam = { up: string[]; down: string[] }
@@ -95,7 +95,7 @@ export function align(rows: AlignBlock[][], edges: OrderEdge[], blockFor: Map<st
     let c = 0
     for (const b of blocks) {
       for (const f of famsOf.get(b) ?? []) if (!seen.has(f)) { seen.add(f); c += famCost(f) }
-      c += WIDTH_PRICE * (Math.max(0, left - (b.x - b.width / 2)) + Math.max(0, b.x + b.width / 2 - right))
+      c += widthPrice * (Math.max(0, left - (b.x - b.width / 2)) + Math.max(0, b.x + b.width / 2 - right))
     }
     return c
   }
@@ -162,7 +162,7 @@ export function align(rows: AlignBlock[][], edges: OrderEdge[], blockFor: Map<st
   // A greedy run depends on the order it visits the rows: top down and bottom up are both tried, the cheaper is kept.
   const all = rows.flat()
   const start = all.map((b) => b.x), [left0, right0] = [left, right]
-  const total = () => fams.reduce((c, f) => c + famCost(f), 0) + WIDTH_PRICE * (left0 - left + right - right0)
+  const total = () => fams.reduce((c, f) => c + famCost(f), 0) + widthPrice * (left0 - left + right - right0)
   let bestXs = start, bestCost = total()
   for (const order of [rows, rows.toReversed()]) {
     all.forEach((b, i) => (b.x = start[i]))

@@ -1,9 +1,10 @@
 // The whole conversation with a scripted model: nothing here calls a real one.
 import { readUIMessageStream, type UIMessage, type UIMessageChunk } from 'ai'
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { assistantRefusal } from '../lib/agent/agent'
 import { assistantResponse } from '../lib/agent/respond'
+import { tokensToday } from '../lib/agent/limits'
 import { stampOf } from '../lib/agent/stamp'
 import { getDb, schema } from '../lib/db'
 import { withViewerLang } from '../lib/ops/app-config'
@@ -51,6 +52,21 @@ const answer = (r: { parts: any[]; message: UIMessage }, approved: boolean) => {
 }
 
 describe('a question', () => {
+  it.each(['archive', 'person'])('checks the %s allowance again before the next model call', async (scope) => {
+    const who = scope === 'archive' ? owner : { ...editor, userId: 'small-allowance' }
+    const today = tokensToday()
+    vi.stubEnv('AGENT_DAILY_TOKENS', String(today + (scope === 'archive' ? 2 : 1000)))
+    vi.stubEnv('AGENT_PERSON_DAILY_TOKENS', '2')
+    try {
+      const m = model(calls(['search_people', { query: 'Test' }]), reply('Unexpected second call'))
+      const res = await assistantResponse(who, { messages: [user('Look up Test')] }, { model: m })
+      const raw = await res.text()
+      expect(m.doStreamCalls).toHaveLength(1)
+      expect(tokensToday()).toBe(today + 2)
+      expect(raw).toContain(scope === 'archive' ? 'AGENT_DAILY_TOKENS' : 'AGENT_PERSON_DAILY_TOKENS')
+    } finally { vi.unstubAllEnvs() }
+  })
+
   it('runs read tools without asking and answers', async () => {
     const m = model(calls(['query_people', { place: 'Кострома' }]), reply('Мария Белова.'))
     const r = await send(owner, [user('Кто родился в Костроме?')], m)
@@ -111,6 +127,72 @@ describe('a change', () => {
     const r2 = await send(editor, [user('Удали')], model(calls(['delete_person', { id: p.id }])), { trustWrites: true })
     expect(toolPart(r2.parts, 'delete_person').state).toBe('approval-requested')
     expect(peopleNamed('Доверенный')).toHaveLength(1)
+  })
+
+  describe('“Allow without further asking”', () => {
+    const edit = (note: string) => calls(['add_fact', { personId: f.ivan.id, fact: { kind: 'Счёт', note } }])
+    const state = (r: Awaited<ReturnType<typeof send>>) => r.parts.filter((p) => p.type === 'tool-add_fact').map((p) => p.state)
+    const meta = (r: { message: UIMessage }) => r.message.metadata as { conversation?: string; unasked?: number; deleting?: string[] }
+
+    it('is three edits for a conversation, however many questions it takes', async () => {
+      const first = await send(editor, [user('Раз')], model(edit('1'), edit('2'), reply('Да.')), { trustWrites: true })
+      expect(state(first)).toEqual(['output-available', 'output-available'])
+      expect(meta(first)).toMatchObject({ unasked: 1 })
+      const talk = [user('Раз'), first.message, user('Ещё')]
+      const second = await send(editor, talk, model(edit('3'), edit('4')), { trustWrites: true })
+      expect(state(second)).toEqual(['output-available', 'approval-requested'])
+      expect(meta(second)).toEqual(expect.objectContaining({ conversation: meta(first).conversation, unasked: 0 }))
+      // What a person allows by hand is not one of the three, and brings none back.
+      const third = await send(editor, [...talk, answer(second, true)], model(edit('5')), { trustWrites: true })
+      expect(state(third)).toEqual(['output-available', 'output-available', 'approval-requested'])
+    })
+
+    it('does not reach an edit that takes something away, and the page is told which one that is', async () => {
+      const r = await send(editor, [user('Раз')], model(calls(['update_person', { id: f.ivan.id, patch: { facts: [] } }])), { trustWrites: true })
+      const part = toolPart(r.parts, 'update_person') as unknown as { state: string; toolCallId: string }
+      expect(part.state).toBe('approval-requested')
+      expect(meta(r)).toMatchObject({ unasked: 3, deleting: [part.toolCallId] })
+      const plain = await send(editor, [user('Раз')], model(calls(['update_person', { id: f.ivan.id, patch: { otherNames: 'Ваня' } }]), reply('Да.')), { trustWrites: true })
+      expect(meta(plain)).toMatchObject({ unasked: 2, deleting: [] })
+    })
+
+    it('an edit allowed on its card is not counted, with or without the next ones', async () => {
+      const first = await send(editor, [user('Раз')], model(edit('a')))
+      const second = await send(editor, [user('Раз'), answer(first, true)], model(edit('b'), edit('c'), edit('d'), edit('e')), { trustWrites: true })
+      expect(state(second)).toEqual(['output-available', 'output-available', 'output-available', 'output-available', 'approval-requested'])
+    })
+
+    it('holds for a model that numbers its calls anew for each question', async () => {
+      const from = n
+      const first = await send(editor, [user('Раз')], model(edit('a')))
+      const done = await send(editor, [user('Раз'), answer(first, true)], model(reply('Да.')))
+      const now = n
+      n = from
+      const [b, c] = [edit('b'), edit('c')]
+      n = now
+      const second = await send(editor, [user('Раз'), done.message, user('Ещё')], model(b, c, reply('Да.')), { trustWrites: true })
+      expect(state(second)).toEqual(['output-available', 'output-available'])
+      expect(meta(second)).toMatchObject({ unasked: 1 })
+    })
+
+    it('the browser cannot add to it: what it says of the count is not read, and a conversation the server did not number has none', async () => {
+      const spent = await send(editor, [user('Раз')], model(edit('1'), edit('2'), edit('3'), reply('Да.')), { trustWrites: true })
+      const said = (metadata: unknown): UIMessage[] => [user('Раз'), { ...spent.message, metadata }, user('Ещё')]
+      const own = meta(spent).conversation
+      const other = await send(owner, [user('Раз')], model(reply('Да.')))
+      for (const forged of [{ conversation: own, unasked: 3 }, { conversation: 'made-up', unasked: 3 }, { unasked: 3 }, undefined, { conversation: meta(other).conversation }]) {
+        const r = await send(editor, said(forged), model(edit('x')), { trustWrites: true, unasked: 3, conversation: meta(other).conversation })
+        expect(state(r), JSON.stringify(forged)).toEqual(['approval-requested'])
+      }
+      const fresh = await send(editor, [user('Раз')], model(reply('Да.')))
+      // Two numbers in one conversation: neither is believed.
+      const mixed = await send(editor, [user('Раз'), spent.message, user('И'), fresh.message, user('Ещё')], model(edit('x')), { trustWrites: true })
+      expect(state(mixed)).toEqual(['approval-requested'])
+    })
+  })
+  it('asks about a death even when edits are let through: it shows a card to readers and links', async () => {
+    const r = await send(editor, [user('Раз')], model(calls(['update_person', { id: f.ivan.id, patch: { deathDate: '1961' } }])), { trustWrites: true })
+    expect(toolPart(r.parts, 'update_person').state).toBe('approval-requested')
   })
 
   it('a refused edit comes back to the model, which can go on', async () => {

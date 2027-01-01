@@ -32,6 +32,26 @@ describe('saved views', () => {
     expect(names).not.toContain('Ветка живой')
   })
 
+  it('limits both folded branches and positions to the people each viewer may see', () => {
+    const outside = people.createPerson(owner, { givenName: 'Other', living: false } as never).id
+    const pins = { [dead]: 20, [living]: 40, [outside]: 60, missing: 80 }
+    const { id } = views.createView(owner, { name: 'Family', scope: 'all', focusId: null, collapsed: Object.keys(pins), pins })
+    const guest: Actor = { ...reader, guest: { viewId: id, only: new Set([dead, living]) } }
+    const visible = { [dead]: 20, [outside]: 60 }
+    for (const who of [reader, { ...reader, tokenId: 'read' }]) {
+      const view = views.listViews(who).find((v) => v.id === id)
+      expect(view?.pins).toEqual(visible)
+      expect(view).toMatchObject({ collapsed: [dead, outside], updatedAt: expect.any(Number) })
+      expect(views.describeViews(who).find((v) => v.id === id)?.pins).toEqual(visible)
+    }
+    // A reader's own card stays visible, with the rest of the reader's visibility rules unchanged.
+    const self = { ...reader, personId: living }
+    expect(views.listViews(self).find((v) => v.id === id)?.pins).toEqual({ ...visible, [living]: 40 })
+    expect(views.describeViews({ ...reader, assistant: true }).find((v) => v.id === id)?.pins).toEqual(visible)
+    expect(views.listViews(guest)).toEqual([{ id: 'main', name: '', scope: 'all', focusId: null, collapsed: [], pins: { [dead]: 20 }, updatedAt: expect.any(Number) }])
+    expect(views.listViews(owner).find((v) => v.id === id)?.pins).toEqual(pins)
+  })
+
   it('refuses nonsense', () => {
     expect(() => views.createView(owner, { name: '', scope: 'all', focusId: null, collapsed: [] })).toThrow()
     expect(() => views.createView(owner, { name: 'x', scope: 'evil', focusId: null, collapsed: [] })).toThrow()

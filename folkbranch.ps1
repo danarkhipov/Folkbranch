@@ -78,7 +78,7 @@ switch ($args[0]) {
     $done = @()
     if (Get-Command claude -ErrorAction SilentlyContinue) { claude mcp add --scope user --transport http folkbranch $out.url --header "Authorization: Bearer $($out.token)"; $done += 'Claude Code' }
     if (Get-Command codex -ErrorAction SilentlyContinue) { codex mcp add folkbranch --url $out.url --bearer-token-env-var FOLKBRANCH_TOKEN; $done += 'Codex'; Write-Host "Codex reads the key from your environment. Set FOLKBRANCH_TOKEN to $($out.token)" }
-    if ($done) { Write-Host "Connected: $($done -join ', '). Edits wait for your review in the app." } else { Write-Host "No Claude Code or Codex here. The app shows how to connect others: Settings > Agents and MCP.`nAddress: $($out.url)`nKey: $($out.token)" }
+    if ($done) { Write-Host "Connected: $($done -join ', '). Edits wait for your review in the app. The key works for 90 days: after that, run .\folkbranch connect again." } else { Write-Host "No Claude Code or Codex here. The app shows how to connect others: Settings > Agents and MCP.`nAddress: $($out.url)`nKey: $($out.token)" }
     exit 0
   }
   default { & $Node app\folkbranch.mjs @args; exit $LASTEXITCODE }

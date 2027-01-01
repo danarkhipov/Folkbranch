@@ -1,8 +1,8 @@
 // The owner's list of AI services: each key is checked with its service before it is kept, and each one says
 // which functions can use it and which do. Removing a key switches off whatever used it, never silently.
 import { z } from 'zod'
-import { type Actor, OpError, requireRole } from '../ops/core'
-import { getSetting, tell, setSetting } from '../ops/settings'
+import { type Actor, OpError, requireAccess } from '../ops/core'
+import { getSetting, tell } from '../ops/settings'
 import { PRESETS, type PresetId } from '../agent/presets'
 import { checkServiceKey, disconnectProvider } from '../agent/provider-key'
 import { activeProvider } from '../agent/provider'
@@ -16,7 +16,7 @@ const agentPreset = (s: string) => PRESETS.find((p) => p.id === s)
 const speechPreset = (s: string) => STT_PRESETS.find((p) => p.id === s)
 
 export function listServices(actor: Actor) {
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const keys = readKeys()
   const assistant = activeProvider(process.env) ? null : getSetting('agentProvider')
   const speech = speechSetup()
@@ -44,7 +44,7 @@ const addInput = z.object({
 /** Checked for free with the service itself before it is kept; nothing is switched on by adding it. */
 export async function addKey(actor: Actor, raw: unknown) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const parsed = addInput.safeParse(raw)
   if (!parsed.success) throw new OpError(400, parsed.error.issues.some((i) => i.path[0] === 'key') ? tell('The key is too short: copy it whole') : tell('Choose a service from the list'))
   const b = parsed.data
@@ -62,14 +62,12 @@ export async function addKey(actor: Actor, raw: unknown) {
 
 export function removeKey(actor: Actor, service: string) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const s = z.enum(SERVICES).parse(service) as Service
   const { keys } = listServices(actor)
   const used = keys.find((k) => k.service === s)?.usedBy
-  if (used?.assistant) {
-    disconnectProvider(actor)
-    setSetting('assistantEnabled', '0')
-  }
+  // Disconnecting also switches the assistant off.
+  if (used?.assistant) disconnectProvider(actor)
   if (used?.speech) removeTranscription(actor)
   writeKey(s, null)
   return listServices(actor)
@@ -78,11 +76,8 @@ export function removeKey(actor: Actor, service: string) {
 /** A provider the owner added, removed with its key; the assistant is switched off if it was the one answering. */
 export function removeOwnProvider(actor: Actor, id: string) {
   refuseInDemo()
-  requireRole(actor, 'owner')
+  requireAccess(actor, 'ai.manage')
   const answering = getSetting('agentProvider') === id
   removeCustom(actor, id)
-  if (answering) {
-    disconnectProvider(actor)
-    setSetting('assistantEnabled', '0')
-  }
+  if (answering) disconnectProvider(actor)
 }

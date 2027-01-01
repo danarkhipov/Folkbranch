@@ -10,12 +10,20 @@ import { DemoShell } from '@/components/demo-banner'
 import { updateUrl } from '@/lib/site-version'
 import { LOADER_CSS } from '@/components/ui/loader-css'
 import { PROGRESS_CSS, PROGRESS_JS } from '@/components/ui/loader-progress'
+import { archiveTrouble } from '@/lib/db'
+import { ArchiveTroubleScreen } from '@/components/archive-trouble'
 
 export const metadata: Metadata = { title: 'Folkbranch', applicationName: 'Folkbranch', robots: { index: false, follow: false } }
 export const viewport: Viewport = { themeColor: '#f7f3ea' }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const h = await headers()
+  // Without the archive there is nothing to draw but what is wrong and what to do; its language is not known either.
+  const trouble = archiveTrouble()
+  if (trouble) {
+    const lang = viewerLang(h.get('cookie'), h.get('accept-language'), 'en')
+    return <html lang={lang} dir={langDef(lang).dir}><body><ArchiveTroubleScreen reason={trouble} lang={lang} /></body></html>
+  }
   const archive = archiveLang()
   const lang = viewerLang(h.get('cookie'), h.get('accept-language'), archive)
   // The archive keeps its own language for its data, whatever the viewer reads the interface in.

@@ -7,7 +7,7 @@ const made: LiveClient[] = []
 function client(userId: string, id = `${userId}-${made.length}`) {
   const sent: string[] = []
   let closed = false
-  const c: LiveClient = { id, userId, name: userId, focusId: null, canSee: () => true, send: (t) => { sent.push(t) }, close: () => { closed = true } }
+  const c: LiveClient = { id, userId, name: userId, focusId: null, canSee: () => true, seesAccounts: true, send: (t) => { sent.push(t) }, close: () => { closed = true } }
   made.push(c)
   return { c, sent, closed: () => closed }
 }

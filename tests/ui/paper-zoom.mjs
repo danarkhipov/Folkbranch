@@ -1,8 +1,6 @@
 // The dots of the paper belong to the chart: read from the pixels of each frame, they keep their place on it while the wheel or two
 // fingers zoom, and during the animated zoom of the + and − keys. In Chromium and, where it is installed, WebKit (Safari rounds the
 // step of a repeated picture to a pixel: that is how the dots used to tremble, by up to 49 px from frame to frame).
-import { CHART_LOOK } from '../../lib/release-flags.ts'
-import { GRID_W } from '../../lib/chart-sheet.ts'
 import { existsSync } from 'node:fs'
 import { webkit } from 'playwright-core'
 import sharp from 'sharp'
@@ -58,15 +56,6 @@ async function run(br, name, pattern = 'dots') {
   await ctx.addInitScript(() => { try { localStorage.setItem('folkbranch-tour', '1') } catch {} })
   const page = await ctx.newPage()
   await page.goto(O); await page.locator('.pcard').first().waitFor({ timeout: 60000 }); await sleep(5000)
-  // The 1.12 server does not offer paper settings. Exercise the same grid renderer
-  // by setting its sheet inputs directly, leaving all pixel and movement checks in place.
-  if (pattern === 'grid' && !CHART_LOOK) await page.locator('.paper').evaluate((paper, width) => {
-    paper.dataset.pattern = 'grid'
-    for (const sheet of paper.children) {
-      sheet.removeAttribute('stroke-dasharray')
-      sheet.setAttribute('stroke-width', String(sheet === paper.lastElementChild ? 2 * width : width))
-    }
-  }, GRID_W)
   ok(`${name}: the right pattern is selected`, await page.locator('.paper').getAttribute('data-pattern') === pattern)
   await page.evaluate(() => {
     const css = document.createElement('style')
@@ -131,7 +120,7 @@ const choose = async (pattern) => { const headers = { cookie: COOKIE, origin: O,
 const withWebkit = existsSync(webkit.executablePath())
 if (!withWebkit) console.log('SKIP webkit is not installed: npx playwright-core install webkit')
 for (const pattern of ['dots', 'grid']) {
-  if (pattern === 'grid' && CHART_LOOK) await choose(pattern)
+  if (pattern === 'grid') await choose(pattern)
   for (const name of withWebkit ? ['chromium', 'webkit'] : ['chromium']) {
     const br = await (name === 'webkit' ? webkit.launch() : browser())
     await run(br, pattern === 'dots' ? name : `${name}, squares,`, pattern); await br.close()
