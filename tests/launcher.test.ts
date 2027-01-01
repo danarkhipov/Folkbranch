@@ -97,7 +97,11 @@ describe.skipIf(process.platform === 'win32')('./folkbranch share', () => {
   /** An install whose download answers with a stand-in that leaves a mark when run and names an outside address. */
   async function sharing(name: string) {
     const app = await install(name, NO_PS)
-    const tunnel = `#!/bin/sh\necho ran >> "${app.dir}/tunnel-ran"\necho https://made-up.trycloudflare.com\nexec sleep 30\n`
+    // Keep the tunnel argument visible in /proc after startup, just like cloudflared.
+    const tunnel = `#!/bin/sh
+echo ran >> "${app.dir}/tunnel-ran"
+exec "${process.execPath}" -e 'console.log("https://made-up.trycloudflare.com"); setTimeout(() => {}, 30000)' "$@"
+`
     write(path.join(app.dir, 'stand-in'), tunnel)
     write(path.join(app.dir, 'bin', 'uname'), '#!/bin/sh\ncase "$1" in -m) echo x86_64 ;; *) echo Linux ;; esac\n', 0o755)
     write(path.join(app.dir, 'bin', 'curl'), `#!/bin/sh
@@ -131,5 +135,6 @@ PATH="${process.env.PATH}" exec curl "$@"
     expect(out.status, out.stdout + out.stderr).toBe(0)
     expect(out.stdout).toContain('https://made-up.trycloudflare.com')
     expect(app.ran()).toBe(true)
+    expect(app.share().stdout).toContain('Already shared at: https://made-up.trycloudflare.com')
   }, 90_000)
 })

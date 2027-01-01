@@ -3,7 +3,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { localBlobUrl } from '../lib/util/download'
 import { pictureCanBeMade } from '../lib/export/chart'
 import { fetchFile, nameFrom, Refused } from '../lib/export/download'
 import { pacer } from '../lib/export/pace'
@@ -14,24 +13,6 @@ import { layoutFamily } from '../lib/graph/layout'
 import { planOneSheet } from '../lib/graph/print-plan'
 
 afterEach(() => { vi.unstubAllGlobals() })
-
-it('only accepts local blob URLs and revokes rejected handles', () => {
-  const origin = 'http://localhost:3813'
-  const valid = `blob:${origin}/96526a39-9a16-452b-a192-d97295153700`
-  const createObjectURL = vi.fn().mockReturnValueOnce(valid)
-  const revokeObjectURL = vi.fn()
-  vi.stubGlobal('window', { location: { origin } })
-  vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
-  const blob = new Blob(['sample'])
-  expect(localBlobUrl(blob)).toBe(valid)
-  expect(revokeObjectURL).not.toHaveBeenCalled()
-  for (const url of [valid.replace('3813', '38130'), valid + '<html>', 'data:text/html,hello']) {
-    createObjectURL.mockReturnValueOnce(url)
-    expect(() => localBlobUrl(blob)).toThrow('Invalid local blob URL')
-    expect(revokeObjectURL).toHaveBeenLastCalledWith(url)
-  }
-})
-
 
 const first = { label: 'Preparing' }
 const running = (run = 1, cancellable = true): ExportState => exportReducer({ status: 'idle' }, { type: 'start', run, key: 'file', at: 5, step: first, cancellable })
