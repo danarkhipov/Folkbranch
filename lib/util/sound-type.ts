@@ -14,5 +14,5 @@ export function soundType(b: Uint8Array): { mime: string; ext: string } | null {
 // Ignore the file name and the browser's MIME hint when making a navigable blob URL.
 export async function audioPreview(source: Blob) {
   const type = soundType(new Uint8Array(await source.slice(0, 12).arrayBuffer()))
-  return type && { blob: source.slice(0, source.size, type.mime), name: 'voice' + type.ext }
+  return type && { blob: new Blob([source], { type: type.mime }), name: 'voice' + type.ext }
 }

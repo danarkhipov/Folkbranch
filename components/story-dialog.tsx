@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Circle, Square } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { useFormCopy, api, useApp, useDates, savePersonFields } from '@/lib/client'
-import { saveBlob } from '@/lib/util/download'
+import { localBlobUrl, saveBlob } from '@/lib/util/download'
 import { audioPreview } from '@/lib/util/sound-type'
 import { newId } from '@/lib/util/id'
 import { localToday } from '@/lib/dates-format'
@@ -44,7 +44,7 @@ function VoicePlayer({ blob }: { blob: Blob }) {
   const ref = useRef<HTMLAudioElement>(null)
   useEffect(() => {
     const player = ref.current!
-    const url = URL.createObjectURL(blob)
+    const url = localBlobUrl(blob)
     player.src = url
     return () => {
       player.removeAttribute('src')
